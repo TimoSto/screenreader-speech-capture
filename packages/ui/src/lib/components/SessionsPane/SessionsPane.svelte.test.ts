@@ -108,7 +108,7 @@ describe('SessionsPane', () => {
   it('speaks the facts of a row and marks the selected one', async () => {
     await render(SessionsPane, props());
     const row = page.getByRole('option', {
-      name: 'agent: audit checkout form Session 7, live, run agent-2026-11-12, 4 s, 4 entries',
+      name: 'agent: audit checkout form, Session 7, live, run agent-2026-11-12, 4 s, 4 entries',
     });
     await expect.element(row).toHaveAttribute('aria-selected', 'true');
     await expect
@@ -116,12 +116,10 @@ describe('SessionsPane', () => {
       .toHaveAttribute('aria-selected', 'false');
   });
 
-  // A name would be one more thing to hear between the list and its options.
-  it('leaves the group of session rows unnamed', async () => {
+  // With a group, NVDA reads every option in browse mode, each line with the list's name again.
+  it('holds the options with no group around the session rows', async () => {
     await render(SessionsPane, props());
-    const group = document.querySelector('[role="listbox"] [role="group"]')!;
-    expect(group.hasAttribute('aria-label')).toBe(false);
-    expect(group.hasAttribute('aria-labelledby')).toBe(false);
+    expect(document.querySelector('[role="listbox"] [role="group"]')).toBeNull();
   });
 
   it('keeps the session rows fully rounded (28px), unlike the 8px default of a list item', async () => {
@@ -211,10 +209,62 @@ describe('SessionsPane', () => {
       props({ sessions: many, selectedId: 'none', onToggleCollapse: () => {} }),
     );
     screen.container.style.height = '400px';
-    const rows = document.querySelector('.rows')!;
-    expect(rows.scrollHeight).toBeGreaterThan(rows.clientHeight);
+    const list = document.querySelector('.listbox')!;
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
     await tabIntoList();
     await expect.element(option(outside)).toHaveFocus();
+  });
+
+  /** Twenty sessions, newest first, in a pane too low for them. */
+  const renderLong = async () => {
+    const many = Array.from({ length: 20 }, (_, index) =>
+      session({ id: 20 - index, name: `session ${20 - index}` }),
+    );
+    const screen = await render(
+      SessionsPane,
+      props({ sessions: many, currentId: null, selectedId: 20, onToggleCollapse: () => {} }),
+    );
+    screen.container.style.height = '400px';
+    const list = document.querySelector<HTMLElement>('.listbox')!;
+    const pinned = document.querySelector<HTMLElement>('.outside')!;
+    return { list, pinned };
+  };
+
+  it('keeps "Outside sessions" at the bottom of the list while the rows scroll', async () => {
+    const { list, pinned } = await renderLong();
+    for (const scrollTop of [0, 200, list.scrollHeight]) {
+      list.scrollTop = scrollTop;
+      expect(pinned.getBoundingClientRect().bottom).toBeCloseTo(
+        list.getBoundingClientRect().bottom,
+        0,
+      );
+    }
+  });
+
+  it('keeps the focused row in view, never under "Outside sessions"', async () => {
+    const { list, pinned } = await renderLong();
+    await tabIntoList();
+    const expectInView = () => {
+      const row = document.activeElement!.getBoundingClientRect();
+      expect(row.top).toBeGreaterThanOrEqual(list.getBoundingClientRect().top - 1);
+      expect(row.bottom).toBeLessThanOrEqual(pinned.getBoundingClientRect().top + 1);
+    };
+    // Down through every row.
+    for (let id = 19; id >= 1; id--) {
+      await userEvent.keyboard('{ArrowDown}');
+      await expect.element(option(new RegExp(`session ${id},`))).toHaveFocus();
+      expectInView();
+    }
+    // Over "Outside sessions" to the first row, and back to the last one.
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.element(option(outside)).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.element(option(/session 20,/)).toHaveFocus();
+    expectInView();
+    await userEvent.keyboard('{ArrowUp}');
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.element(option(/session 1,/)).toHaveFocus();
+    expectInView();
   });
 
   it('is a single tab stop on "Outside sessions" without any session', async () => {
@@ -243,7 +293,7 @@ describe('SessionsPane', () => {
     const container = screen.container;
     container.style.height = '400px';
     const pane = container.querySelector('section')!;
-    const list = container.querySelector('.rows')!;
+    const list = container.querySelector('.listbox')!;
     expect(pane.getBoundingClientRect().height).toBe(400);
     expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
     const heading = container.querySelector('h2')!.getBoundingClientRect();
@@ -315,7 +365,7 @@ describe('SessionsPane', () => {
     const onSelect = vi.fn();
     await render(SessionsPane, props({ outsideEntries: 12, onSelect }));
     const row = page.getByRole('option', {
-      name: 'Outside sessions Speech captured while no session was running, 12 entries',
+      name: 'Outside sessions, Speech captured while no session was running, 12 entries',
     });
     await expect.element(row).toHaveAttribute('aria-selected', 'false');
     await row.click();
@@ -325,7 +375,7 @@ describe('SessionsPane', () => {
   it('keeps the outside row visible while empty, selected only when it is the scope', async () => {
     const screen = await render(SessionsPane, props());
     const row = page.getByRole('option', {
-      name: 'Outside sessions Speech captured while no session was running, 0 entries',
+      name: 'Outside sessions, Speech captured while no session was running, 0 entries',
     });
     await expect.element(row).toHaveAttribute('aria-selected', 'false');
     await screen.rerender(props({ sessions: [], currentId: null, selectedId: 'none' }));

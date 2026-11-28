@@ -168,7 +168,9 @@ Just a list:
 - Follows the [MD3 list accessibility guidelines](https://m3.material.io/components/lists/accessibility):
   rows and "Outside sessions" are the options of one single-select listbox ("Session to show") and
   one tab stop, entered on the selected row, else the first. The arrow keys move through them and
-  wrap around; Enter, Space or a click select.
+  wrap around; Enter, Space or a click select. The listbox scrolls, with "Outside sessions"
+  sticking to its bottom, and has
+  [no group around the rows](../decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list).
 - The current session has a pulsing `success` dot in the meta line and an `error`-colored **stop**
   icon button at the end of the row → "End session #n?" dialog. The stop button is a sibling of
   the row's select button, not inside it.
