@@ -10,6 +10,38 @@
 
   const id = $props.id();
 
+  /** Long enough for a screen reader to notice the emptied region before the next text. */
+  const ANNOUNCE_DELAY_MS = 100;
+
+  let announcement = $state('');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  // What was said belongs to the page it was said on.
+  $effect(() => {
+    void currentPath;
+    return () => {
+      clearTimeout(timer);
+      announcement = '';
+    };
+  });
+
+  /**
+   * The link to the page already shown: navigating would change nothing, say nothing and send the
+   * focus back to the start of the page. Stay, and say that this is the current page.
+   */
+  function onclick(event: MouseEvent & { currentTarget: HTMLAnchorElement }, label: string) {
+    // With a modifier the browser opens the link somewhere else.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    // The whole URL: `/ui/` still leads away from `/ui/?session=7`.
+    const link = event.currentTarget;
+    if (link.href !== link.ownerDocument.URL) return;
+    event.preventDefault();
+    clearTimeout(timer);
+    announcement = '';
+    // Emptied first, so the same words are spoken again.
+    timer = setTimeout(() => (announcement = `${label}, current page`), ANNOUNCE_DELAY_MS);
+  }
+
   /** Links only react to Enter by themselves; a navigation rail's items also take Space. */
   function onkeydown(event: KeyboardEvent & { currentTarget: HTMLAnchorElement }) {
     if (event.key !== ' ') return;
@@ -35,6 +67,7 @@
           href={item.href}
           aria-labelledby={labelId}
           aria-current={current ? 'page' : undefined}
+          onclick={(event) => onclick(event, item.label)}
           {onkeydown}
         >
           <!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -49,6 +82,8 @@
     {/each}
   </ul>
 </nav>
+<!-- Outside the navigation, so reading through it doesn't run into this. -->
+<span class="sr-only" role="status">{announcement}</span>
 
 <style>
   nav {
@@ -121,5 +156,14 @@
     font-size: var(--md-sys-typescale-label-medium-size);
     line-height: var(--md-sys-typescale-label-medium-line-height);
     font-weight: var(--md-ref-typeface-weight-medium);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>
