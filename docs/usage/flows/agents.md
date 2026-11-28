@@ -46,7 +46,8 @@ sequenceDiagram
 
 ## The agent loop
 
-One session per task, `focus` so native keys reach the MCP browser, then per step one of three
+One session per task, `focus` and a tab selection through MCP so native keys reach the page in the
+MCP browser, then per step one of three
 patterns: `press … --capture` (a keyboard operation or screen reader command: one call acts and
 prints the speech it caused), **mark → press → wait → wait-silence → speech --since** (a key that
 activates something, or speech that may come late), or **mark → act → wait-silence →
@@ -73,6 +74,9 @@ sequenceDiagram
     Note over B: finds the window of MCP's browser,<br/>brings it to the front
     B-->>CLI: {"title": "Checkout - Chromium", "pid": 4242}
     Note over SR: the browser is the foreground window
+    A->>B: MCP: browser_tabs select (/playwright-mcp)
+    B->>MCP: passthrough
+    Note over SR: keyboard focus is in the page
     loop each step
         alt keyboard operation or screen reader command
             A->>CLI: press Tab --capture --json
@@ -118,10 +122,11 @@ sequenceDiagram
 
 ## Recovering from a silent step
 
-A `press … --capture` that hears nothing (`no-speech`) almost always means the keys went to
-another window: a dialog, a new window or the bridge console took the foreground. `focus` again and
-repeat the step if that is harmless; a step the screen reader is slow to announce needs a larger
-`--first-within` instead. Details: [When a step fails](../agents.md#when-a-step-fails).
+A `press … --capture` that hears nothing (`no-speech`) almost always means the keys went
+elsewhere: a dialog, a new window or the bridge console took the foreground, or keyboard focus left
+the page for the browser itself. `focus` again, select the tab and repeat the step if that is
+harmless; a step the screen reader is slow to announce needs a larger `--first-within` instead.
+Details: [When a step fails](../agents.md#when-a-step-fails).
 
 ```mermaid
 sequenceDiagram
@@ -140,6 +145,7 @@ sequenceDiagram
     CLI->>B: POST /api/v1/input/focus {"target": "mcp"}
     alt window found
         B-->>CLI: 200 {"title", "pid"}
+        A->>B: MCP: browser_tabs select (/playwright-mcp)
         A->>CLI: press h --capture --json
         SR->>B: "Shipping, heading level 2"
         CLI-->>A: {"status": "silent", "entries": […]}

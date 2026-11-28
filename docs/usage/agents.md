@@ -48,8 +48,10 @@ screenreader-speech-capture-client config set output json                   # on
 screenreader-speech-capture-client session start "audit checkout page"      # once per task
 
 # Before the first native key, and again after anything that could steal focus
-# (a new window, a dialog): bring the MCP browser to the foreground (after MCP opened a page).
+# (a new window, a popup): bring the MCP browser to the foreground (after MCP opened a page) …
 screenreader-speech-capture-client focus
+# … then select the current tab through Playwright MCP (browser_tabs, action "select"):
+# `focus` alone doesn't put keyboard focus into the page.
 
 # A keyboard operation or a screen reader command: one call presses the key and prints what it caused.
 screenreader-speech-capture-client press Tab --capture --json    # → judge the entries
@@ -85,7 +87,7 @@ Which input to use:
 | Operate the page as a keyboard user: `Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`, arrows | `press … --capture` |
 | Give the screen reader a command: next heading (`h`), read title (`Insert+T`), elements list | `press … --capture`: MCP's keys go through the browser protocol, the screen reader never sees them ([why](native-input.md)) |
 | Navigate to a URL, type text, set up a state, inspect the DOM | Playwright MCP (`browser_navigate`, `browser_type`, `browser_snapshot`) |
-| Make the browser the foreground window | `focus`, after MCP opened a page and after anything that could steal focus |
+| Make the browser the foreground window, with keyboard focus in the page | `focus`, then MCP `browser_tabs` (`action: "select"`) on the current tab ([why](native-input.md#bringing-the-browser-to-the-front)): after MCP opened a page and after anything that could steal focus |
 
 Don't operate a control under test with `browser_click`: it works on elements a keyboard can't
 reach or activate, so a failure would pass. Native keys act on whatever has focus: check what has
@@ -138,8 +140,9 @@ It teaches an agent how to use the CLI:
   act → wait → speech --since** when speech may come late, and for typing through Playwright MCP,
 - that Playwright MCP is for setup, typing and the DOM, not for operating the controls under test,
 - the NVDA and JAWS keys (JAWS not yet tried), and to press single letters only in browse mode,
-- that the browser must be in the foreground first (`focus`, after MCP opened a page), when to
-  do that again, and the `--script` / `--geometry` fallback,
+- that the browser must be in the foreground first, with keyboard focus in the page (`focus`
+  after MCP opened a page, then the tab selection and a check), when to do that again, and the
+  `--script` / `--geometry` fallback,
 - the exit codes, and that the exact wording depends on the screen reader and its verbosity.
 
 In Claude Code, install it as a plugin: the repo is a plugin marketplace

@@ -18,6 +18,9 @@ reader key. A laptop layout or changed key settings differ: ask the user. Taken 
 | Next button | `b` | `b` |
 | Lists of elements | `Insert+F7` (one dialog for all kinds) | `Insert+F7` links, `Insert+F6` headings, `Insert+F5` form fields |
 
+JAWS lists `Insert+Tab` as "Say Window Prompt and Text" (in a dialog box also for a progress bar's
+status), so whether it tells where focus is, as the focus check needs, is not verified.
+
 Say all can talk for a long time: raise `--timeout`, or expect `"status": "timeout"`. A list of
 elements is a dialog of its own; close it with `Escape` before the next step.
 

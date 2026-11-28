@@ -1,0 +1,25 @@
+# Running on the VM itself
+
+For when you run on the VM that runs the bridge, so your terminal and the browser share one desktop.
+Answering a permission prompt puts your terminal in front, and the next key would go there. So send
+everything a key depends on as one command, with no prompt in between. These commands have not been
+tried on a VM yet.
+
+**A key that only moves or reads** (`Tab`, arrows, screen reader commands): focus and key.
+
+```bash
+screenreader-speech-capture-client focus && screenreader-speech-capture-client press Tab --capture --settle 500 --json
+```
+
+If the speech names the browser's menu, toolbar, tabs or address bar,
+[focus the page](../SKILL.md#focus-the-page) and run the command again.
+
+**A key that activates** (`Enter`, `Space`, `Escape`): focus, check and key, so the key is only sent
+when the screen reader names the control.
+
+```bash
+screenreader-speech-capture-client focus && screenreader-speech-capture-client press Insert+Tab --capture --settle 500 --json | grep -F "<control name>" && screenreader-speech-capture-client press Enter --capture --settle 500 --json
+```
+
+Use words the screen reader said for the control, specific enough not to match the JSON around them.
+If the command stops at the check, focus the page, `Tab` to the control and run it again.

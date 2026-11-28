@@ -138,17 +138,16 @@ otherwise a wrong label becomes the expectation and passes.
 
 ### Focus the page
 
-`client focus` brings the window to the front but doesn't put keyboard focus into the page. Focus
-can stay in the address bar or toolbar, and with the browser already in front, some bridge versions
-move it to the browser's menu. Keys then miss the page and a page load is silent. So focusing the
+`client focus` brings the window to the front, but keyboard focus can be left in the browser's
+address bar, toolbar or menu: keys then miss the page and a page load is silent. So focusing the
 page is three calls:
 
-1. `screenreader-speech-capture-client focus --json`
+1. `client focus --json`
 2. MCP `browser_tabs` with `action: "select"` and the `index` of the tab the workflow is on
    (`action: "list"` shows it). Keyboard focus goes back into the page, to the element that had it.
-3. `screenreader-speech-capture-client press Insert+Tab --capture --settle 500 --json` (report
-   focus; it moves nothing). It must name the page (its document) or an element of it, not the
-   browser's menu, toolbar, tabs or address bar. `document.activeElement` can't show this.
+3. `client press Insert+Tab --capture --settle 500 --json` (report focus; it moves nothing). It must
+   name the page (its document) or an element of it, not the browser's menu, toolbar, tabs or
+   address bar. `document.activeElement` can't show this.
 
 Calls 2 and 3 make the screen reader speak: set the next step's marker after them.
 
@@ -159,15 +158,8 @@ the toolbar. A load that is read out shows that focus was in the page.
 Focus the page again after anything that could steal the foreground: a new window or tab, or a
 popup. While a native dialog or a file picker should have the focus, run only `client focus`.
 
-**If you run on the VM itself**, answering a permission prompt puts your terminal in front, and the
-next key would go there. Send focus, check and key as one command, so no prompt comes between them
-and the key is only sent when the screen reader names the control (use words it said for it):
-
-```bash
-screenreader-speech-capture-client focus && screenreader-speech-capture-client press Insert+Tab --capture --settle 500 --json | grep -F "<control name>" && screenreader-speech-capture-client press Enter --capture --settle 500 --json
-```
-
-If it stops at the check, focus the page, `Tab` to the control and run it again.
+**If you run on the VM itself**, read [running on the VM](references/running-on-the-vm.md) before
+your first key: a permission prompt puts your terminal in front.
 
 If focusing is unavailable (`input.focus.available: false`), or `client focus` still answers
 `NOT_FOUND` with a page open, follow [the click fallback](references/click-fallback.md) in place of
@@ -177,11 +169,10 @@ call 1. Read it first: it is a real click on the VM.
 
 **Letter keys and modes.** NVDA and JAWS use different keys: take them from
 [screen reader keys](references/screen-reader-keys.md) (read it before the first step). Single
-letters (`h`, `d`, `r`, …) are commands only in **browse mode** (JAWS: virtual cursor). In
-**focus mode** (JAWS: forms mode), which starts by itself in fields and some widgets, a letter is
-typed or picks an option, and arrows can change a value. You can't hear the mode: the bridge
-doesn't capture the switching sound. Before a letter, check with `document.activeElement` that
-focus isn't on a field or such a widget; if it is, leave the mode as the reference says.
+letters (`h`, `d`, `r`, …) are commands only in **browse mode** (JAWS: virtual cursor); in
+**focus mode** they are typed or change a value, and you can't hear which mode is on. Before a
+letter, check with `document.activeElement` that focus isn't on a field or a widget that handles
+keys; if it is, leave the mode as the reference says.
 
 Pick the pattern by what the step does, and give each marker a new label. The report cites each
 entry's `seq`.
@@ -190,7 +181,7 @@ entry's `seq`.
 
 ```bash
 screenreader-speech-capture-client press Tab --capture --json
-# → {"pressed": true, "status": "silent", "entries": [{"seq": 4712, "text": "Email, edit, required", …}], "truncated": false}
+# → {"status": "silent", "entries": [{"seq": 4712, "text": "Email, edit, required", …}], …}
 ```
 
 One call presses the keys and returns the speech they caused, without earlier speech. `status` is
@@ -244,14 +235,12 @@ state must all be announced, and changes must be announced without moving focus.
 
 ## When a step fails
 
-On a failed or silent call, or keys that behave oddly (`Tab` moving backwards), look it up in
+On a failed or silent call, or keys that behave oddly (`Tab` going the wrong way), look it up in
 [when a step fails](references/when-a-step-fails.md) before you react. Never press `Enter` or
 `Space` again blindly: the first press may have worked.
 
-Not yet verified on a real VM (ROADMAP M7): `Insert` / `CapsLock` as held modifiers and
-`client focus` with a screen reader running, and nothing in this skill was tried with JAWS. If
-`Insert+…` commands do nothing while plain keys work, say so rather than concluding the page is
-broken.
+Not yet tried on a real VM: `CapsLock` as a held modifier, and anything with JAWS. If screen reader
+key commands do nothing while plain keys work, say so rather than concluding the page is broken.
 
 ## Step 6: Report
 
