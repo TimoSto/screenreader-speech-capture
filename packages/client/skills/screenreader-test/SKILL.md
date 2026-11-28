@@ -53,7 +53,7 @@ CLI, while this skill may be newer or older: where they disagree, the help wins.
 
 ## Pick the path
 
-- **Full audit** (the default): a workflow, a form with its errors, or anything that activates or
+- **Full test** (the default): a workflow, a form with its errors, or anything that activates or
   changes something. Follow every step below.
 - **Quick check**: one narrow question that reading and moving can answer ("what is announced on
   this button?", "how do the headings sound?"). No `Enter` or `Space`, no typing, nothing submitted,
@@ -66,7 +66,7 @@ CLI, while this skill may be newer or older: where they disagree, the help wins.
   5. Answer in the chat instead of Step 6's report: the quoted speech with `seq` numbers and the
      session id, your verdict, and what you didn't verify.
 
-  If the question turns out to need more, say so and switch to the full audit, before you activate
+  If the question turns out to need more, say so and switch to the full test, before you activate
   or type anything.
 
 The [logins](#logins-the-user-signs-in-by-hand) rules and the [ground rules](#ground-rules) hold on
