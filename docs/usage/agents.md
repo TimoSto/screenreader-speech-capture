@@ -143,7 +143,7 @@ In Claude Code, install it as a plugin: the repo is a plugin marketplace
 
 ```bash
 claude plugin marketplace add TimoSto/screenreader-speech-capture
-claude plugin install screenreader-speech-capture@a11y-testing
+claude plugin install screenreader-speech-capture@screenreader-testing
 ```
 
 The skill is then `/screenreader-speech-capture:screenreader-audit`. The plugin has no

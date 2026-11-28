@@ -1,5 +1,5 @@
 {
-  "name": "a11y-testing",
+  "name": "screenreader-testing",
   "description": "Plugins of the screenreader-speech-capture bridge.",
   "owner": { "name": "TimoSto" },
   "plugins": [
