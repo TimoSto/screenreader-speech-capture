@@ -150,6 +150,9 @@
   }
 
   .pill {
+    /* Contains the hidden "Marker:" label: outside, it escapes the log's scroll area and
+       stretches the page. */
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 4px;
