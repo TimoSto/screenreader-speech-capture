@@ -111,6 +111,9 @@ services, so their browsers are in process trees it knows.
   to the foreground window's input thread. `AllowSetForegroundWindow` doesn't help: it lets another
   process take the foreground. Whether this holds with NVDA and JAWS running is checked on the VM
   ([M7](../ROADMAP.md#m7-distribution-)).
+- **No Alt tap for the window in front.** It would receive the tap itself: Chrome then moves
+  keyboard focus from the page to its menu, and the next key or page load misses the page (seen on
+  the VM with NVDA).
 
 ## Captures of native input run on the bridge
 

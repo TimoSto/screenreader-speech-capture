@@ -79,7 +79,7 @@ sequenceDiagram
     alt no window
         W-->>R: AppError NOT_FOUND
     end
-    W->>WS: bringToFront(window): Alt tap, SetForegroundWindow,<br/>else AttachThreadInput and retry
+    W->>WS: bringToFront(window): unless already in front, Alt tap,<br/>SetForegroundWindow, else AttachThreadInput and retry
     alt Windows refused
         WS-->>W: false
         W-->>R: AppError FOCUS_FAILED

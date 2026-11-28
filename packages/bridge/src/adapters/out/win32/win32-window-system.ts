@@ -7,7 +7,8 @@ import type { Hwnd, Win32 } from './win32.js';
  * Windows lets a background process take the foreground only in some cases, so `bringToFront`
  * first taps Alt (the bridge is then the process that sent the last input, which Windows
  * allows), and if that wasn't enough, tries once more attached to the foreground window's input
- * thread.
+ * thread. A window that is already in front gets no input at all: it would receive the Alt tap
+ * itself, and a browser then moves keyboard focus from the page to its menu.
  */
 export class Win32WindowSystem implements WindowSystem {
   readonly availability: Availability = { available: true, backend: 'koffi' };
@@ -54,6 +55,7 @@ export class Win32WindowSystem implements WindowSystem {
     const { win32 } = this;
     const hwnd = window.handle as Hwnd;
     if (win32.isMinimized(hwnd)) win32.restore(hwnd);
+    if (win32.foreground() === hwnd) return Promise.resolve(true);
     win32.tapAlt();
     win32.setForeground(hwnd);
     win32.bringToTop(hwnd);

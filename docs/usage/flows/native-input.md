@@ -56,9 +56,11 @@ sequenceDiagram
     C->>B: POST /api/v1/input/focus {"target": "playwright", "title": "sr-focus-k3x9"}
     B->>OS: processes below the Playwright server, their top-level windows
     OS-->>B: "sr-focus-k3x9 - Chromium" (pid 4242), …
-    B->>OS: Alt tap, SetForegroundWindow
-    OS->>Br: browser window becomes foreground
-    SR->>SR: reads the new foreground window
+    opt the window isn't in front yet
+        B->>OS: Alt tap, SetForegroundWindow
+        OS->>Br: browser window becomes foreground
+        SR->>SR: reads the new foreground window
+    end
     B-->>C: 200 {"title": "sr-focus-k3x9 - Chromium", "pid": 4242}
     C->>Br: document.title = original title
     C->>Br: page.bringToFront(): keyboard focus from the toolbar into the page
