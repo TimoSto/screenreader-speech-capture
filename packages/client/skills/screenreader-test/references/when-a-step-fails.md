@@ -1,0 +1,21 @@
+# When a step fails
+
+Exit `1` is a result, exit `2` and `3` come with an
+[error object](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client.md#errors-with---json).
+"Repeat" never means pressing `Enter` or `Space` again blindly: the first press may have worked.
+`client` is short for `screenreader-speech-capture-client`; the preflight checks and the logins
+rules are in `SKILL.md`.
+
+| What the CLI says | Likely cause | Next step |
+|---|---|---|
+| `--capture`: `"status": "no-speech"` | The keys went to another window (a dialog, a new window), the speech is late, or the page says nothing. | `client focus`, check where focus is, read `speech --since` the step's marker if it has one. Repeat the key only if that is harmless (a repeated `Tab` moves on, a repeated `Enter` may submit twice); for slow steps raise `--first-within`. |
+| `--capture`: `"status": "timeout"`, exit `1` | Speech didn't pause: a live region, a ticking timer, speech still trailing from the previous step. | Judge what was said (it is in `entries`); next time add `--settle 500` or raise `--quiet-for` / `--timeout`. |
+| `speech` after a step: nothing, or less than expected | The announcement hadn't arrived yet. | `wait` for the expected text, or `wait-silence` with a longer `--quiet-for`, then read again ("Late speech is not silence" in `SKILL.md`). |
+| `wait`: `"status": "timeout"`, exit `1` | The text was said differently, or not at all. | Read the `entries` seen; stderr hints at `--normalize` when only case or spaces differ. |
+| `client focus`: `NOT_FOUND`, exit `2` | Playwright MCP hasn't opened its browser yet, or the MCP tools aren't the bridge's. | Navigate with MCP first. Still `NOT_FOUND`: recheck preflight check 4. |
+| `client focus`: `INPUT_DISABLED`, exit `2`, but `input.native.available` is `true` | This bridge can't bring windows to the front. | Use the [click fallback](click-fallback.md). |
+| `FOCUS_FAILED`, or `INPUT_DISABLED` from `press`, exit `2` | A locked desktop, or no native input on this bridge. | Stop and report: an agent can't fix it. |
+| `--since mark:…`: exit `3` | No such marker in the current session (never set, set before `session start`, or cleared). | Mark again; repeat the step if that is harmless. |
+| `session start` warns that it ended another client's session | Someone else uses the screen reader. | Stop and tell the user: two clients can't share it. |
+| A login page appears | The session expired, or the flow needs another sign-in step. | Hand over to the user (logins rules in `SKILL.md`); never sign in yourself. |
+| `BridgeUnreachableError`, exit `2` | The bridge isn't running, or a wrong URL. | `status --wait-ready`, then `config get url`. |
