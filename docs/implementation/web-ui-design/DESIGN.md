@@ -165,12 +165,13 @@ Just a list:
 - Rows, newest first, no grouping: name (label-large, ellipsis) over one mono meta line
   `#id · run · duration · entries`. Row height 60 px, radius 28. The selected row has a full-row
   `secondary-container` and a leading eye icon (`visibility`), so it doesn't rely on color.
-- Follows the [MD3 list accessibility guidelines](https://m3.material.io/components/lists/accessibility):
-  rows and "Outside sessions" are the options of one single-select listbox ("Session to show") and
-  one tab stop, entered on the selected row, else the first. The arrow keys move through them and
-  wrap around; Enter, Space or a click select. The listbox scrolls, with "Outside sessions"
-  sticking to its bottom, and has
-  [no group around the rows](../decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list).
+- Follows the [MD3 list accessibility
+  guidelines](https://m3.material.io/components/lists/accessibility): rows and "Records outside
+  sessions" are the options of one single-select listbox ("Session to show") and one tab stop,
+  entered on the selected row, else the first. The arrow keys move through them and wrap around;
+  Enter, Space or a click select. The listbox scrolls, with "Records outside sessions" sticking to
+  its bottom, and has [no group around the
+  rows](../decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list).
 - The current session has a pulsing `success` dot in the meta line and an `error`-colored **stop**
   icon button at the end of the row → "End session #n?" dialog. The stop button is a sibling of
   the row's select button, not inside it.
@@ -184,23 +185,23 @@ Just a list:
   the strip: a session has no short identifier worth showing.
 - Following: selecting the live session keeps following, so a new session is selected when it
   starts. Selecting an ended session stops following. There is no switch for it.
-- **Outside sessions:** one row pinned below the list (not part of the newest-first order, no
-  radius change): title "Outside sessions", mono meta line with the entry count (`outsideEntries`
-  of `GET /sessions`). It selects the entries with `sessionId: null` (`?session=none`, always
-  spelled out in the URL). It is hidden while the count is 0, unless it is the selected scope. With
-  no current session and no `?session=`, the pane falls back to it, so the log is never empty
-  because nothing is selected. There is no "All" row.
+- **Records outside sessions:** one row pinned below the list (not part of the newest-first order,
+  no radius change): title "Records outside sessions", mono meta line with the entry count
+  (`outsideEntries` of `GET /sessions`). It selects the entries with `sessionId: null`
+  (`?session=none`, always spelled out in the URL). It is hidden while the count is 0, unless it is
+  the selected scope. With no current session and no `?session=`, the pane falls back to it, so the
+  log is never empty because nothing is selected. There is no "All" row.
 - A session disappears once its entries leave the buffer. Empty list: "No sessions in the buffer.
   Start one with +."
 
 ### Log pane
 
-> **As built so far (speech table):** the heading is `#id name` with no subline, the toolbar only has
-> Add marker (shown in the current session, and in "Outside sessions" while no session is current),
-> Clear speech (current session and "Outside sessions") and Delete session (only in an ended session),
-> no filter row and no `GAP` column (columns: Received, Spoken text, Seq, a real `<table>`), no footer
-> except a "reconnecting" / "jump to latest" strip. An ended session is read once instead of
-> streamed. Everything else below is still the design.
+> **As built so far (speech table):** the heading is `#id name` with no subline, the toolbar only
+> has Add marker (shown in the current session, and in "Records outside sessions" while no session
+> is current), Clear speech (current session and "Records outside sessions") and Delete session
+> (only in an ended session), no filter row and no `GAP` column (columns: Received, Spoken text,
+> Seq, a real `<table>`), no footer except a "reconnecting" / "jump to latest" strip. An ended
+> session is read once instead of streamed. Everything else below is still the design.
 
 - **Header:** session name (title-large, `h1`), mono subline `#id · run · started hh:mm:ss ·
   live|ended after …`, plus `client` (the session's `X-SR-Speech-Client`) when set. Toolbar (`role="toolbar"`): Actions toggle, divider, Add marker, Copy
@@ -287,7 +288,7 @@ sessions started from the UI are attributed.
 |---|---|
 | Status bar, status sheet | `GET /api/v1/status` once on load, then on the refresh button |
 | Sessions list | `GET /api/v1/sessions` on load; then SSE `session` events add / update rows (start, end) |
-| Outside sessions row | `outsideEntries` of the same `GET /api/v1/sessions` (since API 1.15) |
+| Records outside sessions row | `outsideEntries` of the same `GET /api/v1/sessions` (since API 1.15) |
 | + / Start | `POST /api/v1/sessions` `{ name, run? }`. If the answer has `replaced`, snackbar "Replaced session #n (`client`)" |
 | Stop / End session | `POST /api/v1/sessions/end` |
 | Log of a session | `GET /api/v1/speech?session=<id>&since=<startSeq - 1>` (page with `hasMore`), then `GET /api/v1/speech/stream?session=<id>`, relayed to the browser by a BFF streaming route |
@@ -324,9 +325,9 @@ sessions started from the UI are attributed.
 
 ## Changes from web-ui.md
 
-- Sessions pane reduced to a plain list: no current-session card, no "Follow current session"
-  switch (following is implicit), no grouping by `run` (run is in the meta line), no "All". The
-  "Outside sessions" row of web-ui.md stays, pinned below the list, with the entry count.
+- Sessions pane reduced to a plain list: no current-session card, no "Follow current session" switch
+  (following is implicit), no grouping by `run` (run is in the meta line), no "All". The "Records
+  outside sessions" row of web-ui.md stays, pinned below the list, with the entry count.
 - Actions moved from below the log into a toggleable panel on the right of the log pane.
 - New **Playwright** tab in the Actions panel.
 

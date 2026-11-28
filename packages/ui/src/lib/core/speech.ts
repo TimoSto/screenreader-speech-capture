@@ -77,7 +77,7 @@ export function formatReceivedTime(iso: string): string {
 
 /** `#3 Checkout flow`, or what the log shows when no session is selected. */
 export function logHeading(scope: SessionScope, sessions: readonly SessionDto[]): string {
-  if (scope === 'none') return 'Outside sessions';
+  if (scope === 'none') return 'Records outside sessions';
   const session = sessions.find((candidate) => candidate.id === scope);
   return session === undefined ? `#${scope}` : `#${session.id} ${session.name}`;
 }

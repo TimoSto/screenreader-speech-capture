@@ -28,7 +28,7 @@ describe('logHeading', () => {
   });
 
   it('names the speech outside any session', () => {
-    expect(logHeading('none', [])).toBe('Outside sessions');
+    expect(logHeading('none', [])).toBe('Records outside sessions');
   });
 
   it('falls back to the number for a session that is gone', () => {

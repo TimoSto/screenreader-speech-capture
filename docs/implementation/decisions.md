@@ -433,8 +433,8 @@ can't contain another interactive element, and ending a session is a button in t
 The options sit in the listbox with no `group` around the session rows: with one, NVDA's browse mode
 reads every option and repeats the list's name on each line. Without it, NVDA reads the selected
 option like a native list box, and the others are reached in focus mode. So the listbox itself
-scrolls, with "Outside sessions" sticking to its bottom: a scrolling box of its own would need
-that role to stay out of the tab order.
+scrolls, with "Records outside sessions" sticking to its bottom: a scrolling box of its own would
+need that role to stay out of the tab order.
 Icon buttons carry `aria-label` and a `title`; the axe check in `SessionsPane.svelte.test.ts` turns
 off `label-content-name-mismatch`, which flags the icon ligature text (`add`, `stop`) as a visible
 label.
@@ -468,11 +468,12 @@ is hidden in a narrow log. The sticky header needs `border-collapse: separate`, 
 
 ## The add-marker action only shows where the marker would land
 
-`POST /api/v1/markers` has no session parameter: the bridge files a marker under the current session,
-or outside any session when none is current. So the log offers the action (`canAddMarker`) in the
-current session, and in "Outside sessions" while no session is current. In "Outside sessions" while a
-session is live, and in an ended session, it is hidden: the marker would appear in a different log than
-the one on screen. A button that is there but does something else would be worse than none.
+`POST /api/v1/markers` has no session parameter: the bridge files a marker under the current
+session, or outside any session when none is current. So the log offers the action (`canAddMarker`)
+in the current session, and in "Records outside sessions" while no session is current. In "Records
+outside sessions" while a session is live, and in an ended session, it is hidden: the marker would
+appear in a different log than the one on screen. A button that is there but does something else
+would be worse than none.
 
 ## The UI theme lives in the browser, not in the bridge config
 
@@ -485,8 +486,8 @@ light, and a high-contrast need is an explicit choice.
 ## A UI opened on the bridge's machine hides its log from the screen reader
 
 The screen reader reads the machine it runs on, so the UI opened there would speak its own log rows into
-the log (`Outside sessions`, `#<seq>` cells). `aria-live="off"` isn't enough: JAWS still reads changes
-inside a focused region. The bridge's UI handler sets `x-sr-bridge-local: 1` on a request whose peer
+the log (`Records outside sessions`, `#<seq>` cells). `aria-live="off"`
+isn't enough: JAWS still reads changes inside a focused region. The bridge's UI handler sets `x-sr-bridge-local: 1` on a request whose peer
 address is loopback or one of the machine's own interface addresses (a page opened on the VM through its LAN IP comes from that IP, not from loopback) and removes the header from every other one (so a client can't send it); the BFF's
 `hooks.server.ts` turns it into `locals.local`, and `SpeechLog` then marks its rows `aria-hidden`, drops
 the region and takes them out of the tab order, and a warning banner above the log says why. Focused,

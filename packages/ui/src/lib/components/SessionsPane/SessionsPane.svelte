@@ -99,9 +99,10 @@
     {#if sessions.length === 0}
       <p class="empty">No sessions in the buffer. Start one with the play button.</p>
     {/if}
-    <!-- One selection, so one listbox and one tab stop, "Outside sessions" included. No group
-         around the session rows: a screen reader then reads the list like a native one, by its
-         selected option (docs/implementation/decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list).
+    <!-- One selection, so one listbox and one tab stop, "Records outside sessions" included. No
+         group around the session rows: a screen reader then reads the list like a native one, by
+         its selected option
+         (docs/implementation/decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list).
          The padding keeps a row that gets the focus from scrolling under the pinned one. -->
     <div
       class="listbox"
@@ -127,7 +128,7 @@
            order. Always shown while expanded, so it doesn't vanish when a session starts. -->
       <div class="outside" bind:offsetHeight={pinnedHeight}>
         <ListItem
-          title="Outside sessions"
+          title="Records outside sessions"
           shape="var(--md-sys-shape-corner-extra-large, 28px)"
           {subtitle}
           selected={selectedId === OUTSIDE_SESSIONS}

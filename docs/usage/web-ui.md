@@ -63,10 +63,11 @@ and agent tasks apart.
 
 - Sessions are listed newest first (grouping by `run` is *(planned)*). Each shows its name, start
   time, duration and number of entries. The current session has a "live" badge. A screen reader
-  doesn't hear its duration and number of entries, nor the number of **Outside sessions** while no
-  session is running: they keep changing, and it would read the focused row again each time (and
-  record that, too).
-- **Outside sessions** lists the entries with `sessionId: null`. An **All** entry (the whole buffer) is *(planned)*.
+  doesn't hear its duration and number of entries, nor the number of **Records outside sessions**
+  while no session is running: they keep changing, and it would read the focused row again each time
+  (and record that, too).
+- **Records outside sessions** lists the entries with `sessionId: null`. An **All** entry (the whole
+  buffer) is *(planned)*.
 - **Selecting** a session shows only its entries in the live log, and the URL keeps the selection
   (`?session=7`), so it can be shared or bookmarked.
 - **Follow current session** (on by default) switches the selection when a new session starts.
@@ -83,12 +84,12 @@ and agent tasks apart.
 
 The main area. It shows the entries of the selected session, oldest first, newest at the bottom.
 
-- The heading is `#<session id> <session name>`, or "Outside sessions" for the speech outside any
-  session.
+- The heading is `#<session id> <session name>`, or "Records outside sessions" for the speech
+  outside any session.
 - Each row shows when it arrived (`receivedAt`, `hh:mm:ss.mmm`), the text, and its `seq`. A marker
   entry (added through the API) is a row with a bookmark pill. A row that just arrived is tinted
   briefly. The `seq` column is hidden when the log is narrow.
-- **The current session and "Outside sessions"** show what is in the buffer, then follow new
+- **The current session and "Records outside sessions"** show what is in the buffer, then follow new
   speech over SSE (`GET /api/v1/speech/stream`, through the UI's own relay). A dropped connection
   shows "Connection lost, reconnecting…" and the browser resumes with `Last-Event-ID`, so nothing
   is missed or shown twice.
@@ -99,19 +100,19 @@ The main area. It shows the entries of the selected session, oldest first, newes
 - The log keeps the newest 5000 rows of the selected scope.
 - **Add marker** (the bookmark button in the log's header) asks for a label and inserts a marker row
   (`POST /api/v1/markers`). The bridge files a marker under the current session, or outside any
-  session when none is current, so the button is only shown in the current session and in "Outside
-  sessions" while no session is current. It is hidden in an ended session, and in "Outside sessions"
-  while a session is live.
-- **Clear speech** (the sweep button next to it, in the current session and in "Outside sessions")
-  asks to confirm, then removes that scope's entries and markers from the bridge
+  session when none is current, so the button is only shown in the current session and in "Records
+  outside sessions" while no session is current. It is hidden in an ended session, and in "Records
+  outside sessions" while a session is live.
+- **Clear speech** (the sweep button next to it, in the current session and in "Records outside
+  sessions") asks to confirm, then removes that scope's entries and markers from the bridge
   (`DELETE /api/v1/speech?session=<id|none>`, see [Sessions](speech-capture.md#sessions)). The
-  session keeps running, now empty, and the table follows the bridge's `clear` event. The button is
-  disabled while the log is empty, and is not shown in an ended session (delete it instead).
+  session keeps running, now empty, and the table follows the bridge's `clear` event. The button is disabled while
+  the log is empty, and is not shown in an ended session (delete it instead).
 - **Delete session** (the bin button in the log's header, only in an ended session) asks to confirm,
   then removes the session and its speech from the bridge (`DELETE /api/v1/sessions?session=<id>`,
   see [Sessions](speech-capture.md#sessions)) and selects the next older session, or the next newer
-  one. With none left, the pane follows the current session, or shows "Outside sessions". The current
-  session and "Outside sessions" have no delete button.
+  one. With none left, the pane follows the current session, or shows "Records outside sessions".
+  The current session and "Records outside sessions" have no delete button.
 
 Planned, not implemented yet *(planned, [M5](../ROADMAP.md#m5-web-ui-))*:
 

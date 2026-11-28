@@ -102,7 +102,7 @@ describe('SessionsPane', () => {
     await expect.element(page.getByRole('heading', { name: 'Sessions' })).toBeInTheDocument();
     await expect.element(page.getByTitle('End session 7')).toBeVisible();
     const list = page.getByRole('listbox', { name: 'Session to show' });
-    // The two sessions and "Outside sessions".
+    // The two sessions and "Records outside sessions".
     expect(list.getByRole('option').elements()).toHaveLength(3);
   });
 
@@ -161,7 +161,7 @@ describe('SessionsPane', () => {
   const option = (name: RegExp) => page.getByRole('option', { name });
   const first = /audit checkout form/;
   const second = /explore header/;
-  const outside = /Outside sessions/;
+  const outside = /Records outside sessions/;
 
   /** Focus starts on the collapse button, so one Tab goes to the start button and two to the list. */
   const tabIntoList = async () => {
@@ -217,7 +217,7 @@ describe('SessionsPane', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(6);
   });
 
-  it('stays one tab stop when the rows scroll and "Outside sessions" is selected', async () => {
+  it('stays one tab stop when the rows scroll and "Records outside sessions" is selected', async () => {
     const many = Array.from({ length: 20 }, (_, index) => session({ id: 20 - index }));
     const screen = await render(
       SessionsPane,
@@ -245,7 +245,7 @@ describe('SessionsPane', () => {
     return { list, pinned };
   };
 
-  it('keeps "Outside sessions" at the bottom of the list while the rows scroll', async () => {
+  it('keeps "Records outside sessions" at the bottom of the list while the rows scroll', async () => {
     const { list, pinned } = await renderLong();
     for (const scrollTop of [0, 200, list.scrollHeight]) {
       list.scrollTop = scrollTop;
@@ -256,7 +256,7 @@ describe('SessionsPane', () => {
     }
   });
 
-  it('keeps the focused row in view, never under "Outside sessions"', async () => {
+  it('keeps the focused row in view, never under "Records outside sessions"', async () => {
     const { list, pinned } = await renderLong();
     await tabIntoList();
     const expectInView = () => {
@@ -270,7 +270,7 @@ describe('SessionsPane', () => {
       await expect.element(option(new RegExp(`session ${id},`))).toHaveFocus();
       expectInView();
     }
-    // Over "Outside sessions" to the first row, and back to the last one.
+    // Over "Records outside sessions" to the first row, and back to the last one.
     await userEvent.keyboard('{ArrowDown}');
     await expect.element(option(outside)).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
@@ -282,7 +282,7 @@ describe('SessionsPane', () => {
     expectInView();
   });
 
-  it('is a single tab stop on "Outside sessions" without any session', async () => {
+  it('is a single tab stop on "Records outside sessions" without any session', async () => {
     await render(
       SessionsPane,
       props({ sessions: [], currentId: null, selectedId: 'none', onToggleCollapse: () => {} }),
@@ -376,11 +376,11 @@ describe('SessionsPane', () => {
     await expect.element(page.getByText(/has no entries, so ending it deletes it/)).toBeVisible();
   });
 
-  it('pins an "Outside sessions" row with its entry count below the list', async () => {
+  it('pins a "Records outside sessions" row with its entry count below the list', async () => {
     const onSelect = vi.fn();
     await render(SessionsPane, props({ outsideEntries: 12, onSelect }));
     const row = page.getByRole('option', {
-      name: 'Outside sessions, Speech captured while no session was running, 12 entries',
+      name: 'Records outside sessions, Speech captured while no session was running, 12 entries',
     });
     await expect.element(row).toHaveAttribute('aria-selected', 'false');
     await row.click();
@@ -390,12 +390,12 @@ describe('SessionsPane', () => {
   it('keeps the outside row visible while empty, selected only when it is the scope', async () => {
     const screen = await render(SessionsPane, props());
     const row = page.getByRole('option', {
-      name: 'Outside sessions, Speech captured while no session was running, 0 entries',
+      name: 'Records outside sessions, Speech captured while no session was running, 0 entries',
     });
     await expect.element(row).toHaveAttribute('aria-selected', 'false');
     await screen.rerender(props({ sessions: [], currentId: null, selectedId: 'none' }));
     await expect
-      .element(page.getByRole('option', { name: /^Outside sessions/ }))
+      .element(page.getByRole('option', { name: /^Records outside sessions/ }))
       .toHaveAttribute('aria-selected', 'true');
   });
 
@@ -407,7 +407,7 @@ describe('SessionsPane', () => {
     await expect
       .element(
         page.getByRole('option', {
-          name: 'Outside sessions, Speech captured while no session was running',
+          name: 'Records outside sessions, Speech captured while no session was running',
           exact: true,
         }),
       )
@@ -424,7 +424,9 @@ describe('SessionsPane', () => {
 
   it('hides the outside row while collapsed', async () => {
     await render(SessionsPane, props({ collapsed: true, outsideEntries: 3 }));
-    expect(page.getByRole('option', { name: /Outside sessions/ }).elements()).toHaveLength(0);
+    expect(page.getByRole('option', { name: /Records outside sessions/ }).elements()).toHaveLength(
+      0,
+    );
   });
 
   it('has no accessibility violations', async () => {
