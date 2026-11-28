@@ -132,22 +132,46 @@ otherwise a wrong label becomes the expectation and passes.
 3. `client session start "<short task name>" --json` (prefer it over `clear`). If it warns that it
    **ended another client's session**, stop and tell the user: two clients can't share the screen
    reader.
-4. Open the page in its start state with MCP `browser_navigate`, then `client focus --json`.
-5. **Keyboard focus inside the page.** `client focus` activates the window but leaves keyboard focus
-   where it was, perhaps in the browser's toolbar. `client press Tab --capture --json` must announce
-   an element of the page (`document.activeElement` can't show this). If you hear the address bar or
-   toolbar, `browser_click` a non-interactive element such as the main heading and check again. Then
-   re-open the page with `browser_navigate`, because the check moved focus.
+4. Open the page in its start state with MCP `browser_navigate`.
+5. [Focus the page](#focus-the-page). Its check must pass before the first step. If that step listens
+   to the page load itself, load the page as described there.
 
-Run `client focus` again after anything that could steal the foreground: a new window or tab, a
-popup, a native dialog, a file picker. **If you run on the VM itself**, answering a permission
-prompt puts your terminal in front, and the next key would go there. Send focus and key as one
-command, so no prompt comes between them:
-`screenreader-speech-capture-client focus && screenreader-speech-capture-client press Enter --capture --settle 500 --json`.
+### Focus the page
+
+`client focus` brings the window to the front but doesn't put keyboard focus into the page. Focus
+can stay in the address bar or toolbar, and with the browser already in front, some bridge versions
+move it to the browser's menu. Keys then miss the page and a page load is silent. So focusing the
+page is three calls:
+
+1. `screenreader-speech-capture-client focus --json`
+2. MCP `browser_tabs` with `action: "select"` and the `index` of the tab the workflow is on
+   (`action: "list"` shows it). Keyboard focus goes back into the page, to the element that had it.
+3. `screenreader-speech-capture-client press Insert+Tab --capture --settle 500 --json` (report
+   focus; it moves nothing). It must name the page (its document) or an element of it, not the
+   browser's menu, toolbar, tabs or address bar. `document.activeElement` can't show this.
+
+Calls 2 and 3 make the screen reader speak: set the next step's marker after them.
+
+**A step that listens to a page load:** open `about:blank`, make calls 1 and 2, set the marker, then
+`browser_navigate` to the page. Skip call 3 there: on a blank page the screen reader may keep naming
+the toolbar. A load that is read out shows that focus was in the page.
+
+Focus the page again after anything that could steal the foreground: a new window or tab, or a
+popup. While a native dialog or a file picker should have the focus, run only `client focus`.
+
+**If you run on the VM itself**, answering a permission prompt puts your terminal in front, and the
+next key would go there. Send focus, check and key as one command, so no prompt comes between them
+and the key is only sent when the screen reader names the control (use words it said for it):
+
+```bash
+screenreader-speech-capture-client focus && screenreader-speech-capture-client press Insert+Tab --capture --settle 500 --json | grep -F "<control name>" && screenreader-speech-capture-client press Enter --capture --settle 500 --json
+```
+
+If it stops at the check, focus the page, `Tab` to the control and run it again.
 
 If focusing is unavailable (`input.focus.available: false`), or `client focus` still answers
-`NOT_FOUND` with a page open, follow [the click fallback](references/click-fallback.md). Read it
-first: it is a real click on the VM.
+`NOT_FOUND` with a page open, follow [the click fallback](references/click-fallback.md) in place of
+call 1. Read it first: it is a real click on the VM.
 
 ## Step 5: The step loop
 

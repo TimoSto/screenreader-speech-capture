@@ -9,6 +9,7 @@ reader key. A laptop layout or changed key settings differ: ask the user. Taken 
 | Command | NVDA | JAWS |
 |---|---|---|
 | Read the window title | `Insert+T` | `Insert+T` |
+| Report the focused element | `Insert+Tab` | `Insert+Tab` |
 | Read on from here (say all) | `Insert+Down` | `Insert+Down` |
 | Next heading | `h` | `h` |
 | Next landmark | `d` | `r` (next region) |

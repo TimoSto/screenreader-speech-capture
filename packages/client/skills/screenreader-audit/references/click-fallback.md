@@ -13,4 +13,5 @@ random spot.
    `screenreader-speech-capture-client focus --geometry '<json>' --capture --json`. It clicks the
    middle of the window's title bar and prints what the screen reader said.
 
-Then go on where you were. Whenever `SKILL.md` says to run `client focus`, use these steps instead.
+Then go on where you were. Whenever `SKILL.md` says to run `client focus`, use these steps instead;
+the other calls of [focus the page](../SKILL.md#focus-the-page) stay.
