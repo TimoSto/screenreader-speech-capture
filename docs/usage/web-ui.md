@@ -63,8 +63,9 @@ and agent tasks apart.
 
 - Sessions are listed newest first (grouping by `run` is *(planned)*). Each shows its name, start
   time, duration and number of entries. The current session has a "live" badge. A screen reader
-  doesn't hear its duration and number of entries: they keep changing, and it would read the
-  focused row again each time.
+  doesn't hear its duration and number of entries, nor the number of **Outside sessions** while no
+  session is running: they keep changing, and it would read the focused row again each time (and
+  record that, too).
 - **Outside sessions** lists the entries with `sessionId: null`. An **All** entry (the whole buffer) is *(planned)*.
 - **Selecting** a session shows only its entries in the live log, and the URL keeps the selection
   (`?session=7`), so it can be shared or bookmarked.

@@ -50,6 +50,15 @@
   const collapseLabel = $derived(collapsed ? 'Expand sessions' : 'Collapse sessions');
 
   const entries = $derived(outsideEntries === 1 ? '1 entry' : `${outsideEntries} entries`);
+
+  // Without a current session the speech outside grows, also with a screen reader's reading of
+  // this row. With the count in its name, the row would be read again for each new entry, without
+  // end; so it is left out then, as for a live session (`describeSession`).
+  const outsideSpoken = $derived(
+    ['Speech captured while no session was running', ...(currentId === null ? [] : [entries])].join(
+      ', ',
+    ),
+  );
 </script>
 
 {#snippet subtitle()}
@@ -122,7 +131,7 @@
           shape="var(--md-sys-shape-corner-extra-large, 28px)"
           {subtitle}
           selected={selectedId === OUTSIDE_SESSIONS}
-          description={`Speech captured while no session was running, ${entries}`}
+          description={outsideSpoken}
           onSelect={() => onSelect(OUTSIDE_SESSIONS)}
         />
       </div>
