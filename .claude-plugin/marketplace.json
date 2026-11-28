@@ -5,7 +5,8 @@
   "plugins": [
     {
       "name": "screenreader-speech-capture",
-      "source": "./packages/client/skills"
+      "source": "./packages/client/skills",
+      "description": "Screen reader (NVDA/JAWS) skills for the speech-capture bridge."
     }
   ]
 }

@@ -4,7 +4,7 @@ For when `client focus` can't bring the browser to the front: focusing is unavai
 (`input.focus.available: false`), or it still answers `NOT_FOUND` with a page open.
 
 This is a real click on the VM at coordinates the page reports, so first make sure the MCP server is
-the bridge's (preflight check 4 in `SKILL.md`): geometry from a browser on another machine clicks a
+the bridge's ([preflight check 4](preflight.md)): geometry from a browser on another machine clicks a
 random spot.
 
 1. `screenreader-speech-capture-client focus --script --json` prints a function.

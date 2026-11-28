@@ -124,6 +124,7 @@ It teaches an agent how to use the CLI:
 
 - to start a [session](speech-capture.md#sessions) per task (`session start`) instead of `clear`,
   so a person can follow the task in the [web UI](web-ui.md#context-pane),
+- that it tests workflows: for a broad request it asks which ones matter instead of sweeping pages,
 - to rehearse the flow through Playwright MCP, without judging speech, before it agrees a test plan,
 - that a narrow question which reading and moving can answer gets a quick check, without rehearsal,
   agreed plan or written report,
@@ -133,6 +134,7 @@ It teaches an agent how to use the CLI:
 - the loop: `press … --capture` for keyboard operations and screen reader commands, **mark →
   act → wait → speech --since** when speech may come late, and for typing through Playwright MCP,
 - that Playwright MCP is for setup, typing and the DOM, not for operating the controls under test,
+- the NVDA and JAWS keys (JAWS not yet tried), and to press single letters only in browse mode,
 - that the browser must be in the foreground first (`focus`, after MCP opened a page), when to
   do that again, and the `--script` / `--geometry` fallback,
 - the exit codes, and that the exact wording depends on the screen reader and its verbosity.
@@ -146,9 +148,17 @@ claude plugin marketplace add TimoSto/screenreader-speech-capture
 claude plugin install screenreader-speech-capture@screenreader-testing
 ```
 
-The skill is then `/screenreader-speech-capture:screenreader-audit`. The plugin has no
-version of its own, so updates follow the commits that change that folder. It installs
+The skill is then `/screenreader-speech-capture:screenreader-audit`. The plugin installs
 neither the CLI nor the [MCP registration](#preflight).
+
+The plugin has no version of its own: it is versioned by commit. Claude Code doesn't update a
+third-party marketplace on its own by default, so either enable auto-update for it in `/plugin`,
+or update by hand and then restart the session:
+
+```bash
+claude plugin marketplace update screenreader-testing
+claude plugin update screenreader-speech-capture@screenreader-testing
+```
 
 *(planned, [M6](../ROADMAP.md#m6-agents-))* Install it into a project (or into `~/.claude/skills/`
 for all projects) without the plugin:
