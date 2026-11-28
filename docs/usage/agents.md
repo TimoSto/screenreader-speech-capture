@@ -109,7 +109,7 @@ to check a step: it searches the whole session and can match what an earlier ste
 Exit `1` is a result, exit `2` and `3` come with an [error object](client.md#errors-with---json)
 ([Results and errors](client.md#results-and-errors)). What each failure likely means and what to do
 next is in the skill's
-[failure table](../../packages/client/skills/screenreader-test/references/when-a-step-fails.md)
+[failure table](../../packages/client/skills/screenreader-audit/references/when-a-step-fails.md)
 ([flow](flows/agents.md#recovering-from-a-silent-step)).
 
 ## Agent skill
@@ -117,7 +117,7 @@ next is in the skill's
 The client package folder holds an agent skill in the [Claude Code skill format](https://docs.claude.com/en/docs/claude-code/skills):
 
 ```
-packages/client/skills/screenreader-test/SKILL.md
+packages/client/skills/screenreader-audit/SKILL.md
 ```
 
 It teaches an agent how to use the CLI:
@@ -138,14 +138,15 @@ It teaches an agent how to use the CLI:
 - the exit codes, and that the exact wording depends on the screen reader and its verbosity.
 
 In Claude Code, install it as a plugin: the repo is a plugin marketplace
-(`.claude-plugin/marketplace.json`) whose one plugin is the skill folder.
+(`.claude-plugin/marketplace.json`) whose one plugin is `packages/client/skills/`. Its
+`.claude-plugin/plugin.json` lists the skills.
 
 ```bash
 claude plugin marketplace add TimoSto/screenreader-speech-capture
 claude plugin install screenreader-speech-capture@a11y-testing
 ```
 
-The skill is then `/screenreader-speech-capture:screenreader-test`. The plugin has no
+The skill is then `/screenreader-speech-capture:screenreader-audit`. The plugin has no
 version of its own, so updates follow the commits that change that folder. It installs
 neither the CLI nor the [MCP registration](#preflight).
 

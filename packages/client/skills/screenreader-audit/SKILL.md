@@ -1,11 +1,11 @@
 ---
-name: screenreader-test
+name: screenreader-audit
 description: |-
-  Screen reader testing of a running web page with NVDA or JAWS on a Windows VM, through the screenreader-speech-capture bridge: operates the page by keyboard, captures what is actually spoken and reports on it. Use when someone wants to test, audit, walk through or "a11y-test" what a screen reader announces, in English, German or any other language. Examples: what is spoken when tabbing through a form or widget; whether error messages or required fields (Pflichtfelder) are read out (vorgelesen); how headings sound in browse mode; speech compared with the DOM. Also use it to fix the bridge, client or MCP connection for such a test.
+  Live screen reader testing of a running web page with NVDA or JAWS on a Windows VM, through the screenreader-speech-capture bridge: operates the page by keyboard, captures what is actually spoken and reports on it. Use when someone wants to test, audit, walk through or "a11y-test" what a screen reader announces, in English, German or any other language. Examples: what is spoken when tabbing through a form or widget; whether error messages or required fields (Pflichtfelder) are read out (vorgelesen); how headings sound in browse mode; speech compared with the DOM. Also use it to fix the bridge, client or MCP connection for such a test.
 
   Use it before browser tools or curl: a DOM snapshot can't tell what is spoken.
 
-  Skip it for VoiceOver, TalkBack or Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), ARIA theory questions, plain form filling, writing test code or docs, and build errors.
+  Skip it for VoiceOver, TalkBack or Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), ARIA theory questions, plain form filling, writing Playwright or other test code, or docs, and build errors.
 ---
 
 # Screen reader testing with the speech-capture bridge
@@ -53,7 +53,7 @@ CLI, while this skill may be newer or older: where they disagree, the help wins.
 
 ## Pick the path
 
-- **Full test** (the default): a workflow, a form with its errors, or anything that activates or
+- **Full audit** (the default): a workflow, a form with its errors, or anything that activates or
   changes something. Follow every step below.
 - **Quick check**: one narrow question that reading and moving can answer ("what is announced on
   this button?", "how do the headings sound?"). No `Enter` or `Space`, no typing, nothing submitted,
@@ -66,7 +66,7 @@ CLI, while this skill may be newer or older: where they disagree, the help wins.
   5. Answer in the chat instead of Step 6's report: the quoted speech with `seq` numbers and the
      session id, your verdict, and what you didn't verify.
 
-  If the question turns out to need more, say so and switch to the full test, before you activate
+  If the question turns out to need more, say so and switch to the full audit, before you activate
   or type anything.
 
 The [logins](#logins-the-user-signs-in-by-hand) rules and the [ground rules](#ground-rules) hold on
