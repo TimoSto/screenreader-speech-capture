@@ -10,7 +10,7 @@
   import SpeechTable from './SpeechTable.svelte';
 
   type Props = {
-    /** `#3 Checkout flow`, or `Outside sessions`. */
+    /** `#3 Checkout flow`, or `Records outside sessions`. */
     heading: string;
     /**
      * The page is opened on the screen reader's own machine: the screen reader would read new
