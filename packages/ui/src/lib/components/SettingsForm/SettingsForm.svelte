@@ -178,7 +178,8 @@
     flex-direction: column;
     gap: 12px;
     max-width: 720px;
-    padding: 8px;
+    /* Room for a text field's floating label, which sticks out above its box. */
+    padding-top: 8px;
   }
 
   /* Two columns when the form has room for them. A column holds the longest option of a select. */
@@ -208,6 +209,11 @@
     color: var(--md-sys-color-on-surface-variant);
     font-size: 13px;
     line-height: 18px;
+  }
+
+  /* Empty, it takes no room (nor a gap), so the form ends at its buttons. */
+  .note:empty {
+    position: absolute;
   }
 
   .failure {
