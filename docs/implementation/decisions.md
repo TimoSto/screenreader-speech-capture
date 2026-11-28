@@ -489,8 +489,11 @@ the log (`Outside sessions`, `#<seq>` cells). `aria-live="off"` isn't enough: JA
 inside a focused region. The bridge's UI handler sets `x-sr-bridge-local: 1` on a request whose peer
 address is loopback or one of the machine's own interface addresses (a page opened on the VM through its LAN IP comes from that IP, not from loopback) and removes the header from every other one (so a client can't send it); the BFF's
 `hooks.server.ts` turns it into `locals.local`, and `SpeechLog` then marks its rows `aria-hidden`, drops
-the region and `tabindex`, and a warning banner above the log says why. A page opened from another machine is unchanged. A proxy that
-connects from the machine itself makes remote viewers look local.
+the region and takes them out of the tab order, and a warning banner above the log says why. Focused,
+the hidden rows are read after all, so the scroll area gets `tabindex="-1"` (without a `tabindex`,
+Chromium puts a scrolling element into the tab order by itself) and gives back the focus a click
+brings. A page opened from another machine is unchanged. A proxy that connects from the machine
+itself makes remote viewers look local.
 
 ## The Settings page saves by section and leaves access settings out
 
