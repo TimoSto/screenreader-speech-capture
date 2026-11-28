@@ -45,6 +45,17 @@ describe('NavRail', () => {
     expect(names).toEqual(['Monitor', 'Settings', 'Setup']);
   });
 
+  // Without it, SvelteKit moves the focus to the body once the chosen page is there. On the
+  // attribute: its router isn't loaded here.
+  it('keeps the focus on a link while its page is loaded', async () => {
+    await render(NavRail, { items, currentPath: '/ui' });
+    const options = page
+      .getByRole('link')
+      .elements()
+      .map((e) => e.getAttribute('data-sveltekit-reset'));
+    expect(options).toEqual(['false', 'false', 'false']);
+  });
+
   it('has every link in the tab order', async () => {
     await render(NavRail, { items, currentPath: '/ui/settings' });
     for (const { label } of items) {

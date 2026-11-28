@@ -60,6 +60,8 @@
       <li>
         <!-- Named by the label alone: from the content, Chromium also reads the icon's
              ligature text ("settings Settings"), despite its aria-hidden. -->
+        <!-- No reset: SvelteKit would move the focus to the body after changing pages. Its
+             announcer still says the new page's title. -->
         <!-- The layout passes hrefs it built with resolve(). -->
         <!-- eslint-disable svelte/no-navigation-without-resolve -->
         <a
@@ -67,6 +69,7 @@
           href={item.href}
           aria-labelledby={labelId}
           aria-current={current ? 'page' : undefined}
+          data-sveltekit-reset="false"
           onclick={(event) => onclick(event, item.label)}
           {onkeydown}
         >
