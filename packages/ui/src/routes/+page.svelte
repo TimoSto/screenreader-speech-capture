@@ -98,6 +98,10 @@
   }
 </script>
 
+<svelte:head>
+  <title>Monitor · Speech Capture</title>
+</svelte:head>
+
 <div class="monitor">
   <aside class:collapsed={sessionsPaneStore.collapsed}>
     <SessionsPane
