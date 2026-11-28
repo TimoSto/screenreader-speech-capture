@@ -21,11 +21,15 @@
   };
 
   let { title, subtitle, selected = false, description, shape, onSelect }: Props = $props();
+
+  const id = $props.id();
+  const nameId = `${id}-name`;
 </script>
 
 <!-- An option of the caller's listbox, which handles the arrow keys. A button, so Enter and Space
-     select it. Named by its content: everything visible is aria-hidden, so the sentence at the end
-     is all there is to hear. -->
+     select it. Everything visible is aria-hidden, so the sentence at the end is all there is to
+     hear. Named by that sentence alone: from the content, Chromium also reads the eye's ligature
+     text ("visibility a, Session 7"), despite its aria-hidden. -->
 <button
   type="button"
   role="option"
@@ -33,6 +37,7 @@
   class:selected
   style:--list-item-shape={shape}
   aria-selected={selected}
+  aria-labelledby={nameId}
   onclick={onSelect}
 >
   <md-ripple aria-hidden="true"></md-ripple>
@@ -48,7 +53,7 @@
   </span>
   <!-- One text, title included: from two, a screen reader makes two lines, and says the list's name
        before each. -->
-  <span class="visually-hidden">{title}, {description}</span>
+  <span id={nameId} class="visually-hidden">{title}, {description}</span>
 </button>
 
 <style>
