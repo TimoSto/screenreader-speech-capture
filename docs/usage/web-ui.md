@@ -298,7 +298,8 @@ The short steps of [VM setup](vm-setup.md), filled with the bridge's values. Eac
   accessibility tree (`aria-hidden`, not focusable) and shows a warning banner above the log. Opened from another
   machine the log is a normal, focusable region, and not a live region. A setting that turns
   announcements on for those people *(planned)*.
-- Activating the navigation rail's link to the page already shown keeps the focus on it and says
-  that it is the current page (`Settings, current page`) instead of loading the page again.
+- Choosing a page in the navigation rail keeps the focus on its link; the screen reader says the
+  new page's title. The link to the page already shown says that it is the current page
+  (`Settings, current page`) instead of loading the page again.
 - Best practice: open the UI from your own machine, not in the VM's desktop session, so it doesn't
   steal focus from the browser under test (see the note under [Actions](#actions)).
