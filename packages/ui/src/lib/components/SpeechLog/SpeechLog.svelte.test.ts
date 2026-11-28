@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
+import '#lib/styles/global.css';
 import SpeechLog from './SpeechLog.svelte';
 
 const entry = (seq: number, patch: Partial<SpeechEntryDto> = {}): SpeechEntryDto => ({
@@ -39,7 +40,7 @@ describe('SpeechLog', () => {
   it('shows the heading and one row per entry with received, text and seq', async () => {
     await render(SpeechLog, props());
     await expect
-      .element(page.getByRole('heading', { name: '#3 Checkout flow' }))
+      .element(page.getByRole('heading', { level: 2, name: '#3 Checkout flow' }))
       .toBeInTheDocument();
     const table = page.getByRole('table', { name: 'Speech' });
     expect(table.getByRole('row').elements()).toHaveLength(4); // header + 3
@@ -61,8 +62,14 @@ describe('SpeechLog', () => {
     expect(document.querySelector('.scroll')?.hasAttribute('tabindex')).toBe(false);
     // The heading is still there to read.
     await expect
-      .element(page.getByRole('heading', { name: '#3 Checkout flow' }))
+      .element(page.getByRole('heading', { level: 2, name: '#3 Checkout flow' }))
       .toBeInTheDocument();
+  });
+
+  it('has the heading below the page heading, and no landmark that repeats its name', async () => {
+    await render(SpeechLog, props());
+    expect(document.querySelector('h1')).toBeNull();
+    expect(page.getByRole('region', { name: '#3 Checkout flow' }).elements()).toHaveLength(0);
   });
 
   it('has no gap column', async () => {
@@ -73,6 +80,22 @@ describe('SpeechLog', () => {
       'spoken text',
       'seq',
     ]);
+  });
+
+  // A marker's hidden "Marker:" label is absolutely positioned: outside its row, it would escape
+  // the log's scroll area and make the page scroll too.
+  it('keeps the page from scrolling when markers lie far down the log', async () => {
+    const target = document.body.appendChild(document.createElement('div'));
+    target.style.height = '300px';
+    const entries = Array.from({ length: 100 }, (_, index) =>
+      entry(index + 1, index % 10 === 9 ? { kind: 'marker', source: 'api' } : {}),
+    );
+    await render(SpeechLog, { target, props: props({ entries }) });
+    const log = document.querySelector('.scroll')!;
+    expect(log.scrollHeight).toBeGreaterThan(window.innerHeight);
+    const root = document.documentElement;
+    expect(root.scrollHeight).toBe(root.clientHeight);
+    target.remove();
   });
 
   it('shows an empty state without entries', async () => {

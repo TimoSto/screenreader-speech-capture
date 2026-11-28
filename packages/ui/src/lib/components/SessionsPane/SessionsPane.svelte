@@ -2,6 +2,7 @@
   import '@material/web/icon/icon.js';
   import '@material/web/iconbutton/icon-button.js';
   import type { SessionDto } from '@screenreader-speech-capture/shared';
+  import { arrowNavigation } from '#lib/components/arrow-navigation.js';
   import ListItem from '#lib/components/ListItem/ListItem.svelte';
   import { OUTSIDE_SESSIONS, type SessionScope } from '#lib/core/sessions.js';
   import EndSessionDialog from './EndSessionDialog.svelte';
@@ -41,12 +42,23 @@
 
   let startOpen = $state(false);
   let endOpen = $state(false);
+  /** The height of the row pinned over the bottom of the list. */
+  let pinnedHeight = $state(0);
 
   const toggleLabel = $derived(currentId === null ? 'Start a session' : `End session ${currentId}`);
 
   const collapseLabel = $derived(collapsed ? 'Expand sessions' : 'Collapse sessions');
 
   const entries = $derived(outsideEntries === 1 ? '1 entry' : `${outsideEntries} entries`);
+
+  // Without a current session the speech outside grows, also with a screen reader's reading of
+  // this row. With the count in its name, the row would be read again for each new entry, without
+  // end; so it is left out then, as for a live session (`describeSession`).
+  const outsideSpoken = $derived(
+    ['Speech captured while no session was running', ...(currentId === null ? [] : [entries])].join(
+      ', ',
+    ),
+  );
 </script>
 
 {#snippet subtitle()}
@@ -82,10 +94,26 @@
 
   {#if collapsed}
     <!-- Only the header shows while collapsed. -->
-  {:else if sessions.length === 0}
-    <p class="empty">No sessions in the buffer. Start one with the play button.</p>
   {:else}
-    <ul aria-labelledby="sessions-heading">
+    <!-- Not in the listbox, which holds options only. -->
+    {#if sessions.length === 0}
+      <p class="empty">No sessions in the buffer. Start one with the play button.</p>
+    {/if}
+    <!-- One selection, so one listbox and one tab stop, "Outside sessions" included. No group
+         around the session rows: a screen reader then reads the list like a native one, by its
+         selected option (docs/implementation/decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list).
+         The padding keeps a row that gets the focus from scrolling under the pinned one. -->
+    <div
+      class="listbox"
+      role="listbox"
+      aria-label="Session to show"
+      style:scroll-padding-bottom="{pinnedHeight}px"
+      {@attach arrowNavigation('[role="option"]', {
+        singleTabStop: true,
+        wrap: true,
+        leftRight: true,
+      })}
+    >
       {#each sessions as session (session.id)}
         <SessionRow
           {session}
@@ -95,22 +123,19 @@
           onSelect={() => onSelect(session.id)}
         />
       {/each}
-    </ul>
-  {/if}
-
-  <!-- Pinned below the list: not a session, so it stays out of the newest-first order. Always shown
-       while expanded, so it doesn't vanish when a session starts. -->
-  {#if !collapsed}
-    <ul class="outside" aria-label="Outside sessions">
-      <ListItem
-        title="Outside sessions"
-        shape="var(--md-sys-shape-corner-extra-large, 28px)"
-        {subtitle}
-        selected={selectedId === OUTSIDE_SESSIONS}
-        description={`Speech captured while no session was running, ${entries}`}
-        onSelect={() => onSelect(OUTSIDE_SESSIONS)}
-      />
-    </ul>
+      <!-- Pinned to the bottom of the list: not a session, so it stays out of the newest-first
+           order. Always shown while expanded, so it doesn't vanish when a session starts. -->
+      <div class="outside" bind:offsetHeight={pinnedHeight}>
+        <ListItem
+          title="Outside sessions"
+          shape="var(--md-sys-shape-corner-extra-large, 28px)"
+          {subtitle}
+          selected={selectedId === OUTSIDE_SESSIONS}
+          description={outsideSpoken}
+          onSelect={() => onSelect(OUTSIDE_SESSIONS)}
+        />
+      </div>
+    </div>
   {/if}
 </section>
 
@@ -154,15 +179,6 @@
     padding: 0;
   }
 
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   h2 {
     flex: 1;
     margin: 0 0 0 8px;
@@ -182,25 +198,26 @@
     --md-icon-button-focus-icon-color: var(--md-sys-color-error);
   }
 
-  ul {
+  /* The list scrolls itself: as it always holds the tab stop, Chromium doesn't make it one. */
+  .listbox {
     display: flex;
     flex: 1;
     flex-direction: column;
     gap: 4px;
     min-height: 0;
     overflow-y: auto;
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
-  /* Not scrollable and not stretched: it sits at the bottom, under the (possibly empty) list. */
-  ul.outside {
+  /* At the bottom of the list: pushed there under few (or no) rows, sticking there over many. */
+  .outside {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     flex: none;
     margin-top: auto;
     padding-top: 8px;
-    overflow: visible;
     border-top: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container-low);
   }
 
   .empty {

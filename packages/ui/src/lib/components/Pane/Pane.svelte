@@ -28,6 +28,9 @@
   }
 
   .pane {
+    /* Contains what is absolutely positioned in it, such as hidden labels: outside, it escapes
+       the pane's scroll area and stretches the page. */
+    position: relative;
     box-sizing: border-box;
     height: 100%;
     min-height: 0;
@@ -70,14 +73,5 @@
     .pane {
       padding: 12px 12px 16px;
     }
-  }
-
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>

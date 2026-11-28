@@ -97,8 +97,8 @@ text of more than one line still moves what follows when the field appears.
 
 - Logo tile (44 px, radius 14, `primary`), title (title-large), mono subline:
   `host:port · bridge <version> · API <apiVersion> · <state>`.
-- Status chips (`ul` labelled "Bridge status"; each chip's `aria-label` carries the state in words):
-  `Playwright <version>`, `MCP <version>[ · crashed|failed]`, `Session #<id>` with live dot /
+- Status chips (`ul` labelled "Bridge status"; visually hidden text in each item carries the state
+  in words, and the visible part is `aria-hidden`): `Playwright <version>`, `MCP <version>[ · crashed|failed]`, `Session #<id>` with live dot /
   `No session` (neutral, hollow dot, before the first session). There is no voice (SAPI) chip and no Input chip: native
   input unavailability shows only in the Actions panel. Without an answer from the bridge the
   chips keep the last known values but turn neutral with a red dot. A service that is starting or
@@ -119,7 +119,11 @@ input (result of the last input request), Sessions. Same data as `GET /api/v1/st
 ### Navigation rail
 
 Monitor, Settings, Setup. Active item: 56×32 `secondary-container` indicator. Setup is not designed
-yet (see `docs/web-ui.md` for its content).
+yet (see `docs/web-ui.md` for its content). Follows the
+[MD3 navigation rail accessibility guidelines](https://m3.material.io/components/navigation-rail/accessibility):
+every item is a tab stop and Arrow Up / Down also move between them; Enter and Space activate; hover
+and press ripple through the indicator; labels follow the browser's text size and wrap. One
+exception: the active item's icon stays outlined, because the filled icons looked bad.
 
 ### Settings: bridge settings
 
@@ -159,8 +163,14 @@ Just a list:
 
 - Header: "Sessions" (title-medium) + **+** icon button (`primary`) → "Start a session" dialog.
 - Rows, newest first, no grouping: name (label-large, ellipsis) over one mono meta line
-  `#id · run · duration · entries`. Row height 60 px, radius 28, full-row `secondary-container`
-  when selected (`aria-current="true"`).
+  `#id · run · duration · entries`. Row height 60 px, radius 28. The selected row has a full-row
+  `secondary-container` and a leading eye icon (`visibility`), so it doesn't rely on color.
+- Follows the [MD3 list accessibility guidelines](https://m3.material.io/components/lists/accessibility):
+  rows and "Outside sessions" are the options of one single-select listbox ("Session to show") and
+  one tab stop, entered on the selected row, else the first. The arrow keys move through them and
+  wrap around; Enter, Space or a click select. The listbox scrolls, with "Outside sessions"
+  sticking to its bottom, and has
+  [no group around the rows](../decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list).
 - The current session has a pulsing `success` dot in the meta line and an `error`-colored **stop**
   icon button at the end of the row → "End session #n?" dialog. The stop button is a sibling of
   the row's select button, not inside it.
@@ -298,13 +308,15 @@ sessions started from the UI are attributed.
 
 ## Accessibility
 
-- Landmarks: `header`, `nav` "Pages" (rail), `nav` "Sessions", `main` (log pane), the Actions panel
-  as a labelled region. `h1` = selected session, `h2` per pane.
+- Landmarks: `header`, `nav` "Pages" (rail), `main`, in it the region "Sessions" and the log's
+  region "Speech log" (not on the bridge's machine, where the log is hidden), the Actions panel as a
+  labelled region. `h1` = the page ("Monitor", visually hidden), `h2` per pane; the log pane's is
+  the selected session.
 - **No feedback loop:** the log is `aria-live="off"` by default. The footer switch "Announce new
   entries" makes it `polite`, for people using the UI from another machine. Don't use
   `role="log"` (it implies `aria-live`).
 - Toggles are `aria-pressed` chips / segments or `role="switch"`; the selected session row has
-  `aria-current="true"`; icon buttons have `aria-label` and a tooltip.
+  `aria-selected="true"`; icon buttons have `aria-label` and a tooltip.
 - Focus ring: 3 px `secondary` outline, 2 px offset, on every control. Dialogs trap focus and return
   it to their trigger.
 - All text ≥ 4.5:1 on its container in both schemes. Touch targets ≥ 48 px (controls may look smaller, e.g. 40 px buttons, but get a 48 px hit area).

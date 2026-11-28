@@ -32,6 +32,16 @@ textarea {
   font-family: var(--app-font-mono);
 }
 
+/* Only for screen readers: not seen, but still read. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Placeholders. The server's HTML has the Material elements before the browser knows them (JS not
    loaded yet), so each keeps the room of the real control and shimmers: nothing shifts. */
 

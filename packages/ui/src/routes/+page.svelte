@@ -98,8 +98,16 @@
   }
 </script>
 
+<svelte:head>
+  <title>Monitor · Speech Capture</title>
+</svelte:head>
+
 <div class="monitor">
-  <aside class:collapsed={sessionsPaneStore.collapsed}>
+  <!-- The page's heading, only for screen readers, as in `Pane`: the panes name themselves. -->
+  <h1 class="visually-hidden">Monitor</h1>
+  <!-- Not an `aside`: the pane is a region of its own, and a complementary landmark inside `main`
+       would only be a second, unnamed one around it. -->
+  <div class="sessions" class:collapsed={sessionsPaneStore.collapsed}>
     <SessionsPane
       collapsed={sessionsPaneStore.collapsed}
       onToggleCollapse={() => sessionsPaneStore.toggle()}
@@ -112,7 +120,7 @@
       onStart={start}
       onEnd={end}
     />
-  </aside>
+  </div>
   <div class="log">
     {#if data.local}
       <LoopbackBanner />
@@ -145,19 +153,19 @@
     padding: var(--app-gutter) 0;
   }
 
-  aside {
+  .sessions {
     flex: none;
     width: var(--app-sessions-width);
     min-height: 0;
     transition: width 200ms ease;
   }
 
-  aside.collapsed {
+  .sessions.collapsed {
     width: var(--app-sessions-collapsed-width);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    aside {
+    .sessions {
       transition: none;
     }
   }

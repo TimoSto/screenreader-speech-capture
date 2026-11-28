@@ -150,6 +150,9 @@
   }
 
   .pill {
+    /* Contains the hidden "Marker:" label: outside, it escapes the log's scroll area and
+       stretches the page. */
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -173,15 +176,6 @@
   .label {
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
     white-space: nowrap;
   }
 </style>

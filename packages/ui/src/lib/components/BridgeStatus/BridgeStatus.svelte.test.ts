@@ -3,6 +3,7 @@ import { page as view } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { createAppStores } from '#lib/composition.js';
 import { withAppStores } from '../../../test/app-stores.js';
+import '#lib/styles/global.css';
 import BridgeStatus from './BridgeStatus.svelte';
 
 describe('BridgeStatus', () => {

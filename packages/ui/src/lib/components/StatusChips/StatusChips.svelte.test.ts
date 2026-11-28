@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Chip } from '#lib/core/status.js';
+import '#lib/styles/global.css';
 import StatusChips from './StatusChips.svelte';
 
 const chips: Chip[] = [
@@ -22,27 +23,35 @@ const chips: Chip[] = [
   },
 ];
 
+const items = () => page.getByRole('listitem').elements();
+
+/** The text a screen reader reads in an item: its content without the `aria-hidden` parts. */
+function spokenText(item: Element): string {
+  const copy = item.cloneNode(true) as Element;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return copy.textContent.trim();
+}
+
 describe('StatusChips', () => {
-  it('lists one chip per entry, named by its description', async () => {
+  // On the content, not the item's accessible name: NVDA skips an `aria-label` on a list item.
+  it('lists one chip per entry, with its description as the text to read', async () => {
     await render(StatusChips, { chips, announcement: '' });
     await expect.element(page.getByRole('list', { name: 'Bridge status' })).toBeInTheDocument();
-    await expect.element(page.getByRole('listitem')).toHaveLength(2);
-    await expect
-      .element(page.getByRole('listitem', { name: 'MCP 0.0.85, stopped' }))
-      .toBeInTheDocument();
+    expect(items().map(spokenText)).toEqual(['Playwright 1.65.0, running', 'MCP 0.0.85, stopped']);
   });
 
-  it('shows the text and marks only down chips', async () => {
+  it('shows the short text, hidden from screen readers and as the tooltip', async () => {
     await render(StatusChips, { chips, announcement: '' });
-    await expect
-      .element(page.getByRole('listitem', { name: 'Playwright 1.65.0, running' }))
-      .toHaveTextContent('Playwright 1.65.0');
-    await expect
-      .element(page.getByRole('listitem', { name: 'MCP 0.0.85, stopped' }))
-      .toHaveClass('down');
-    await expect
-      .element(page.getByRole('listitem', { name: 'Playwright 1.65.0, running' }))
-      .not.toHaveClass('down');
+    const face = page.getByTitle('Playwright 1.65.0');
+    await expect.element(face).toHaveTextContent('Playwright 1.65.0');
+    await expect.element(face).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('marks only down chips', async () => {
+    await render(StatusChips, { chips, announcement: '' });
+    const [playwright, mcp] = items();
+    expect(mcp.classList.contains('down')).toBe(true);
+    expect(playwright.classList.contains('down')).toBe(false);
   });
 
   it('speaks the announcement through a status region, and nothing when it is empty', async () => {

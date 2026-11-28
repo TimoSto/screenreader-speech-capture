@@ -62,7 +62,10 @@ Lists the [sessions](speech-capture.md#sessions) still in the buffer, so you can
 and agent tasks apart.
 
 - Sessions are listed newest first (grouping by `run` is *(planned)*). Each shows its name, start
-  time, duration and number of entries. The current session has a "live" badge.
+  time, duration and number of entries. The current session has a "live" badge. A screen reader
+  doesn't hear its duration and number of entries, nor the number of **Outside sessions** while no
+  session is running: they keep changing, and it would read the focused row again each time (and
+  record that, too).
 - **Outside sessions** lists the entries with `sessionId: null`. An **All** entry (the whole buffer) is *(planned)*.
 - **Selecting** a session shows only its entries in the live log, and the URL keeps the selection
   (`?session=7`), so it can be shared or bookmarked.
@@ -282,8 +285,12 @@ The short steps of [VM setup](vm-setup.md), filled with the bridge's values. Eac
 ## Accessibility of the UI itself
 
 - The UI must itself be usable with a keyboard and a screen reader (landmarks, headings, labelled
-  controls, visible focus). The context pane is a navigation landmark with a list of sessions, and
-  the actions panel a labelled region.
+  controls, visible focus). Each page's level 1 heading names it (on **Monitor** only for screen
+  readers), followed by level 2 headings: on Monitor the context pane's and the live log's. The
+  context pane is a labelled region with a list of sessions, and the actions panel a labelled
+  region.
+- Each page has a title of its own (`Monitor · Speech Capture`), so a screen reader announces the
+  change to another page.
 - **No feedback loop:** if the UI is open *on the VM*, the screen reader would read new log rows,
   that speech would be recorded, and so on. `aria-live="off"` alone doesn't stop that (a screen
   reader still reads changes in a focused region), so the bridge tells the UI when the page is
@@ -291,5 +298,7 @@ The short steps of [VM setup](vm-setup.md), filled with the bridge's values. Eac
   accessibility tree (`aria-hidden`, not focusable) and shows a warning banner above the log. Opened from another
   machine the log is a normal, focusable region, and not a live region. A setting that turns
   announcements on for those people *(planned)*.
+- Activating the navigation rail's link to the page already shown keeps the focus on it and says
+  that it is the current page (`Settings, current page`) instead of loading the page again.
 - Best practice: open the UI from your own machine, not in the VM's desktop session, so it doesn't
   steal focus from the browser under test (see the note under [Actions](#actions)).
