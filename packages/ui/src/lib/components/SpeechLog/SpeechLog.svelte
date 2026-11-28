@@ -68,6 +68,11 @@
     scroller?.scrollTo({ top: scroller.scrollHeight });
   }
 
+  /** A click focuses the hidden log, and a screen reader reads what has the focus: give it back. */
+  function onFocus(event: FocusEvent & { currentTarget: HTMLElement }): void {
+    if (local) event.currentTarget.blur();
+  }
+
   // After the new row is in the DOM, stay at the end while following. An empty table is a new
   // scope (or a wipe): start following again.
   $effect(() => {
@@ -117,17 +122,20 @@
     {/if}
   </header>
 
-  <!-- Focusable so the keyboard can scroll it, except when it is hidden from the screen reader. -->
+  <!-- Focusable so the keyboard can scroll it, except when it is hidden from the screen reader.
+       Then it needs the -1: without a `tabindex`, Chromium puts a scrolling element into the tab
+       order by itself. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
     class="scroll"
     bind:this={scroller}
     onscroll={onScroll}
+    onfocus={onFocus}
     role={local ? undefined : 'region'}
     aria-label={local ? undefined : 'Speech log'}
     aria-live={local ? undefined : 'off'}
     aria-hidden={local ? 'true' : undefined}
-    tabindex={local ? undefined : 0}
+    tabindex={local ? -1 : 0}
   >
     <!-- Always there, so its header row doesn't come and go while another scope loads. -->
     <SpeechTable {entries} />

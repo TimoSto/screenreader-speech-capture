@@ -1,6 +1,6 @@
 import axe from 'axe-core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
 import '#lib/styles/global.css';
@@ -59,11 +59,56 @@ describe('SpeechLog', () => {
     await render(SpeechLog, props({ local: true }));
     expect(page.getByRole('region', { name: 'Speech log' }).elements()).toHaveLength(0);
     expect(document.querySelector('.scroll')?.getAttribute('aria-hidden')).toBe('true');
-    expect(document.querySelector('.scroll')?.hasAttribute('tabindex')).toBe(false);
     // The heading is still there to read.
     await expect
       .element(page.getByRole('heading', { level: 2, name: '#3 Checkout flow' }))
       .toBeInTheDocument();
+  });
+
+  /** A log low enough to scroll, with a button after it for `Tab` to go on to. */
+  async function renderScrolling(patch: Record<string, unknown>) {
+    const target = document.body.appendChild(document.createElement('div'));
+    target.style.height = '300px';
+    const after = document.body.appendChild(document.createElement('button'));
+    onTestFinished(() => {
+      target.remove();
+      after.remove();
+    });
+    const entries = Array.from({ length: 100 }, (_, index) => entry(index + 1));
+    await render(SpeechLog, { target, props: props({ entries, canClear: true, ...patch }) });
+    const scroll = target.querySelector<HTMLElement>('.scroll')!;
+    expect(scroll.scrollHeight).toBeGreaterThan(scroll.clientHeight);
+    return { scroll, after };
+  }
+
+  /** Whether `scroll` had the focus on the way through the whole log with `Tab`. */
+  async function tabReaches(scroll: HTMLElement, after: HTMLElement): Promise<boolean> {
+    let reached = false;
+    // The toolbar's two buttons, the log and the button after it.
+    for (let press = 0; press < 4 && document.activeElement !== after; press++) {
+      await userEvent.tab();
+      reached ||= document.activeElement === scroll;
+    }
+    expect(document.activeElement).toBe(after);
+    return reached;
+  }
+
+  it('can be reached with Tab to scroll it by keyboard', async () => {
+    const { scroll, after } = await renderScrolling({});
+    expect(await tabReaches(scroll, after)).toBe(true);
+  });
+
+  // Without a `tabindex`, Chromium puts a scrolling element into the tab order by itself.
+  it('cannot be reached with Tab while hidden from the screen reader', async () => {
+    const { scroll, after } = await renderScrolling({ local: true });
+    expect(await tabReaches(scroll, after)).toBe(false);
+  });
+
+  // A focused element is read despite `aria-hidden`.
+  it('does not keep the focus of a click while hidden from the screen reader', async () => {
+    const { scroll } = await renderScrolling({ local: true });
+    await page.getByText('spoken 100').click();
+    expect(document.activeElement).not.toBe(scroll);
   });
 
   it('has the heading below the page heading, and no landmark that repeats its name', async () => {
