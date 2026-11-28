@@ -95,6 +95,18 @@ describe('Win32WindowSystem', () => {
     expect(calls).toEqual(['restore 1', 'alt', 'setForeground 1', 'bringToTop 1']);
   });
 
+  it('sends no input to a window that is already in front', async () => {
+    const { win32, calls, setForegroundWindow } = fakeWin32(
+      [{ hwnd: 1, pid: 10, thread: 5, title: 'Page' }],
+      [],
+    );
+    setForegroundWindow(1);
+    const system = new Win32WindowSystem(win32);
+    const [window] = await system.topLevelWindows();
+    await expect(system.bringToFront(window!)).resolves.toBe(true);
+    expect(calls).toEqual([]);
+  });
+
   it("tries again attached to the foreground window's input thread", async () => {
     const page = { hwnd: 1, pid: 10, thread: 5, title: 'Page' };
     const editor = { hwnd: 2, pid: 20, thread: 6, title: 'Editor' };

@@ -61,24 +61,28 @@ makes a window of a browser the bridge started the foreground window, without a 
 3. It restores the window if it is minimised and makes it the foreground window. Windows only lets
    a background process do that in some cases, so the bridge first taps Alt (it is then the process
    that sent the last input), and if the window still isn't in front, tries again attached to the
-   input thread of the window that is. It answers `200 { "title", "pid" }` once the window is in
-   front.
+   input thread of the window that is. A window that is already in front gets no input: the browser
+   would receive the Alt tap and move keyboard focus to its menu. It answers
+   `200 { "title", "pid" }` once the window is in front.
 
 The screen reader follows the foreground window. Unlike a click, this doesn't depend on display
 scaling or where the title bar is. The browser restores the focus its window had, which can be its
 toolbar (a new blank tab focuses the address bar, and `page.goto` doesn't move it), so Tab and
 native keys would land there. `setFocus(page)` and the [fixture](client.md#playwright-fixture)
 therefore also call Playwright's `page.bringToFront()`, which moves the keyboard focus into the
-page. The CLI's `focus` (for agents) can't: it has no page.
+page. The CLI's `focus` (for agents) can't: it has no page. An agent selects the current tab with
+Playwright MCP's `browser_tabs` (`action: "select"`) afterwards, which calls
+`page.bringToFront()`.
 
 **Which window.** MCP usually has one browser window: without `title`, the front-most one of its
 tree. The Playwright server can run several browsers at once, each with several windows. So
 `setFocus(page)` and the fixture put a unique marker into `document.title` for a moment
 (`sr-focus-<random>`). The browser shows it in the window title, and the client sends it as
 `title`. The bridge waits up to 2 seconds for it to show up, then the client puts the page title
-back. The window comes to the front while the marker is its title, so the screen reader announces
-it: expect a line like `sr-focus-kgx42azq - Google Chrome` (with the screen reader's word for
-window) at the start of each fixture test's speech. Restoring the title isn't announced.
+back. A window that comes to the front while the marker is its title is announced by the screen
+reader: expect a line like `sr-focus-kgx42azq - Google Chrome` (with the screen reader's word for
+window) at the start of a fixture test's speech. Don't rely on it: a window that was already in
+front doesn't come to the front again. Restoring the title isn't announced.
 
 **Answers.** `404 NOT_FOUND`: the service isn't running, MCP hasn't opened its browser yet (it does
 on its first browser tool call), or no window has `title` (a browser the bridge didn't start). The
