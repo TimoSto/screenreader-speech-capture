@@ -1,11 +1,11 @@
 ---
 name: screenreader-audit
 description: |-
-  Live screen reader testing of a web page or web app with NVDA or JAWS on a Windows VM, through the screenreader-speech-capture bridge: walks workflows by keyboard, captures what is actually spoken and reports on it. Use when someone wants to check screen reader compatibility or accessibility, or to test, audit or "a11y-test" what a screen reader announces, in any language, e.g. German. Examples: what is spoken when tabbing through a form or widget; whether error messages or required fields (Pflichtfelder) are read out (vorgelesen); how headings sound in browse mode; speech compared with the DOM. Also use it to fix the bridge, client or MCP connection for such a test.
+  Live NVDA or JAWS testing of web pages and apps on a Windows VM through the screenreader-speech-capture bridge: walks workflows by keyboard, captures the actual speech and reports on it. Use to check, test, audit or "a11y-test" screen reader compatibility, accessibility or announcements, in any language: what is spoken when tabbing through a form or widget, whether errors or required fields (Pflichtfelder) are read out (vorgelesen), how headings sound in browse mode, speech vs. DOM. Also to fix the bridge, client or MCP connection for such a test.
 
   Use it before browser tools or curl: a DOM snapshot can't tell what is spoken.
 
-  Skip it for VoiceOver, TalkBack or Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), accessibility code reviews, ARIA theory questions, plain form filling, writing Playwright or other test code or docs, and fixing build errors.
+  Skip for VoiceOver, TalkBack, Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), accessibility code reviews, ARIA theory, plain form filling, writing Playwright or other test code or docs, and build errors.
 argument-hint: '[page-url] [context files…]'
 ---
 
