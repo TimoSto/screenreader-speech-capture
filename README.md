@@ -4,9 +4,9 @@ Capture what a screen reader **says**, and make it available to automated tests.
 
 `screenreader-speech-capture` is a bridge that runs on a Windows (VM) next to **JAWS** or **NVDA**.
 A third-party SAPI 5 voice, [`text-to-socket-engine`](https://github.com/AmadeusITGroup/Assistive-Webdriver/tree/master/components/text-to-socket-engine)
-(MIT, from Amadeus' Assistive-Webdriver), sends the screen reader's speech output to a TCP port
-instead of an audio device. The bridge listens on that port, records everything it says with timestamps
-and exposes the recording through an **HTTP API** and a **web UI**.
+(see [Credits](#credits)), sends the screen reader's speech output to a TCP port instead of an
+audio device. The bridge listens on that port, records everything it says with timestamps and
+exposes the recording through an **HTTP API** and a **web UI**.
 
 The bridge also starts a **Playwright server** and **Playwright MCP**, so remote test runners and
 AI agents can open a browser *on the same machine where the screen reader is running*,
@@ -132,6 +132,17 @@ with sequence diagrams of the main flows. Good places to start:
 There is **no authentication**. Anyone who can reach the ports can read the speech, control the
 desktop and effectively run programs on the VM. Use it only on isolated test VMs or networks
 ([details](docs/usage/security.md)).
+
+## Credits
+
+Many thanks to the maintainers of
+[Assistive-Webdriver](https://github.com/AmadeusITGroup/Assistive-Webdriver) (MIT). The socket
+voice this project relies on,
+[`text-to-socket-engine`](https://github.com/AmadeusITGroup/Assistive-Webdriver/tree/master/components/text-to-socket-engine),
+is their work, and their repository is where we found the idea of testing with a screen reader by
+sending its speech to a TCP socket.
+
+The bridge, web UI and test client around that voice are this project's own implementation.
 
 ## License
 
