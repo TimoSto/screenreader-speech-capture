@@ -282,8 +282,10 @@ The short steps of [VM setup](vm-setup.md), filled with the bridge's values. Eac
 ## Accessibility of the UI itself
 
 - The UI must itself be usable with a keyboard and a screen reader (landmarks, headings, labelled
-  controls, visible focus). The context pane is a navigation landmark with a list of sessions, and
-  the actions panel a labelled region.
+  controls, visible focus). Each page's level 1 heading names it (on **Monitor** only for screen
+  readers), followed by level 2 headings: on Monitor the context pane's and the live log's. The
+  context pane is a labelled region with a list of sessions, and the actions panel a labelled
+  region.
 - Each page has a title of its own (`Monitor · Speech Capture`), so a screen reader announces the
   change to another page.
 - **No feedback loop:** if the UI is open *on the VM*, the screen reader would read new log rows,

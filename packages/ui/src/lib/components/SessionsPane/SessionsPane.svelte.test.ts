@@ -116,6 +116,14 @@ describe('SessionsPane', () => {
       .toHaveAttribute('aria-selected', 'false');
   });
 
+  // A name would be one more thing to hear between the list and its options.
+  it('leaves the group of session rows unnamed', async () => {
+    await render(SessionsPane, props());
+    const group = document.querySelector('[role="listbox"] [role="group"]')!;
+    expect(group.hasAttribute('aria-label')).toBe(false);
+    expect(group.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
   it('keeps the session rows fully rounded (28px), unlike the 8px default of a list item', async () => {
     await render(SessionsPane, props());
     for (const row of document.querySelectorAll('[role="option"]')) {

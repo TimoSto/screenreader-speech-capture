@@ -76,9 +76,10 @@
   });
 </script>
 
-<section class="log" aria-labelledby="log-heading">
+<!-- Not named by the heading: as a landmark of that name, a screen reader would say it twice. -->
+<section class="log">
   <header>
-    <h1 id="log-heading" class="trunc">{heading}</h1>
+    <h2 class="trunc">{heading}</h2>
     {#if canMark || canClear || canDelete}
       <div role="toolbar" aria-label="Log actions">
         {#if canMark}
@@ -207,7 +208,7 @@
     padding: 16px 12px 8px 24px;
   }
 
-  h1 {
+  h2 {
     flex: 1;
     min-width: 0;
     margin: 0;
