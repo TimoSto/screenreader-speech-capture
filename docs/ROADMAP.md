@@ -88,9 +88,12 @@ GitHub issues. This file only tracks milestones.
 - [x] Setup page: instructions (socket voice, screen reader, connecting the test machine)
 - [ ] Accessibility of the UI itself (no feedback loop)
 
-### M6 Agents ⬜
+### M6 Agents 🚧
 
-- [ ] Agent skill (`SKILL.md`) + `install-skill` command
+- [x] Agent skill (`SKILL.md`, in `packages/client/skills/`; tried once on a VM with
+      NVDA, not yet with JAWS)
+- [x] Claude Code plugin for the skill (`.claude-plugin/` marketplace in the repo)
+- [ ] `install-skill` command (ship the skill in the npm package and copy it into `.claude/skills`)
 - [ ] Subagent definitions (for example `a11y-screenreader-tester`)
 
 ### M7 Distribution 🚧

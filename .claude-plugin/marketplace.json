@@ -1,0 +1,12 @@
+{
+  "name": "screenreader-testing",
+  "description": "Plugins of the screenreader-speech-capture bridge.",
+  "owner": { "name": "TimoSto" },
+  "plugins": [
+    {
+      "name": "screenreader-speech-capture",
+      "source": "./packages/client/skills",
+      "description": "Screen reader (NVDA/JAWS) skills for the speech-capture bridge."
+    }
+  ]
+}

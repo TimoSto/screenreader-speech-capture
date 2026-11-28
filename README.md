@@ -39,7 +39,7 @@ flowchart LR
     subgraph Remote["Remote machine / CI"]
         Tests["Playwright tests"]
         Lib["client lib<br/>+ Playwright fixture"]
-        Agent["AI agent<br/>(skill planned)"]
+        Agent["AI agent"]
         CLI["screenreader-speech-capture-client CLI"]
 
         Tests --> Lib

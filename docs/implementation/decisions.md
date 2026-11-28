@@ -41,6 +41,10 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 
 - [Services stay where they hold a rule](#services-stay-where-they-hold-a-rule) ([#135](https://github.com/TimoSto/screenreader-speech-capture/pull/135))
 
+**Agents**
+
+- [The agent skill is a Claude Code plugin from this repo](#the-agent-skill-is-a-claude-code-plugin-from-this-repo) ([#191](https://github.com/TimoSto/screenreader-speech-capture/pull/191))
+
 **Web UI**
 
 - [The web UI is a SvelteKit BFF inside the bridge process](#the-web-ui-is-a-sveltekit-bff-inside-the-bridge-process) ([#145](https://github.com/TimoSto/screenreader-speech-capture/pull/145))
@@ -525,3 +529,20 @@ URL, the Playwright version, the firewall port) and has copy buttons. Rendering 
 the UI would need a build step and placeholders in the docs for a few short lists. The docs stay the
 home, only short steps that almost everyone needs are repeated, and a test checks that the commands
 match (`lib/core/instructions.test.ts`).
+
+## The agent skill is a Claude Code plugin from this repo
+
+The skill lives in `packages/client/skills/`, next to the client whose CLI it teaches. The repo is a
+plugin marketplace ([`marketplace.json`](../../.claude-plugin/marketplace.json)) with one plugin, and
+its source is the skills folder, so an install copies only the skills. A further skill is a new
+folder and a line in `plugin.json`. The npm package doesn't ship the skill until
+[`install-skill`](../ROADMAP.md#m6-agents-) exists.
+
+The plugin has no `version`, so it is versioned by commit: a change to the skill reaches users
+without a release. It can then be newer than the installed CLI, so the skill tells the agent that
+the CLI's `--help` wins where they disagree.
+
+An installed plugin has no `docs/` folder. The skill therefore links the docs by URL, and what an
+agent needs during a test is part of the skill. The table of failures and next steps lives only
+there ([`when-a-step-fails.md`](../../packages/client/skills/screenreader-audit/references/when-a-step-fails.md)),
+and the docs link to it: an exception to "each fact has one home in `docs/`".
