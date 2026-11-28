@@ -125,7 +125,11 @@ with sequence diagrams of the main flows. Good places to start:
 - [HTTP API](docs/usage/http-api.md) and its [flows](docs/usage/flows/http.md)
 - [Agents](docs/usage/agents.md): the CLI loop with Playwright MCP
 - [Roadmap](docs/ROADMAP.md): what works today
-- [Development](docs/implementation/development.md): contributing, building and testing without Windows
+- [Development](docs/implementation/development.md): building and testing without Windows
+
+## Contributing
+
+Everyone is welcome to contribute: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 
