@@ -8,47 +8,56 @@ import ListItem from './ListItem.svelte';
 
 const text = (html: string) => createRawSnippet(() => ({ render: () => html }));
 const subtitle = text('<span>#7 · 4 s</span>');
+/** The props every row needs. */
+const row = { title: 'a', description: 'Session 7', onSelect: () => {} };
+
+/** The option's text without what is hidden from a screen reader. */
+const spokenText = () => {
+  const spoken = document.querySelector('[role="option"]')!.cloneNode(true) as Element;
+  for (const hidden of spoken.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return spoken.textContent.trim();
+};
 
 describe('ListItem', () => {
   it('shows the title and the subtitle', async () => {
-    await render(ListItem, { title: 'checkout test', subtitle, onSelect: () => {} });
-    await expect.element(page.getByText('checkout test')).toBeVisible();
+    await render(ListItem, { ...row, title: 'checkout test', subtitle });
+    await expect.element(page.getByText('checkout test', { exact: true })).toBeVisible();
     await expect.element(page.getByText('#7 · 4 s')).toBeVisible();
   });
 
   it('is an option that says whether it is selected', async () => {
-    const screen = await render(ListItem, { title: 'a', selected: true, onSelect: () => {} });
-    const option = page.getByRole('option', { name: 'a' });
+    const screen = await render(ListItem, { ...row, selected: true });
+    const option = page.getByRole('option', { name: 'a, Session 7' });
     await expect.element(option).toHaveAttribute('aria-selected', 'true');
-    await screen.rerender({ title: 'a', selected: false, onSelect: () => {} });
+    await screen.rerender({ ...row, selected: false });
     await expect.element(option).toHaveAttribute('aria-selected', 'false');
   });
 
   it('shows an eye only while selected, without moving the title', async () => {
-    const screen = await render(ListItem, { title: 'a', onSelect: () => {} });
+    const screen = await render(ListItem, row);
     const left = () => document.querySelector('.title')!.getBoundingClientRect().left;
     const unselected = left();
     expect(document.querySelector('md-icon')).toBeNull();
-    await screen.rerender({ title: 'a', selected: true, onSelect: () => {} });
+    await screen.rerender({ ...row, selected: true });
     expect(document.querySelector('md-icon')?.textContent).toBe('visibility');
     expect(left()).toBe(unselected);
   });
 
-  it('is named by its texts, not by the icon', async () => {
-    await render(ListItem, { title: 'a', selected: true, onSelect: () => {} });
-    const option = document.querySelector('[role="option"]')!;
-    // On the attribute: Playwright computes the name without the icon text either way.
-    const named = option.getAttribute('aria-labelledby')!.split(' ');
-    expect(named.map((id) => document.getElementById(id)?.textContent)).toEqual(['a']);
+  // One text: two would be two lines in a screen reader's browse mode.
+  it('speaks the title and the description as one text, and nothing visible', async () => {
+    await render(ListItem, { ...row, subtitle, selected: true });
+    // On the DOM: Playwright computes the name without the icon text either way.
+    expect(spokenText()).toBe('a, Session 7');
+    await expect.element(page.getByRole('option', { name: 'a, Session 7' })).toBeInTheDocument();
   });
 
   it('has the corner radius of md-list-item (8px)', async () => {
-    await render(ListItem, { title: 'a', onSelect: () => {} });
+    await render(ListItem, row);
     expect(getComputedStyle(document.querySelector('.option')!).borderRadius).toBe('8px');
   });
 
   it('takes another corner radius through shape', async () => {
-    await render(ListItem, { title: 'a', shape: '28px', onSelect: () => {} });
+    await render(ListItem, { ...row, shape: '28px' });
     expect(getComputedStyle(document.querySelector('.option')!).borderRadius).toBe('28px');
   });
 
@@ -57,7 +66,7 @@ describe('ListItem', () => {
     ['Enter', '{Enter}'],
   ])('is selected once with %s', async (_, keys) => {
     const onSelect = vi.fn();
-    await render(ListItem, { title: 'a', onSelect });
+    await render(ListItem, { ...row, onSelect });
     document.querySelector('button')!.focus();
     await userEvent.keyboard(keys);
     expect(onSelect).toHaveBeenCalledTimes(1);
@@ -65,41 +74,9 @@ describe('ListItem', () => {
 
   it('calls onSelect when the row is clicked', async () => {
     const onSelect = vi.fn();
-    await render(ListItem, { title: 'a', onSelect });
-    await page.getByRole('option', { name: 'a' }).click();
+    await render(ListItem, { ...row, onSelect });
+    await page.getByRole('option', { name: 'a, Session 7' }).click();
     expect(onSelect).toHaveBeenCalledTimes(1);
-  });
-
-  it('speaks the description instead of the visual subtitle', async () => {
-    await render(ListItem, {
-      title: 'a',
-      subtitle,
-      description: 'Session 7, 4 seconds',
-      onSelect: () => {},
-    });
-    await expect
-      .element(page.getByRole('option', { name: 'a, Session 7, 4 seconds' }))
-      .toBeInTheDocument();
-    expect(document.querySelector('.subtitle')?.getAttribute('aria-hidden')).toBe('true');
-  });
-
-  // Two texts would be two lines in a screen reader's browse mode.
-  it('has a description and the title as the only text for a screen reader', async () => {
-    await render(ListItem, {
-      title: 'a',
-      subtitle,
-      description: 'Session 7, 4 seconds',
-      onSelect: () => {},
-    });
-    const spoken = document.querySelector('[role="option"]')!.cloneNode(true) as Element;
-    for (const hidden of spoken.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
-    expect(spoken.textContent.trim()).toBe('a, Session 7, 4 seconds');
-  });
-
-  it('leaves the subtitle readable without a description', async () => {
-    await render(ListItem, { title: 'a', subtitle, onSelect: () => {} });
-    expect(document.querySelector('.subtitle')?.hasAttribute('aria-hidden')).toBe(false);
-    await expect.element(page.getByRole('option', { name: 'a #7 · 4 s' })).toBeInTheDocument();
   });
 
   it('has no accessibility violations inside a listbox', async () => {
@@ -108,7 +85,7 @@ describe('ListItem', () => {
     list.setAttribute('aria-label', 'Things');
     await render(ListItem, {
       target: list,
-      props: { title: 'a', subtitle, selected: true, onSelect: () => {} },
+      props: { ...row, subtitle, selected: true },
     });
     // The icon's ligature text is a glyph, not a visible label.
     const results = await axe.run(list, {

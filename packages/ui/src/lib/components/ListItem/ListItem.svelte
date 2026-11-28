@@ -10,11 +10,8 @@
     subtitle?: Snippet;
     /** Highlights the row, shows an eye and sets `aria-selected`. */
     selected?: boolean;
-    /**
-     * What a screen reader should hear instead of the visual subtitle. Without it the subtitle
-     * is read as it is.
-     */
-    description?: string;
+    /** What a screen reader hears after the title. Nothing visible is read, the subtitle included. */
+    description: string;
     /**
      * The row's corner radius as a CSS value. Defaults to 8px, the radius of md-list-item's
      * focus ring (md-list-item itself has no container shape).
@@ -24,14 +21,11 @@
   };
 
   let { title, subtitle, selected = false, description, shape, onSelect }: Props = $props();
-
-  const id = $props.id();
-  const titleId = `${id}-title`;
-  const textId = `${id}-text`;
 </script>
 
 <!-- An option of the caller's listbox, which handles the arrow keys. A button, so Enter and Space
-     select it. Named by its texts alone: the icon's ligature text stays out. -->
+     select it. Named by its content: everything visible is aria-hidden, so the sentence at the end
+     is all there is to hear. -->
 <button
   type="button"
   role="option"
@@ -39,7 +33,6 @@
   class:selected
   style:--list-item-shape={shape}
   aria-selected={selected}
-  aria-labelledby={description !== undefined ? textId : subtitle ? `${titleId} ${textId}` : titleId}
   onclick={onSelect}
 >
   <md-ripple aria-hidden="true"></md-ripple>
@@ -47,26 +40,15 @@
   <span class="marker">
     {#if selected}<md-icon aria-hidden="true">visibility</md-icon>{/if}
   </span>
-  <span class="text">
-    <span id={titleId} class="title" aria-hidden={description === undefined ? undefined : 'true'}>
-      {title}
-    </span>
+  <span class="text" aria-hidden="true">
+    <span class="title">{title}</span>
     {#if subtitle}
-      <!-- With a description, the sentence below says all of this once. -->
-      <span
-        id={description === undefined ? textId : undefined}
-        class="subtitle"
-        aria-hidden={description === undefined ? undefined : 'true'}
-      >
-        {@render subtitle()}
-      </span>
-    {/if}
-    {#if description !== undefined}
-      <!-- One text, title included: from two, a screen reader makes two lines, and says the list's
-           name before each. -->
-      <span id={textId} class="visually-hidden">{title}, {description}</span>
+      <span class="subtitle">{@render subtitle()}</span>
     {/if}
   </span>
+  <!-- One text, title included: from two, a screen reader makes two lines, and says the list's name
+       before each. -->
+  <span class="visually-hidden">{title}, {description}</span>
 </button>
 
 <style>
