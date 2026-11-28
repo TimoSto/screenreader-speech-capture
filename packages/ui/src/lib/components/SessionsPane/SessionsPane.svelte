@@ -42,6 +42,8 @@
 
   let startOpen = $state(false);
   let endOpen = $state(false);
+  /** The height of the row pinned over the bottom of the list. */
+  let pinnedHeight = $state(0);
 
   const toggleLabel = $derived(currentId === null ? 'Start a session' : `End session ${currentId}`);
 
@@ -88,36 +90,33 @@
     {#if sessions.length === 0}
       <p class="empty">No sessions in the buffer. Start one with the play button.</p>
     {/if}
-    <!-- One selection, so one listbox and one tab stop, "Outside sessions" included. -->
+    <!-- One selection, so one listbox and one tab stop, "Outside sessions" included. No group
+         around the session rows: a screen reader then reads the list like a native one, by its
+         selected option (docs/implementation/decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list).
+         The padding keeps a row that gets the focus from scrolling under the pinned one. -->
     <div
       class="listbox"
       role="listbox"
       aria-label="Session to show"
+      style:scroll-padding-bottom="{pinnedHeight}px"
       {@attach arrowNavigation('[role="option"]', {
         singleTabStop: true,
         wrap: true,
         leftRight: true,
       })}
     >
-      {#if sessions.length > 0}
-        <!-- tabindex: Chromium would else make the scrolling box a tab stop of its own. A box that
-             can take the focus needs a role a listbox may contain. Unnamed, so a screen reader
-             doesn't announce a group between the list and its options. -->
-        <div class="rows" role="group" tabindex="-1">
-          {#each sessions as session (session.id)}
-            <SessionRow
-              {session}
-              {now}
-              live={session.id === currentId}
-              selected={session.id === selectedId}
-              onSelect={() => onSelect(session.id)}
-            />
-          {/each}
-        </div>
-      {/if}
-      <!-- Pinned below the rows: not a session, so it stays out of the newest-first order. Always
-           shown while expanded, so it doesn't vanish when a session starts. -->
-      <div class="outside">
+      {#each sessions as session (session.id)}
+        <SessionRow
+          {session}
+          {now}
+          live={session.id === currentId}
+          selected={session.id === selectedId}
+          onSelect={() => onSelect(session.id)}
+        />
+      {/each}
+      <!-- Pinned to the bottom of the list: not a session, so it stays out of the newest-first
+           order. Always shown while expanded, so it doesn't vanish when a session starts. -->
+      <div class="outside" bind:offsetHeight={pinnedHeight}>
         <ListItem
           title="Outside sessions"
           shape="var(--md-sys-shape-corner-extra-large, 28px)"
@@ -199,25 +198,26 @@
     --md-icon-button-focus-icon-color: var(--md-sys-color-error);
   }
 
-  .listbox,
-  .rows {
+  /* The list scrolls itself: as it always holds the tab stop, Chromium doesn't make it one. */
+  .listbox {
     display: flex;
     flex: 1;
     flex-direction: column;
-    min-height: 0;
-  }
-
-  .rows {
     gap: 4px;
+    min-height: 0;
     overflow-y: auto;
   }
 
-  /* Not scrollable and not stretched: it sits at the bottom, under the (possibly empty) rows. */
+  /* At the bottom of the list: pushed there under few (or no) rows, sticking there over many. */
   .outside {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     flex: none;
     margin-top: auto;
     padding-top: 8px;
     border-top: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container-low);
   }
 
   .empty {

@@ -39,7 +39,7 @@
   class:selected
   style:--list-item-shape={shape}
   aria-selected={selected}
-  aria-labelledby={subtitle || description !== undefined ? `${titleId} ${textId}` : titleId}
+  aria-labelledby={description !== undefined ? textId : subtitle ? `${titleId} ${textId}` : titleId}
   onclick={onSelect}
 >
   <md-ripple aria-hidden="true"></md-ripple>
@@ -48,7 +48,9 @@
     {#if selected}<md-icon aria-hidden="true">visibility</md-icon>{/if}
   </span>
   <span class="text">
-    <span id={titleId} class="title">{title}</span>
+    <span id={titleId} class="title" aria-hidden={description === undefined ? undefined : 'true'}>
+      {title}
+    </span>
     {#if subtitle}
       <!-- With a description, the sentence below says all of this once. -->
       <span
@@ -59,7 +61,11 @@
         {@render subtitle()}
       </span>
     {/if}
-    {#if description !== undefined}<span id={textId} class="sr-only">{description}</span>{/if}
+    {#if description !== undefined}
+      <!-- One text, title included: from two, a screen reader makes two lines, and says the list's
+           name before each. -->
+      <span id={textId} class="sr-only">{title}, {description}</span>
+    {/if}
   </span>
 </button>
 

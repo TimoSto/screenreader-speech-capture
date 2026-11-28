@@ -77,9 +77,22 @@ describe('ListItem', () => {
       onSelect: () => {},
     });
     await expect
-      .element(page.getByRole('option', { name: 'a Session 7, 4 seconds' }))
+      .element(page.getByRole('option', { name: 'a, Session 7, 4 seconds' }))
       .toBeInTheDocument();
     expect(document.querySelector('.subtitle')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  // Two texts would be two lines in a screen reader's browse mode.
+  it('has a description and the title as the only text for a screen reader', async () => {
+    await render(ListItem, {
+      title: 'a',
+      subtitle,
+      description: 'Session 7, 4 seconds',
+      onSelect: () => {},
+    });
+    const spoken = document.querySelector('[role="option"]')!.cloneNode(true) as Element;
+    for (const hidden of spoken.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+    expect(spoken.textContent.trim()).toBe('a, Session 7, 4 seconds');
   });
 
   it('leaves the subtitle readable without a description', async () => {
