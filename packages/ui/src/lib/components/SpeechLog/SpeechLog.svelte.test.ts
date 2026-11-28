@@ -39,7 +39,7 @@ describe('SpeechLog', () => {
   it('shows the heading and one row per entry with received, text and seq', async () => {
     await render(SpeechLog, props());
     await expect
-      .element(page.getByRole('heading', { name: '#3 Checkout flow' }))
+      .element(page.getByRole('heading', { level: 2, name: '#3 Checkout flow' }))
       .toBeInTheDocument();
     const table = page.getByRole('table', { name: 'Speech' });
     expect(table.getByRole('row').elements()).toHaveLength(4); // header + 3
@@ -61,8 +61,14 @@ describe('SpeechLog', () => {
     expect(document.querySelector('.scroll')?.hasAttribute('tabindex')).toBe(false);
     // The heading is still there to read.
     await expect
-      .element(page.getByRole('heading', { name: '#3 Checkout flow' }))
+      .element(page.getByRole('heading', { level: 2, name: '#3 Checkout flow' }))
       .toBeInTheDocument();
+  });
+
+  it('has the heading below the page heading, and no landmark that repeats its name', async () => {
+    await render(SpeechLog, props());
+    expect(document.querySelector('h1')).toBeNull();
+    expect(page.getByRole('region', { name: '#3 Checkout flow' }).elements()).toHaveLength(0);
   });
 
   it('has no gap column', async () => {

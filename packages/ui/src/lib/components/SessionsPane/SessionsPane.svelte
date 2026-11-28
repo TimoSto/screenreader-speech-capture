@@ -101,8 +101,9 @@
     >
       {#if sessions.length > 0}
         <!-- tabindex: Chromium would else make the scrolling box a tab stop of its own. A box that
-             can take the focus needs a role a listbox may contain. -->
-        <div class="rows" role="group" aria-label="Sessions" tabindex="-1">
+             can take the focus needs a role a listbox may contain. Unnamed, so a screen reader
+             doesn't announce a group between the list and its options. -->
+        <div class="rows" role="group" tabindex="-1">
           {#each sessions as session (session.id)}
             <SessionRow
               {session}

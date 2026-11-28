@@ -5,12 +5,14 @@ import { render } from 'vitest-browser-svelte';
 import LoopbackBanner from './LoopbackBanner.svelte';
 
 describe('LoopbackBanner', () => {
-  it('is a note that says the log is aria-hidden because the page is opened locally', async () => {
+  it('is a note that says the log is hidden because the page is opened locally', async () => {
     await render(LoopbackBanner);
     const note = page.getByRole('note');
     await expect.element(note).toBeVisible();
     const text = note.element().textContent;
-    expect(text).toContain('aria-hidden');
+    expect(text).toContain('hidden from the screen reader');
+    // Said to the people who use the page: no attribute names.
+    expect(text).not.toContain('aria-');
     expect(text).toContain('loopback');
   });
 
