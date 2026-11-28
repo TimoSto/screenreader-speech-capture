@@ -9,9 +9,14 @@
 {#if chips.length > 0}
   <ul aria-label="Bridge status">
     {#each chips as chip (chip.id)}
-      <li class={chip.tone} class:down={chip.down} aria-label={chip.description} title={chip.text}>
-        <span class="dot {chip.dot}" aria-hidden="true"></span>
-        <span aria-hidden="true" class="chip-label">{chip.text}</span>
+      <li class={chip.tone} class:down={chip.down}>
+        <!-- The tooltip sits on the hidden part, so it is never read next to the description. -->
+        <span class="face" title={chip.text} aria-hidden="true">
+          <span class="dot {chip.dot}"></span>
+          <span class="chip-label">{chip.text}</span>
+        </span>
+        <!-- As text: screen readers can skip an `aria-label` on a list item. -->
+        <span class="sr-only">{chip.description}</span>
       </li>
     {/each}
   </ul>
@@ -30,11 +35,9 @@
   }
 
   li {
+    position: relative;
     display: inline-flex;
-    align-items: center;
-    gap: 8px;
     height: 32px;
-    padding: 0 12px;
     border: 1px solid var(--md-sys-color-outline-variant);
     border-width: max(1px, var(--app-border-width));
     border-radius: 8px;
@@ -69,6 +72,14 @@
     --dot: var(--md-sys-color-error);
   }
 
+  /* Fills the chip, so the tooltip shows wherever the pointer is on it. */
+  .face {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+  }
+
   .dot {
     box-sizing: border-box;
     width: 8px;
@@ -81,7 +92,7 @@
     background: transparent;
   }
 
-  /* On a narrow screen only the dot stays; the chip's aria-label still says what it is. */
+  /* On a narrow screen only the dot stays; the hidden description still says what it is. */
   @media (width < 800px) {
     .chip-label {
       display: none;
