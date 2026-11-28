@@ -47,7 +47,7 @@ sequenceDiagram
 ## The agent loop
 
 One session per task, `focus` and a tab selection through MCP so native keys reach the page in the
-MCP browser, then per step one of three
+MCP browser, a check with `Insert+Tab` that they do, then per step one of three
 patterns: `press … --capture` (a keyboard operation or screen reader command: one call acts and
 prints the speech it caused), **mark → press → wait → wait-silence → speech --since** (a key that
 activates something, or speech that may come late), or **mark → act → wait-silence →
@@ -77,6 +77,10 @@ sequenceDiagram
     A->>B: MCP: browser_tabs select (/playwright-mcp)
     B->>MCP: passthrough
     Note over SR: keyboard focus is in the page
+    A->>CLI: press Insert+Tab --capture --settle 500 --json
+    CLI->>B: POST /api/v1/input/keys {"keys": "Insert+Tab", "capture": {"settleMs": 500}}
+    SR->>B: the focused element (TCP :4449)
+    CLI-->>A: the speech: it must name the page or an element of it
     loop each step
         alt keyboard operation or screen reader command
             A->>CLI: press Tab --capture --json

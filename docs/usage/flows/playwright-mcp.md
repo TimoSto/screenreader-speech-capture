@@ -98,6 +98,7 @@ sequenceDiagram
     A->>B: POST /playwright-mcp (browser_tabs select)
     B->>MCP: same request
     MCP->>Br: bringToFront(): keyboard focus into the page
+    A->>B: CLI: press Insert+Tab --capture (check: speech names the page)
     A->>B: CLI: press Tab --capture (POST /api/v1/input/keys)
     B->>Br: native Tab
     Br-->>SR: focus change

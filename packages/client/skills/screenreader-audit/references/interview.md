@@ -7,6 +7,7 @@
 - Ask in small batches (2-4 questions). Start with the decisions others depend on, and pick the next
   questions from the answers.
 - Offer your best guess as the default, so the user can just confirm.
+- A vague answer ("just test it") gets a follow-up.
 - If the user doesn't know an expectation, propose one from the visible UI or the specs and ask them
   to accept it.
 

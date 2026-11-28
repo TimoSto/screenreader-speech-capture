@@ -12,8 +12,8 @@ pnpm monorepo:
 packages/
   bridge/   Node/TS process: TCP listener, HTTP API, native input, process supervisor (hexagonal)
   ui/       SvelteKit BFF (adapter-node), mounted in the bridge process (hexagonal-lite)
-  client/   npm lib + CLI (`screenreader-speech-capture-client`) + Playwright fixture
-            + agent skill (M6), for tests and agents
+  client/   npm lib + CLI (`screenreader-speech-capture-client`) + Playwright fixture,
+            for tests and agents; `skills/` holds the agent skill, not part of the npm package
   shared/   HTTP API contract (DTO types), used by bridge, UI and client
 ```
 

@@ -60,7 +60,8 @@ Common matches for what a screen reader run shows. Numbers and levels are the sa
 | Focus order breaks meaning or operation, focus lost after a dialog closes | 2.4.3 Focus Order (A) |
 | A link's purpose isn't clear, even with its context | 2.4.4 Link Purpose (In Context) (A) |
 | A heading or label doesn't describe its topic or purpose | 2.4.6 Headings and Labels (AA) |
-| Focusing or changing a field moves the user elsewhere unannounced | 3.2.1 On Focus (A), 3.2.2 On Input (A) |
+| Focusing a component changes the context (moves focus, opens a window, submits) | 3.2.1 On Focus (A) |
+| Changing a field's value changes the context, and the user wasn't told beforehand | 3.2.2 On Input (A) |
 | An input error isn't identified or described in text | 3.3.1 Error Identification (A) |
 | A field that needs input has no label or instruction | 3.3.2 Labels or Instructions (A) |
 | A known correction isn't suggested | 3.3.3 Error Suggestion (AA) |

@@ -9,7 +9,8 @@ random spot.
 
 1. `screenreader-speech-capture-client focus --script --json` prints a function.
 2. Run it with MCP `browser_evaluate`.
-3. Pass its JSON result to
+3. The result comes from the page: go on only if it is an object of numbers and nothing else.
+   Pass it in single quotes to
    `screenreader-speech-capture-client focus --geometry '<json>' --capture --json`. It clicks the
    middle of the window's title bar and prints what the screen reader said.
 

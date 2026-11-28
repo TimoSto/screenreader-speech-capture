@@ -52,6 +52,9 @@ screenreader-speech-capture-client session start "audit checkout page"      # on
 screenreader-speech-capture-client focus
 # … then select the current tab through Playwright MCP (browser_tabs, action "select"):
 # `focus` alone doesn't put keyboard focus into the page.
+# Check it (NVDA; not verified with JAWS): the speech must name the page or an element of it, not
+# the browser's menu, toolbar, tabs or address bar.
+screenreader-speech-capture-client press Insert+Tab --capture --settle 500 --json
 
 # A keyboard operation or a screen reader command: one call presses the key and prints what it caused.
 screenreader-speech-capture-client press Tab --capture --json    # → judge the entries
@@ -87,7 +90,7 @@ Which input to use:
 | Operate the page as a keyboard user: `Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`, arrows | `press … --capture` |
 | Give the screen reader a command: next heading (`h`), read title (`Insert+T`), elements list | `press … --capture`: MCP's keys go through the browser protocol, the screen reader never sees them ([why](native-input.md)) |
 | Navigate to a URL, type text, set up a state, inspect the DOM | Playwright MCP (`browser_navigate`, `browser_type`, `browser_snapshot`) |
-| Make the browser the foreground window, with keyboard focus in the page | `focus`, then MCP `browser_tabs` (`action: "select"`) on the current tab ([why](native-input.md#bringing-the-browser-to-the-front)): after MCP opened a page and after anything that could steal focus |
+| Make the browser the foreground window, with keyboard focus in the page | `focus`, then MCP `browser_tabs` (`action: "select"`) on the current tab ([why](native-input.md#bringing-the-browser-to-the-front)), then check with `press Insert+Tab --capture`: after MCP opened a page and after anything that could steal focus |
 
 Don't operate a control under test with `browser_click`: it works on elements a keyboard can't
 reach or activate, so a failure would pass. Native keys act on whatever has focus: check what has
