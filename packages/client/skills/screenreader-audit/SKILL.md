@@ -93,9 +93,13 @@ describing what the page does, and read any they give (paths may be passed as ar
 **page URL** and whether it needs a login. If it does, tell the user now that they will sign in by
 hand on the VM; the MCP browser starts with a fresh profile every session, so there are no cookies.
 
-Before you click anything, also settle the **flow in outline** (start and end goal), the
-**environment** (test system or production), the **side effects** that must never be triggered, and
-whether the **test data** can be reused or reset.
+Before you open the page, settle with the user, asking follow-ups until each is clear:
+
+- **The workflows**, each with its start state and end goal. "Check this page" names none. Take
+  several one at a time through Steps 2-6, each with its own plan, yes, session and report.
+- **Environment**: a test system or production?
+- **Side effects**: which actions must never be triggered (purchases, emails, deletions)?
+- **Test data**: can it be used more than once, or reset?
 
 ## Step 2: Rehearse the flow (no speech judging yet)
 
@@ -108,13 +112,16 @@ user declines it or a step can't be repeated.
 ## Step 3: Interview and agree the plan
 
 Show the user what the rehearsal found, then interview them by
-[the interview topics](references/interview.md) (read them first) until the workflow is
-unambiguous. Always settle whether it is **NVDA or JAWS**: the bridge doesn't say.
+[the interview guide](references/interview.md) (read it first). Always settle whether it is **NVDA
+or JAWS**: the bridge doesn't say. The interview is done only when every step has a start state, an
+action, an expected announcement with its source (visible UI, spec or user) and a pass criterion,
+and no decision is left open. A vague answer ("just test it") gets a follow-up. Don't fill a gap
+with your own assumption unless the user accepts it.
 
-Finish by writing the plan back as a numbered list of steps, each with action + expected
-announcement, and get a yes before executing. The plan is the contract; without it you cannot tell
-"unexpected" from "expected" later. Take expected announcements from the visible UI, the specs and
-the user, **never from the DOM**: otherwise a wrong label becomes the expectation and passes.
+Finish by writing the plan back as a numbered list of those steps, and get a yes before
+executing. The plan is the contract; without it you cannot tell "unexpected" from "expected" later.
+Take expected announcements from the visible UI, the specs and the user, **never from the DOM**:
+otherwise a wrong label becomes the expectation and passes.
 
 ## Step 4: Start the run and put the browser in the foreground
 
