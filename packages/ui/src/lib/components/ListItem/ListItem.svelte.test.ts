@@ -51,6 +51,14 @@ describe('ListItem', () => {
     await expect.element(page.getByRole('option', { name: 'a, Session 7' })).toBeInTheDocument();
   });
 
+  // From the content, Chromium also reads the eye's ligature text, despite its aria-hidden.
+  // Checked on the attribute: Playwright computes the name without the icon text either way.
+  it('is named by that text alone', async () => {
+    await render(ListItem, { ...row, selected: true });
+    const labelledBy = document.querySelector('[role="option"]')!.getAttribute('aria-labelledby');
+    expect(document.getElementById(labelledBy!)?.textContent).toBe('a, Session 7');
+  });
+
   it('has the corner radius of md-list-item (8px)', async () => {
     await render(ListItem, row);
     expect(getComputedStyle(document.querySelector('.option')!).borderRadius).toBe('8px');
