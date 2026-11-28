@@ -10,18 +10,37 @@
 
   let { entries }: Props = $props();
 
+  const helpId = $props.id();
+
+  /** What the long number in the seq column is: the "?" tooltip and the table's description. */
+  const SEQ_HELP =
+    "Seq is the entry's number in the API (since, --since). It is large because it starts at " +
+    "the bridge's start time; only its order matters. Numbers can be skipped.";
+
   /** A row that arrived this recently gets the tint that fades out (see `--app-new-row-ms`). */
   const FRESH_MS = 2000;
   const fresh = (entry: SpeechEntryDto): boolean =>
     Date.now() - Date.parse(entry.receivedAt) < FRESH_MS;
 </script>
 
-<table aria-label="Speech">
+<!-- Hidden: only read as the table's description, not as text of its own. -->
+<p id={helpId} hidden>{SEQ_HELP}</p>
+
+<table aria-label="Speech" aria-describedby={helpId}>
   <thead>
     <tr>
       <th scope="col">Received</th>
       <th scope="col">Spoken text</th>
-      <th scope="col" class="seq">Seq</th>
+      <!-- Named by its label: Chromium reads the icon's ligature despite `aria-hidden`, and a
+           screen reader repeats the column name while navigating. -->
+      <th scope="col" class="seq" aria-label="Seq">
+        <span class="seq-head">
+          Seq
+          <span class="help" title={SEQ_HELP} aria-hidden="true">
+            <md-icon aria-hidden="true">help</md-icon>
+          </span>
+        </span>
+      </th>
     </tr>
   </thead>
   <tbody>
@@ -77,6 +96,28 @@
   td.seq {
     padding-right: 24px;
     text-align: left;
+  }
+
+  /* The "?" is at the right end of the header cell, centred on the line of "Seq". */
+  .seq-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .help {
+    display: flex;
+    /* Taller than the header's text line: the negative margin keeps the row's height. */
+    margin-block: -2px;
+  }
+
+  .help md-icon {
+    --md-icon-size: 16px;
+    font-size: 16px;
+    /* The header's uppercase and letter spacing would break the ligature. */
+    letter-spacing: normal;
+    text-transform: none;
   }
 
   tbody tr:hover {

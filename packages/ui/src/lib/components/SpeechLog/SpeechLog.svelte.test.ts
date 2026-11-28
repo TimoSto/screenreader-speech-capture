@@ -120,11 +120,24 @@ describe('SpeechLog', () => {
   it('has no gap column', async () => {
     await render(SpeechLog, props());
     const headers = page.getByRole('columnheader').elements();
-    expect(headers.map((header) => header.textContent.trim().toLowerCase())).toEqual([
+    const names = headers.map((header) => header.ariaLabel ?? header.textContent);
+    expect(names.map((name) => name.trim().toLowerCase())).toEqual([
       'received',
       'spoken text',
       'seq',
     ]);
+  });
+
+  it('explains the seq number in a tooltip and as the table description', async () => {
+    await render(SpeechLog, props());
+    await expect
+      .element(page.getByRole('columnheader', { name: 'Seq', exact: true }))
+      .toBeVisible();
+    const help = document.querySelector('th [title]')!;
+    expect(help.getAttribute('title')).toContain("Seq is the entry's number in the API");
+    await expect
+      .element(page.getByRole('table', { name: 'Speech' }))
+      .toHaveAccessibleDescription(help.getAttribute('title'));
   });
 
   // A marker's hidden "Marker:" label is absolutely positioned: outside its row, it would escape
