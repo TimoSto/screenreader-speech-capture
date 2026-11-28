@@ -1,5 +1,5 @@
 import axe from 'axe-core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { SessionDto } from '@screenreader-speech-capture/shared';
@@ -108,7 +108,7 @@ describe('SessionsPane', () => {
   it('speaks the facts of a row and marks the selected one', async () => {
     await render(SessionsPane, props());
     const row = page.getByRole('option', {
-      name: 'agent: audit checkout form, Session 7, live, run agent-2026-11-12, 4 s, 4 entries',
+      name: 'agent: audit checkout form, Session 7, live, run agent-2026-11-12',
     });
     await expect.element(row).toHaveAttribute('aria-selected', 'true');
     await expect
@@ -120,6 +120,20 @@ describe('SessionsPane', () => {
   it('holds the options with no group around the session rows', async () => {
     await render(SessionsPane, props());
     expect(document.querySelector('[role="listbox"] [role="group"]')).toBeNull();
+  });
+
+  it('keeps the spoken text of the live row while its duration and entries grow', async () => {
+    const screen = await render(SessionsPane, props());
+    const spoken = () => document.querySelector('[role="option"] .sr-only')!;
+    const changes: string[] = [];
+    const observer = new MutationObserver(() => changes.push(spoken().textContent));
+    observer.observe(spoken(), { subtree: true, childList: true, characterData: true });
+    onTestFinished(() => observer.disconnect());
+    await screen.rerender(props({ sessions: [{ ...live, entries: 9 }, ended], now: now + 60_000 }));
+    // The visible line follows.
+    await expect.element(page.getByText('9 entries')).toBeVisible();
+    await expect.element(page.getByText('1 min 4 s')).toBeVisible();
+    expect(changes).toEqual([]);
   });
 
   it('keeps the session rows fully rounded (28px), unlike the 8px default of a list item', async () => {
@@ -379,7 +393,32 @@ describe('SessionsPane', () => {
     });
     await expect.element(row).toHaveAttribute('aria-selected', 'false');
     await screen.rerender(props({ sessions: [], currentId: null, selectedId: 'none' }));
-    await expect.element(row).toHaveAttribute('aria-selected', 'true');
+    await expect
+      .element(page.getByRole('option', { name: /^Outside sessions/ }))
+      .toHaveAttribute('aria-selected', 'true');
+  });
+
+  // Its reading would itself be a new entry outside any session.
+  it('keeps the spoken text of the outside row while it grows without a session', async () => {
+    const idle = (outsideEntries: number) =>
+      props({ sessions: [ended], currentId: null, selectedId: 'none', outsideEntries });
+    const screen = await render(SessionsPane, idle(3));
+    await expect
+      .element(
+        page.getByRole('option', {
+          name: 'Outside sessions, Speech captured while no session was running',
+          exact: true,
+        }),
+      )
+      .toBeInTheDocument();
+    const spoken = document.querySelector('.outside .sr-only')!;
+    const changes: string[] = [];
+    const observer = new MutationObserver(() => changes.push(spoken.textContent));
+    observer.observe(spoken, { subtree: true, childList: true, characterData: true });
+    onTestFinished(() => observer.disconnect());
+    await screen.rerender(idle(4));
+    await expect.element(page.getByText('4 entries')).toBeVisible();
+    expect(changes).toEqual([]);
   });
 
   it('hides the outside row while collapsed', async () => {

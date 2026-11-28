@@ -32,7 +32,11 @@ export type SessionMeta = {
   duration: string;
   /** `4 entries`, `1 entry` */
   entries: string;
-  /** The same facts as a sentence, for the screen reader. */
+  /**
+   * The facts as a sentence, for the screen reader. A live session's leaves out the duration and
+   * the entries: it is part of the row's name, which a screen reader reads again whenever it
+   * changes under the focus.
+   */
   spoken: string;
 };
 
@@ -46,8 +50,9 @@ export function describeSession(session: SessionDto, now: number): SessionMeta {
     `Session ${session.id}`,
     live ? 'live' : null,
     session.run === null ? null : `run ${session.run}`,
-    duration,
-    entries,
+    // Both change while the session is live: reading them would add speech, and speech adds entries.
+    live ? null : duration,
+    live ? null : entries,
   ];
   return {
     id: `#${session.id}`,
