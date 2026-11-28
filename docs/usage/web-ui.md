@@ -88,7 +88,9 @@ The main area. It shows the entries of the selected session, oldest first, newes
   outside any session.
 - Each row shows when it arrived (`receivedAt`, `hh:mm:ss.mmm`), the text, and its `seq`. A marker
   entry (added through the API) is a row with a bookmark pill. A row that just arrived is tinted
-  briefly. The `seq` column is hidden when the log is narrow.
+  briefly. The `seq` column is hidden when the log is narrow. Hovering the "?" in its header
+  explains the number (see the [data model](http-api.md#data-model)); a screen reader reads the
+  same text as the table's description.
 - **The current session and "Records outside sessions"** show what is in the buffer, then follow new
   speech over SSE (`GET /api/v1/speech/stream`, through the UI's own relay). A dropped connection
   shows "Connection lost, reconnecting…" and the browser resumes with `Last-Event-ID`, so nothing
