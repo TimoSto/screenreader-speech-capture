@@ -284,6 +284,8 @@ The short steps of [VM setup](vm-setup.md), filled with the bridge's values. Eac
 - The UI must itself be usable with a keyboard and a screen reader (landmarks, headings, labelled
   controls, visible focus). The context pane is a navigation landmark with a list of sessions, and
   the actions panel a labelled region.
+- Each page has a title of its own (`Monitor · Speech Capture`), so a screen reader announces the
+  change to another page.
 - **No feedback loop:** if the UI is open *on the VM*, the screen reader would read new log rows,
   that speech would be recorded, and so on. `aria-live="off"` alone doesn't stop that (a screen
   reader still reads changes in a focused region), so the bridge tells the UI when the page is
