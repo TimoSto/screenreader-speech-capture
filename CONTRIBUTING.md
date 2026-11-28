@@ -1,0 +1,89 @@
+# Contributing
+
+Thanks for your interest in `screenreader-speech-capture`! Everyone is welcome to contribute:
+bug reports, ideas, documentation fixes and code.
+
+The maintainer is [@TimoSto](https://github.com/TimoSto).
+
+## Reporting bugs and suggesting features
+
+Check [Troubleshooting](docs/usage/troubleshooting.md), [Limitations](docs/usage/limitations.md)
+and the [existing issues](https://github.com/TimoSto/screenreader-speech-capture/issues) first,
+then open a new issue.
+
+- **Bug:** the steps to reproduce it, what you expected and what happened, the versions of the
+  bridge, client and Node.js, the operating system, and the screen reader (NVDA or JAWS) if it is
+  involved. The [bridge log](docs/usage/operations.md#logging) often helps; remove anything private
+  from it before you post it.
+- **Feature:** the problem you want to solve, not only the solution. The
+  [Roadmap](docs/ROADMAP.md) shows what is already planned.
+
+For anything larger than a small fix, please open an issue **before** you write the code, so we can
+agree on the approach.
+
+## Setting up
+
+You need Node.js 22.12 or later and [pnpm](https://pnpm.io/installation). You don't need Windows or
+a screen reader for most of the work: a fake speech sender stands in for them.
+
+```bash
+pnpm install
+pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium  # once, for the UI component tests
+pnpm dev                          # the bridge in watch mode
+pnpm fake-speech --port 4449      # in a second terminal: sends speech to the bridge
+```
+
+[Development](docs/implementation/development.md) explains how to run and debug everything, and has
+checklists for [common changes](docs/implementation/development.md#recipes).
+
+## Making a pull request
+
+1. Fork the repository and create a branch from `main`.
+2. Make your change. Keep each pull request to one topic.
+3. Run the checks:
+
+   ```bash
+   pnpm lint
+   pnpm format:check     # `pnpm format` fixes it
+   pnpm typecheck
+   pnpm test
+   pnpm build
+   ```
+
+4. Open a pull request against `main`. Describe what changes and why, how you tested it, and link
+   the issue it closes.
+
+The maintainer reviews every pull request. Answer review comments with new commits; there is no need
+to rewrite the history, because pull requests are squash-merged. A pull request is merged once the
+checks pass and the maintainer approves it.
+
+### Pull request title
+
+The title becomes the commit on `main` and decides the released versions, so it must follow
+[Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+type(scope[,scope…])[!]: description
+```
+
+For example `fix(client): reconnect after a bridge restart` or `docs: explain the German voice`.
+`feat`, `fix`, `perf` and `!` (a breaking change) cause a release and must name the affected
+packages. A check on the pull request validates the title;
+[Releases](docs/implementation/development.md#releases) lists the types and scopes.
+
+## Guidelines
+
+- **Architecture:** the bridge and the client are hexagonal, and `pnpm lint` enforces the layer
+  rules. Read [Architecture](docs/implementation/architecture.md) before adding a feature.
+- **Tests:** add or update tests for every change in behaviour
+  (see "Testing strategy" in [Development](docs/implementation/development.md)).
+- **Dependencies:** pin exact versions, without `^` or `~` (`pnpm add` does this here). Please
+  discuss new dependencies in an issue first.
+- **API changes:** never edit `docs/usage/openapi.yaml` by hand; change `packages/shared` and run
+  `pnpm openapi`.
+- **Documentation:** update it in the same pull request. Each fact has one home in `docs/`; other
+  pages link to it.
+
+## License
+
+By contributing, you agree that your contribution is licensed under the [MIT License](LICENSE).
