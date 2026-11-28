@@ -8,6 +8,13 @@ import ListItem from './ListItem.svelte';
 const text = (html: string) => createRawSnippet(() => ({ render: () => html }));
 const subtitle = text('<span>#7 · 4 s</span>');
 
+/** The option's text without what is hidden from a screen reader. */
+const spokenText = () => {
+  const spoken = document.querySelector('[role="option"]')!.cloneNode(true) as Element;
+  for (const hidden of spoken.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return spoken.textContent.trim();
+};
+
 describe('ListItem', () => {
   it('shows the title and the subtitle', async () => {
     await render(ListItem, { title: 'checkout test', subtitle, onSelect: () => {} });
@@ -35,10 +42,8 @@ describe('ListItem', () => {
 
   it('is named by its texts, not by the icon', async () => {
     await render(ListItem, { title: 'a', selected: true, onSelect: () => {} });
-    const option = document.querySelector('[role="option"]')!;
-    // On the attribute: Playwright computes the name without the icon text either way.
-    const named = option.getAttribute('aria-labelledby')!.split(' ');
-    expect(named.map((id) => document.getElementById(id)?.textContent)).toEqual(['a']);
+    // On the DOM: Playwright computes the name without the icon text either way.
+    expect(spokenText()).toBe('a');
   });
 
   it('has the corner radius of md-list-item (8px)', async () => {
@@ -90,9 +95,7 @@ describe('ListItem', () => {
       description: 'Session 7, 4 seconds',
       onSelect: () => {},
     });
-    const spoken = document.querySelector('[role="option"]')!.cloneNode(true) as Element;
-    for (const hidden of spoken.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
-    expect(spoken.textContent.trim()).toBe('a, Session 7, 4 seconds');
+    expect(spokenText()).toBe('a, Session 7, 4 seconds');
   });
 
   it('leaves the subtitle readable without a description', async () => {

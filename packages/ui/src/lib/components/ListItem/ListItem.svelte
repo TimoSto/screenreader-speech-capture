@@ -24,14 +24,11 @@
   };
 
   let { title, subtitle, selected = false, description, shape, onSelect }: Props = $props();
-
-  const id = $props.id();
-  const titleId = `${id}-title`;
-  const textId = `${id}-text`;
 </script>
 
 <!-- An option of the caller's listbox, which handles the arrow keys. A button, so Enter and Space
-     select it. Named by its texts alone: the icon's ligature text stays out. -->
+     select it. Named by its content, so whatever must not be heard is aria-hidden, the icon's
+     ligature text included. -->
 <button
   type="button"
   role="option"
@@ -39,7 +36,6 @@
   class:selected
   style:--list-item-shape={shape}
   aria-selected={selected}
-  aria-labelledby={description !== undefined ? textId : subtitle ? `${titleId} ${textId}` : titleId}
   onclick={onSelect}
 >
   <md-ripple aria-hidden="true"></md-ripple>
@@ -48,23 +44,19 @@
     {#if selected}<md-icon aria-hidden="true">visibility</md-icon>{/if}
   </span>
   <span class="text">
-    <span id={titleId} class="title" aria-hidden={description === undefined ? undefined : 'true'}>
+    <span class="title" aria-hidden={description === undefined ? undefined : 'true'}>
       {title}
     </span>
     {#if subtitle}
       <!-- With a description, the sentence below says all of this once. -->
-      <span
-        id={description === undefined ? textId : undefined}
-        class="subtitle"
-        aria-hidden={description === undefined ? undefined : 'true'}
-      >
+      <span class="subtitle" aria-hidden={description === undefined ? undefined : 'true'}>
         {@render subtitle()}
       </span>
     {/if}
     {#if description !== undefined}
       <!-- One text, title included: from two, a screen reader makes two lines, and says the list's
            name before each. -->
-      <span id={textId} class="sr-only">{title}, {description}</span>
+      <span class="sr-only">{title}, {description}</span>
     {/if}
   </span>
 </button>
