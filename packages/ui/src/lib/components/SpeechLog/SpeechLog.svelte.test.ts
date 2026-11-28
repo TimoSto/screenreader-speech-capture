@@ -75,6 +75,22 @@ describe('SpeechLog', () => {
     ]);
   });
 
+  // A marker's hidden "Marker:" label is absolutely positioned: outside its row, it would escape
+  // the log's scroll area and make the page scroll too.
+  it('keeps the page from scrolling when markers lie far down the log', async () => {
+    const target = document.body.appendChild(document.createElement('div'));
+    target.style.height = '300px';
+    const entries = Array.from({ length: 100 }, (_, index) =>
+      entry(index + 1, index % 10 === 9 ? { kind: 'marker', source: 'api' } : {}),
+    );
+    await render(SpeechLog, { target, props: props({ entries }) });
+    const log = document.querySelector('.scroll')!;
+    expect(log.scrollHeight).toBeGreaterThan(window.innerHeight);
+    const root = document.documentElement;
+    expect(root.scrollHeight).toBe(root.clientHeight);
+    target.remove();
+  });
+
   it('shows an empty state without entries', async () => {
     await render(SpeechLog, props({ entries: [] }));
     await expect.element(page.getByText('No speech yet')).toBeVisible();
