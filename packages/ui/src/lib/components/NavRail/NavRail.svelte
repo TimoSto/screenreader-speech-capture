@@ -83,7 +83,7 @@
   </ul>
 </nav>
 <!-- Outside the navigation, so reading through it doesn't run into this. -->
-<span class="sr-only" role="status">{announcement}</span>
+<span class="visually-hidden" role="status">{announcement}</span>
 
 <style>
   nav {
@@ -156,14 +156,5 @@
     font-size: var(--md-sys-typescale-label-medium-size);
     line-height: var(--md-sys-typescale-label-medium-line-height);
     font-weight: var(--md-ref-typeface-weight-medium);
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>

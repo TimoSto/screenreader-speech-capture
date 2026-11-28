@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Chip } from '#lib/core/status.js';
+import '#lib/styles/global.css';
 import StatusChips from './StatusChips.svelte';
 
 const chips: Chip[] = [

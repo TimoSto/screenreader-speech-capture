@@ -3,6 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import '#lib/styles/global.css';
 import ListItem from './ListItem.svelte';
 
 const text = (html: string) => createRawSnippet(() => ({ render: () => html }));

@@ -48,7 +48,7 @@
   </span>
   <!-- One text, title included: from two, a screen reader makes two lines, and says the list's name
        before each. -->
-  <span class="sr-only">{title}, {description}</span>
+  <span class="visually-hidden">{title}, {description}</span>
 </button>
 
 <style>
@@ -121,14 +121,5 @@
 
   .selected .subtitle {
     color: inherit;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>
