@@ -2,6 +2,7 @@ import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import '#lib/styles/global.css';
 import Pane from './Pane.svelte';
 
 const children = createRawSnippet(() => ({
@@ -18,6 +19,12 @@ describe('Pane', () => {
     await expect
       .element(page.getByRole('heading', { level: 1, name: 'Setup' }))
       .toBeInTheDocument();
+  });
+
+  it('hides the heading from sight with the global class', async () => {
+    await render(Pane, { heading: 'Setup', children });
+    const heading = document.querySelector('h1')!.getBoundingClientRect();
+    expect([heading.width, heading.height]).toEqual([1, 1]);
   });
 
   // Not contained, such an element would escape the pane's scroll area and make the page scroll.

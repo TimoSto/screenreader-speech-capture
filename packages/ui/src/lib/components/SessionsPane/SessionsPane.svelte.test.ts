@@ -3,6 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { SessionDto } from '@screenreader-speech-capture/shared';
+import '#lib/styles/global.css';
 import SessionsPane from './SessionsPane.svelte';
 
 const session = (patch: Partial<SessionDto>): SessionDto => ({
@@ -124,7 +125,7 @@ describe('SessionsPane', () => {
 
   it('keeps the spoken text of the live row while its duration and entries grow', async () => {
     const screen = await render(SessionsPane, props());
-    const spoken = () => document.querySelector('[role="option"] .sr-only')!;
+    const spoken = () => document.querySelector('[role="option"] .visually-hidden')!;
     const changes: string[] = [];
     const observer = new MutationObserver(() => changes.push(spoken().textContent));
     observer.observe(spoken(), { subtree: true, childList: true, characterData: true });
@@ -411,7 +412,7 @@ describe('SessionsPane', () => {
         }),
       )
       .toBeInTheDocument();
-    const spoken = document.querySelector('.outside .sr-only')!;
+    const spoken = document.querySelector('.outside .visually-hidden')!;
     const changes: string[] = [];
     const observer = new MutationObserver(() => changes.push(spoken.textContent));
     observer.observe(spoken, { subtree: true, childList: true, characterData: true });

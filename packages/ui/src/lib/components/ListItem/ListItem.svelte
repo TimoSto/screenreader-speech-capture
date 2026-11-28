@@ -64,7 +64,7 @@
     {#if description !== undefined}
       <!-- One text, title included: from two, a screen reader makes two lines, and says the list's
            name before each. -->
-      <span id={textId} class="sr-only">{title}, {description}</span>
+      <span id={textId} class="visually-hidden">{title}, {description}</span>
     {/if}
   </span>
 </button>
@@ -139,14 +139,5 @@
 
   .selected .subtitle {
     color: inherit;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>

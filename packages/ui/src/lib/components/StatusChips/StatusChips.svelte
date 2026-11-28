@@ -16,13 +16,13 @@
           <span class="chip-label">{chip.text}</span>
         </span>
         <!-- As text: screen readers can skip an `aria-label` on a list item. -->
-        <span class="sr-only">{chip.description}</span>
+        <span class="visually-hidden">{chip.description}</span>
       </li>
     {/each}
   </ul>
 {/if}
 <!-- Only changes of a problem state speak; a refresh leaves this text as it is. -->
-<span class="sr-only" role="status">{announcement}</span>
+<span class="visually-hidden" role="status">{announcement}</span>
 
 <style>
   ul {
@@ -97,14 +97,5 @@
     .chip-label {
       display: none;
     }
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>

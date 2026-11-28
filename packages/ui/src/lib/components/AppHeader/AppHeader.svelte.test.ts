@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { withAppStores } from '../../../test/app-stores.js';
+import '#lib/styles/global.css';
 import AppHeader from './AppHeader.svelte';
 
 const props = () => withAppStores({ host: '127.0.0.1:5151' });

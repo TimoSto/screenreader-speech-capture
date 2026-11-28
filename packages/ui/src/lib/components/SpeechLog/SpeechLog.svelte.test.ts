@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
+import '#lib/styles/global.css';
 import SpeechLog from './SpeechLog.svelte';
 
 const entry = (seq: number, patch: Partial<SpeechEntryDto> = {}): SpeechEntryDto => ({

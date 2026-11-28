@@ -179,15 +179,6 @@
     padding: 0;
   }
 
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   h2 {
     flex: 1;
     margin: 0 0 0 8px;
