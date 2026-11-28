@@ -97,8 +97,8 @@ text of more than one line still moves what follows when the field appears.
 
 - Logo tile (44 px, radius 14, `primary`), title (title-large), mono subline:
   `host:port · bridge <version> · API <apiVersion> · <state>`.
-- Status chips (`ul` labelled "Bridge status"; each chip's `aria-label` carries the state in words):
-  `Playwright <version>`, `MCP <version>[ · crashed|failed]`, `Session #<id>` with live dot /
+- Status chips (`ul` labelled "Bridge status"; visually hidden text in each item carries the state
+  in words, and the visible part is `aria-hidden`): `Playwright <version>`, `MCP <version>[ · crashed|failed]`, `Session #<id>` with live dot /
   `No session` (neutral, hollow dot, before the first session). There is no voice (SAPI) chip and no Input chip: native
   input unavailability shows only in the Actions panel. Without an answer from the bridge the
   chips keep the last known values but turn neutral with a red dot. A service that is starting or
