@@ -62,7 +62,9 @@ Lists the [sessions](speech-capture.md#sessions) still in the buffer, so you can
 and agent tasks apart.
 
 - Sessions are listed newest first (grouping by `run` is *(planned)*). Each shows its name, start
-  time, duration and number of entries. The current session has a "live" badge.
+  time, duration and number of entries. The current session has a "live" badge. A screen reader
+  doesn't hear its duration and number of entries: they keep changing, and it would read the
+  focused row again each time.
 - **Outside sessions** lists the entries with `sessionId: null`. An **All** entry (the whole buffer) is *(planned)*.
 - **Selecting** a session shows only its entries in the live log, and the URL keeps the selection
   (`?session=7`), so it can be shared or bookmarked.

@@ -43,7 +43,16 @@ describe('describeSession', () => {
       duration: '12 s',
       entries: '3 entries',
     });
-    expect(meta.spoken).toBe('Session 7, live, run nightly-42, 12 s, 3 entries');
+    expect(meta.spoken).toBe('Session 7, live, run nightly-42');
+  });
+
+  // A screen reader reads a focused row again when its name changes.
+  it('says the same about a live session while it runs on', () => {
+    const early = describeSession(session(), Date.parse('2026-11-12T09:00:12.000Z'));
+    const late = describeSession(session({ entries: 90 }), Date.parse('2026-11-12T09:05:00.000Z'));
+    expect(late.duration).not.toBe(early.duration);
+    expect(late.entries).not.toBe(early.entries);
+    expect(late.spoken).toBe(early.spoken);
   });
 
   it('measures an ended session up to its end and leaves out a missing run', () => {
