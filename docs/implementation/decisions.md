@@ -423,6 +423,11 @@ So lists are our own elements, styled with the theme tokens (like the navigation
 stays for icon buttons, dialogs and text fields. The sessions list is a `listbox` of `button` options
 ([guidelines](web-ui-design/DESIGN.md#sessions-pane)), so a row holds no action of its own: an option
 can't contain another interactive element, and ending a session is a button in the pane's header.
+The options sit in the listbox with no `group` around the session rows: with one, NVDA's browse mode
+reads every option and repeats the list's name on each line. Without it, NVDA reads the selected
+option like a native list box, and the others are reached in focus mode. So the listbox itself
+scrolls, with "Outside sessions" sticking to its bottom: a scrolling box of its own would need
+that role to stay out of the tab order.
 Icon buttons carry `aria-label` and a `title`; the axe check in `SessionsPane.svelte.test.ts` turns
 off `label-content-name-mismatch`, which flags the icon ligature text (`add`, `stop`) as a visible
 label.
