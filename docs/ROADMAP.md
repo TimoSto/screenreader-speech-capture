@@ -123,6 +123,85 @@ own SAPI 5 voice written in Rust.
 - [ ] Windows CI build of both DLLs, shipped with the bridge; update
       [vm-setup.md](usage/vm-setup.md#socket-voice-setup)
 
+### M9 E2E tests ⬜
+
+Three kinds of tests against built artifacts, next to the unit, component and integration tests
+([testing](implementation/development.md)). The bridge's integration tests start it in-process
+from source with test seams; these run what ships and know it only from outside.
+
+| Kind          | Runner     | Under test                       | Speech comes from                  | Runs in |
+| ------------- | ---------- | -------------------------------- | ---------------------------------- | ------- |
+| API           | Vitest     | `packages/bridge/dist/cli.mjs`   | fake voice over TCP                | CI      |
+| UI            | Playwright | the SvelteKit build              | fake voice, or a stubbed bridge    | CI      |
+| Screen reader | Playwright | the UI, heard by a screen reader | real screen reader on a Windows VM | by hand |
+
+All three live in one private workspace package, so they share the harness and stay out of the
+hexagon packages:
+
+```
+e2e/                              listed in pnpm-workspace.yaml
+  package.json                    scripts api, ui, screenreader, typecheck
+  tsconfig.json
+  vitest.config.ts                API tests; not a project of the root vitest.config.ts
+  playwright.ui.config.ts
+  playwright.screenreader.config.ts
+  .env.example                    SR_SPEECH_URL, E2E_UI_URL (copy to .env.local)
+  support/
+    bridge-process.ts             starts the built CLI: free ports, temp config and log
+    voice.ts                      fake socket voice (header line, CRLF lines)
+    ui-server.ts                  starts packages/ui/build/index.js against a bridge URL
+    stub-bridge.ts                HTTP + SSE server with scripted answers
+  api/*.test.ts
+  ui/
+    fixtures.ts
+    bridge/*.spec.ts              real bridge, fake voice
+    stubbed/*.spec.ts             stubbed bridge
+  screenreader/*.spec.ts
+```
+
+Rules:
+
+- `pnpm e2e:api`, `pnpm e2e:ui` and `pnpm e2e:screenreader` at the root, each after `pnpm build`.
+  `pnpm test` stays fast and needs no build.
+- Black box: `e2e` imports `shared` (and the client, for the screen reader fixture), never bridge or
+  UI source (an ESLint rule).
+- Every test starts its own bridge, with `--no-playwright --no-mcp`, loopback hosts, free ports and
+  a temp `--config` and `--bridge-log`.
+- **No native input in the API and UI tests.** The built CLI has the real injector, so
+  `/input/*` would type on the machine that runs the tests. Whatever sends keys (the Setup page's
+  `Insert+T`) is tested against the stubbed bridge only.
+- API tests cover whole journeys of the shipped CLI (flags and env vars, capture to read / wait /
+  stream, sessions, a saved setting applying after a restart, shutdown). Single endpoints and error
+  cases stay in `packages/bridge/test/`.
+- UI tests use the real bridge by default. The stub is for what it can't produce on demand: failed or
+  starting services, an unreachable bridge, error answers, input. Stub answers are typed and checked
+  with the schemas in `shared`, so they can't drift from the contract.
+- The UI hides its log from the screen reader when the page is opened from the bridge's own machine
+  ([accessibility](usage/web-ui.md#accessibility-of-the-ui-itself)), which is always so for a
+  bridge-mounted UI in CI. Tests of the log run the standalone UI server (with `ORIGIN` set to its
+  URL); a few specs open the mounted `/ui/` to cover what ships, including the hidden log.
+- Screen reader tests use the client's [fixture](usage/client.md#playwright-fixture) with
+  `workers: 1`; the browser runs on the VM. `E2E_UI_URL` defaults to `<SR_SPEECH_URL>/ui/`, the UI
+  installed on the VM. To test a branch without installing it, run the standalone UI on the test
+  machine against the VM's bridge and point `E2E_UI_URL` at an address the VM can reach (the log is
+  then not hidden).
+- Screen reader tests don't end, clear or delete sessions and don't save settings: the bridge behind
+  the UI is the one recording the test.
+- Assertions on speech check accessible names, not role words, which depend on the screen reader
+  and its language. NVDA first.
+
+Steps:
+
+- [ ] `e2e` package, `support/` harness, ESLint rule
+- [ ] API tests, CI job `E2E API` (build, then test)
+- [ ] UI tests against the real bridge, CI job `E2E UI` (build, install Chromium, upload the
+      Playwright report on failure)
+- [ ] UI tests against the stubbed bridge
+- [ ] Screen reader tests: landmarks and headings, page title on navigation, status bar, sessions
+      list, settings form, the hidden-log warning
+- [ ] Docs: how to run them in [development.md](implementation/development.md), the layout in
+      [architecture.md](implementation/architecture.md)
+
 ### Later
 
 - [ ] Optional shared-secret auth token
@@ -145,5 +224,8 @@ own SAPI 5 voice written in Rust.
 - **JAWS in CI:** license the VM, or reset a snapshot before each run (demo mode stops after 40 minutes)?
 - **Own voice encoding:** should the Rust voice (M8) send UTF-8 instead of the ANSI code page, so
   `tcp.encoding` no longer depends on the VM? That needs a new `tcp.format` or a header flag.
+- **E2E of changing actions with a screen reader:** how to test the session dialogs, clear, delete
+  and settings (M9) without changing the bridge that records the test? Likely a second bridge as the
+  one under test.
 - **NVDA bitness:** newer NVDA versions may run as 64-bit. Check that the 64-bit voice registration
   covers it.
