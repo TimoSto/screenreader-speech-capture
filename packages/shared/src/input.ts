@@ -12,7 +12,7 @@ const ms = (min: number, max: number, description: string) =>
   );
 
 export const CaptureOptionsSchema = v.pipe(
-  v.object({
+  v.strictObject({
     quietForMs: ms(
       CAPTURE.quietForMs.min,
       CAPTURE.quietForMs.max,
@@ -98,7 +98,7 @@ export type InputCaptureDto = v.InferOutput<typeof InputCaptureSchema>;
 export const MOUSE_BUTTONS = ['left', 'right', 'middle'] as const;
 
 export const ClickRequestSchema = v.pipe(
-  v.object({
+  v.strictObject({
     x: v.pipe(
       v.number(),
       v.integer(),
@@ -131,7 +131,7 @@ export const ClickRequestSchema = v.pipe(
 export type ClickRequestDto = v.InferOutput<typeof ClickRequestSchema>;
 
 export const KeysRequestSchema = v.pipe(
-  v.object({
+  v.strictObject({
     keys: v.pipe(
       v.union([
         v.pipe(v.string(), v.nonEmpty()),
@@ -162,7 +162,7 @@ export type KeysRequestDto = v.InferOutput<typeof KeysRequestSchema>;
 export const FOCUS_TARGETS = ['mcp', 'playwright'] as const;
 
 export const FocusRequestSchema = v.pipe(
-  v.object({
+  v.strictObject({
     target: v.pipe(
       v.picklist(FOCUS_TARGETS),
       v.description(

@@ -1,8 +1,8 @@
 /**
- * `<major>.<minor>` of the HTTP API. Minor versions only add things
- * (docs/usage/http-api.md#versioning).
+ * `<major>.<minor>` of the HTTP API. Minor versions only add things, with the exceptions in
+ * docs/usage/http-api.md#versioning.
  */
-export const API_VERSION = '1.24';
+export const API_VERSION = '1.25';
 
 /** Path prefix of every API route. */
 export const API_PREFIX = '/api/v1';

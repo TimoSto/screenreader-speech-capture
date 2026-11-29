@@ -113,7 +113,7 @@ export const LatestMarkerSchema = v.pipe(
 /** `GET /api/v1/markers/latest` */
 export type LatestMarkerDto = v.InferOutput<typeof LatestMarkerSchema>;
 
-export const MarkerRequestSchema = v.object({
+export const MarkerRequestSchema = v.strictObject({
   label: v.pipe(
     v.string(),
     v.check((label) => isTrimmedLabel(label, API_LIMITS.markerLength)),

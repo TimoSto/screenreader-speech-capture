@@ -1,3 +1,4 @@
+import { MarkerRequestSchema } from '@screenreader-speech-capture/shared';
 import type { SpeechUseCases } from '../../../../application/ports/in/speech.js';
 import type { Logger } from '../../../../application/ports/out/logger.js';
 import { invalidField } from '../../../../domain/errors.js';
@@ -14,7 +15,6 @@ import {
 import {
   booleanParam,
   intParam,
-  jsonBody,
   lastEventId,
   sessionParam,
   stringField,
@@ -33,11 +33,13 @@ interface SpeechRoutesDeps {
   logger: Logger;
 }
 
+const WAIT_QUERY = ['contains', 'regex', 'normalize', 'since', 'timeoutMs', 'session'];
+
 export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
   const { speech, waits, sse, logger } = deps;
 
   router
-    .add('GET', '/speech', ({ res, url }) => {
+    .add('GET', '/speech', { query: ['since', 'limit', 'session'] }, ({ res, url }) => {
       const page = speech.list({
         since: intParam(url, 'since'),
         limit: intParam(url, 'limit'),
@@ -45,20 +47,20 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
       });
       sendJson(res, 200, toSpeechListDto(page));
     })
-    .add('DELETE', '/speech', ({ res, url }) => {
+    .add('DELETE', '/speech', { query: ['session'] }, ({ res, url }) => {
       speech.clear(sessionParam(url));
       sendNoContent(res);
     })
-    .add('POST', '/markers', async ({ req, res }) => {
-      const label = stringField(await jsonBody(req), 'label');
+    .add('POST', '/markers', { body: MarkerRequestSchema }, ({ res, body }) => {
+      const label = stringField(body, 'label');
       sendJson(res, 201, toSpeechEntryDto(speech.addMarker(label)));
     })
-    .add('GET', '/markers/latest', ({ res, url }) => {
+    .add('GET', '/markers/latest', { query: ['label', 'session'] }, ({ res, url }) => {
       const label = stringParam(url, 'label');
       if (label === undefined) throw invalidField('label', 'is required');
       sendJson(res, 200, toLatestMarkerDto(speech.latestMarker(label, sessionParam(url))));
     })
-    .add('GET', '/speech/wait', async ({ res, url }) => {
+    .add('GET', '/speech/wait', { query: WAIT_QUERY }, async ({ res, url }) => {
       const controller = new AbortController();
       // The client went away before the answer: stop waiting.
       res.on('close', () => {
@@ -84,7 +86,7 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
       // to repeat the request.
       sendJson(res, 200, toWaitResultDto(result));
     })
-    .add('GET', '/speech/stream', ({ req, res, url }) => {
+    .add('GET', '/speech/stream', { query: ['session'] }, ({ req, res, url }) => {
       const since = lastEventId(req);
       // The stream opens on the first event at the latest: `watch` rejects an unknown session
       // before it calls the listener, so that is still answered as a JSON error.

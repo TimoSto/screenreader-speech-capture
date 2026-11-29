@@ -167,7 +167,7 @@ sequenceDiagram
     participant F as config.json
 
     C->>B: PUT /api/v1/config {"buffer": {"maxEntries": 50000}, "tcp": {"port": 4450}}
-    alt a value is invalid
+    alt a value is invalid or a setting unknown
         B-->>C: 400 INVALID_REQUEST, details.field (nothing changed)
     else valid
         B->>F: save the file's settings + the patch
@@ -179,7 +179,8 @@ sequenceDiagram
 ## Rejected requests
 
 Every error has the same body (`error.code`, `message`, `details`). Details:
-[Errors](../http-api.md#errors), [Host and origin](../security.md#host-and-origin).
+[Errors](../http-api.md#errors), [Requests](../http-api.md#requests),
+[Host and origin](../security.md#host-and-origin).
 
 ```mermaid
 sequenceDiagram
@@ -194,6 +195,8 @@ sequenceDiagram
     B-->>C: 404 NOT_FOUND
     C->>B: GET /api/v1/speech?limit=0
     B-->>C: 400 INVALID_REQUEST, details.field: limit
+    C->>B: DELETE /api/v1/speech?session= (an empty variable)
+    B-->>C: 400 INVALID_REQUEST, details.field: session (nothing wiped)
     C->>B: GET /api/v1/speech/wait?contains=x
     Note over B: Ctrl+C on the VM, bridge stops
     B-->>C: 503 SERVICE_UNAVAILABLE
@@ -215,7 +218,7 @@ sequenceDiagram
 
     T->>C: waitForOutput("Submit")
     C->>B: GET /api/v1/speech?since=…
-    B-->>C: 200, X-SR-Speech-Api-Version: 1.24
+    B-->>C: 200, X-SR-Speech-Api-Version: 1.25
     alt same major version (or no header)
         Note over C: read the body
     else other major version (e.g. "2.0")

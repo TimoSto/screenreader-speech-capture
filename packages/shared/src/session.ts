@@ -64,7 +64,7 @@ export const SessionSchema = v.pipe(
 /** A session: the speech of one test or agent task (docs/usage/speech-capture.md#sessions). */
 export type SessionDto = v.InferOutput<typeof SessionSchema>;
 
-export const StartSessionRequestSchema = v.object({
+export const StartSessionRequestSchema = v.strictObject({
   name: v.pipe(label('For example the test title.'), v.examples(['checkout test'])),
   run: v.pipe(
     v.optional(

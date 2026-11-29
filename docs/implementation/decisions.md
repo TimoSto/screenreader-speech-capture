@@ -21,6 +21,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
+- [The bridge refuses what it would ignore](#the-bridge-refuses-what-it-would-ignore) ([#299](https://github.com/TimoSto/screenreader-speech-capture/issues/299))
 
 **Capture, buffer and live feed**
 
@@ -336,7 +337,9 @@ Now one definition gives:
   the endpoints and prose from `packages/shared/src/openapi/spec.ts`) and checked by a test;
 - the client's check of every answer (`checkDto`). A body that doesn't match fails at the boundary
   with the field that is wrong (`INVALID_RESPONSE`), not somewhere inside the client. Unknown
-  fields pass and are dropped, because minor versions may add them.
+  fields of an answer pass and are dropped, because minor versions may add them;
+- the field names the bridge accepts in a request: the request schemas are strict
+  ([The bridge refuses what it would ignore](#the-bridge-refuses-what-it-would-ignore)).
 
 valibot because it is small and tree-shakes: it is bundled into bridge and client with `shared`,
 so users install nothing extra. The bridge keeps its own request checks (`request.ts`): they give
@@ -350,7 +353,8 @@ reads about an output can't drift from what the command prints.
 
 The config is the exception: the bridge validates `PUT /config` and the config file with the shared
 `ConfigPatchSchema` (`mergeConfig`) and adds no rules of its own, so the contract and the
-enforcement cannot drift. The error `field` is the schema's dotted path; the message is valibot's.
+enforcement cannot drift. The error `field` is the schema's dotted path; the message is valibot's
+(for an unknown setting in a `PUT`, the request check answers first, with its own message).
 
 ## The socket voice stays the only capture source
 
@@ -550,3 +554,21 @@ An installed plugin has no `docs/` folder. The skill therefore links the docs by
 agent needs during a test is part of the skill. The table of failures and next steps lives only
 there ([`when-a-step-fails.md`](../../packages/client/skills/screenreader-audit/references/when-a-step-fails.md)),
 and the docs link to it: an exception to "each fact has one home in `docs/`".
+
+## The bridge refuses what it would ignore
+
+The bridge used to read the query parameters and body fields it knew and drop the rest. So a typo or
+an empty variable changed what a request did, without an error: `DELETE /speech?session=` wiped the
+whole buffer, `POST /sessions/end` with a session id ended whichever session was current, and a wait
+with `sessionId=7` matched any session. For a test or an agent that is a wrong result it can't
+notice. It would also make later guards unsafe: an older bridge would ignore a new "only if"
+parameter and act anyway. Starting to refuse input after the major release would have been breaking.
+
+So every route declares what it reads ([Requests](../usage/http-api.md#requests)), and the router
+checks it before the handler runs: a new route takes nothing until it lists something, and no
+handler can forget the check. The body's field names come from the shared request schemas, and a test
+holds the query names and body schemas equal to the OpenAPI spec.
+
+The cost: a client that sends something from a later minor version gets a `400` from an older bridge,
+where it used to get a result that left it out. That is the intent. It changed behaviour in a minor
+API version (1.25), accepted because no released client or web UI sends anything now refused.

@@ -83,6 +83,11 @@ export class HttpServer {
     inputRoutes(this.router, deps);
   }
 
+  /** The API's routes with what they accept. */
+  routes(): ReturnType<Router['list']> {
+    return this.router.list();
+  }
+
   /** Starts listening. Resolves with the bound port (useful with port 0). */
   async start(settings: HttpSettings): Promise<number> {
     if (this.server) throw new Error('HTTP server is already running');
