@@ -22,10 +22,11 @@ test('the screen reader jumps to the next heading', async ({ page: p, recordKeys
   expect(entries.map((e) => e.text).join(' ')).toMatch(/Überschrift/i);
 });
 
-test('Insert + T gives the page title', async ({ page: p, speech, pressKeys }) => {
+test('Insert + T gives the page title', async ({ page: p, speech, recordKeys }) => {
   await p.goto(pageUrl);
-  // The bridge trigger native input Insert + T
-  // This makes NVDA read the webpages title
-  await pressKeys('Insert+T');
-  await speech.waitForOutput(/Überschriften/);
+  // The screen reader announces the title on load too: let that finish, so it can't satisfy the
+  // test. Then the native input Insert + T makes NVDA read the page title.
+  await speech.waitForSilence({ firstWithin: 2000 });
+  const { entries } = await recordKeys('Insert+T');
+  expect(entries.map((e) => e.text).join(' ')).toMatch(/Überschriften/);
 });

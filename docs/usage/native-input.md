@@ -93,7 +93,8 @@ tree. The Playwright server can run several browsers at once, each with several 
 `title`. The bridge waits up to 2 seconds for it to show up, then the client puts the page title
 back. A window that comes to the front while the marker is its title is announced by the screen
 reader: expect a line like `sr-focus-kgx42azq - Google Chrome` (with the screen reader's word for
-window) at the start of a fixture test's speech. Don't rely on it: a window that was already in
+window) at the start of a fixture test's transcript (the fixture moves the cursor
+[past it](client.md#playwright-fixture)). Don't rely on it: a window that was already in
 front doesn't come to the front again. Restoring the title isn't announced.
 
 **Answers.** `404 NOT_FOUND`: the service isn't running, MCP hasn't opened its browser yet (it does

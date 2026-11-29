@@ -9,6 +9,7 @@ import {
 } from '../../../domain/errors.js';
 import { NativeInputService } from '../../../application/services/native-input-service.js';
 import { FetchBridgeApi } from './fetch-bridge-api.js';
+import { SpeechCursor } from '../../../domain/speech-cursor.js';
 
 interface Call {
   url: string;
@@ -713,7 +714,7 @@ describe('FetchBridgeApi against an older bridge', () => {
 
   it('lets the focus fall back to a click on a bridge that cannot focus', async () => {
     const { fetch } = bridge(null, () => answer(null, 404, unknownEndpoint));
-    const input = new NativeInputService({ api: api(fetch) });
+    const input = new NativeInputService({ api: api(fetch), cursor: new SpeechCursor() });
     const page = { evaluate: () => Promise.resolve('Checkout') };
     await expect(input.bringToFront(page)).resolves.toBeNull();
   });

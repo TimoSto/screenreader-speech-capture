@@ -8,6 +8,7 @@ import {
 } from '../../domain/errors.js';
 import type { BridgeStatus } from '../../domain/bridge-status.js';
 import type { SessionList, SessionRef, StartedSession } from '../../domain/session.js';
+import type { SpeechCursor } from '../../domain/speech-cursor.js';
 import { isSpeech, type SpeechEntry } from '../../domain/speech-entry.js';
 import { advanceSequence, toMatcher, type SpeechMatch } from '../../domain/text-match.js';
 import type {
@@ -35,6 +36,8 @@ import { speechEvents } from './speech-events.js';
 interface SpeechCaptureServiceDeps {
   api: BridgeApi;
   clock: Clock;
+  /** Shared with the client's recordings of native input. */
+  cursor: SpeechCursor;
 }
 
 /** Largest `limit` the bridge accepts for `GET /api/v1/speech`. */
@@ -61,56 +64,34 @@ const DEFAULTS = {
 const READY_POLL_MS = 500;
 
 export class SpeechCaptureService implements SpeechCapture {
-  /**
-   * `seq` keeps rising across bridge restarts (it starts at the bridge's start time), so a cursor
-   * from before a restart reads the new run from its start. The bridge says that such a read is
-   * incomplete (`truncated`, API 1.29).
-   */
-  #cursor = 0;
-  /**
-   * Counts the explicit moves (`setCursor`, `clear`, `startSession`). A wait or recording only
-   * moves the cursor if none happened since it started: the explicit move wins.
-   */
-  #moves = 0;
   constructor(private readonly deps: SpeechCaptureServiceDeps) {}
 
   cursor(): number {
-    return this.#cursor;
+    return this.deps.cursor.seq;
   }
 
   setCursor(seq: number): void {
     if (!Number.isSafeInteger(seq) || seq < 0) {
       throw new RangeError(`The cursor must be a seq (an integer >= 0), got ${seq}`);
     }
-    this.#moveTo(seq);
-  }
-
-  /** An explicit move: sets the cursor, also backwards. */
-  #moveTo(seq: number): void {
-    this.#cursor = seq;
-    this.#moves++;
+    this.deps.cursor.moveTo(seq);
   }
 
   /**
    * Where a wait starts, taken when it is called (before any `await`): its `since` (the cursor
-   * unless given) and the explicit moves so far. Call order decides, not when the wait gets to
-   * read.
+   * unless given) and how it moves the cursor afterwards. Call order decides, not when the wait
+   * gets to read.
    */
-  #start(options: WaitOptions): { options: WaitOptions; moves: number } {
-    return { options: { ...options, since: options.since ?? this.#cursor }, moves: this.#moves };
-  }
-
-  /**
-   * After an operation that consumed up to `seq` and started at `moves`: only forward, so calls
-   * running at the same time can't move it back, and not past an explicit move made meanwhile.
-   */
-  #advance(seq: number, moves: number): void {
-    if (moves === this.#moves && seq > this.#cursor) this.#cursor = seq;
+  #start(options: WaitOptions): { options: WaitOptions; advance: (seq: number) => void } {
+    return {
+      options: { ...options, since: options.since ?? this.cursor() },
+      advance: this.deps.cursor.track(),
+    };
   }
 
   async getSpeech(options: GetSpeechOptions = {}): Promise<SpeechEntry[]> {
     // Read when the call starts, so a cursor move after it doesn't change this read.
-    const since = options.since ?? this.#cursor;
+    const since = options.since ?? this.cursor();
     const { entries, truncated } = await this.fetchSince(since, options.session);
     const wanted = options.includeMarkers ? entries : entries.filter(isSpeech);
     const result = options.limit === undefined ? wanted : wanted.slice(0, options.limit);
@@ -136,13 +117,13 @@ export class SpeechCaptureService implements SpeechCapture {
     }
     await this.deps.api.clear();
     // seq survives a clear, so everything in the buffer from now on is newer than the clear.
-    this.#moveTo(0);
+    this.deps.cursor.moveTo(0);
   }
 
   async startSession(name: string, options: StartSessionOptions = {}): Promise<StartedSession> {
     const session = await this.deps.api.startSession({ name, run: options.run });
     // Everything after `startSeq` belongs to the session (or a later one).
-    this.#moveTo(session.startSeq);
+    this.deps.cursor.moveTo(session.startSeq);
     return session;
   }
 
@@ -221,7 +202,7 @@ export class SpeechCaptureService implements SpeechCapture {
       (entries) => entries.find(test),
       `No speech matched ${describe(match)}`,
     );
-    this.#advance(entry.seq, start.moves);
+    start.advance(entry.seq);
     return entry;
   }
 
@@ -243,7 +224,7 @@ export class SpeechCaptureService implements SpeechCapture {
         `Only ${found.length} of ${matches.length} matches occurred in order ` +
         `(next: ${describe(matches[found.length]!)})`,
     );
-    this.#advance(result.at(-1)!.seq, start.moves);
+    start.advance(result.at(-1)!.seq);
     return result;
   }
 
@@ -295,7 +276,7 @@ export class SpeechCaptureService implements SpeechCapture {
     const quietFor = options.quietFor ?? DEFAULTS.quietFor;
     const timeout = options.timeout ?? DEFAULTS.silenceTimeout;
     const firstWithin = options.firstWithin ?? DEFAULTS.firstWithin;
-    const moves = this.#moves;
+    const advance = this.deps.cursor.track();
     const start = (await this.end()).seq;
     const result = await fn();
     // Followed from `start`, so speech spoken while `fn` ran counts as the first speech too.
@@ -304,8 +285,8 @@ export class SpeechCaptureService implements SpeechCapture {
     const speech = entries.filter(isSpeech);
     // The whole recording, not only the last entries seen: it is what the caller judges.
     if (!silent) throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), speech, truncated);
-    const last = entries.at(-1)?.seq;
-    if (last !== undefined) this.#advance(last, moves);
+    // Nothing said: what was there before the recording is behind the cursor all the same.
+    advance(entries.at(-1)?.seq ?? start);
     return { result, entries: speech, truncated };
   }
 
@@ -447,7 +428,7 @@ export class SpeechCaptureService implements SpeechCapture {
     const { clock } = this.deps;
     const timeout = options.timeout ?? DEFAULTS.timeout;
     const deadline = clock.now() + timeout;
-    const since = options.since ?? this.#cursor;
+    const since = options.since ?? this.cursor();
     const session = await this.resolveSession(options.session);
     const seen: SpeechEntry[] = [];
     let last = since;

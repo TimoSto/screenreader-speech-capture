@@ -26,15 +26,19 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the page title and heading are announced', async ({ page, speech }) => {
-  // Reloading makes the screen reader announce the page again.
-  await page.reload();
-  await speech.waitForOutput(/Beispiel Formular/);
-  await speech.waitForOutput(/Kontakt/);
+  // Reloading makes the screen reader announce the page again. Recorded once the first load's
+  // announcement is over, so that one can't satisfy the test.
+  await speech.waitForSilence({ firstWithin: 2000 });
+  const { entries } = await speech.record(() => page.reload());
+  const said = entries.map((e) => e.text).join(' ');
+  expect(said).toMatch(/Beispiel Formular/);
+  expect(said).toMatch(/Kontakt/);
 });
 
 test('a focused input is announced with its name and role', async ({ page, speech }) => {
-  await page.keyboard.press('Tab');
-  await speech.waitForOutput(/Name Eingabefeld Leer/, { normalize: true }); // role wording depends on the screen reader's language; also found if it arrived before this line
+  const { entries } = await speech.record(() => page.keyboard.press('Tab'));
+  // Role wording depends on the screen reader's language.
+  expect(entries.map((e) => e.text).join(' ')).toMatch(/Name\s+Eingabefeld\s+Leer/i);
 });
 
 test('Tab moves to the next control and announces it', async ({ page, speech }) => {

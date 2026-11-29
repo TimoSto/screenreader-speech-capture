@@ -14,9 +14,11 @@ They need a VM with the bridge, a screen reader and the socket voice
 1. Point them at the bridge: copy `.env.example` to `.env.local` (gitignored) and set the VM's
    address. `playwright.config.ts` loads it; `SR_SPEECH_URL` set in the shell wins, and without
    either the client uses its [stored URL](../../docs/usage/client.md#bridge-url).
-2. From the repository root:
+2. From the repository root (the example uses the built client, so build it after every change to
+   it):
 
    ```bash
+   pnpm build
    pnpm --filter screenreader-speech-capture-example-playwright test
    ```
 
@@ -30,6 +32,7 @@ with another `--playwright-version` needs the same major and minor here
 |---|---|
 | `tests/announcements.spec.ts` | The page title and heading on load, a focused input, `Tab` to the next control, a live region update (a German page: the expected wording is German NVDA / JAWS speech). |
 | `tests/native-input.spec.ts` | A screen reader command (`h`, next heading) as a native key with `recordKeys`, which returns what it caused, and `setFocus` bringing the window to the front. |
+| `tests/stale-speech.spec.ts` | Speech of an earlier step doesn't satisfy a later wait: neither what focusing the window said nor what `recordKeys` returned ([The cursor](../../docs/usage/client.md#the-cursor)). |
 
 - `workers: 1` and `channel: 'chrome'` in `playwright.config.ts`: one screen reader, one foreground
   window, the browser real users run.

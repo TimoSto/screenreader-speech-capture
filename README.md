@@ -97,12 +97,14 @@ In your test project (see the [Playwright fixture](docs/usage/client.md#playwrig
 [example tests](examples/playwright)):
 
 ```ts
-import { test } from '@screenreader-speech-capture/client/playwright';
+import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
 test('submit button is announced', async ({ page, speech }) => {
   await page.goto('https://example.org/form');
-  await page.getByRole('button', { name: 'Submit' }).focus();
-  await speech.waitForOutput('Submit, button');
+  const { entries } = await speech.record(() =>
+    page.getByRole('button', { name: 'Submit' }).focus(),
+  );
+  expect(entries.map((e) => e.text)).toContain('Submit, button');
 });
 ```
 

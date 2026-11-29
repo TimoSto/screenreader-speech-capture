@@ -5,7 +5,7 @@ import { test as base, expect } from '@playwright/test';
 import { withTestSession, type AttachMode } from './adapters/in/playwright/test-session.js';
 import { createClientConfig, SpeechCaptureClient } from './main.js';
 import { playwrightEndpoint } from './domain/playwright-endpoint.js';
-import { focusPage } from './adapters/in/playwright/focus.js';
+import { focusAndDrain, focusPage } from './adapters/in/playwright/focus.js';
 import { checkServerVersion } from './adapters/in/playwright/check-version.js';
 import { workersWarning } from './adapters/in/playwright/workers-warning.js';
 import { CLIENT_NAME_ENV, envClientName } from './domain/client-name.js';
@@ -30,7 +30,8 @@ export interface SpeechCaptureOptions {
   speechCaptureAttach: AttachMode;
   /**
    * Give the browser window OS-level focus before each test (`setFocus`), so native keys reach
-   * the page. Default `true`; turn off where the bridge has no native input.
+   * the page, and move the `speech` cursor past what that says. Default `true`; turn off where the
+   * bridge has no native input.
    */
   speechCaptureFocus: boolean;
 }
@@ -44,7 +45,7 @@ export interface NativeInputFixtures {
   /**
    * `pressKeys` plus the speech the keys cause, recorded on the bridge from right before the keys
    * until the speech pauses (docs/usage/native-input.md#capturing-the-speech-an-input-causes).
-   * Doesn't move the `speech` cursor.
+   * Moves the `speech` cursor past it, like `speech.record`.
    */
   recordKeys: (
     keys: string | readonly string[],
@@ -143,10 +144,11 @@ export const test = base.extend<Fixtures, Workers>({
     await use(() => focusPage(speechClient, page));
   },
 
-  // Auto: focus the window once the session runs, so its speech belongs to the test.
+  // Auto: focus the window once the session runs, so its speech belongs to the test's transcript,
+  // but is behind the cursor when the test starts.
   speechFocus: [
-    async ({ speech: _speech, setFocus, speechCaptureFocus }, use) => {
-      if (speechCaptureFocus) await setFocus();
+    async ({ speech, setFocus, speechCaptureFocus }, use) => {
+      if (speechCaptureFocus) await focusAndDrain(speech, setFocus);
       await use(undefined);
     },
     { auto: true },

@@ -238,7 +238,7 @@ export interface SpeechCapture {
   /**
    * Runs `fn` and returns the speech spoken while it ran and after it: it waits up to
    * `firstWithin` ms for the first speech, then until nothing was said for `quietFor` ms. Moves
-   * the cursor to the end. Rejects with `SpeechTimeoutError` if speech goes on until `timeout`;
+   * the cursor to the end, also when nothing was said. Rejects with `SpeechTimeoutError` if speech goes on until `timeout`;
    * its `entries` are then everything recorded so far (`fn` has run).
    */
   record<T>(fn: () => T | Promise<T>, options?: RecordOptions): Promise<Recording<T>>;
@@ -249,8 +249,9 @@ export interface SpeechCapture {
    */
   onSpeech(listener: (entry: SpeechEntry) => void, options?: OnSpeechOptions): () => void;
   /**
-   * The cursor: the `seq` of the last entry consumed. Waits and `record` only move it forward, so
-   * calls running at the same time can't move it back (docs/usage/client.md#the-cursor).
+   * The cursor: the `seq` of the last entry consumed. Waits and recordings (`record`,
+   * `recordKeys`, `recordClick`) only move it forward, so calls running at the same time can't
+   * move it back (docs/usage/client.md#the-cursor).
    */
   cursor(): number;
   /**

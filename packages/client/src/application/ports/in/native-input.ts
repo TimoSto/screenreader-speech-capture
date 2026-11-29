@@ -86,8 +86,9 @@ export interface NativeInput {
    * docs/usage/native-input.md#capturing-the-speech-an-input-causes): like `record()`, it waits
    * up to `firstWithin` ms for the first speech, then until nothing was said for `quietFor` ms,
    * but the start is taken right before the click and silence is timed where the speech arrives.
+   * Moves the speech cursor to the end of what it recorded, so a later wait can't match it.
    * Rejects with `SpeechTimeoutError` (with the speech so far) if speech goes on until
-   * `timeout`; the click has happened. Does not move the speech cursor.
+   * `timeout`; the click has happened and the cursor stays.
    */
   recordClick(
     point: ScreenPoint,

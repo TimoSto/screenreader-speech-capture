@@ -6,6 +6,7 @@ import {
   SpeechTimeoutError,
 } from '../../domain/errors.js';
 import { FocusError } from '../../domain/native-input.js';
+import { SpeechCursor } from '../../domain/speech-cursor.js';
 import { NativeInputService } from './native-input-service.js';
 
 const geometry = {
@@ -23,12 +24,54 @@ function setup(apiVersion = '1.14') {
   const clock = new FakeClock();
   api.clock = clock;
   api.apiVersion = apiVersion;
+  const cursor = new SpeechCursor();
   return {
     api,
     clock,
-    service: new NativeInputService({ api, random: () => 'abc' }),
+    cursor,
+    service: new NativeInputService({ api, cursor, random: () => 'abc' }),
   };
 }
+
+describe('NativeInputService and the speech cursor', () => {
+  it('moves it to the end of what a recording returned', async () => {
+    const { api, clock, cursor, service } = setup();
+    api.speak('before');
+    clock.at(10, () => api.speak('Heading level 1'));
+    await service.recordKeys('h');
+    expect(cursor.seq).toBe(2);
+    clock.at(clock.now() + 10, () => api.speak('Button'));
+    await service.recordClick({ x: 1, y: 2 });
+    expect(cursor.seq).toBe(3);
+  });
+
+  it('moves it to the start of a recording in which nothing was said', async () => {
+    const { api, cursor, service } = setup();
+    api.speak('before');
+    await service.recordKeys('h', { firstWithin: 0 });
+    expect(cursor.seq).toBe(1);
+  });
+
+  it('leaves it when the speech does not pause', async () => {
+    const { api, clock, cursor, service } = setup();
+    for (let t = 10; t <= 500; t += 10) clock.at(t, () => api.speak('busy'));
+    await expect(service.recordKeys('h', { quietFor: 100, timeout: 300 })).rejects.toThrow(
+      SpeechTimeoutError,
+    );
+    expect(cursor.seq).toBe(0);
+  });
+
+  it('lets an explicit move made during a recording win', async () => {
+    const { api, clock, cursor, service } = setup();
+    api.speak('before');
+    clock.at(10, () => {
+      api.speak('Heading');
+      cursor.moveTo(0);
+    });
+    await service.recordKeys('h');
+    expect(cursor.seq).toBe(0);
+  });
+});
 
 describe('NativeInputService', () => {
   it('sends the click and the keys, one request each', async () => {

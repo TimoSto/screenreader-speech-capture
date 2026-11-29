@@ -2,11 +2,16 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
 import { SpeechCaptureService } from '../../../application/services/speech-capture-service.js';
 import { BridgeHttpError, BridgeUnreachableError, TRUNCATED_HINT } from '../../../domain/errors.js';
+import { SpeechCursor } from '../../../domain/speech-cursor.js';
 import { withTestSession, type TestInfoLike } from './test-session.js';
 
 function setup(status = 'passed') {
   const api = new FakeBridgeApi();
-  const speech = new SpeechCaptureService({ api, clock: new FakeClock() });
+  const speech = new SpeechCaptureService({
+    api,
+    clock: new FakeClock(),
+    cursor: new SpeechCursor(),
+  });
   const attachments: string[] = [];
   const testInfo: TestInfoLike = {
     titlePath: ['a.spec.ts', 'works'],
