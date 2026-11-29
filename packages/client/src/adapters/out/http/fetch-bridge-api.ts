@@ -42,6 +42,7 @@ import type {
   SpeechPage,
   StreamEvent,
 } from '../../../application/ports/out/bridge-api.js';
+import type { CallOptions } from '../../../domain/call-options.js';
 import { checkApiVersion, isOlderApi } from '../../../domain/api-version.js';
 import {
   BridgeHttpError,
@@ -86,6 +87,8 @@ interface RequestOptions {
   timeoutMs?: number;
   /** Replaces the timeout. */
   signal?: AbortSignal;
+  /** The call's caller gave up: ends the request, which rejects with the reason. */
+  cancel?: AbortSignal | undefined;
   /** Sends keys or a click: a failure without an answer may have sent them. */
   input?: boolean;
   /** What the request needs from the bridge, to explain a failure of an older one. */
@@ -137,150 +140,208 @@ export class FetchBridgeApi implements BridgeApi {
 
   constructor(private readonly options: FetchBridgeApiOptions) {}
 
-  async status(): Promise<BridgeStatus> {
-    return toStatus(await this.json(StatusSchema, 'GET', '/status', { needs: { answer: '1.24' } }));
-  }
-
-  async listSpeech(query: {
-    since: number;
-    limit?: number;
-    session?: SessionRef;
-  }): Promise<SpeechPage> {
-    const params = new URLSearchParams({ since: String(query.since) });
-    if (query.limit !== undefined) params.set('limit', String(query.limit));
-    if (query.session !== undefined) params.set('session', String(query.session));
-    const page = await this.json(SpeechListSchema, 'GET', `/speech?${params.toString()}`, {
-      needs: { fields: activeSession(query.session) },
-    });
-    return {
-      entries: page.entries.map(toEntry),
-      truncated: page.truncated,
-      hasMore: page.hasMore,
-    };
-  }
-
-  async clear(session?: SessionRef | 'none'): Promise<void> {
-    const query = session === undefined ? '' : `?session=${encodeURIComponent(String(session))}`;
-    await this.request('DELETE', `/speech${query}`, {
-      needs: { fields: activeSession(session) },
-    });
-  }
-
-  async mark(label: string): Promise<SpeechEntry> {
-    const body: MarkerRequestDto = { label };
-    return toEntry(await this.json(SpeechEntrySchema, 'POST', '/markers', { body }));
-  }
-
-  async latestMarker(label: string, session?: SessionRef): Promise<SpeechEntry | null> {
-    const query = new URLSearchParams({ label });
-    if (session !== undefined) query.set('session', String(session));
-    const { marker } = await this.json(
-      LatestMarkerSchema,
-      'GET',
-      `/markers/latest?${query.toString()}`,
-      { needs: { endpoint: '1.20', fields: activeSession(session) } },
+  status(call?: CallOptions): Promise<BridgeStatus> {
+    return this.cancellable(call, async (cancel) =>
+      toStatus(
+        await this.json(StatusSchema, 'GET', '/status', { cancel, needs: { answer: '1.24' } }),
+      ),
     );
-    return marker && toEntry(marker);
   }
 
-  async startSession(request: { name: string; run?: string | undefined }): Promise<StartedSession> {
-    const body: StartSessionRequestDto = {
-      name: request.name,
-      ...(request.run === undefined ? {} : { run: request.run }),
-    };
-    const started = await this.json(StartSessionResponseSchema, 'POST', '/sessions', {
-      body,
-      needs: { endpoint: '1.3', answer: '1.10' },
-    });
-    return { ...toSession(started), replaced: started.replaced && toSession(started.replaced) };
-  }
-
-  async endSession(session?: number): Promise<boolean> {
-    if (session === undefined) {
-      await this.request('POST', '/sessions/end');
-      return true;
-    }
-    const path = `/sessions/end?session=${String(session)}`;
-    const response = await this.request('POST', path);
-    // A bridge that ignores the parameter answers as without it: the current session has ended.
-    if (response.status === 204) return true;
-    const { ended } = await this.body(EndSessionResponseSchema, response, 'POST', path);
-    return ended !== null;
-  }
-
-  async deleteSession(id: number): Promise<void> {
-    await this.request('DELETE', `/sessions?session=${String(id)}`, {
-      needs: { endpoint: '1.16' },
+  listSpeech(
+    query: { since: number; limit?: number; session?: SessionRef },
+    call?: CallOptions,
+  ): Promise<SpeechPage> {
+    return this.cancellable(call, async (cancel) => {
+      const params = new URLSearchParams({ since: String(query.since) });
+      if (query.limit !== undefined) params.set('limit', String(query.limit));
+      if (query.session !== undefined) params.set('session', String(query.session));
+      const page = await this.json(SpeechListSchema, 'GET', `/speech?${params.toString()}`, {
+        cancel,
+        needs: { fields: activeSession(query.session) },
+      });
+      return {
+        entries: page.entries.map(toEntry),
+        truncated: page.truncated,
+        hasMore: page.hasMore,
+      };
     });
   }
 
-  async click(request: ScreenPoint & { button?: MouseButton | undefined }): Promise<InputResult> {
-    return this.input('/input/click', {
-      body: clickBody(request),
-      timeoutMs: inputTimeout(),
-      input: true,
-      needs: INPUT_NEEDS,
+  clear(session?: SessionRef | 'none', call?: CallOptions): Promise<void> {
+    return this.cancellable(call, async (cancel) => {
+      const query = session === undefined ? '' : `?session=${encodeURIComponent(String(session))}`;
+      await this.request('DELETE', `/speech${query}`, {
+        cancel,
+        needs: { fields: activeSession(session) },
+      });
     });
   }
 
-  async pressKeys(request: KeyPress): Promise<InputResult> {
-    await this.requireGuard(request);
-    return this.input('/input/keys', {
-      body: keysBody(request),
-      timeoutMs: inputTimeout(sequenceMs(request)),
-      input: true,
-      needs: keyNeeds(INPUT_NEEDS, request.keys),
+  mark(label: string, call?: CallOptions): Promise<SpeechEntry> {
+    return this.cancellable(call, async (cancel) => {
+      const body: MarkerRequestDto = { label };
+      return toEntry(await this.json(SpeechEntrySchema, 'POST', '/markers', { body, cancel }));
     });
   }
 
-  async focusWindow(request: {
-    target: FocusTarget;
-    title?: string | undefined;
-  }): Promise<FocusedWindow> {
-    const body: FocusRequestDto = {
-      target: request.target,
-      ...(request.title === undefined ? {} : { title: request.title }),
-    };
-    // Up to 2 s on the bridge while the browser sets its window title.
-    return this.json(FocusedWindowSchema, 'POST', '/input/focus', {
-      body,
-      timeoutMs: inputTimeout(2000),
-      needs: { endpoint: '1.21' },
+  latestMarker(
+    label: string,
+    session?: SessionRef,
+    call?: CallOptions,
+  ): Promise<SpeechEntry | null> {
+    return this.cancellable(call, async (cancel) => {
+      const query = new URLSearchParams({ label });
+      if (session !== undefined) query.set('session', String(session));
+      const { marker } = await this.json(
+        LatestMarkerSchema,
+        'GET',
+        `/markers/latest?${query.toString()}`,
+        { cancel, needs: { endpoint: '1.20', fields: activeSession(session) } },
+      );
+      return marker && toEntry(marker);
     });
   }
 
-  async captureClick(
+  startSession(
+    request: { name: string; run?: string | undefined },
+    call?: CallOptions,
+  ): Promise<StartedSession> {
+    return this.cancellable(call, async (cancel) => {
+      const body: StartSessionRequestDto = {
+        name: request.name,
+        ...(request.run === undefined ? {} : { run: request.run }),
+      };
+      const started = await this.json(StartSessionResponseSchema, 'POST', '/sessions', {
+        body,
+        cancel,
+        needs: { endpoint: '1.3', answer: '1.10' },
+      });
+      return { ...toSession(started), replaced: started.replaced && toSession(started.replaced) };
+    });
+  }
+
+  endSession(session?: number, call?: CallOptions): Promise<boolean> {
+    return this.cancellable(call, async (cancel) => {
+      if (session === undefined) {
+        await this.request('POST', '/sessions/end', { cancel });
+        return true;
+      }
+      const path = `/sessions/end?session=${String(session)}`;
+      const response = await this.request('POST', path, { cancel });
+      // A bridge that ignores the parameter answers as without it: the current session has ended.
+      if (response.status === 204) return true;
+      const { ended } = await this.body(EndSessionResponseSchema, response, 'POST', path, {
+        cancel,
+      });
+      return ended !== null;
+    });
+  }
+
+  deleteSession(id: number, call?: CallOptions): Promise<void> {
+    return this.cancellable(call, async (cancel) => {
+      await this.request('DELETE', `/sessions?session=${String(id)}`, {
+        cancel,
+        needs: { endpoint: '1.16' },
+      });
+    });
+  }
+
+  click(
+    request: ScreenPoint & { button?: MouseButton | undefined },
+    call?: CallOptions,
+  ): Promise<InputResult> {
+    return this.cancellable(call, (cancel) =>
+      this.input('/input/click', {
+        body: clickBody(request),
+        cancel,
+        timeoutMs: inputTimeout(),
+        input: true,
+        needs: INPUT_NEEDS,
+      }),
+    );
+  }
+
+  pressKeys(request: KeyPress, call?: CallOptions): Promise<InputResult> {
+    return this.cancellable(call, async (cancel) => {
+      await this.requireGuard(request, cancel);
+      return this.input('/input/keys', {
+        body: keysBody(request),
+        cancel,
+        timeoutMs: inputTimeout(sequenceMs(request)),
+        input: true,
+        needs: keyNeeds(INPUT_NEEDS, request.keys),
+      });
+    });
+  }
+
+  focusWindow(
+    request: { target: FocusTarget; title?: string | undefined },
+    call?: CallOptions,
+  ): Promise<FocusedWindow> {
+    return this.cancellable(call, (cancel) => {
+      const body: FocusRequestDto = {
+        target: request.target,
+        ...(request.title === undefined ? {} : { title: request.title }),
+      };
+      // Up to 2 s on the bridge while the browser sets its window title.
+      return this.json(FocusedWindowSchema, 'POST', '/input/focus', {
+        body,
+        cancel,
+        timeoutMs: inputTimeout(2000),
+        needs: { endpoint: '1.21' },
+      });
+    });
+  }
+
+  captureClick(
     request: ScreenPoint & { button?: MouseButton | undefined; capture: CaptureRequest },
+    call?: CallOptions,
   ): Promise<InputCapture> {
-    const body: ClickRequestDto = { ...clickBody(request), capture: captureBody(request.capture) };
-    return toInputCapture(
-      await this.json(InputCaptureSchema, 'POST', '/input/click', {
-        body,
-        timeoutMs: inputTimeout(captureMs(request.capture)),
-        input: true,
-        needs: CAPTURE_NEEDS,
-      }),
-    );
-  }
-
-  async captureKeys(request: KeyPress & { capture: CaptureRequest }): Promise<InputCapture> {
-    await this.requireGuard(request);
-    const body: KeysRequestDto = { ...keysBody(request), capture: captureBody(request.capture) };
-    return toInputCapture(
-      await this.json(InputCaptureSchema, 'POST', '/input/keys', {
-        body,
-        timeoutMs: inputTimeout(sequenceMs(request) + captureMs(request.capture)),
-        input: true,
-        needs: keyNeeds(CAPTURE_NEEDS, request.keys),
-      }),
-    );
-  }
-
-  async listSessions(): Promise<SessionList> {
-    const list = await this.json(SessionListSchema, 'GET', '/sessions', {
-      needs: { endpoint: '1.3', answer: '1.15' },
+    return this.cancellable(call, async (cancel) => {
+      const body: ClickRequestDto = {
+        ...clickBody(request),
+        capture: captureBody(request.capture),
+      };
+      return toInputCapture(
+        await this.json(InputCaptureSchema, 'POST', '/input/click', {
+          body,
+          cancel,
+          timeoutMs: inputTimeout(captureMs(request.capture)),
+          input: true,
+          needs: CAPTURE_NEEDS,
+        }),
+      );
     });
-    return { sessions: list.sessions.map(toSession), currentId: list.currentId };
+  }
+
+  captureKeys(
+    request: KeyPress & { capture: CaptureRequest },
+    call?: CallOptions,
+  ): Promise<InputCapture> {
+    return this.cancellable(call, async (cancel) => {
+      await this.requireGuard(request, cancel);
+      const body: KeysRequestDto = { ...keysBody(request), capture: captureBody(request.capture) };
+      return toInputCapture(
+        await this.json(InputCaptureSchema, 'POST', '/input/keys', {
+          body,
+          cancel,
+          timeoutMs: inputTimeout(sequenceMs(request) + captureMs(request.capture)),
+          input: true,
+          needs: keyNeeds(CAPTURE_NEEDS, request.keys),
+        }),
+      );
+    });
+  }
+
+  listSessions(call?: CallOptions): Promise<SessionList> {
+    return this.cancellable(call, async (cancel) => {
+      const list = await this.json(SessionListSchema, 'GET', '/sessions', {
+        cancel,
+        needs: { endpoint: '1.3', answer: '1.15' },
+      });
+      return { sessions: list.sessions.map(toSession), currentId: list.currentId };
+    });
   }
 
   async *streamSpeech(options: {
@@ -338,9 +399,12 @@ export class FetchBridgeApi implements BridgeApi {
    * Rejects before keys with an `expectedTarget` reach a bridge that doesn't know it: one before
    * API 1.25 ignores unknown fields and would send them to any window.
    */
-  private async requireGuard({ expectedTarget }: KeyPress): Promise<void> {
+  private async requireGuard(
+    { expectedTarget }: KeyPress,
+    cancel: AbortSignal | undefined,
+  ): Promise<void> {
     if (expectedTarget === undefined) return;
-    const response = await this.request('GET', '/status');
+    const response = await this.request('GET', '/status', { cancel });
     // Only the header is needed. Without it, the bridge is older than 1.22.
     const bridge = response.headers.get(API_VERSION_HEADER);
     await response.body?.cancel();
@@ -392,6 +456,7 @@ export class FetchBridgeApi implements BridgeApi {
     try {
       text = await response.text();
     } catch (error) {
+      options?.cancel?.throwIfAborted();
       throw new BridgeUnreachableError(await this.base(), {
         cause: error,
         // The bridge answered, so it got the input.
@@ -418,22 +483,26 @@ export class FetchBridgeApi implements BridgeApi {
     options: RequestOptions = {},
   ): Promise<Response> {
     const base = await this.base();
-    const { body } = options;
+    const { body, cancel } = options;
+    // Nothing is sent for a caller that has given up.
+    cancel?.throwIfAborted();
     const { clientName } = this.options;
     const headers = {
       ...options.headers,
       ...(clientName === undefined ? {} : { [CLIENT_HEADER]: clientName }),
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     };
+    const timeout = options.signal ?? AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS);
     let response: Response;
     try {
       response = await (this.options.fetch ?? fetch)(`${base}${API_PREFIX}${path}`, {
         method,
-        signal: options.signal ?? AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS),
+        signal: cancel === undefined ? timeout : either(timeout, cancel),
         headers,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
     } catch (error) {
+      cancel?.throwIfAborted();
       throw new BridgeUnreachableError(base, {
         cause: error,
         inputMayHaveBeenSent: options.input === true && !neverConnected(error),
@@ -444,8 +513,32 @@ export class FetchBridgeApi implements BridgeApi {
     // the header, the bridge is older than 1.22 and so speaks major 1.
     const version = response.headers.get(API_VERSION_HEADER);
     if (version !== null) checkApiVersion(version, API_VERSION);
-    if (!response.ok) throw await this.explain(await toHttpError(response), response, options);
+    if (!response.ok) {
+      const error = await toHttpError(response);
+      cancel?.throwIfAborted();
+      throw await this.explain(error, response, options);
+    }
     return response;
+  }
+
+  /**
+   * Runs one call under the caller's signal. Its requests get a signal of this call, so nothing of
+   * them stays on the caller's, which may outlive many calls.
+   */
+  private async cancellable<T>(
+    { signal }: CallOptions = {},
+    run: (cancel: AbortSignal | undefined) => Promise<T>,
+  ): Promise<T> {
+    if (signal === undefined) return run(undefined);
+    signal.throwIfAborted();
+    const call = new AbortController();
+    const giveUp = () => call.abort(signal.reason);
+    signal.addEventListener('abort', giveUp, { once: true });
+    try {
+      return await run(call.signal);
+    } finally {
+      signal.removeEventListener('abort', giveUp);
+    }
   }
 
   /**
@@ -459,7 +552,8 @@ export class FetchBridgeApi implements BridgeApi {
   ): Promise<BridgeHttpError> {
     const needed = neededFor(error, options?.needs);
     if (needed === undefined) return error;
-    const bridge = response.headers.get(API_VERSION_HEADER) ?? (await this.askVersion());
+    const bridge =
+      response.headers.get(API_VERSION_HEADER) ?? (await this.askVersion(options?.cancel));
     if (bridge === undefined || !isOlderApi(bridge, needed)) return error;
     // A 2xx to input: the bridge did it, only its answer is no good.
     const sent =
@@ -480,13 +574,14 @@ export class FetchBridgeApi implements BridgeApi {
    * The API version of a bridge that sends no header (before 1.22), `undefined` if it can't be
    * read. Only the version is looked at: such a bridge's status doesn't match this contract.
    */
-  private async askVersion(): Promise<string | undefined> {
+  private async askVersion(cancel: AbortSignal | undefined): Promise<string | undefined> {
     try {
-      const response = await this.request('GET', '/status');
+      const response = await this.request('GET', '/status', { cancel });
       const status = (await response.json()) as { bridge?: { apiVersion?: unknown } } | null;
       const version = status?.bridge?.apiVersion;
       return typeof version === 'string' ? version : undefined;
     } catch {
+      cancel?.throwIfAborted();
       return undefined;
     }
   }
@@ -498,6 +593,16 @@ export class FetchBridgeApi implements BridgeApi {
     });
     return this.#baseUrl;
   }
+}
+
+/** A signal that aborts with whichever aborts first. `AbortSignal.any` needs Node 20.3. */
+function either(a: AbortSignal, b: AbortSignal): AbortSignal {
+  const first = new AbortController();
+  for (const signal of [a, b]) {
+    if (signal.aborted) first.abort(signal.reason);
+    else signal.addEventListener('abort', () => first.abort(signal.reason), { once: true });
+  }
+  return first.signal;
 }
 
 /** The API version `error` shows to be missing, if the request says it can fail that way. */

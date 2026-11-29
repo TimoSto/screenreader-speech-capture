@@ -1,4 +1,5 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared';
+import type { CallOptions } from '../../domain/call-options.js';
 import {
   BridgeHttpError,
   BridgeNotReadyError,
@@ -93,7 +94,7 @@ export class SpeechCaptureService implements SpeechCapture {
   async getSpeech(options: GetSpeechOptions = {}): Promise<SpeechEntry[]> {
     // Read when the call starts, so a cursor move after it doesn't change this read.
     const since = options.since ?? this.cursor();
-    const { entries, truncated } = await this.fetchSince(since, options.session);
+    const { entries, truncated } = await this.fetchSince(since, options);
     const wanted = options.includeMarkers ? entries : entries.filter(isSpeech);
     const result = options.limit === undefined ? wanted : wanted.slice(0, options.limit);
     // A transcript with a gap is worse than none: a test would assert on the wrong speech.
@@ -106,6 +107,7 @@ export class SpeechCaptureService implements SpeechCapture {
       since: options.since,
       session: options.session,
       allowTruncated: options.allowTruncated,
+      signal: options.signal,
     });
     return entries.map((e) => e.text).join(options.separator ?? '\n');
   }
@@ -113,16 +115,19 @@ export class SpeechCaptureService implements SpeechCapture {
   async clear(options: ClearOptions = {}): Promise<void> {
     if (options.session !== undefined) {
       // One scope: the session goes on and the cursor stays, `seq` only rises.
-      await this.deps.api.clear(options.session);
+      await this.deps.api.clear(options.session, { signal: options.signal });
       return;
     }
-    await this.deps.api.clear();
+    await this.deps.api.clear(undefined, { signal: options.signal });
     // seq survives a clear, so everything in the buffer from now on is newer than the clear.
     this.deps.cursor.moveTo(0);
   }
 
   async startSession(name: string, options: StartSessionOptions = {}): Promise<StartedSession> {
-    const session = await this.deps.api.startSession({ name, run: options.run });
+    const session = await this.deps.api.startSession(
+      { name, run: options.run },
+      { signal: options.signal },
+    );
     // Everything after `startSeq` belongs to the session (or a later one).
     this.deps.cursor.moveTo(session.startSeq);
     return session;
@@ -130,59 +135,63 @@ export class SpeechCaptureService implements SpeechCapture {
 
   async endSession(options: EndSessionOptions = {}): Promise<boolean> {
     const { api } = this.deps;
-    const { session } = options;
-    if (session === undefined) return api.endSession();
+    const { session, signal } = options;
+    if (session === undefined) return api.endSession(undefined, { signal });
     if (!Number.isSafeInteger(session) || session < 1) {
       throw new RangeError(`The session must be an id (an integer >= 1), got ${session}`);
     }
     // A bridge before API 1.25 ignores the id and ends whatever is current: look before asking.
-    if ((await api.listSessions()).currentId !== session) return false;
+    if ((await api.listSessions({ signal })).currentId !== session) return false;
     try {
-      return await api.endSession(session);
+      return await api.endSession(session, { signal });
     } catch (error) {
       if (!(error instanceof BridgeHttpError)) throw error;
       // A restarted bridge that never gave out the id.
       if (error.status === 404) return false;
       // API 1.25 and 1.26 refuse the parameter. The session was current a moment ago.
-      if (refusesParameter(error)) return api.endSession();
+      if (refusesParameter(error)) return api.endSession(undefined, { signal });
       throw error;
     }
   }
 
-  async deleteSession(id: number): Promise<void> {
-    await this.deps.api.deleteSession(id);
+  async deleteSession(id: number, options?: CallOptions): Promise<void> {
+    await this.deps.api.deleteSession(id, options);
   }
 
-  async sessions(): Promise<SessionList> {
-    return this.deps.api.listSessions();
+  async sessions(options?: CallOptions): Promise<SessionList> {
+    return this.deps.api.listSessions(options);
   }
 
-  async mark(label: string): Promise<SpeechEntry> {
-    return this.deps.api.mark(label);
+  async mark(label: string, options?: CallOptions): Promise<SpeechEntry> {
+    return this.deps.api.mark(label, options);
   }
 
   async findMarker(
     label: string,
     options: FindMarkerOptions = {},
   ): Promise<SpeechEntry | undefined> {
-    return (await this.deps.api.latestMarker(label, options.session)) ?? undefined;
+    const { session, signal } = options;
+    return (await this.deps.api.latestMarker(label, session, { signal })) ?? undefined;
   }
 
-  async status(): Promise<BridgeStatus> {
-    return this.deps.api.status();
+  async status(options?: CallOptions): Promise<BridgeStatus> {
+    return this.deps.api.status(options);
   }
 
   async waitForReady(options: ReadyOptions = {}): Promise<BridgeStatus> {
     const { clock } = this.deps;
+    const { signal } = options;
     const timeout = duration('timeout', options.timeout ?? DEFAULTS.readyTimeout);
     const deadline = clock.now() + timeout;
     let last: string;
     for (;;) {
+      signal?.throwIfAborted();
       try {
-        const status = await this.status();
+        const status = await this.status({ signal });
         if (status.bridge.state === 'ready') return status;
         last = `state is ${status.bridge.state}`;
       } catch (error) {
+        signal?.throwIfAborted();
         const starting = error instanceof BridgeHttpError && error.status === 503;
         if (!(error instanceof BridgeUnreachableError) && !starting) throw error;
         last = error.message;
@@ -191,7 +200,7 @@ export class SpeechCaptureService implements SpeechCapture {
       if (left <= 0) {
         throw new BridgeNotReadyError(`The bridge was not ready within ${timeout} ms: ${last}`);
       }
-      await clock.sleep(Math.min(READY_POLL_MS, left));
+      await this.pause(Math.min(READY_POLL_MS, left), signal);
     }
   }
 
@@ -240,15 +249,17 @@ export class SpeechCaptureService implements SpeechCapture {
       options.timeout ??
         Math.max(DEFAULTS.silenceTimeout, firstWithin === undefined ? 0 : firstWithin + quietFor),
     );
-    const from: Position = since === undefined ? await this.end() : { seq: since };
+    const { signal } = options;
+    const from: Position = since === undefined ? await this.end(signal) : { seq: since };
     const settled = await this.settle({
+      signal,
       since: from.seq,
       quietFor,
       timeout,
       ...(firstWithin === undefined ? {} : { firstWithin }),
     });
     // Something is missing: a restart, or only the gap a scoped clear leaves behind?
-    const restarted = settled.truncated && (await this.restarted(from));
+    const restarted = settled.truncated && (await this.restarted(from, signal));
     // Besides a restart, only a `since` of the caller can reach back to dropped speech.
     const gap = restarted || (since !== undefined && settled.truncated);
     if (!settled.silent) {
@@ -281,12 +292,22 @@ export class SpeechCaptureService implements SpeechCapture {
     const quietFor = duration('quietFor', options.quietFor ?? DEFAULTS.quietFor);
     const timeout = duration('timeout', options.timeout ?? DEFAULTS.silenceTimeout);
     const firstWithin = duration('firstWithin', options.firstWithin ?? DEFAULTS.firstWithin);
+    const { signal } = options;
+    signal?.throwIfAborted();
     const advance = this.deps.cursor.track();
-    const start = (await this.end()).seq;
+    const start = (await this.end(signal)).seq;
+    // Also given up while the start was read.
+    signal?.throwIfAborted();
     const result = await fn();
     // Followed from `start`, so speech spoken while `fn` ran counts as the first speech too.
-    const { silent } = await this.settle({ since: start, quietFor, timeout, firstWithin });
-    const { entries, truncated } = await this.fetchSince(start);
+    const { silent } = await this.settle({
+      since: start,
+      quietFor,
+      timeout,
+      firstWithin,
+      signal,
+    });
+    const { entries, truncated } = await this.fetchSince(start, { signal });
     const speech = entries.filter(isSpeech);
     // The whole recording, not only the last entries seen: it is what the caller judges.
     if (!silent) throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), speech, truncated);
@@ -315,9 +336,10 @@ export class SpeechCaptureService implements SpeechCapture {
     quietFor: number;
     timeout: number;
     firstWithin?: number;
+    signal?: AbortSignal | undefined;
   }): Promise<{ silent: boolean; spoken: boolean; truncated: boolean; seen: SpeechEntry[] }> {
     const { clock } = this.deps;
-    const { since, quietFor, timeout, firstWithin } = options;
+    const { since, quietFor, timeout, firstWithin, signal } = options;
     const start = clock.now();
     // Speech may have arrived just before the call, so silence is counted from the call.
     let lastSpeech = firstWithin === undefined ? start : undefined;
@@ -331,7 +353,7 @@ export class SpeechCaptureService implements SpeechCapture {
       const ms = left();
       if (ms > 0) {
         await this.follow(
-          { since: last },
+          { since: last, signal },
           ms,
           (entry, timer) => {
             last = entry.seq;
@@ -344,7 +366,7 @@ export class SpeechCaptureService implements SpeechCapture {
           () => (truncated = true),
         );
       }
-      const page = await this.fetchSince(last);
+      const page = await this.fetchSince(last, { signal });
       truncated ||= page.truncated;
       last = page.entries.at(-1)?.seq ?? last;
       const missed = page.entries.filter(isSpeech);
@@ -365,17 +387,20 @@ export class SpeechCaptureService implements SpeechCapture {
    * Where the speech ends now: the newest entry's `seq`, or, with an empty buffer, the one before
    * the run's first, so that a read from there notices a restart.
    */
-  private async end(): Promise<Position> {
-    const { bridge, buffer } = await this.deps.api.status();
+  private async end(signal: AbortSignal | undefined): Promise<Position> {
+    const { bridge, buffer } = await this.deps.api.status({ signal });
     const seq = buffer.lastSeq ?? Math.max(0, Date.parse(bridge.startedAt) - 1);
     return { seq, run: bridge.startedAt };
   }
 
   /** Whether another run answers now than the one `from` is a position in. */
-  private async restarted({ seq, run }: Position): Promise<boolean> {
+  private async restarted(
+    { seq, run }: Position,
+    signal: AbortSignal | undefined,
+  ): Promise<boolean> {
     // From 0, everything of any run counts.
     if (run === undefined && seq === 0) return false;
-    const { startedAt } = (await this.deps.api.status()).bridge;
+    const { startedAt } = (await this.deps.api.status({ signal })).bridge;
     // Without the run it was read from: whether it lies before the one answering now.
     return run === undefined ? seq < Date.parse(startedAt) - 1 : startedAt !== run;
   }
@@ -386,17 +411,17 @@ export class SpeechCaptureService implements SpeechCapture {
    */
   private async fetchSince(
     since: number,
-    session?: SessionRef,
+    { session, signal }: { session?: SessionRef | undefined; signal?: AbortSignal | undefined },
   ): Promise<{ entries: SpeechEntry[]; truncated: boolean }> {
     const entries: SpeechEntry[] = [];
     let truncated = false;
     let from = since;
     for (;;) {
-      const page = await this.deps.api.listSpeech({
-        since: from,
-        limit: MAX_PAGE,
-        ...(session === undefined ? {} : { session }),
-      });
+      signal?.throwIfAborted();
+      const page = await this.deps.api.listSpeech(
+        { since: from, limit: MAX_PAGE, ...(session === undefined ? {} : { session }) },
+        { signal },
+      );
       entries.push(...page.entries);
       truncated ||= page.truncated;
       const last = page.entries.at(-1);
@@ -410,9 +435,12 @@ export class SpeechCaptureService implements SpeechCapture {
    * that one for the whole wait, even if another session starts meanwhile. `'active'` too, or no
    * limit when none is current.
    */
-  private async resolveSession(ref: SessionRef | undefined): Promise<number | undefined> {
+  private async resolveSession(
+    ref: SessionRef | undefined,
+    signal: AbortSignal | undefined,
+  ): Promise<number | undefined> {
     if (ref !== 'current' && ref !== 'active') return ref;
-    const { current } = (await this.deps.api.status()).session;
+    const { current } = (await this.deps.api.status({ signal })).session;
     if (ref === 'active') return current?.id;
     // The answer the bridge gives a read with `session=current`.
     if (!current) throw new BridgeHttpError(404, 'NOT_FOUND', 'No session is current');
@@ -434,7 +462,9 @@ export class SpeechCaptureService implements SpeechCapture {
     const timeout = duration('timeout', options.timeout ?? DEFAULTS.timeout);
     const deadline = clock.now() + timeout;
     const since = options.since ?? this.cursor();
-    const session = await this.resolveSession(options.session);
+    const { signal } = options;
+    signal?.throwIfAborted();
+    const session = await this.resolveSession(options.session, signal);
     const seen: SpeechEntry[] = [];
     let last = since;
     // Speech dropped from the bridge's full buffer before it was read: the match may have been
@@ -446,7 +476,7 @@ export class SpeechCaptureService implements SpeechCapture {
       return step(entries);
     };
     const read = async () => {
-      const buffered = await this.fetchSince(last, session);
+      const buffered = await this.fetchSince(last, { session, signal });
       truncated ||= buffered.truncated;
       return consume(buffered.entries);
     };
@@ -458,7 +488,7 @@ export class SpeechCaptureService implements SpeechCapture {
       const left = deadline - clock.now();
       if (left > 0) {
         result = await this.follow(
-          { since: last, session },
+          { since: last, session, signal },
           left,
           (entry) => consume([entry]),
           () => (truncated = true),
@@ -475,15 +505,20 @@ export class SpeechCaptureService implements SpeechCapture {
    * Reads the live feed from `since` and hands each entry to `onEntry` until it returns a result,
    * or the timer (first set to `ms`, `onEntry` may set it again) runs out: then `undefined`.
    * `onTruncated`: a reconnect's replay found entries already dropped from the bridge's buffer.
+   * Rejects with the reason when `from.signal` aborts.
    */
   private async follow<T>(
-    from: { since: number; session?: number | undefined },
+    from: { since: number; session?: number | undefined; signal?: AbortSignal | undefined },
     ms: number,
     onEntry: (entry: SpeechEntry, timer: Timer) => T | undefined,
     onTruncated?: () => void,
   ): Promise<T | undefined> {
     const { api, clock } = this.deps;
+    const { signal } = from;
+    signal?.throwIfAborted();
     const feed = new AbortController();
+    const giveUp = () => feed.abort();
+    signal?.addEventListener('abort', giveUp, { once: true });
     const timer = new Timer(clock, () => feed.abort());
     timer.set(ms);
     try {
@@ -498,10 +533,22 @@ export class SpeechCaptureService implements SpeechCapture {
           if (result !== undefined) return result;
         }
       }
+      signal?.throwIfAborted();
       return undefined; // the timer ran out
     } finally {
       timer.stop();
       feed.abort();
+      signal?.removeEventListener('abort', giveUp);
+    }
+  }
+
+  /** {@link Clock.sleep} that rejects with the signal's reason. */
+  private async pause(ms: number, signal: AbortSignal | undefined): Promise<void> {
+    try {
+      await this.deps.clock.sleep(ms, signal);
+    } catch (error) {
+      signal?.throwIfAborted();
+      throw error;
     }
   }
 }

@@ -1,3 +1,4 @@
+import { getEventListeners } from 'node:events';
 import type { SessionDto, SpeechEntryDto, StatusDto } from '@screenreader-speech-capture/shared';
 import { API_VERSION, API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -493,6 +494,77 @@ describe('FetchBridgeApi errors', () => {
     expect((error as Error).message).toBe(
       'The bridge at http://vm:5151 is not reachable (ECONNREFUSED)',
     );
+  });
+});
+
+describe('FetchBridgeApi cancelled calls', () => {
+  const reason = new Error('the caller gave up');
+
+  /** Rejects with the request's own reason once its signal aborts, like `fetch`. */
+  const aborted = (signal: AbortSignal) =>
+    new Promise<never>((_, reject) =>
+      signal.addEventListener('abort', () => reject(signal.reason as Error)),
+    );
+
+  it('sends nothing for a signal that has aborted', async () => {
+    const { fetch, calls } = fakeFetch(() => json(statusDto()));
+    const call = { signal: AbortSignal.abort(reason) };
+    await expect(api(fetch).status(call)).rejects.toBe(reason);
+    await expect(api(fetch).pressKeys({ keys: 'h' }, call)).rejects.toBe(reason);
+    expect(calls).toEqual([]);
+  });
+
+  it('ends a request in flight and rejects with the reason, also for input', async () => {
+    const signals: AbortSignal[] = [];
+    const fetch = ((_url: string, init: RequestInit) => {
+      signals.push(init.signal!);
+      return aborted(init.signal!);
+    }) as typeof globalThis.fetch;
+    const controller = new AbortController();
+    const calls = [
+      api(fetch).status({ signal: controller.signal }),
+      api(fetch).captureKeys({ keys: 'h', capture: {} }, { signal: controller.signal }),
+    ];
+    await vi.waitFor(() => expect(signals).toHaveLength(2));
+    controller.abort(reason);
+    for (const call of calls) await expect(call).rejects.toBe(reason);
+    expect(signals.map((s) => s.aborted)).toEqual([true, true]);
+  });
+
+  it.each([200, 500])('rejects with the reason while a %i body arrives', async (status) => {
+    let arriving = false;
+    const fetch = ((_url: string, init: RequestInit) => {
+      const body = new ReadableStream({
+        pull: () => {
+          arriving = true;
+          return aborted(init.signal!);
+        },
+      });
+      return Promise.resolve(new Response(body, { status }));
+    }) as typeof globalThis.fetch;
+    const controller = new AbortController();
+    const call = api(fetch).status({ signal: controller.signal });
+    await vi.waitFor(() => expect(arriving).toBe(true));
+    controller.abort(reason);
+    await expect(call).rejects.toBe(reason);
+  });
+
+  it("leaves nothing on the caller's signal after a call", async () => {
+    const { signal } = new AbortController();
+    const ok = fakeFetch(() => json(statusDto()));
+    await api(ok.fetch).status({ signal });
+    const failing = fakeFetch(() => json({}, 500));
+    await expect(api(failing.fetch).status({ signal })).rejects.toThrow(BridgeHttpError);
+    expect(getEventListeners(signal, 'abort')).toEqual([]);
+  });
+
+  it('still reports a request that takes too long as unreachable', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    onTestFinished(() => timeout.mockRestore());
+    const fetch = ((_url: string, init: RequestInit) =>
+      Promise.reject(init.signal!.reason as Error)) as typeof globalThis.fetch;
+    const { signal } = new AbortController();
+    await expect(api(fetch).status({ signal })).rejects.toThrow(BridgeUnreachableError);
   });
 });
 

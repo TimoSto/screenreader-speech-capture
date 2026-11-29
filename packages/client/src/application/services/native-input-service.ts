@@ -9,6 +9,7 @@ import {
   READ_GEOMETRY_SCRIPT,
   type ScreenPoint,
 } from '../../domain/native-input.js';
+import type { CallOptions } from '../../domain/call-options.js';
 import { BridgeHttpError, SpeechTimeoutError } from '../../domain/errors.js';
 import type { SpeechCursor } from '../../domain/speech-cursor.js';
 import type {
@@ -44,27 +45,27 @@ export class NativeInputService implements NativeInput {
   constructor(private readonly deps: NativeInputServiceDeps) {}
 
   async click(point: ScreenPoint, options: ClickOptions = {}): Promise<InputResult> {
-    return this.deps.api.click({ x: point.x, y: point.y, button: options.button });
+    const { button, signal } = options;
+    return this.deps.api.click({ x: point.x, y: point.y, button }, { signal });
   }
 
   async pressKeys(
     keys: string | readonly string[],
     options: PressKeysOptions = {},
   ): Promise<InputResult> {
-    return this.deps.api.pressKeys(keyPress(keys, options));
+    return this.deps.api.pressKeys(keyPress(keys, options), { signal: options.signal });
   }
 
   async recordClick(
     point: ScreenPoint,
     options: ClickOptions & InputRecordOptions = {},
   ): Promise<InputRecording> {
+    const { button, signal } = options;
     return this.record(options, () =>
-      this.deps.api.captureClick({
-        x: point.x,
-        y: point.y,
-        button: options.button,
-        capture: captureRequest(options),
-      }),
+      this.deps.api.captureClick(
+        { x: point.x, y: point.y, button, capture: captureRequest(options) },
+        { signal },
+      ),
     );
   }
 
@@ -73,10 +74,10 @@ export class NativeInputService implements NativeInput {
     options: PressKeysOptions & InputRecordOptions = {},
   ): Promise<InputRecording> {
     return this.record(options, () =>
-      this.deps.api.captureKeys({
-        ...keyPress(keys, options),
-        capture: captureRequest(options),
-      }),
+      this.deps.api.captureKeys(
+        { ...keyPress(keys, options), capture: captureRequest(options) },
+        { signal: options.signal },
+      ),
     );
   }
 
@@ -95,16 +96,18 @@ export class NativeInputService implements NativeInput {
     return result;
   }
 
-  async focusMcpBrowser(): Promise<FocusedWindow> {
-    return this.deps.api.focusWindow({ target: 'mcp' });
+  async focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow> {
+    return this.deps.api.focusWindow({ target: 'mcp' }, options);
   }
 
-  async bringToFront(page: FocusablePage): Promise<FocusedWindow | null> {
+  async bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
+    // Before the page's title changes.
+    options?.signal?.throwIfAborted();
     const marker = focusMarker((this.deps.random ?? randomPart)());
     const original: unknown = await page.evaluate('document.title');
     await page.evaluate(`document.title = ${JSON.stringify(marker)}`);
     try {
-      return await this.deps.api.focusWindow({ target: 'playwright', title: marker });
+      return await this.deps.api.focusWindow({ target: 'playwright', title: marker }, options);
     } catch (error) {
       if (error instanceof BridgeHttpError && CANNOT_FOCUS.has(error.code)) return null;
       throw error;
@@ -116,7 +119,8 @@ export class NativeInputService implements NativeInput {
   }
 
   async setFocus(page: FocusablePage, options: SetFocusOptions = {}): Promise<void> {
-    if (options.target === undefined && (await this.bringToFront(page))) {
+    const { signal } = options;
+    if (options.target === undefined && (await this.bringToFront(page, { signal }))) {
       // The browser restores its window's focus, maybe the address bar: move it into the page.
       await page.bringToFront?.();
       return;
@@ -126,7 +130,9 @@ export class NativeInputService implements NativeInput {
     if (box === null) {
       throw new FocusError('The target element has no bounding box: is it visible?');
     }
-    await this.click(clickPoint(geometry, box));
+    // Also given up while the page was asked: no click then.
+    signal?.throwIfAborted();
+    await this.click(clickPoint(geometry, box), { signal });
   }
 }
 

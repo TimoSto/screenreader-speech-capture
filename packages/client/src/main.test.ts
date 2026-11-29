@@ -3,7 +3,10 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { FakePage } from '../test/fakes.js';
+import type { NativeInput } from './application/ports/in/native-input.js';
+import type { SpeechCapture } from './application/ports/in/speech-capture.js';
 import { SpeechCaptureService } from './application/services/speech-capture-service.js';
 import { createClientConfig, SpeechCaptureClient } from './main.js';
 
@@ -64,5 +67,71 @@ describe('SpeechCaptureClient', () => {
     expect(client.cursor()).toBe(0);
     client.setCursor(7);
     expect(client.cursor()).toBe(7);
+  });
+});
+
+describe('SpeechCaptureClient with a signal', () => {
+  const reason = new Error('the caller gave up');
+  const page = () => new FakePage();
+
+  /** Every function that talks to the bridge: a new one has to be added here. */
+  const calls: Record<
+    Exclude<keyof (SpeechCapture & NativeInput), 'onSpeech' | 'cursor' | 'setCursor'>,
+    (sr: SpeechCaptureClient, signal: AbortSignal) => Promise<unknown>
+  > = {
+    getSpeech: (sr, signal) => sr.getSpeech({ signal }),
+    getText: (sr, signal) => sr.getText({ signal }),
+    clear: (sr, signal) => sr.clear({ signal }),
+    startSession: (sr, signal) => sr.startSession('one', { signal }),
+    endSession: (sr, signal) => sr.endSession({ signal }),
+    deleteSession: (sr, signal) => sr.deleteSession(1, { signal }),
+    sessions: (sr, signal) => sr.sessions({ signal }),
+    mark: (sr, signal) => sr.mark('step', { signal }),
+    findMarker: (sr, signal) => sr.findMarker('step', { signal }),
+    status: (sr, signal) => sr.status({ signal }),
+    waitForReady: (sr, signal) => sr.waitForReady({ signal }),
+    waitForOutput: (sr, signal) => sr.waitForOutput('x', { signal }),
+    waitForSequence: (sr, signal) => sr.waitForSequence(['x'], { signal }),
+    waitForSilence: (sr, signal) => sr.waitForSilence({ signal }),
+    record: (sr, signal) => sr.record(() => {}, { signal }),
+    click: (sr, signal) => sr.click({ x: 1, y: 1 }, { signal }),
+    pressKeys: (sr, signal) => sr.pressKeys('h', { signal }),
+    recordClick: (sr, signal) => sr.recordClick({ x: 1, y: 1 }, { signal }),
+    recordKeys: (sr, signal) => sr.recordKeys('h', { signal }),
+    setFocus: (sr, signal) => sr.setFocus(page(), { signal }),
+    bringToFront: (sr, signal) => sr.bringToFront(page(), { signal }),
+    focusMcpBrowser: (sr, signal) => sr.focusMcpBrowser({ signal }),
+  };
+
+  /** A bridge that never answers. */
+  async function silentBridge() {
+    const seen = { requests: 0, closed: 0 };
+    const server = http.createServer((_req, res) => {
+      seen.requests++;
+      res.on('close', () => seen.closed++);
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    onTestFinished(() => {
+      server.closeAllConnections();
+      return new Promise<void>((resolve) => server.close(() => resolve()));
+    });
+    const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    return { seen, sr: new SpeechCaptureClient({ baseUrl, env: {} }) };
+  }
+
+  it.each(Object.entries(calls))('%s sends nothing once aborted', async (_name, call) => {
+    const { seen, sr } = await silentBridge();
+    await expect(call(sr, AbortSignal.abort(reason))).rejects.toBe(reason);
+    expect(seen.requests).toBe(0);
+  });
+
+  it.each(Object.entries(calls))('%s ends its request when aborted', async (_name, call) => {
+    const { seen, sr } = await silentBridge();
+    const controller = new AbortController();
+    const running = call(sr, controller.signal);
+    await vi.waitFor(() => expect(seen.requests).toBe(1));
+    controller.abort(reason);
+    await expect(running).rejects.toBe(reason);
+    await vi.waitFor(() => expect(seen.closed).toBe(1));
   });
 });

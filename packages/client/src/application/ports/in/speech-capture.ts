@@ -1,9 +1,10 @@
+import type { CallOptions } from '../../../domain/call-options.js';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import type { Session, SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import type { SpeechMatch } from '../../../domain/text-match.js';
 
-export interface ClearOptions {
+export interface ClearOptions extends CallOptions {
   /**
    * Clear only this scope: the current session (its id or `'current'`) or `'none'` (the speech
    * outside any session). The session keeps running. Needs bridge API 1.17. `'active'`: the
@@ -12,7 +13,7 @@ export interface ClearOptions {
   session?: SessionRef | 'none' | undefined;
 }
 
-export interface GetSpeechOptions {
+export interface GetSpeechOptions extends CallOptions {
   /** Only entries with `seq > since`. Default: the cursor. */
   since?: number | undefined;
   /** At most this many entries (the oldest ones). */
@@ -33,7 +34,7 @@ export interface GetSpeechOptions {
   session?: SessionRef | undefined;
 }
 
-export interface GetTextOptions {
+export interface GetTextOptions extends CallOptions {
   /** Only speech with `seq > since`. Default: the cursor. */
   since?: number | undefined;
   /** Between two entries. Default `'\n'`. */
@@ -48,7 +49,7 @@ export interface GetTextOptions {
   session?: SessionRef | undefined;
 }
 
-export interface WaitOptions {
+export interface WaitOptions extends CallOptions {
   /** Milliseconds. Default 5000. */
   timeout?: number | undefined;
   /** Search entries with `seq > since`. Default: the cursor. */
@@ -63,17 +64,17 @@ export interface WaitOptions {
   session?: SessionRef | undefined;
 }
 
-export interface FindMarkerOptions {
+export interface FindMarkerOptions extends CallOptions {
   /** Only this session's markers: its `id`, `'current'` or `'active'`. Default: all entries. */
   session?: SessionRef | undefined;
 }
 
-export interface StartSessionOptions {
+export interface StartSessionOptions extends CallOptions {
   /** Label that groups sessions, for example one per test run. */
   run?: string | undefined;
 }
 
-export interface SilenceOptions {
+export interface SilenceOptions extends CallOptions {
   /** Milliseconds without new speech. Default 500. */
   quietFor?: number | undefined;
   /** Milliseconds. Default 10000, or `firstWithin + quietFor` if that is longer. */
@@ -98,7 +99,7 @@ export interface SilenceResult {
   status: 'silent' | 'no-speech';
 }
 
-export interface EndSessionOptions {
+export interface EndSessionOptions extends CallOptions {
   /**
    * End the current session only if it has this `id`, for example the one `startSession` returned.
    * Default (also `undefined`): whichever session is current.
@@ -106,7 +107,7 @@ export interface EndSessionOptions {
   session?: number | undefined;
 }
 
-export interface RecordOptions extends Pick<SilenceOptions, 'quietFor' | 'timeout'> {
+export interface RecordOptions extends Pick<SilenceOptions, 'quietFor' | 'timeout' | 'signal'> {
   /**
    * Milliseconds the screen reader may take to start talking after `fn`; `quietFor` counts from
    * its first speech. If nothing is said in this time, the recording ends empty. Default 2000.
@@ -114,7 +115,7 @@ export interface RecordOptions extends Pick<SilenceOptions, 'quietFor' | 'timeou
   firstWithin?: number | undefined;
 }
 
-export interface ReadyOptions {
+export interface ReadyOptions extends CallOptions {
   /** Milliseconds. Default 120000. */
   timeout?: number | undefined;
 }
@@ -164,6 +165,9 @@ export interface Recording<T> {
  * Times are in milliseconds, 0 or more, `Infinity` for no limit; `NaN` or a negative one rejects
  * with `RangeError` (docs/usage/client.md#times).
  *
+ * A `timeout` is how long a wait waits for speech, not a limit on the whole call: a `signal`
+ * gives up any call that talks to the bridge (docs/usage/client.md#cancelling).
+ *
  * Every client keeps a **cursor**: the `seq` of the last entry it consumed, used as the default
  * `since` (docs/usage/client.md#the-cursor). The first call checks the bridge's API version and
  * rejects with `IncompatibleBridgeError` if the major version differs.
@@ -200,11 +204,11 @@ export interface SpeechCapture {
    * Rejects with `BridgeHttpError` (`INVALID_REQUEST`) for the current session and `NOT_FOUND` for
    * an id this bridge run never gave out. The cursor stays where it is.
    */
-  deleteSession(id: number): Promise<void>;
+  deleteSession(id: number, options?: CallOptions): Promise<void>;
   /** The sessions still in the buffer plus the current one, newest first. */
-  sessions(): Promise<SessionList>;
+  sessions(options?: CallOptions): Promise<SessionList>;
   /** Inserts a marker. Its `seq` can be used as `since`. */
-  mark(label: string): Promise<SpeechEntry>;
+  mark(label: string, options?: CallOptions): Promise<SpeechEntry>;
   /**
    * The newest marker with this label (API 1.20), so a step marked in another process can be read
    * from its `seq`. With `session`, only in that session (`'current'`: the current one); all
@@ -212,7 +216,7 @@ export interface SpeechCapture {
    */
   findMarker(label: string, options?: FindMarkerOptions): Promise<SpeechEntry | undefined>;
   /** Bridge health and versions. */
-  status(): Promise<BridgeStatus>;
+  status(options?: CallOptions): Promise<BridgeStatus>;
   /**
    * Waits until the bridge answers and is `ready`. Rejects with `BridgeNotReadyError` on timeout.
    * `ready` means startup finished, not that all works: a service may have `failed` (see its
@@ -245,7 +249,8 @@ export interface SpeechCapture {
    * Runs `fn` and returns the speech spoken while it ran and after it: it waits up to
    * `firstWithin` ms for the first speech, then until nothing was said for `quietFor` ms. Moves
    * the cursor to the end, also when nothing was said. Rejects with `SpeechTimeoutError` if speech goes on until `timeout`;
-   * its `entries` are then everything recorded so far (`fn` has run).
+   * its `entries` are then everything recorded so far (`fn` has run). A `signal` doesn't stop `fn`:
+   * aborted before it, `fn` doesn't run; aborted while it runs, the call rejects once it returned.
    */
   record<T>(fn: () => T | Promise<T>, options?: RecordOptions): Promise<Recording<T>>;
   /**

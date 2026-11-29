@@ -23,6 +23,13 @@ await sleep(500);
 say('hello');
 assert.equal((await found).text, 'hello');
 
+const reason = new Error('given up');
+const controller = new AbortController();
+const cancelled = sr.waitForOutput('never', { timeout: 60_000, signal: controller.signal });
+await sleep(500);
+controller.abort(reason);
+await assert.rejects(cancelled, reason);
+
 const recording = await sr.record(() => say('world'));
 assert.deepEqual(
   recording.entries.map((e) => e.text),

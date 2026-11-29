@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FakeBridgeApi, FakeClock, FakePage } from '../../../test/fakes.js';
 import {
   BridgeHttpError,
@@ -251,5 +251,36 @@ describe('NativeInputService', () => {
       'Speech did not pause for 100 ms within 500 ms',
     );
     expect((error as SpeechTimeoutError).entries.length).toBeGreaterThan(5);
+  });
+});
+
+describe('cancelling setFocus', () => {
+  const reason = new Error('the caller gave up');
+
+  it('leaves the page alone for a signal that has aborted', async () => {
+    const { api, service } = setup('1.21');
+    const page = new FakePage(geometry);
+    const evaluate = vi.spyOn(page, 'evaluate');
+    await expect(service.setFocus(page, { signal: AbortSignal.abort(reason) })).rejects.toBe(
+      reason,
+    );
+    expect(evaluate).not.toHaveBeenCalled();
+    expect(api.calls).toEqual([]);
+  });
+
+  it('does not click if aborted while the page was asked', async () => {
+    const { api, service } = setup();
+    const page = new FakePage(geometry);
+    const controller = new AbortController();
+    const target = {
+      boundingBox: () => {
+        controller.abort(reason);
+        return Promise.resolve({ x: 1, y: 1, width: 2, height: 2 });
+      },
+    };
+    await expect(service.setFocus(page, { target, signal: controller.signal })).rejects.toBe(
+      reason,
+    );
+    expect(api.calls).toEqual([]);
   });
 });

@@ -1,3 +1,4 @@
+import type { CallOptions } from '../../../domain/call-options.js';
 import type {
   ElementBox,
   ExpectedTarget,
@@ -9,12 +10,12 @@ import type {
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import type { RecordOptions } from './speech-capture.js';
 
-export interface ClickOptions {
+export interface ClickOptions extends CallOptions {
   /** Default `left`. */
   button?: MouseButton | undefined;
 }
 
-export interface PressKeysOptions {
+export interface PressKeysOptions extends CallOptions {
   /** Pause between the chords of a sequence in milliseconds. Default: the bridge's (50). */
   delayMs?: number | undefined;
   /**
@@ -67,7 +68,7 @@ export interface FocusablePage {
   bringToFront?(): Promise<void>;
 }
 
-export interface SetFocusOptions {
+export interface SetFocusOptions extends CallOptions {
   /** Click this element's centre instead of the title bar. */
   target?: FocusTarget | undefined;
 }
@@ -122,11 +123,11 @@ export interface NativeInput {
    * so the caller can fall back to a click. Rejects with `BridgeHttpError` `FOCUS_FAILED` when
    * Windows refused.
    */
-  bringToFront(page: FocusablePage): Promise<FocusedWindow | null>;
+  bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null>;
   /**
    * Brings Playwright MCP's browser window to the front (API 1.21). Rejects with
    * `BridgeHttpError` `NOT_FOUND` (MCP not running, or no browser yet), `INPUT_DISABLED` or
    * `FOCUS_FAILED`.
    */
-  focusMcpBrowser(): Promise<FocusedWindow>;
+  focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow>;
 }
