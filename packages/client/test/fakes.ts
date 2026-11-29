@@ -101,11 +101,6 @@ export class FakeBridgeApi implements BridgeApi {
   readonly allSessions: Session[] = [];
   private lastSessionId = 0;
   private current: Session | undefined;
-  /**
-   * What `POST /sessions/end?session=` does: `supported` from API 1.27, `refused` on 1.25 and
-   * 1.26 (unknown parameter), `ignored` before.
-   */
-  endParameter: 'supported' | 'refused' | 'ignored' = 'supported';
   apiVersion = '1.4';
   state: BridgeStatus['bridge']['state'] = 'ready';
   /** Page size the fake uses, whatever `limit` asks for, to test paging. */
@@ -248,22 +243,8 @@ export class FakeBridgeApi implements BridgeApi {
     this.calls.push(session === undefined ? 'end' : `end ${session}`);
     const failure = this.fail();
     if (failure) return failure;
-    if (session !== undefined && this.endParameter === 'refused') {
-      return Promise.reject(
-        new BridgeHttpError(
-          400,
-          'INVALID_REQUEST',
-          'session: unknown query parameter (this endpoint takes no query parameters)',
-          { field: 'session' },
-        ),
-      );
-    }
-    if (session !== undefined && this.endParameter === 'supported') {
-      if (session > this.lastSessionId) {
-        return Promise.reject(new BridgeHttpError(404, 'NOT_FOUND', 'No such session'));
-      }
-      if (this.current?.id !== session) return Promise.resolve(false);
-    }
+    // As the port promises: only the named session, if it is current.
+    if (session !== undefined && this.current?.id !== session) return Promise.resolve(false);
     this.endCurrent();
     return Promise.resolve(true);
   }

@@ -134,24 +134,11 @@ export class SpeechCaptureService implements SpeechCapture {
   }
 
   async endSession(options: EndSessionOptions = {}): Promise<boolean> {
-    const { api } = this.deps;
     const { session, signal } = options;
-    if (session === undefined) return api.endSession(undefined, { signal });
-    if (!Number.isSafeInteger(session) || session < 1) {
+    if (session !== undefined && (!Number.isSafeInteger(session) || session < 1)) {
       throw new RangeError(`The session must be an id (an integer >= 1), got ${session}`);
     }
-    // A bridge before API 1.25 ignores the id and ends whatever is current: look before asking.
-    if ((await api.listSessions({ signal })).currentId !== session) return false;
-    try {
-      return await api.endSession(session, { signal });
-    } catch (error) {
-      if (!(error instanceof BridgeHttpError)) throw error;
-      // A restarted bridge that never gave out the id.
-      if (error.status === 404) return false;
-      // API 1.25 and 1.26 refuse the parameter. The session was current a moment ago.
-      if (refusesParameter(error)) return api.endSession(undefined, { signal });
-      throw error;
-    }
+    return this.deps.api.endSession(session, { signal });
   }
 
   async deleteSession(id: number, options?: CallOptions): Promise<void> {
@@ -575,15 +562,6 @@ class Timer {
   stop(): void {
     this.#controller?.abort();
   }
-}
-
-/** The 400 of a bridge that doesn't know the `session` parameter of the request. */
-function refusesParameter(error: BridgeHttpError): boolean {
-  return (
-    error.status === 400 &&
-    error.details?.['field'] === 'session' &&
-    error.message.includes('unknown query parameter')
-  );
 }
 
 /** A place in the speech: a `seq`, and the bridge run (`startedAt`) it was read from, if known. */

@@ -216,7 +216,8 @@ can't drift from it (see [Test client](../usage/client.md)).
 packages/client/src/
   domain/              bridge URL validation + precedence, config keys, output format, speech
                        entry and session model, bridge status, feed events, text matching +
-                       normalize, API version compatibility, window geometry → click point, errors
+                       normalize, API version compatibility and the version each feature came with
+                       (`api-features.ts`), window geometry → click point, errors
   application/
     ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput
     ports/out/         ClientConfigStore, BridgeApi, Clock
@@ -230,7 +231,8 @@ packages/client/src/
                        else click + reload)
     out/fs-config/     client.json in %APPDATA% / ~/.config, atomic writes
     out/http/          BridgeApi on fetch (REST + SSE parser), DTO ↔ domain mapping, the API
-                       version header check on every answer
+                       version header check on every answer, and what it takes for an older
+                       bridge to keep the port's promises
     out/clock/         system clock
   main.ts              composition root: createClientConfig(env) and SpeechCaptureClient, the only
                        place that knows the concrete adapters and reads process.env
