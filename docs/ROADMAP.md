@@ -206,9 +206,9 @@ Steps:
     - [x] A full buffer (`buffer.maxEntries` from the config file) drops the oldest: `truncated`
     - [x] `DELETE /speech` empties the buffer, `seq` keeps rising
   - `markers.test.ts`: `POST /markers`, `GET /markers/latest`
-    - [ ] A marker lies between the speech before and after it, and its `seq` as `since` reads the
+    - [x] A marker lies between the speech before and after it, and its `seq` as `since` reads the
           step
-    - [ ] The newest marker of a label wins, within a session scope; `marker: null` without one
+    - [x] The newest marker of a label wins, within a session scope; `marker: null` without one
   - `wait.test.ts`: `GET /speech/wait`
     - [ ] A pending wait matches speech that arrives later (`contains`)
     - [ ] Buffered speech after `since` matches at once, also with `normalize` and `regex`
