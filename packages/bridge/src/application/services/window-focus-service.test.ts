@@ -23,7 +23,8 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
     mcp: { pid: () => (pids.mcp === undefined ? MCP : pids.mcp) },
     playwright: { pid: () => (pids.playwright === undefined ? SERVER : pids.playwright) },
   };
-  const input = new NativeInputService({ injector, windows, services, clock, logger });
+  const { signal: shutdown } = new AbortController();
+  const input = new NativeInputService({ injector, windows, services, clock, logger, shutdown });
   const service = new WindowFocusService({
     windows,
     queue: input,

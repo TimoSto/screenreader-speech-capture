@@ -7,8 +7,3 @@ import type { BridgeState } from '../ports/in/get-status.js';
 export interface BridgeStateControl {
   setState(state: BridgeState): void;
 }
-
-/** Ends pending work for shutdown, so it answers before the connections close. */
-export interface Shutdown {
-  shutdown(): void;
-}

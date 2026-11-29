@@ -1,5 +1,6 @@
 // Composition root, with the helpers in composition/: the only place that knows the concrete
 // adapters (docs/implementation/architecture.md).
+import { setMaxListeners } from 'node:events';
 import { hostname } from 'node:os';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { flushConsole } from './adapters/in/cli/lifecycle.js';
@@ -145,12 +146,17 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       transcript: log.for('speech-capture', { channel: 'speech' }),
     }).start();
     const speech = new SpeechService({ log: speechLog, events, clock });
+    // Aborted when the shutdown begins (`BridgeLifecycleService`).
+    const shutdown = new AbortController();
+    // Every pending request listens to it, so no number of listeners is suspicious.
+    setMaxListeners(0, shutdown.signal);
     const waits = new WaitForSpeechService({
       log: speechLog,
       events,
       clock,
       // A long buffer lets speech capture run in between (docs/usage/http-api.md, `/speech/wait`).
       pace: () => yieldEvery(256),
+      shutdown: shutdown.signal,
     });
     const sessions = new SessionService({
       log: speechLog,
@@ -167,6 +173,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       services: supervisors,
       clock,
       logger: log.for('native-input'),
+      shutdown: shutdown.signal,
     });
     const captures = new InputCaptureService({
       input,
@@ -174,6 +181,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       events,
       clock,
       pace: () => yieldEvery(256),
+      shutdown: shutdown.signal,
     });
     const configService = new ConfigService({
       store,
@@ -232,8 +240,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       http: { start: () => http.start(config.http), stop: () => http.stop() },
       httpListening: async (port) => ui?.mount(bridgeApiUrl(config.http.host, port)),
       services: childServices,
-      // Captures first: they end the input they send themselves.
-      pending: [waits, captures, input],
+      shutdown,
       readyMessage: (ports) =>
         readySummary({
           config,

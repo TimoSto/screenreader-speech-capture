@@ -15,10 +15,9 @@ import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
-import { abortReason, shuttingDown } from '../shared/abort.js';
+import { abortReason, linkSignals } from '../shared/abort.js';
 import { BROWSER_TARGETS } from '../shared/browser-targets.js';
 import type { InputQueue } from '../shared/input-queue.js';
-import type { Shutdown } from '../shared/lifecycle.js';
 
 interface NativeInputServiceDeps {
   injector: InputInjector;
@@ -28,6 +27,8 @@ interface NativeInputServiceDeps {
   services: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'pid'>>>;
   clock: Pick<Clock, 'sleep'>;
   logger: Logger;
+  /** Aborts when the bridge shuts down, with the error pending and later requests get. */
+  shutdown: AbortSignal;
 }
 
 const { coordinate, delayMs, maxKeys } = API_LIMITS.input;
@@ -60,11 +61,8 @@ function parseKeys(keys: string | readonly string[]): KeyChord[] {
  * Keys with an `expectedTarget` are checked before every chord and stop at the first one whose
  * window in front isn't of that browser (docs/usage/native-input.md#requiring-a-target-window).
  */
-export class NativeInputService implements SendNativeInput, InputQueue, Shutdown {
+export class NativeInputService implements SendNativeInput, InputQueue {
   private queue: Promise<unknown> = Promise.resolve();
-  /** One per queued or running request. */
-  private readonly pending = new Set<AbortController>();
-  private closed = false;
 
   constructor(private readonly deps: NativeInputServiceDeps) {}
 
@@ -244,15 +242,6 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
   }
 
   /**
-   * Stops the running input before its next chord and rejects it, the queued input and every later
-   * one with `SERVICE_UNAVAILABLE`. `Shutdown`: `BridgeLifecycleService` calls it.
-   */
-  shutdown(): void {
-    this.closed = true;
-    for (const stop of [...this.pending]) stop.abort(shuttingDown());
-  }
-
-  /**
    * Runs `task` after the earlier ones; a failed task doesn't stop the later ones. `task` isn't
    * run if `signal` aborted or the bridge shut down by its turn. `unsent` says what a stopped
    * request leaves unsent, for the log.
@@ -262,12 +251,7 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
     signal?: AbortSignal,
     unsent: () => string | undefined = () => undefined,
   ): Promise<T> {
-    const stop = new AbortController();
-    const onAbort = () => stop.abort(abortReason(signal!));
-    if (this.closed) stop.abort(shuttingDown());
-    else if (signal?.aborted) onAbort();
-    else signal?.addEventListener('abort', onAbort, { once: true });
-    this.pending.add(stop);
+    const stop = linkSignals(this.deps.shutdown, signal);
     const run = this.queue.then(() => {
       stop.signal.throwIfAborted();
       return task(stop.signal);
@@ -282,8 +266,7 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
       }
       throw error;
     } finally {
-      signal?.removeEventListener('abort', onAbort);
-      this.pending.delete(stop);
+      stop.dispose();
     }
   }
 }

@@ -50,9 +50,10 @@ sequenceDiagram
 
 A client that disconnects aborts its request (`hangUpSignal`, which watches the socket): the route
 passes the `AbortSignal` to the capture or to the input queue, which drops queued input and stops a
-sequence between chords. `shutdown()` of `InputCaptureService` and `NativeInputService` aborts every
-pending request with `SERVICE_UNAVAILABLE`
-([decision](../decisions.md#a-client-that-gives-up-cancels-its-input)).
+sequence between chords. The shutdown signal, which `InputCaptureService` and `NativeInputService`
+listen to, ends every pending request with `SERVICE_UNAVAILABLE`
+([decisions](../decisions.md#a-client-that-gives-up-cancels-its-input),
+[one shutdown signal](../decisions.md#one-shutdown-signal)).
 
 ## Bringing a window to the front
 

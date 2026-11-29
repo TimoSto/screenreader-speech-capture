@@ -1,3 +1,4 @@
+import { getEventListeners } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeWindowSystem, MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
 import { SystemClock } from '../../adapters/out/clock/system-clock.js';
@@ -5,6 +6,7 @@ import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bu
 import type { AppError } from '../../domain/errors.js';
 import { SpeechLog } from '../../domain/speech-log.js';
 import type { InputCaptureResult } from '../ports/in/capture-input.js';
+import { shuttingDown } from '../shared/abort.js';
 import { InputCaptureService } from './input-capture-service.js';
 import { NativeInputService } from './native-input-service.js';
 import { SpeechService } from './speech-service.js';
@@ -31,10 +33,24 @@ function setup(maxEntries = 100) {
   const windows = new FakeWindowSystem();
   const logger = new MemoryLogger();
   const services = { mcp: { pid: () => 100 }, playwright: { pid: () => null } };
-  const input = new NativeInputService({ injector, windows, services, clock, logger });
-  const captures = new InputCaptureService({ input, log, events, clock });
+  const shutdown = new AbortController();
+  const input = new NativeInputService({
+    injector,
+    windows,
+    services,
+    clock,
+    logger,
+    shutdown: shutdown.signal,
+  });
+  const captures = new InputCaptureService({
+    input,
+    log,
+    events,
+    clock,
+    shutdown: shutdown.signal,
+  });
   const say = (text: string) => speech.record({ text, voice: null, connectionId: 1 });
-  return { captures, input, injector, windows, say, speech };
+  return { captures, input, injector, windows, say, speech, shutdown };
 }
 
 /** The settled value of a promise, without letting a rejection go unhandled. */
@@ -56,12 +72,15 @@ describe('InputCaptureService', () => {
   it.each([
     [
       'the client leaves',
-      (_captures: InputCaptureService, client: AbortController) =>
+      (client: AbortController, _shutdown: AbortController) =>
         client.abort(new Error('the client hung up')),
     ],
-    ['the bridge shuts down', (captures: InputCaptureService) => captures.shutdown()],
+    [
+      'the bridge shuts down',
+      (_client: AbortController, shutdown: AbortController) => shutdown.abort(shuttingDown()),
+    ],
   ])('sends no further chord when %s mid-sequence', async (_name, stop) => {
-    const { captures, injector } = setup();
+    const { captures, injector, shutdown } = setup();
     const client = new AbortController();
     const result = settle(
       captures.pressKeys({
@@ -72,7 +91,7 @@ describe('InputCaptureService', () => {
       }),
     );
     await vi.advanceTimersByTimeAsync(100);
-    stop(captures, client);
+    stop(client, shutdown);
     await vi.advanceTimersByTimeAsync(5000);
     expect(result.error).toBeDefined();
     expect(injector.calls).toEqual(['tap a']);
@@ -321,14 +340,28 @@ describe('InputCaptureService', () => {
   });
 
   it('answers SERVICE_UNAVAILABLE on shutdown, also for later captures', async () => {
-    const { captures } = setup();
+    const { captures, shutdown } = setup();
     const result = settle(captures.pressKeys({ keys: 'h', capture: {} }));
     await vi.advanceTimersByTimeAsync(100);
-    captures.shutdown();
+    shutdown.abort(shuttingDown());
     await vi.advanceTimersByTimeAsync(0);
     expect((result.error as AppError).code).toBe('SERVICE_UNAVAILABLE');
     await expect(captures.click({ x: 1, y: 1, capture: {} })).rejects.toMatchObject({
       code: 'SERVICE_UNAVAILABLE',
     });
+  });
+
+  it('takes its listeners off the shutdown signal once a capture ends', async () => {
+    const { captures, shutdown } = setup();
+    const client = new AbortController();
+    const done = settle(captures.pressKeys({ keys: 'h', capture: { firstWithinMs: 100 } }));
+    await vi.advanceTimersByTimeAsync(100);
+    const failed = settle(captures.pressKeys({ keys: 'Nope', capture: {} }));
+    const cancelled = settle(captures.pressKeys({ keys: 'h', capture: {}, signal: client.signal }));
+    await vi.advanceTimersByTimeAsync(100);
+    client.abort(new Error('client gone'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect([done.done, failed.done, cancelled.done]).toEqual([true, true, true]);
+    expect(getEventListeners(shutdown.signal, 'abort')).toHaveLength(0);
   });
 });
