@@ -57,7 +57,7 @@ project and links into `docs/`.
   against the HTTP adapter on a real bridge and against the fake, so the fake can't drift from the
   bridge: a new promise of the port gets a test there.
 - **UI** *(partly done, [M5](../ROADMAP.md#m5-web-ui-))*: `lib/core` logic is unit-tested in node (`*.test.ts`). Components are tested in real Chromium with Vitest browser mode and `vitest-browser-svelte` (`*.svelte.test.ts` next to each component, in its own folder), because they use `@material/web` custom elements that jsdom does not run faithfully. They get plain props, no store or adapter. Install the browser once with `pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium`. The bridge's `test/web-ui.test.ts` checks that the built UI is mounted. End-to-end tests of the UI against a bridge
-  fed by `fake-speech` *(planned)*.
+  fed by `fake-speech` *(planned, [M9](../ROADMAP.md#m9-e2e-tests-))*.
 - **Smoke test on a real VM:** NVDA + socket voice + Chrome, checking one focus announcement and one
   native screen reader command (`Insert+T`).
 
