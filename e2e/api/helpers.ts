@@ -2,6 +2,7 @@ import {
   API_PREFIX,
   checkDto,
   LatestMarkerSchema,
+  SessionSchema,
   SpeechEntrySchema,
   SpeechListSchema,
   StartSessionResponseSchema,
@@ -18,12 +19,20 @@ import {
 } from '@screenreader-speech-capture/shared';
 import { expect, onTestFinished, vi } from 'vitest';
 import { startBridge, type BridgeOptions, type BridgeProcess } from '../support/bridge-process.js';
+import { openSse } from '../support/sse.js';
 
 /** A bridge that is stopped after the test. */
 export async function startTestBridge(options?: BridgeOptions): Promise<BridgeProcess> {
   const bridge = await startBridge(options);
   onTestFinished(() => bridge.stop());
   return bridge;
+}
+
+/** `value`, if it matches the contract. */
+function checked<S extends DtoSchema>(schema: S, value: unknown): DtoOf<S> {
+  const check = checkDto(schema, value);
+  if (!check.ok) throw new Error(`${check.field}: ${check.message}`);
+  return check.value;
 }
 
 /** The JSON body of an answer with `status` that matches the contract. */
@@ -33,9 +42,7 @@ async function read<S extends DtoSchema>(
   schema: S,
 ): Promise<DtoOf<S>> {
   expect(response.status).toBe(status);
-  const checked = checkDto(schema, await response.json());
-  if (!checked.ok) throw new Error(`${checked.field}: ${checked.message}`);
-  return checked.value;
+  return checked(schema, await response.json());
 }
 
 const post = (bridge: BridgeProcess, path: string, body: unknown) =>
@@ -92,6 +99,58 @@ export async function startSession(
 export async function endSession(bridge: BridgeProcess): Promise<void> {
   const url = `${bridge.url}${API_PREFIX}/sessions/end`;
   expect((await fetch(url, { method: 'POST' })).status).toBe(204);
+}
+
+/** `DELETE /speech`: everything, or the speech of one `session` scope. */
+export async function clearSpeech(
+  bridge: BridgeProcess,
+  session?: number | 'current' | 'active' | 'none',
+): Promise<void> {
+  const query = session === undefined ? '' : `?session=${session}`;
+  const url = `${bridge.url}${API_PREFIX}/speech${query}`;
+  expect((await fetch(url, { method: 'DELETE' })).status).toBe(204);
+}
+
+/**
+ * `GET /speech/stream`, closed after the test. `next` gives the next event with its data parsed;
+ * the data of `entry` and `session` events matches the contract.
+ */
+export async function openSpeechStream(
+  bridge: BridgeProcess,
+  options: { lastEventId?: number } = {},
+) {
+  const { lastEventId } = options;
+  const stream = await openSse(
+    `${bridge.url}${API_PREFIX}/speech/stream`,
+    lastEventId === undefined ? {} : { lastEventId: String(lastEventId) },
+  );
+  onTestFinished(() => stream.close());
+  expect(stream.response.status).toBe(200);
+  expect(stream.response.headers.get('content-type')).toContain('text/event-stream');
+  const next = async () => {
+    const { event, id, data } = await stream.next();
+    const json: unknown = JSON.parse(data);
+    const schemas: Partial<Record<string, DtoSchema>> = {
+      entry: SpeechEntrySchema,
+      session: SessionSchema,
+    };
+    const schema = schemas[event];
+    return {
+      event,
+      id: id === undefined ? undefined : Number(id),
+      data: schema ? checked(schema, json) : json,
+    };
+  };
+  return {
+    next,
+    /** The next `count` events. */
+    take: async (count: number) => {
+      const events = [];
+      while (events.length < count) events.push(await next());
+      return events;
+    },
+    close: () => stream.close(),
+  };
 }
 
 /**
