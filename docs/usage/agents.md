@@ -98,7 +98,9 @@ it before `Enter` or `Space`.
 
 Missing speech right after an action doesn't prove silence. A capture ends at the first pause, and
 [`wait-silence`](client.md#commands) counts the quiet from its call, even if nothing was spoken
-yet. Wait for the expected text, or for a longer pause (`--quiet-for`), then read again.
+yet. Wait for the expected text, or for a longer pause (`--quiet-for`), then read again. A wait
+that exits `2` observed nothing: it is never evidence of silence
+([Before a wait says no](client.md#before-a-wait-says-no)).
 
 `--help --json` describes every command and the JSON Schema of its output
 ([Commands](client.md#commands)); with [`output json`](client.md#output-format) a call that

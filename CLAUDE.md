@@ -70,8 +70,8 @@ details in `docs/implementation/architecture.md`). The bridge:
   start/stop state machine is `BridgeLifecycleService`.
 
 The client has the same layers: `ManageClientConfig` / `ClientConfigService` / `FsClientConfigStore`,
-`SpeechCapture` / `SpeechCaptureService` / `FetchBridgeApi` (waits read `GET /speech` once, then
-follow the SSE stream; they and `onSpeech` (`services/live-feed.ts`) share
+`SpeechCapture` / `SpeechCaptureService` / `FetchBridgeApi` (waits read `GET /speech`, then
+follow the SSE stream, and read again before reporting a timeout or silence; they and `onSpeech` (`services/live-feed.ts`) share
 `services/speech-events.ts`, which reconnects with `Last-Event-ID`; `seq` keeps rising across bridge restarts), the CLI as a
 driving adapter, and `main.ts` also exporting the pre-wired public API (`index.ts`
 re-exports it).

@@ -71,6 +71,8 @@ sequenceDiagram
     B-->>C: entries seq 2..4, truncated: true, no match
     C->>B: GET /api/v1/speech/stream<br/>Last-Event-ID: 4
     Note over C: timeout, still no match
+    C->>B: GET /api/v1/speech?since=4
+    B-->>C: no further entries
     C-->>T: SpeechTimeoutError, truncated: true<br/>(the match may have been dropped)
 ```
 

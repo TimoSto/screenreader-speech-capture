@@ -223,6 +223,7 @@ right after an action proves nothing yet. Wait for the expected text (`wait … 
 without one for a pause longer than the delay seen in the rehearsal
 (`wait-silence --quiet-for 3000`), then read again with `speech --since` the step's marker or the
 last `seq` you saw. For a slow step, also raise `--first-within` / `--quiet-for` on its capture.
+A wait that exits `2` couldn't reach the bridge: it is never evidence of silence.
 
 `wait` returns only the matching entry, so judge the step from `speech --since`. A `wait` without
 `--since` can match an earlier step's speech: always pass it.
