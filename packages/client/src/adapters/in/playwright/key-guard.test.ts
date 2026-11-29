@@ -41,4 +41,29 @@ describe('keyGuard', () => {
   ])('adds nothing when the bridge %s', async (_what, apiVersion, available) => {
     expect(await keyGuard(speech(apiVersion, available), true)()).toEqual({});
   });
+
+  it('asks again after a question that failed', async () => {
+    const bridge = speech();
+    let failures = 1;
+    const status = () =>
+      failures-- > 0 ? Promise.reject(new Error('unreachable')) : bridge.status();
+    const options = keyGuard({ status }, true);
+    await expect(options()).rejects.toThrow('unreachable');
+    expect(await options()).toEqual({ expectedTarget: 'playwright' });
+  });
+
+  it("gives the question the call's signal, and keeps it in the options", async () => {
+    const asked: (AbortSignal | undefined)[] = [];
+    const bridge = speech();
+    const status: typeof bridge.status = (call?: { signal?: AbortSignal | undefined }) => {
+      asked.push(call?.signal);
+      return bridge.status();
+    };
+    const { signal } = new AbortController();
+    expect(await keyGuard({ status }, true)({ signal })).toEqual({
+      signal,
+      expectedTarget: 'playwright',
+    });
+    expect(asked).toEqual([signal]);
+  });
 });
