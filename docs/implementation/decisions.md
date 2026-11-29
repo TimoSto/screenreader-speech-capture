@@ -37,7 +37,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 
 - [Captures of native input run on the bridge](#captures-of-native-input-run-on-the-bridge) ([#216](https://github.com/TimoSto/screenreader-speech-capture/pull/216))
 - [The bridge focuses browser windows it started](#the-bridge-focuses-browser-windows-it-started) ([#218](https://github.com/TimoSto/screenreader-speech-capture/pull/218))
-- [A client that gives up cancels its input](#a-client-that-gives-up-cancels-its-input) ([#301](https://github.com/TimoSto/screenreader-speech-capture/issues/301))
+- [A client that gives up cancels its input](#a-client-that-gives-up-cancels-its-input) ([#321](https://github.com/TimoSto/screenreader-speech-capture/pull/321))
 
 **Code structure**
 
