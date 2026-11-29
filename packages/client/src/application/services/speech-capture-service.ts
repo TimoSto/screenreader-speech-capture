@@ -20,6 +20,7 @@ import type {
   Recording,
   RecordOptions,
   SilenceOptions,
+  SilenceResult,
   SpeechCapture,
   StartSessionOptions,
   WaitOptions,
@@ -227,12 +228,36 @@ export class SpeechCaptureService implements SpeechCapture {
     return result;
   }
 
-  async waitForSilence(options: SilenceOptions = {}): Promise<void> {
+  async waitForSilence(options: SilenceOptions = {}): Promise<SilenceResult> {
+    const { since } = options;
     const quietFor = options.quietFor ?? DEFAULTS.quietFor;
-    const timeout = options.timeout ?? DEFAULTS.silenceTimeout;
-    const settled = await this.settle({ since: await this.endSeq(), quietFor, timeout });
-    if (!settled.silent)
-      throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), settled.seen);
+    const firstWithin =
+      options.firstWithin ?? (since === undefined ? undefined : DEFAULTS.firstWithin);
+    const timeout =
+      options.timeout ??
+      Math.max(DEFAULTS.silenceTimeout, firstWithin === undefined ? 0 : firstWithin + quietFor);
+    const settled = await this.settle({
+      since: since ?? (await this.endSeq()),
+      quietFor,
+      timeout,
+      ...(firstWithin === undefined ? {} : { firstWithin }),
+    });
+    // Only a `since` of the caller can reach back to speech that is already dropped.
+    const gap = since !== undefined && settled.truncated;
+    if (!settled.silent) {
+      throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), settled.seen, gap);
+    }
+    if (firstWithin === undefined || settled.spoken) return { status: 'silent' };
+    // Nothing seen. "No speech" needs all of `firstWithin`, and nothing that was dropped.
+    if (gap) throw new SpeechTimeoutError(`No speech left to see within ${timeout} ms`, [], true);
+    if (timeout < firstWithin) {
+      throw new SpeechTimeoutError(
+        `No speech seen within ${timeout} ms, less than the ${firstWithin} ms the first speech ` +
+          'may take',
+        [],
+      );
+    }
+    return { status: 'no-speech' };
   }
 
   async record<T>(fn: () => T | Promise<T>, options: RecordOptions = {}): Promise<Recording<T>> {
@@ -273,7 +298,7 @@ export class SpeechCaptureService implements SpeechCapture {
     quietFor: number;
     timeout: number;
     firstWithin?: number;
-  }): Promise<{ silent: boolean; seen: SpeechEntry[] }> {
+  }): Promise<{ silent: boolean; spoken: boolean; truncated: boolean; seen: SpeechEntry[] }> {
     const { clock } = this.deps;
     const { since, quietFor, timeout, firstWithin } = options;
     const start = clock.now();
@@ -282,26 +307,33 @@ export class SpeechCaptureService implements SpeechCapture {
     const deadline = start + timeout;
     const seen: SpeechEntry[] = [];
     let last = since;
+    let truncated = false;
     const end = () => (lastSpeech === undefined ? start + firstWithin! : lastSpeech + quietFor);
     const left = () => Math.min(end(), deadline) - clock.now();
     for (;;) {
       const ms = left();
       if (ms > 0) {
-        await this.follow({ since: last }, ms, (entry, timer) => {
-          last = entry.seq;
-          if (!isSpeech(entry)) return undefined;
-          remember(seen, [entry]);
-          lastSpeech = clock.now();
-          timer.set(left());
-          return undefined;
-        });
+        await this.follow(
+          { since: last },
+          ms,
+          (entry, timer) => {
+            last = entry.seq;
+            if (!isSpeech(entry)) return undefined;
+            remember(seen, [entry]);
+            lastSpeech = clock.now();
+            timer.set(left());
+            return undefined;
+          },
+          () => (truncated = true),
+        );
       }
-      const { entries, truncated } = await this.fetchSince(last);
-      last = entries.at(-1)?.seq ?? last;
-      const missed = entries.filter(isSpeech);
+      const page = await this.fetchSince(last);
+      truncated ||= page.truncated;
+      last = page.entries.at(-1)?.seq ?? last;
+      const missed = page.entries.filter(isSpeech);
       // Dropped entries count as speech, but only with newer ones left to read past: after a
       // scoped clear the bridge can keep saying `truncated` about an empty read.
-      if (missed.length === 0 && !(truncated && entries.length > 0)) break;
+      if (missed.length === 0 && !(page.truncated && page.entries.length > 0)) break;
       remember(seen, missed);
       lastSpeech = clock.now();
       if (lastSpeech >= deadline) break;
@@ -309,7 +341,7 @@ export class SpeechCaptureService implements SpeechCapture {
     // The timer ran out at the earlier of the two; timers may fire a little early, so don't
     // compare with `now()`. Nothing spoken at all is silence, whatever `firstWithin` was.
     const silent = lastSpeech === undefined || lastSpeech + quietFor <= deadline;
-    return { silent, seen };
+    return { silent, spoken: lastSpeech !== undefined, truncated, seen };
   }
 
   /** The `seq` of the newest entry in the buffer, 0 if it is empty. */

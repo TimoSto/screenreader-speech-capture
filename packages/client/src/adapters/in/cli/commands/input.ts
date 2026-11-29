@@ -24,7 +24,8 @@ const CAPTURE_HELP = [
   '--capture prints the speech it caused, timed on the bridge: waits up to',
   '--first-within ms for the first speech, then until nothing was spoken',
   'for --quiet-for ms (default 2000, 500, 10000); exits 1 if speech goes',
-  'on until --timeout ms; --settle <ms> first waits for that much silence',
+  'on until --timeout ms; --settle <ms> first waits for that much silence.',
+  'With --json, startSeq is the --since for speech that comes later',
 ];
 const CAPTURE_OPTIONS = ['capture', 'first-within', 'quiet-for', 'timeout', 'settle'] as const;
 
@@ -176,6 +177,8 @@ interface Captured {
   entries: SpeechEntry[];
   truncated: boolean;
   status: 'silent' | 'no-speech' | 'timeout';
+  /** The last `seq` before the action. */
+  startSeq: number;
 }
 
 /**
@@ -213,12 +216,15 @@ async function act(
       entries: recording.entries,
       truncated: recording.truncated,
       status: recording.entries.length === 0 ? 'no-speech' : 'silent',
+      startSeq: recording.startSeq,
     };
     if (captured.truncated) io.stderr(`${NAME}: ${TRUNCATED_WARNING}\n`);
   } catch (error) {
-    if (!(error instanceof SpeechTimeoutError)) throw error;
+    // A recording's timeout always says where it started.
+    if (!(error instanceof SpeechTimeoutError) || error.startSeq === undefined) throw error;
+    const { entries, truncated, startSeq } = error;
     // Its message already says when speech was dropped from the bridge's full buffer.
-    captured = { entries: error.entries, truncated: error.truncated, status: 'timeout' };
+    captured = { entries, truncated, status: 'timeout', startSeq };
     failure = `${error.reason}; the action has happened`;
   }
   // Text mode prints nothing for no speech, rather than an empty line.

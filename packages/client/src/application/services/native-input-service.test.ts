@@ -146,6 +146,16 @@ describe('NativeInputService', () => {
     ]);
   });
 
+  it('puts the start of the recording on its timeout error', async () => {
+    const { api, clock, service } = setup();
+    api.speak('earlier');
+    for (let t = 10; t <= 500; t += 10) clock.at(t, () => api.speak('busy'));
+    await expect(service.recordKeys('h', { quietFor: 100, timeout: 300 })).rejects.toMatchObject({
+      name: 'SpeechTimeoutError',
+      startSeq: 1,
+    });
+  });
+
   it('recordClick returns an empty recording when nothing is said', async () => {
     const { api, service } = setup();
     const recording = await service.recordClick({ x: 1, y: 2 }, { firstWithin: 100 });

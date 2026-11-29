@@ -282,26 +282,40 @@ export const wait: Command = {
 };
 
 const WAIT_SILENCE: HelpLine = {
-  usage: 'wait-silence [--quiet-for <ms>] [--timeout <ms>]',
-  description: ['Wait until nothing was spoken for --quiet-for ms (default 500, 10000)'],
+  usage: 'wait-silence [--since <seq>] [--first-within <ms>] [--quiet-for <ms>] [--timeout <ms>]',
+  description: [
+    'Wait until nothing was spoken for --quiet-for ms (default 500, 10000).',
+    'With --since <seq|mark:label> or --first-within, first wait up to',
+    '--first-within ms (default 2000) from now for speech (after --since,',
+    'else after the call); none is "no-speech". The default timeout covers both',
+  ],
 };
 
 export const waitSilence: Command = {
-  options: ['quiet-for', 'timeout'],
+  options: ['since', 'first-within', 'quiet-for', 'timeout'],
   help: [WAIT_SILENCE],
   async run(args, { values, speech, out, io, json }) {
     expectArgs(args, 0, WAIT_SILENCE.usage);
+    const since = sinceOption(values);
+    const firstWithin = optionalInt(values, 'first-within', 0);
     const quietFor = optionalInt(values, 'quiet-for', 1);
     const timeout = optionalInt(values, 'timeout', 0);
+    const client = speech();
     try {
-      await speech().waitForSilence({ quietFor, timeout });
+      const { status } = await client.waitForSilence({
+        // A marker is looked for where `speech` would read it; silence is about all speech.
+        since: await resolveSince(since, client, 'active'),
+        firstWithin,
+        quietFor,
+        timeout,
+      });
+      out('wait-silence', { status }, status === 'silent' ? 'Silent.' : 'No speech.');
+      return EXIT.ok;
     } catch (error) {
       if (!(error instanceof SpeechTimeoutError)) throw error;
       printTimeout(io, json, error, (result) => out('wait-silence', result, ''));
       return EXIT.timeout;
     }
-    out('wait-silence', { status: 'silent' }, 'Silent.');
-    return EXIT.ok;
   },
 };
 

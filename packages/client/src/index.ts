@@ -22,6 +22,7 @@ export type {
   Recording,
   RecordOptions,
   SilenceOptions,
+  SilenceResult,
   SpeechCapture,
   StartSessionOptions,
   WaitOptions,

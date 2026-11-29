@@ -75,11 +75,29 @@ export interface StartSessionOptions {
 export interface SilenceOptions {
   /** Milliseconds without new speech. Default 500. */
   quietFor?: number | undefined;
-  /** Milliseconds. Default 10000. */
+  /** Milliseconds. Default 10000, or `firstWithin + quietFor` if that is longer. */
   timeout?: number | undefined;
+  /**
+   * Speech with `seq > since` counts, also if it was said before the call, and the first of it may
+   * take up to `firstWithin`. Unlike other waits' `since`, not defaulted to the cursor.
+   */
+  since?: number | undefined;
+  /**
+   * Milliseconds, counted from the call, the first speech may take; `quietFor` counts from it.
+   * Default: 2000 with `since`; without either, silence is counted from the call.
+   */
+  firstWithin?: number | undefined;
 }
 
-export interface RecordOptions extends SilenceOptions {
+export interface SilenceResult {
+  /**
+   * `silent`: nothing new for `quietFor` ms. `no-speech`: with `since` or `firstWithin`, nothing
+   * was said in all of `firstWithin`.
+   */
+  status: 'silent' | 'no-speech';
+}
+
+export interface RecordOptions extends Pick<SilenceOptions, 'quietFor' | 'timeout'> {
   /**
    * Milliseconds the screen reader may take to start talking after `fn`; `quietFor` counts from
    * its first speech. If nothing is said in this time, the recording ends empty. Default 2000.
@@ -193,10 +211,15 @@ export interface SpeechCapture {
    */
   waitForSequence(matches: readonly SpeechMatch[], options?: WaitOptions): Promise<SpeechEntry[]>;
   /**
-   * Waits until no new speech has arrived for `quietFor` ms, counted from the call. Rejects with
-   * `SpeechTimeoutError` if speech goes on until the timeout.
+   * Waits until no new speech has arrived for `quietFor` ms, counted from the call. With `since`
+   * or `firstWithin`, first waits for speech, so an announcement that comes late isn't missed:
+   * `silent` after it and the quiet, `no-speech` if none came within `firstWithin`. Any speech
+   * counts as the first, also an earlier announcement than the one expected. Rejects with
+   * `SpeechTimeoutError` if speech goes on until the timeout, and if it can't tell that nothing
+   * was said: the timeout ended before `firstWithin`, or speech after `since` was dropped from the
+   * bridge's full buffer. Doesn't move the cursor.
    */
-  waitForSilence(options?: SilenceOptions): Promise<void>;
+  waitForSilence(options?: SilenceOptions): Promise<SilenceResult>;
   /**
    * Runs `fn` and returns the speech spoken while it ran and after it: it waits up to
    * `firstWithin` ms for the first speech, then until nothing was said for `quietFor` ms. Moves

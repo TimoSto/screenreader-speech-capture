@@ -162,6 +162,12 @@ silence, also finds speech a stalled feed held back, and raises no error after a
 that healed. It can't see a restart that is over before it
 ([#307](https://github.com/TimoSto/screenreader-speech-capture/issues/307)).
 
+**`no-speech` needs the whole window.** With `since` or `firstWithin`, `waitForSilence` waits for
+the first speech, so an action in another process isn't judged before the screen reader starts. It
+reports `no-speech` only after all of `firstWithin` without a gap in what it saw; a shorter
+`timeout` or dropped speech is a timeout, since a verdict of "nothing was said" is what ends up in
+a defect report. The CLI exits `0` for it, like a capture.
+
 `GET /speech/wait` stays as a convenience for `curl` and agents without the client; it is not the
 reference behaviour for the client.
 

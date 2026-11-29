@@ -213,16 +213,18 @@ control you mean, above all near an action that must never be triggered.
 ```bash
 screenreader-speech-capture-client mark step-3                             # before the action: MCP runs in another process
 # … MCP browser_type …
-screenreader-speech-capture-client wait-silence --json
+screenreader-speech-capture-client wait-silence --since mark:step-3 --first-within 5000 --json
 screenreader-speech-capture-client speech --since mark:step-3 --json
 ```
 
-**Late speech is not silence.** A capture ends at the first pause (500 ms), and `wait-silence`
-returns after that much quiet counted from its call, even if nothing was spoken. So missing speech
-right after an action proves nothing yet. Wait for the expected text (`wait … --since mark:…`), or
-without one for a pause longer than the delay seen in the rehearsal
-(`wait-silence --quiet-for 3000`), then read again with `speech --since` the step's marker or the
-last `seq` you saw. For a slow step, also raise `--first-within` / `--quiet-for` on its capture.
+**Late speech is not silence.** A capture ends at the first pause (500 ms), and a bare
+`wait-silence` returns after that much quiet counted from its call, even if nothing was spoken. So
+missing speech right after an action proves nothing yet. Wait for the expected text
+(`wait … --since mark:…`). Without one, use `wait-silence --since` the step's marker (or the
+capture's `startSeq`) with a `--first-within` longer than the delay seen in the rehearsal: it waits
+for speech first. Check its `status`: `no-speech` exits `0`. Any speech counts as the first (typing
+echo, a button's name), so for a second, late announcement also raise `--quiet-for`. Then read with
+`speech --since`. For a slow step, also raise `--first-within` / `--quiet-for` on its capture.
 A wait that exits `2` couldn't reach the bridge: it is never evidence of silence.
 
 `wait` returns only the matching entry, so judge the step from `speech --since`. A `wait` without

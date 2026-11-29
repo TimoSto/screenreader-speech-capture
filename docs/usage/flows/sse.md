@@ -215,7 +215,10 @@ sequenceDiagram
 ## Wait for silence and record
 
 `waitForSilence` follows the stream until nothing has been spoken for `quietFor` ms, counted from
-the call. `record(fn)` notes the newest `seq`, runs `fn`, follows the stream from the noted `seq`
+the call; with `since` or `firstWithin` it first waits up to `firstWithin` ms for speech, and
+reports `no-speech` if none came
+([Waiting for speech that comes late](../client.md#waiting-for-speech-that-comes-late)).
+`record(fn)` notes the newest `seq`, runs `fn`, follows the stream from the noted `seq`
 (up to `firstWithin` ms for the first speech, then `quietFor` ms of silence) and reads everything
 after it. Both end with a read of the buffer that confirms the silence: if it finds speech, they go
 on following; if it fails, they reject. Details: [Functions](../client.md#functions),

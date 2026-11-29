@@ -305,6 +305,122 @@ describe('waitForSilence', () => {
   });
 });
 
+describe('waitForSilence for speech after a point', () => {
+  /** Lets the feed's replay arrive before virtual time moves on. */
+  const connect = (clock: FakeClock) => clock.at(1, () => {});
+
+  it('waits for the first speech after since, then for the quiet', async () => {
+    const { api, clock, sr } = setup();
+    clock.at(1500, () => api.speak('Saved'));
+    expect(await sr.waitForSilence({ since: 0 })).toEqual({ status: 'silent' });
+    expect(clock.now()).toBe(2000);
+  });
+
+  it('counts speech that came after since before the call, and leaves the cursor', async () => {
+    const { api, clock, sr } = setup();
+    api.speak('earlier', 'Saved');
+    connect(clock);
+    expect(await sr.waitForSilence({ since: 1 })).toEqual({ status: 'silent' });
+    // Quiet counted from the replay (at the 1 ms tick). No status read: `since` is given.
+    expect(clock.now()).toBe(501);
+    expect(api.calls.filter((call) => call === 'status')).toEqual([]);
+    expect(sr.cursor()).toBe(0);
+  });
+
+  it.each([
+    ['nothing', (_api: FakeBridgeApi) => {}],
+    ['only a marker', (api: FakeBridgeApi) => void api.mark('step 2')],
+  ])('reports no-speech when %s comes within firstWithin', async (_name, happen) => {
+    const { api, clock, sr } = setup();
+    api.speak('before');
+    clock.at(100, () => happen(api));
+    expect(await sr.waitForSilence({ since: 1 })).toEqual({ status: 'no-speech' });
+    expect(clock.now()).toBe(2000);
+  });
+
+  it('with firstWithin alone, counts only speech after the call', async () => {
+    const { api, clock, sr } = setup();
+    api.speak('earlier');
+    expect(await sr.waitForSilence({ firstWithin: 800 })).toEqual({ status: 'no-speech' });
+    expect(clock.now()).toBe(800);
+    clock.at(1500, () => api.speak('Saved'));
+    expect(await sr.waitForSilence({ firstWithin: 800 })).toEqual({ status: 'silent' });
+    expect(clock.now()).toBe(2000);
+  });
+
+  it.each([
+    [14_000, 'silent', 14_500],
+    [undefined, 'no-speech', 15_000],
+  ])('gives a long firstWithin its time by default (speech at %s)', async (at, status, end) => {
+    const { api, clock, sr } = setup();
+    if (at !== undefined) clock.at(at, () => api.speak('Saved'));
+    expect(await sr.waitForSilence({ since: 0, firstWithin: 15_000 })).toEqual({ status });
+    expect(clock.now()).toBe(end);
+  });
+
+  it.each([0, 100, 1999])(
+    'gives no verdict when timeout %i ends before firstWithin passed',
+    async (timeout) => {
+      const { sr } = setup();
+      const error = await sr.waitForSilence({ since: 0, timeout }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(SpeechTimeoutError);
+      expect(error).toMatchObject({ entries: [], truncated: false });
+      expect((error as Error).message).toContain(
+        `No speech seen within ${timeout} ms, less than the 2000 ms the first speech may take`,
+      );
+    },
+  );
+
+  it('reports no-speech when the timeout is exactly firstWithin', async () => {
+    const { sr } = setup();
+    expect(await sr.waitForSilence({ since: 0, timeout: 2000 })).toEqual({ status: 'no-speech' });
+  });
+
+  it('times out with the speech when it goes on', async () => {
+    const { api, clock, sr } = setup();
+    api.speak('replayed');
+    for (let t = 100; t <= 2000; t += 100) clock.at(t, () => api.speak(`tick ${t}`));
+    const error = await sr
+      .waitForSilence({ since: 0, quietFor: 300, timeout: 1000 })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SpeechTimeoutError);
+    expect(texts((error as SpeechTimeoutError).entries)[0]).toBe('replayed');
+  });
+
+  it('counts speech the feed held back', async () => {
+    const { api, clock, sr } = setup();
+    api.stalled = true;
+    clock.at(1500, () => api.speak('Saved'));
+    expect(await sr.waitForSilence({ since: 0 })).toEqual({ status: 'silent' });
+    // Found by the read at 2000, quiet from there.
+    expect(clock.now()).toBe(2500);
+  });
+
+  it('is silent after speech that is left from a gap', async () => {
+    const { api, clock, sr } = setup();
+    api.speak('gone', 'kept');
+    api.dropOldest(1);
+    connect(clock);
+    expect(await sr.waitForSilence({ since: 0 })).toEqual({ status: 'silent' });
+  });
+
+  it('gives no verdict, never no-speech, when speech was dropped and none is left', async () => {
+    const { api, clock, sr } = setup();
+    api.speak('gone');
+    await api.mark('m');
+    api.dropOldest(1);
+    connect(clock);
+    const error = await sr.waitForSilence({ since: 0 }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SpeechTimeoutError);
+    expect(error).toMatchObject({ truncated: true, entries: [] });
+  });
+
+  it('resolves silent without the new options', async () => {
+    const { sr } = setup();
+    expect(await sr.waitForSilence()).toEqual({ status: 'silent' });
+  });
+});
+
 describe('record', () => {
   it('returns the speech while fn ran until silence, and moves the cursor to the end', async () => {
     const { api, clock, sr } = setup();
@@ -373,6 +489,7 @@ describe('bridge not observable', () => {
 
   const waits: [string, (sr: SpeechCaptureService) => Promise<unknown>][] = [
     ['waitForSilence', (sr) => sr.waitForSilence({ quietFor: 1000 })],
+    ['waitForSilence with since', (sr) => sr.waitForSilence({ since: 0, firstWithin: 1000 })],
     ['waitForOutput', (sr) => sr.waitForOutput('never', { timeout: 1000 })],
     ['waitForSequence', (sr) => sr.waitForSequence(['never'], { timeout: 1000 })],
     ['record', (sr) => sr.record(() => {}, { firstWithin: 1000 })],

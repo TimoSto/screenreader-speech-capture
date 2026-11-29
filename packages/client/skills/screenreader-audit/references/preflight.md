@@ -40,6 +40,9 @@ a yes. With `npx`, run `npx -y screenreader-speech-capture-client@<version>` in 
 may not survive to the next one), always with that exact number: an unpinned one runs whatever is
 newest, which may change the CLI. If you can't find a version, ask.
 
+This skill can be newer than the CLI. On `"wait-silence" does not take --since` (exit 3), offer to
+update the CLI; until then, `wait` for the expected text, or `wait-silence --quiet-for 3000`.
+
 The client's version doesn't have to match the bridge's, but the API major does: on
 `IncompatibleBridgeError` (exit 2) show the user the message and agree on a matching version.
 

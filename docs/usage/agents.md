@@ -79,7 +79,7 @@ the step starts. Reach the field with `press Tab` first.
 ```bash
 screenreader-speech-capture-client mark step-3
 # … type into the focused field through Playwright MCP …
-screenreader-speech-capture-client wait-silence
+screenreader-speech-capture-client wait-silence --since mark:step-3 --first-within 5000 --json   # "silent" or "no-speech"
 screenreader-speech-capture-client speech --since mark:step-3 --json   # → judge the output
 ```
 
@@ -96,9 +96,12 @@ Don't operate a control under test with `browser_click`: it works on elements a 
 reach or activate, so a failure would pass. Native keys act on whatever has focus: check what has
 it before `Enter` or `Space`.
 
-Missing speech right after an action doesn't prove silence. A capture ends at the first pause, and
-[`wait-silence`](client.md#commands) counts the quiet from its call, even if nothing was spoken
-yet. Wait for the expected text, or for a longer pause (`--quiet-for`), then read again. A wait
+Missing speech right after an action doesn't prove silence. A capture ends at the first pause, and a
+bare `wait-silence` counts the quiet from its call, even if nothing was spoken yet. Wait for the
+expected text; without one, use `wait-silence --since` the step's marker, or a capture's `startSeq`,
+with a `--first-within` long enough for the page
+([Waiting for speech that comes late](client.md#waiting-for-speech-that-comes-late)). Any speech
+counts as the first, so for a late second announcement raise `--quiet-for` too. A wait
 that exits `2` observed nothing: it is never evidence of silence
 ([Before a wait says no](client.md#before-a-wait-says-no)). A `press` or `click` that exits `2`
 may still have been sent: check before repeating it ([Input requests](client.md#input-requests)).
@@ -143,7 +146,8 @@ It teaches an agent how to use the CLI:
 - that the user signs in by hand on the VM: the agent never asks for or enters credentials,
 - to check that its Playwright MCP tools are the bridge's,
 - the loop: `press … --capture` for keyboard operations and screen reader commands, **mark →
-  act → wait → speech --since** when speech may come late, and for typing through Playwright MCP,
+  act → wait → speech --since** when speech may come late, and **mark → act → wait-silence --since
+  → speech --since** for typing through Playwright MCP,
 - that Playwright MCP is for setup, typing and the DOM, not for operating the controls under test,
 - the NVDA and JAWS keys (JAWS not yet tried), and to press single letters only in browse mode,
 - that the browser must be in the foreground first, with keyboard focus in the page (`focus`

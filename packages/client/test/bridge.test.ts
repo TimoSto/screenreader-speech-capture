@@ -88,6 +88,18 @@ describe('library', () => {
     expect(JSON.parse(text.stdout)).toEqual({ text: 'after', truncated: false });
   });
 
+  it('wait-silence --since mark:<label> waits for speech that comes after the call', async () => {
+    const { url, say } = await bridge();
+    await say('before');
+    await cli(['mark', 'save', '--url', url]);
+    const args = ['wait-silence', '--since', 'mark:save', '--json', '--url', url];
+    expect((await cli([...args, '--first-within', '100'])).stdout).toBe('{"status":"no-speech"}\n');
+    const waiting = cli([...args, '--quiet-for', '100']);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await say('Saved');
+    expect(await waiting).toMatchObject({ code: EXIT.ok, stdout: '{"status":"silent"}\n' });
+  });
+
   it("refuses to read speech that was partly dropped from the bridge's full buffer", async () => {
     const { say, client } = await bridge({ buffer: { maxEntries: 3 } });
     const sr = client();
@@ -455,6 +467,8 @@ describe('native input', () => {
       pressed: true,
       status: 'silent',
       entries: [{ text: 'pressed k' }],
+      // After `before` and `pressed h`: a `--since` for whatever comes late.
+      startSeq: 2,
     });
   });
 
