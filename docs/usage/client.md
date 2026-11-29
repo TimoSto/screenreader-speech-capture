@@ -142,6 +142,7 @@ Speech often arrives **before** your code starts waiting for it: the screen read
 ([data model](http-api.md#data-model)), and the cursor is the client's read position. Every function
 with a `since` option uses the cursor as its default `since`, so it looks at entries with
 `seq > cursor` (the exceptions: `onSpeech` and `waitForSilence`, where no `since` means from now).
+Diagrams: [Cursor flows](flows/cursor.md).
 
 - A new client starts at `0`. `startSession(name)` starts a [session](speech-capture.md#sessions)
   and moves the cursor to the session's start (its `startSeq`), so everything after it belongs to
