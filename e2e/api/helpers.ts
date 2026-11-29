@@ -5,6 +5,7 @@ import {
   SpeechEntrySchema,
   SpeechListSchema,
   StartSessionResponseSchema,
+  WaitResultSchema,
   type DtoOf,
   type DtoSchema,
   type LatestMarkerDto,
@@ -13,6 +14,7 @@ import {
   type SpeechListDto,
   type StartSessionRequestDto,
   type StartSessionResponseDto,
+  type WaitResultDto,
 } from '@screenreader-speech-capture/shared';
 import { expect, onTestFinished, vi } from 'vitest';
 import { startBridge, type BridgeOptions, type BridgeProcess } from '../support/bridge-process.js';
@@ -47,6 +49,16 @@ const post = (bridge: BridgeProcess, path: string, body: unknown) =>
 export async function getSpeech(bridge: BridgeProcess, query = ''): Promise<SpeechListDto> {
   const response = await fetch(`${bridge.url}${API_PREFIX}/speech?${query}`);
   return read(response, 200, SpeechListSchema);
+}
+
+/** `GET /speech/wait`, which answers `200` on a match and on a timeout. */
+export async function waitRequest(
+  bridge: BridgeProcess,
+  query: Record<string, string>,
+): Promise<WaitResultDto> {
+  const search = new URLSearchParams(query).toString();
+  const response = await fetch(`${bridge.url}${API_PREFIX}/speech/wait?${search}`);
+  return read(response, 200, WaitResultSchema);
 }
 
 /** `POST /markers`: the new entry. */
