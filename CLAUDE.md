@@ -79,7 +79,8 @@ follow the SSE stream, and read again before reporting a timeout or silence; the
 driving adapter, and `main.ts` also exporting the pre-wired public API (`index.ts`
 re-exports it).
 
-`no-restricted-imports` in `eslint.config.js` (blocks built per layer and package) enforces: domain/application may import only relative files and `shared` (no Node
+`no-restricted-imports` in `eslint.config.js` (blocks built per layer and package) enforces: domain/application may import only relative files and `shared` (the bridge:
+only `shared/rules`, except `domain/config/merge.ts` for the config schema; no Node
 built-ins, bare or `node:*`, no npm packages), and not the adapters or the composition root; ports must not
 import services; adapters must not import concrete services; `in` adapters must not import `out` adapters
 and vice versa; bridge and client must not import each other; `shared` (except `platform-paths` and `openapi/`)
@@ -97,9 +98,11 @@ Relative imports use `.js` extensions (ESM), and type-only imports must use `imp
 ### Shared contract
 
 `packages/shared` holds only the HTTP API contract (exported from `src/index.ts`, consumed as TS
-source): the DTOs as **valibot schemas** (`XSchema`, with `XDto = InferOutput<…>`), the protocol
-limits and patterns (`limits.ts`: `API_LIMITS`, `CONFIG_LIMITS`), and `checkDto` (`validate.ts`),
-which the client uses to check every answer. Plus two contract rules, used by both sides: `text-match.ts` (`normalizeText`, `createTextTest`;
+source): the DTOs as **valibot schemas** (`XSchema`, with `XDto = InferOutput<…>`) and `checkDto`
+(`validate.ts`), which the client uses to check every answer. The rules the schemas build on are in
+`src/rules/` (no dependencies; also the entry `shared/rules`, the only one the bridge's core
+imports): the protocol limits and patterns (`limits.ts`: `API_LIMITS`, `CONFIG_LIMITS`), the value
+lists (`vocabulary.ts`), and two contract rules used by both sides: `text-match.ts` (`normalizeText`, `createTextTest`;
 the bridge's wait and the client's waits) and `key-chord.ts` (`parseKeyChord` and the key names;
 the bridge's input and the CLI's `press` check and `--help`). A second, Node-only entry
 (`@screenreader-speech-capture/shared/platform-paths`, kept out of `index.ts` so the UI can import

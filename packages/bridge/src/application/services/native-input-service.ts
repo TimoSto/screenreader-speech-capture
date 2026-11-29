@@ -1,4 +1,4 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared';
+import { API_LIMITS, MOUSE_BUTTONS } from '@screenreader-speech-capture/shared/rules';
 import type { ServiceName } from '../../domain/child-service.js';
 import { AppError, invalidField } from '../../domain/errors.js';
 import { type KeyChord, type KeyName, parseKeyChord } from '../../domain/key-chord.js';
@@ -32,7 +32,6 @@ interface NativeInputServiceDeps {
 }
 
 const { coordinate, delayMs, maxKeys } = API_LIMITS.input;
-const BUTTONS = ['left', 'right', 'middle'];
 
 function checkCoordinate(field: string, value: number): void {
   if (!Number.isInteger(value) || Math.abs(value) > coordinate) {
@@ -69,7 +68,7 @@ export class NativeInputService implements SendNativeInput, InputQueue {
   async click({ x, y, button = 'left' }: ClickRequest, hooks: InputHooks = {}): Promise<SentInput> {
     checkCoordinate('x', x);
     checkCoordinate('y', y);
-    if (!BUTTONS.includes(button)) {
+    if (!MOUSE_BUTTONS.includes(button)) {
       throw invalidField('button', 'must be left, right or middle');
     }
     let sent = false;

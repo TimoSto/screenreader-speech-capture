@@ -1,5 +1,20 @@
+import type { ConfigPatchDto } from '@screenreader-speech-capture/shared';
 import { describe, expectTypeOf, it } from 'vitest';
-import type { ConfigField } from './types.js';
+import type { ConfigField, ConfigPatch } from './types.js';
+
+/** A type without `readonly`, and without the `?` and `undefined` of a setting left out. */
+type Plain<T> = T extends readonly (infer Item)[]
+  ? Plain<Item>[]
+  : T extends object
+    ? { -readonly [K in keyof T]-?: Plain<Exclude<T[K], undefined>> }
+    : T;
+
+describe('ConfigPatch', () => {
+  // `mergeConfig` casts what the API's schema let through to it, so only this compares them.
+  it('has the settings and types of the schema that checks it', () => {
+    expectTypeOf<Plain<ConfigPatch>>().toEqualTypeOf<Plain<ConfigPatchDto>>();
+  });
+});
 
 describe('ConfigField', () => {
   it('names only real settings', () => {

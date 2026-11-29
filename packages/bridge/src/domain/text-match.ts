@@ -1,4 +1,4 @@
-import { API_LIMITS, createTextTest } from '@screenreader-speech-capture/shared';
+import { API_LIMITS, createTextTest } from '@screenreader-speech-capture/shared/rules';
 import { AppError, invalidField } from './errors.js';
 import type { SpeechEntry } from './speech-entry.js';
 

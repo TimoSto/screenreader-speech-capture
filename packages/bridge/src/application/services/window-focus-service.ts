@@ -1,4 +1,4 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared';
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type { ServiceName } from '../../domain/child-service.js';
 import { AppError, invalidField } from '../../domain/errors.js';
 import type { FocusedWindow, FocusRequest, FocusWindow } from '../ports/in/focus-window.js';

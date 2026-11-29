@@ -66,7 +66,7 @@ Checklists for the common changes. Each step links to where its rule lives.
 
 1. `packages/shared`: the DTO as a valibot schema (`XSchema`, list it in `schemas.ts`; a request
    body is a `v.strictObject`; a field added to an existing answer is `v.optional` and no enum of an
-   answer grows, [frozen](decisions.md#the-enums-of-api-answers-are-frozen)), limits in `limits.ts`, the path and its prose in `openapi/spec.ts`;
+   answer grows, [frozen](decisions.md#the-enums-of-api-answers-are-frozen)), limits in `rules/limits.ts`, the path and its prose in `openapi/spec.ts`;
    bump the minor `API_VERSION` (`api-version.ts`). Run `pnpm openapi`
    ([contract](decisions.md#the-api-contract-is-valibot-schemas)).
 2. Bridge, inside out: the rule in `domain/` (often `SpeechLog`), the method on an in-port in

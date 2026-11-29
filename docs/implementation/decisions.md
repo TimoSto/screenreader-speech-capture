@@ -427,6 +427,22 @@ enforcement cannot drift. The error `field` is the schema's dotted path; the mes
 (for an unknown setting in a `PUT`, the request check answers first, with its own message). Unknown
 settings of the file are [set aside before the check](#the-config-file-tolerates-unknown-settings).
 
+## The core uses the contract's rules, not its wire format
+
+The bridge's domain and application depend on `shared`: limits, the key-chord and text-match rules,
+value lists. Copying them into the domain would give bridge and client two versions of rules they
+must agree on, and copied limits drifted before. But with one entry for everything, nothing stopped
+the core from using any DTO, so an API change could reach the model. So the rules have their own
+entry without dependencies (`shared/rules`, the folder `shared/src/rules`), the schemas build on
+it, and lint lets the bridge's core import nothing else. The client's core still imports the root
+entry.
+
+One exception, listed in `eslint.config.js`: `domain/config/merge.ts` validates the settings with
+`ConfigPatchSchema`. Without it the config rules would be written twice, or move into an adapter,
+which takes the domain's own rules from it. The price is that a change to that schema changes what
+a config file may hold. Two tests cover it: the domain's `ConfigPatch` has the schema's settings
+and types, and values at the settings' limits stay accepted.
+
 ## The config file tolerates unknown settings
 
 A setting the bridge doesn't know used to stop the start. So a config file saved by a later 1.x

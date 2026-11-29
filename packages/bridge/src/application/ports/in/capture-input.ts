@@ -1,4 +1,4 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared';
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import type { ClickRequest, PressKeysRequest, SentInput } from './send-native-input.js';
 

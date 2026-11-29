@@ -1,5 +1,5 @@
-export { LOG_LEVELS, type LogLevel } from '@screenreader-speech-capture/shared';
-import type { LogLevel } from '@screenreader-speech-capture/shared';
+export { LOG_LEVELS, type LogLevel } from '@screenreader-speech-capture/shared/rules';
+import type { LogLevel } from '@screenreader-speech-capture/shared/rules';
 
 /** The bridge configuration. Documented in docs/usage/configuration.md. */
 export interface Config {

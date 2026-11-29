@@ -1,5 +1,6 @@
 import * as v from 'valibot';
-import { API_LIMITS } from './limits.js';
+import { API_LIMITS } from './rules/limits.js';
+import { FOCUS_TARGETS, MOUSE_BUTTONS } from './rules/vocabulary.js';
 import { SpeechEntrySchema } from './speech.js';
 
 const { coordinate, delayMs, maxKeys } = API_LIMITS.input;
@@ -134,8 +135,6 @@ export const InputCaptureSchema = v.pipe(
 /** `POST /api/v1/input/click` and `POST /api/v1/input/keys` with `capture`. */
 export type InputCaptureDto = v.InferOutput<typeof InputCaptureSchema>;
 
-export const MOUSE_BUTTONS = ['left', 'right', 'middle'] as const;
-
 export const ClickRequestSchema = v.pipe(
   v.strictObject({
     x: v.pipe(
@@ -168,8 +167,6 @@ export const ClickRequestSchema = v.pipe(
 
 /** `POST /api/v1/input/click` */
 export type ClickRequestDto = v.InferOutput<typeof ClickRequestSchema>;
-
-export const FOCUS_TARGETS = ['mcp', 'playwright'] as const;
 
 export const KeysRequestSchema = v.pipe(
   v.strictObject({

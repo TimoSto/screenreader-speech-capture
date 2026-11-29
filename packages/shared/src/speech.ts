@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { API_LIMITS, isTrimmedLabel } from './limits.js';
+import { API_LIMITS, isTrimmedLabel } from './rules/limits.js';
 
 const integer = (min: number) => v.pipe(v.number(), v.integer(), v.minValue(min));
 const timestamp = v.pipe(v.string(), v.isoTimestamp());

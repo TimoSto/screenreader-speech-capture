@@ -62,6 +62,29 @@ describe('mergeConfig', () => {
     expect(fieldOf(() => mergeConfig(DEFAULT_CONFIG, patch))).toBe(field);
   });
 
+  // A config file holds what an earlier release accepted, so narrowing a value in the API's schema
+  // stops the bridge from starting with it
+  // (docs/implementation/decisions.md#the-config-file-tolerates-unknown-settings). Literal values
+  // on purpose: they don't follow `CONFIG_LIMITS`.
+  it.each([
+    { tcp: { port: 0, maxLineBytes: 1024 }, http: { port: 0 }, buffer: { maxEntries: 1 } },
+    {
+      tcp: { port: 65_535, maxLineBytes: 16_777_216 },
+      http: { port: 65_535 },
+      buffer: { maxEntries: 1_000_000 },
+    },
+    { playwright: { port: 1, version: '1.57.0-beta-1' }, mcp: { port: 1 } },
+    { playwright: { port: 65_535, version: null }, mcp: { port: 65_535 } },
+    { http: { host: '::', allowedHosts: ['*', 'a', 'vm-1.example.test'] } },
+    { tcp: { host: 'localhost', encoding: 'windows-1252' }, playwright: { enabled: false } },
+    { mcp: { enabled: false }, log: { level: 'error', file: null, consoleSpeech: true } },
+    { log: { level: 'warn', file: 'bridge.log' } },
+    { log: { level: 'info' } },
+    { log: { level: 'debug' } },
+  ])('keeps accepting %j', (patch) => {
+    expect(() => mergeConfig(DEFAULT_CONFIG, patch)).not.toThrow();
+  });
+
   it('accepts other code pages and null versions', () => {
     const merged = mergeConfig(DEFAULT_CONFIG, {
       tcp: { encoding: 'shift_jis' },
