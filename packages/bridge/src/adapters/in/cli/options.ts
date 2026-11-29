@@ -38,7 +38,7 @@ const SETTINGS: readonly Setting[] = [
     description: 'Code page of the incoming text (default windows-1252)',
   },
   {
-    flag: 'host',
+    flag: 'http-host',
     field: 'http.host',
     kind: 'string',
     arg: '<addr>',
@@ -116,6 +116,22 @@ export class UsageError extends Error {
   override readonly name = 'UsageError';
 }
 
+/** Old flag name → new one. */
+const RENAMED: Readonly<Record<string, string>> = { host: 'http-host' };
+
+/**
+ * Refuses a renamed flag or variable with its new name. An ignored one would be worse than an
+ * unknown one: without `SR_SPEECH_HOST=127.0.0.1` the bridge listens on every interface.
+ */
+function refuseRenamed(values: Readonly<Record<string, unknown>>, env: NodeJS.ProcessEnv): void {
+  for (const [old, flag] of Object.entries(RENAMED)) {
+    if (values[old] !== undefined) throw new UsageError(`--${old} was renamed to --${flag}`);
+    if (env[envName(old)]) {
+      throw new UsageError(`${envName(old)} was renamed to ${envName(flag)}`);
+    }
+  }
+}
+
 interface CliOptions {
   /** Settings from flags and environment variables, flags winning. Not validated yet. */
   overrides: Record<string, Record<string, unknown>>;
@@ -170,6 +186,10 @@ export function parseCli(argv: readonly string[], env: NodeJS.ProcessEnv): CliOp
             { type: s.kind === 'on' || s.kind === 'off' ? 'boolean' : 'string' } as const,
           ]),
         ),
+        // Only parsed so `refuseRenamed` can name the new flag.
+        ...Object.fromEntries(
+          Object.keys(RENAMED).map((old) => [old, { type: 'string' } as const]),
+        ),
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
       },
@@ -177,6 +197,7 @@ export function parseCli(argv: readonly string[], env: NodeJS.ProcessEnv): CliOp
   } catch (error) {
     throw new UsageError((error as Error).message, { cause: error });
   }
+  refuseRenamed(values, env);
 
   const result: CliOptions = {
     overrides: {},

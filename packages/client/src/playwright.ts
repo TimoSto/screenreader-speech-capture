@@ -9,6 +9,7 @@ import { focusPage } from './adapters/in/playwright/focus.js';
 import { checkServerVersion } from './adapters/in/playwright/check-version.js';
 import { workersWarning } from './adapters/in/playwright/workers-warning.js';
 import { CLIENT_NAME_ENV, envClientName } from './domain/client-name.js';
+import { RUN_ENV, runLabel } from './domain/run-label.js';
 import type {
   ClickOptions,
   InputRecording,
@@ -61,9 +62,6 @@ export interface NativeInputFixtures {
    */
   setFocus: () => Promise<void>;
 }
-
-// One label per Playwright run: workers are children of the runner, so they share its pid.
-const runLabel = process.env['SR_SPEECH_RUN'] ?? `playwright pid ${process.ppid}`;
 
 interface Workers extends SpeechCaptureWorkerOptions {
   speechBridgeUrl: string;
@@ -120,11 +118,9 @@ export const test = base.extend<Fixtures, Workers>({
 
   speech: [
     async ({ speechClient, speechCaptureAttach }, use, testInfo) => {
-      await withTestSession(
-        speechClient,
-        testInfo,
-        { run: runLabel, attach: speechCaptureAttach },
-        () => use(speechClient),
+      const run = runLabel(process.env[RUN_ENV], process.ppid);
+      await withTestSession(speechClient, testInfo, { run, attach: speechCaptureAttach }, () =>
+        use(speechClient),
       );
     },
     // Auto: the session also covers tests that only use `page`.

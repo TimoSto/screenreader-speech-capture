@@ -111,8 +111,10 @@ packages/bridge/src/
     out/playwright/  the Playwright server on that supervisor (installs the configured version)
     out/mcp/         supervisor for Playwright MCP
     out/robotjs/     InputInjector on @jitsi/robotjs (mouse click, key chords)
-    out/win32/       WindowSystem on koffi + user32 (process tree, top-level windows, foreground)
-    out/input/       DisabledInputInjector, DisabledWindowSystem: answer INPUT_DISABLED with the reason
+    out/win32/       WindowSystem on koffi + user32 (process tree, top-level windows, foreground),
+                     the numpad keys robotjs can't send
+    out/input/       DisabledInputInjector, DisabledWindowSystem: answer INPUT_DISABLED with the
+                     reason; the ExtendedKeyboard interface
     out/log/         bridge log: console + file, prefixes, colours, rotation
     out/clock/       system clock
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
@@ -163,6 +165,10 @@ be required to build or start it:
   `pnpm-workspace.yaml`): the prebuilt binaries ship in the package.
 - Key-name parsing (`KeyChord`) lives in the domain and knows no robotjs names. The adapter maps
   them, so another `InputInjector` can replace it.
+- Numpad Enter and Divide need the extended-key flag, which robotjs doesn't set for them. The
+  robotjs adapter hands these two to an `ExtendedKeyboard` (`out/win32`, `keybd_event` through
+  koffi, only on Windows). Without one, `unsupportedReason` makes `NativeInputService` refuse such a
+  request before any key is sent.
 - Input is serialized in one queue, so a click and a key chord from two requests can't interleave.
 - `InputCaptureService` (the `CaptureInput` port, a request with `capture`) drives
   `NativeInputService` with a `beforeInject` hook that runs inside that queue: it waits for

@@ -40,6 +40,16 @@ describe('NativeInputService', () => {
     expect(injector.calls).toEqual(['tap h', 'sleep 20', 'down insert', 'tap down', 'up insert']);
   });
 
+  it('sends nothing when one key of the sequence is not available', async () => {
+    const { service, injector } = setup();
+    injector.unsupported.add('numpadenter');
+    await expect(service.pressKeys({ keys: ['h', 'Insert+numpadEnter'] })).rejects.toMatchObject({
+      code: 'INPUT_DISABLED',
+      message: 'no numpadenter here',
+    });
+    expect(injector.calls).toEqual([]);
+  });
+
   it('uses the default delay', async () => {
     const { service, sleeps } = setup();
     await service.pressKeys({ keys: ['a', 'b'] });

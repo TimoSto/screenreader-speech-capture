@@ -83,6 +83,8 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     config,
     file: savedFile,
     overrides,
+    unknown: unknownSettings,
+    ignored,
   } = await loadConfig(store, options.overrides, sourceOf);
 
   const log = createLogging(config, {
@@ -92,6 +94,9 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   });
   const bridgeLogger = log.for('bridge');
   const configLogger = log.for('config');
+  for (const name of ignored) {
+    configLogger.warn(`${name}: unknown setting in ${store.location}, ignored`);
+  }
   for (const { field, file: saved, override } of overriddenFields(savedFile, overrides)) {
     configLogger.warn(
       `${field}: the config file sets ${show(saved)}, but ${sourceOf(field)} sets ${show(override)}, which wins`,
@@ -142,6 +147,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     logger: configLogger,
     active: config,
     file: savedFile,
+    unknownSettings,
     pinned: new Map([...configFields(overrides).keys()].map((field) => [field, sourceOf(field)])),
   });
   const supervisors = createSupervisors(config, seams, log);

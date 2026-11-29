@@ -1,4 +1,9 @@
-import { KEY_ALIASES, MODIFIER_KEYS, NAMED_KEYS } from '@screenreader-speech-capture/shared';
+import {
+  KEY_ALIASES,
+  MODIFIER_KEYS,
+  NAMED_KEYS,
+  NUMPAD_KEYS,
+} from '@screenreader-speech-capture/shared';
 import { COMMAND_GROUPS } from './commands/index.js';
 import type { Command, HelpLine } from './command.js';
 import { GLOBAL_OPTIONS, NAME, OPTIONS, SESSION_ENV } from './options.js';
@@ -94,11 +99,16 @@ ${EXIT_CODES}
 
 /** The key names `press` accepts, from the contract the bridge checks them with. */
 function keyNames(): string {
-  const named = NAMED_KEYS.filter((key) => !/^f\d+$/.test(key));
+  // The numbered keys are listed as ranges.
+  const named = NAMED_KEYS.filter(
+    (key) => !/^f\d+$/.test(key) && !(NUMPAD_KEYS as readonly string[]).includes(key),
+  );
+  const numpad = NUMPAD_KEYS.filter((key) => !/\d$/.test(key));
   return wrap(
     [
       'Keys for press (case-insensitive; chord: Insert+T; sequence: h h Insert+Down):',
-      `a-z 0-9 ${named.join(' ')} f1-f12;`,
+      `a-z 0-9 ${named.join(' ')} f1-f12`,
+      `numpad0-numpad9 ${numpad.join(' ')};`,
       `modifiers: ${MODIFIER_KEYS.join(' ')};`,
       `aliases: ${Object.entries(KEY_ALIASES)
         .map(([alias, key]) => `${alias}=${key}`)

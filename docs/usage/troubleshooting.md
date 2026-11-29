@@ -11,7 +11,7 @@ Common problems, what causes them and how to fix them. Start with
 | The bridge URL doesn't answer, even on the VM | It is the hypervisor host's address (for example `192.168.122.1` with libvirt), not the VM's. | Use an address from the `HTTP API` row of the bridge's `ready` summary or from `ipconfig` on the VM ([Firewall](vm-setup.md#firewall)). |
 | `403 FORBIDDEN`: `Host "…" is not allowed` | The client reaches the bridge through a DNS name that isn't the VM's own name. The bridge refuses unknown names against DNS rebinding. | Add the name with `--allowed-hosts` or `http.allowedHosts`, or use the VM's IP address ([Host and origin](security.md#host-and-origin)). |
 | Requests hang (timeout), even on the VM, and `netstat` shows `ESTABLISHED` and `CLOSE_WAIT` connections on the bridge's port | Older bridges stopped completely while text was selected in their console window (QuickEdit): console writes block on Windows. | Press `Enter` or `Esc` in the console window to continue. Update the bridge: it now writes to the console from a separate thread ([Logging](operations.md#logging)). |
-| `connection refused` | The bridge isn't running, or listens on `127.0.0.1` only. | Start it, check `--host`, and read the [bridge log](operations.md#logging). |
+| `connection refused` | The bridge isn't running, or listens on `127.0.0.1` only. | Start it, check `--http-host`, and read the [bridge log](operations.md#logging). |
 | The bridge doesn't start at all | Node.js is older than 22.12. | Install a current Node.js LTS ([Requirements](vm-setup.md#requirements)). |
 
 ## Speech
@@ -46,7 +46,7 @@ Common problems, what causes them and how to fix them. Start with
 | Screen reader commands (`H`, `Insert+T`) do nothing | They were sent with Playwright (`page.keyboard`), which the screen reader never sees. | Use `pressKeys()` / CLI `press` ([Native input](native-input.md)). |
 | `press` / `click` fails with "The input may have been sent" | No answer came: the connection was lost, or the request waited too long behind other input. | Check what the screen reader and the page did (`speech`, `press Insert+Tab --capture`) before sending it again ([Input requests](client.md#input-requests)). |
 | Only the first keys of a sequence arrived | The client gave up or was stopped, or the bridge shut down; the bridge log says how many chords it sent. | Send long sequences in several requests ([When the client gives up](native-input.md#when-the-client-gives-up)). |
-| `pressKeys` / `click` returns `409 INPUT_DISABLED` | The bridge couldn't load `@jitsi/robotjs`. | Native input only works on Windows. `error.message` and the `[native-input]` line of the bridge log name the reason. |
+| `pressKeys` / `click` returns `409 INPUT_DISABLED` | The bridge couldn't load `@jitsi/robotjs`; for `numpadEnter` and `numpadDivide` also `koffi`. | Native input only works on Windows. `error.message` and the `[native-input]` line of the bridge log name the reason. |
 | `npm warn install-scripts … @jitsi/robotjs` while installing | npm flags the package's `node-gyp-build` install script. | Harmless; native input works. See [the warning](vm-setup.md#the-install-scripts-warning). |
 | Native clicks land in the wrong place | Display scaling, browser zoom, or several monitors. | See the caveats in [Native input](native-input.md). |
 | Native input does nothing at all | The bridge runs elevated or as a service, or the screen is locked. | Run non-elevated in the logged-in, unlocked user session. |

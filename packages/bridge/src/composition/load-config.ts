@@ -3,6 +3,7 @@ import {
   assertDistinctPorts,
   DEFAULT_CONFIG,
   mergeConfig,
+  splitUnknownSettings,
   validatePatch,
   type ConfigField,
   type ConfigPatch,
@@ -24,7 +25,10 @@ function checked(patch: unknown, origin: (field: string | undefined) => string):
   }
 }
 
-/** Defaults, then the config file, then flags and environment variables. */
+/**
+ * Defaults, then the config file, then flags and environment variables. Settings of the file this
+ * bridge doesn't know are left out of `config` and `file` and returned in `unknown`.
+ */
 export async function loadConfig(
   store: ConfigStore,
   overridesPatch: unknown,
@@ -36,7 +40,8 @@ export async function loadConfig(
   } catch (error) {
     throw new ConfigError((error as Error).message, { cause: error });
   }
-  const file = checked(saved, () => `Invalid setting in the config file ${store.location}`);
+  const { known, unknown, names: ignored } = splitUnknownSettings(saved);
+  const file = checked(known, () => `Invalid setting in the config file ${store.location}`);
   const overrides = checked(overridesPatch, (field) =>
     field?.includes('.') ? `Invalid ${sourceOf(field as ConfigField)}` : 'Invalid setting',
   );
@@ -46,5 +51,5 @@ export async function loadConfig(
   } catch (error) {
     throw new ConfigError(`Invalid setting: ${(error as Error).message}`, { cause: error });
   }
-  return { config, file, overrides };
+  return { config, file, overrides, unknown, ignored };
 }

@@ -140,7 +140,8 @@ export const KeysRequestSchema = v.pipe(
       v.description(
         'One chord (`Insert+T`) or a sequence of chords (`["h", "h", "Insert+Down"]`). Chords ' +
           'join modifiers (`Control`, `Shift`, `Alt`, `Win`, `Insert`, `CapsLock`) and one key ' +
-          'with `+`. Names are case-insensitive (docs/usage/native-input.md#key-names). ' +
+          'with `+`. Names are case-insensitive (docs/usage/native-input.md#key-names); the ' +
+          'numpad keys (`numpad7`, `numpadEnter`, …) since API 1.30. ' +
           `At most ${maxKeys} chords.`,
       ),
       v.examples(['Insert+T']),

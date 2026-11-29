@@ -51,6 +51,7 @@ cancelled, and a shutdown stops a running sequence with \`503\`. 1.27 added the 
 parameter of \`POST /sessions/end\`. 1.28 added \`details.endpoint\` to the \`404\` of an
 unknown endpoint. 1.29 gave session ids the start of the run as their first value, like \`seq\`,
 so an id of an earlier run is a \`404\`, and marks a \`since\` of an earlier run as \`truncated\`.
+1.30 added the numeric keypad to the key names of \`POST /input/keys\`.
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
 another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -1031,7 +1032,7 @@ export const RESPONSES = {
   },
   InputDisabled: {
     description:
-      'Native input is not available: the bridge could not load `@jitsi/robotjs` (for example outside Windows). `error.message` names the reason.',
+      'Native input is not available: the bridge could not load `@jitsi/robotjs` (for example outside Windows), or, for the keys `numpadEnter` and `numpadDivide` only, `koffi`. `error.message` names the reason.',
     content: {
       'application/json': {
         schema: {

@@ -352,7 +352,8 @@ The fixture:
   `recordClick(point, options?)` (the input plus the speech it causes, recorded on the bridge, like
   [`recordKeys` / `recordClick`](#functions) of the library) and `setFocus()` (the same, for the test's `page`),
 - starts a [session](speech-capture.md#sessions) per test before it runs (`startSession`, named
-  after the test's title path, with one `run` label per Playwright run) and ends it after the test.
+  after the test's title path, with one [`run` label](#run-label) per Playwright run) and ends it
+  after the test.
   It doesn't clear the buffer, so earlier tests stay visible in the [web UI](web-ui.md#context-pane),
 - attaches the speech transcript of the test (its session) to the Playwright report (always, or only on failure,
   set with `speechCaptureAttach: 'always' | 'on-failure' | 'off'`, default `'always'`). A transcript
@@ -372,6 +373,14 @@ The fixture:
 > Use **Chrome / Edge** (`channel`) or Playwright's Chromium. For Firefox and WebKit, see
 > [Limitations](limitations.md#browsers).
 
+#### Run label
+
+Every session of the fixture carries a `run` label, which groups the sessions of one run. It is
+`playwright pid <process id of the runner>`, so each `playwright test` gets its own. Set
+`SR_SPEECH_RUN` to choose it, for example the CI job's number, or the same value for several shards
+or jobs that belong to one run. It is trimmed, an empty value counts as unset, and one over 1000
+characters fails the test with a `ClientConfigError`.
+
 ### Running in CI
 
 A CI job that runs screen reader tests against a VM, in this order:
@@ -386,7 +395,7 @@ A CI job that runs screen reader tests against a VM, in this order:
    (`tcp.connections`) and whether native input works (`input`).
 4. Run Playwright with `workers: 1` and a Playwright version that matches the bridge's
    ([Version](playwright-mcp.md#version)). The fixture starts a session per test with one `run`
-   label for the whole run.
+   label for the whole run ([Run label](#run-label)).
 5. Keep the Playwright report as a job artifact: every test has its speech transcript attached
    (`speechCaptureAttach`).
 

@@ -140,7 +140,7 @@ always starts in the same column:
 ```
 
 The block after `ready in …` is the summary of what runs where, and the one place with the URLs.
-On `0.0.0.0` (the default `--host`) it lists the machine's IPv4 addresses, then `localhost`. Use
+On `0.0.0.0` (the default `--http-host`) it lists the machine's IPv4 addresses, then `localhost`. Use
 its URLs: the `HTTP API` row for the client's [bridge URL](client.md#bridge-url) (`HTTP API + web
 UI` when the web UI is served), the `Playwright server` row (`ws://`) as the `wsEndpoint`, the
 `Playwright MCP` row for MCP clients. A row reads `off (disabled in the config)` for a disabled

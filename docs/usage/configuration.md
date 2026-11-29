@@ -10,6 +10,10 @@ Precedence: **CLI flags > environment variables > config file > defaults**.
   development: `$XDG_CONFIG_HOME` or `~/.config`, then `screenreader-speech-capture/config.json`).
   `--config <path>` / `SR_SPEECH_CONFIG` selects another file. It holds only the settings saved so
   far; everything else comes from the defaults.
+- A section or setting in the file that the bridge doesn't know (a typo, or a file saved by a later
+  release before a downgrade) is ignored, with a warning in the bridge log:
+  `[config] WARN tcp.prot: unknown setting in …\config.json, ignored`. Saving keeps it in the file.
+  An invalid value of a known setting still stops the start.
 - The file may start with a UTF-8 byte order mark (Notepad and PowerShell add one). Each save is flushed to disk;
   the previous file stays next to it as `config.json.bak`, and the bridge falls back on it when the file is empty or broken.
 - Environment variables: `SR_SPEECH_` + the flag name in upper snake case, for example
@@ -17,6 +21,8 @@ Precedence: **CLI flags > environment variables > config file > defaults**.
   (`SR_SPEECH_NO_MCP`, `SR_SPEECH_CONSOLE_SPEECH`, …) are on with `1`, `true`, `yes` or `on`;
   `0`, `false`, `no`, `off` or empty count as not set.
 - The **Settings** page of the [web UI](web-ui.md#settings) edits the TCP port, the text encoding, the speech buffer size, the Playwright server, the Playwright version, Playwright MCP and the log level through `PUT /api/v1/config`; [the other settings](web-ui.md#settings-without-a-field) have no field.
+- `--http-host` / `SR_SPEECH_HTTP_HOST` replace `--host` / `SR_SPEECH_HOST`. The old names stop the
+  start with an error that names the new one.
 - An invalid value stops the start with an error that names the flag, the variable or the config
   file, and the setting (exit code `2`).
 - If a flag or variable sets something the config file also sets, the bridge log warns at startup:
@@ -70,7 +76,7 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
 | `--tcp-host <addr>` | `127.0.0.1` | Interface for the speech TCP listener. The voice runs locally, so keep it on loopback. |
 | `--tcp-port <n>` | `4449` | Port the socket voice connects to (the default voice of `text-to-socket-engine` uses 4449). |
 | `--tcp-encoding <enc>` | `windows-1252` | Character encoding of the incoming text: the VM's ANSI code page (see [Wire format](speech-capture.md#wire-format)). |
-| `--host <addr>` | `0.0.0.0` | Interface for HTTP, which is reached remotely. The Playwright server and MCP are reached through it ([Remote Playwright & MCP](playwright-mcp.md)). |
+| `--http-host <addr>` | `0.0.0.0` | Interface for HTTP, which is reached remotely. The Playwright server and MCP are reached through it ([Remote Playwright & MCP](playwright-mcp.md)). |
 | `--http-port <n>` | `5151` | HTTP API, the paths `/playwright` and `/playwright-mcp` (see [Remote Playwright & MCP](playwright-mcp.md)), and the [web UI](web-ui.md). |
 | `--allowed-hosts <names>` | | More host names the HTTP port answers to, comma-separated (`bridge.lab.example,vm42`), `*` for any ([Host and origin](security.md#host-and-origin)). |
 | `--playwright-port <n>` | `3000` | Internal port of the Playwright server, on `127.0.0.1`. Clients use `/playwright` on the HTTP port. |

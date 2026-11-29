@@ -4,9 +4,11 @@ import {
   mergeConfig,
   mergePatch,
   validatePatch,
+  withUnknownSettings,
   type Config,
   type ConfigField,
   type ConfigPatch,
+  type UnknownSettings,
 } from '../../domain/config/index.js';
 import type { ManageConfig } from '../ports/in/manage-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
@@ -19,6 +21,8 @@ interface ConfigServiceDeps {
   active: Config;
   /** The config file's own settings. */
   file: ConfigPatch;
+  /** Settings of the config file this bridge doesn't know. Every save keeps them. */
+  unknownSettings?: UnknownSettings;
   /**
    * Settings a flag or an environment variable sets at startup, with what sets them (for
    * example `--tcp-port`). They win over the file again on the next start.
@@ -76,7 +80,7 @@ export class ConfigService implements ManageConfig {
     const patched = configFields(changes);
     if ([...patched].some(([field, value]) => !same(saved.get(field), value))) {
       const file = mergePatch(this.file, changes);
-      await this.deps.store.save(file);
+      await this.deps.store.save(withUnknownSettings(file, this.deps.unknownSettings ?? {}));
       this.file = file;
     }
     this.saved = merged;
