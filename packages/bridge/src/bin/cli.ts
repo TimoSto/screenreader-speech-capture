@@ -7,7 +7,7 @@ import { killAllTreesNow } from '../adapters/out/process/process-tree.js';
 import { helpText, parseCli, UsageError } from '../adapters/in/cli/options.js';
 
 const fail = (message: string): never => {
-  process.stderr.write(`screenreader-speech-capture: ${message}\n`);
+  process.stderr.write(`screenreader-speech-capture-bridge: ${message}\n`);
   process.exit(2);
 };
 

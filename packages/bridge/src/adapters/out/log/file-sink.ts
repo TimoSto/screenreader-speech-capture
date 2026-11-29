@@ -20,7 +20,9 @@ export function fileSink(file: string, options: FileSinkOptions = {}): LogSink {
   const onError =
     options.onError ??
     ((error: Error) =>
-      process.stderr.write(`screenreader-speech-capture: log file disabled: ${error.message}\n`));
+      process.stderr.write(
+        `screenreader-speech-capture-bridge: log file disabled: ${error.message}\n`,
+      ));
 
   let size = 0;
   let failed = false;

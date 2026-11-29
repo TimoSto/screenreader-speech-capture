@@ -80,7 +80,7 @@ text-to-socket-engine-register
 
 # 2. the bridge (normal, non-elevated user session), pinned
 npm i -g @screenreader-speech-capture/bridge@<version>
-screenreader-speech-capture
+screenreader-speech-capture-bridge
 ```
 
 The `npm warn install-scripts` line for `@jitsi/robotjs` is

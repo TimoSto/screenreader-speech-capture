@@ -231,7 +231,7 @@ export function helpText(): string {
   rows.push(['-h, --help', 'Show this help'], ['-v, --version', 'Show the version']);
   const width = Math.max(...rows.map(([left]) => left!.length)) + 2;
   return [
-    'Usage: screenreader-speech-capture [options]',
+    'Usage: screenreader-speech-capture-bridge [options]',
     '',
     'Captures what a screen reader says and serves it over HTTP.',
     '',
