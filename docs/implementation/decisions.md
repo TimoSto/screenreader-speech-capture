@@ -410,9 +410,11 @@ Now one definition gives:
   ([The bridge refuses what it would ignore](#the-bridge-refuses-what-it-would-ignore)).
 
 valibot because it is small and tree-shakes: it is bundled into bridge and client with `shared`,
-so users install nothing extra. The bridge keeps its own request checks (`request.ts`): they give
-the field-specific `INVALID_REQUEST` messages the API documents. They use the same limits and
-patterns from `shared`.
+so users install nothing extra. The bridge reads the types of a request body's fields from its
+schema (`typedBody` in `request.ts`), but not the ranges, lengths and formats: those are rules of
+the use cases, which use the same limits and patterns from `shared`. It doesn't run the schema
+itself (`safeParse`), to keep the field-specific `INVALID_REQUEST` messages of the API: valibot
+words them differently, accepts an array as an object and `Infinity` as a number.
 
 The client CLI's `--json` output is described the same way (`packages/client/src/adapters/in/cli/output.ts`):
 the tests check every `--json` output against it, and `--help --json` turns it into JSON Schema at
