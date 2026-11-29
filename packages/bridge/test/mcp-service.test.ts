@@ -93,6 +93,7 @@ describe('Playwright MCP service', () => {
       port,
       restarts: 0,
       exitCode: null,
+      lastError: null,
     });
     expect(current.playwright?.state).toBe('stopped');
     expect(await accepts(port)).toBe(true);

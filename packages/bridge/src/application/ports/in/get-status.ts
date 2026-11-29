@@ -19,6 +19,8 @@ export interface Status {
     port: number;
     encoding: string;
     connections: ConnectionInfo[];
+    /** When the newest speech of this run arrived, `null` before the first. */
+    lastSpeechAt: Date | null;
   };
   buffer: BufferStats;
   /** Each child service, by its name. The HTTP API reports them as top-level fields. */

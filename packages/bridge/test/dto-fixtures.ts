@@ -37,6 +37,7 @@ export const service = (state: ServiceStatus['state']): ServiceStatus => ({
   port: 3000,
   restarts: 1,
   exitCode: 2,
+  lastError: 'exited with code 2',
 });
 
 export const status = (current: Status['session']['current']): Status => ({
@@ -52,6 +53,7 @@ export const status = (current: Status['session']['current']): Status => ({
     port: 4449,
     encoding: 'windows-1252',
     connections: [{ id: 1, voice: 'eloquence', connectedAt: AT }],
+    lastSpeechAt: AT,
   },
   buffer: { size: 2, maxEntries: 10, firstSeq: 3, lastSeq: 4 },
   services: { playwright: service('running'), mcp: service('crashed') },

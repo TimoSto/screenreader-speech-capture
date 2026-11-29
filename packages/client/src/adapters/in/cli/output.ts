@@ -99,6 +99,13 @@ const ServiceStatusOutput = v.object({
     v.nullable(v.pipe(v.number(), v.integer())),
     v.description('Exit code of the last unexpected exit, `null` if none or killed by a signal.'),
   ),
+  lastError: v.pipe(
+    v.optional(v.nullable(v.string())),
+    v.description(
+      'Why the last start failed or the service exited unexpectedly (it stays after a ' +
+        'successful restart), `null` if none. Missing: a bridge older than API 1.33.',
+    ),
+  ),
 });
 
 const InputAvailabilityOutput = v.object({
@@ -125,8 +132,16 @@ const bridgeStatusEntries = {
     host: v.string(),
     port: integer(0),
     encoding: v.string(),
-    connections: v.array(
-      v.object({ id: integer(1), voice: v.nullable(v.string()), connectedAt: v.string() }),
+    connections: v.pipe(
+      v.array(v.object({ id: integer(1), voice: v.nullable(v.string()), connectedAt: v.string() })),
+      v.description('Empty until the screen reader has spoken: the voice connects then.'),
+    ),
+    lastSpeechAt: v.pipe(
+      v.optional(v.nullable(v.string())),
+      v.description(
+        'ISO 8601, UTC. When the newest speech of this bridge run arrived, `null` before the ' +
+          'first. Missing: a bridge older than API 1.33.',
+      ),
     ),
   }),
   buffer: v.object({
@@ -260,7 +275,8 @@ export const CLI_OUTPUT = {
     ]),
     v.description(
       'The bridge status. With --wait-ready, it has `status: "ready"`, or `status: "not-ready"` ' +
-        '(exit code 1) when the bridge was not ready within --timeout.',
+        '(exit code 1) when the bridge was not ready within --timeout. `ready` means startup ' +
+        "finished: check the services' `state`.",
     ),
   ),
   'session start': StartedSessionOutput,

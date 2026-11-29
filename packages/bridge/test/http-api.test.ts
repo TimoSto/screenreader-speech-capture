@@ -491,15 +491,24 @@ describe('HTTP API', () => {
         connections: [
           { id: 1, voice: 'open', connectedAt: status.tcp.connections[0]!.connectedAt },
         ],
+        lastSpeechAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/) as string,
       },
       buffer: { size: 1, maxEntries: 10000, firstSeq: 1, lastSeq: 1 },
-      playwright: { state: 'stopped', version: '1.65.1', port: 3000, restarts: 0, exitCode: null },
+      playwright: {
+        state: 'stopped',
+        version: '1.65.1',
+        port: 3000,
+        restarts: 0,
+        exitCode: null,
+        lastError: null,
+      },
       mcp: {
         state: 'stopped',
         version: bundledMcp().version,
         port: 8931,
         restarts: 0,
         exitCode: null,
+        lastError: null,
       },
       session: { current: null, count: 0 },
       input: {

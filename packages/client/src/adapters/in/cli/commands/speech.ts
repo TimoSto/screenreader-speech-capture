@@ -35,7 +35,7 @@ const STATUS: HelpLine = {
   usage: 'status [--wait-ready] [--timeout <ms>]',
   description: [
     'Bridge health and versions; --wait-ready waits until it is ready',
-    '(default timeout 120000)',
+    '(startup finished, a service may have failed; default timeout 120000)',
   ],
 };
 

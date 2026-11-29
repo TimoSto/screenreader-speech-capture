@@ -700,6 +700,7 @@ const toServiceStatus = (dto: ServiceStatusDto): ServiceStatus => ({
   port: dto.port,
   restarts: dto.restarts,
   exitCode: dto.exitCode,
+  lastError: dto.lastError,
 });
 
 const toInputAvailability = (dto: InputAvailabilityDto): InputAvailability => ({
@@ -729,6 +730,7 @@ const toStatus = ({
     port: tcp.port,
     encoding: tcp.encoding,
     connections: tcp.connections.map(({ id, voice, connectedAt }) => ({ id, voice, connectedAt })),
+    lastSpeechAt: tcp.lastSpeechAt,
   },
   buffer: {
     size: buffer.size,

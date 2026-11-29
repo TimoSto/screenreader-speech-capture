@@ -26,7 +26,14 @@ class FakeSupervisor implements ProcessSupervisor {
     return this.failStop ? Promise.reject(new Error('cannot stop')) : Promise.resolve();
   }
   status(): ServiceStatus {
-    return { state: this.state, version: '1', port: 3000, restarts: 0, exitCode: null };
+    return {
+      state: this.state,
+      version: '1',
+      port: 3000,
+      restarts: 0,
+      exitCode: null,
+      lastError: null,
+    };
   }
   pid(): number | null {
     return null;

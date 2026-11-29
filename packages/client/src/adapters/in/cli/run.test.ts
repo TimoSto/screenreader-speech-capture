@@ -189,8 +189,8 @@ describe('speech commands', () => {
     const fake = fakeSpeech();
     const plain = await cli(['status', '--url', 'http://vm:1'], fake);
     expect(plain.code).toBe(EXIT.ok);
-    expect(plain.stdout).toContain('bridge  0.0.0 (API 1.4), ready');
-    expect(plain.stdout).toContain('buffer  0 of 10000 entries (empty)');
+    expect(plain.stdout).toContain('bridge     0.0.0 (API 1.4), ready');
+    expect(plain.stdout).toContain('buffer     0 of 10000 entries (empty)');
     expect(fake.urls).toEqual(['http://vm:1']);
     const json = JSON.parse((await cli(['status', '--json'], fake)).stdout) as {
       bridge: { state: string };
@@ -533,13 +533,15 @@ describe('speech commands', () => {
     expect((await cli(['session', 'list'], fake)).stdout).toBe(
       '#2 next: current, 0 entries\n#1 checkout (run nightly): ended, 1 entry, seq 1-1\n',
     );
-    expect((await cli(['status'], fake)).stdout).toContain('session #2 next, 2 in the buffer');
+    expect((await cli(['status'], fake)).stdout).toContain('session    #2 next, 2 in the buffer');
     expect((await cli(['session', 'end'], fake)).stdout).toBe('Session ended.\n');
     expect(JSON.parse((await cli(['session', 'list', '--json'], fake)).stdout)).toMatchObject({
       currentId: null,
       sessions: [{ id: 2 }, { id: 1 }],
     });
-    expect((await cli(['status'], fake)).stdout).toContain('session none current, 2 in the buffer');
+    expect((await cli(['status'], fake)).stdout).toContain(
+      'session    none current, 2 in the buffer',
+    );
   });
 
   it('session end <id> ends only that session, and says when it is not current', async () => {

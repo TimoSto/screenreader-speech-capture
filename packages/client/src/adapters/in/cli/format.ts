@@ -1,6 +1,10 @@
 import { CONFIG_KEYS, type ConfigKey } from '../../../domain/client-config.js';
 import type { ValueSource } from '../../../domain/config-value.js';
-import type { BridgeStatus, InputAvailability } from '../../../domain/bridge-status.js';
+import type {
+  BridgeStatus,
+  InputAvailability,
+  ServiceStatus,
+} from '../../../domain/bridge-status.js';
 import type { Session } from '../../../domain/session.js';
 import type { ForegroundWindow } from '../../../domain/native-input.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
@@ -68,20 +72,42 @@ export function seenText(entries: SpeechEntry[]): string {
 const availability = ({ available, backend, reason }: InputAvailability): string =>
   available ? `on (${backend ?? '?'})` : `off (${reason ?? 'unknown'})`;
 
+/** Empty for a bridge that doesn't report it (before API 1.33). */
+function lastSpeech(at: string | null | undefined): string {
+  if (at === undefined) return '';
+  return at === null ? ', no speech yet' : `, last speech ${at}`;
+}
+
+function serviceText({ state, version, port, restarts, lastError }: ServiceStatus): string {
+  const parts = [`${version} ${state}`, `port ${port}`];
+  if (restarts > 0) parts.push(`${restarts} restart${restarts === 1 ? '' : 's'}`);
+  // One line per service, whatever the message holds.
+  if (lastError) parts.push(`last error: ${lastError.replace(/\s+/g, ' ')}`);
+  return parts.join(', ');
+}
+
 export function formatStatus(status: BridgeStatus): string {
-  const { bridge, tcp, buffer, session, input } = status;
+  const { bridge, tcp, buffer, session, playwright, mcp, input } = status;
   const connections = tcp.connections.length;
   const range =
     buffer.firstSeq === null
       ? 'empty'
       : `seq ${buffer.firstSeq}-${buffer.lastSeq ?? buffer.firstSeq}`;
-  return [
-    `bridge  ${bridge.version} (API ${bridge.apiVersion}), ${bridge.state}`,
-    `tcp     ${tcp.host}:${tcp.port} ${tcp.listening ? 'listening' : 'not listening'}, ` +
-      `${connections} voice connection${connections === 1 ? '' : 's'}, ${tcp.encoding}`,
-    `buffer  ${buffer.size} of ${buffer.maxEntries} entries (${range})`,
-    `session ${session.current === null ? 'none current' : `#${session.current.id} ${session.current.name}`}, ` +
-      `${session.count} in the buffer`,
-    `input   keys/clicks ${availability(input.native)}, focus ${availability(input.focus)}`,
-  ].join('\n');
+  const current =
+    session.current === null ? 'none current' : `#${session.current.id} ${session.current.name}`;
+  const rows: [label: string, text: string][] = [
+    ['bridge', `${bridge.version} (API ${bridge.apiVersion}), ${bridge.state}`],
+    [
+      'tcp',
+      `${tcp.host}:${tcp.port} ${tcp.listening ? 'listening' : 'not listening'}, ` +
+        `${connections} voice connection${connections === 1 ? '' : 's'}, ${tcp.encoding}` +
+        lastSpeech(tcp.lastSpeechAt),
+    ],
+    ['buffer', `${buffer.size} of ${buffer.maxEntries} entries (${range})`],
+    ['session', `${current}, ${session.count} in the buffer`],
+    ['playwright', serviceText(playwright)],
+    ['mcp', serviceText(mcp)],
+    ['input', `keys/clicks ${availability(input.native)}, focus ${availability(input.focus)}`],
+  ];
+  return rows.map(([label, text]) => `${label.padEnd(10)} ${text}`).join('\n');
 }

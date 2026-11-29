@@ -19,12 +19,14 @@ Stop and report instead of auditing when the answer shows one of these:
 
 | Field | Must be | Otherwise |
 |---|---|---|
-| `tcp.connections` | not empty | The screen reader doesn't speak through the socket voice ([Troubleshooting](troubleshooting.md#speech)). |
 | `input.native.available` | `true` | No `press`: no keyboard operation or screen reader commands; `reason` says why ([Native input](native-input.md#capturing-the-speech-an-input-causes)). |
-| `mcp.state` | `running` | Playwright MCP is disabled, still installing or crashed ([Operations](operations.md#child-service-crashes)). |
+| `mcp.state` | `running` | Playwright MCP is disabled, restarting after a crash, or failed; `mcp.lastError` says why, if it's there ([Operations](operations.md#child-service-crashes)). |
 
+[`ready` only means that startup finished](operations.md#startup), so check these fields.
 `input.focus.available: false` alone is no reason to stop: use the click fallback
-(`focus --script` / `--geometry`, [Commands](client.md#commands)).
+(`focus --script` / `--geometry`, [Commands](client.md#commands)). Don't judge `tcp.connections`
+yet: the socket voice [connects with its first words](speech-capture.md#wire-format), so it can be
+empty on a healthy VM.
 
 The agent's MCP tools must come from the bridge's Playwright MCP: the server's URL is the bridge
 URL plus [`/playwright-mcp`](playwright-mcp.md#playwright-mcp). Any other Playwright MCP offers the
@@ -32,7 +34,9 @@ same tool names but drives a browser the screen reader may never read.
 
 Then prove the whole chain once, after MCP opened a page (`about:blank` will do): `focus`, then
 `press Insert+T --capture --json` (read the window title, in NVDA and JAWS). It must answer
-`"status": "silent"` with the browser's title in `entries`.
+`"status": "silent"` with the browser's title in `entries`. On `"status": "no-speech"`, read
+`status` again: if `tcp.connections` is still empty, the screen reader isn't running or doesn't
+speak through the socket voice ([Troubleshooting](troubleshooting.md#speech)), so stop and report.
 
 ## Agent loop
 

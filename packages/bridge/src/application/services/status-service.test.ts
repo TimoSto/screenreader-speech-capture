@@ -20,6 +20,7 @@ function setup(capture: CaptureStatus) {
           port: 3000,
           restarts: 1,
           exitCode: 1,
+          lastError: null,
         }),
       },
       mcp: {
@@ -29,6 +30,7 @@ function setup(capture: CaptureStatus) {
           port: 8931,
           restarts: 4,
           exitCode: 2,
+          lastError: 'exited with code 2',
         }),
       },
     },
@@ -85,11 +87,26 @@ describe('StatusService', () => {
         port: 5000,
         encoding: 'utf-8',
         connections: [{ id: 2, voice: 'dev', connectedAt }],
+        lastSpeechAt: null,
       },
       buffer: { size: 1, maxEntries: 10, firstSeq: 1, lastSeq: 1 },
       services: {
-        playwright: { state: 'running', version: '1.65.0', port: 3000, restarts: 1, exitCode: 1 },
-        mcp: { state: 'failed', version: '0.0.85', port: 8931, restarts: 4, exitCode: 2 },
+        playwright: {
+          state: 'running',
+          version: '1.65.0',
+          port: 3000,
+          restarts: 1,
+          exitCode: 1,
+          lastError: null,
+        },
+        mcp: {
+          state: 'failed',
+          version: '0.0.85',
+          port: 8931,
+          restarts: 4,
+          exitCode: 2,
+          lastError: 'exited with code 2',
+        },
       },
       session: { current: null, count: 0 },
       input: {
@@ -108,7 +125,25 @@ describe('StatusService', () => {
       port: DEFAULT_CONFIG.tcp.port,
       encoding: DEFAULT_CONFIG.tcp.encoding,
       connections: [],
+      lastSpeechAt: null,
     });
+  });
+
+  it('reports when speech last arrived, markers not counted, also after a clear', () => {
+    const { status, log } = setup({ listener: null, connections: [] });
+    const spokenAt = new Date('2026-11-12T09:00:00.000Z');
+    const entry = { text: 't', voice: null, connectionId: null };
+    log.append({ ...entry, kind: 'speech', source: 'tcp', receivedAt: spokenAt });
+    log.append({
+      ...entry,
+      kind: 'marker',
+      source: 'api',
+      receivedAt: new Date('2026-11-12T10:00:00.000Z'),
+    });
+    expect(status.status().tcp.lastSpeechAt).toEqual(spokenAt);
+
+    log.clear();
+    expect(status.status().tcp.lastSpeechAt).toEqual(spokenAt);
   });
 
   it('reports the current session and how many are listed', () => {

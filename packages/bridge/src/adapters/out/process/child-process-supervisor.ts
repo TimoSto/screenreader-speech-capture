@@ -45,6 +45,7 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
   private state: ServiceState = 'stopped';
   private restarts = 0;
   private exitCode: number | null = null;
+  private lastError: string | null = null;
   private crashesInRow = 0;
   private child: ChildProcess | null = null;
   private runningSince: number | null = null;
@@ -72,6 +73,7 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
       port,
       restarts: this.restarts,
       exitCode: this.exitCode,
+      lastError: this.lastError,
     };
   }
 
@@ -83,6 +85,7 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
       this.restarts = 0;
       this.crashesInRow = 0;
       this.exitCode = null;
+      this.lastError = null;
       this.launch();
     }
     return settled;
@@ -133,21 +136,21 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
         // pass for our child's readiness, which then dies of EADDRINUSE: refuse to start.
         if (await portOpen(settings.host, settings.port)) {
           if (!current()) return;
-          this.options.logger.error(
-            `${this.options.name}: port ${settings.port} is already in use ` +
-              '(a leftover process of an earlier run, or another program)',
-          );
-          this.crashed(null, 'could not start');
+          const cause =
+            `port ${settings.port} is already in use ` +
+            '(a leftover process of an earlier run, or another program)';
+          this.options.logger.error(`${this.options.name}: ${cause}`);
+          this.crashed(null, 'could not start', cause);
           return;
         }
         if (current()) this.spawn(command, settings, generation);
       },
       (error: unknown) => {
         if (!current()) return;
-        this.options.logger.error(
-          `${this.options.name} could not be prepared: ${error instanceof Error ? error.message : String(error)}`,
-        );
-        this.crashed(null, 'failed to start');
+        const message = error instanceof Error ? error.message : String(error);
+        const cause = `could not be prepared: ${message}`;
+        this.options.logger.error(`${this.options.name} ${cause}`);
+        this.crashed(null, 'failed to start', cause);
       },
     );
   }
@@ -163,6 +166,8 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
     pipeLines(child, this.options.output);
 
     let exited = false;
+    // Why it ends, when the exit itself doesn't say (we killed it, or it never started).
+    let cause: string | undefined;
     const onExit = (code: number | null, signal: NodeJS.Signals | null) => {
       if (exited) return;
       exited = true;
@@ -176,12 +181,16 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
           : signal !== null
             ? `was killed (${signal})`
             : 'failed to start';
-      this.crashed(code, what);
+      this.crashed(code, what, cause);
     };
     child.once('exit', onExit);
     child.once('error', (error) => {
-      this.options.logger.error(`${this.options.name} could not be started: ${error.message}`);
-      if (child.pid === undefined) onExit(null, null);
+      const failure = `could not be started: ${error.message}`;
+      this.options.logger.error(`${this.options.name} ${failure}`);
+      if (child.pid === undefined) {
+        cause = failure;
+        onExit(null, null);
+      }
     });
 
     void this.waitForPort(settings, generation, () => exited).then((open) => {
@@ -192,9 +201,8 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
         const seconds = ((Date.now() - this.launchedAt) / 1000).toFixed(1);
         this.options.logger.info(`${this.options.name} running (${seconds}s)`);
       } else {
-        this.options.logger.error(
-          `${this.options.name} did not open port ${settings.port} in time, killing it`,
-        );
+        cause = `did not open port ${settings.port} in time`;
+        this.options.logger.error(`${this.options.name} ${cause}, killing it`);
         void killTree(child);
       }
     });
@@ -213,11 +221,13 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
     return false;
   }
 
-  private crashed(code: number | null, what: string): void {
+  /** `what` goes to the log, `cause` to the status. */
+  private crashed(code: number | null, what: string, cause = what): void {
     const { name, logger } = this.options;
     const ranForMs = this.runningSince === null ? 0 : Date.now() - this.runningSince;
     this.runningSince = null;
     this.exitCode = code;
+    this.lastError = cause;
     const decision = nextAfterCrash(this.crashesInRow, ranForMs, this.options.policy);
     this.crashesInRow = decision.crashesInRow;
 

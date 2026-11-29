@@ -34,6 +34,15 @@ export const ServiceStatusSchema = v.pipe(
         'Exit code of the last unexpected exit. `null` if none, or killed by a signal.',
       ),
     ),
+    lastError: v.pipe(
+      v.optional(v.nullable(v.string())),
+      v.description(
+        'Why the last start failed or the service exited unexpectedly, as text for people. It ' +
+          'stays after a successful restart. `null` if there was none since the service was last ' +
+          'started. Added in API 1.33.',
+      ),
+      v.examples(['exited with code 1']),
+    ),
   }),
   v.description('A child service (docs/usage/operations.md#child-service-crashes).'),
 );
@@ -82,7 +91,14 @@ export const StatusSchema = v.pipe(
         v.description('`<major>.<minor>` of this API.'),
         v.examples(['1.13']),
       ),
-      state: v.picklist(BRIDGE_STATES),
+      state: v.pipe(
+        v.picklist(BRIDGE_STATES),
+        v.description(
+          '`ready`: startup finished, each enabled child service is running or has failed. It ' +
+            "doesn't say that anything works: check the services' `state` and, for the screen " +
+            'reader, `tcp`.',
+        ),
+      ),
       startedAt: v.pipe(
         timestamp,
         v.description('When this bridge run started. Added in API 1.4.'),
@@ -95,7 +111,17 @@ export const StatusSchema = v.pipe(
       encoding: v.pipe(v.string(), v.description('Code page used to decode the socket voice.')),
       connections: v.pipe(
         v.array(ConnectionSchema),
-        v.description('Open connections, oldest first.'),
+        v.description(
+          'Open connections, oldest first. The socket voice connects with its first words, so ' +
+            'an empty list only means something after the screen reader has spoken.',
+        ),
+      ),
+      lastSpeechAt: v.pipe(
+        v.optional(v.nullable(timestamp)),
+        v.description(
+          "When the newest speech of this bridge run arrived (markers don't count), also if it " +
+            'was cleared or dropped since. `null` before the first. Added in API 1.33.',
+        ),
       ),
     }),
     buffer: v.object({
@@ -131,7 +157,8 @@ export const StatusSchema = v.pipe(
     ),
   }),
   v.description(
-    '`GET /status`. `playwright` since API 1.1, `mcp` since 1.2, `session` since 1.3, `input` since 1.24.',
+    '`GET /status`. `playwright` since API 1.1, `mcp` since 1.2, `session` since 1.3, `input` since ' +
+      '1.24, `tcp.lastSpeechAt` and the services’ `lastError` since 1.33.',
   ),
 );
 

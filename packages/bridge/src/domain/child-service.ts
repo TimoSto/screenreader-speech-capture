@@ -60,6 +60,11 @@ export interface ServiceStatus {
   readonly restarts: number;
   /** Exit code of the last unexpected exit, `null` if there was none. */
   readonly exitCode: number | null;
+  /**
+   * Why the last start failed or the service exited unexpectedly, `null` if there was none.
+   * Stays after a successful restart.
+   */
+  readonly lastError: string | null;
 }
 
 export interface RestartPolicy {
