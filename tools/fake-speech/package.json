@@ -1,5 +1,5 @@
 {
-  "name": "fake-speech",
+  "name": "@screenreader-speech-capture/fake-speech",
   "version": "0.0.0",
   "private": true,
   "description": "Development stand-in for the text-to-socket-engine SAPI voice: sends lines to the bridge's TCP port.",
