@@ -47,6 +47,35 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('WindowFocusService', () => {
+  it('focuses nothing for a client that left while its request was queued', async () => {
+    const { windows, service, input } = setup();
+    windows.addWindow(101, 'Checkout - Chromium');
+    let open!: () => void;
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    const earlier = input.pressKeys({ keys: 'a' }, { beforeInject: () => opened });
+    const client = new AbortController();
+    const result = settle(service.focus({ target: 'mcp', signal: client.signal }));
+    client.abort(new Error('the client hung up'));
+    open();
+    await earlier;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(result.error).toMatchObject({ message: 'the client hung up' });
+    expect(windows.focused).toEqual([]);
+  });
+
+  it('stops looking for the title when the client leaves, and focuses nothing', async () => {
+    const { windows, service } = setup();
+    const client = new AbortController();
+    const result = settle(service.focus({ target: 'mcp', title: 'marker', signal: client.signal }));
+    await vi.advanceTimersByTimeAsync(TITLE_WAIT.pollMs);
+    client.abort(new Error('the client hung up'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(result.error).toBeDefined();
+    windows.addWindow(101, 'marker - Chromium');
+    await vi.advanceTimersByTimeAsync(TITLE_WAIT.timeoutMs);
+    expect(windows.focused).toEqual([]);
+  });
+
   it("brings the front-most window of the target's tree to the front", async () => {
     const { windows, service, logger } = setup();
     windows.addWindow(999, 'Editor');

@@ -102,7 +102,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 {
   "bridge": {
     "version": "0.3.0",
-    "apiVersion": "1.25",
+    "apiVersion": "1.26",
     "state": "ready",
     "startedAt": "2026-11-07T14:00:58.000Z"
   },
@@ -181,7 +181,7 @@ Every error response has the same body:
 | `404` | `NOT_FOUND` | Unknown endpoint. |
 | `409` | `INPUT_DISABLED` | Native input endpoint called, but the bridge couldn't load `@jitsi/robotjs` (for `/input/focus`: `koffi`), for example not on Windows. |
 | `409` | `FOCUS_FAILED` | `POST /input/focus` found the window, but Windows refused to bring it to the front (a locked desktop, an elevated window in front). Since API 1.21. |
-| `503` | `SERVICE_UNAVAILABLE` | The bridge is shutting down (for example a pending `wait`). |
+| `503` | `SERVICE_UNAVAILABLE` | The bridge is shutting down (for example a pending `wait`, or input, of which part [may have been sent](native-input.md#when-the-client-gives-up)). |
 | `500` | `INTERNAL` | Anything else. The bridge log has the details. |
 
 New codes may be added in minor versions. Clients must handle unknown codes as errors of their HTTP
@@ -193,8 +193,9 @@ status.
   For a while, the bridge serves both.
 - `GET /api/v1/status` returns `bridge.version` (the package version) and `bridge.apiVersion`
   (`<major>.<minor>` of the API). Minor versions only add things (endpoints, fields, error codes).
-  There are exceptions: 1.7, 1.8 and 1.13 removed things, and 1.25 started to
-  [refuse unknown input](#requests). So a bridge from 1.25 on answers `400` to a parameter or field
+  There are exceptions: 1.7, 1.8 and 1.13 removed things, 1.25 started to
+  [refuse unknown input](#requests), and 1.26 to
+  [cancel input whose client left](native-input.md#when-the-client-gives-up). So a bridge from 1.25 on answers `400` to a parameter or field
   of a later minor version, instead of silently leaving it out.
 - The bridge and client packages are **versioned independently**: a package is only released when
   it changes, and its semver covers its own surface (for the bridge also CLI flags and the config

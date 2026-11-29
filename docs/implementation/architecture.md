@@ -407,7 +407,7 @@ something else, so long work is cut into steps and a few things are serialised o
 
 | Queue | Where | Why |
 |---|---|---|
-| Input queue | `NativeInputService` (a promise chain, `InputQueue` port) | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` holds the queue while it waits. |
+| Input queue | `NativeInputService` (a promise chain, `InputQueue` port) | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` holds the queue while it waits. A request whose client left, or any at shutdown, is dropped while queued and stops between chords ([decision](decisions.md#a-client-that-gives-up-cancels-its-input)). |
 | Config updates | `ConfigService` (a promise chain) | Each `PUT /config` starts from the `saved` result of the one before and writes the file once ([flow](flows/config.md)). |
 | One speech log | `SpeechLog` (synchronous) | `seq`, session ids and the cap are assigned in one synchronous call per entry, so the order of `seq` is the order of arrival. |
 

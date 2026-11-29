@@ -218,7 +218,7 @@ sequenceDiagram
 
     T->>C: waitForOutput("Submit")
     C->>B: GET /api/v1/speech?since=…
-    B-->>C: 200, X-SR-Speech-Api-Version: 1.25
+    B-->>C: 200, X-SR-Speech-Api-Version: 1.26
     alt same major version (or no header)
         Note over C: read the body
     else other major version (e.g. "2.0")

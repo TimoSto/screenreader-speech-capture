@@ -445,6 +445,19 @@ describe('speech commands', () => {
     },
   );
 
+  it.each([true, false])(
+    'press says whether the keys may have been sent (%s)',
+    async (inputMayHaveBeenSent) => {
+      const fake = fakeSpeech();
+      fake.api.failures = [new BridgeUnreachableError('http://vm:5151', { inputMayHaveBeenSent })];
+      const result = await cli(['press', 'Enter', '--json'], fake);
+      expect(result.code).toBe(EXIT.bridge);
+      const { error } = JSON.parse(result.stdout) as { error: Record<string, unknown> };
+      expect(error['inputMayHaveBeenSent']).toBe(inputMayHaveBeenSent ? true : undefined);
+      expect(result.stderr.includes('may have been sent')).toBe(inputMayHaveBeenSent);
+    },
+  );
+
   it('session start warns when it ended the session of another client', async () => {
     const fake = fakeSpeech();
     fake.api.clientName = 'host pid 1';

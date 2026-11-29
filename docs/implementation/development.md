@@ -27,7 +27,9 @@ printf 'voice=dev\r\nSubmit, button\r\nEdit, Name, blank\r\n' | nc 127.0.0.1 444
 
 Where `@jitsi/robotjs` can't be loaded, the bridge starts with a `DisabledInputInjector`: the input
 endpoints answer `409 INPUT_DISABLED`, everything else works. Tests inject a recording
-`InputInjector` (`RecordingInputInjector` in `packages/bridge/test/fakes.ts`).
+`InputInjector` (`RecordingInputInjector` in `packages/bridge/test/fakes.ts`); the test helper
+`start` does so by itself. A test that calls `startBridge` directly and reaches input must pass one,
+or it types on the machine it runs on.
 
 **Writing docs:** each fact has one home. Other docs mention it in one line and link there
 (troubleshooting and limitations are such collections of links). The README only introduces the

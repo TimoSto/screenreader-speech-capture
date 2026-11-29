@@ -343,6 +343,14 @@ export const CliErrorOutput = v.pipe(
         v.optional(v.record(v.string(), v.unknown())),
         v.description('`BridgeHttpError` only, if the bridge sent them, for example `field`.'),
       ),
+      inputMayHaveBeenSent: v.pipe(
+        v.optional(v.boolean()),
+        v.description(
+          '`BridgeUnreachableError` of `press` or `click` only: the keys or the click may have ' +
+            'reached the bridge. Check what happened before sending them again. A ' +
+            '`BridgeUnreachableError` without it: nothing was sent.',
+        ),
+      ),
     }),
   }),
   v.description('A failed command (exit code 2 to 4).'),

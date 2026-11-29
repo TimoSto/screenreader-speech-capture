@@ -45,6 +45,10 @@ response header. 1.23 added \`session=active\`. 1.24 added \`input\` to \`GET /s
 requests strict (an exception to "minor versions only add", since no released client sends anything
 that is now refused).
 
+1.26 stopped input nobody waits for (an exception too): when the client of \`POST /input/click\`,
+\`/input/keys\` or \`/input/focus\` closes the connection before the answer, what isn't sent yet is
+cancelled, and a shutdown stops a running sequence with \`503\`.
+
 Nothing in a request is ignored (since 1.25): a query parameter or body field the endpoint doesn't
 know, a query parameter without a value or given twice, and a body on an endpoint that takes none
 answer \`400 INVALID_REQUEST\`, and nothing is done.
@@ -482,7 +486,7 @@ dropped from the full buffer or cleared.
       tags: ['input'],
       operationId: 'click',
       summary: 'Click at a screen point',
-      description: `Sends a native mouse click, to give a window the focus (\`docs/usage/native-input.md\`). With \`capture\` (since 1.19), also records the speech the click causes (\`docs/usage/native-input.md#capturing-the-speech-an-input-causes\`). The body must be sent as \`application/json\`.
+      description: `Sends a native mouse click, to give a window the focus (\`docs/usage/native-input.md\`). Since 1.26, a click still queued when the client closes the connection isn't sent. With \`capture\` (since 1.19), also records the speech the click causes (\`docs/usage/native-input.md#capturing-the-speech-an-input-causes\`). The body must be sent as \`application/json\`.
 `,
       requestBody: {
         required: true,
@@ -525,7 +529,7 @@ dropped from the full buffer or cleared.
       tags: ['input'],
       operationId: 'sendKeys',
       summary: 'Send key presses',
-      description: `Presses one chord or a sequence of chords in the focused window (\`docs/usage/native-input.md#key-names\`). Requests are queued, so two requests never interleave. With \`capture\` (since 1.19), also records the speech the keys cause (\`docs/usage/native-input.md#capturing-the-speech-an-input-causes\`). The body must be sent as \`application/json\`.
+      description: `Presses one chord or a sequence of chords in the focused window (\`docs/usage/native-input.md#key-names\`). Requests are queued, so two requests never interleave. Since 1.26, a client that closes the connection before the answer cancels what isn't sent: a queued request is dropped, a sequence stops between two chords; a \`503\` or \`500\` can follow a partly sent sequence (\`docs/usage/native-input.md#when-the-client-gives-up\`). With \`capture\` (since 1.19), also records the speech the keys cause (\`docs/usage/native-input.md#capturing-the-speech-an-input-causes\`). The body must be sent as \`application/json\`.
 `,
       requestBody: {
         required: true,
@@ -568,7 +572,7 @@ dropped from the full buffer or cleared.
       tags: ['input'],
       operationId: 'focusWindow',
       summary: 'Bring a browser window to the front',
-      description: `Makes a window of a browser the bridge started (Playwright MCP's, or one the Playwright server launched for a test) the foreground window, so the screen reader reads it and native keys reach it (since 1.21, \`docs/usage/native-input.md#bringing-the-browser-to-the-front\`). The bridge looks for visible top-level windows of the service's process tree, front to back; with \`title\`, only one whose title contains it (it waits up to 2 seconds for the title, which the browser updates a moment after \`document.title\` changes). Runs in the input queue. Windows only. The body must be sent as \`application/json\`.
+      description: `Makes a window of a browser the bridge started (Playwright MCP's, or one the Playwright server launched for a test) the foreground window, so the screen reader reads it and native keys reach it (since 1.21, \`docs/usage/native-input.md#bringing-the-browser-to-the-front\`). The bridge looks for visible top-level windows of the service's process tree, front to back; with \`title\`, only one whose title contains it (it waits up to 2 seconds for the title, which the browser updates a moment after \`document.title\` changes). Runs in the input queue (since 1.26, not if the client closed the connection before its turn). Windows only. The body must be sent as \`application/json\`.
 `,
       requestBody: {
         required: true,

@@ -8,6 +8,7 @@ Exit `1` is a result, exit `2` and `3` come with an
 
 | What the CLI says | Likely cause | Next step |
 |---|---|---|
+| `press` / `click`, exit `2`, with `"inputMayHaveBeenSent": true`, or an HTTP `5xx` | No successful answer: some or all of the input may have arrived. | Don't send it again blindly. Read `speech --since` the step's marker, check where focus is (`press Insert+Tab --capture`), and repeat only what didn't happen, if that is harmless. |
 | `--capture`: `"status": "no-speech"` | The keys went to another window (a dialog, a new window) or to the browser itself, the speech is late, or the page says nothing. | Read `speech --since` the step's marker if it has one, then [focus the page](../SKILL.md#focus-the-page) and check where focus is. Repeat the key only if that is harmless (a repeated `Tab` moves on, a repeated `Enter` may submit twice); for slow steps raise `--first-within`. |
 | A page load is silent, or the speech names the browser's menu, toolbar, tabs or address bar | Keyboard focus is outside the page. Not a page finding. | [Focus the page](../SKILL.md#focus-the-page); repeat a load from `about:blank` as described there. Still outside: stop and report. |
 | `--capture`: `"status": "timeout"`, exit `1` | Speech didn't pause: a live region, a ticking timer, speech still trailing from the previous step. | Judge what was said (it is in `entries`); next time add `--settle 500` or raise `--quiet-for` / `--timeout`. |

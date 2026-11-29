@@ -65,7 +65,9 @@ export interface SetFocusOptions {
 /**
  * Native mouse and keyboard input on the VM through the bridge (docs/usage/native-input.md), for
  * what Playwright can't do: screen reader commands and making a window the foreground window.
- * Rejects with `BridgeHttpError` code `INPUT_DISABLED` when the bridge can't send input.
+ * Rejects with `BridgeHttpError` code `INPUT_DISABLED` when the bridge can't send input. A
+ * `BridgeUnreachableError` with `inputMayHaveBeenSent`, or a `5xx`, may follow input that was
+ * partly or fully sent: check before sending it again (docs/usage/client.md#input-requests).
  */
 export interface NativeInput {
   /** A native click at a screen point in physical pixels (`POST /api/v1/input/click`). */

@@ -82,16 +82,31 @@ export class IncompatibleBridgeError extends Error {
   }
 }
 
-/** No connection to the bridge (wrong URL, bridge not running, network). */
+/** No connection to the bridge (wrong URL, bridge not running, network), or no answer from it. */
 export class BridgeUnreachableError extends Error {
   override name = 'BridgeUnreachableError';
 
+  /**
+   * Keys or a click may have reached the bridge before the connection failed: check what happened
+   * before sending them again. `false` for every other request, and when no connection was made.
+   */
+  readonly inputMayHaveBeenSent: boolean;
+
   constructor(
     readonly url: string,
-    options?: ErrorOptions,
+    options?: ErrorOptions & { inputMayHaveBeenSent?: boolean },
   ) {
-    const reason = describeCause(options?.cause);
-    super(`The bridge at ${url} is not reachable${reason ? ` (${reason})` : ''}`, options);
+    const cause = describeCause(options?.cause);
+    const reason = cause ? ` (${cause})` : '';
+    const maybeSent = options?.inputMayHaveBeenSent === true;
+    super(
+      maybeSent
+        ? `No answer from the bridge at ${url}${reason}. The input may have been sent: check ` +
+            'what happened before sending it again'
+        : `The bridge at ${url} is not reachable${reason}`,
+      options,
+    );
+    this.inputMayHaveBeenSent = maybeSent;
   }
 }
 

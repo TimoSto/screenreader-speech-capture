@@ -193,7 +193,8 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   await ui?.mount(bridgeApiUrl(config.http.host, ports.http));
   const lifecycle = new BridgeLifecycleService({
     state: status,
-    pending: [waits, captures],
+    // Captures first: they end the input they send themselves.
+    pending: [waits, captures, input],
     startServices: () => childServices.startEnabled(),
     stopOrder: [http, tcp, { stop: () => childServices.stopAll() }],
     readyMessage: () =>

@@ -50,6 +50,31 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('InputCaptureService', () => {
+  it.each([
+    [
+      'the client leaves',
+      (_captures: InputCaptureService, client: AbortController) =>
+        client.abort(new Error('the client hung up')),
+    ],
+    ['the bridge shuts down', (captures: InputCaptureService) => captures.shutdown()],
+  ])('sends no further chord when %s mid-sequence', async (_name, stop) => {
+    const { captures, injector } = setup();
+    const client = new AbortController();
+    const result = settle(
+      captures.pressKeys({
+        keys: ['a', 'b', 'c'],
+        delayMs: 1000,
+        capture: {},
+        signal: client.signal,
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(100);
+    stop(captures, client);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(result.error).toBeDefined();
+    expect(injector.calls).toEqual(['tap a']);
+  });
+
   it('records the speech after the input until it pauses', async () => {
     const { captures, say } = setup();
     say('before');

@@ -37,6 +37,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 
 - [Captures of native input run on the bridge](#captures-of-native-input-run-on-the-bridge) ([#216](https://github.com/TimoSto/screenreader-speech-capture/pull/216))
 - [The bridge focuses browser windows it started](#the-bridge-focuses-browser-windows-it-started) ([#218](https://github.com/TimoSto/screenreader-speech-capture/pull/218))
+- [A client that gives up cancels its input](#a-client-that-gives-up-cancels-its-input) ([#321](https://github.com/TimoSto/screenreader-speech-capture/pull/321))
 
 **Code structure**
 
@@ -582,3 +583,23 @@ holds the query names and body schemas equal to the OpenAPI spec.
 The cost: a client that sends something from a later minor version gets a `400` from an older bridge,
 where it used to get a result that left it out. That is the intent. It changed behaviour in a minor
 API version (1.25), accepted because no released client or web UI sends anything now refused.
+
+## A client that gives up cancels its input
+
+The client timed out after 10 seconds while the bridge kept pressing keys, and sent queued input
+long after its client had left, into whatever had the focus by then. An agent read "not reachable",
+sent the keys again, and they arrived twice.
+
+Input is only right at the moment someone asks for it. So the bridge treats a closed connection as
+"don't send the rest" ([behaviour](../usage/native-input.md#when-the-client-gives-up)), and the
+client waits as long as the request can take, with a fixed allowance for the queue
+([Input requests](../usage/client.md#input-requests)). A queue deadline on the bridge wasn't needed:
+a client that gives up cancels its queued input. The bridge watches the socket, not the response,
+which never closes for a connection that closed earlier or for a pipelined request. Chords are
+never cut, so no modifier stays down.
+
+The cost: an older client, which gives up after 10 seconds, now gets part of a long sequence where
+all of it used to arrive after it reported failure; so does a script that stops waiting
+(`curl --max-time`). It changed behaviour in a minor API version (1.26), accepted because input that
+arrives unannounced is worse than input that visibly stops. Requests over 5 minutes hit the limit of
+`fetch`; a second transport for them wasn't worth it.
