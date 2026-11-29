@@ -1,8 +1,18 @@
 import {
   API_PREFIX,
   checkDto,
+  LatestMarkerSchema,
+  SpeechEntrySchema,
   SpeechListSchema,
+  StartSessionResponseSchema,
+  type DtoOf,
+  type DtoSchema,
+  type LatestMarkerDto,
+  type MarkerRequestDto,
+  type SpeechEntryDto,
   type SpeechListDto,
+  type StartSessionRequestDto,
+  type StartSessionResponseDto,
 } from '@screenreader-speech-capture/shared';
 import { expect, onTestFinished, vi } from 'vitest';
 import { startBridge, type BridgeOptions, type BridgeProcess } from '../support/bridge-process.js';
@@ -14,13 +24,62 @@ export async function startTestBridge(options?: BridgeOptions): Promise<BridgePr
   return bridge;
 }
 
-/** `GET /speech`, with an answer that matches the contract. `query` is without the `?`. */
-export async function getSpeech(bridge: BridgeProcess, query = ''): Promise<SpeechListDto> {
-  const response = await fetch(`${bridge.url}${API_PREFIX}/speech?${query}`);
-  expect(response.status).toBe(200);
-  const checked = checkDto(SpeechListSchema, await response.json());
+/** The JSON body of an answer with `status` that matches the contract. */
+async function read<S extends DtoSchema>(
+  response: Response,
+  status: number,
+  schema: S,
+): Promise<DtoOf<S>> {
+  expect(response.status).toBe(status);
+  const checked = checkDto(schema, await response.json());
   if (!checked.ok) throw new Error(`${checked.field}: ${checked.message}`);
   return checked.value;
+}
+
+const post = (bridge: BridgeProcess, path: string, body: unknown) =>
+  fetch(`${bridge.url}${API_PREFIX}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+/** `GET /speech`. `query` is without the `?`. */
+export async function getSpeech(bridge: BridgeProcess, query = ''): Promise<SpeechListDto> {
+  const response = await fetch(`${bridge.url}${API_PREFIX}/speech?${query}`);
+  return read(response, 200, SpeechListSchema);
+}
+
+/** `POST /markers`: the new entry. */
+export async function addMarker(bridge: BridgeProcess, label: string): Promise<SpeechEntryDto> {
+  const body: MarkerRequestDto = { label };
+  return read(await post(bridge, '/markers', body), 201, SpeechEntrySchema);
+}
+
+/** `GET /markers/latest`, in all entries or in a `session` scope. */
+export async function latestMarker(
+  bridge: BridgeProcess,
+  label: string,
+  session?: number | 'current' | 'active' | 'none',
+): Promise<LatestMarkerDto['marker']> {
+  const query = new URLSearchParams({ label });
+  if (session !== undefined) query.set('session', String(session));
+  const response = await fetch(`${bridge.url}${API_PREFIX}/markers/latest?${query.toString()}`);
+  return (await read(response, 200, LatestMarkerSchema)).marker;
+}
+
+/** `POST /sessions`: the session that is current from now on. */
+export async function startSession(
+  bridge: BridgeProcess,
+  name: string,
+): Promise<StartSessionResponseDto> {
+  const body: StartSessionRequestDto = { name };
+  return read(await post(bridge, '/sessions', body), 201, StartSessionResponseSchema);
+}
+
+/** `POST /sessions/end`: ends the current session. */
+export async function endSession(bridge: BridgeProcess): Promise<void> {
+  const url = `${bridge.url}${API_PREFIX}/sessions/end`;
+  expect((await fetch(url, { method: 'POST' })).status).toBe(204);
 }
 
 /**
