@@ -138,9 +138,11 @@ application only relative imports and `shared` are allowed (no Node built-in wit
 no npm package); it also forbids the timer globals, `Date.now()` / `new Date()` / `Date()`,
 `AbortSignal.timeout`, `process`, `fetch`, `performance`, `console` and `globalThis`: time and timers come through
 the `Clock` port, so tests can replace them. Ports don't import services, and the bridge and the client don't
-import each other. In the bridge, a type that both in-ports and out-ports need lives in the domain,
-so neither folder imports the other. A service may use another's in-port (`InputCaptureService`
-drives `SendNativeInput`); a contract that only services use lives in `application/shared`. `shared` stays browser-safe (no Node built-ins) except `platform-paths` and `openapi/`.
+import each other. `shared` stays browser-safe (no Node built-ins) except `platform-paths` and `openapi/`.
+
+In the bridge, a type that both in-ports and out-ports need lives in the domain, so neither folder
+imports the other. A service may use another's in-port (`InputCaptureService` drives
+`SendNativeInput`); a contract that only services use lives in `application/shared`.
 
 **Extending:**
 
