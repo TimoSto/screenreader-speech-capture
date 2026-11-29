@@ -146,10 +146,20 @@ first). They don't poll, and they don't use `GET /speech/wait`:
 1. **One model.** Predicates and ordered sequences can't be sent to the bridge, so matching has to
    happen in the client anyway. With the feed, every wait matches there, on the entries the bridge
    delivers without gap or duplicate (replay and subscription in one step).
-2. **No polling load or latency.** A wait is one request plus one open stream, not 20 requests a
-   second, and sees speech the moment the bridge has it.
+2. **No polling load or latency.** A wait that matches is one read plus one open stream, not 20
+   requests a second, and sees speech the moment the bridge has it.
 3. **`session: 'current'` is fixed when the wait starts.** The client resolves it to an id once,
    like the bridge's own wait does. A session started while the wait runs doesn't take it over.
+
+**A "no" comes from the buffer, not from the feed.** The feed reconnects silently, so a bridge that
+is gone looked like a screen reader that says nothing, and `waitForSilence` succeeded. A wait now
+reports a timeout or silence only after a read of the buffer that started when the time was up (for
+silence: after the quiet). Tracking the connection instead was rejected: response headers don't show
+that entries arrive, a half-open or proxy-buffered stream looks connected, and an idle stream sends
+nothing, so the bridge would have needed a new event. The read costs one request per timeout or
+silence, also finds speech a stalled feed held back, and raises no error after a lost connection
+that healed. It can't see a restart that is over before it
+([#307](https://github.com/TimoSto/screenreader-speech-capture/issues/307)).
 
 `GET /speech/wait` stays as a convenience for `curl` and agents without the client; it is not the
 reference behaviour for the client.

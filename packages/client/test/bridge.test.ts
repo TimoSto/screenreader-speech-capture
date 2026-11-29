@@ -323,6 +323,30 @@ describe('onSpeech', () => {
   });
 });
 
+describe('a bridge that stops', () => {
+  it('fails the waits that are running instead of reporting silence', async () => {
+    const b = await start();
+    const url = `http://127.0.0.1:${b.httpPort}`;
+    const sr = new SpeechCaptureClient({ baseUrl: url, env });
+    const waits = [
+      sr.waitForSilence({ quietFor: 1500 }),
+      sr.waitForOutput('never', { timeout: 1500 }),
+      sr.record(() => undefined, { firstWithin: 1500 }),
+    ].map((wait) => expect(wait).rejects.toThrow(BridgeUnreachableError));
+    const commands = [
+      cli(['wait-silence', '--quiet-for', '1500', '--json', '--url', url]),
+      cli(['wait', 'never', '--timeout', '1500', '--json', '--url', url]),
+    ];
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    // The helper's `afterEach` stops it a second time, which does nothing.
+    await b.stop();
+    await Promise.all(waits);
+    for (const command of await Promise.all(commands)) {
+      expect(command.code).toBe(EXIT.bridge);
+    }
+  });
+});
+
 describe('native input', () => {
   it('sends clicks and keys, and focuses a page from its geometry', async () => {
     const injector = new RecordingInputInjector();

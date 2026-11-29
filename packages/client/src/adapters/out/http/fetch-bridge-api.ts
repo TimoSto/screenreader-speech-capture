@@ -89,9 +89,7 @@ export class FetchBridgeApi implements BridgeApi {
   constructor(private readonly options: FetchBridgeApiOptions) {}
 
   async status(): Promise<BridgeStatus> {
-    const response = await this.request('GET', '/status');
-    const body: unknown = await response.json();
-    return toStatus(parseBody(StatusSchema, body, response.status, 'GET /status'));
+    return toStatus(await this.json(StatusSchema, 'GET', '/status'));
   }
 
   async listSpeech(query: {
@@ -256,7 +254,10 @@ export class FetchBridgeApi implements BridgeApi {
     }
   }
 
-  /** The answer's JSON body, checked against `schema` (`INVALID_RESPONSE` if it doesn't match). */
+  /**
+   * The answer's JSON body, checked against `schema` (`INVALID_RESPONSE` if it isn't JSON or
+   * doesn't match). A connection lost while the body arrives is `BridgeUnreachableError`.
+   */
   private async json<S extends DtoSchema>(
     schema: S,
     method: string,
@@ -264,8 +265,24 @@ export class FetchBridgeApi implements BridgeApi {
     options?: RequestOptions,
   ): Promise<DtoOf<S>> {
     const response = await this.request(method, path, options);
-    const body: unknown = await response.json();
-    return parseBody(schema, body, response.status, `${method} ${path.split('?')[0]}`);
+    let text: string;
+    try {
+      text = await response.text();
+    } catch (error) {
+      throw new BridgeUnreachableError(await this.base(), { cause: error });
+    }
+    const what = `${method} ${path.split('?')[0]}`;
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      throw new BridgeHttpError(
+        response.status,
+        INVALID_RESPONSE,
+        `The bridge answered ${what} with a body that is not JSON`,
+      );
+    }
+    return parseBody(schema, body, response.status, what);
   }
 
   private async request(

@@ -259,10 +259,14 @@ export class SpeechCaptureService implements SpeechCapture {
   }
 
   /**
-   * Follows the feed from `since` until nothing was spoken for `quietFor` ms. Without
+   * Follows the speech after `since` until nothing was spoken for `quietFor` ms. Without
    * `firstWithin`, silence is counted from the call. With it, the first speech (also replayed
    * entries after `since`) may take up to `firstWithin` ms, and silence is counted from there; if
    * none comes in that time, it is silent. Not silent: speech went on until `timeout`.
+   *
+   * A quiet live feed proves nothing: it is also quiet when the bridge is gone. So the buffer is
+   * read before the verdict, and rejects the call if it can't be. Speech found only there counts
+   * from that read.
    */
   private async settle(options: {
     since: number;
@@ -275,19 +279,36 @@ export class SpeechCaptureService implements SpeechCapture {
     const start = clock.now();
     // Speech may have arrived just before the call, so silence is counted from the call.
     let lastSpeech = firstWithin === undefined ? start : undefined;
+    const deadline = start + timeout;
     const seen: SpeechEntry[] = [];
+    let last = since;
     const end = () => (lastSpeech === undefined ? start + firstWithin! : lastSpeech + quietFor);
-    const left = () => Math.min(end(), start + timeout) - clock.now();
-    await this.follow({ since }, left(), (entry, timer) => {
-      if (!isSpeech(entry)) return undefined;
-      remember(seen, [entry]);
+    const left = () => Math.min(end(), deadline) - clock.now();
+    for (;;) {
+      const ms = left();
+      if (ms > 0) {
+        await this.follow({ since: last }, ms, (entry, timer) => {
+          last = entry.seq;
+          if (!isSpeech(entry)) return undefined;
+          remember(seen, [entry]);
+          lastSpeech = clock.now();
+          timer.set(left());
+          return undefined;
+        });
+      }
+      const { entries, truncated } = await this.fetchSince(last);
+      last = entries.at(-1)?.seq ?? last;
+      const missed = entries.filter(isSpeech);
+      // Dropped entries count as speech, but only with newer ones left to read past: after a
+      // scoped clear the bridge can keep saying `truncated` about an empty read.
+      if (missed.length === 0 && !(truncated && entries.length > 0)) break;
+      remember(seen, missed);
       lastSpeech = clock.now();
-      timer.set(left());
-      return undefined;
-    });
+      if (lastSpeech >= deadline) break;
+    }
     // The timer ran out at the earlier of the two; timers may fire a little early, so don't
     // compare with `now()`. Nothing spoken at all is silence, whatever `firstWithin` was.
-    const silent = lastSpeech === undefined || lastSpeech + quietFor <= start + timeout;
+    const silent = lastSpeech === undefined || lastSpeech + quietFor <= deadline;
     return { silent, seen };
   }
 
@@ -338,7 +359,8 @@ export class SpeechCaptureService implements SpeechCapture {
   /**
    * Searches the entries after the cursor (or `options.since`) until `step` returns a result:
    * first the buffer, then the live feed. Rejects with {@link SpeechTimeoutError} (and the speech
-   * seen) after `options.timeout`.
+   * seen) after `options.timeout`, but only once a read of the buffer after that time found no
+   * match: if the buffer can't be read, with that error.
    */
   private async search<T>(
     options: WaitOptions,
@@ -351,25 +373,35 @@ export class SpeechCaptureService implements SpeechCapture {
     const since = options.since ?? this.#cursor;
     const session = await this.resolveSession(options.session);
     const seen: SpeechEntry[] = [];
+    let last = since;
+    // Speech dropped from the bridge's full buffer before it was read: the match may have been
+    // among it. Only a failure says so; a match found anyway is a match.
+    let truncated = false;
     const consume = (entries: SpeechEntry[]) => {
+      last = entries.at(-1)?.seq ?? last;
       remember(seen, entries.filter(isSpeech));
       return step(entries);
     };
+    const read = async () => {
+      const buffered = await this.fetchSince(last, session);
+      truncated ||= buffered.truncated;
+      return consume(buffered.entries);
+    };
     // Speech that is already there is found without opening the live feed.
-    const buffered = await this.fetchSince(since, session);
-    // Speech dropped from the bridge's full buffer before it was read: the match may have been
-    // among it. Only a failure says so; a match found anyway is a match.
-    let truncated = buffered.truncated;
-    let result = consume(buffered.entries);
-    const left = deadline - clock.now();
-    if (result === undefined && left > 0) {
-      const from = buffered.entries.at(-1)?.seq ?? since;
-      result = await this.follow(
-        { since: from, session },
-        left,
-        (entry) => consume([entry]),
-        () => (truncated = true),
-      );
+    const readAt = clock.now();
+    let result = await read();
+    // Only a read that started when the time was up shows that the match wasn't said.
+    if (result === undefined && readAt < deadline) {
+      const left = deadline - clock.now();
+      if (left > 0) {
+        result = await this.follow(
+          { since: last, session },
+          left,
+          (entry) => consume([entry]),
+          () => (truncated = true),
+        );
+      }
+      result ??= await read();
     }
     if (result !== undefined) return result;
     const message = typeof failure === 'string' ? failure : failure();

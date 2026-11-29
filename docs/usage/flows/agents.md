@@ -100,7 +100,7 @@ sequenceDiagram
             CLI-->>A: the immediate speech
             A->>CLI: wait "Saved" --since mark:step-2 --timeout 15000 --json
             CLI->>B: GET /api/v1/markers/latest?label=step-2&session=active
-            CLI->>B: read after seq 120, then follow the stream
+            CLI->>B: read after seq 120, then follow the stream<br/>(and read again before a timeout)
             SR->>B: "Saved" (live region, TCP :4449)
             CLI-->>A: {"status": "matched", "entry": {…}}, exit 0<br/>(or 1: {"status": "timeout", "entries": […]})
             A->>CLI: wait-silence
@@ -113,7 +113,7 @@ sequenceDiagram
             B->>MCP: passthrough
             SR->>B: speech, if any (TCP :4449)
             A->>CLI: wait-silence
-            CLI->>B: follow the stream until 500 ms quiet
+            CLI->>B: follow the stream until 500 ms quiet,<br/>then read the buffer to confirm it
             A->>CLI: speech --since mark:step-3 --json
             CLI->>B: GET /api/v1/speech?since=…&session=active
             CLI-->>A: {"entries": […], "truncated": false}

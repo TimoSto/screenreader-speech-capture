@@ -129,6 +129,10 @@ export interface Recording<T> {
  * The library's functions (docs/usage/client.md#library). The CLI and the Playwright fixture are
  * built on the same interface.
  *
+ * A wait reads the buffer once more before it reports a timeout or silence, and rejects with that
+ * read's `BridgeUnreachableError` or `BridgeHttpError` if it fails
+ * (docs/usage/client.md#before-a-wait-says-no).
+ *
  * Every client keeps a **cursor**: the `seq` of the last entry it consumed, used as the default
  * `since` (docs/usage/client.md#the-cursor). The first call checks the bridge's API version and
  * rejects with `IncompatibleBridgeError` if the major version differs.

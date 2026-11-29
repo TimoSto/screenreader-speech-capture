@@ -179,8 +179,9 @@ sequenceDiagram
 ## How the client waits
 
 `waitForOutput` / `waitForSequence` don't poll and don't use `GET /speech/wait`: they read the
-buffer after the cursor once, and if nothing matches yet, follow the stream from the last entry
-read. Details: [The cursor](../client.md#the-cursor).
+buffer after the cursor, and if nothing matches yet, follow the stream from the last entry read.
+Before they give up, they read the buffer once more. Details:
+[The cursor](../client.md#the-cursor), [Before a wait says no](../client.md#before-a-wait-says-no).
 
 ```mermaid
 sequenceDiagram
@@ -195,9 +196,20 @@ sequenceDiagram
     C->>B: GET /api/v1/speech/stream<br/>Last-Event-ID: 41
     SR->>B: "Submit, button" → seq 42
     B-->>C: event: entry seq 42
-    C->>B: close the stream
-    Note over C: cursor = 42
-    C-->>T: entry seq 42
+    alt a match
+        C->>B: close the stream
+        Note over C: cursor = 42
+        C-->>T: entry seq 42
+    else the timeout, no match on the stream
+        C->>B: close the stream
+        C->>B: GET /api/v1/speech?since=last seq read
+        alt the bridge answers
+            B-->>C: no further match
+            C-->>T: SpeechTimeoutError
+        else the bridge is gone
+            C-->>T: BridgeUnreachableError
+        end
+    end
 ```
 
 ## Wait for silence and record
@@ -205,7 +217,9 @@ sequenceDiagram
 `waitForSilence` follows the stream until nothing has been spoken for `quietFor` ms, counted from
 the call. `record(fn)` notes the newest `seq`, runs `fn`, follows the stream from the noted `seq`
 (up to `firstWithin` ms for the first speech, then `quietFor` ms of silence) and reads everything
-after it. Details: [Functions](../client.md#functions).
+after it. Both end with a read of the buffer that confirms the silence: if it finds speech, they go
+on following; if it fails, they reject. Details: [Functions](../client.md#functions),
+[Before a wait says no](../client.md#before-a-wait-says-no).
 
 ```mermaid
 sequenceDiagram
@@ -226,6 +240,8 @@ sequenceDiagram
     B-->>C: event: entry seq 52 (silence counted again)
     Note over C: 500 ms (quietFor) without speech
     C->>B: close the stream
+    C->>B: GET /api/v1/speech?since=52 (anything the stream missed?)
+    B-->>C: nothing: silent (a failed read rejects the call)
     C->>B: GET /api/v1/speech?since=50
     B-->>C: entries seq 51..52, truncated: false
     Note over C: cursor = 52

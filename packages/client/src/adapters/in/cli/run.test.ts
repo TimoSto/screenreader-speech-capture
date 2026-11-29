@@ -431,6 +431,20 @@ describe('speech commands', () => {
     expect(busy.stderr).toContain('Speech seen:\n  #');
   });
 
+  it.each([[['wait-silence', '--quiet-for', '1000']], [['wait', 'Submit', '--timeout', '1000']]])(
+    '%j exits with a bridge error when the bridge goes down',
+    async (args) => {
+      const fake = fakeSpeech();
+      fake.clock.at(1, () => {});
+      fake.clock.at(300, () => fake.api.goDown());
+      const result = await cli([...args, '--json'], fake);
+      expect(result.code).toBe(EXIT.bridge);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        error: { type: 'BridgeUnreachableError' },
+      });
+    },
+  );
+
   it('session start warns when it ended the session of another client', async () => {
     const fake = fakeSpeech();
     fake.api.clientName = 'host pid 1';

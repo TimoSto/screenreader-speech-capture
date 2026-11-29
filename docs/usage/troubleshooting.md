@@ -28,6 +28,8 @@ Common problems, what causes them and how to fix them. Start with
 | The first line of a connection is missing | It looked like `voice=<id>` and was taken as the header. | Rare. Give voices a header so the first line is always the header. |
 | `truncated: true` in a response | The buffer was full and dropped entries you asked for. | Raise `buffer.maxEntries` (on the [Settings](web-ui.md#settings) page or in the config), or wipe old sessions with `clear()` when you no longer need them. |
 | Text differs from what you expected (`"Submit button"` instead of `"Submit, button"`) | Wording depends on screen reader, version, language and verbosity. | Use `normalize`, a regex, or record the real text once and assert on that. See [Limitations](limitations.md). |
+| A wait fails with `BridgeUnreachableError` | The bridge stopped, or the connection to it was lost while the wait ran. | Check `status`. The failed wait says nothing about what was said ([Before a wait says no](client.md#before-a-wait-says-no)): repeat the step if that is harmless. |
+| Waits only find a match when their `timeout` ends | The live feed doesn't arrive, for example because a proxy holds the stream back. The waits still read the buffer at the end. | Connect to the bridge directly, or turn off buffering for `/api/v1/speech/stream` in the proxy. |
 | Speech you never heard is recorded | Speech that the screen reader interrupted is still recorded. | Expected. Use `waitForSilence()` and assert on the last entries. |
 
 ## Browser and input

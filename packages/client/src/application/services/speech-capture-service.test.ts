@@ -364,6 +364,148 @@ describe('record', () => {
   });
 });
 
+describe('bridge not observable', () => {
+  /** A silent step on the virtual clock, so the feed is open before the bridge goes down. */
+  const goDownAt = (api: FakeBridgeApi, clock: FakeClock, ms: number) => {
+    clock.at(1, () => {});
+    clock.at(ms, () => api.goDown());
+  };
+
+  const waits: [string, (sr: SpeechCaptureService) => Promise<unknown>][] = [
+    ['waitForSilence', (sr) => sr.waitForSilence({ quietFor: 1000 })],
+    ['waitForOutput', (sr) => sr.waitForOutput('never', { timeout: 1000 })],
+    ['waitForSequence', (sr) => sr.waitForSequence(['never'], { timeout: 1000 })],
+    ['record', (sr) => sr.record(() => {}, { firstWithin: 1000 })],
+  ];
+
+  it.each(waits)('%s rejects when the bridge goes down while it waits', async (_name, wait) => {
+    const { api, clock, sr } = setup();
+    goDownAt(api, clock, 300);
+    await expect(wait(sr)).rejects.toThrow(BridgeUnreachableError);
+    expect(api.openStreams).toBe(0);
+    expect(sr.cursor()).toBe(0);
+  });
+
+  it.each(waits)('%s rejects when the feed never connects', async (_name, wait) => {
+    const { api, clock, sr } = setup();
+    clock.at(0, () => api.goDown());
+    await expect(wait(sr)).rejects.toThrow(BridgeUnreachableError);
+  });
+
+  it('waitForSilence finds speech the feed held back, and counts the quiet from there', async () => {
+    const { api, clock, sr } = setup();
+    api.stalled = true;
+    clock.at(200, () => api.speak('late'));
+    await sr.waitForSilence({ quietFor: 500 });
+    // Read at 500 (finds it), quiet until 1000.
+    expect(clock.now()).toBe(1000);
+  });
+
+  it('waitForSilence times out when held-back speech goes on to the end', async () => {
+    const { api, clock, sr } = setup();
+    api.stalled = true;
+    for (let at = 100; at <= 1000; at += 100) clock.at(at, () => api.speak(`tick ${at}`));
+    const error = await sr
+      .waitForSilence({ quietFor: 300, timeout: 1000 })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SpeechTimeoutError);
+    expect(texts((error as SpeechTimeoutError).entries)).toContain('tick 1000');
+  });
+
+  it('record returns speech the feed held back, also a later one', async () => {
+    const { api, clock, sr } = setup();
+    api.stalled = true;
+    clock.at(100, () => api.speak('first'));
+    clock.at(2200, () => api.speak('second'));
+    const { entries } = await sr.record(() => {});
+    expect(texts(entries)).toEqual(['first', 'second']);
+  });
+
+  it('waitForOutput finds a match the feed held back and moves the cursor to it', async () => {
+    const { api, clock, sr } = setup();
+    api.stalled = true;
+    clock.at(100, () => api.speak('Saved'));
+    expect((await sr.waitForOutput('Saved', { timeout: 1000 })).seq).toBe(1);
+    expect(clock.now()).toBe(1000);
+    expect(sr.cursor()).toBe(1);
+  });
+
+  it('waitForSequence reports the part the feed held back', async () => {
+    const { api, clock, sr } = setup();
+    api.speak('one');
+    api.stalled = true;
+    clock.at(100, () => api.speak('other'));
+    await expect(sr.waitForSequence(['one', 'two'], { timeout: 1000 })).rejects.toThrow(
+      /Only 1 of 2[^]*other/,
+    );
+  });
+
+  it('keeps to the session it resolved, also in the last read', async () => {
+    const { api, clock, sr } = setup();
+    await sr.startSession('one');
+    api.stalled = true;
+    clock.at(100, () => void api.startSession({ name: 'two' }));
+    clock.at(200, () => api.speak('Saved'));
+    await expect(sr.waitForOutput('Saved', { session: 'current', timeout: 1000 })).rejects.toThrow(
+      SpeechTimeoutError,
+    );
+    expect(api.calls.filter((c) => c.startsWith('list'))).toEqual([
+      'list 0 session=1',
+      'list 0 session=1',
+    ]);
+  });
+
+  it('says that speech was dropped, when only the last read sees it', async () => {
+    const { api, clock, sr } = setup();
+    api.stalled = true;
+    // The feed is open when the speech is dropped, so its connection doesn't report the gap.
+    clock.at(1, () => {});
+    clock.at(100, () => {
+      api.speak('gone', 'kept');
+      api.dropOldest(1);
+    });
+    await expect(sr.waitForOutput('never', { timeout: 1000 })).rejects.toMatchObject({
+      truncated: true,
+    });
+  });
+
+  it('waitForSilence is not held up by a gap that a scoped clear leaves behind', async () => {
+    const { api, clock, sr } = setup();
+    api.speak('a', 'b');
+    api.dropOldest(1);
+    await sr.clear({ session: 'none' });
+    await sr.waitForSilence({ quietFor: 500 });
+    expect(clock.now()).toBe(500);
+  });
+
+  it('reads once with timeout 0', async () => {
+    const { api, sr } = setup();
+    await expect(sr.waitForOutput('never', { timeout: 0 })).rejects.toThrow(SpeechTimeoutError);
+    expect(api.calls).toEqual(['list 0']);
+    api.calls.length = 0;
+    await expect(sr.waitForSilence({ timeout: 0 })).rejects.toThrow(SpeechTimeoutError);
+    expect(api.calls).toEqual(['status', 'list 0']);
+  });
+
+  it('reads again when the first read started before the time was up', async () => {
+    const { api, clock, sr } = setup();
+    const list = api.listSpeech.bind(api);
+    let first = true;
+    api.listSpeech = async (query) => {
+      const page = await list(query);
+      if (first) {
+        first = false;
+        // Spoken after the read looked, and the answer takes longer than the timeout.
+        api.speak('Saved');
+        await clock.sleep(200);
+      }
+      return page;
+    };
+    expect((await sr.waitForOutput('Saved', { timeout: 100 })).seq).toBe(1);
+    expect(api.calls.filter((c) => c.startsWith('stream'))).toEqual([]);
+  });
+});
+
 describe('speech dropped from the bridge buffer', () => {
   /** The error a wait rejected with. */
   const failure = (promise: Promise<unknown>) =>

@@ -344,6 +344,32 @@ describe('FetchBridgeApi errors', () => {
     });
   });
 
+  it.each([
+    ['status', (bridge: FetchBridgeApi) => bridge.status()],
+    ['listSpeech', (bridge: FetchBridgeApi) => bridge.listSpeech({ since: 0 })],
+  ])('rejects a %s answer that is not JSON as INVALID_RESPONSE', async (_name, read) => {
+    const { fetch } = fakeFetch(() => new Response('<html>sign in</html>'));
+    await expect(read(api(fetch))).rejects.toMatchObject({
+      name: 'BridgeHttpError',
+      status: 200,
+      code: 'INVALID_RESPONSE',
+    });
+  });
+
+  it.each([
+    ['status', (bridge: FetchBridgeApi) => bridge.status()],
+    ['listSpeech', (bridge: FetchBridgeApi) => bridge.listSpeech({ since: 0 })],
+  ])('reports a %s answer cut off mid-body as unreachable', async (_name, read) => {
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"entries":'));
+        controller.error(new TypeError('terminated'));
+      },
+    });
+    const { fetch } = fakeFetch(() => new Response(body));
+    await expect(read(api(fetch))).rejects.toThrow(BridgeUnreachableError);
+  });
+
   it('wraps a failed connection as BridgeUnreachableError with the URL and cause', async () => {
     const cause = Object.assign(new TypeError('fetch failed'), {
       cause: { code: 'ECONNREFUSED' },

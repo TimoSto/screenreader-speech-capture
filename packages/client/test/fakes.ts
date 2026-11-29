@@ -13,7 +13,7 @@ import type { Session, SessionList, SessionRef, StartedSession } from '../src/do
 import type { SpeechEntry } from '../src/domain/speech-entry.js';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { checkApiVersion } from '../src/domain/api-version.js';
-import { BridgeHttpError } from '../src/domain/errors.js';
+import { BridgeHttpError, BridgeUnreachableError } from '../src/domain/errors.js';
 
 /**
  * Virtual time: `sleep` advances `now` and runs the actions scheduled up to then, so tests can say
@@ -75,6 +75,8 @@ class FakeStream {
   }
 }
 
+const unreachable = () => new BridgeUnreachableError('http://vm:5151');
+
 /** An in-memory bridge: a seq counter that survives `clear`, sessions, live feeds and a call log. */
 export class FakeBridgeApi implements BridgeApi {
   entries: SpeechEntry[] = [];
@@ -95,6 +97,10 @@ export class FakeBridgeApi implements BridgeApi {
   private readonly streams = new Set<FakeStream>();
   /** Makes the next calls reject with these errors, one per call. */
   failures: Error[] = [];
+  /** Not reachable: every call rejects ({@link goDown}). */
+  down = false;
+  /** The live feeds connect but deliver no entries, as behind a proxy that holds them back. */
+  stalled = false;
   /** The virtual time captures (`captureKeys`, `captureClick`) run on. */
   clock: FakeClock | undefined;
   /** The `capture` of every capture request, oldest first. */
@@ -345,6 +351,9 @@ export class FakeBridgeApi implements BridgeApi {
   }): AsyncGenerator<StreamEvent> {
     const { lastEventId, session, signal } = options;
     this.calls.push(`stream ${lastEventId}${session === undefined ? '' : ` session=${session}`}`);
+    // A macrotask before a connection fails, as on a real socket: otherwise the reconnect loop runs
+    // in microtasks only under a virtual clock, and no timer ever gets to end the wait.
+    if (this.down) await new Promise((resolve) => setImmediate(resolve));
     await this.fail();
     if (session !== undefined && !this.allSessions.some((s) => s.id === session)) {
       throw new BridgeHttpError(404, 'NOT_FOUND', 'No such session');
@@ -357,7 +366,7 @@ export class FakeBridgeApi implements BridgeApi {
     if (stale || (since !== null && since < this.droppedUpToSeq)) {
       stream.push({ type: 'truncated' });
     }
-    if (since !== null) {
+    if (since !== null && !this.stalled) {
       for (const entry of this.entries) {
         if (entry.seq > since) stream.push({ type: 'entry', entry });
       }
@@ -394,7 +403,14 @@ export class FakeBridgeApi implements BridgeApi {
 
   /** Sends `event` to every open live feed. */
   emit(event: SpeechFeedEvent): void {
+    if (this.stalled && event.type === 'entry') return;
     for (const stream of this.streams) stream.push(event);
+  }
+
+  /** The bridge stops answering: open feeds drop and every call rejects as unreachable. */
+  goDown(): void {
+    this.down = true;
+    this.dropStreams(unreachable());
   }
 
   /** Drops the oldest `n` entries, as the bridge does when its buffer is full. */
@@ -414,6 +430,7 @@ export class FakeBridgeApi implements BridgeApi {
    * session ids start again at 1, the buffer is empty, open feeds drop.
    */
   restart(): void {
+    this.down = false;
     this.seq = 1000;
     this.entries = [];
     this.allSessions.length = 0;
@@ -455,6 +472,7 @@ export class FakeBridgeApi implements BridgeApi {
    * `FetchBridgeApi` checks the version header of every answer.
    */
   private fail(): Promise<never> | undefined {
+    if (this.down) return Promise.reject(unreachable());
     const error = this.failures.shift();
     if (error) return Promise.reject(error);
     try {
