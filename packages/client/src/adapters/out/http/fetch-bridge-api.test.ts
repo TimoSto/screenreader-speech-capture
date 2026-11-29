@@ -164,21 +164,62 @@ describe('FetchBridgeApi requests', () => {
     ]);
   });
 
+  /** A bridge with session `currentId` current, answering an end by id with `answer`. */
+  const sessionBridge = (answer: (call: Call) => Response, currentId: number | null = 7) =>
+    fakeFetch((call) =>
+      call.method === 'GET' ? json({ sessions: [], currentId, outsideEntries: 0 }) : answer(call),
+    );
+  const made = (calls: Call[]) =>
+    calls.map((c) => `${c.method} ${c.url.replace('http://vm:5151/api/v1', '')}`);
+  const noContent = () => new Response(null, { status: 204 });
+  const error = (status: number, code: string, message: string) =>
+    json({ error: { code, message, details: { field: 'session' } } }, status);
+
   it.each<[string, () => Response, boolean]>([
     ['ended', () => json({ ended: sessionDto }), true],
-    ['not current', () => json({ ended: null }), false],
+    ['no longer current', () => json({ ended: null }), false],
     // A bridge before 1.25 ignores the id and ends the current session.
-    ['an old bridge', () => new Response(null, { status: 204 }), true],
+    ['ended by an old bridge', noContent, true],
+    ['unknown to a restarted bridge', () => error(404, 'NOT_FOUND', 'No such session'), false],
   ])('ends a session by id: %s', async (_name, answer, ended) => {
-    const { fetch, calls } = fakeFetch(answer);
+    const { fetch, calls } = sessionBridge(answer);
     expect(await api(fetch).endSession(7)).toBe(ended);
-    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
-      'POST http://vm:5151/api/v1/sessions/end?session=7',
+    expect(made(calls)).toEqual(['GET /sessions', 'POST /sessions/end?session=7']);
+  });
+
+  it.each([6, null])('ends nothing while %s is current', async (currentId) => {
+    // Not sent, so even a bridge that ignores the id keeps the other session.
+    const { fetch, calls } = sessionBridge(noContent, currentId);
+    expect(await api(fetch).endSession(7)).toBe(false);
+    expect(made(calls)).toEqual(['GET /sessions']);
+  });
+
+  it('ends without the id where the bridge refuses the parameter (1.25 and 1.26)', async () => {
+    const { fetch, calls } = sessionBridge(({ url }) =>
+      url.includes('?')
+        ? error(400, 'INVALID_REQUEST', 'session: unknown query parameter (this endpoint ...)')
+        : noContent(),
+    );
+    expect(await api(fetch).endSession(7)).toBe(true);
+    expect(made(calls)).toEqual([
+      'GET /sessions',
+      'POST /sessions/end?session=7',
+      'POST /sessions/end',
     ]);
   });
 
+  it('passes on other errors of an end by id', async () => {
+    const { fetch } = sessionBridge(() =>
+      error(400, 'INVALID_REQUEST', 'session: must be a session id'),
+    );
+    await expect(api(fetch).endSession(7)).rejects.toMatchObject({
+      status: 400,
+      reason: 'session: must be a session id',
+    });
+  });
+
   it('checks the answer of an end by id', async () => {
-    const { fetch } = fakeFetch(() => json({ ended: 'yes' }));
+    const { fetch } = sessionBridge(() => json({ ended: 'yes' }));
     await expect(api(fetch).endSession(7)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
 

@@ -119,28 +119,24 @@ describe('withTestSession and session ownership', () => {
     expect(warnings()).toHaveLength(1);
   });
 
-  it.each(['supported', 'refused', 'ignored'] as const)(
-    "never ends another client's session (the parameter %s)",
-    async (endParameter) => {
-      const { api, testInfo, attachments, run, current } = setup();
-      api.endParameter = endParameter;
-      api.clientName = 'worker';
-      await run(async () => {
-        api.speak('mine');
-        api.clientName = 'agent';
-        await api.startSession({ name: 'audit' });
-        api.speak('theirs');
-      });
-      expect(await current()).toBe(2);
-      expect(attachments).toEqual(['mine']);
-      expect(lost(testInfo)).toEqual([
-        {
-          type: 'speech-session-lost',
-          description: expect.stringContaining('session 2 "audit" of agent') as string,
-        },
-      ]);
-    },
-  );
+  it("never ends another client's session", async () => {
+    const { api, testInfo, attachments, run, current } = setup();
+    api.clientName = 'worker';
+    await run(async () => {
+      api.speak('mine');
+      api.clientName = 'agent';
+      await api.startSession({ name: 'audit' });
+      api.speak('theirs');
+    });
+    expect(await current()).toBe(2);
+    expect(attachments).toEqual(['mine']);
+    expect(lost(testInfo)).toEqual([
+      {
+        type: 'speech-session-lost',
+        description: expect.stringContaining('session 2 "audit" of agent') as string,
+      },
+    ]);
+  });
 
   it('marks a test whose session someone ended', async () => {
     const { api, testInfo, attachments, run } = setup();

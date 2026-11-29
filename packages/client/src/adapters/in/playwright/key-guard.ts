@@ -1,12 +1,6 @@
 import type { PressKeysOptions } from '../../../application/ports/in/native-input.js';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
-import { isOlderApi } from '../../../domain/api-version.js';
-import type { BridgeStatus } from '../../../domain/bridge-status.js';
-
-/** Whether the bridge can check which window is in front: API 1.32, and it can read windows. */
-function canCheck({ bridge, input }: BridgeStatus): boolean {
-  return !isOlderApi(bridge.apiVersion, '1.32') && input.focus.available;
-}
+import { canGuardKeys } from '../../../domain/api-features.js';
 
 /**
  * The options of the fixture's `pressKeys` and `recordKeys`
@@ -18,7 +12,7 @@ export function keyGuard(speech: Pick<SpeechCapture, 'status'>, enabled: boolean
   let supported: Promise<boolean> | undefined;
   return async <O extends PressKeysOptions>(options?: O): Promise<O | PressKeysOptions> => {
     if (!enabled || options?.expectedTarget !== undefined) return options ?? {};
-    supported ??= speech.status().then(canCheck);
+    supported ??= speech.status().then(canGuardKeys);
     return (await supported) ? { ...options, expectedTarget: 'playwright' } : (options ?? {});
   };
 }

@@ -92,11 +92,11 @@ export interface BridgeApi {
     request: { name: string; run?: string | undefined },
     call?: CallOptions,
   ): Promise<StartedSession>;
-  /** `POST /api/v1/sessions/end` (API 1.3). */
   /**
-   * Without `session`: ends the current session, `true`. With it (API 1.27), only that session:
-   * `false` if it isn't current. A bridge before 1.25 ignores `session` and ends the current one
-   * (`true`); 1.25 and 1.26 reject with `INVALID_REQUEST`.
+   * `POST /api/v1/sessions/end` (API 1.3). Without `session`: ends the current session, `true`.
+   * With it: ends only that session, `false` if it isn't current, also for an id this bridge run
+   * never gave out. Holds for a bridge that can't check the id itself (before API 1.27) too,
+   * except that a session started in that instant may be ended there.
    */
   endSession(session?: number, call?: CallOptions): Promise<boolean>;
   /** Deletes an ended session and its speech (API 1.16). */
