@@ -160,6 +160,9 @@ export interface Recording<T> {
  * read's `BridgeUnreachableError` or `BridgeHttpError` if it fails
  * (docs/usage/client.md#before-a-wait-says-no).
  *
+ * Times are in milliseconds, 0 or more, `Infinity` for no limit; `NaN` or a negative one rejects
+ * with `RangeError` (docs/usage/client.md#times).
+ *
  * Every client keeps a **cursor**: the `seq` of the last entry it consumed, used as the default
  * `since` (docs/usage/client.md#the-cursor). The first call checks the bridge's API version and
  * rejects with `IncompatibleBridgeError` if the major version differs.
