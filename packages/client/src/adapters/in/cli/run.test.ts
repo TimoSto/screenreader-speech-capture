@@ -533,6 +533,8 @@ describe('speech commands', () => {
     expect((await cli(['session', 'list'], fake)).stdout).toBe(
       '#2 next: current, 0 entries\n#1 checkout (run nightly): ended, 1 entry, seq 1-1\n',
     );
+    // A session without speech is only listed while it is current.
+    fake.api.speak('Name, edit');
     expect((await cli(['status'], fake)).stdout).toContain('session    #2 next, 2 in the buffer');
     expect((await cli(['session', 'end'], fake)).stdout).toBe('Session ended.\n');
     expect(JSON.parse((await cli(['session', 'list', '--json'], fake)).stdout)).toMatchObject({

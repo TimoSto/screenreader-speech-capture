@@ -967,7 +967,9 @@ describe('sessions', () => {
   it('endSession and sessions', async () => {
     const { api, sr } = setup();
     await sr.startSession('one');
+    api.speak('first');
     await sr.startSession('two');
+    api.speak('second');
     await sr.endSession();
     const list = await sr.sessions();
     expect(list.currentId).toBeNull();

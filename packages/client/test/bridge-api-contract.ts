@@ -1,0 +1,365 @@
+// What the `BridgeApi` port promises, run against its adapter on a real bridge and against the fake
+// the other tests use, so the fake can't drift from the bridge.
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import type { BridgeApi, StreamEvent } from '../src/application/ports/out/bridge-api.js';
+
+export interface Subject {
+  /** The port, as the client of this name. Ask again for each call when two clients take turns. */
+  api(clientName?: string): BridgeApi;
+  /** Speech as from the screen reader; resolves once the bridge has it. */
+  speak(...texts: string[]): Promise<void>;
+  /** Says `text` right after the next input is sent. */
+  sayAfterInput(text: string): void;
+}
+
+export interface SubjectOptions {
+  /** Entries the bridge's buffer holds. */
+  maxEntries?: number;
+}
+
+const texts = (entries: { text: string }[]) => entries.map((e) => e.text);
+
+const notFound = { name: 'BridgeHttpError', status: 404, code: 'NOT_FOUND' };
+const invalid = { name: 'BridgeHttpError', status: 400, code: 'INVALID_REQUEST' };
+
+export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<Subject>): void {
+  /** One connection to the live feed, collecting what it delivers until the test ends. */
+  function follow(api: BridgeApi, options: { lastEventId: number | null; session?: number }) {
+    const controller = new AbortController();
+    const events: StreamEvent[] = [];
+    const ended = (async () => {
+      for await (const event of api.streamSpeech({ ...options, signal: controller.signal })) {
+        events.push(event);
+      }
+    })();
+    const stop = () => {
+      controller.abort();
+      return ended;
+    };
+    onTestFinished(stop);
+    const heard = () => events.flatMap((e) => (e.type === 'entry' ? [e.entry.text] : []));
+    return { events, heard, stop };
+  }
+
+  describe('status', () => {
+    it('tells the newest seq, and the current session', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      expect((await api.status()).buffer).toMatchObject({ size: 0, lastSeq: null });
+      await subject.speak('one', 'two');
+      const session = await api.startSession({ name: 'checkout' });
+      const status = await api.status();
+      expect(status.bridge.state).toBe('ready');
+      expect(status.buffer).toMatchObject({ size: 2, firstSeq: 1, lastSeq: 2 });
+      expect(status.session).toMatchObject({ current: { id: session.id }, count: 1 });
+    });
+  });
+
+  describe('listSpeech', () => {
+    it('lists what came after since, oldest first, in pages', async () => {
+      const subject = await setup();
+      await subject.speak('one', 'two', 'three');
+      const api = subject.api();
+      const page = await api.listSpeech({ since: 1, limit: 1 });
+      expect(texts(page.entries)).toEqual(['two']);
+      expect(page).toMatchObject({ hasMore: true, truncated: false });
+      const rest = await api.listSpeech({ since: page.entries[0]!.seq });
+      expect(texts(rest.entries)).toEqual(['three']);
+      expect(rest).toMatchObject({ hasMore: false, truncated: false });
+    });
+
+    it('describes speech and markers', async () => {
+      const subject = await setup();
+      await subject.speak('one');
+      await subject.api().mark('step');
+      const { entries } = await subject.api().listSpeech({ since: 0 });
+      expect(entries).toMatchObject([
+        { seq: 1, kind: 'speech', source: 'tcp', voice: null, sessionId: null },
+        { seq: 2, kind: 'marker', source: 'api', connectionId: null, text: 'step' },
+      ]);
+    });
+
+    it("lists one session's entries, by id, 'current' or 'active'", async () => {
+      const subject = await setup();
+      const api = subject.api();
+      await subject.speak('outside');
+      const one = await api.startSession({ name: 'one' });
+      await subject.speak('first');
+      await api.startSession({ name: 'two' });
+      await subject.speak('second');
+      const read = async (session: number | 'current' | 'active') =>
+        texts((await api.listSpeech({ since: 0, session })).entries);
+      expect(await read(one.id)).toEqual(['first']);
+      expect(await read('current')).toEqual(['second']);
+      expect(await read('active')).toEqual(['second']);
+    });
+
+    it("without a current session, 'active' is everything and 'current' is not found", async () => {
+      const subject = await setup();
+      const api = subject.api();
+      await subject.speak('one');
+      expect(texts((await api.listSpeech({ since: 0, session: 'active' })).entries)).toEqual([
+        'one',
+      ]);
+      await expect(api.listSpeech({ since: 0, session: 'current' })).rejects.toMatchObject(
+        notFound,
+      );
+      await expect(api.listSpeech({ since: 0, session: 99 })).rejects.toMatchObject(notFound);
+    });
+
+    it('says truncated when speech after since was dropped from the full buffer', async () => {
+      const subject = await setup({ maxEntries: 2 });
+      await subject.speak('one', 'two', 'three');
+      const api = subject.api();
+      const page = await api.listSpeech({ since: 0 });
+      expect(texts(page.entries)).toEqual(['two', 'three']);
+      expect(page.truncated).toBe(true);
+      expect((await api.listSpeech({ since: 1 })).truncated).toBe(false);
+    });
+  });
+
+  describe('clear and markers', () => {
+    it('clears everything, and seq goes on', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      await subject.speak('one', 'two');
+      await api.clear();
+      expect((await api.listSpeech({ since: 0 })).entries).toEqual([]);
+      await subject.speak('three');
+      expect((await api.listSpeech({ since: 0 })).entries).toMatchObject([{ seq: 3 }]);
+    });
+
+    it('clears one scope and keeps the session', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      await subject.speak('outside');
+      const session = await api.startSession({ name: 'one' });
+      await subject.speak('inside');
+      await api.clear('current');
+      expect(texts((await api.listSpeech({ since: 0 })).entries)).toEqual(['outside']);
+      expect((await api.listSessions()).currentId).toBe(session.id);
+      await subject.speak('again');
+      await api.clear('none');
+      expect(texts((await api.listSpeech({ since: 0 })).entries)).toEqual(['again']);
+    });
+
+    it('refuses to clear an ended session, or the current one when none is', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      const one = await api.startSession({ name: 'one' });
+      await subject.speak('first');
+      await api.endSession();
+      await expect(api.clear(one.id)).rejects.toMatchObject(invalid);
+      await expect(api.clear('current')).rejects.toMatchObject(notFound);
+    });
+
+    it('finds the newest marker with a label, in a scope', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      await api.mark('step');
+      const session = await api.startSession({ name: 'one' });
+      const inside = await api.mark('step');
+      await api.endSession();
+      const newest = await api.mark('step');
+      expect(await api.latestMarker('step')).toEqual(newest);
+      expect(await api.latestMarker('step', session.id)).toEqual(inside);
+      expect(await api.latestMarker('step', 'active')).toEqual(newest);
+      expect(await api.latestMarker('other')).toBeNull();
+      await expect(api.latestMarker('step', 'current')).rejects.toMatchObject(notFound);
+    });
+  });
+
+  describe('sessions', () => {
+    it('starts a session after the speech so far, which ends the one before', async () => {
+      const subject = await setup();
+      const api = subject.api('worker');
+      await subject.speak('before');
+      const one = await api.startSession({ name: 'one', run: 'nightly' });
+      expect(one).toMatchObject({
+        name: 'one',
+        run: 'nightly',
+        client: 'worker',
+        startSeq: 1,
+        endedAt: null,
+        replaced: null,
+      });
+      await subject.speak('first');
+      const two = await api.startSession({ name: 'two' });
+      expect(two).toMatchObject({ run: null, startSeq: 2, replaced: null });
+      expect(two.id).toBeGreaterThan(one.id);
+      const { sessions, currentId } = await api.listSessions();
+      expect(currentId).toBe(two.id);
+      expect(sessions.map((s) => [s.name, s.endedAt === null])).toEqual([
+        ['two', true],
+        ['one', false],
+      ]);
+      expect(sessions[1]).toMatchObject({ firstSeq: 2, lastSeq: 2, entries: 1 });
+    });
+
+    it("names another client's session it replaced", async () => {
+      const subject = await setup();
+      const first = await subject.api('agent').startSession({ name: 'audit' });
+      const second = await subject.api('worker').startSession({ name: 'test' });
+      expect(second.replaced).toMatchObject({ id: first.id, client: 'agent' });
+    });
+
+    it('lists an ended session only while it has entries', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      await api.startSession({ name: 'silent' });
+      await api.endSession();
+      expect((await api.listSessions()).sessions).toEqual([]);
+    });
+
+    it('describes a session by what is left of it in the buffer', async () => {
+      const subject = await setup({ maxEntries: 2 });
+      const api = subject.api();
+      const session = await api.startSession({ name: 'one' });
+      await subject.speak('first', 'second', 'third');
+      const left = { id: session.id, firstSeq: 2, lastSeq: 3, entries: 2 };
+      expect((await api.listSessions()).sessions).toMatchObject([left]);
+      expect((await api.status()).session.current).toMatchObject(left);
+      await api.clear('current');
+      expect((await api.listSessions()).sessions).toMatchObject([
+        { id: session.id, firstSeq: null, lastSeq: null, entries: 0 },
+      ]);
+    });
+
+    it('ends the current session, also when there is none', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      await api.startSession({ name: 'one' });
+      expect(await api.endSession()).toBe(true);
+      expect((await api.listSessions()).currentId).toBeNull();
+      expect(await api.endSession()).toBe(true);
+    });
+
+    it('ends a session by id only while it is current', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      const one = await api.startSession({ name: 'one' });
+      const two = await api.startSession({ name: 'two' });
+      expect(await api.endSession(one.id)).toBe(false);
+      expect(await api.endSession(two.id + 100)).toBe(false);
+      expect((await api.listSessions()).currentId).toBe(two.id);
+      expect(await api.endSession(two.id)).toBe(true);
+      expect((await api.listSessions()).currentId).toBeNull();
+    });
+
+    it('deletes an ended session with its speech, not the current or an unknown one', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      const one = await api.startSession({ name: 'one' });
+      await subject.speak('first');
+      const two = await api.startSession({ name: 'two' });
+      await subject.speak('second');
+      await expect(api.deleteSession(two.id)).rejects.toMatchObject(invalid);
+      await expect(api.deleteSession(two.id + 100)).rejects.toMatchObject(notFound);
+      await api.deleteSession(one.id);
+      expect(texts((await api.listSpeech({ since: 0 })).entries)).toEqual(['second']);
+      expect((await api.listSessions()).sessions.map((s) => s.id)).toEqual([two.id]);
+    });
+  });
+
+  describe('streamSpeech', () => {
+    it('first tells where it starts, then delivers what is new', async () => {
+      const subject = await setup();
+      await subject.speak('before');
+      const feed = follow(subject.api(), { lastEventId: null });
+      await vi.waitFor(() => expect(feed.events).toEqual([{ type: 'position', seq: 1 }]));
+      await subject.speak('live');
+      await vi.waitFor(() => expect(feed.heard()).toEqual(['live']));
+    });
+
+    it('replays what came after lastEventId, without a position', async () => {
+      const subject = await setup();
+      await subject.speak('one', 'two');
+      const feed = follow(subject.api(), { lastEventId: 1 });
+      await vi.waitFor(() => expect(feed.heard()).toEqual(['two']));
+      expect(feed.events.map((e) => e.type)).toEqual(['entry']);
+    });
+
+    it.each([
+      ['dropped from the full buffer', { maxEntries: 2 }, 0, ['two', 'three']],
+      ['never handed out', {}, 1000, ['one', 'two', 'three']],
+    ])('says truncated first for entries %s', async (_what, options, lastEventId, replay) => {
+      const subject = await setup(options);
+      await subject.speak('one', 'two', 'three');
+      const feed = follow(subject.api(), { lastEventId });
+      await vi.waitFor(() => expect(feed.heard()).toEqual(replay));
+      expect(feed.events[0]).toEqual({ type: 'truncated' });
+    });
+
+    it('reports sessions and clears', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      const feed = follow(api, { lastEventId: null });
+      await vi.waitFor(() => expect(feed.events).toHaveLength(1));
+      await api.startSession({ name: 'one' });
+      await api.startSession({ name: 'two' });
+      await api.clear();
+      await vi.waitFor(() => expect(feed.events.at(-1)).toEqual({ type: 'clear' }));
+      expect(
+        feed.events.flatMap((e) =>
+          e.type === 'session' ? [[e.session.name, e.session.endedAt === null]] : [],
+        ),
+      ).toEqual([
+        ['one', true],
+        ['one', false],
+        ['two', true],
+      ]);
+    });
+
+    it("delivers only one session's entries when asked to", async () => {
+      const subject = await setup();
+      const api = subject.api();
+      const one = await api.startSession({ name: 'one' });
+      await subject.speak('first');
+      const feed = follow(api, { lastEventId: 0, session: one.id });
+      await vi.waitFor(() => expect(feed.heard()).toEqual(['first']));
+      await subject.speak('more');
+      await api.startSession({ name: 'two' });
+      await subject.speak('second');
+      await vi.waitFor(() => expect(feed.heard()).toEqual(['first', 'more']));
+    });
+
+    it('ends when its signal aborts', async () => {
+      const subject = await setup();
+      const feed = follow(subject.api(), { lastEventId: null });
+      await vi.waitFor(() => expect(feed.events).toHaveLength(1));
+      await expect(feed.stop()).resolves.toBeUndefined();
+    });
+  });
+
+  describe('input', () => {
+    it('records the speech an input causes, from the newest seq before it', async () => {
+      const subject = await setup();
+      await subject.speak('before');
+      subject.sayAfterInput('Heading');
+      const capture = await subject.api().captureKeys({
+        keys: 'h',
+        capture: { firstWithinMs: 2000, quietForMs: 200, timeoutMs: 5000 },
+      });
+      expect(capture).toMatchObject({ status: 'silent', startSeq: 1, omitted: 0 });
+      expect(texts(capture.entries)).toEqual(['Heading']);
+    });
+
+    it('says no-speech when the input causes none', async () => {
+      const subject = await setup();
+      const capture = await subject
+        .api()
+        .captureClick({ x: 1, y: 2, capture: { firstWithinMs: 50, quietForMs: 10 } });
+      expect(capture).toMatchObject({
+        status: 'no-speech',
+        startSeq: expect.any(Number) as number,
+        entries: [],
+        truncated: false,
+      });
+    });
+
+    it('finds no window of a browser that is not running', async () => {
+      const subject = await setup();
+      await expect(subject.api().focusWindow({ target: 'mcp' })).rejects.toMatchObject(notFound);
+    });
+  });
+}
