@@ -8,7 +8,7 @@
     "node": ">=22.12"
   },
   "bin": {
-    "screenreader-speech-capture": "./dist/cli.mjs"
+    "screenreader-speech-capture-bridge": "./dist/cli.mjs"
   },
   "files": [
     "dist"

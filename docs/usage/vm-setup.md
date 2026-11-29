@@ -53,7 +53,7 @@ In a **normal** (non-elevated) prompt, install a pinned version globally and sta
 
 ```powershell
 npm i -g @screenreader-speech-capture/bridge@x.y.z    # the version you tested with; see the npm page for the newest
-screenreader-speech-capture
+screenreader-speech-capture-bridge
 ```
 
 The first start installs Playwright and Chromium in the background (the bridge log shows
@@ -63,14 +63,15 @@ start and picks up new versions without notice. The `npm warn install-scripts` l
 ([below](#the-install-scripts-warning)). Update by installing the new version the same way.
 
 Up to version 0.11.3 the package was called `screenreader-speech-capture`, which gets no more
-releases. Stop that bridge and remove it before installing the new package, because npm refuses to
-overwrite its command:
+releases. Stop that bridge and remove it before installing the new package:
 
 ```powershell
 npm rm -g screenreader-speech-capture
 ```
 
-The command, the options and the config file stay the same.
+The command is now `screenreader-speech-capture-bridge`; up to version 0.0.1 of the new package it
+was `screenreader-speech-capture`. Change it in a scheduled task or startup shortcut
+([below](#run-in-the-user-session-not-as-a-service)). The options and the config file stay the same.
 
 ## Socket voice setup
 
@@ -249,7 +250,7 @@ Windows services run in **session 0**. Browsers started there are invisible to t
 screen reader on the user's desktop, and native input can't reach the desktop. Run the bridge
 **in the logged-in user session** instead, **non-elevated**:
 
-- **Task Scheduler**: trigger *At log on*, action `cmd /c screenreader-speech-capture`,
+- **Task Scheduler**: trigger *At log on*, action `cmd /c screenreader-speech-capture-bridge`,
   with *Run only when user is logged on* selected and *Run with highest privileges* **not** selected.
 - or a shortcut in the **Startup** folder (`shell:startup`).
 

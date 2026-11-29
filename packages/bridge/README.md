@@ -10,7 +10,7 @@ On the Windows machine, in a normal (non-elevated) prompt of the logged-in user:
 
 ```bash
 npm i -g @screenreader-speech-capture/bridge@<version>
-screenreader-speech-capture
+screenreader-speech-capture-bridge
 ```
 
 Pin the version and install globally rather than using `npx`, which picks up new versions on every
@@ -25,7 +25,7 @@ Follow the [setup checklist](https://github.com/TimoSto/screenreader-speech-capt
 | `5151` (HTTP, all interfaces) | The HTTP API (`/api/v1`), the web UI (`/ui/`), the Playwright server (`/playwright`) and Playwright MCP (`/playwright-mcp`) |
 | `4449` (TCP, loopback) | The socket voice's speech |
 
-`screenreader-speech-capture --help` lists the options; they can also be set by environment
+`screenreader-speech-capture-bridge --help` lists the options; they can also be set by environment
 variable or config file ([Configuration](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/configuration.md)).
 
 ## Security

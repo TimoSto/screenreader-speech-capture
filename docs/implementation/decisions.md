@@ -44,7 +44,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 
 **Releases**
 
-- [The packages are scoped, the commands are not renamed](#the-packages-are-scoped-the-commands-are-not-renamed) ([#333](https://github.com/TimoSto/screenreader-speech-capture/pull/333))
+- [The packages and their commands name what they are](#the-packages-and-their-commands-name-what-they-are) ([#333](https://github.com/TimoSto/screenreader-speech-capture/pull/333))
 
 **Code structure**
 
@@ -699,13 +699,17 @@ window title doesn't fit one without an encoding of its own.
 The bridge only reports. Refusing input for another window than an expected one is a separate
 question: it needs rules for matching a window, and for sequences.
 
-## The packages are scoped, the commands are not renamed
+## The packages and their commands name what they are
 
-The bridge was published as `screenreader-speech-capture`, the name of the whole project, and the client as `screenreader-speech-capture-client`.
-They are now `@screenreader-speech-capture/bridge` and `@screenreader-speech-capture/client`: the names say which is which and that they belong together, and
-only the owner of the scope can publish under it. It was done before the bridge's 1.0, while few
-installs had to move; npm has no rename, so the old packages are deprecated and get no releases.
+The bridge was published as `screenreader-speech-capture`, the name of the whole project, and the
+client as `screenreader-speech-capture-client`. They are now `@screenreader-speech-capture/bridge`
+and `@screenreader-speech-capture/client`: the names say which is which and that they belong
+together, and only the owner of the scope can publish under it. The bridge's command became
+`screenreader-speech-capture-bridge` for the same reason; the client's already said what it is. It
+was done before 1.0, while few installs had to move; npm has no rename, so the old packages are
+deprecated and get no releases.
 
-The commands, the folders for config and logs, the plugin and the repository keep their names, so
-scripts and settings survive the move. The price is one manual step for a global install
-([VM setup](../usage/vm-setup.md#install-the-bridge)).
+The folders for config and logs, the plugin and the repository keep the project's name, so settings
+survive the move. The price is paid on each installed machine: remove the old global package and
+change what starts the bridge ([VM setup](../usage/vm-setup.md#install-the-bridge)). No second
+command keeps the old name: it would bring back the confusion.
