@@ -13,20 +13,13 @@ const SHARED = '@screenreader-speech-capture/shared';
 
 /**
  * Inner layers (domain, application) may import only relative files and one entry of shared: no
- * Node built-ins (with or without the `node:` prefix), no npm package, no `platform-paths`. The
- * bridge's core gets the contract's rules, not its wire format; the client's core its root entry.
+ * Node built-ins (with or without the `node:` prefix), no npm package, no `platform-paths`. They
+ * get the contract's rules, not its wire format.
  */
 const innerLayerImports = {
-  bridge: {
-    regex: `^(?!\\.{1,2}/|${SHARED}/rules$)`,
-    message:
-      'The domain and application layers do no I/O and use no packages except shared/rules (not the DTOs and schemas). Put this in an adapter.',
-  },
-  client: {
-    regex: `^(?!\\.{1,2}/|${SHARED}$)`,
-    message:
-      'The domain and application layers do no I/O and use no packages except shared. Put this in an adapter.',
-  },
+  regex: `^(?!\\.{1,2}/|${SHARED}/rules$)`,
+  message:
+    'The domain and application layers do no I/O and use no packages except shared/rules (not the DTOs and schemas). Put this in an adapter.',
 };
 /**
  * `domain/config/merge.ts` is the one file of the bridge's core that reads the wire format: it
@@ -36,7 +29,7 @@ const innerLayerImports = {
 const configValidationImports = [
   {
     regex: `^(?!\\.{1,2}/|${SHARED}(/rules)?$)`,
-    message: innerLayerImports.bridge.message,
+    message: innerLayerImports.message,
   },
   {
     regex: `^${SHARED}$`,
@@ -183,7 +176,7 @@ const sharedGlobals = {
 /** One block per package, so each gets its own other-package pattern. */
 /**
  * @param {string} layer
- * @param {object[] | ((pkg: 'bridge' | 'client') => object[])} patterns
+ * @param {object[]} patterns
  * @param {Record<string, unknown>} [extra]
  * @returns {import('eslint').Linter.Config[]}
  */
@@ -193,15 +186,7 @@ const perPackage = (layer, patterns, extra = {}) =>
     // Tests may wire real (in-memory) adapters; the rules are about production code.
     ignores: ['**/*.test.ts'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            ...(typeof patterns === 'function' ? patterns(pkg) : patterns),
-            otherPackage[pkg],
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { patterns: [...patterns, otherPackage[pkg]] }],
       ...extra,
     },
   }));
@@ -343,17 +328,13 @@ const architecture = [
   ...uiLayers,
   ...perPackage(
     'domain',
-    (pkg) => [innerLayerImports[pkg], adapters, application, compositionRoot],
+    [innerLayerImports, adapters, application, compositionRoot],
     innerLayerGlobals,
   ),
-  ...perPackage(
-    'application',
-    (pkg) => [innerLayerImports[pkg], adapters, compositionRoot],
-    innerLayerGlobals,
-  ),
+  ...perPackage('application', [innerLayerImports, adapters, compositionRoot], innerLayerGlobals),
   ...perPackage(
     'application/ports',
-    (pkg) => [innerLayerImports[pkg], adapters, compositionRoot, portsToServices],
+    [innerLayerImports, adapters, compositionRoot, portsToServices],
     innerLayerGlobals,
   ),
   {
@@ -368,6 +349,25 @@ const architecture = [
             application,
             compositionRoot,
             otherPackage.bridge,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The client's other entry points wire their driving adapter to what main.ts exports.
+    files: ['packages/client/src/playwright.ts', 'packages/client/src/bin/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)adapters/out/',
+              message: 'Only main.ts knows the driven adapters. Use what it exports.',
+            },
+            otherPackage.client,
           ],
         },
       ],

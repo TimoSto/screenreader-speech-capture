@@ -1,5 +1,6 @@
-// Composition root: the only place that knows the concrete adapters
-// (docs/implementation/architecture.md).
+// Composition root: the only place that knows the driven adapters. `playwright.ts` and
+// `bin/cli.ts` are the other entry points; they wire their driving adapter to what this exports
+// (docs/implementation/architecture.md#client-hexagonal).
 import { hostname } from 'node:os';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
 import { FsClientConfigStore } from './adapters/out/fs-config/fs-client-config-store.js';
@@ -41,7 +42,7 @@ import { URL_ENV } from './domain/bridge-url.js';
 import { OUTPUT_ENV } from './domain/output-format.js';
 import type { BridgeStatus } from './domain/bridge-status.js';
 import type { SessionList, StartedSession } from './domain/session.js';
-import { CLIENT_NAME_ENV, envClientName } from './domain/client-name.js';
+import { CLIENT_NAME_ENV, libraryClientName } from './domain/client-name.js';
 import type { FocusedWindow, InputResult, ScreenPoint } from './domain/native-input.js';
 import type { SpeechEntry } from './domain/speech-entry.js';
 import type { SpeechMatch } from './domain/text-match.js';
@@ -97,10 +98,10 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput {
     this.#resolveUrl = async () => (await config.get('url', { url: options.baseUrl })).value;
     const api = new FetchBridgeApi({
       baseUrl: this.#resolveUrl,
-      clientName:
-        options.clientName ??
-        envClientName(env[CLIENT_NAME_ENV]) ??
-        `${hostname()} pid ${process.pid}`,
+      clientName: libraryClientName(options.clientName, env[CLIENT_NAME_ENV], {
+        host: hostname(),
+        pid: process.pid,
+      }),
     });
     const cursor = new SpeechCursor();
     this.#service = new SpeechCaptureService({ api, clock: new SystemClock(), cursor });
