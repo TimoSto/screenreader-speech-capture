@@ -1,7 +1,6 @@
 import type { SpeechEntry } from '../../domain/speech-entry.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import { createSpeechMatcher } from '../../domain/text-match.js';
-import type { Shutdown } from '../ports/in/lifecycle.js';
 import {
   WAIT_SEEN_LIMIT,
   WAIT_TIMEOUT_MS,
@@ -14,6 +13,7 @@ import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason, shuttingDown as unavailable } from '../shared/abort.js';
 import { followLog, type FollowOptions } from '../shared/follow-log.js';
 import { intOption } from '../shared/int-option.js';
+import type { Shutdown } from '../shared/lifecycle.js';
 
 interface WaitForSpeechDeps {
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'resolveFilter'>;
@@ -138,8 +138,8 @@ export class WaitForSpeechService implements WaitForSpeech, Shutdown {
   }
 
   /**
-   * Rejects all pending waits, and every later one, with `SERVICE_UNAVAILABLE`. The `Shutdown`
-   * lifecycle port, not part of `WaitForSpeech`: only the composition root calls it.
+   * Rejects all pending waits, and every later one, with `SERVICE_UNAVAILABLE`. `Shutdown`, not
+   * part of `WaitForSpeech`: `BridgeLifecycleService` calls it.
    */
   shutdown(): void {
     this.closed = true;

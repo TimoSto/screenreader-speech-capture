@@ -1,16 +1,13 @@
-import type { MouseButton } from '../src/application/ports/in/send-native-input.js';
+import type { MouseButton } from '../src/domain/native-input.js';
 import type { InputInjector } from '../src/application/ports/out/input-injector.js';
 import type { ConfigStore } from '../src/application/ports/out/config-store.js';
 import type { Logger } from '../src/application/ports/out/logger.js';
 import type { SpeechEventBus } from '../src/application/ports/out/speech-event-bus.js';
 import type { SpeechEvent, SpeechListener } from '../src/domain/speech-event.js';
 import type { ConfigPatch } from '../src/domain/config/index.js';
-import type {
-  AppWindow,
-  ForegroundWindow,
-  WindowSystem,
-} from '../src/application/ports/out/window-system.js';
+import type { AppWindow, WindowSystem } from '../src/application/ports/out/window-system.js';
 import type { Availability } from '../src/domain/availability.js';
+import type { ForegroundWindow } from '../src/domain/native-input.js';
 
 /** Logger that keeps its messages, as `"<level> <message>"`. */
 export class MemoryLogger implements Logger {

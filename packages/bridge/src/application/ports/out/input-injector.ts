@@ -1,6 +1,6 @@
 import type { Availability } from '../../../domain/availability.js';
 import type { KeyName } from '../../../domain/key-chord.js';
-import type { MouseButton } from '../in/send-native-input.js';
+import type { MouseButton } from '../../../domain/native-input.js';
 
 /**
  * Driven port for native input: the primitives a chord is built from. Rejects with an

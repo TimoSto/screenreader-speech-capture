@@ -1,9 +1,6 @@
-import type {
-  AppWindow,
-  ForegroundWindow,
-  WindowSystem,
-} from '../../../application/ports/out/window-system.js';
+import type { AppWindow, WindowSystem } from '../../../application/ports/out/window-system.js';
 import type { Availability } from '../../../domain/availability.js';
+import type { ForegroundWindow } from '../../../domain/native-input.js';
 import type { Hwnd, Win32 } from './win32.js';
 
 /**

@@ -9,18 +9,14 @@ import type {
   CaptureOptions,
   InputCaptureResult,
 } from '../../../../application/ports/in/capture-input.js';
+import type { FocusRequest, FocusWindow } from '../../../../application/ports/in/focus-window.js';
 import type {
-  FocusRequest,
-  FocusTarget,
-  FocusWindow,
-} from '../../../../application/ports/in/focus-window.js';
-import type {
-  MouseButton,
   SendNativeInput,
   SentInput,
 } from '../../../../application/ports/in/send-native-input.js';
 import type { Logger } from '../../../../application/ports/out/logger.js';
 import { invalidField } from '../../../../domain/errors.js';
+import type { FocusTarget, MouseButton } from '../../../../domain/native-input.js';
 import { toFocusedWindowDto, toInputCaptureDto, toInputResultDto } from '../dto/input.js';
 import { hangUpSignal } from '../hang-up.js';
 import {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../test/fakes.js';
 import type { BridgeState } from '../ports/in/get-status.js';
-import type { Stoppable } from '../ports/in/lifecycle.js';
+import type { Stoppable } from '../ports/out/stoppable.js';
 import { BridgeLifecycleService } from './bridge-lifecycle-service.js';
 
 /** Records the lifecycle calls in order, across all fakes. */

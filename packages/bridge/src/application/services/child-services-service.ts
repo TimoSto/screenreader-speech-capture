@@ -12,10 +12,7 @@ import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
 interface ChildServicesDeps {
   /** One supervisor per service. */
   supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;
-  /**
-   * The active configuration. A getter, not the `ReadConfig` use case: services depend on
-   * out-ports and values, not on other driving ports.
-   */
+  /** The active configuration. A getter: the service only reads the value. */
   config: () => Config;
   /** `[bridge]` log. */
   logger: Logger;

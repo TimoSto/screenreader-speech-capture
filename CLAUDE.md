@@ -64,7 +64,7 @@ details in `docs/implementation/architecture.md`). The bridge:
 - `application/ports/in/` (use cases), `application/ports/out/` (driven ports: event bus,
   clock, config store, logger, process supervisor), `application/services/` (use-case
   implementations depending only on domain + ports), `application/shared/` (helpers several
-  services use; adapters may not import it).
+  services use and the contracts between services; adapters may not import it).
 - `adapters/in/` (tcp, http, cli, net) and `adapters/out/` (memory, fs-config, log, clock).
 - The composition root: `main.ts` (a thin `startBridge`) plus `composition/` (config loading,
   logging, building supervisors and proxy routes, listener start order). It is

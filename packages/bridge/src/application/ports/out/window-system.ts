@@ -1,12 +1,5 @@
 import type { Availability } from '../../../domain/availability.js';
-
-/** The foreground window: the one native input goes to. */
-export interface ForegroundWindow {
-  /** The process that owns it. */
-  readonly pid: number;
-  /** Empty for a window without a title. */
-  readonly title: string;
-}
+import type { ForegroundWindow } from '../../../domain/native-input.js';
 
 /** A visible top-level window (no owner window), as the window system reports it. */
 export interface AppWindow {
