@@ -433,6 +433,9 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       '**/node_modules/**',
+      // Playwright output (the HTML report holds scripts).
+      '**/playwright-report/**',
+      '**/test-results/**',
       // A test project installed against the packed client in CI: it has no types here.
       'packages/client/test/consumer/**',
       // The web UI's build output (SvelteKit, adapter-node) and generated files.

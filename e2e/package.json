@@ -6,9 +6,11 @@
   "type": "module",
   "scripts": {
     "api": "vitest run",
+    "ui": "playwright test -c playwright.ui.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@screenreader-speech-capture/shared": "workspace:*",
     "vitest": "5.1.2"
   }

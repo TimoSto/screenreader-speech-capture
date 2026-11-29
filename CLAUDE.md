@@ -33,6 +33,7 @@ pnpm test                # all Vitest projects (packages/*/vitest.config.ts, too
 pnpm test packages/bridge/src/domain/config/merge.test.ts # single test file (no `--`: that runs everything)
 pnpm test -t "name of test"                           # filter by test name
 pnpm e2e:api             # e2e/api against the built bridge (`pnpm build` first; not in `pnpm test`)
+pnpm e2e:ui              # e2e/ui (Playwright) against the built UI and bridge (`pnpm build` first)
 pnpm lint                # eslint . (type-checked rules + architecture import rules)
 pnpm format:check        # prettier (singleQuote, printWidth 100, trailingComma all)
 pnpm typecheck           # tsc --noEmit in every package
@@ -47,7 +48,7 @@ range (now only the client's `@playwright/test`); its `devDependencies` entry st
 (`docs/implementation/decisions.md#playwright-is-a-peer-dependency-with-a-range`).
 
 CI (`.github/workflows/ci.yml`) runs on every push: lint + format:check + typecheck, test, build,
-e2e:api.
+e2e:api, e2e:ui.
 `main` only changes through squash-merged PRs. The PR title must be a Conventional Commit title
 whose scopes name the released packages (`feat(bridge): …`, `fix(bridge,client)!: …`). It decides
 the versions, which live only in git tags (package.json versions stay `0.0.0-dev`). Publishing is
