@@ -1,3 +1,4 @@
+import type { ForegroundWindow } from './native-input.js';
 import type { SpeechEntry } from './speech-entry.js';
 
 /** The last entries a {@link SpeechTimeoutError} message lists; `entries` holds them all. */
@@ -22,6 +23,8 @@ export class SpeechTimeoutError extends Error {
     readonly startSeq?: number,
     /** What to add to the message when `truncated`; `null`: the message already says why. */
     hint: string | null = TRUNCATED_HINT,
+    /** From `recordKeys` / `recordClick`: the window the input went to (`InputResult.window`). */
+    readonly window?: ForegroundWindow | null,
   ) {
     const reason = truncated && hint !== null ? `${message}; ${hint}` : message;
     super(`${reason}. ${seenSpeech(entries)}`);

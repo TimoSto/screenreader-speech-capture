@@ -903,8 +903,9 @@ describe('native input commands', () => {
     const { api } = fake;
     const pressKeys = api.pressKeys.bind(api);
     const click = api.click.bind(api);
-    api.pressKeys = (request) => pressKeys(request).then(() => api.speak(...texts));
-    api.click = (request) => click(request).then(() => api.speak(...texts));
+    const speak = <T>(sent: T) => (api.speak(...texts), sent);
+    api.pressKeys = (request) => pressKeys(request).then(speak);
+    api.click = (request) => click(request).then(speak);
     return fake;
   }
 
@@ -1050,7 +1051,10 @@ describe('native input commands', () => {
     const { api, clock } = fake;
     const pressKeys = api.pressKeys.bind(api);
     api.pressKeys = (request) =>
-      pressKeys(request).then(() => clock.at(clock.now() + 1500, () => api.speak('Dialog')));
+      pressKeys(request).then((sent) => {
+        clock.at(clock.now() + 1500, () => api.speak('Dialog'));
+        return sent;
+      });
     const late = await cli(['press', 'Enter', '--capture', '--json'], fake);
     expect(JSON.parse(late.stdout)).toMatchObject({
       entries: [{ text: 'Dialog' }],
@@ -1091,6 +1095,57 @@ describe('native input commands', () => {
     expect(result.code).toBe(code);
     // Checked on its own: the output schema would also accept an answer without it.
     expect(JSON.parse(result.stdout)).toMatchObject({ startSeq: 2 });
+  });
+
+  const SHOP = { title: 'Shop - Chromium', pid: 9 };
+  const IN_FRONT = 'in front: window "Shop - Chromium", pid 9';
+
+  it.each([
+    [['press', 'Enter'], 'pressed', 'Pressed Enter'],
+    [['click', '--x', '1', '--y', '2'], 'clicked', 'Clicked at 1,2'],
+  ])('%j names the window that was in front', async (args, done, text) => {
+    const fake = fakeSpeech();
+    fake.api.inFront = SHOP;
+    expect((await cli(args, fake)).stdout).toBe(`${text} (${IN_FRONT})\n`);
+    const json = await cli([...args, '--json'], fake);
+    expect(JSON.parse(json.stdout)).toEqual({ [done]: true, window: SHOP });
+
+    fake.api.inFront = null;
+    expect((await cli(args, fake)).stdout).toBe(`${text} (in front: no window)\n`);
+    expect(JSON.parse((await cli([...args, '--json'], fake)).stdout)).toEqual({
+      [done]: true,
+      window: null,
+    });
+  });
+
+  it.each([
+    ['speech', ['Checkout'], [], EXIT.ok, 'Checkout\n'],
+    ['no speech', [], ['--first-within', '100'], EXIT.ok, ''],
+    ['speech that does not pause', ['tick'], ['--timeout', '0'], EXIT.timeout, 'tick\n'],
+  ])('--capture with %s names the window, on stderr in text mode', async (...row) => {
+    const [, texts, options, code, stdout] = row;
+    const fake = speaking(...texts);
+    fake.api.inFront = SHOP;
+    const args = ['press', 'h', '--capture', ...options];
+    const text = await cli(args, fake);
+    expect(text).toMatchObject({ code, stdout });
+    expect(text.stderr).toContain(`${IN_FRONT}.\n`);
+
+    const json = await cli([...args, '--json'], fake);
+    expect(JSON.parse(json.stdout)).toMatchObject({ pressed: true, window: SHOP });
+    expect(json.stderr).not.toContain('in front');
+  });
+
+  it('focus --geometry does not name the window that was in front before its click', async () => {
+    const fake = speaking('Checkout - Browser');
+    fake.api.inFront = SHOP;
+    const args = ['focus', '--geometry', JSON.stringify(GEOMETRY)];
+    for (const extra of [[], ['--capture']]) {
+      const text = await cli([...args, ...extra], fake);
+      expect(text.stdout + text.stderr).not.toContain('Shop');
+      const json = await cli([...args, ...extra, '--json'], fake);
+      expect(JSON.parse(json.stdout)).not.toHaveProperty('window');
+    }
   });
 
   it('--quiet-for, --timeout and --settle only go with --capture', async () => {

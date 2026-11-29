@@ -2,12 +2,20 @@ import { CONFIG_KEYS, type ConfigKey } from '../../../domain/client-config.js';
 import type { ValueSource } from '../../../domain/config-value.js';
 import type { BridgeStatus, InputAvailability } from '../../../domain/bridge-status.js';
 import type { Session } from '../../../domain/session.js';
+import type { ForegroundWindow } from '../../../domain/native-input.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 
 /** On stderr when a read or capture lost speech to the bridge's full buffer (`truncated`). */
 export const TRUNCATED_WARNING =
   'some speech was dropped (the bridge restarted, or its buffer was full: raise ' +
   'buffer.maxEntries); showing what is left.';
+
+/** The window that was in front when input was sent, `undefined` if the bridge didn't say. */
+export function formatFrontWindow(window: ForegroundWindow | null | undefined): string | undefined {
+  if (window === undefined) return undefined;
+  if (window === null) return 'in front: no window';
+  return `in front: window "${window.title}", pid ${window.pid}`;
+}
 
 /** The flag that sets each config key for one call. */
 const FLAG: Record<ConfigKey, string> = { url: '--url', output: '--json' };

@@ -4,6 +4,7 @@ import {
   READ_GEOMETRY_SCRIPT,
   clickPoint,
   parseWindowGeometry,
+  type InputResult,
   type WindowGeometry,
 } from '../../../../domain/native-input.js';
 import { SpeechTimeoutError } from '../../../../domain/errors.js';
@@ -13,7 +14,7 @@ import type {
 } from '../../../../application/ports/in/native-input.js';
 import type { SpeechEntry } from '../../../../domain/speech-entry.js';
 import { EXIT, type Command, type Context, type HelpLine } from '../command.js';
-import { TRUNCATED_WARNING } from '../format.js';
+import { TRUNCATED_WARNING, formatFrontWindow } from '../format.js';
 import { NAME, UsageError, expectArgs, optionalInt, requiredSignedInt } from '../options.js';
 
 // Native input on the VM (docs/usage/native-input.md).
@@ -29,12 +30,16 @@ const CAPTURE_HELP = [
 ];
 const CAPTURE_OPTIONS = ['capture', 'first-within', 'quiet-for', 'timeout', 'settle'] as const;
 
+// What `press` and `click` say about the window, in their help.
+const WINDOW_HELP = 'names the window that was in front (API 1.31, Windows);';
+
 const CLICK: HelpLine = {
   usage: `click --x <px> --y <px> [--button <b>] ${CAPTURE_USAGE}`,
   description: [
     'Native click at a screen point in physical pixels, for example to give',
     'a window the focus (negative values: --x=-5); --button left (default),',
     'right or middle;',
+    WINDOW_HELP,
     ...CAPTURE_HELP,
   ],
 };
@@ -51,13 +56,18 @@ export const click: Command = {
     if (button !== undefined && button !== 'left' && button !== 'right' && button !== 'middle') {
       throw new UsageError(`--button must be left, right or middle, got "${button}".`);
     }
-    const exit = await act(
+    const { exit, sent } = await act(
       ctx,
       () => input().click({ x, y }, { button }),
       (options) => input().recordClick({ x, y }, { button, ...options }),
-      (captured) => out('click', { clicked: true, ...captured }, joinText(captured.entries)),
+      (captured, sent) =>
+        out('click', { clicked: true, ...captured, ...sent }, joinText(captured.entries)),
     );
-    if (exit === undefined) out('click', { clicked: true }, `Clicked at ${x},${y}`);
+    if (exit === undefined) {
+      out('click', { clicked: true, ...sent }, withWindow(`Clicked at ${x},${y}`, sent));
+    } else {
+      noteWindow(ctx, sent);
+    }
     return exit ?? EXIT.ok;
   },
 };
@@ -68,6 +78,7 @@ const PRESS: HelpLine = {
     'Native key presses for screen reader commands: one chord ("Insert+T")',
     'or several arguments as a sequence (h h Insert+Down); --delay pauses',
     'between them;',
+    WINDOW_HELP,
     ...CAPTURE_HELP,
   ],
 };
@@ -86,13 +97,18 @@ export const press: Command = {
       if (!parsed.ok) throw new UsageError(`Invalid key: ${parsed.message} (key names: --help).`);
     }
     const keys = args.length === 1 ? args[0]! : args;
-    const exit = await act(
+    const { exit, sent } = await act(
       ctx,
       () => input().pressKeys(keys, { delayMs }),
       (options) => input().recordKeys(keys, { delayMs, ...options }),
-      (captured) => out('press', { pressed: true, ...captured }, joinText(captured.entries)),
+      (captured, sent) =>
+        out('press', { pressed: true, ...captured, ...sent }, joinText(captured.entries)),
     );
-    if (exit === undefined) out('press', { pressed: true }, `Pressed ${args.join(' ')}`);
+    if (exit === undefined) {
+      out('press', { pressed: true, ...sent }, withWindow(`Pressed ${args.join(' ')}`, sent));
+    } else {
+      noteWindow(ctx, sent);
+    }
     return exit ?? EXIT.ok;
   },
 };
@@ -141,7 +157,8 @@ export const focus: Command = {
       return EXIT.ok;
     }
     const point = clickPoint(geometryOf(values.geometry!));
-    const exit = await act(
+    // Not the window in front before this click: it isn't the one the click focuses.
+    const { exit } = await act(
       ctx,
       () => input().click(point),
       (options) => input().recordClick(point, options),
@@ -182,19 +199,19 @@ interface Captured {
 }
 
 /**
- * Runs `action`. Without `--capture`, returns `undefined`. With it, runs `record` instead: the
- * bridge sends the input and records the speech after it until silence
+ * Runs `action` and returns what the bridge said about the input (`sent`). With `--capture`, runs
+ * `record` instead: the bridge sends the input and records the speech after it until silence
  * (docs/usage/native-input.md#capturing-the-speech-an-input-causes), so speech of earlier steps
- * can't be mistaken for its result; hands it to `print` and returns the exit code. Speech that
- * doesn't pause is a result too (`status: 'timeout'`, exit 1): what was said is what the caller has
- * to judge.
+ * can't be mistaken for its result; hands it to `print` and also returns the exit code (`exit`).
+ * Speech that doesn't pause is a result too (`status: 'timeout'`, exit 1): what was said is what
+ * the caller has to judge.
  */
 async function act(
   { values, io, json }: Context,
-  action: () => Promise<void>,
+  action: () => Promise<InputResult>,
   record: (options: InputRecordOptions) => Promise<InputRecording>,
-  print: (captured: Captured) => void,
-): Promise<number | undefined> {
+  print: (captured: Captured, sent: InputResult) => void,
+): Promise<{ exit?: number; sent: InputResult }> {
   const firstWithin = optionalInt(values, 'first-within', 0);
   const quietFor = optionalInt(values, 'quiet-for', 1);
   const timeout = optionalInt(values, 'timeout', 0);
@@ -205,10 +222,10 @@ async function act(
         '--first-within, --quiet-for, --timeout and --settle only go with --capture.',
       );
     }
-    await action();
-    return undefined;
+    return { sent: await action() };
   }
   let captured: Captured;
+  let sent: InputResult;
   let failure: string | undefined;
   try {
     const recording = await record({ firstWithin, quietFor, timeout, settle });
@@ -218,6 +235,7 @@ async function act(
       status: recording.entries.length === 0 ? 'no-speech' : 'silent',
       startSeq: recording.startSeq,
     };
+    sent = sentOf(recording.window);
     if (captured.truncated) io.stderr(`${NAME}: ${TRUNCATED_WARNING}\n`);
   } catch (error) {
     // A recording's timeout always says where it started.
@@ -225,14 +243,35 @@ async function act(
     const { entries, truncated, startSeq } = error;
     // Its message already says when speech was dropped from the bridge's full buffer.
     captured = { entries, truncated, status: 'timeout', startSeq };
+    sent = sentOf(error.window);
     failure = `${error.reason}; the action has happened`;
   }
   // Text mode prints nothing for no speech, rather than an empty line.
-  if (json || captured.entries.length > 0) print(captured);
+  if (json || captured.entries.length > 0) print(captured, sent);
   if (captured.entries.length === 0) io.stderr(`${NAME}: no speech after the action.\n`);
-  if (failure === undefined) return EXIT.ok;
+  if (failure === undefined) return { exit: EXIT.ok, sent };
   io.stderr(`${NAME}: ${failure}.\n`);
-  return EXIT.timeout;
+  return { exit: EXIT.timeout, sent };
+}
+
+/** Without the field where the bridge can't tell, as in its answer. */
+function sentOf(window: InputResult['window']): InputResult {
+  return window === undefined ? {} : { window };
+}
+
+/** `text` with the window that was in front, if the bridge said. */
+function withWindow(text: string, { window }: InputResult): string {
+  const front = formatFrontWindow(window);
+  return front === undefined ? text : `${text} (${front})`;
+}
+
+/**
+ * The window of a `--capture` in text mode: on stderr, since stdout holds only speech. With
+ * --json it is in the output.
+ */
+function noteWindow({ io, json }: Context, { window }: InputResult): void {
+  const front = formatFrontWindow(window);
+  if (!json && front !== undefined) io.stderr(`${NAME}: ${front}.\n`);
 }
 
 function joinText(entries: readonly SpeechEntry[]): string {

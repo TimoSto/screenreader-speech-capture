@@ -104,6 +104,38 @@ client falls back too. `409 FOCUS_FAILED`: Windows refused, for example on a loc
 an error, not a fallback. The request runs in the input queue, so a focus and a key press never
 interleave.
 
+## Which window received the input
+
+Native input goes to whatever window is in the foreground, and a toast, a dialog or a new window can
+take that place. So the answers of `/input/click` and `/input/keys` name the window that was in
+front (since API 1.31), with and without [`capture`](#capturing-the-speech-an-input-causes):
+
+```bash
+curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' -d '{"keys":"Enter"}'
+# → {"window":{"title":"Checkout - Google Chrome","pid":4242}}
+```
+
+| `window` | Meaning |
+|---|---|
+| `{ "title", "pid" }` | The foreground window: its title (may be empty) and the process that owns it. |
+| `null` | No window was in front, for example on a locked desktop or while windows switch. |
+| missing | The bridge can't tell: not Windows, [`koffi`](https://koffi.dev/) not loaded (`input.focus` in `GET /status` says so), reading it failed (a warning in the bridge log), or a bridge before 1.31. |
+
+It is read in the input queue right before the input is sent: after `settleMs`, before the first
+chord of a sequence. It does not say what happened after that:
+
+- a window that takes the foreground **during** a sequence gets the later chords unnoticed,
+- a **click** goes to the window at its point, which comes to the front through the click. `window`
+  is what was in front before; the next input's answer names the clicked window.
+
+To check that keys went to the browser, compare `pid` with the one
+[`focus`](#bringing-the-browser-to-the-front) answered, and look at the title: a browser's dialogs
+and other windows can have the same `pid`. The bridge only reports: it sends the input whichever
+window is in front.
+
+The CLI prints it ([CLI for agents](client.md#cli-for-agents)), the library returns it from
+`click`, `pressKeys`, `recordClick` and `recordKeys`.
+
 ## When the client gives up
 
 Input requests run one after the other, and a sequence can take minutes. Since API 1.26 the bridge
@@ -128,15 +160,15 @@ happened before sending it again. How long the client waits, and what it reports
 ## Capturing the speech an input causes
 
 Both endpoints take an optional `capture` object (since API 1.19). With it, the bridge sends the
-input, records the speech the screen reader says about it, and answers `200` with that speech
-instead of `204`. This is what the CLI's `--capture` and the library's `recordKeys` / `recordClick`
+input, records the speech the screen reader says about it, and answers with that speech (besides the
+[window](#which-window-received-the-input)). This is what the CLI's `--capture` and the library's `recordKeys` / `recordClick`
 use ([client](client.md#functions)):
 
 ```bash
 curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' \
   -d '{"keys":"h","capture":{"quietForMs":500}}'
 # → {"status":"silent","startSeq":4711,"entries":[{"seq":4712,"text":"Heading level 1, Welcome",…}],
-#    "omitted":0,"truncated":false}
+#    "omitted":0,"truncated":false,"window":{"title":"Checkout - Google Chrome","pid":4242}}
 ```
 
 | `capture` field | Default | Meaning |
@@ -173,7 +205,8 @@ ends the capture and cancels the input that isn't sent yet
   the client corrects for `devicePixelRatio`, but browser zoom and multi-monitor setups can still
   move the click point.
 - Native input goes to whatever window is in the foreground. Call `setFocus` (or `focus` in the
-  CLI) again after anything that could steal focus (a new window, a dialog, the MCP browser).
+  CLI) again after anything that could steal focus (a new window, a dialog, the MCP browser), and
+  check [which window received the input](#which-window-received-the-input).
 
 **When input is not available** (not on Windows, or robotjs failed to load), the bridge still starts,
 logs why under `[native-input]`, and both endpoints answer `409 INPUT_DISABLED` with the reason in

@@ -14,6 +14,7 @@ import type {
   InputHooks,
   PressKeysRequest,
   SendNativeInput,
+  SentInput,
 } from '../ports/in/send-native-input.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
@@ -85,7 +86,7 @@ export class InputCaptureService implements CaptureInput, Shutdown {
   private async run(
     capture: CaptureOptions,
     signal: AbortSignal | undefined,
-    send: (hooks: InputHooks) => Promise<void>,
+    send: (hooks: InputHooks) => Promise<SentInput>,
   ): Promise<InputCaptureResult> {
     if (this.closed) throw shuttingDown();
     const options = parseOptions(capture);
@@ -96,7 +97,7 @@ export class InputCaptureService implements CaptureInput, Shutdown {
     this.pending.add(stop);
     try {
       let startSeq = 0;
-      await send({
+      const sent = await send({
         signal: stop.signal,
         beforeInject: async () => {
           if (options.settleMs > 0) await this.settle(options, stop.signal);
@@ -104,7 +105,7 @@ export class InputCaptureService implements CaptureInput, Shutdown {
           startSeq = this.deps.log.headSeq;
         },
       });
-      return await this.record(startSeq, options, stop.signal);
+      return { ...sent, ...(await this.record(startSeq, options, stop.signal)) };
     } finally {
       signal?.removeEventListener('abort', onAbort);
       this.pending.delete(stop);

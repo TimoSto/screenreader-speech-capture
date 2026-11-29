@@ -14,7 +14,9 @@ screenreader-speech-capture-client focus && screenreader-speech-capture-client p
 ```
 
 If the speech names the browser's menu, toolbar, tabs or address bar,
-[focus the page](../SKILL.md#focus-the-page) and run the command again.
+[focus the page](../SKILL.md#focus-the-page) and run the command again. The same if the answer's
+`window` is your terminal or another window ([check the window](../SKILL.md#check-the-window)); it
+is only known once the key is sent.
 
 **A key that activates** (`Enter`, `Space`, `Escape`): focus, check and key, so the key is only sent
 when the screen reader names the control.

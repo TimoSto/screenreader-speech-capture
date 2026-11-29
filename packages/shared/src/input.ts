@@ -39,9 +39,9 @@ export const CaptureOptionsSchema = v.pipe(
     ),
   }),
   v.description(
-    'Records the speech the input causes and answers `200` with it (`InputCapture`) instead of ' +
-      '`204`. Times are in milliseconds and measured on the bridge, from when it received the ' +
-      'speech. Added in API 1.19.',
+    'Records the speech the input causes and answers with it (`InputCapture` instead of ' +
+      '`InputResult`). Times are in milliseconds and measured on the bridge, from when it ' +
+      'received the speech. Added in API 1.19.',
   ),
 );
 
@@ -49,6 +49,44 @@ export const CaptureOptionsSchema = v.pipe(
 export type CaptureOptionsDto = v.InferOutput<typeof CaptureOptionsSchema>;
 
 const capture = v.optional(CaptureOptionsSchema);
+
+export const ForegroundWindowSchema = v.pipe(
+  v.object({
+    title: v.pipe(v.string(), v.description('The window title, empty for a window without one.')),
+    pid: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description('The process that owns the window.'),
+    ),
+  }),
+  v.description('The foreground window on the machine the bridge runs on. Added in API 1.31.'),
+);
+
+/** The window that was in front when input was sent. */
+export type ForegroundWindowDto = v.InferOutput<typeof ForegroundWindowSchema>;
+
+/** `window` of the answers of `POST /input/click` and `POST /input/keys`. */
+const inputWindow = v.pipe(
+  v.optional(v.nullable(ForegroundWindowSchema)),
+  v.description(
+    'The window that was in front right before the input was sent (after `settleMs`, before the ' +
+      'first chord), so the one that got the keys unless it changed since. `null`: no window was ' +
+      'in front. Missing: the bridge cannot tell (not Windows, `koffi` not loaded, or reading it ' +
+      'failed). Added in API 1.31.',
+  ),
+);
+
+export const InputResultSchema = v.pipe(
+  v.object({ window: inputWindow }),
+  v.description(
+    'The answer of `POST /input/click` and `POST /input/keys` without `capture`. Added in API ' +
+      '1.31; before, they answered `204`.',
+  ),
+);
+
+/** `POST /api/v1/input/click` and `POST /api/v1/input/keys` without `capture`. */
+export type InputResultDto = v.InferOutput<typeof InputResultSchema>;
 
 export const INPUT_CAPTURE_STATUSES = ['silent', 'no-speech', 'timeout'] as const;
 
@@ -86,6 +124,7 @@ export const InputCaptureSchema = v.pipe(
         '`true` when entries after `startSeq` were dropped because the buffer was full.',
       ),
     ),
+    window: inputWindow,
   }),
   v.description(
     'The answer of `POST /input/click` and `POST /input/keys` with `capture`. Added in API 1.19.',

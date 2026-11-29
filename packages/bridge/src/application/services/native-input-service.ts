@@ -8,14 +8,18 @@ import type {
   InputQueue,
   PressKeysRequest,
   SendNativeInput,
+  SentInput,
 } from '../ports/in/send-native-input.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
+import type { WindowSystem } from '../ports/out/window-system.js';
 import { abortReason, shuttingDown } from '../shared/abort.js';
 
 interface NativeInputServiceDeps {
   injector: InputInjector;
+  /** Names the window the input goes to. */
+  windows: Pick<WindowSystem, 'foregroundWindow'>;
   clock: Pick<Clock, 'sleep'>;
   logger: Logger;
 }
@@ -55,20 +59,22 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
 
   constructor(private readonly deps: NativeInputServiceDeps) {}
 
-  async click({ x, y, button = 'left' }: ClickRequest, hooks: InputHooks = {}): Promise<void> {
+  async click({ x, y, button = 'left' }: ClickRequest, hooks: InputHooks = {}): Promise<SentInput> {
     checkCoordinate('x', x);
     checkCoordinate('y', y);
     if (!BUTTONS.includes(button)) {
       throw invalidField('button', 'must be left, right or middle');
     }
     let sent = false;
-    await this.enqueue(
+    return this.enqueue(
       async (signal) => {
         await hooks.beforeInject?.();
+        const before = await this.sentTo();
         signal.throwIfAborted();
         await this.deps.injector.click(x, y, button);
         sent = true;
         this.deps.logger.info(`click ${button} at ${x},${y}`);
+        return before;
       },
       hooks.signal,
       () => (sent ? undefined : 'click not sent'),
@@ -78,7 +84,7 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
   async pressKeys(
     { keys, delayMs: delay = delayMs.default }: PressKeysRequest,
     hooks: InputHooks = {},
-  ): Promise<void> {
+  ): Promise<SentInput> {
     const chords = parseKeys(keys);
     if (!Number.isInteger(delay) || delay < 0 || delay > delayMs.max) {
       throw invalidField('delayMs', `must be an integer from 0 to ${delayMs.max}`);
@@ -86,9 +92,10 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
     this.checkSupported(chords);
     const text = `keys ${typeof keys === 'string' ? keys : keys.join(' ')}`;
     let sent = 0;
-    await this.enqueue(
+    return this.enqueue(
       async (signal) => {
         await hooks.beforeInject?.();
+        const before = await this.sentTo();
         for (const [index, chord] of chords.entries()) {
           // Also for 0 ms: only a pause lets the bridge see that the client hung up.
           if (index > 0) await this.deps.clock.sleep(delay, signal);
@@ -98,11 +105,27 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
           sent++;
         }
         this.deps.logger.info(text);
+        return before;
       },
       hooks.signal,
       () =>
         sent === chords.length ? undefined : `${text}: ${sent} of ${chords.length} chords sent`,
     );
+  }
+
+  /**
+   * The window in front, read in the input queue right before the input. Only extra information:
+   * if it can't be read, the input is sent all the same.
+   */
+  private async sentTo(): Promise<SentInput> {
+    try {
+      const window = await this.deps.windows.foregroundWindow();
+      return window === undefined ? {} : { window };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.deps.logger.warn(`input: the foreground window could not be read (${reason})`);
+      return {};
+    }
   }
 
   private checkSupported(chords: readonly KeyChord[]): void {

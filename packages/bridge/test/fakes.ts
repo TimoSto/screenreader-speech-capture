@@ -5,7 +5,11 @@ import type { Logger } from '../src/application/ports/out/logger.js';
 import type { SpeechEventBus } from '../src/application/ports/out/speech-event-bus.js';
 import type { SpeechEvent, SpeechListener } from '../src/domain/speech-event.js';
 import type { ConfigPatch } from '../src/domain/config/index.js';
-import type { AppWindow, WindowSystem } from '../src/application/ports/out/window-system.js';
+import type {
+  AppWindow,
+  ForegroundWindow,
+  WindowSystem,
+} from '../src/application/ports/out/window-system.js';
 import type { Availability } from '../src/domain/availability.js';
 
 /** Logger that keeps its messages, as `"<level> <message>"`. */
@@ -101,7 +105,8 @@ export class RecordingInputInjector implements InputInjector {
 
 /**
  * A window system with scripted processes and windows (front to back). `bringToFront` moves the
- * window to the front and reports success unless `refuse` is set.
+ * window to the front and reports success unless `refuse` is set. The first window is the
+ * foreground window.
  */
 export class FakeWindowSystem implements WindowSystem {
   availability: Availability = { available: true, backend: 'fake' };
@@ -110,6 +115,11 @@ export class FakeWindowSystem implements WindowSystem {
   windows: AppWindow[] = [];
   refuse = false;
   readonly focused: AppWindow[] = [];
+
+  foregroundWindow(): Promise<ForegroundWindow | null | undefined> {
+    const [front] = this.windows;
+    return Promise.resolve(front ? { pid: front.pid, title: front.title } : null);
+  }
 
   processTree(rootPid: number): Promise<Set<number>> {
     const tree = new Set([rootPid]);

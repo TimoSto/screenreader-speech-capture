@@ -15,7 +15,9 @@ import {
   ClickRequestSchema,
   FocusedWindowSchema,
   FocusRequestSchema,
+  ForegroundWindowSchema,
   InputCaptureSchema,
+  InputResultSchema,
   KeysRequestSchema,
 } from './input.js';
 import {
@@ -46,7 +48,9 @@ export const API_SCHEMAS: Record<string, GenericSchema> = {
   ClickRequest: ClickRequestSchema,
   KeysRequest: KeysRequestSchema,
   CaptureOptions: CaptureOptionsSchema,
+  InputResult: InputResultSchema,
   InputCapture: InputCaptureSchema,
+  ForegroundWindow: ForegroundWindowSchema,
   FocusRequest: FocusRequestSchema,
   FocusedWindow: FocusedWindowSchema,
   Session: SessionSchema,

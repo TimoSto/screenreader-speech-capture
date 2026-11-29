@@ -6,8 +6,9 @@ import type { WindowSystem } from '../application/ports/out/window-system.js';
 
 /**
  * Loads `koffi`, an optional dependency, and binds the Win32 calls that bring a window to the
- * front. Not on Windows, or when it can't be loaded, the bridge keeps running with a window
- * system that answers `INPUT_DISABLED` (docs/usage/native-input.md#bringing-the-browser-to-the-front).
+ * front and name the foreground window. Not on Windows, or when it can't be loaded, the bridge
+ * keeps running with a window system that can't tell the foreground window and answers
+ * `INPUT_DISABLED` otherwise (docs/usage/native-input.md#bringing-the-browser-to-the-front).
  */
 export async function createWindowSystem(logger: Logger): Promise<WindowSystem> {
   if (process.platform !== 'win32') {

@@ -12,6 +12,7 @@ import type { TestSeams } from '../src/composition/test-seams.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
 import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { startBridge, type Bridge } from '../src/main.js';
+import { DisabledWindowSystem } from '../src/adapters/out/input/disabled-window-system.js';
 import { MemoryConfigStore, RecordingInputInjector } from './fakes.js';
 
 /** Free loopback ports, plus `patch`: what tests pass like flags. */
@@ -60,7 +61,7 @@ afterEach(async () => {
  * Starts a bridge that is stopped after the test, with `patch` as flags and `store` (default:
  * an empty one) as the config file. Silent unless `sinks` are given. `seq` starts at 1 unless a
  * `clock` is given ({@link epochClock}). Input is recorded, never sent, unless an `inputInjector`
- * is given.
+ * is given. The machine's windows can't be read, unless a `windowSystem` is given.
  */
 export async function start(
   patch: unknown = {},
@@ -87,6 +88,8 @@ export async function start(
       ...rest,
       // Never the real injector: a test must not reach this machine's keyboard and mouse.
       inputInjector: rest.inputInjector ?? new RecordingInputInjector(),
+      // Nor this machine's windows, which would differ between Windows and elsewhere.
+      windowSystem: rest.windowSystem ?? new DisabledWindowSystem('off in tests'),
     },
   });
   bridges.push(bridge);

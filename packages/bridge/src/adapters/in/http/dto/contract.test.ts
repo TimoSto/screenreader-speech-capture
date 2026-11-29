@@ -7,6 +7,7 @@ import {
   type DtoSchema,
   FocusedWindowSchema,
   InputCaptureSchema,
+  InputResultSchema,
   LatestMarkerSchema,
   SessionListSchema,
   SessionSchema,
@@ -21,7 +22,7 @@ import { describe, expect, it } from 'vitest';
 import { entry, session, status } from '../../../../../test/dto-fixtures.js';
 import { DEFAULT_CONFIG } from '../../../../domain/config/index.js';
 import { toConfigDto, toConfigOverridesDto } from './config.js';
-import { toFocusedWindowDto, toInputCaptureDto } from './input.js';
+import { toFocusedWindowDto, toInputCaptureDto, toInputResultDto } from './input.js';
 import {
   toEndSessionResponseDto,
   toSessionDto,
@@ -60,8 +61,12 @@ const cases: [string, DtoSchema, unknown][] = [
       entries: [entry],
       omitted: 1,
       truncated: true,
+      window: { pid: 4242, title: 'Checkout - Chromium' },
     }),
   ],
+  ['input result', InputResultSchema, toInputResultDto({ window: { pid: 4242, title: '' } })],
+  ['input result without a front window', InputResultSchema, toInputResultDto({ window: null })],
+  ['input result of a bridge that cannot tell', InputResultSchema, toInputResultDto({})],
   [
     'focused window',
     FocusedWindowSchema,

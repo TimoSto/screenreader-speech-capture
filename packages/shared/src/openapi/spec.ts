@@ -51,7 +51,10 @@ cancelled, and a shutdown stops a running sequence with \`503\`. 1.27 added the 
 parameter of \`POST /sessions/end\`. 1.28 added \`details.endpoint\` to the \`404\` of an
 unknown endpoint. 1.29 gave session ids the start of the run as their first value, like \`seq\`,
 so an id of an earlier run is a \`404\`, and marks a \`since\` of an earlier run as \`truncated\`.
-1.30 added the numeric keypad to the key names of \`POST /input/keys\`.
+1.30 added the numeric keypad to the key names of \`POST /input/keys\`. 1.31 added \`window\`,
+the foreground window the input went to, to the answers of \`POST /input/click\` and
+\`POST /input/keys\`: without \`capture\` they answer \`200\` with \`InputResult\` instead of \`204\`
+(an exception).
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
 another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -500,7 +503,7 @@ dropped from the full buffer or cleared.
       tags: ['input'],
       operationId: 'click',
       summary: 'Click at a screen point',
-      description: `Sends a native mouse click, to give a window the focus (\`docs/usage/native-input.md\`). Since 1.26, a click still queued when the client closes the connection isn't sent. With \`capture\` (since 1.19), also records the speech the click causes (\`docs/usage/native-input.md#capturing-the-speech-an-input-causes\`). The body must be sent as \`application/json\`.
+      description: `Sends a native mouse click, to give a window the focus (\`docs/usage/native-input.md\`). The answer names the window that was in front before the click (since 1.31, \`docs/usage/native-input.md#which-window-received-the-input\`). Since 1.26, a click still queued when the client closes the connection isn't sent. With \`capture\` (since 1.19), also records the speech the click causes (\`docs/usage/native-input.md#capturing-the-speech-an-input-causes\`). The body must be sent as \`application/json\`.
 `,
       requestBody: {
         required: true,
@@ -514,17 +517,23 @@ dropped from the full buffer or cleared.
       },
       responses: {
         '200': {
-          description: 'With `capture`: the input was sent, and the speech it caused.',
+          description:
+            'The input was sent. With `capture`: `InputCapture`, with the speech it caused; ' +
+            'without: `InputResult`. Before API 1.31, the answer without `capture` was `204`.',
           content: {
             'application/json': {
               schema: {
-                $ref: '#/components/schemas/InputCapture',
+                anyOf: [
+                  {
+                    $ref: '#/components/schemas/InputCapture',
+                  },
+                  {
+                    $ref: '#/components/schemas/InputResult',
+                  },
+                ],
               },
             },
           },
-        },
-        '204': {
-          description: 'Without `capture`: done.',
         },
         '400': {
           $ref: '#/components/responses/InvalidRequest',
@@ -543,7 +552,7 @@ dropped from the full buffer or cleared.
       tags: ['input'],
       operationId: 'sendKeys',
       summary: 'Send key presses',
-      description: `Presses one chord or a sequence of chords in the focused window (\`docs/usage/native-input.md#key-names\`). Requests are queued, so two requests never interleave. Since 1.26, a client that closes the connection before the answer cancels what isn't sent: a queued request is dropped, a sequence stops between two chords; a \`503\` or \`500\` can follow a partly sent sequence (\`docs/usage/native-input.md#when-the-client-gives-up\`). With \`capture\` (since 1.19), also records the speech the keys cause (\`docs/usage/native-input.md#capturing-the-speech-an-input-causes\`). The body must be sent as \`application/json\`.
+      description: `Presses one chord or a sequence of chords in the focused window (\`docs/usage/native-input.md#key-names\`), which the answer names (since 1.31, \`docs/usage/native-input.md#which-window-received-the-input\`). Requests are queued, so two requests never interleave. Since 1.26, a client that closes the connection before the answer cancels what isn't sent: a queued request is dropped, a sequence stops between two chords; a \`503\` or \`500\` can follow a partly sent sequence (\`docs/usage/native-input.md#when-the-client-gives-up\`). With \`capture\` (since 1.19), also records the speech the keys cause (\`docs/usage/native-input.md#capturing-the-speech-an-input-causes\`). The body must be sent as \`application/json\`.
 `,
       requestBody: {
         required: true,
@@ -557,17 +566,23 @@ dropped from the full buffer or cleared.
       },
       responses: {
         '200': {
-          description: 'With `capture`: the input was sent, and the speech it caused.',
+          description:
+            'The input was sent. With `capture`: `InputCapture`, with the speech it caused; ' +
+            'without: `InputResult`. Before API 1.31, the answer without `capture` was `204`.',
           content: {
             'application/json': {
               schema: {
-                $ref: '#/components/schemas/InputCapture',
+                anyOf: [
+                  {
+                    $ref: '#/components/schemas/InputCapture',
+                  },
+                  {
+                    $ref: '#/components/schemas/InputResult',
+                  },
+                ],
               },
             },
           },
-        },
-        '204': {
-          description: 'Without `capture`: done.',
         },
         '400': {
           $ref: '#/components/responses/InvalidRequest',

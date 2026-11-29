@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
+import { FakeWindowSystem, MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
 import { SystemClock } from '../../adapters/out/clock/system-clock.js';
 import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
 import type { AppError } from '../../domain/errors.js';
@@ -28,10 +28,12 @@ function setup(maxEntries = 100) {
   const events = new InProcessEventBus();
   const speech = new SpeechService({ log, events, clock });
   const injector = new SpeakingInjector();
-  const input = new NativeInputService({ injector, clock, logger: new MemoryLogger() });
+  const windows = new FakeWindowSystem();
+  const logger = new MemoryLogger();
+  const input = new NativeInputService({ injector, windows, clock, logger });
   const captures = new InputCaptureService({ input, log, events, clock });
   const say = (text: string) => speech.record({ text, voice: null, connectionId: 1 });
-  return { captures, input, injector, say, speech };
+  return { captures, input, injector, windows, say, speech };
 }
 
 /** The settled value of a promise, without letting a rejection go unhandled. */
@@ -102,6 +104,22 @@ describe('InputCaptureService', () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(result.value).toMatchObject({ status: 'silent', startSeq: 1 });
     expect(texts(result.value)).toEqual(['from h']);
+  });
+
+  it('names the window the input went to, read after settling', async () => {
+    const { captures, windows, say } = setup();
+    windows.addWindow(1, 'Before');
+    say('trailing');
+    const result = settle(
+      captures.pressKeys({ keys: 'h', capture: { settleMs: 500, firstWithinMs: 100 } }),
+    );
+    await vi.advanceTimersByTimeAsync(100);
+    windows.windows.unshift({ handle: 2, pid: 2, title: 'Dialog', className: 'x' });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(result.value).toMatchObject({
+      status: 'no-speech',
+      window: { pid: 2, title: 'Dialog' },
+    });
   });
 
   it('counts speech spoken while the input is sent as the first speech', async () => {

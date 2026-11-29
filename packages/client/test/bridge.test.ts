@@ -481,6 +481,19 @@ describe('native input', () => {
     });
   });
 
+  it('names the window in front, from the bridge to the CLI', async () => {
+    const windows = new FakeWindowSystem();
+    windows.addWindow(42, 'Shop - Chromium');
+    const b = await start({}, { windowSystem: windows });
+    const url = `http://127.0.0.1:${b.httpPort}`;
+    const window = { title: 'Shop - Chromium', pid: 42 };
+    const sr = new SpeechCaptureClient({ baseUrl: url, env });
+    expect(await sr.pressKeys('a')).toEqual({ window });
+    expect(await sr.recordClick({ x: 1, y: 2 }, { firstWithin: 0 })).toMatchObject({ window });
+    const result = await cli(['press', 'a', '--json', '--url', url]);
+    expect(JSON.parse(result.stdout)).toEqual({ pressed: true, window });
+  });
+
   it("focus brings the window of the bridge's MCP browser to the front", async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'sr-focus-'));
     onTestFinished(() => rm(dir, { recursive: true, force: true }));

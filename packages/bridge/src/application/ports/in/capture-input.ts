@@ -1,6 +1,6 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
-import type { ClickRequest, PressKeysRequest } from './send-native-input.js';
+import type { ClickRequest, PressKeysRequest, SentInput } from './send-native-input.js';
 
 /** Defaults and ranges of the capture options, in milliseconds. */
 export const CAPTURE_LIMITS = API_LIMITS.capture;
@@ -28,7 +28,7 @@ export interface CaptureRequest {
  * `silent`: speech came and paused. `no-speech`: none within `firstWithinMs`. `timeout`: speech
  * went on until `timeoutMs`.
  */
-export interface InputCaptureResult {
+export interface InputCaptureResult extends SentInput {
   status: 'silent' | 'no-speech' | 'timeout';
   /** The newest `seq` right before the input: the capture holds the speech after it. */
   startSeq: number;

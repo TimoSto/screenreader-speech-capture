@@ -1,3 +1,5 @@
+import type { ForegroundWindow } from '../out/window-system.js';
+
 export type MouseButton = 'left' | 'right' | 'middle';
 
 export interface ClickRequest {
@@ -13,6 +15,15 @@ export interface PressKeysRequest {
   keys: string | readonly string[];
   /** Pause between the chords of a sequence in milliseconds. */
   delayMs?: number | undefined;
+}
+
+/** What is known about input that was sent. */
+export interface SentInput {
+  /**
+   * The window that was in front right before the input, `null` if none was; missing where the
+   * bridge can't tell (docs/usage/native-input.md#which-window-received-the-input).
+   */
+  window?: ForegroundWindow | null;
 }
 
 /** The queue every native input request runs in, so other work can't interleave with input. */
@@ -45,6 +56,6 @@ export interface InputHooks {
  * reason; part of a sequence may have been sent by then.
  */
 export interface SendNativeInput {
-  click(request: ClickRequest, hooks?: InputHooks): Promise<void>;
-  pressKeys(request: PressKeysRequest, hooks?: InputHooks): Promise<void>;
+  click(request: ClickRequest, hooks?: InputHooks): Promise<SentInput>;
+  pressKeys(request: PressKeysRequest, hooks?: InputHooks): Promise<SentInput>;
 }

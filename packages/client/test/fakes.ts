@@ -7,7 +7,12 @@ import type {
 } from '../src/application/ports/out/bridge-api.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
 import type { BridgeStatus } from '../src/domain/bridge-status.js';
-import type { FocusedWindow, FocusTarget } from '../src/domain/native-input.js';
+import type {
+  FocusedWindow,
+  FocusTarget,
+  ForegroundWindow,
+  InputResult,
+} from '../src/domain/native-input.js';
 import type { SpeechFeedEvent } from '../src/domain/feed-event.js';
 import type { Session, SessionList, SessionRef, StartedSession } from '../src/domain/session.js';
 import type { SpeechEntry } from '../src/domain/speech-entry.js';
@@ -87,6 +92,8 @@ export class FakeBridgeApi implements BridgeApi {
   reusesSessionIds = false;
   /** Highest `seq` dropped as if the buffer were full, since the last clear. */
   private droppedUpToSeq = 0;
+  /** The window input goes to, as the bridge reports it; `undefined`: it can't tell. */
+  inFront: ForegroundWindow | null | undefined;
   /** The client name this fake bridge sees on requests (`X-SR-Speech-Client`). */
   clientName: string | null = null;
   /** Every session started, oldest first (the fake never forgets one). */
@@ -286,20 +293,24 @@ export class FakeBridgeApi implements BridgeApi {
     });
   }
 
-  click(request: { x: number; y: number; button?: string | undefined }): Promise<void> {
+  click(request: { x: number; y: number; button?: string | undefined }): Promise<InputResult> {
     this.calls.push(`click ${request.button ?? 'left'} ${request.x},${request.y}`);
-    return this.fail() ?? Promise.resolve();
+    return this.fail() ?? Promise.resolve(this.sentTo());
   }
 
   pressKeys(request: {
     keys: string | readonly string[];
     delayMs?: number | undefined;
-  }): Promise<void> {
+  }): Promise<InputResult> {
     const keys = typeof request.keys === 'string' ? request.keys : request.keys.join(' ');
     this.calls.push(
       `keys ${keys}${request.delayMs === undefined ? '' : ` delay=${request.delayMs}`}`,
     );
-    return this.fail() ?? Promise.resolve();
+    return this.fail() ?? Promise.resolve(this.sentTo());
+  }
+
+  private sentTo(): InputResult {
+    return this.inFront === undefined ? {} : { window: this.inFront };
   }
 
   focusWindow(request: {
@@ -339,13 +350,16 @@ export class FakeBridgeApi implements BridgeApi {
    * `quietForMs`, none came within `firstWithinMs`, or `timeoutMs` ran out (in 10 ms steps of
    * virtual time). `settleMs` is only recorded.
    */
-  private async capture(capture: CaptureRequest, send: () => Promise<void>): Promise<InputCapture> {
+  private async capture(
+    capture: CaptureRequest,
+    send: () => Promise<InputResult>,
+  ): Promise<InputCapture> {
     const clock = this.clock;
     if (!clock) throw new Error('FakeBridgeApi.clock is needed for a capture');
     this.captures.push(capture);
     const { quietForMs = 500, firstWithinMs = 2000, timeoutMs = 10_000 } = capture;
     const startSeq = this.seq;
-    await send();
+    const sent = await send();
     const start = clock.now();
     const end = start + timeoutMs;
     const spoken = () => this.entries.filter((e) => e.seq > startSeq && e.kind === 'speech');
@@ -366,7 +380,7 @@ export class FakeBridgeApi implements BridgeApi {
     }
     const status =
       last === undefined ? 'no-speech' : last + quietForMs <= end ? 'silent' : 'timeout';
-    return { status, startSeq, entries: spoken(), omitted: 0, truncated: false };
+    return { ...sent, status, startSeq, entries: spoken(), omitted: 0, truncated: false };
   }
 
   async *streamSpeech(options: {

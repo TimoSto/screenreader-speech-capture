@@ -40,6 +40,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Captures of native input run on the bridge](#captures-of-native-input-run-on-the-bridge) ([#216](https://github.com/TimoSto/screenreader-speech-capture/pull/216))
 - [The bridge focuses browser windows it started](#the-bridge-focuses-browser-windows-it-started) ([#218](https://github.com/TimoSto/screenreader-speech-capture/pull/218))
 - [A client that gives up cancels its input](#a-client-that-gives-up-cancels-its-input) ([#321](https://github.com/TimoSto/screenreader-speech-capture/pull/321))
+- [Input answers name the front window, with a `200`](#input-answers-name-the-front-window-with-a-200)
 
 **Code structure**
 
@@ -680,3 +681,16 @@ existing answer is optional in its schema, with a default in the client, because
 doesn't send it. `packages/shared/src/openapi/freeze.test.ts` pins both. Error codes and event types
 stay open, because every client has handled unknown ones from the start. A more tolerant client was
 considered and not built: it wouldn't help the clients already published.
+
+## Input answers name the front window, with a `200`
+
+An input that went to the wrong window looked like a success. The answers of `/input/click` and
+`/input/keys` therefore name the [window that was in front](../usage/native-input.md#which-window-received-the-input).
+Without `capture` they answered `204`, so this changed a status in a minor API version (1.31). It
+was done before the bridge's 1.0: afterwards the same change would need `/api/v2`. Answering `200`
+only where the window can be read was rejected: callers would handle two shapes, and the status
+would still change on the machines native input is for. A header would have kept the `204`, but a
+window title doesn't fit one without an encoding of its own.
+
+The bridge only reports. Refusing input for another window than an expected one is a separate
+question: it needs rules for matching a window, and for sequences.

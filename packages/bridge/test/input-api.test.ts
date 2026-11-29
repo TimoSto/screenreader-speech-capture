@@ -8,7 +8,7 @@ import {
   type StatusDto,
 } from '@screenreader-speech-capture/shared';
 import { DisabledInputInjector } from '../src/adapters/out/input/disabled-input-injector.js';
-import { RecordingInputInjector } from './fakes.js';
+import { FakeWindowSystem, RecordingInputInjector } from './fakes.js';
 import { eventually, send, start } from './helpers.js';
 
 async function post(port: number, path: string, body: unknown, type = 'application/json') {
@@ -24,18 +24,40 @@ describe('native input API', () => {
     const inputInjector = new RecordingInputInjector();
     const bridge = await start({}, { inputInjector });
     const res = await post(bridge.httpPort, '/input/click', { x: 640, y: 12 });
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({});
     expect(inputInjector.calls).toEqual(['click left 640,12']);
   });
 
   it('presses a chord and a sequence', async () => {
     const inputInjector = new RecordingInputInjector();
     const bridge = await start({}, { inputInjector });
-    expect((await post(bridge.httpPort, '/input/keys', { keys: 'Insert+T' })).status).toBe(204);
+    expect((await post(bridge.httpPort, '/input/keys', { keys: 'Insert+T' })).status).toBe(200);
     expect(
       (await post(bridge.httpPort, '/input/keys', { keys: ['h', 'h'], delayMs: 0 })).status,
-    ).toBe(204);
+    ).toBe(200);
     expect(inputInjector.calls).toEqual(['down insert', 'tap t', 'up insert', 'tap h', 'tap h']);
+  });
+
+  it('names the window the input went to, with and without a capture', async () => {
+    const windowSystem = new FakeWindowSystem();
+    windowSystem.addWindow(42, 'Checkout - Chromium');
+    const bridge = await start({}, { windowSystem });
+    const window = { pid: 42, title: 'Checkout - Chromium' };
+    for (const [path, body] of [
+      ['/input/click', { x: 1, y: 1 }],
+      ['/input/keys', { keys: 'a' }],
+    ] as const) {
+      expect(await (await post(bridge.httpPort, path, body)).json()).toEqual({ window });
+      const captured = await post(bridge.httpPort, path, {
+        ...body,
+        capture: { firstWithinMs: 0 },
+      });
+      expect(await captured.json()).toMatchObject({ status: 'no-speech', window });
+    }
+    windowSystem.windows = [];
+    const res = await post(bridge.httpPort, '/input/keys', { keys: 'a' });
+    expect(await res.json()).toEqual({ window: null });
   });
 
   it.each([
@@ -207,7 +229,7 @@ describe('native input of a client that left', () => {
     request.destroy();
     expect(await noticed()).toBe(true);
     // The queue is free again at once.
-    expect((await post(bridge.httpPort, '/input/keys', { keys: 'z' })).status).toBe(204);
+    expect((await post(bridge.httpPort, '/input/keys', { keys: 'z' })).status).toBe(200);
     expect(inputInjector.calls).toEqual(['tap a', 'tap z']);
     expect(lines.some((line) => line.includes('keys a b: 1 of 2 chords sent'))).toBe(true);
   });
@@ -233,7 +255,7 @@ describe('native input of a client that left', () => {
     queued.destroy();
     expect(await noticed()).toBe(true);
     release();
-    expect((await first).status).toBe(204);
+    expect((await first).status).toBe(200);
     await post(bridge.httpPort, '/input/keys', { keys: 'z' });
     expect(inputInjector.calls).toEqual(['tap a', 'tap z']);
   });
@@ -257,7 +279,7 @@ describe('native input of a client that left', () => {
   it('sends every request of a client that keeps its connection', async () => {
     const { bridge, inputInjector, lines } = await observed();
     for (let i = 0; i < 12; i++) {
-      expect((await post(bridge.httpPort, '/input/keys', { keys: 'a' })).status).toBe(204);
+      expect((await post(bridge.httpPort, '/input/keys', { keys: 'a' })).status).toBe(200);
     }
     expect(inputInjector.calls).toHaveLength(12);
     expect(lines.some((line) => line.includes('hung up'))).toBe(false);

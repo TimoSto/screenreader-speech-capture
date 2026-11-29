@@ -94,7 +94,9 @@ Which input to use:
 
 Don't operate a control under test with `browser_click`: it works on elements a keyboard can't
 reach or activate, so a failure would pass. Native keys act on whatever has focus: check what has
-it before `Enter` or `Space`.
+it before `Enter` or `Space`. After every key, check the answer's `window`
+([which window received the input](native-input.md#which-window-received-the-input)): speech after a
+key that went to another window says nothing about the page.
 
 Missing speech right after an action doesn't prove silence. A capture ends at the first pause, and a
 bare `wait-silence` counts the quiet from its call, even if nothing was spoken yet. Wait for the
@@ -153,6 +155,7 @@ It teaches an agent how to use the CLI:
 - that the browser must be in the foreground first, with keyboard focus in the page (`focus`
   after MCP opened a page, then the tab selection and a check), when to do that again, and the
   `--script` / `--geometry` fallback,
+- to check after every key which window received it,
 - the exit codes, and that the exact wording depends on the screen reader and its verbosity.
 
 In Claude Code, install it as a plugin: the repo is a plugin marketplace

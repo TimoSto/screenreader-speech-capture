@@ -4,6 +4,7 @@ import type { SessionList, SessionRef, StartedSession } from '../../../domain/se
 import type {
   FocusedWindow,
   FocusTarget,
+  InputResult,
   MouseButton,
   ScreenPoint,
 } from '../../../domain/native-input.js';
@@ -27,7 +28,7 @@ export interface CaptureRequest {
 }
 
 /** The answer of an input request with `capture` (API 1.19). */
-export interface InputCapture {
+export interface InputCapture extends InputResult {
   status: 'silent' | 'no-speech' | 'timeout';
   /** The newest `seq` right before the input. */
   startSeq: number;
@@ -79,12 +80,12 @@ export interface BridgeApi {
   /** `GET /api/v1/sessions` (API 1.3). */
   listSessions(): Promise<SessionList>;
   /** `POST /api/v1/input/click` (API 1.14): a native click. */
-  click(request: ScreenPoint & { button?: MouseButton | undefined }): Promise<void>;
+  click(request: ScreenPoint & { button?: MouseButton | undefined }): Promise<InputResult>;
   /** `POST /api/v1/input/keys` (API 1.14). */
   pressKeys(request: {
     keys: string | readonly string[];
     delayMs?: number | undefined;
-  }): Promise<void>;
+  }): Promise<InputResult>;
   /**
    * `POST /api/v1/input/focus` (API 1.21): brings a window of a browser the bridge started to the
    * front; with `title`, one whose title contains it.

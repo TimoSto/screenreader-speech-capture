@@ -74,13 +74,14 @@ sequenceDiagram
     B->>OS: robotjs: move + click
     OS->>Br: browser window becomes foreground
     SR->>SR: reads the new foreground window
-    B-->>C: 204
+    B-->>C: 200 {"window": the window in front before the click}
 ```
 
 ## Send a screen reader command
 
 Chords are held with `keyToggle` (`Insert` and `CapsLock` work as modifiers, as the screen reader
-key); sequences are sent one after the other with `delayMs` between them.
+key); sequences are sent one after the other with `delayMs` between them. The answer names the
+[window that was in front](../native-input.md#which-window-received-the-input).
 
 ```mermaid
 sequenceDiagram
@@ -92,9 +93,10 @@ sequenceDiagram
 
     T->>C: pressKeys('Insert+T')
     C->>B: POST /api/v1/input/keys {"keys": "Insert+T"}
+    Note over B,OS: in the input queue: read the foreground window
     B->>OS: keyToggle Insert down, tap T, Insert up
     OS->>SR: keyboard hook: "read window title"
-    B-->>C: 204
+    B-->>C: 200 {"window": {"title": "Checkout - Google Chrome", "pid": 4242}}
     SR->>B: "Checkout - Google Chrome" (TCP :4449)
     T->>C: waitForOutput(/Checkout/)
     C-->>T: entry
@@ -119,13 +121,13 @@ sequenceDiagram
     opt settleMs > 0
         Note over B: wait until the newest speech is settleMs old
     end
-    Note over B: in the input queue: startSeq = newest seq (4711)
+    Note over B: in the input queue: startSeq = newest seq (4711),<br/>read the foreground window
     B->>OS: robotjs key tap
     OS->>SR: keyboard hook: "next heading"
     SR->>B: "Shipping, heading level 2" (TCP :4449)
     Note over B: up to firstWithinMs for the first speech,<br/>then until quietForMs without speech
-    B-->>C: 200 {"status": "silent", "startSeq": 4711, "entries": […]}
-    C-->>T: { entries, truncated, startSeq }
+    B-->>C: 200 {"status": "silent", "startSeq": 4711, "entries": […], "window": {…}}
+    C-->>T: { entries, truncated, startSeq, window }
 ```
 
 ## A client gives up
