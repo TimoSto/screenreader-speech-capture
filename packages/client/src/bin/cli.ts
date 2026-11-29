@@ -2,6 +2,7 @@
 import { hostname } from 'node:os';
 import packageJson from '../../package.json' with { type: 'json' };
 import { createClientConfig, SpeechCaptureClient } from '../main.js';
+import { closedPipe } from '../adapters/in/cli/closed-pipe.js';
 import { SESSION_ENV } from '../adapters/in/cli/options.js';
 import { EXIT, runCli } from '../adapters/in/cli/run.js';
 import { CLIENT_NAME_ENV, envClientName } from '../domain/client-name.js';
@@ -14,6 +15,10 @@ const crash = (error: unknown) => {
 };
 process.on('uncaughtException', crash);
 process.on('unhandledRejection', crash);
+
+// For every command, not only the ones that call `interrupt`.
+const stdoutClosed = closedPipe(process.stdout);
+closedPipe(process.stderr);
 
 /**
  * One client for the speech and the input commands of a call, so a command that uses both checks
@@ -52,10 +57,8 @@ function interrupt(): AbortSignal {
   const stop = () => controller.abort();
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
-  process.stdout.on('error', (error: NodeJS.ErrnoException) => {
-    if (error.code !== 'EPIPE') throw error;
-    stop();
-  });
+  if (stdoutClosed.aborted) stop();
+  else stdoutClosed.addEventListener('abort', stop, { once: true });
   return controller.signal;
 }
 

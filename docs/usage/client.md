@@ -537,6 +537,9 @@ Exit codes, so agents can branch on them without parsing output:
 | `3` | Invalid usage or invalid client config |
 | `4` | Internal error: a bug in the client (the stack goes to stderr; please report it) |
 
+A reader that closes stdout or stderr early (`speech --json | head -c 100`) is no error: the command
+ends with its usual exit code.
+
 ### Pinning a session
 
 One shared screen reader has one current session, and each CLI call starts afresh. To keep calls to
