@@ -24,6 +24,7 @@ import { COMMANDS } from './commands/index.js';
 import { NAME } from './options.js';
 import { CLI_OUTPUT } from './output.js';
 import { EXIT, runCli } from './run.js';
+import { SpeechCursor } from '../../../domain/speech-cursor.js';
 
 /**
  * Records calls and returns canned answers, so only parsing and output are tested here. The
@@ -65,11 +66,11 @@ function fakeSpeech() {
   const urls: (string | undefined)[] = [];
   const speech = (url: string | undefined): SpeechCapture => {
     urls.push(url);
-    return new SpeechCaptureService({ api, clock });
+    return new SpeechCaptureService({ api, clock, cursor: new SpeechCursor() });
   };
   const input = (url: string | undefined): NativeInput => {
     urls.push(url);
-    return new NativeInputService({ api });
+    return new NativeInputService({ api, cursor: new SpeechCursor() });
   };
   return { api, clock, urls, speech, input };
 }

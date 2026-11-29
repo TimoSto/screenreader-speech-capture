@@ -145,6 +145,22 @@ the bridge doesn't send (Playwright input). `settleMs` presses after `timeoutMs`
 didn't pause, so a chatty page can't block the input forever; the trailing speech then shows in the
 answer.
 
+## Recordings consume their speech
+
+`record`, `recordKeys` and `recordClick` move the client's cursor to the end of what they recorded,
+also when nothing was said, and the Playwright fixture does the same for the speech of focusing the
+browser before a test ([usage](../usage/client.md#the-cursor)).
+
+Why: waits search from the cursor, so speech left behind it satisfies a later assertion about a
+different step. `recordKeys('h')`, another action and `waitForOutput(/heading/)` passed on the
+speech of `h`, and a test's first wait could match the window title the focusing announced
+([#308](https://github.com/TimoSto/screenreader-speech-capture/issues/308)). Only documenting this
+was rejected: the speech was already handed to the caller, so finding it again is hardly ever what
+a test means, and `record` moved the cursor already. A caller that does mean it passes `since`. A
+failed recording (`SpeechTimeoutError`) consumes nothing. Actions that aren't recorded
+(`pressKeys`, Playwright input) can't be told apart from what came before; there `record` or
+`mark` and `since` are the way.
+
 ## Client waits read the live feed
 
 The client's waits (`waitForOutput`, `waitForSequence`, `waitForSilence`) follow the **SSE live

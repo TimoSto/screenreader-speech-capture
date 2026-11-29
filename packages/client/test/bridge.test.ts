@@ -457,9 +457,14 @@ describe('native input', () => {
       void say(`pressed ${key}`);
       return tap(key);
     };
-    const recording = await client().recordKeys('h', { quietFor: 100 });
+    const sr = client();
+    const recording = await sr.recordKeys('h', { quietFor: 100 });
     expect(recording.entries.map((e) => e.text)).toEqual(['pressed h']);
     expect(recording.truncated).toBe(false);
+    // The recording consumed its speech: a later wait of the same client can't match it.
+    await expect(sr.waitForOutput('pressed h', { timeout: 100 })).rejects.toThrow(
+      'No speech matched',
+    );
 
     const result = await cli([
       'press',

@@ -10,12 +10,13 @@ import {
   SpeechTruncatedError,
   TRUNCATED_HINT,
 } from '../../domain/errors.js';
+import { SpeechCursor } from '../../domain/speech-cursor.js';
 import { SpeechCaptureService } from './speech-capture-service.js';
 
 function setup() {
   const api = new FakeBridgeApi();
   const clock = new FakeClock();
-  const sr = new SpeechCaptureService({ api, clock });
+  const sr = new SpeechCaptureService({ api, clock, cursor: new SpeechCursor() });
   return { api, clock, sr };
 }
 
@@ -450,6 +451,13 @@ describe('record', () => {
     const start = clock.now();
     await sr.record(() => undefined, { firstWithin: 300 });
     expect(clock.now() - start).toBe(300);
+  });
+
+  it('moves the cursor past earlier speech when nothing is said', async () => {
+    const { api, sr } = setup();
+    api.speak('before');
+    await sr.record(() => undefined);
+    expect(sr.cursor()).toBe(1);
   });
 
   it('counts speech while fn ran as the first speech', async () => {

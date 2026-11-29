@@ -35,6 +35,7 @@ import { ClientConfigService } from './application/services/client-config-servic
 import { NativeInputService } from './application/services/native-input-service.js';
 import { SpeechCaptureService } from './application/services/speech-capture-service.js';
 import { playwrightEndpoint } from './domain/playwright-endpoint.js';
+import { SpeechCursor } from './domain/speech-cursor.js';
 import { URL_ENV } from './domain/bridge-url.js';
 import { OUTPUT_ENV } from './domain/output-format.js';
 import type { BridgeStatus } from './domain/bridge-status.js';
@@ -100,8 +101,9 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput {
         envClientName(env[CLIENT_NAME_ENV]) ??
         `${hostname()} pid ${process.pid}`,
     });
-    this.#service = new SpeechCaptureService({ api, clock: new SystemClock() });
-    this.#input = new NativeInputService({ api });
+    const cursor = new SpeechCursor();
+    this.#service = new SpeechCaptureService({ api, clock: new SystemClock(), cursor });
+    this.#input = new NativeInputService({ api, cursor });
   }
 
   click(point: ScreenPoint, options?: ClickOptions): Promise<InputResult> {

@@ -10,6 +10,7 @@ import {
   type ScreenPoint,
 } from '../../domain/native-input.js';
 import { BridgeHttpError, SpeechTimeoutError } from '../../domain/errors.js';
+import type { SpeechCursor } from '../../domain/speech-cursor.js';
 import type {
   ClickOptions,
   FocusablePage,
@@ -27,6 +28,8 @@ interface NativeInputServiceDeps {
     BridgeApi,
     'status' | 'click' | 'pressKeys' | 'captureClick' | 'captureKeys' | 'focusWindow'
   >;
+  /** The client's speech cursor: a recording moves it past the speech it returns. */
+  cursor: SpeechCursor;
   /** The unique part of a title marker. Default: random. */
   random?: (() => string) | undefined;
 }
@@ -55,25 +58,42 @@ export class NativeInputService implements NativeInput {
     point: ScreenPoint,
     options: ClickOptions & InputRecordOptions = {},
   ): Promise<InputRecording> {
-    const capture = await this.deps.api.captureClick({
-      x: point.x,
-      y: point.y,
-      button: options.button,
-      capture: captureRequest(options),
-    });
-    return recording(capture, options);
+    return this.record(options, () =>
+      this.deps.api.captureClick({
+        x: point.x,
+        y: point.y,
+        button: options.button,
+        capture: captureRequest(options),
+      }),
+    );
   }
 
   async recordKeys(
     keys: string | readonly string[],
     options: PressKeysOptions & InputRecordOptions = {},
   ): Promise<InputRecording> {
-    const capture = await this.deps.api.captureKeys({
-      keys,
-      delayMs: options.delayMs,
-      capture: captureRequest(options),
-    });
-    return recording(capture, options);
+    return this.record(options, () =>
+      this.deps.api.captureKeys({
+        keys,
+        delayMs: options.delayMs,
+        capture: captureRequest(options),
+      }),
+    );
+  }
+
+  /**
+   * A capture as a recording. Like `SpeechCapture.record`, it consumes the speech up to its end, so
+   * a later wait can't match it; nothing is consumed when it fails.
+   */
+  private async record(
+    options: InputRecordOptions,
+    capture: () => Promise<InputCapture>,
+  ): Promise<InputRecording> {
+    // Taken before the request: an explicit move made while it runs wins.
+    const advance = this.deps.cursor.track();
+    const result = recording(await capture(), options);
+    advance(result.entries.at(-1)?.seq ?? result.startSeq);
+    return result;
   }
 
   async focusMcpBrowser(): Promise<FocusedWindow> {

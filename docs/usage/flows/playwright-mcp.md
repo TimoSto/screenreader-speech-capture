@@ -41,8 +41,8 @@ sequenceDiagram
 
 The fixture checks that its Playwright matches the bridge's
 ([Version](../playwright-mcp.md#version)), connects through the bridge, brings the browser to the front (the bridge finds the
-window by a title marker; where it can't, a native click on the page content, then a reload), and
-wraps every test in a session. Details: [Playwright fixture](../client.md#playwright-fixture),
+window by a title marker; where it can't, a native click on the page content, then a reload), moves
+the cursor past what that said, and wraps every test in a session. Details: [Playwright fixture](../client.md#playwright-fixture),
 [Bringing the browser to the front](../native-input.md#bringing-the-browser-to-the-front).
 
 ```mermaid
@@ -67,6 +67,8 @@ sequenceDiagram
         F->>B: POST /api/v1/input/click (top-left corner of the page content)
         F->>Br: reload the page
     end
+    F->>B: GET /speech + stream until the speech pauses
+    Note over F: cursor = end: the test doesn't see what the focusing said
     R->>Br: test body: page actions
     R->>F: speech.waitForOutput("Submit, button")
     F->>B: GET /speech + stream (see the SSE flows)

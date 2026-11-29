@@ -153,6 +153,9 @@ with a `since` option uses the cursor as its default `since`, so it looks at ent
 - `waitForOutput` / `waitForSequence` search **from the cursor**, so speech that already arrived
   is found. On a match the cursor moves to the matched entry, so the next wait only sees
   what came after it.
+- `record`, `recordKeys` and `recordClick` move the cursor to the end of what they recorded, also
+  when nothing was said, so a later wait can't match it. After a `SpeechTimeoutError` the cursor
+  stays.
 - `mark()` and an explicit `since` option let you control the range yourself.
 - `cursor()` returns the current value, `setCursor(seq)` sets it.
 - **Concurrent calls** on one client (`Promise.all` of two waits, a wait during `record`) are
@@ -164,6 +167,30 @@ with a `since` option uses the cursor as its default `since`, so it looks at ent
   new run's first entry. The speech of the old run is gone, and the client says so (API 1.29):
   `getSpeech` and `getText` throw `SpeechTruncatedError` until the cursor moves (a match,
   `startSession`, `setCursor`, `clear`).
+
+#### Asserting on what a step said
+
+Searching from the cursor also means that speech **no call has consumed yet** can satisfy a wait:
+after `pressKeys('h')` or a Playwright action, `waitForOutput(/heading/)` passes on a heading
+announced earlier, for example while the page loaded. By default, record the step and assert on
+what it returns:
+
+```ts
+const { entries } = await speech.record(() => page.keyboard.press('Tab')); // Playwright input
+const heading = await sr.recordKeys('h'); // native input
+```
+
+Where the action and the assertion are apart (another process, several actions), set a `mark`
+before and read from it:
+
+```ts
+const { seq } = await speech.mark('submit');
+await page.getByRole('button', { name: 'Submit' }).click();
+await speech.waitForOutput(/Thank you/, { since: seq });
+```
+
+A recording returns its speech and consumes it. To wait for it afterwards, pass `since`
+(`startSeq` of `recordKeys` / `recordClick`).
 
 ### Functions
 
@@ -179,7 +206,7 @@ with a `since` option uses the cursor as its default `since`, so it looks at ent
 | `waitForOutput(match, { timeout?, since?, normalize?, session? })` | `SpeechEntry` | Wait until a speech entry after the cursor (or `since`) matches, then move the cursor past it. `match` is a `string` (substring), a `RegExp` or a predicate `(u) => boolean`. `normalize: true` ignores case and extra whitespace. `session` (an `id` or `'current'`) only matches that session's entries; `'current'` is the session current when the wait starts, even if another one starts meanwhile. `'active'` is the same, or all entries when none is current. Markers never match. Waits read the buffer, then follow the [live feed](#live-feed) without polling, and read the buffer once more [before they say no](#before-a-wait-says-no). Throws `SpeechTimeoutError` (with the speech seen so far in `entries`) on timeout. Default `timeout`: 5000 ms. |
 | `waitForSequence(matches[], { timeout?, since?, normalize?, session? })` | `SpeechEntry[]` | Wait until the matches occur in this order (other entries may come in between). Moves the cursor past the last match. Throws `SpeechTimeoutError` like `waitForOutput`. |
 | `waitForSilence({ since?, firstWithin?, quietFor?, timeout? })` | `{ status }` | Wait until nothing new has been spoken for `quietFor` ms (default 500): `silent`. Without `since` and `firstWithin`, counted from the call. With either, [first wait for speech](#waiting-for-speech-that-comes-late): `no-speech` if none comes in `firstWithin` ms. Throws `SpeechTimeoutError` if speech goes on until `timeout` (default 10000 ms). Silence is [confirmed from the buffer](#before-a-wait-says-no). Doesn't move the cursor. Useful before asserting on "everything that was said". |
-| `record(fn, { firstWithin?, quietFor?, timeout? })` | `{ result, entries, truncated }` | Run `fn` and return everything spoken while it ran and after it: waits up to `firstWithin` ms (default 2000) for the first speech, then until nothing new was said for `quietFor` ms (default 500), and moves the cursor to the end. Empty `entries`: nothing was said within `firstWithin`. `truncated: true`: some of it is missing (the bridge restarted, or its buffer was full: raise `buffer.maxEntries`), so `entries` is incomplete. Throws `SpeechTimeoutError` if speech goes on until `timeout` (default 10000 ms); its `entries` are everything recorded until then. The end is [confirmed from the buffer](#before-a-wait-says-no). |
+| `record(fn, { firstWithin?, quietFor?, timeout? })` | `{ result, entries, truncated }` | Run `fn` and return everything spoken while it ran and after it: waits up to `firstWithin` ms (default 2000) for the first speech, then until nothing new was said for `quietFor` ms (default 500), and moves the cursor to the end, also when nothing was said. Empty `entries`: nothing was said within `firstWithin`. `truncated: true`: some of it is missing (the bridge restarted, or its buffer was full: raise `buffer.maxEntries`), so `entries` is incomplete. Throws `SpeechTimeoutError` if speech goes on until `timeout` (default 10000 ms); its `entries` are everything recorded until then. The end is [confirmed from the buffer](#before-a-wait-says-no). |
 | `mark(label)` | `SpeechEntry` | Insert a marker. Its `seq` can be used as `since`. |
 | `findMarker(label, { session? })` | `SpeechEntry \| undefined` | The newest marker with this label (API 1.20), in `session` (an id, `'current'` or `'active'`) or in all entries. For a step marked in another process. `undefined` if there is none, also when it was dropped or cleared. |
 | `setFocus(page, { target? })` | `void` | Make the page's browser window the OS foreground window. Without `target`, the bridge brings it forward if it started the browser (`bringToFront`), then the page's own `bringToFront()` (if it has one) moves the keyboard focus into it; otherwise, and with `target`, a native click (on the title bar, or the centre of the `target` locator). See [Native input](native-input.md). |
@@ -187,7 +214,7 @@ with a `since` option uses the cursor as its default `since`, so it looks at ent
 | `focusMcpBrowser()` | `{ title, pid }` | Bring Playwright MCP's browser window to the front (API 1.21). `NOT_FOUND` before MCP opened its browser. |
 | `click({ x, y }, { button? })` | `{ window? }` | Native click at screen coordinates in physical pixels (`POST /api/v1/input/click`). `window` is the [window that was in front](native-input.md#which-window-received-the-input) before it (API 1.31). |
 | `pressKeys(keys, { delayMs? })` | `{ window? }` | Native key presses, for screen reader commands (`'Insert+T'`, `['h', 'h']`). `window`: as for `click`, the window that got the keys unless that changed during the call. |
-| `recordKeys(keys, { delayMs?, firstWithin?, quietFor?, timeout?, settle? })` | `{ entries, truncated, startSeq, window? }` | `pressKeys` plus the speech it caused, recorded by the bridge ([Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes), API 1.19): like `record(() => pressKeys(keys))` with the same defaults, but the start is taken right before the keys and the silence is timed where the speech arrives. `settle` ms (default 0) first waits for that much silence. Throws `SpeechTimeoutError` like `record`. Doesn't move the cursor. |
+| `recordKeys(keys, { delayMs?, firstWithin?, quietFor?, timeout?, settle? })` | `{ entries, truncated, startSeq, window? }` | `pressKeys` plus the speech it caused, recorded by the bridge ([Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes), API 1.19): like `record(() => pressKeys(keys))` with the same defaults, but the start is taken right before the keys and the silence is timed where the speech arrives. `settle` ms (default 0) first waits for that much silence. Throws `SpeechTimeoutError` like `record`. Moves the cursor to the end of the recording, like `record`. |
 | `recordClick({ x, y }, { button?, firstWithin?, quietFor?, timeout?, settle? })` | `{ entries, truncated, startSeq, window? }` | The same for a click. |
 | `onSpeech(cb, { since?, includeMarkers?, onSession?, onClear?, onTruncated?, onError? })` | `() => void` | Subscribe to the live feed (see [Live feed](#live-feed)). `cb` gets every new speech entry as the bridge receives it. Returns an unsubscribe function. |
 | `status()` | `BridgeStatus` | Bridge health (TCP connections, Playwright/MCP state, versions, whether native input and focus work). |
@@ -312,9 +339,9 @@ import { test, expect } from '@screenreader-speech-capture/client/playwright';
 test('submit button is announced', async ({ page, speech, recordKeys }) => {
   await page.goto('https://example.org/form');
 
-  // Playwright input: focus changes are announced
-  await page.getByRole('button', { name: 'Submit' }).focus();
-  await speech.waitForOutput('Submit, button'); // found even if it arrived before this line
+  // Playwright input: focus changes are announced. Record each step and assert on its speech.
+  const focused = await speech.record(() => page.getByRole('button', { name: 'Submit' }).focus());
+  expect(focused.entries.map((e) => e.text)).toContain('Submit, button');
 
   const { entries } = await speech.record(() => page.keyboard.press('Tab'));
   expect(entries.map((e) => e.text)).toContain('Name, edit, blank');
@@ -352,6 +379,11 @@ The fixture:
   corner with a [native click](native-input.md), and reloads the page, so the click leaves no trace
   in it (turn off with `speechCaptureFocus: false`, needed where the bridge has no native input).
   Pages the test opens later need `setFocus()` again,
+- then waits until what the focusing said has paused (as `record`: first speech within 2 s, then
+  500 ms of quiet) and moves the cursor past it, so the test's waits and reads don't see it. It
+  stays in the transcript. If speech doesn't pause within 10 s, the test runs anyway, with a
+  warning. The `setFocus()` fixture doesn't do this: wrap it in `speech.record` to consume or
+  check its speech,
 - provides the [native input](native-input.md) as fixtures: `click(point, options?)` (screen
   coordinates in physical pixels), `pressKeys(keys, options?)`, `recordKeys(keys, options?)` and
   `recordClick(point, options?)` (the input plus the speech it causes, recorded on the bridge, like
