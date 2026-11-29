@@ -135,6 +135,8 @@ shows the ones in use).
 - Integration tests in `packages/bridge/test/` start a real bridge (real TCP + HTTP sockets,
   temp config dir) via helpers in `test/helpers.ts`. The client's `test/bridge.test.ts` reuses
   those helpers; its unit tests use `packages/client/test/fakes.ts` (fake bridge + virtual clock).
+  `test/bridge-api-contract.ts` runs the `BridgeApi` port's promises against both the real bridge and
+  that fake.
 
 ## Docs conventions
 
