@@ -129,30 +129,36 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
     this.launchedAt = Date.now();
     this.options.logger.info(`starting ${this.options.name} ${settings.version}`);
 
-    this.options.prepare(settings, abort.signal).then(
-      async (command) => {
-        if (!current()) return;
-        // Something on the port already (an orphan of an earlier run, another program) would
-        // pass for our child's readiness, which then dies of EADDRINUSE: refuse to start.
-        if (await portOpen(settings.host, settings.port)) {
+    const failed = (how: string, error: unknown) => {
+      if (!current()) return;
+      const message = error instanceof Error ? error.message : String(error);
+      const cause = `${how}: ${message}`;
+      this.options.logger.error(`${this.options.name} ${cause}`);
+      this.crashed(null, 'failed to start', cause);
+    };
+
+    this.options
+      .prepare(settings, abort.signal)
+      .then(
+        async (command) => {
           if (!current()) return;
-          const cause =
-            `port ${settings.port} is already in use ` +
-            '(a leftover process of an earlier run, or another program)';
-          this.options.logger.error(`${this.options.name}: ${cause}`);
-          this.crashed(null, 'could not start', cause);
-          return;
-        }
-        if (current()) this.spawn(command, settings, generation);
-      },
-      (error: unknown) => {
-        if (!current()) return;
-        const message = error instanceof Error ? error.message : String(error);
-        const cause = `could not be prepared: ${message}`;
-        this.options.logger.error(`${this.options.name} ${cause}`);
-        this.crashed(null, 'failed to start', cause);
-      },
-    );
+          // Something on the port already (an orphan of an earlier run, another program) would
+          // pass for our child's readiness, which then dies of EADDRINUSE: refuse to start.
+          if (await portOpen(settings.host, settings.port)) {
+            if (!current()) return;
+            const cause =
+              `port ${settings.port} is already in use ` +
+              '(a leftover process of an earlier run, or another program)';
+            this.options.logger.error(`${this.options.name}: ${cause}`);
+            this.crashed(null, 'could not start', cause);
+            return;
+          }
+          if (current()) this.spawn(command, settings, generation);
+        },
+        (error: unknown) => failed('could not be prepared', error),
+      )
+      // `spawn` throws at once for some failures. Left unhandled, that would end the bridge.
+      .catch((error: unknown) => failed('could not be started', error));
   }
 
   private spawn(command: Command, settings: ResolvedSettings, generation: number): void {

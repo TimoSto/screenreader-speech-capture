@@ -164,6 +164,16 @@ describe('ChildProcessSupervisor', () => {
     expect(logger.lines).toContain('error playwright could not be prepared: npm failed');
   });
 
+  it('counts a spawn that throws as a crash', async () => {
+    // A NUL byte in an argument makes `spawn` throw instead of emitting `error`.
+    const { supervisor } = await setup(() =>
+      Promise.resolve({ command: process.execPath, args: ['\0'] }),
+    );
+    await supervisor.start();
+    expect(supervisor.status()).toMatchObject({ state: 'failed', restarts: 4 });
+    expect(supervisor.status().lastError).toMatch(/^could not be started: /);
+  });
+
   it('says why a program that does not exist could not be started', async () => {
     const { supervisor } = await setup(() =>
       Promise.resolve({ command: 'sr-no-such-program', args: [] }),

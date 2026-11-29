@@ -72,6 +72,31 @@ describe('NativeInputService', () => {
     expect(injector.calls).toEqual(['down insert', 'up insert']);
   });
 
+  it('releases the other modifiers when one release fails', async () => {
+    const { service, injector, logger } = setup();
+    const up = injector.keyUp.bind(injector);
+    injector.keyUp = (key) => (key === 'shift' ? Promise.reject(new Error('stuck')) : up(key));
+
+    await expect(service.pressKeys({ keys: 'Control+Shift+Home' })).rejects.toThrow('stuck');
+
+    expect(injector.calls).toEqual(['down control', 'down shift', 'tap home', 'up control']);
+    expect(logger.lines).toContain(
+      'error shift could not be released, it may still be held down (stuck)',
+    );
+  });
+
+  it("reports the key's error when releasing fails too", async () => {
+    const { service, injector, logger } = setup();
+    injector.failOn = 't';
+    injector.keyUp = () => Promise.reject(new Error('stuck'));
+
+    await expect(service.pressKeys({ keys: 'Insert+T' })).rejects.toThrow('cannot tap t');
+
+    expect(logger.lines).toContain(
+      'error insert could not be released, it may still be held down (stuck)',
+    );
+  });
+
   it('checks the whole request before sending anything', async () => {
     const { service, injector } = setup();
     await expect(service.pressKeys({ keys: ['a', 'Bogus'] })).rejects.toMatchObject({
