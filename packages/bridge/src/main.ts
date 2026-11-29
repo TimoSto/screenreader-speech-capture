@@ -130,8 +130,10 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     logger: log.for('bridge'),
   });
   const injector = seams.inputInjector ?? (await createInputInjector(log.for('native-input')));
+  const windows = seams.windowSystem ?? (await createWindowSystem(log.for('native-input')));
   const input = new NativeInputService({
     injector,
+    windows,
     clock,
     logger: log.for('native-input'),
   });
@@ -151,7 +153,6 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     pinned: new Map([...configFields(overrides).keys()].map((field) => [field, sourceOf(field)])),
   });
   const supervisors = createSupervisors(config, seams, log);
-  const windows = seams.windowSystem ?? (await createWindowSystem(log.for('native-input')));
   const focus = new WindowFocusService({
     windows,
     queue: input,

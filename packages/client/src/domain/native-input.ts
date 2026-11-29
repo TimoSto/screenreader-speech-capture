@@ -16,6 +16,24 @@ export interface FocusedWindow {
   pid: number;
 }
 
+/** The foreground window on the VM when input was sent. */
+export interface ForegroundWindow {
+  /** Empty for a window without a title. */
+  title: string;
+  /** The process that owns it, on the VM. */
+  pid: number;
+}
+
+/** What the bridge says about input it sent (API 1.31). */
+export interface InputResult {
+  /**
+   * The window that was in front right before the input, so the one that got it unless it changed
+   * since. `null`: no window was in front. Missing: the bridge can't tell (not Windows, older than
+   * API 1.31). See docs/usage/native-input.md#which-window-received-the-input.
+   */
+  window?: ForegroundWindow | null | undefined;
+}
+
 /**
  * A marker for `document.title`, so the bridge can tell this page's window from the other
  * windows of the Playwright server's browsers. `random` gives the unique part.

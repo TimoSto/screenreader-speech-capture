@@ -13,10 +13,11 @@ import type { FocusRequest, FocusWindow } from '../../../../application/ports/in
 import type {
   MouseButton,
   SendNativeInput,
+  SentInput,
 } from '../../../../application/ports/in/send-native-input.js';
 import type { Logger } from '../../../../application/ports/out/logger.js';
 import { invalidField } from '../../../../domain/errors.js';
-import { toFocusedWindowDto, toInputCaptureDto } from '../dto/input.js';
+import { toFocusedWindowDto, toInputCaptureDto, toInputResultDto } from '../dto/input.js';
 import { hangUpSignal } from '../hang-up.js';
 import {
   keysField,
@@ -26,7 +27,7 @@ import {
   optionalStringField,
   stringField,
 } from '../request.js';
-import { sendJson, sendNoContent } from '../response.js';
+import { sendJson } from '../response.js';
 import type { Router } from '../router.js';
 
 interface InputRoutesDeps {
@@ -86,18 +87,19 @@ async function whileConnected<T>(
 }
 
 /**
- * Without `capture`: sends the input and answers 204. With it: records the speech the input
- * causes and answers 200 (docs/usage/native-input.md#capturing-the-speech-an-input-causes).
+ * Without `capture`: sends the input and answers with the window it went to
+ * (docs/usage/native-input.md#which-window-received-the-input). With it: also records the speech
+ * the input causes (docs/usage/native-input.md#capturing-the-speech-an-input-causes).
  */
 function answer(
   exchange: Exchange,
   capture: CaptureOptions | undefined,
-  send: (signal: AbortSignal) => Promise<void>,
+  send: (signal: AbortSignal) => Promise<SentInput>,
   record: (capture: CaptureOptions, signal: AbortSignal) => Promise<InputCaptureResult>,
 ): Promise<void> {
   const { res } = exchange;
   if (capture === undefined) {
-    return whileConnected(exchange, send, () => sendNoContent(res));
+    return whileConnected(exchange, send, (sent) => sendJson(res, 200, toInputResultDto(sent)));
   }
   return whileConnected(
     exchange,

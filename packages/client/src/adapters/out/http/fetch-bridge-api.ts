@@ -9,6 +9,7 @@ import {
   checkDto,
   CLIENT_HEADER,
   InputCaptureSchema,
+  InputResultSchema,
   NUMPAD_KEYS,
   parseKeyChord,
   EndSessionResponseSchema,
@@ -55,6 +56,7 @@ import type { Session, SessionList, SessionRef, StartedSession } from '../../../
 import type {
   FocusedWindow,
   FocusTarget,
+  InputResult,
   MouseButton,
   ScreenPoint,
 } from '../../../domain/native-input.js';
@@ -209,8 +211,8 @@ export class FetchBridgeApi implements BridgeApi {
     });
   }
 
-  async click(request: ScreenPoint & { button?: MouseButton | undefined }): Promise<void> {
-    await this.request('POST', '/input/click', {
+  async click(request: ScreenPoint & { button?: MouseButton | undefined }): Promise<InputResult> {
+    return this.input('/input/click', {
       body: clickBody(request),
       timeoutMs: inputTimeout(),
       input: true,
@@ -221,8 +223,8 @@ export class FetchBridgeApi implements BridgeApi {
   async pressKeys(request: {
     keys: string | readonly string[];
     delayMs?: number | undefined;
-  }): Promise<void> {
-    await this.request('POST', '/input/keys', {
+  }): Promise<InputResult> {
+    return this.input('/input/keys', {
       body: keysBody(request),
       timeoutMs: inputTimeout(sequenceMs(request)),
       input: true,
@@ -332,6 +334,14 @@ export class FetchBridgeApi implements BridgeApi {
       // Closes the connection when the consumer stops early.
       controller.abort();
     }
+  }
+
+  /** An input request without a capture. */
+  private async input(path: string, options: RequestOptions): Promise<InputResult> {
+    const response = await this.request('POST', path, options);
+    // A bridge before API 1.31 answers without a body.
+    if (response.status === 204) return {};
+    return this.body(InputResultSchema, response, 'POST', path, options);
   }
 
   /**

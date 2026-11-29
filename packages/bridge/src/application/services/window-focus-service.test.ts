@@ -19,7 +19,7 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   const clock = new SystemClock();
   const logger = new MemoryLogger();
   const injector = new RecordingInputInjector();
-  const input = new NativeInputService({ injector, clock, logger });
+  const input = new NativeInputService({ injector, windows, clock, logger });
   const service = new WindowFocusService({
     windows,
     queue: input,

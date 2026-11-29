@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
+import { FakeWindowSystem, MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
 import { NativeInputService } from './native-input-service.js';
 
 /** With `hang`, a sleep only ends when its signal aborts. */
@@ -18,7 +18,9 @@ function setup({ hang = false } = {}) {
       });
     },
   };
-  return { injector, sleeps, logger, service: new NativeInputService({ injector, clock, logger }) };
+  const windows = new FakeWindowSystem();
+  const service = new NativeInputService({ injector, windows, clock, logger });
+  return { injector, windows, sleeps, logger, service };
 }
 
 describe('NativeInputService', () => {
@@ -143,6 +145,69 @@ describe('NativeInputService', () => {
       service.pressKeys({ keys: 'Nope' }, { beforeInject: () => void (ran = true) }),
     ).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
     expect(ran).toBe(false);
+  });
+});
+
+describe('the window input goes to', () => {
+  it('names the window in front for keys and clicks', async () => {
+    const { service, windows } = setup();
+    windows.addWindow(42, 'Checkout - Chromium');
+    windows.addWindow(7, 'Editor');
+    const window = { pid: 42, title: 'Checkout - Chromium' };
+    await expect(service.pressKeys({ keys: 'Enter' })).resolves.toEqual({ window });
+    await expect(service.click({ x: 1, y: 2 })).resolves.toEqual({ window });
+  });
+
+  it('reads it in the queue, after beforeInject and before the first chord', async () => {
+    const { service, windows, injector } = setup();
+    windows.addWindow(1, 'First');
+    const popup = { handle: 2, pid: 2, title: 'Popup', className: 'x' };
+    // A window that comes up with the first chord doesn't show: the sequence started in front.
+    const tap = injector.keyTap.bind(injector);
+    injector.keyTap = (key) => {
+      windows.windows.unshift({ ...popup, title: 'Later' });
+      return tap(key);
+    };
+    const sent = await service.pressKeys(
+      { keys: ['a', 'b'] },
+      { beforeInject: () => void windows.windows.unshift(popup) },
+    );
+    expect(sent).toEqual({ window: { pid: 2, title: 'Popup' } });
+  });
+
+  it('says that no window was in front', async () => {
+    const { service } = setup();
+    await expect(service.pressKeys({ keys: 'a' })).resolves.toEqual({ window: null });
+  });
+
+  it('leaves it out where windows cannot be read', async () => {
+    const { service, windows } = setup();
+    windows.foregroundWindow = () => Promise.resolve(undefined);
+    await expect(service.click({ x: 1, y: 2 })).resolves.toStrictEqual({});
+  });
+
+  it('sends the input although reading the window fails', async () => {
+    const { service, windows, injector, logger } = setup();
+    windows.foregroundWindow = () => Promise.reject(new Error('GetForegroundWindow failed'));
+    await expect(service.pressKeys({ keys: 'a' })).resolves.toStrictEqual({});
+    expect(injector.calls).toEqual(['tap a']);
+    expect(logger.lines).toContain(
+      'warn input: the foreground window could not be read (GetForegroundWindow failed)',
+    );
+  });
+
+  it('sends nothing when the client leaves while the window is read', async () => {
+    const { service, windows, injector } = setup();
+    const client = new AbortController();
+    windows.foregroundWindow = () => {
+      client.abort(new Error('the client hung up'));
+      return Promise.resolve(null);
+    };
+    await expect(service.pressKeys({ keys: 'a' }, { signal: client.signal })).rejects.toThrow(
+      'hung up',
+    );
+    await expect(service.click({ x: 1, y: 2 })).resolves.toEqual({ window: null });
+    expect(injector.calls).toEqual(['click left 1,2']);
   });
 });
 

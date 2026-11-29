@@ -162,6 +162,22 @@ const focusPoint = v.pipe(
   v.description('The screen point clicked (the middle of the title bar), in physical pixels.'),
 );
 
+/** What `press` and `click` say about the window the input went to. */
+const sentTo = {
+  window: v.pipe(
+    v.optional(
+      v.nullable(
+        v.object({ title: v.string(), pid: v.pipe(v.number(), v.integer(), v.minValue(1)) }),
+      ),
+    ),
+    v.description(
+      'The window on the VM that was in front right before the action, so the one that got the ' +
+        'keys unless it changed since. `null`: no window was in front. Missing: the bridge cannot ' +
+        'tell (not Windows, or older than API 1.31).',
+    ),
+  ),
+};
+
 /** What `press` / `click --capture` add: the speech the action caused. */
 const captured = {
   entries: v.pipe(
@@ -289,8 +305,8 @@ export const CLI_OUTPUT = {
   ),
   mark: SpeechEntryOutput,
   click: v.union([
-    v.object({ clicked: v.literal(true) }),
-    v.object({ clicked: v.literal(true), ...captured }),
+    v.object({ clicked: v.literal(true), ...sentTo }),
+    v.object({ clicked: v.literal(true), ...captured, ...sentTo }),
   ]),
   focus: v.union([
     v.object({
@@ -312,8 +328,8 @@ export const CLI_OUTPUT = {
     v.object({ focused: v.literal(true), point: focusPoint, ...captured }),
   ]),
   press: v.union([
-    v.object({ pressed: v.literal(true) }),
-    v.object({ pressed: v.literal(true), ...captured }),
+    v.object({ pressed: v.literal(true), ...sentTo }),
+    v.object({ pressed: v.literal(true), ...captured, ...sentTo }),
   ]),
   tail: v.pipe(
     v.variant('type', [

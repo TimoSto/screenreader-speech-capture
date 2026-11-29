@@ -4,6 +4,7 @@ import {
   focusMarker,
   type FocusedWindow,
   FocusError,
+  type InputResult,
   parseWindowGeometry,
   READ_GEOMETRY_SCRIPT,
   type ScreenPoint,
@@ -39,12 +40,15 @@ const randomPart = () => Math.random().toString(36).slice(2, 10);
 export class NativeInputService implements NativeInput {
   constructor(private readonly deps: NativeInputServiceDeps) {}
 
-  async click(point: ScreenPoint, options: ClickOptions = {}): Promise<void> {
-    await this.deps.api.click({ x: point.x, y: point.y, button: options.button });
+  async click(point: ScreenPoint, options: ClickOptions = {}): Promise<InputResult> {
+    return this.deps.api.click({ x: point.x, y: point.y, button: options.button });
   }
 
-  async pressKeys(keys: string | readonly string[], options: PressKeysOptions = {}): Promise<void> {
-    await this.deps.api.pressKeys({ keys, delayMs: options.delayMs });
+  async pressKeys(
+    keys: string | readonly string[],
+    options: PressKeysOptions = {},
+  ): Promise<InputResult> {
+    return this.deps.api.pressKeys({ keys, delayMs: options.delayMs });
   }
 
   async recordClick(
@@ -128,7 +132,10 @@ function recording(capture: InputCapture, options: InputRecordOptions): InputRec
       capture.entries,
       truncated,
       capture.startSeq,
+      undefined,
+      capture.window,
     );
   }
-  return { entries: capture.entries, truncated, startSeq: capture.startSeq };
+  const { entries, startSeq, window } = capture;
+  return { entries, truncated, startSeq, ...(window === undefined ? {} : { window }) };
 }

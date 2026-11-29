@@ -37,7 +37,7 @@ Common problems, what causes them and how to fix them. Start with
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | The browser opens, but the screen reader says nothing about the page | The browser runs **headless** (no window). | Pass `headless: false` (the fixture does it) ([Playwright server](playwright-mcp.md#playwright-server)). |
-| | The browser window is not the **foreground** window. | `setFocus(page)` or CLI `focus` ([Native input](native-input.md#bringing-the-browser-to-the-front)). |
+| | The browser window is not the **foreground** window. | `setFocus(page)` or CLI `focus` ([Native input](native-input.md#bringing-the-browser-to-the-front)). The answer to a key names the [window in front](native-input.md#which-window-received-the-input). |
 | `press … --capture` prints nothing, `"status": "no-speech"` | The keys went to another window (a dialog, a new window, the bridge console), or the screen reader is slow to announce this step. | Read what came late with `speech --since <startSeq>`, or wait for it with `wait-silence --since <startSeq>`. Otherwise `focus` again and repeat the step if that is harmless; for slow steps raise `--first-within` ([When a step fails](agents.md#when-a-step-fails)). |
 | `wait-silence` returns before the announcement | Without `--since` it counts the quiet from its call. With it, other speech came first (typing echo, a button's name). | Pass `--since` the step's marker. For an expected announcement `wait` for it first; else raise `--quiet-for` ([Waiting for speech that comes late](client.md#waiting-for-speech-that-comes-late)). |
 | CLI `focus` fails with `NOT_FOUND` | Playwright MCP hasn't opened its browser yet: it does on its first browser tool call. | Navigate with MCP first, then `focus`. |

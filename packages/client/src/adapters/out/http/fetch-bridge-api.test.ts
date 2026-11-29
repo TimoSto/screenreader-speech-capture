@@ -195,6 +195,43 @@ describe('FetchBridgeApi requests', () => {
     ]);
   });
 
+  const front = { title: 'Shop - Chromium', pid: 9 };
+
+  it.each<[string, () => Response, unknown]>([
+    ['a window', () => json({ window: front }), { window: front }],
+    ['no window in front', () => json({ window: null }), { window: null }],
+    ['a bridge that cannot tell', () => json({}), {}],
+    // A bridge before API 1.31 answers without a body.
+    ['an old bridge', () => new Response(null, { status: 204 }), {}],
+  ])('reads the answer to input: %s', async (_name, answer, result) => {
+    const bridge = api(fakeFetch(answer).fetch);
+    await expect(bridge.click({ x: 1, y: 2 })).resolves.toStrictEqual(result);
+    await expect(bridge.pressKeys({ keys: 'a' })).resolves.toStrictEqual(result);
+  });
+
+  it('rejects an answer to input that does not match the contract', async () => {
+    const { fetch } = fakeFetch(() => json({ window: { title: 'x' } }));
+    await expect(api(fetch).pressKeys({ keys: 'h' })).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE',
+    });
+  });
+
+  it('maps the window of a capture', async () => {
+    const { fetch } = fakeFetch(() =>
+      json({
+        status: 'no-speech',
+        startSeq: 1,
+        entries: [],
+        omitted: 0,
+        truncated: false,
+        window: front,
+      }),
+    );
+    await expect(api(fetch).captureKeys({ keys: 'h', capture: {} })).resolves.toMatchObject({
+      window: front,
+    });
+  });
+
   it('looks up the newest marker with a label', async () => {
     const marker = { ...entryDto, kind: 'marker' as const, text: 'step 2' };
     const { fetch, calls } = fakeFetch((call) =>

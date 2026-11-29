@@ -1,4 +1,8 @@
-import type { AppWindow, WindowSystem } from '../../../application/ports/out/window-system.js';
+import type {
+  AppWindow,
+  ForegroundWindow,
+  WindowSystem,
+} from '../../../application/ports/out/window-system.js';
 import type { Availability } from '../../../domain/availability.js';
 import type { Hwnd, Win32 } from './win32.js';
 
@@ -14,6 +18,15 @@ export class Win32WindowSystem implements WindowSystem {
   readonly availability: Availability = { available: true, backend: 'koffi' };
 
   constructor(private readonly win32: Win32) {}
+
+  foregroundWindow(): Promise<ForegroundWindow | null> {
+    const { win32 } = this;
+    const hwnd = win32.foreground();
+    if (hwnd === 0) return Promise.resolve(null);
+    // 0: the window is already gone.
+    const { pid } = win32.owner(hwnd);
+    return Promise.resolve(pid === 0 ? null : { pid, title: win32.title(hwnd) });
+  }
 
   processTree(rootPid: number): Promise<Set<number>> {
     const children = new Map<number, number[]>();

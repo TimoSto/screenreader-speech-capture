@@ -86,6 +86,27 @@ describe('Win32WindowSystem', () => {
     ]);
   });
 
+  it('tells the foreground window, and null without one', async () => {
+    const { win32, setForegroundWindow } = fakeWin32(
+      [{ hwnd: 1, pid: 10, thread: 5, title: 'Page - Chromium' }],
+      [],
+    );
+    const system = new Win32WindowSystem(win32);
+    await expect(system.foregroundWindow()).resolves.toBeNull();
+    setForegroundWindow(1);
+    await expect(system.foregroundWindow()).resolves.toEqual({
+      pid: 10,
+      title: 'Page - Chromium',
+    });
+  });
+
+  it('answers null for a foreground window that is already gone', async () => {
+    const { win32, setForegroundWindow } = fakeWin32([], []);
+    setForegroundWindow(9);
+    const gone = { ...win32, owner: () => ({ pid: 0, thread: 0 }) };
+    await expect(new Win32WindowSystem(gone).foregroundWindow()).resolves.toBeNull();
+  });
+
   it('restores a minimised window and taps Alt before bringing it to the front', async () => {
     const page = { hwnd: 1, pid: 10, thread: 5, title: 'Page', minimized: true };
     const { win32, calls } = fakeWin32([page], []);

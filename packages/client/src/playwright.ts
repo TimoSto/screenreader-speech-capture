@@ -18,7 +18,7 @@ import type {
   PressKeysOptions,
 } from './application/ports/in/native-input.js';
 import type { SpeechCapture } from './application/ports/in/speech-capture.js';
-import type { ScreenPoint } from './domain/native-input.js';
+import type { InputResult, ScreenPoint } from './domain/native-input.js';
 
 export interface SpeechCaptureWorkerOptions {
   /** Bridge URL. Default: `SR_SPEECH_URL`, the stored URL, then `http://localhost:5151`. */
@@ -38,9 +38,9 @@ export interface SpeechCaptureOptions {
 /** The page-bound native input fixtures (docs/usage/native-input.md). */
 export interface NativeInputFixtures {
   /** A native click at a screen point in physical pixels. */
-  click: (point: ScreenPoint, options?: ClickOptions) => Promise<void>;
+  click: (point: ScreenPoint, options?: ClickOptions) => Promise<InputResult>;
   /** Presses one chord (`'Insert+T'`) or a sequence (`['h', 'h']`) as native keys. */
-  pressKeys: (keys: string | readonly string[], options?: PressKeysOptions) => Promise<void>;
+  pressKeys: (keys: string | readonly string[], options?: PressKeysOptions) => Promise<InputResult>;
   /**
    * `pressKeys` plus the speech the keys cause, recorded on the bridge from right before the keys
    * until the speech pauses (docs/usage/native-input.md#capturing-the-speech-an-input-causes).

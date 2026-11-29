@@ -42,6 +42,8 @@ export {
   FocusError,
   type ElementBox,
   type FocusedWindow,
+  type ForegroundWindow,
+  type InputResult,
   type MouseButton,
   type ScreenPoint,
 } from './domain/native-input.js';

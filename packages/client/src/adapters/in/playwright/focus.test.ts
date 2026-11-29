@@ -16,7 +16,7 @@ function setup(evaluated: unknown = geometry, bridgeFocuses = false) {
   const input = {
     click: (point: { x: number; y: number }) => {
       calls.push(`click ${point.x},${point.y}`);
-      return Promise.resolve();
+      return Promise.resolve({});
     },
     bringToFront: () => {
       calls.push('bringToFront');

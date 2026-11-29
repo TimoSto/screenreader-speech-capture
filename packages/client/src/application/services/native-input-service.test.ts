@@ -39,6 +39,28 @@ describe('NativeInputService', () => {
     expect(api.calls).toEqual(['click left 1,2', 'click right 3,4', 'keys h h delay=10']);
   });
 
+  it('hands on the window the bridge names for input', async () => {
+    const { api, service } = setup();
+    const window = { title: 'Shop - Chromium', pid: 9 };
+    api.inFront = window;
+    await expect(service.click({ x: 1, y: 2 })).resolves.toEqual({ window });
+    await expect(service.pressKeys('a')).resolves.toEqual({ window });
+    await expect(service.recordKeys('a', { firstWithin: 0 })).resolves.toMatchObject({ window });
+    await expect(service.recordClick({ x: 1, y: 2 }, { firstWithin: 0 })).resolves.toMatchObject({
+      window,
+    });
+  });
+
+  it('keeps the window on the timeout error of a recording', async () => {
+    const { api, clock, service } = setup();
+    api.inFront = null;
+    for (let t = 10; t <= 500; t += 10) clock.at(t, () => api.speak('busy'));
+    await expect(service.recordKeys('h', { quietFor: 100, timeout: 300 })).rejects.toMatchObject({
+      name: 'SpeechTimeoutError',
+      window: null,
+    });
+  });
+
   it('refuses an incompatible bridge', async () => {
     const { api, service } = setup('2.0');
     await expect(service.pressKeys('a')).rejects.toBeInstanceOf(IncompatibleBridgeError);
@@ -130,7 +152,11 @@ describe('NativeInputService', () => {
     const { api, service } = setup();
     api.speak('earlier');
     const pressKeys = api.pressKeys.bind(api);
-    api.pressKeys = (request) => pressKeys(request).then(() => api.speak('Heading level 1'));
+    api.pressKeys = (request) =>
+      pressKeys(request).then((sent) => {
+        api.speak('Heading level 1');
+        return sent;
+      });
     const recording = await service.recordKeys('h', {
       delayMs: 0,
       quietFor: 100,

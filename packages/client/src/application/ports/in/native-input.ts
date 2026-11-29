@@ -1,6 +1,7 @@
 import type {
   ElementBox,
   FocusedWindow,
+  InputResult,
   MouseButton,
   ScreenPoint,
 } from '../../../domain/native-input.js';
@@ -25,8 +26,8 @@ export interface InputRecordOptions extends RecordOptions {
   settle?: number | undefined;
 }
 
-/** The speech an input caused, recorded on the bridge. */
-export interface InputRecording {
+/** The speech an input caused, recorded on the bridge, and the window it went to. */
+export interface InputRecording extends InputResult {
   /** Speech after the input, oldest first. Empty: nothing was said within `firstWithin`. */
   entries: SpeechEntry[];
   /**
@@ -70,10 +71,16 @@ export interface SetFocusOptions {
  * partly or fully sent: check before sending it again (docs/usage/client.md#input-requests).
  */
 export interface NativeInput {
-  /** A native click at a screen point in physical pixels (`POST /api/v1/input/click`). */
-  click(point: ScreenPoint, options?: ClickOptions): Promise<void>;
-  /** Presses one chord (`'Insert+T'`) or a sequence (`['h', 'h']`) (`POST /api/v1/input/keys`). */
-  pressKeys(keys: string | readonly string[], options?: PressKeysOptions): Promise<void>;
+  /**
+   * A native click at a screen point in physical pixels (`POST /api/v1/input/click`). Resolves
+   * with the window that was in front before the click.
+   */
+  click(point: ScreenPoint, options?: ClickOptions): Promise<InputResult>;
+  /**
+   * Presses one chord (`'Insert+T'`) or a sequence (`['h', 'h']`) (`POST /api/v1/input/keys`).
+   * Resolves with the window that was in front, so got the keys.
+   */
+  pressKeys(keys: string | readonly string[], options?: PressKeysOptions): Promise<InputResult>;
   /**
    * Clicks and records the speech the click causes, on the bridge (API 1.19,
    * docs/usage/native-input.md#capturing-the-speech-an-input-causes): like `record()`, it waits

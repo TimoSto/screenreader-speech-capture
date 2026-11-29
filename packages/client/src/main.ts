@@ -40,7 +40,7 @@ import { OUTPUT_ENV } from './domain/output-format.js';
 import type { BridgeStatus } from './domain/bridge-status.js';
 import type { SessionList, StartedSession } from './domain/session.js';
 import { CLIENT_NAME_ENV, envClientName } from './domain/client-name.js';
-import type { FocusedWindow, ScreenPoint } from './domain/native-input.js';
+import type { FocusedWindow, InputResult, ScreenPoint } from './domain/native-input.js';
 import type { SpeechEntry } from './domain/speech-entry.js';
 import type { SpeechMatch } from './domain/text-match.js';
 
@@ -104,11 +104,11 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput {
     this.#input = new NativeInputService({ api });
   }
 
-  click(point: ScreenPoint, options?: ClickOptions): Promise<void> {
+  click(point: ScreenPoint, options?: ClickOptions): Promise<InputResult> {
     return this.#input.click(point, options);
   }
 
-  pressKeys(keys: string | readonly string[], options?: PressKeysOptions): Promise<void> {
+  pressKeys(keys: string | readonly string[], options?: PressKeysOptions): Promise<InputResult> {
     return this.#input.pressKeys(keys, options);
   }
 

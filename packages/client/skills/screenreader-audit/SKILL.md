@@ -161,6 +161,25 @@ the toolbar. A load that is read out shows that focus was in the page.
 Focus the page again after anything that could steal the foreground: a new window or tab, or a
 popup. While a native dialog or a file picker should have the focus, run only `client focus`.
 
+### Check the window
+
+Keys go to whatever window is in front, and a toast, a dialog or a new window can take that place.
+Every `press --json` and `click --json` answer names the window that was in front right before the
+input: `"window": {"title": "…", "pid": 4242}`. **Check it after every key**, before you judge the
+speech:
+
+- `pid` is the one `client focus --json` answered (after the click fallback: the one of the focus
+  check that named the page),
+- `title` names the page under test, or the browser dialog or window the step expects: those can
+  have the same `pid`.
+
+Anything else, also `null` (no window in front): the keys didn't go to the page, so the speech says
+nothing about it. Don't repeat the key blindly; follow
+[when a step fails](references/when-a-step-fails.md). `window` can't show a window that took over
+during a key sequence, and after a `click` it is the window in front *before* the click: check the
+next key's. Without the field (the bridge can't read windows, or is older), rely on the speech and
+the focus check.
+
 **If you run on the VM itself**, read [running on the VM](references/running-on-the-vm.md) before
 your first key: a permission prompt puts your terminal in front.
 
@@ -184,14 +203,15 @@ entry's `seq`.
 
 ```bash
 screenreader-speech-capture-client press Tab --capture --json
-# → {"status": "silent", "entries": [{"seq": 4712, "text": "Email, edit, required", …}], …}
+# → {"status": "silent", "entries": [{"seq": 4712, "text": "Email, edit, required", …}],
+#    "window": {"title": "Sign up - Google Chrome", "pid": 4242}, …}
 ```
 
 One call presses the keys and returns the speech they caused, without earlier speech. `status` is
 `silent` (spoke, then paused), `no-speech` (nothing within `--first-within`, default 2000 ms) or
 `timeout` (exit 1: speech didn't pause before `--timeout`, default 10000 ms; `entries` holds what
 was said). Several arguments are a sequence (`press h h Insert+Down`), one argument with `+` a
-chord.
+chord. [Check the window](#check-the-window) before you judge the speech.
 
 **Activate** (`Enter`, `Space`, `Escape`), or any key whose announcement may come late (a server
 error, a toast, a page load). Mark first, so you can read again without pressing again:

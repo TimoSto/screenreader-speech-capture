@@ -180,10 +180,10 @@ with a `since` option uses the cursor as its default `since`, so it looks at ent
 | `setFocus(page, { target? })` | `void` | Make the page's browser window the OS foreground window. Without `target`, the bridge brings it forward if it started the browser (`bringToFront`), then the page's own `bringToFront()` (if it has one) moves the keyboard focus into it; otherwise, and with `target`, a native click (on the title bar, or the centre of the `target` locator). See [Native input](native-input.md). |
 | `bringToFront(page)` | `{ title, pid } \| null` | Ask the bridge to bring the page's window to the front (API 1.21), found by a marker in `document.title` ([how](native-input.md#bringing-the-browser-to-the-front)). `null` when the bridge can't (a browser it didn't start, not on Windows). Throws `BridgeHttpError` `FOCUS_FAILED` when Windows refused. |
 | `focusMcpBrowser()` | `{ title, pid }` | Bring Playwright MCP's browser window to the front (API 1.21). `NOT_FOUND` before MCP opened its browser. |
-| `click({ x, y }, { button? })` | `void` | Native click at screen coordinates in physical pixels (`POST /api/v1/input/click`). |
-| `pressKeys(keys, { delayMs? })` | `void` | Native key presses, for screen reader commands (`'Insert+T'`, `['h', 'h']`). |
-| `recordKeys(keys, { delayMs?, firstWithin?, quietFor?, timeout?, settle? })` | `{ entries, truncated, startSeq }` | `pressKeys` plus the speech it caused, recorded by the bridge ([Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes), API 1.19): like `record(() => pressKeys(keys))` with the same defaults, but the start is taken right before the keys and the silence is timed where the speech arrives. `settle` ms (default 0) first waits for that much silence. Throws `SpeechTimeoutError` like `record`. Doesn't move the cursor. |
-| `recordClick({ x, y }, { button?, firstWithin?, quietFor?, timeout?, settle? })` | `{ entries, truncated, startSeq }` | The same for a click. |
+| `click({ x, y }, { button? })` | `{ window? }` | Native click at screen coordinates in physical pixels (`POST /api/v1/input/click`). `window` is the [window that was in front](native-input.md#which-window-received-the-input) before it (API 1.31). |
+| `pressKeys(keys, { delayMs? })` | `{ window? }` | Native key presses, for screen reader commands (`'Insert+T'`, `['h', 'h']`). `window`: as for `click`, the window that got the keys unless that changed during the call. |
+| `recordKeys(keys, { delayMs?, firstWithin?, quietFor?, timeout?, settle? })` | `{ entries, truncated, startSeq, window? }` | `pressKeys` plus the speech it caused, recorded by the bridge ([Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes), API 1.19): like `record(() => pressKeys(keys))` with the same defaults, but the start is taken right before the keys and the silence is timed where the speech arrives. `settle` ms (default 0) first waits for that much silence. Throws `SpeechTimeoutError` like `record`. Doesn't move the cursor. |
+| `recordClick({ x, y }, { button?, firstWithin?, quietFor?, timeout?, settle? })` | `{ entries, truncated, startSeq, window? }` | The same for a click. |
 | `onSpeech(cb, { since?, includeMarkers?, onSession?, onClear?, onTruncated?, onError? })` | `() => void` | Subscribe to the live feed (see [Live feed](#live-feed)). `cb` gets every new speech entry as the bridge receives it. Returns an unsubscribe function. |
 | `status()` | `BridgeStatus` | Bridge health (TCP connections, Playwright/MCP state, versions, whether native input and focus work). |
 | `waitForReady({ timeout? })` | `BridgeStatus` | Wait until the bridge answers and is `ready` (default `timeout` 120000 ms). Throws `BridgeNotReadyError` on timeout. |
@@ -290,7 +290,7 @@ that was partly sent.
 | Error | When |
 |---|---|
 | `SpeechTruncatedError` | `getSpeech` / `getText` without `allowTruncated`: some of the speech asked for is missing (the bridge's buffer was full, or it restarted). `entries` holds what is left; the message suggests raising `buffer.maxEntries`. |
-| `SpeechTimeoutError` | A wait ended without a match (the bridge [could be read](#before-a-wait-says-no)). From `recordKeys` / `recordClick` it also has `startSeq`. `entries` holds the speech seen while waiting; the message lists the last 20 of them (or says no speech arrived), so a test report shows what was said instead, and `reason` is the message without them. `truncated: true` if speech the wait should have looked at is missing (a full buffer, a restart): the match may have been among it. The message then says so and suggests raising `buffer.maxEntries`. |
+| `SpeechTimeoutError` | A wait ended without a match (the bridge [could be read](#before-a-wait-says-no)). From `recordKeys` / `recordClick` it also has `startSeq` and `window`. `entries` holds the speech seen while waiting; the message lists the last 20 of them (or says no speech arrived), so a test report shows what was said instead, and `reason` is the message without them. `truncated: true` if speech the wait should have looked at is missing (a full buffer, a restart): the match may have been among it. The message then says so and suggests raising `buffer.maxEntries`. |
 | `BridgeNotReadyError` | `waitForReady` timed out. |
 | `BridgeUnreachableError` | No connection to the bridge (wrong URL, bridge not running, network), or no answer, also one that was lost during a wait. `inputMayHaveBeenSent`: see [Input requests](#input-requests). |
 | `BridgeHttpError` | The bridge answered with an [error](http-api.md#errors): `status`, `code`, `details`; `reason` is the bridge's message alone. If an [older bridge](http-api.md#versioning) caused it, the message says to update the bridge. |
@@ -571,13 +571,18 @@ pass its result to `focus --geometry '<json>'`, which clicks the middle of the w
 like `setFocus(page)`, and prints `{ "focused": true, "point": { "x": …, "y": … } }`. A value that
 isn't that object is a usage error (exit `3`).
 
-`press` and `click` print `{ "pressed": true }` / `{ "clicked": true }` with `--json`. With
+`press` and `click` print `{ "pressed": true }` / `{ "clicked": true }` with `--json`, plus the
+[window that was in front](native-input.md#which-window-received-the-input) as
+`"window": { "title", "pid" }` (or `null`; missing where the bridge can't tell). Without `--json`
+the line ends with it, for example `Pressed Enter (in front: window "Checkout - Google Chrome",
+pid 4242)`; with `--capture` it goes to stderr, so stdout holds only speech. `focus --geometry`
+doesn't report it: the window in front before its click isn't the one it focuses. With
 `--capture` (also on `focus --geometry`) the bridge records the speech the action causes, in one
 request ([`recordKeys` / `recordClick`](#functions)): it notes where the buffer ends right before
 the input, waits up to `--first-within` ms (default 2000) for the screen reader to start
 talking, then until nothing was spoken for `--quiet-for` ms (default 500, all at most `--timeout`,
 default 10000), and the command prints the speech from that point on, one line per entry, or
-`{ "pressed": true, "entries": [...], "truncated": false, "status": "silent", "startSeq": 4711 }`
+`{ "pressed": true, "entries": [...], "truncated": false, "status": "silent", "startSeq": 4711, "window": {...} }`
 with `--json`. `startSeq` is the last `seq` before the action: speech that comes after the capture
 ended is read or waited for with `--since <startSeq>`. Speech
 from before the action can't get in; `--settle <ms>` also keeps out speech that is still trailing
