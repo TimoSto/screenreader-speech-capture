@@ -16,7 +16,7 @@ measure the bridge's RSS (`ps -o rss`) before and after any change.
   (`packages/bridge/src/domain/config/defaults.ts`). Starting the bridge therefore starts two more
   Node processes, plus Chromium once a client connects: roughly 100-300 MB or more.
 - The configurable maxima allow far more than any screen reader produces: `maxEntries` up to
-  1,000,000 and `maxLineBytes` up to 16 MB (`packages/shared/src/limits.ts`). There is no total-bytes
+  1,000,000 and `maxLineBytes` up to 16 MB (`packages/shared/src/rules/limits.ts`). There is no total-bytes
   cap on the speech log.
 
 ## Done

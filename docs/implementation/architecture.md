@@ -133,7 +133,10 @@ packages/bridge/src/
 ```
 
 **Dependency rule:** `adapters → application → domain`. The domain imports only `shared`, the application
-imports only the domain, `shared` and its own ports, and the adapters implement or call the ports. Only the
+imports only the domain, `shared` and its own ports, and the adapters implement or call the ports. In the
+bridge, domain and application get only `shared/rules` (limits and rules, no DTOs or schemas), except
+the config check
+([decision](decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format)). Only the
 composition root (`main.ts` + `composition/` in the bridge, `main.ts` in the client) knows the
 concrete adapters. Adapters don't import the concrete services, the composition root or
 each other (`in` ↔ `out`); the executables in `bin/` sit outside the adapters and call `main.ts`. ESLint (`no-restricted-imports` in `eslint.config.js`) enforces all of this. In the domain and the
@@ -396,10 +399,14 @@ error there, so those lines reach the log file and never block on the console. W
 
 `packages/shared` holds only the **API contract**: the DTOs as valibot schemas, the protocol limits
 and a check function ([decisions](decisions.md#the-api-contract-is-valibot-schemas)). Each hexagon
-owns its own domain model and maps to and from the DTOs in its HTTP adapter. Its two pieces of behaviour are part of the contract, so
-both sides use the same copy: the `normalize` text rule (`text-match.ts`, the bridge's
-`GET /speech/wait` and the client's waits) and the key-chord rule (`key-chord.ts`, the bridge's
-`POST /input/keys` and the CLI's `press` check and `--help`).
+owns its own domain model and maps to and from the DTOs in its HTTP adapter. The rules the schemas
+build on are in `src/rules/`, without dependencies, and also their own entry,
+`@screenreader-speech-capture/shared/rules`, the only one the bridge's core imports
+([decision](decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format)). Its two pieces of
+behaviour are part of the contract, so both sides use the same copy: the `normalize` text rule
+(`rules/text-match.ts`, the bridge's `GET /speech/wait` and the client's waits) and the key-chord
+rule (`rules/key-chord.ts`, the bridge's `POST /input/keys` and the CLI's `press` check and
+`--help`).
 
 It also has one Node-only entry, `@screenreader-speech-capture/shared/platform-paths`: `appDir`
 resolves the per-user config, state and cache folders (`%APPDATA%` / `%LOCALAPPDATA%` on Windows,

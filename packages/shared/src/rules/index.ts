@@ -1,0 +1,9 @@
+// The rules behind the API contract: limits, patterns, value lists and the two behaviours bridge
+// and client share. No dependencies and no wire format, so a domain model may use them: the
+// bridge's core imports only this entry (`@screenreader-speech-capture/shared/rules`,
+// docs/implementation/decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format). The
+// schemas build on them, never the other way round. The root entry re-exports everything here.
+export * from './key-chord.js';
+export * from './limits.js';
+export * from './text-match.js';
+export * from './vocabulary.js';

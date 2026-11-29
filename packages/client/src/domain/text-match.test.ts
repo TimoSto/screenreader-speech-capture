@@ -15,7 +15,7 @@ const entry = (text: string, kind: SpeechEntry['kind'] = 'speech'): SpeechEntry 
 });
 
 describe('toMatcher', () => {
-  it('matches strings and regexes (rules in packages/shared/src/text-match.ts)', () => {
+  it('matches strings and regexes (rules in packages/shared/src/rules/text-match.ts)', () => {
     expect(toMatcher('Submit')(entry('Submit, button'))).toBe(true);
     expect(toMatcher(/^edit/, { normalize: true })(entry('  Edit'))).toBe(true);
   });

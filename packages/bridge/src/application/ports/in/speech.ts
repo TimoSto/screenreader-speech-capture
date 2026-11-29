@@ -1,4 +1,4 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared';
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type { SessionFilter } from '../../../domain/session.js';
 import type { SpeechPage } from '../../../domain/speech-buffer.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';

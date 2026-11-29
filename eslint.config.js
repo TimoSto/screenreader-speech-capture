@@ -12,13 +12,42 @@ import { builtinModules } from 'node:module';
 const SHARED = '@screenreader-speech-capture/shared';
 
 /**
- * Inner layers (domain, application) may import only relative files and shared's root entry: no
- * Node built-ins (with or without the `node:` prefix), no npm package, no `platform-paths`.
+ * Inner layers (domain, application) may import only relative files and one entry of shared: no
+ * Node built-ins (with or without the `node:` prefix), no npm package, no `platform-paths`. The
+ * bridge's core gets the contract's rules, not its wire format; the client's core its root entry.
  */
-const onlyRelativeAndShared = {
-  regex: `^(?!\\.{1,2}/|${SHARED}$)`,
-  message:
-    'The domain and application layers do no I/O and use no packages except shared. Put this in an adapter.',
+const innerLayerImports = {
+  bridge: {
+    regex: `^(?!\\.{1,2}/|${SHARED}/rules$)`,
+    message:
+      'The domain and application layers do no I/O and use no packages except shared/rules (not the DTOs and schemas). Put this in an adapter.',
+  },
+  client: {
+    regex: `^(?!\\.{1,2}/|${SHARED}$)`,
+    message:
+      'The domain and application layers do no I/O and use no packages except shared. Put this in an adapter.',
+  },
+};
+/**
+ * `domain/config/merge.ts` is the one file of the bridge's core that reads the wire format: it
+ * validates the settings with the API's own schema
+ * (docs/implementation/decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format).
+ */
+const configValidationImports = [
+  {
+    regex: `^(?!\\.{1,2}/|${SHARED}(/rules)?$)`,
+    message: innerLayerImports.bridge.message,
+  },
+  {
+    regex: `^${SHARED}$`,
+    allowImportNames: ['checkDto', 'ConfigPatchSchema'],
+    message: 'Only the config check may come from the wire format. Rules are in shared/rules.',
+  },
+];
+/** `shared/rules` is what the bridge's core imports, so it brings nothing else along. */
+const onlyOtherRules = {
+  regex: '^(?!\\./)',
+  message: 'shared/rules has no dependencies: import only files of this folder.',
 };
 /** Shared stays browser-safe (the UI imports it): no Node built-ins, with or without `node:`. */
 const builtins = {
@@ -43,8 +72,9 @@ const services = {
   message: 'Adapters talk to the application through ports, not the services or their helpers.',
 };
 // Ports are relative-imported from inside application, so the globs above don't see `../services/`.
+// Relative imports only: the package `shared/rules` is not the application's `shared` folder.
 const portsToServices = {
-  regex: '(^|/)(services|shared)/',
+  regex: '^\\.{1,2}/(.*/)?(services|shared)/',
   message: 'Ports are the contract of the services. They must not import the services or helpers.',
 };
 const compositionRoot = {
@@ -153,17 +183,25 @@ const sharedGlobals = {
 /** One block per package, so each gets its own other-package pattern. */
 /**
  * @param {string} layer
- * @param {object[]} patterns
+ * @param {object[] | ((pkg: 'bridge' | 'client') => object[])} patterns
  * @param {Record<string, unknown>} [extra]
  * @returns {import('eslint').Linter.Config[]}
  */
 const perPackage = (layer, patterns, extra = {}) =>
-  ['bridge', 'client'].map((pkg) => ({
+  /** @type {const} */ (['bridge', 'client']).map((pkg) => ({
     files: [`packages/${pkg}/src/${layer}/**/*.ts`],
     // Tests may wire real (in-memory) adapters; the rules are about production code.
     ignores: ['**/*.test.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [...patterns, otherPackage[pkg]] }],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...(typeof patterns === 'function' ? patterns(pkg) : patterns),
+            otherPackage[pkg],
+          ],
+        },
+      ],
       ...extra,
     },
   }));
@@ -305,19 +343,36 @@ const architecture = [
   ...uiLayers,
   ...perPackage(
     'domain',
-    [onlyRelativeAndShared, adapters, application, compositionRoot],
+    (pkg) => [innerLayerImports[pkg], adapters, application, compositionRoot],
     innerLayerGlobals,
   ),
   ...perPackage(
     'application',
-    [onlyRelativeAndShared, adapters, compositionRoot],
+    (pkg) => [innerLayerImports[pkg], adapters, compositionRoot],
     innerLayerGlobals,
   ),
   ...perPackage(
     'application/ports',
-    [onlyRelativeAndShared, adapters, compositionRoot, portsToServices],
+    (pkg) => [innerLayerImports[pkg], adapters, compositionRoot, portsToServices],
     innerLayerGlobals,
   ),
+  {
+    files: ['packages/bridge/src/domain/config/merge.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...configValidationImports,
+            adapters,
+            application,
+            compositionRoot,
+            otherPackage.bridge,
+          ],
+        },
+      ],
+    },
+  },
   {
     // The public API goes index.ts → main.ts → adapters, so main.ts stays the one composition root.
     files: ['packages/client/src/index.ts'],
@@ -353,6 +408,11 @@ const architecture = [
       'no-restricted-imports': ['error', { patterns: [builtins, nodeOnlySharedFiles] }],
       ...sharedGlobals,
     },
+  },
+  {
+    files: ['packages/shared/src/rules/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [onlyOtherRules] }] },
   },
 ];
 

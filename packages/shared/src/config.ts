@@ -1,5 +1,6 @@
 import * as v from 'valibot';
-import { CONFIG_LIMITS, EXACT_VERSION_PATTERN, HOST_NAME_PATTERN } from './limits.js';
+import { CONFIG_LIMITS, EXACT_VERSION_PATTERN, HOST_NAME_PATTERN } from './rules/limits.js';
+import { LOG_LEVELS } from './rules/vocabulary.js';
 
 /** A `TextDecoder` label other than UTF-16 (the framing splits the bytes on 0x0A first). */
 function isSupportedEncoding(label: string): boolean {
@@ -9,9 +10,6 @@ function isSupportedEncoding(label: string): boolean {
     return false;
   }
 }
-
-export const LOG_LEVELS = ['error', 'warn', 'info', 'debug'] as const;
-export type LogLevel = (typeof LOG_LEVELS)[number];
 
 const range = ({ min, max }: { min: number; max: number }) =>
   v.pipe(v.number(), v.integer(), v.minValue(min), v.maxValue(max));

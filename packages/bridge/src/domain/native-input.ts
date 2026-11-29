@@ -1,8 +1,8 @@
 // What native input and window focus talk about (docs/usage/native-input.md). Both the driving
 // and the driven ports use these.
-import type { FOCUS_TARGETS } from '@screenreader-speech-capture/shared';
+import type { FOCUS_TARGETS, MOUSE_BUTTONS } from '@screenreader-speech-capture/shared/rules';
 
-export type MouseButton = 'left' | 'right' | 'middle';
+export type MouseButton = (typeof MOUSE_BUTTONS)[number];
 
 /** Whose browser: Playwright MCP's, or one the Playwright server launched for a test. */
 export type FocusTarget = (typeof FOCUS_TARGETS)[number];

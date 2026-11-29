@@ -1,4 +1,4 @@
-import { EXACT_VERSION_PATTERN } from '@screenreader-speech-capture/shared';
+import { EXACT_VERSION_PATTERN } from '@screenreader-speech-capture/shared/rules';
 
 /**
  * An exact npm version (`1.56.1`, `1.57.0-beta-1`). Versions end up on an `npm install` command

@@ -17,7 +17,7 @@ function entry(text: string, kind: SpeechEntry['kind'] = 'speech'): SpeechEntry 
 }
 
 describe('createSpeechMatcher', () => {
-  it('matches contains or regex (rules in packages/shared/src/text-match.ts)', () => {
+  it('matches contains or regex (rules in packages/shared/src/rules/text-match.ts)', () => {
     expect(createSpeechMatcher({ contains: 'Submit' })(entry('Form Submit, button'))).toBe(true);
     expect(createSpeechMatcher({ regex: '^edit', normalize: true })(entry('  Edit'))).toBe(true);
   });
