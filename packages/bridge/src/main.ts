@@ -85,6 +85,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     overrides,
     unknown: unknownSettings,
     ignored,
+    warnings,
   } = await loadConfig(store, options.overrides, sourceOf);
 
   const log = createLogging(config, {
@@ -94,6 +95,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   });
   const bridgeLogger = log.for('bridge');
   const configLogger = log.for('config');
+  for (const warning of warnings) configLogger.warn(warning);
   for (const name of ignored) {
     configLogger.warn(`${name}: unknown setting in ${store.location}, ignored`);
   }

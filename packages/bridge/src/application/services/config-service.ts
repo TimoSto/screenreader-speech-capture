@@ -80,7 +80,10 @@ export class ConfigService implements ManageConfig {
     const patched = configFields(changes);
     if ([...patched].some(([field, value]) => !same(saved.get(field), value))) {
       const file = mergePatch(this.file, changes);
-      await this.deps.store.save(withUnknownSettings(file, this.deps.unknownSettings ?? {}));
+      await this.deps.store.save(
+        withUnknownSettings(file, this.deps.unknownSettings ?? {}),
+        (warning) => this.deps.logger.warn(warning),
+      );
       this.file = file;
     }
     this.saved = merged;
