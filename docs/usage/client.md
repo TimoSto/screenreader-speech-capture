@@ -193,6 +193,14 @@ await speech.waitForOutput(/Thank you/, { since: seq });
 A recording returns its speech and consumes it. To wait for it afterwards, pass `since`
 (`startSeq` of `recordKeys` / `recordClick`).
 
+### Times
+
+The `timeout`, `quietFor` and `firstWithin` of the waits, `record` and `waitForReady` are
+milliseconds, 0 or more; `Infinity` waits without a limit. `NaN` or a negative number rejects with
+a `RangeError`, before `record` runs its function. The bridge checks the times of
+`recordKeys` and `recordClick` itself
+([limits](native-input.md#capturing-the-speech-an-input-causes)).
+
 ### Functions
 
 | Function | Returns | Description |

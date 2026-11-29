@@ -1,12 +1,21 @@
 import { setTimeout } from 'node:timers/promises';
 import type { Clock } from '../../../application/ports/out/clock.js';
 
+/** The longest delay a Node timer takes: it runs a longer one after 1 ms. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+
 export class SystemClock implements Clock {
   now(): number {
     return performance.now();
   }
 
   async sleep(ms: number, signal?: AbortSignal): Promise<void> {
-    await setTimeout(ms, undefined, signal ? { signal } : undefined);
+    // In as many timers as it takes; `Infinity` only ends with the signal.
+    let left = ms;
+    do {
+      const step = Math.min(left, MAX_TIMER_MS);
+      await setTimeout(step, undefined, signal ? { signal } : undefined);
+      left -= step;
+    } while (left > 0);
   }
 }

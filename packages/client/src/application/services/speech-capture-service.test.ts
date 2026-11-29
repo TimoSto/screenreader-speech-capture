@@ -268,6 +268,36 @@ describe('waitForSequence', () => {
   });
 });
 
+describe('times', () => {
+  it.each([NaN, -1])('refuses %s as a time, before anything is asked or run', async (bad) => {
+    const { api, sr } = setup();
+    const fn = vi.fn();
+    const calls: [string, Promise<unknown>][] = [
+      ['timeout', sr.waitForOutput('x', { timeout: bad })],
+      ['timeout', sr.waitForSequence(['x'], { timeout: bad })],
+      ['timeout', sr.waitForSilence({ timeout: bad })],
+      ['quietFor', sr.waitForSilence({ quietFor: bad })],
+      ['firstWithin', sr.waitForSilence({ firstWithin: bad })],
+      ['timeout', sr.record(fn, { timeout: bad })],
+      ['quietFor', sr.record(fn, { quietFor: bad })],
+      ['firstWithin', sr.record(fn, { firstWithin: bad })],
+      ['timeout', sr.waitForReady({ timeout: bad })],
+    ];
+    for (const [name, call] of calls) {
+      await expect(call).rejects.toThrow(RangeError);
+      await expect(call).rejects.toThrow(name);
+    }
+    expect(api.calls).toEqual([]);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('waits without a limit with Infinity', async () => {
+    const { api, clock, sr } = setup();
+    clock.at(3_000_000_000, () => api.speak('late'));
+    expect(await sr.waitForOutput('late', { timeout: Infinity })).toMatchObject({ text: 'late' });
+  });
+});
+
 describe('waitForSilence', () => {
   it('waits quietFor after the last new speech, counted from the call', async () => {
     const { api, clock, sr } = setup();

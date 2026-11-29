@@ -7,6 +7,7 @@ import {
   SpeechTruncatedError,
 } from '../../domain/errors.js';
 import type { BridgeStatus } from '../../domain/bridge-status.js';
+import { duration } from '../../domain/duration.js';
 import type { SessionList, SessionRef, StartedSession } from '../../domain/session.js';
 import type { SpeechCursor } from '../../domain/speech-cursor.js';
 import { isSpeech, type SpeechEntry } from '../../domain/speech-entry.js';
@@ -173,7 +174,7 @@ export class SpeechCaptureService implements SpeechCapture {
 
   async waitForReady(options: ReadyOptions = {}): Promise<BridgeStatus> {
     const { clock } = this.deps;
-    const timeout = options.timeout ?? DEFAULTS.readyTimeout;
+    const timeout = duration('timeout', options.timeout ?? DEFAULTS.readyTimeout);
     const deadline = clock.now() + timeout;
     let last: string;
     for (;;) {
@@ -230,12 +231,15 @@ export class SpeechCaptureService implements SpeechCapture {
 
   async waitForSilence(options: SilenceOptions = {}): Promise<SilenceResult> {
     const { since } = options;
-    const quietFor = options.quietFor ?? DEFAULTS.quietFor;
-    const firstWithin =
+    const quietFor = duration('quietFor', options.quietFor ?? DEFAULTS.quietFor);
+    let firstWithin =
       options.firstWithin ?? (since === undefined ? undefined : DEFAULTS.firstWithin);
-    const timeout =
+    if (firstWithin !== undefined) firstWithin = duration('firstWithin', firstWithin);
+    const timeout = duration(
+      'timeout',
       options.timeout ??
-      Math.max(DEFAULTS.silenceTimeout, firstWithin === undefined ? 0 : firstWithin + quietFor);
+        Math.max(DEFAULTS.silenceTimeout, firstWithin === undefined ? 0 : firstWithin + quietFor),
+    );
     const from: Position = since === undefined ? await this.end() : { seq: since };
     const settled = await this.settle({
       since: from.seq,
@@ -273,9 +277,10 @@ export class SpeechCaptureService implements SpeechCapture {
   }
 
   async record<T>(fn: () => T | Promise<T>, options: RecordOptions = {}): Promise<Recording<T>> {
-    const quietFor = options.quietFor ?? DEFAULTS.quietFor;
-    const timeout = options.timeout ?? DEFAULTS.silenceTimeout;
-    const firstWithin = options.firstWithin ?? DEFAULTS.firstWithin;
+    // Checked before `fn` runs: it may act on the page.
+    const quietFor = duration('quietFor', options.quietFor ?? DEFAULTS.quietFor);
+    const timeout = duration('timeout', options.timeout ?? DEFAULTS.silenceTimeout);
+    const firstWithin = duration('firstWithin', options.firstWithin ?? DEFAULTS.firstWithin);
     const advance = this.deps.cursor.track();
     const start = (await this.end()).seq;
     const result = await fn();
@@ -426,7 +431,7 @@ export class SpeechCaptureService implements SpeechCapture {
     failure: string | (() => string),
   ): Promise<T> {
     const { clock } = this.deps;
-    const timeout = options.timeout ?? DEFAULTS.timeout;
+    const timeout = duration('timeout', options.timeout ?? DEFAULTS.timeout);
     const deadline = clock.now() + timeout;
     const since = options.since ?? this.cursor();
     const session = await this.resolveSession(options.session);
