@@ -5,7 +5,7 @@ import { createClientConfig, SpeechCaptureClient } from '../main.js';
 import { closedPipe } from '../adapters/in/cli/closed-pipe.js';
 import { SESSION_ENV } from '../adapters/in/cli/options.js';
 import { EXIT, runCli } from '../adapters/in/cli/run.js';
-import { CLIENT_NAME_ENV, envClientName } from '../domain/client-name.js';
+import { CLIENT_NAME_ENV, cliClientName } from '../domain/client-name.js';
 
 // `runCli` reports every error itself. Anything thrown outside it is a bug too, and must not end
 // with Node's exit code 1, which means "timeout / no match".
@@ -28,12 +28,10 @@ const clients = new Map<string | undefined, SpeechCaptureClient>();
 function client(url: string | undefined): SpeechCaptureClient {
   let found = clients.get(url);
   if (!found) {
-    // One name for every CLI call on this host, unless the environment gives another: `session
-    // start` and `session end` are separate processes of the same user.
     found = new SpeechCaptureClient({
       baseUrl: url,
       env: process.env,
-      clientName: envClientName(process.env[CLIENT_NAME_ENV]) ?? `${hostname()} cli`,
+      clientName: cliClientName(process.env[CLIENT_NAME_ENV], hostname()),
     });
     clients.set(url, found);
   }

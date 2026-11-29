@@ -1,4 +1,4 @@
-import { API_LIMITS, isTrimmedLabel } from '@screenreader-speech-capture/shared';
+import { API_LIMITS, isTrimmedLabel } from '@screenreader-speech-capture/shared/rules';
 import { ClientConfigError } from './errors.js';
 
 /** The `run` label of the Playwright fixture's sessions (docs/usage/client.md#run-label). */

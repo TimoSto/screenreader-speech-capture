@@ -429,13 +429,12 @@ settings of the file are [set aside before the check](#the-config-file-tolerates
 
 ## The core uses the contract's rules, not its wire format
 
-The bridge's domain and application depend on `shared`: limits, the key-chord and text-match rules,
-value lists. Copying them into the domain would give bridge and client two versions of rules they
+The domain and application of bridge and client depend on `shared`: limits, the key-chord and
+text-match rules, value lists. Copying them into the domain would give bridge and client two versions of rules they
 must agree on, and copied limits drifted before. But with one entry for everything, nothing stopped
 the core from using any DTO, so an API change could reach the model. So the rules have their own
 entry without dependencies (`shared/rules`, the folder `shared/src/rules`), the schemas build on
-it, and lint lets the bridge's core import nothing else. The client's core still imports the root
-entry.
+it, and lint lets both cores import nothing else.
 
 One exception, listed in `eslint.config.js`: `domain/config/merge.ts` validates the settings with
 `ConfigPatchSchema`. Without it the config rules would be written twice, or move into an adapter,

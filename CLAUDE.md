@@ -77,10 +77,11 @@ The client has the same layers: `ManageClientConfig` / `ClientConfigService` / `
 follow the SSE stream, and read again before reporting a timeout or silence; they and `onSpeech` (`services/live-feed.ts`) share
 `services/speech-events.ts`, which reconnects with `Last-Event-ID`; `seq` keeps rising across bridge restarts), the CLI as a
 driving adapter, and `main.ts` also exporting the pre-wired public API (`index.ts`
-re-exports it).
+re-exports it). Only `main.ts` knows the client's driven adapters; `playwright.ts` and
+`bin/cli.ts` wire their driving adapter to it.
 
-`no-restricted-imports` in `eslint.config.js` (blocks built per layer and package) enforces: domain/application may import only relative files and `shared` (the bridge:
-only `shared/rules`, except `domain/config/merge.ts` for the config schema; no Node
+`no-restricted-imports` in `eslint.config.js` (blocks built per layer and package) enforces: domain/application may import only relative files and `shared/rules`
+(except the bridge's `domain/config/merge.ts` for the config schema; no Node
 built-ins, bare or `node:*`, no npm packages), and not the adapters or the composition root; ports must not
 import services; adapters must not import concrete services; `in` adapters must not import `out` adapters
 and vice versa; bridge and client must not import each other; `shared` (except `platform-paths` and `openapi/`)
@@ -100,8 +101,8 @@ Relative imports use `.js` extensions (ESM), and type-only imports must use `imp
 `packages/shared` holds only the HTTP API contract (exported from `src/index.ts`, consumed as TS
 source): the DTOs as **valibot schemas** (`XSchema`, with `XDto = InferOutput<…>`) and `checkDto`
 (`validate.ts`), which the client uses to check every answer. The rules the schemas build on are in
-`src/rules/` (no dependencies; also the entry `shared/rules`, the only one the bridge's core
-imports): the protocol limits and patterns (`limits.ts`: `API_LIMITS`, `CONFIG_LIMITS`), the value
+`src/rules/` (no dependencies; also the entry `shared/rules`, the only one the cores of bridge and
+client import): the child services' paths, the protocol limits and patterns (`limits.ts`: `API_LIMITS`, `CONFIG_LIMITS`), the value
 lists (`vocabulary.ts`), and two contract rules used by both sides: `text-match.ts` (`normalizeText`, `createTextTest`;
 the bridge's wait and the client's waits) and `key-chord.ts` (`parseKeyChord` and the key names;
 the bridge's input and the CLI's `press` check and `--help`). A second, Node-only entry
