@@ -1,3 +1,5 @@
+import http from 'node:http';
+import net from 'node:net';
 import { describe, expect, it } from 'vitest';
 import {
   API_PREFIX,
@@ -7,7 +9,7 @@ import {
 } from '@screenreader-speech-capture/shared';
 import { DisabledInputInjector } from '../src/adapters/out/input/disabled-input-injector.js';
 import { RecordingInputInjector } from './fakes.js';
-import { send, start } from './helpers.js';
+import { eventually, send, start } from './helpers.js';
 
 async function post(port: number, path: string, body: unknown, type = 'application/json') {
   return fetch(`http://127.0.0.1:${port}${API_PREFIX}${path}`, {
@@ -146,5 +148,132 @@ describe('native input API', () => {
     expect(await res.json()).toMatchObject({
       error: { code: 'NOT_FOUND', message: 'Playwright MCP is not running' },
     });
+  });
+});
+
+describe('native input of a client that left', () => {
+  /** A request that stays open, so the test can hang up. */
+  function open(port: number, path: string, body: unknown): http.ClientRequest {
+    const request = http.request({
+      host: '127.0.0.1',
+      port,
+      path: API_PREFIX + path,
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      agent: false,
+    });
+    // Hanging up fails the request, which is what the test does on purpose.
+    request.on('error', () => {});
+    request.end(JSON.stringify(body));
+    return request;
+  }
+
+  /** A bridge whose debug log is kept, to see that it noticed a hang-up. */
+  async function observed() {
+    const lines: string[] = [];
+    const inputInjector = new RecordingInputInjector();
+    const bridge = await start(
+      { log: { level: 'debug' } },
+      {
+        inputInjector,
+        sinks: [{ colour: false, speech: false, write: (line) => void lines.push(line) }],
+      },
+    );
+    const noticed = () =>
+      eventually(
+        () => lines.some((line) => line.includes('the client hung up before the answer')),
+        Boolean,
+      );
+    return { bridge, inputInjector, lines, noticed };
+  }
+
+  const sent = (injector: RecordingInputInjector, count: number) =>
+    eventually(
+      () => injector.calls,
+      (calls) => calls.length >= count,
+    );
+
+  it.each([
+    ['without a capture', {}],
+    ['with a capture', { capture: {} }],
+  ])('sends no further chord %s', async (_name, extra) => {
+    const { bridge, inputInjector, lines, noticed } = await observed();
+    const request = open(bridge.httpPort, '/input/keys', {
+      keys: ['a', 'b'],
+      delayMs: 10_000,
+      ...extra,
+    });
+    await sent(inputInjector, 1);
+    request.destroy();
+    expect(await noticed()).toBe(true);
+    // The queue is free again at once.
+    expect((await post(bridge.httpPort, '/input/keys', { keys: 'z' })).status).toBe(204);
+    expect(inputInjector.calls).toEqual(['tap a', 'tap z']);
+    expect(lines.some((line) => line.includes('keys a b: 1 of 2 chords sent'))).toBe(true);
+  });
+
+  it.each<[string, string, unknown]>([
+    ['keys', '/input/keys', { keys: 'b' }],
+    ['keys with a capture', '/input/keys', { keys: 'b', capture: {} }],
+    ['a click', '/input/click', { x: 1, y: 2 }],
+  ])('drops %s that waited in the queue', async (_name, path, body) => {
+    const { bridge, inputInjector, noticed } = await observed();
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    const tap = inputInjector.keyTap.bind(inputInjector);
+    inputInjector.keyTap = async (key) => {
+      await tap(key);
+      if (key === 'a') await released;
+    };
+    const first = post(bridge.httpPort, '/input/keys', { keys: 'a' });
+    await sent(inputInjector, 1);
+    const queued = open(bridge.httpPort, path, body);
+    // Time to arrive: the bridge says nothing about a request that waits.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    queued.destroy();
+    expect(await noticed()).toBe(true);
+    release();
+    expect((await first).status).toBe(204);
+    await post(bridge.httpPort, '/input/keys', { keys: 'z' });
+    expect(inputInjector.calls).toEqual(['tap a', 'tap z']);
+  });
+
+  it('drops both of two pipelined requests', async () => {
+    const { bridge, inputInjector } = await observed();
+    const body = JSON.stringify({ keys: ['a', 'b'], delayMs: 10_000 });
+    const request =
+      `POST ${API_PREFIX}/input/keys HTTP/1.1\r\nhost: 127.0.0.1:${bridge.httpPort}\r\n` +
+      `content-type: application/json\r\ncontent-length: ${body.length}\r\n\r\n${body}`;
+    const socket = net.connect(bridge.httpPort, '127.0.0.1');
+    socket.on('error', () => {});
+    socket.write(request + request);
+    await sent(inputInjector, 1);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    socket.destroy();
+    await post(bridge.httpPort, '/input/keys', { keys: 'z' });
+    expect(inputInjector.calls).toEqual(['tap a', 'tap z']);
+  });
+
+  it('sends every request of a client that keeps its connection', async () => {
+    const { bridge, inputInjector, lines } = await observed();
+    for (let i = 0; i < 12; i++) {
+      expect((await post(bridge.httpPort, '/input/keys', { keys: 'a' })).status).toBe(204);
+    }
+    expect(inputInjector.calls).toHaveLength(12);
+    expect(lines.some((line) => line.includes('hung up'))).toBe(false);
+  });
+
+  it('stops a sequence on shutdown and answers 503', async () => {
+    const { bridge, inputInjector } = await observed();
+    const response = post(bridge.httpPort, '/input/keys', {
+      keys: ['a', 'b'],
+      delayMs: 10_000,
+    });
+    await sent(inputInjector, 1);
+    await bridge.stop();
+    const answer = await response;
+    expect(answer.status).toBe(503);
+    expect(await answer.json()).toMatchObject({ error: { code: 'SERVICE_UNAVAILABLE' } });
+    expect(inputInjector.calls).toEqual(['tap a']);
   });
 });

@@ -97,6 +97,7 @@ export class InputCaptureService implements CaptureInput, Shutdown {
     try {
       let startSeq = 0;
       await send({
+        signal: stop.signal,
         beforeInject: async () => {
           if (options.settleMs > 0) await this.settle(options, stop.signal);
           if (stop.signal.aborted) throw abortReason(stop.signal);

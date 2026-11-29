@@ -323,6 +323,30 @@ describe('onSpeech', () => {
   });
 });
 
+describe('input without an answer', () => {
+  const press = (url: string) =>
+    new SpeechCaptureClient({ baseUrl: url, env }).pressKeys('a').catch((e: unknown) => e);
+
+  it('may have been sent when the connection drops after the request', async () => {
+    // Not a bridge: nothing can type.
+    const server = http.createServer((req) => req.on('data', () => req.socket.destroy()));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    onTestFinished(() => new Promise<void>((resolve) => server.close(() => resolve())));
+    const { port } = server.address() as AddressInfo;
+    expect(await press(`http://127.0.0.1:${port}`)).toMatchObject({
+      name: 'BridgeUnreachableError',
+      inputMayHaveBeenSent: true,
+    });
+  });
+
+  it('was not sent when nothing listens', async () => {
+    expect(await press(`http://127.0.0.1:${await freePort()}`)).toMatchObject({
+      name: 'BridgeUnreachableError',
+      inputMayHaveBeenSent: false,
+    });
+  });
+});
+
 describe('a bridge that stops', () => {
   it('fails the waits that are running instead of reporting silence', async () => {
     const b = await start();

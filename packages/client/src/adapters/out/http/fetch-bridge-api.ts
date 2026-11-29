@@ -67,11 +67,21 @@ const REQUEST_TIMEOUT_MS = 10_000;
  */
 const STREAM_IDLE_MS = 45_000;
 
+/**
+ * How long input may wait in the bridge's queue behind other input, on top of the time it takes
+ * itself. A client that gives up cancels what isn't sent (docs/usage/client.md#input-requests).
+ */
+const INPUT_QUEUE_MS = 15_000;
+
 interface RequestOptions {
   body?: unknown;
   headers?: Record<string, string>;
-  /** Replaces the default timeout. */
+  /** How long the request may take. Default {@link REQUEST_TIMEOUT_MS}. */
+  timeoutMs?: number;
+  /** Replaces the timeout. */
   signal?: AbortSignal;
+  /** Sends keys or a click: a failure without an answer may have sent them. */
+  input?: boolean;
 }
 
 interface FetchBridgeApiOptions {
@@ -147,14 +157,22 @@ export class FetchBridgeApi implements BridgeApi {
   }
 
   async click(request: ScreenPoint & { button?: MouseButton | undefined }): Promise<void> {
-    await this.request('POST', '/input/click', { body: clickBody(request) });
+    await this.request('POST', '/input/click', {
+      body: clickBody(request),
+      timeoutMs: inputTimeout(),
+      input: true,
+    });
   }
 
   async pressKeys(request: {
     keys: string | readonly string[];
     delayMs?: number | undefined;
   }): Promise<void> {
-    await this.request('POST', '/input/keys', { body: keysBody(request) });
+    await this.request('POST', '/input/keys', {
+      body: keysBody(request),
+      timeoutMs: inputTimeout(sequenceMs(request)),
+      input: true,
+    });
   }
 
   async focusWindow(request: {
@@ -165,10 +183,10 @@ export class FetchBridgeApi implements BridgeApi {
       target: request.target,
       ...(request.title === undefined ? {} : { title: request.title }),
     };
-    // Up to 2 s on the bridge while the browser sets its window title, plus the request itself.
+    // Up to 2 s on the bridge while the browser sets its window title.
     return this.json(FocusedWindowSchema, 'POST', '/input/focus', {
       body,
-      signal: AbortSignal.timeout(2000 + REQUEST_TIMEOUT_MS),
+      timeoutMs: inputTimeout(2000),
     });
   }
 
@@ -179,7 +197,8 @@ export class FetchBridgeApi implements BridgeApi {
     return toInputCapture(
       await this.json(InputCaptureSchema, 'POST', '/input/click', {
         body,
-        signal: captureTimeout(request.capture),
+        timeoutMs: inputTimeout(captureMs(request.capture)),
+        input: true,
       }),
     );
   }
@@ -193,7 +212,8 @@ export class FetchBridgeApi implements BridgeApi {
     return toInputCapture(
       await this.json(InputCaptureSchema, 'POST', '/input/keys', {
         body,
-        signal: captureTimeout(request.capture),
+        timeoutMs: inputTimeout(sequenceMs(request) + captureMs(request.capture)),
+        input: true,
       }),
     );
   }
@@ -269,7 +289,11 @@ export class FetchBridgeApi implements BridgeApi {
     try {
       text = await response.text();
     } catch (error) {
-      throw new BridgeUnreachableError(await this.base(), { cause: error });
+      throw new BridgeUnreachableError(await this.base(), {
+        cause: error,
+        // The bridge answered, so it got the input.
+        inputMayHaveBeenSent: options?.input === true,
+      });
     }
     const what = `${method} ${path.split('?')[0]}`;
     let body: unknown;
@@ -302,12 +326,15 @@ export class FetchBridgeApi implements BridgeApi {
     try {
       response = await (this.options.fetch ?? fetch)(`${base}${API_PREFIX}${path}`, {
         method,
-        signal: options.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: options.signal ?? AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS),
         headers,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
     } catch (error) {
-      throw new BridgeUnreachableError(base, { cause: error });
+      throw new BridgeUnreachableError(base, {
+        cause: error,
+        inputMayHaveBeenSent: options.input === true && !neverConnected(error),
+      });
     }
     // Every answer carries the bridge's API version (since 1.22): checked before the body, which
     // another major version may shape differently (docs/usage/http-api.md#versioning). Without
@@ -373,14 +400,64 @@ function captureBody(capture: CaptureRequest): CaptureOptionsDto {
   return body;
 }
 
+/** The timeout of an input request that takes `ownMs` on the bridge. */
+function inputTimeout(ownMs = 0): number {
+  return REQUEST_TIMEOUT_MS + INPUT_QUEUE_MS + ownMs;
+}
+
 /**
- * A capture answers after the speech paused: up to `settleMs` (at most `timeoutMs`) before the
- * input and `timeoutMs` after it, plus the usual time for the request itself.
+ * A time from the caller as the bridge will use it. What the bridge refuses must not break the
+ * timeout (`AbortSignal.timeout` takes no negative or fractional number): it answers the 400.
  */
-function captureTimeout(capture: CaptureRequest): AbortSignal {
-  const timeout = capture.timeoutMs ?? API_LIMITS.capture.timeoutMs.default;
-  const settle = Math.min(capture.settleMs ?? 0, timeout);
-  return AbortSignal.timeout(settle + timeout + REQUEST_TIMEOUT_MS);
+function bounded(value: number | undefined, range: { default: number; max: number }): number {
+  if (value === undefined || !Number.isFinite(value)) return range.default;
+  return Math.min(Math.max(Math.ceil(value), 0), range.max);
+}
+
+/** The pauses of a key sequence. */
+function sequenceMs(request: {
+  keys: string | readonly string[];
+  delayMs?: number | undefined;
+}): number {
+  const { delayMs, maxKeys } = API_LIMITS.input;
+  const chords = typeof request.keys === 'string' ? 1 : request.keys.length;
+  const pauses = Math.min(Math.max(chords, 1), maxKeys) - 1;
+  return pauses * bounded(request.delayMs, delayMs);
+}
+
+/**
+ * A capture answers after the speech paused: up to `timeoutMs` after the input, and with
+ * `settleMs` as long again before it (new speech keeps the bridge settling until then).
+ */
+function captureMs(capture: CaptureRequest): number {
+  const timeout = bounded(capture.timeoutMs, API_LIMITS.capture.timeoutMs);
+  return ((capture.settleMs ?? 0) > 0 ? timeout : 0) + timeout;
+}
+
+/**
+ * Whether `error` (a failed `fetch`) shows that no connection was made, so the bridge can't have
+ * got the request. Anything unknown counts as connected.
+ */
+function neverConnected(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const cause: unknown = error.cause;
+  // One error per address tried, when the host has several.
+  const causes: unknown[] = cause instanceof AggregateError ? cause.errors : [cause];
+  return causes.length > 0 && causes.every(isConnectFailure);
+}
+
+function isConnectFailure(cause: unknown): boolean {
+  if (!(cause instanceof Error)) return false;
+  const { code, syscall, message } = cause as Error & { code?: string; syscall?: string };
+  // By `syscall`: codes like `EHOSTUNREACH` also hit a connection that was already open.
+  return (
+    syscall === 'connect' ||
+    syscall === 'getaddrinfo' ||
+    code === 'UND_ERR_CONNECT_TIMEOUT' ||
+    // `fetch` refuses these before it connects.
+    message === 'bad port' ||
+    message === 'unknown scheme'
+  );
 }
 
 function toInputCapture(dto: InputCaptureDto): InputCapture {

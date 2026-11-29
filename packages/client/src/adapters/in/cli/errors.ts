@@ -51,10 +51,14 @@ export function describeError(error: unknown): DescribedError {
           ...(error.details === undefined ? {} : { details: error.details }),
         }
       : {};
+  const input =
+    error instanceof BridgeUnreachableError && error.inputMayHaveBeenSent
+      ? { inputMayHaveBeenSent: true }
+      : {};
   return {
     exit,
     text: `${NAME}: ${error.message}${hint}`,
-    output: { error: { type, message: error.message, ...http } },
+    output: { error: { type, message: error.message, ...http, ...input } },
   };
 }
 

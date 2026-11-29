@@ -9,7 +9,8 @@ Sequence diagrams of real OS clicks and key presses, for what Playwright input c
 2. [Bring the browser to the front](#bring-the-browser-to-the-front)
 3. [Send a screen reader command](#send-a-screen-reader-command)
 4. [Capture the speech a command causes](#capture-the-speech-a-command-causes)
-5. [Input is not available](#input-is-not-available)
+5. [A client gives up](#a-client-gives-up)
+6. [Input is not available](#input-is-not-available)
 
 ## Why Playwright keys don't reach the screen reader
 
@@ -125,6 +126,27 @@ sequenceDiagram
     Note over B: up to firstWithinMs for the first speech,<br/>then until quietForMs without speech
     B-->>C: 200 {"status": "silent", "startSeq": 4711, "entries": […]}
     C-->>T: { entries, truncated, startSeq }
+```
+
+## A client gives up
+
+The bridge doesn't send input nobody waits for: a client that closes the connection cancels its
+queued requests and stops its sequence between two chords. What was sent stays sent, so the client
+says so. Details: [When the client gives up](../native-input.md#when-the-client-gives-up).
+
+```mermaid
+sequenceDiagram
+    participant C as Client / CLI
+    participant B as Bridge :5151<br/>(input queue)
+    participant OS as Windows desktop
+
+    C->>B: POST /api/v1/input/keys {"keys": ["h", "h", "h"], "delayMs": 5000}
+    B->>OS: h
+    Note over C: gives up (stopped, or its timeout)
+    C--xB: closes the connection
+    Note over B: logs "1 of 3 chords sent",<br/>the queue is free for the next request
+    Note over C: BridgeUnreachableError,<br/>inputMayHaveBeenSent: true (CLI: exit 2)
+    Note over C: check what happened before sending again
 ```
 
 ## Input is not available

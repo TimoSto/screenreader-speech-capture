@@ -40,7 +40,7 @@ const TARGETS: Readonly<Record<FocusTarget, { service: ServiceName; name: string
 export class WindowFocusService implements FocusWindow {
   constructor(private readonly deps: WindowFocusDeps) {}
 
-  async focus({ target, title }: FocusRequest): Promise<FocusedWindow> {
+  async focus({ target, title, signal }: FocusRequest): Promise<FocusedWindow> {
     const known = Object.hasOwn(TARGETS, target) ? TARGETS[target] : undefined;
     if (!known) throw invalidField('target', 'must be mcp or playwright');
     if (title !== undefined && (title === '' || title.length > API_LIMITS.input.focusTitleLength)) {
@@ -49,9 +49,11 @@ export class WindowFocusService implements FocusWindow {
     const pid = this.deps.services[known.service].pid();
     if (pid === null) throw new AppError('NOT_FOUND', `${capitalize(known.name)} is not running`);
 
-    return this.deps.queue.exclusive(async () => {
-      const window = await this.find(pid, title);
+    return this.deps.queue.exclusive(async (stop) => {
+      const window = await this.find(pid, title, stop);
       if (!window) throw notFound(known, title);
+      // Bringing it forward sends input (an Alt tap): not if nobody waits for it any more.
+      stop.throwIfAborted();
       if (!(await this.deps.windows.bringToFront(window))) {
         throw new AppError(
           'FOCUS_FAILED',
@@ -61,7 +63,7 @@ export class WindowFocusService implements FocusWindow {
       }
       this.deps.logger.info(`focus ${target}: "${window.title}" (pid ${window.pid})`);
       return { title: window.title, pid: window.pid };
-    });
+    }, signal);
   }
 
   /**
@@ -69,11 +71,15 @@ export class WindowFocusService implements FocusWindow {
    * The browser sets its window title a moment after `document.title` changes, so a `title` is
    * looked for again until {@link TITLE_WAIT} runs out.
    */
-  private async find(pid: number, title: string | undefined): Promise<AppWindow | undefined> {
+  private async find(
+    pid: number,
+    title: string | undefined,
+    signal: AbortSignal,
+  ): Promise<AppWindow | undefined> {
     const { windows, clock } = this.deps;
     const tries = title === undefined ? 1 : TITLE_WAIT.timeoutMs / TITLE_WAIT.pollMs + 1;
     for (let attempt = 0; attempt < tries; attempt++) {
-      if (attempt > 0) await clock.sleep(TITLE_WAIT.pollMs);
+      if (attempt > 0) await clock.sleep(TITLE_WAIT.pollMs, signal);
       const tree = await windows.processTree(pid);
       const found = (await windows.topLevelWindows()).find(
         (window) =>

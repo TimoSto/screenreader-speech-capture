@@ -92,6 +92,27 @@ client falls back too. `409 FOCUS_FAILED`: Windows refused, for example on a loc
 an error, not a fallback. The request runs in the input queue, so a focus and a key press never
 interleave.
 
+## When the client gives up
+
+Input requests run one after the other, and a sequence can take minutes. Since API 1.26 the bridge
+doesn't send input nobody waits for: if the client closes the connection before the answer (its
+timeout ran out, it was stopped, `curl --max-time`):
+
+- a request still **queued** is dropped,
+- a **sequence** stops before its next chord. The chord being sent is completed, so no modifier
+  stays pressed,
+- a **focus** brings no window to the front.
+
+What was sent stays sent. The bridge logs what it left out
+(`[native-input] WARN  keys a b c: 1 of 3 chords sent (the client hung up)`). A shutdown stops
+input the same way and answers `503`. The bridge only knows what the connection tells it: a client
+that loses the network without closing the connection, or a proxy that keeps it open, goes
+unnoticed. Older bridges send everything.
+
+So after a request without a successful answer, part of the input may have arrived: check what
+happened before sending it again. How long the client waits, and what it reports, is in
+[Input requests](client.md#input-requests).
+
 ## Capturing the speech an input causes
 
 Both endpoints take an optional `capture` object (since API 1.19). With it, the bridge sends the
@@ -128,8 +149,9 @@ Why on the bridge, not in the client:
   on the way to the client doesn't look like a pause or like speech.
 - **One request** instead of a status read, the input, a live feed and a read.
 
-`settleMs` holds the input queue while it waits, so other input waits too. A client that hangs up
-ends the capture; a shutdown answers `503`.
+`settleMs` holds the input queue while it waits, so other input waits too. A client that gives up
+ends the capture and cancels the input that isn't sent yet
+([When the client gives up](#when-the-client-gives-up)).
 
 **Caveats:**
 

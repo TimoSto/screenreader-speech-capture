@@ -100,7 +100,8 @@ Missing speech right after an action doesn't prove silence. A capture ends at th
 [`wait-silence`](client.md#commands) counts the quiet from its call, even if nothing was spoken
 yet. Wait for the expected text, or for a longer pause (`--quiet-for`), then read again. A wait
 that exits `2` observed nothing: it is never evidence of silence
-([Before a wait says no](client.md#before-a-wait-says-no)).
+([Before a wait says no](client.md#before-a-wait-says-no)). A `press` or `click` that exits `2`
+may still have been sent: check before repeating it ([Input requests](client.md#input-requests)).
 
 `--help --json` describes every command and the JSON Schema of its output
 ([Commands](client.md#commands)); with [`output json`](client.md#output-format) a call that

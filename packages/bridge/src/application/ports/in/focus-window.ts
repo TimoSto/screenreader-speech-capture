@@ -7,6 +7,8 @@ export interface FocusRequest {
   target: FocusTarget;
   /** Only a window whose title contains this text (a marker put into `document.title`). */
   title?: string | undefined;
+  /** Nobody waits for the answer any more: no window is brought to the front. */
+  signal?: AbortSignal | undefined;
 }
 
 /** The window that is now in front. */

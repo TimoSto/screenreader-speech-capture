@@ -221,6 +221,29 @@ So a call can take longer than `timeout` by that request, which gives up after 1
 that restarted and is up again by then answers the read, so speech lost in the restart goes
 unnoticed ([Restarting the bridge](operations.md#restarting-the-bridge)).
 
+### Input requests
+
+`pressKeys`, `click`, `recordKeys`, `recordClick` (the CLI's `press` and `click`) and the bridge's
+`focus` wait as long as the request can take:
+
+| Part of the timeout | Time |
+|---|---|
+| The request itself | 10 s |
+| Waiting behind other input in the bridge's queue | 15 s |
+| The pauses of a key sequence | (chords − 1) × `delayMs` |
+| With a capture | `timeout`, and as long again with `settle` |
+| `focus` | 2 s for the window title |
+
+A client that gives up cancels what the bridge hasn't sent
+([When the client gives up](native-input.md#when-the-client-gives-up)). Node's `fetch` gives up on
+an answer after 5 minutes whatever the timeout, so an input request that takes longer fails there and
+the rest of it isn't sent: split such a sequence into several requests.
+
+A `BridgeUnreachableError` from keys or a click has `inputMayHaveBeenSent: true` unless no
+connection was made: **check what happened before sending them again**. A `BridgeHttpError` with a
+`5xx` status (`503` while the bridge stops, `500`, a proxy's `502` / `504`) can also follow input
+that was partly sent.
+
 ### Errors
 
 | Error | When |
@@ -228,7 +251,7 @@ unnoticed ([Restarting the bridge](operations.md#restarting-the-bridge)).
 | `SpeechTruncatedError` | `getSpeech` / `getText` without `allowTruncated`: some of the speech asked for was dropped because the bridge's buffer was full. `entries` holds what is left; the message suggests raising `buffer.maxEntries`. |
 | `SpeechTimeoutError` | A wait ended without a match (the bridge [could be read](#before-a-wait-says-no)). `entries` holds the speech seen while waiting; the message lists the last 20 of them (or says no speech arrived), so a test report shows what was said instead, and `reason` is the message without them. `truncated: true` if speech the wait should have looked at was dropped because the bridge's buffer was full: the match may have been among it. The message then says so and suggests raising `buffer.maxEntries`. |
 | `BridgeNotReadyError` | `waitForReady` timed out. |
-| `BridgeUnreachableError` | No connection to the bridge (wrong URL, bridge not running, network), also one that was lost during a wait. |
+| `BridgeUnreachableError` | No connection to the bridge (wrong URL, bridge not running, network), or no answer, also one that was lost during a wait. `inputMayHaveBeenSent`: see [Input requests](#input-requests). |
 | `BridgeHttpError` | The bridge answered with an [error](http-api.md#errors): `status`, `code`, `details`. |
 | `IncompatibleBridgeError` | The bridge has another major API version (see [Versioning](http-api.md#versioning)). |
 | `ClientConfigError` | Invalid bridge URL or client config file. |
@@ -430,8 +453,8 @@ its output (and `tail` ends with it as its last line). The message also goes to 
 |---|---|---|
 | `UsageError` | `3` | Wrong command, arguments or options (also an unknown [key name](native-input.md#key-names) for `press`); the message names the problem or prints the usage. |
 | `ClientConfigError` | `3` | Invalid bridge URL or client config file. |
-| `BridgeUnreachableError` | `2` | No connection: wrong URL, bridge not running, network. Retrying (or `status --wait-ready`) may help. From `wait` or `wait-silence` it says nothing about what was said, so it is neither a timeout nor silence ([Before a wait says no](#before-a-wait-says-no)). |
-| `BridgeHttpError` | `2` | The bridge refused the request. Also has `status`, `code` (for example `INPUT_DISABLED`, `NOT_FOUND`, `INVALID_REQUEST`) and, if sent, `details` (for example `field`) from the [error](http-api.md#errors). Retrying the same call won't help. |
+| `BridgeUnreachableError` | `2` | No connection or no answer: wrong URL, bridge not running, network. Retrying (or `status --wait-ready`) may help, but not blindly for `press` and `click` with `"inputMayHaveBeenSent": true`: check what happened first ([Input requests](#input-requests)). From `wait` or `wait-silence` it says nothing about what was said, so it is neither a timeout nor silence ([Before a wait says no](#before-a-wait-says-no)). |
+| `BridgeHttpError` | `2` | The bridge refused the request. Also has `status`, `code` (for example `INPUT_DISABLED`, `NOT_FOUND`, `INVALID_REQUEST`) and, if sent, `details` (for example `field`) from the [error](http-api.md#errors). Retrying the same call won't help; for a `5xx` on `press` or `click`, part of the input may have been sent. |
 | `IncompatibleBridgeError` | `2` | Another major API version: install matching versions. |
 | `InternalError` | `4` | A bug in the client. |
 

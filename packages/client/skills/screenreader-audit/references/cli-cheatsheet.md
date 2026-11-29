@@ -26,7 +26,7 @@ Run as `screenreader-speech-capture-client <cmd>` (global install, pinned) or
 |---|---|---|
 | `0` | Success | the result |
 | `1` | An expected non-success: a wait timed out, the bridge wasn't ready, speech didn't pause | the result with a `status` (`timeout`, `not-ready`) and the data seen |
-| `2` | Bridge unreachable, HTTP error (`INPUT_DISABLED`, `NOT_FOUND`, `FOCUS_FAILED`, …), incompatible version | `{"error":{"type","message","status"?,"code"?}}` |
+| `2` | Bridge unreachable, HTTP error (`INPUT_DISABLED`, `NOT_FOUND`, `FOCUS_FAILED`, …), incompatible version | `{"error":{"type","message","status"?,"code"?,"inputMayHaveBeenSent"?}}` |
 | `3` | Bad usage, unknown key name, missing marker, bad client config | error object |
 | `4` | A bug in the client | error object |
 

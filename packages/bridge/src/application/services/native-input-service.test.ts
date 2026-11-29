@@ -1,16 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
 import { NativeInputService } from './native-input-service.js';
 
-function setup() {
+/** With `hang`, a sleep only ends when its signal aborts. */
+function setup({ hang = false } = {}) {
   const injector = new RecordingInputInjector();
   const sleeps: number[] = [];
   const logger = new MemoryLogger();
   const clock = {
-    sleep: (ms: number) => {
+    sleep: (ms: number, signal?: AbortSignal) => {
       sleeps.push(ms);
       injector.calls.push(`sleep ${ms}`);
-      return Promise.resolve();
+      if (signal?.aborted) return Promise.reject(signal.reason as Error);
+      if (!hang) return Promise.resolve();
+      return new Promise<void>((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(signal.reason as Error), { once: true });
+      });
     },
   };
   return { injector, sleeps, logger, service: new NativeInputService({ injector, clock, logger }) };
@@ -128,5 +133,108 @@ describe('NativeInputService', () => {
       service.pressKeys({ keys: 'Nope' }, { beforeInject: () => void (ran = true) }),
     ).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
     expect(ran).toBe(false);
+  });
+});
+
+describe('input whose client left', () => {
+  const hungUp = () => new Error('the client hung up');
+  const taps = (calls: string[]) => calls.filter((call) => !call.startsWith('sleep'));
+
+  /** A promise and the function that resolves it. */
+  function gate() {
+    let open!: () => void;
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    return { open, opened };
+  }
+
+  it('drops a queued request, and runs the ones after it', async () => {
+    const { service, injector, logger } = setup();
+    const client = new AbortController();
+    const { open, opened } = gate();
+    const first = service.pressKeys({ keys: 'a' }, { beforeInject: () => opened });
+    const second = service.pressKeys({ keys: 'b' }, { signal: client.signal });
+    const third = service.pressKeys({ keys: 'c' });
+    client.abort(hungUp());
+    open();
+    await expect(second).rejects.toThrow('the client hung up');
+    await Promise.all([first, third]);
+    expect(injector.calls).toEqual(['tap a', 'tap c']);
+    expect(logger.lines).toContain('warn keys b: 0 of 1 chords sent (the client hung up)');
+  });
+
+  it('sends nothing for a client that had left before the request', async () => {
+    const { service, injector } = setup();
+    const signal = AbortSignal.abort(hungUp());
+    await expect(service.pressKeys({ keys: 'a' }, { signal })).rejects.toThrow('hung up');
+    await expect(service.click({ x: 1, y: 2 }, { signal })).rejects.toThrow('hung up');
+    expect(injector.calls).toEqual([]);
+  });
+
+  it('stops a sequence during the pause, and says how much was sent', async () => {
+    const { service, injector, logger } = setup({ hang: true });
+    const client = new AbortController();
+    const sent = service.pressKeys({ keys: ['a', 'b', 'c'] }, { signal: client.signal });
+    await vi.waitFor(() => expect(injector.calls).toContain('sleep 50'));
+    client.abort(hungUp());
+    await expect(sent).rejects.toThrow('the client hung up');
+    expect(taps(injector.calls)).toEqual(['tap a']);
+    expect(logger.lines).toContain('warn keys a b c: 1 of 3 chords sent (the client hung up)');
+  });
+
+  it('completes the chord it is in, releasing the modifiers', async () => {
+    const { service, injector } = setup();
+    const client = new AbortController();
+    const down = injector.keyDown.bind(injector);
+    injector.keyDown = (key) => {
+      client.abort(hungUp());
+      return down(key);
+    };
+    await expect(
+      service.pressKeys({ keys: ['Insert+T', 'x'] }, { signal: client.signal }),
+    ).rejects.toThrow('hung up');
+    expect(taps(injector.calls)).toEqual(['down insert', 'tap t', 'up insert']);
+  });
+
+  it('succeeds when the client leaves after the last chord was started', async () => {
+    const { service, injector, logger } = setup();
+    const client = new AbortController();
+    const tap = injector.keyTap.bind(injector);
+    injector.keyTap = (key) => {
+      client.abort(hungUp());
+      return tap(key);
+    };
+    await service.pressKeys({ keys: 'a' }, { signal: client.signal });
+    expect(logger.lines.filter((line) => line.startsWith('warn'))).toEqual([]);
+  });
+
+  it('does not click when the client left while beforeInject ran', async () => {
+    const { service, injector, logger } = setup();
+    const client = new AbortController();
+    await expect(
+      service.click(
+        { x: 1, y: 2 },
+        { signal: client.signal, beforeInject: () => client.abort(hungUp()) },
+      ),
+    ).rejects.toThrow('hung up');
+    expect(injector.calls).toEqual([]);
+    expect(logger.lines).toContain('warn click not sent (the client hung up)');
+  });
+
+  it('pauses between chords even with delayMs 0, so a hang-up is seen', async () => {
+    const { service, sleeps } = setup();
+    await service.pressKeys({ keys: ['a', 'b', 'c'], delayMs: 0 });
+    expect(sleeps).toEqual([0, 0]);
+  });
+
+  it('on shutdown, stops the sequence and refuses queued and later input', async () => {
+    const { service, injector } = setup({ hang: true });
+    const running = service.pressKeys({ keys: ['a', 'b'] });
+    const queued = service.click({ x: 1, y: 2 });
+    await vi.waitFor(() => expect(injector.calls).toContain('sleep 50'));
+    service.shutdown();
+    for (const request of [running, queued, service.pressKeys({ keys: 'c' })]) {
+      await expect(request).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
+    }
+    expect(taps(injector.calls)).toEqual(['tap a']);
   });
 });

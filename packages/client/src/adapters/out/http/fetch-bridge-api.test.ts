@@ -1,6 +1,6 @@
 import type { SessionDto, SpeechEntryDto, StatusDto } from '@screenreader-speech-capture/shared';
 import { API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { StreamEvent } from '../../../application/ports/out/bridge-api.js';
 import {
   BridgeHttpError,
@@ -382,6 +382,138 @@ describe('FetchBridgeApi errors', () => {
     expect((error as Error).message).toBe(
       'The bridge at http://vm:5151 is not reachable (ECONNREFUSED)',
     );
+  });
+});
+
+describe('FetchBridgeApi input requests', () => {
+  const sent = () => new Response(null, { status: 204 });
+  const captured = () =>
+    json({ status: 'silent', startSeq: 0, entries: [], omitted: 0, truncated: false });
+  const keys = (count: number) => Array.from({ length: count }, () => 'h');
+
+  /** 10 s for the request, 15 s for input that waits behind other requests. */
+  const BASE = 25_000;
+
+  it.each<[string, (bridge: FetchBridgeApi) => Promise<unknown>, () => Response, number]>([
+    ['a click', (b) => b.click({ x: 1, y: 2 }), sent, BASE],
+    ['one chord', (b) => b.pressKeys({ keys: 'Insert+T', delayMs: 9000 }), sent, BASE],
+    ['a sequence', (b) => b.pressKeys({ keys: keys(12), delayMs: 1000 }), sent, BASE + 11_000],
+    ['the default delay', (b) => b.pressKeys({ keys: keys(3) }), sent, BASE + 100],
+    [
+      'the longest sequence',
+      (b) => b.pressKeys({ keys: keys(100), delayMs: 10_000 }),
+      sent,
+      BASE + 990_000,
+    ],
+    // The bridge refuses these: the timeout must not fail first.
+    ['a negative delay', (b) => b.pressKeys({ keys: keys(3), delayMs: -5 }), sent, BASE],
+    ['a fraction of a delay', (b) => b.pressKeys({ keys: keys(3), delayMs: 1.5 }), sent, BASE + 4],
+    ['too many chords', (b) => b.pressKeys({ keys: keys(500), delayMs: 10 }), sent, BASE + 990],
+    [
+      'a capture of a click',
+      (b) => b.captureClick({ x: 1, y: 2, capture: {} }),
+      captured,
+      BASE + 10_000,
+    ],
+    // The bridge may settle for as long as the capture may take.
+    [
+      'a capture that settles',
+      (b) => b.captureClick({ x: 1, y: 2, capture: { settleMs: 500, timeoutMs: 20_000 } }),
+      captured,
+      BASE + 40_000,
+    ],
+    [
+      'a capture of a sequence',
+      (b) => b.captureKeys({ keys: keys(3), delayMs: 1000, capture: { timeoutMs: 5000 } }),
+      captured,
+      BASE + 7000,
+    ],
+    [
+      'a focus',
+      (b) => b.focusWindow({ target: 'mcp' }),
+      () => json({ title: 'x', pid: 1 }),
+      BASE + 2000,
+    ],
+  ])('gives %s the time it can take', async (_name, request, answer, expected) => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    onTestFinished(() => timeout.mockRestore());
+    const { fetch } = fakeFetch(answer);
+    await request(api(fetch));
+    expect(timeout.mock.calls).toEqual([[expected]]);
+  });
+
+  /** What `fetch` rejects with: a `TypeError` whose cause says what happened. */
+  const failed = (cause: unknown) => Object.assign(new TypeError('fetch failed'), { cause });
+  const socket = (code: string, syscall?: string) =>
+    Object.assign(new Error(code), { code, ...(syscall === undefined ? {} : { syscall }) });
+
+  const inputs: [string, (bridge: FetchBridgeApi) => Promise<unknown>][] = [
+    ['click', (b) => b.click({ x: 1, y: 2 })],
+    ['pressKeys', (b) => b.pressKeys({ keys: 'a' })],
+    ['captureClick', (b) => b.captureClick({ x: 1, y: 2, capture: {} })],
+    ['captureKeys', (b) => b.captureKeys({ keys: 'a', capture: {} })],
+  ];
+
+  const failure = async (bridge: FetchBridgeApi, request: (typeof inputs)[number][1]) => {
+    const error = await request(bridge).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(BridgeUnreachableError);
+    return error as BridgeUnreachableError;
+  };
+
+  it.each(inputs)('%s without an answer may have sent the input', async (_name, request) => {
+    const { fetch } = fakeFetch(() => Promise.reject(failed(socket('UND_ERR_SOCKET'))));
+    const error = await failure(api(fetch), request);
+    expect(error.inputMayHaveBeenSent).toBe(true);
+    expect(error.message).toContain('The input may have been sent');
+  });
+
+  it.each([
+    ['a timeout', new DOMException('The operation was aborted due to timeout', 'TimeoutError')],
+    ['a reset connection', failed(socket('ECONNRESET', 'read'))],
+    ['an unreachable host, mid-request', failed(socket('EHOSTUNREACH', 'read'))],
+    ['an unknown failure', new TypeError('fetch failed')],
+    [
+      'one address of several that connected',
+      failed(new AggregateError([socket('ECONNREFUSED', 'connect'), socket('ECONNRESET', 'read')])),
+    ],
+  ])('counts %s as maybe sent', async (_name, thrown) => {
+    const { fetch } = fakeFetch(() => Promise.reject(thrown));
+    const error = await failure(api(fetch), inputs[1]![1]);
+    expect(error.inputMayHaveBeenSent).toBe(true);
+  });
+
+  it.each([
+    ['a refused connection', socket('ECONNREFUSED', 'connect')],
+    ['an unknown host', socket('ENOTFOUND', 'getaddrinfo')],
+    ['a connect timeout', socket('UND_ERR_CONNECT_TIMEOUT')],
+    ['a port fetch refuses', new Error('bad port')],
+    [
+      'refusals on every address',
+      new AggregateError([socket('ECONNREFUSED', 'connect'), socket('ENETUNREACH', 'connect')]),
+    ],
+  ])('knows that nothing was sent after %s', async (_name, cause) => {
+    const { fetch } = fakeFetch(() => Promise.reject(failed(cause)));
+    const error = await failure(api(fetch), inputs[1]![1]);
+    expect(error.inputMayHaveBeenSent).toBe(false);
+    expect(error.message).toContain('is not reachable');
+  });
+
+  it('may have sent the input when the answer is cut off', async () => {
+    const body = new ReadableStream({
+      start: (controller) => controller.error(new TypeError('terminated')),
+    });
+    const { fetch } = fakeFetch(() => new Response(body));
+    const error = await failure(api(fetch), inputs[3]![1]);
+    expect(error.inputMayHaveBeenSent).toBe(true);
+  });
+
+  it.each<[string, (bridge: FetchBridgeApi) => Promise<unknown>]>([
+    ['a read', (b) => b.status()],
+    ['a focus', (b) => b.focusWindow({ target: 'mcp' })],
+  ])('says nothing about input for %s', async (_name, request) => {
+    const { fetch } = fakeFetch(() => Promise.reject(failed(socket('UND_ERR_SOCKET'))));
+    const error = await failure(api(fetch), request);
+    expect(error.inputMayHaveBeenSent).toBe(false);
   });
 });
 

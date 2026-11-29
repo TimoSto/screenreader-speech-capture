@@ -9,13 +9,15 @@ import type {
   CaptureOptions,
   InputCaptureResult,
 } from '../../../../application/ports/in/capture-input.js';
-import type { FocusTarget, FocusWindow } from '../../../../application/ports/in/focus-window.js';
+import type { FocusRequest, FocusWindow } from '../../../../application/ports/in/focus-window.js';
 import type {
   MouseButton,
   SendNativeInput,
 } from '../../../../application/ports/in/send-native-input.js';
+import type { Logger } from '../../../../application/ports/out/logger.js';
 import { invalidField } from '../../../../domain/errors.js';
 import { toFocusedWindowDto, toInputCaptureDto } from '../dto/input.js';
+import { hangUpSignal } from '../hang-up.js';
 import {
   keysField,
   numberField,
@@ -31,6 +33,7 @@ interface InputRoutesDeps {
   input: SendNativeInput;
   captures: CaptureInput;
   focus: FocusWindow;
+  logger: Logger;
 }
 
 /** The `capture` object of an input request, `undefined` without one. */
@@ -52,52 +55,74 @@ function captureField(body: unknown): CaptureOptions | undefined {
   };
 }
 
+interface Exchange {
+  req: http.IncomingMessage;
+  res: http.ServerResponse;
+  logger: Logger;
+}
+
+/**
+ * Runs `task` and answers with `reply`. A client that hangs up first cancels the input that isn't
+ * sent yet (docs/usage/native-input.md#when-the-client-gives-up).
+ */
+async function whileConnected<T>(
+  { req, res, logger }: Exchange,
+  task: (signal: AbortSignal) => Promise<T>,
+  reply: (result: T) => void,
+): Promise<void> {
+  const signal = hangUpSignal(req, res);
+  const noticed = () => logger.debug('input: the client hung up before the answer');
+  if (signal.aborted) noticed();
+  else signal.addEventListener('abort', noticed, { once: true });
+  let result: T;
+  try {
+    result = await task(signal);
+  } catch (error) {
+    // Nobody left to answer, and a client hanging up is not an error.
+    if (signal.aborted) return;
+    throw error;
+  }
+  reply(result);
+}
+
 /**
  * Without `capture`: sends the input and answers 204. With it: records the speech the input
  * causes and answers 200 (docs/usage/native-input.md#capturing-the-speech-an-input-causes).
  */
-async function answer(
-  res: http.ServerResponse,
+function answer(
+  exchange: Exchange,
   capture: CaptureOptions | undefined,
-  send: () => Promise<void>,
+  send: (signal: AbortSignal) => Promise<void>,
   record: (capture: CaptureOptions, signal: AbortSignal) => Promise<InputCaptureResult>,
 ): Promise<void> {
+  const { res } = exchange;
   if (capture === undefined) {
-    await send();
-    sendNoContent(res);
-    return;
+    return whileConnected(exchange, send, () => sendNoContent(res));
   }
-  const controller = new AbortController();
-  // The client went away before the answer: stop recording.
-  res.on('close', () => {
-    if (!res.writableEnded) controller.abort();
-  });
-  let result: InputCaptureResult;
-  try {
-    result = await record(capture, controller.signal);
-  } catch (error) {
-    // Nobody left to answer, and a client hanging up is not an error.
-    if (controller.signal.aborted) return;
-    throw error;
-  }
-  sendJson(res, 200, toInputCaptureDto(result));
+  return whileConnected(
+    exchange,
+    (signal) => record(capture, signal),
+    (result) => sendJson(res, 200, toInputCaptureDto(result)),
+  );
 }
 
 /** `POST /input/click`, `POST /input/keys`, `POST /input/focus` (docs/usage/http-api.md#endpoints). */
-export function inputRoutes(router: Router, { input, captures, focus }: InputRoutesDeps): void {
+export function inputRoutes(router: Router, deps: InputRoutesDeps): void {
+  const { input, captures, focus, logger } = deps;
   router
-    .add('POST', '/input/focus', { body: FocusRequestSchema }, async ({ res, body }) => {
+    .add('POST', '/input/focus', { body: FocusRequestSchema }, async ({ req, res, body }) => {
       const target = stringField(body, 'target');
       if (target !== 'mcp' && target !== 'playwright') {
         throw invalidField('target', 'must be mcp or playwright');
       }
-      const focused = await focus.focus({
-        target: target satisfies FocusTarget,
-        title: optionalStringField(body, 'title'),
-      });
-      sendJson(res, 200, toFocusedWindowDto(focused));
+      const request: FocusRequest = { target, title: optionalStringField(body, 'title') };
+      await whileConnected(
+        { req, res, logger },
+        (signal) => focus.focus({ ...request, signal }),
+        (focused) => sendJson(res, 200, toFocusedWindowDto(focused)),
+      );
     })
-    .add('POST', '/input/click', { body: ClickRequestSchema }, async ({ res, body }) => {
+    .add('POST', '/input/click', { body: ClickRequestSchema }, async ({ req, res, body }) => {
       const button = optionalStringField(body, 'button');
       if (button !== undefined && button !== 'left' && button !== 'right' && button !== 'middle') {
         throw invalidField('button', 'must be left, right or middle');
@@ -106,21 +131,21 @@ export function inputRoutes(router: Router, { input, captures, focus }: InputRou
       const mouseButton: MouseButton | undefined = button;
       const request = { x: numberField(body, 'x'), y: numberField(body, 'y'), button: mouseButton };
       await answer(
-        res,
+        { req, res, logger },
         captureField(body),
-        () => input.click(request),
+        (signal) => input.click(request, { signal }),
         (capture, signal) => captures.click({ ...request, capture, signal }),
       );
     })
-    .add('POST', '/input/keys', { body: KeysRequestSchema }, async ({ res, body }) => {
+    .add('POST', '/input/keys', { body: KeysRequestSchema }, async ({ req, res, body }) => {
       const request = {
         keys: keysField(body, 'keys'),
         delayMs: optionalNumberField(body, 'delayMs'),
       };
       await answer(
-        res,
+        { req, res, logger },
         captureField(body),
-        () => input.pressKeys(request),
+        (signal) => input.pressKeys(request, { signal }),
         (capture, signal) => captures.pressKeys({ ...request, capture, signal }),
       );
     });
