@@ -23,7 +23,7 @@ import { intOption } from '../shared/int-option.js';
 
 interface InputCaptureDeps {
   input: SendNativeInput;
-  log: Pick<SpeechLog, 'page' | 'headSeq'>;
+  log: Pick<SpeechLog, 'page' | 'headSeq' | 'lastSpeechAt'>;
   events: SpeechEventBus;
   clock: Clock;
   /** A new `pace` for each look through the buffer (see `FollowOptions`), as for the wait. */
@@ -113,13 +113,12 @@ export class InputCaptureService implements CaptureInput, Shutdown {
 
   /**
    * Waits until the newest speech is `settleMs` old, at most `timeoutMs`: after that the input
-   * is sent anyway, and the trailing speech shows in the capture.
+   * is sent anyway, and the trailing speech shows in the capture. Markers and clears don't shorten
+   * the wait: it goes by when speech was received, not by what the buffer holds.
    */
   private async settle({ settleMs, timeoutMs }: Options, signal: AbortSignal): Promise<void> {
-    const { log } = this.deps;
     const start = this.now();
-    const newest = log.page(log.headSeq - 1, 1).entries[0];
-    let last = newest?.kind === 'speech' ? newest.receivedAt.getTime() : undefined;
+    let last = this.deps.log.lastSpeechAt?.getTime();
     if (last === undefined || last + settleMs <= start) return;
     await this.follow(
       null,

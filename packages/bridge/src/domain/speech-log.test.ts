@@ -35,6 +35,28 @@ describe('SpeechLog', () => {
       expect(texts(log, 3)).toEqual([]);
     });
 
+    it('keeps when speech was last received, whatever happens to the entry', () => {
+      const log = new SpeechLog(2);
+      expect(log.lastSpeechAt).toBeUndefined();
+      log.append({ ...draft('marker'), kind: 'marker' });
+      expect(log.lastSpeechAt).toBeUndefined();
+
+      start(log, 'one');
+      log.append({ ...draft('a'), receivedAt: at(5) });
+      log.append({ ...draft('marker'), kind: 'marker', receivedAt: at(9) });
+      expect(log.lastSpeechAt).toEqual(at(5));
+      log.clearScope('current');
+      expect(log.lastSpeechAt).toEqual(at(5));
+      log.clear();
+      expect(log.lastSpeechAt).toEqual(at(5));
+
+      log.append({ ...draft('b'), receivedAt: at(7) });
+      log.append({ ...draft('marker'), kind: 'marker' });
+      log.append({ ...draft('marker'), kind: 'marker' });
+      expect(log.page(0).entries.map((e) => e.kind)).toEqual(['marker', 'marker']);
+      expect(log.lastSpeechAt).toEqual(at(7));
+    });
+
     it('starts seq at firstSeq', () => {
       const log = new SpeechLog(10, 1_000);
       expect(log.append(draft('a')).seq).toBe(1_000);

@@ -132,7 +132,7 @@ curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' \
 | `firstWithinMs` | 2000 (max 300000) | How long the first speech may take after the input. |
 | `quietForMs` | 500 (1 to 60000) | The capture ends when nothing was spoken for this long. |
 | `timeoutMs` | 10000 (max 300000) | Longest capture, counted from the input. |
-| `settleMs` | 0 (max 60000) | Before the input, wait until nothing was spoken for this long, so speech still trailing from the previous step isn't captured. Waits at most `timeoutMs`, then sends the input anyway. |
+| `settleMs` | 0 (max 60000) | Before the input, wait until nothing was spoken for this long, so speech still trailing from the previous step isn't captured. Goes by when speech was received: a marker set or a [clear](http-api.md#endpoints) since then doesn't shorten the wait. Waits at most `timeoutMs`, then sends the input anyway. |
 
 The answer's `status` is `silent` (speech came and paused), `no-speech` (nothing within
 `firstWithinMs`) or `timeout` (speech went on until `timeoutMs`; `entries` holds what was said until

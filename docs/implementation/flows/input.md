@@ -13,8 +13,8 @@ clients see in the [usage flows](../../usage/flows/native-input.md).
 ## A key press with capture
 
 `InputCaptureService` hands `NativeInputService` a `beforeInject` hook that runs **inside** the
-input queue: settle, then read the start `seq` (`SpeechLog.headSeq`), then the keys. Nothing can get
-between the start and the input
+input queue: settle (going by `SpeechLog.lastSpeechAt`), then read the start `seq`
+(`SpeechLog.headSeq`), then the keys. Nothing can get between the start and the input
 ([decision](../decisions.md#captures-of-native-input-run-on-the-bridge)). The recording itself runs
 after the queue task, so the next input can already be sent; its speech then lands in this capture
 too, if it comes before the silence.
@@ -35,7 +35,7 @@ sequenceDiagram
     Note over N: waits for earlier input in the queue
     opt settleMs > 0
         N->>C: beforeInject: settle
-        C->>Clk: sleep until the newest entry is settleMs old (at most timeoutMs)
+        C->>Clk: sleep until the last speech is settleMs old (at most timeoutMs)
     end
     N->>C: beforeInject: startSeq = Log.headSeq (4711)
     N->>I: keyDown modifiers, keyTap h, keyUp
