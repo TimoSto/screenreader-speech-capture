@@ -1,60 +1,120 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../test/fakes.js';
 import type { BridgeState } from '../ports/in/get-status.js';
-import type { Stoppable } from '../ports/out/stoppable.js';
+import type { Listener } from '../ports/out/listener.js';
 import { BridgeLifecycleService } from './bridge-lifecycle-service.js';
 
-/** Records the lifecycle calls in order, across all fakes. */
-function setup(stopOrder: (calls: string[]) => Stoppable[] = () => []) {
-  const calls: string[] = [];
-  let servicesStarted!: () => void;
-  const logger = new MemoryLogger();
-  const lifecycle = new BridgeLifecycleService({
-    state: { setState: (state: BridgeState) => void calls.push(`state ${state}`) },
-    pending: [{ shutdown: () => void calls.push('waits shutdown') }],
-    startServices: () => new Promise<void>((resolve) => (servicesStarted = resolve)),
-    stopOrder: stopOrder(calls),
-    readyMessage: () => 'ready in 0.0s',
-    logger,
-  });
-  return { calls, logger, lifecycle, servicesStarted: () => servicesStarted() };
+type Part = 'tcp' | 'http' | 'services';
+
+interface Failures {
+  start?: Part[];
+  stop?: Part[];
 }
 
-const stoppable = (calls: string[], name: string, fail = false): Stoppable => ({
-  stop: () => {
-    calls.push(`stop ${name}`);
-    return fail ? Promise.reject(new Error(`${name} failed`)) : Promise.resolve();
-  },
-});
+/** Records the lifecycle calls in order, across all fakes. */
+function setup(fail: Failures = {}) {
+  const calls: string[] = [];
+  let servicesStarted!: () => void;
+  let uiLoaded!: () => void;
+  const logger = new MemoryLogger();
+  const run = (action: 'start' | 'stop', part: Part) => {
+    calls.push(`${action} ${part}`);
+    return fail[action]?.includes(part)
+      ? Promise.reject(new Error(`${part} failed`))
+      : Promise.resolve();
+  };
+  const listener = (part: Part, port: number): Listener => ({
+    start: () => run('start', part).then(() => port),
+    stop: () => run('stop', part),
+  });
+  const lifecycle = new BridgeLifecycleService({
+    state: { setState: (state: BridgeState) => void calls.push(`state ${state}`) },
+    tcp: listener('tcp', 4449),
+    http: listener('http', 5151),
+    httpListening: (port) => {
+      calls.push(`http listening on ${port}`);
+      return new Promise<void>((resolve) => (uiLoaded = resolve));
+    },
+    services: {
+      startEnabled: () => {
+        calls.push('start services');
+        return new Promise<void>((resolve) => (servicesStarted = resolve));
+      },
+      stopAll: () => run('stop', 'services'),
+    },
+    pending: [{ shutdown: () => void calls.push('waits shutdown') }],
+    readyMessage: (ports) => `ready on ${ports.tcp} and ${ports.http}`,
+    logger,
+  });
+  return {
+    calls,
+    logger,
+    lifecycle,
+    uiLoaded: () => uiLoaded(),
+    servicesStarted: () => servicesStarted(),
+    /** Starts the bridge and lets the UI load at once. */
+    start: async () => {
+      const started = lifecycle.start();
+      await flush();
+      uiLoaded();
+      return started;
+    },
+  };
+}
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('BridgeLifecycleService', () => {
-  it('is ready once the child services have settled', async () => {
-    const { calls, lifecycle, servicesStarted, logger } = setup();
-    lifecycle.start();
+  it('starts TCP, then HTTP, then the child services once the UI has loaded', async () => {
+    const { calls, lifecycle, uiLoaded } = setup();
+    const started = lifecycle.start();
     await flush();
-    expect(calls).toEqual([]);
+    expect(calls).toEqual(['start tcp', 'start http', 'http listening on 5151']);
+    uiLoaded();
+    await expect(started).resolves.toEqual({ tcp: 4449, http: 5151 });
+    expect(calls.at(-1)).toBe('start services');
+  });
+
+  it('starts nothing else if the TCP listener fails', async () => {
+    const { calls, lifecycle } = setup({ start: ['tcp'] });
+    await expect(lifecycle.start()).rejects.toThrow('tcp failed');
+    expect(calls).toEqual(['start tcp']);
+  });
+
+  it('stops the TCP listener again if HTTP fails', async () => {
+    const { calls, lifecycle } = setup({ start: ['http'] });
+    await expect(lifecycle.start()).rejects.toThrow('http failed');
+    expect(calls).toEqual(['start tcp', 'start http', 'stop tcp']);
+  });
+
+  it('is ready once the child services have settled', async () => {
+    const { calls, start, servicesStarted, logger } = setup();
+    await start();
+    await flush();
+    expect(calls).not.toContain('state ready');
     servicesStarted();
     await flush();
-    expect(calls).toEqual(['state ready']);
-    expect(logger.lines).toContain('info ready in 0.0s');
+    expect(calls.at(-1)).toBe('state ready');
+    expect(logger.lines).toContain('info ready on 4449 and 5151');
   });
 
   it('stops: state, then pending waits, then each part in order, once', async () => {
-    const { calls, lifecycle } = setup((calls) => [
-      stoppable(calls, 'tcp'),
-      stoppable(calls, 'http'),
-    ]);
+    const { calls, lifecycle } = setup();
     const first = lifecycle.stop('SIGINT');
     expect(lifecycle.stop()).toBe(first);
     await first;
-    expect(calls).toEqual(['state stopping', 'waits shutdown', 'stop tcp', 'stop http']);
+    expect(calls).toEqual([
+      'state stopping',
+      'waits shutdown',
+      'stop http',
+      'stop tcp',
+      'stop services',
+    ]);
   });
 
   it('does not report ready after a stop has begun', async () => {
-    const { calls, lifecycle, servicesStarted } = setup();
-    lifecycle.start();
+    const { calls, lifecycle, start, servicesStarted } = setup();
+    await start();
     await lifecycle.stop();
     servicesStarted();
     await flush();
@@ -62,20 +122,15 @@ describe('BridgeLifecycleService', () => {
   });
 
   it('stops every part even if one fails, then rethrows', async () => {
-    const { calls, lifecycle, logger } = setup((calls) => [
-      stoppable(calls, 'tcp', true),
-      stoppable(calls, 'http'),
-    ]);
-    await expect(lifecycle.stop()).rejects.toThrow('tcp failed');
-    expect(calls).toContain('stop http');
-    expect(logger.lines).toContain('error shutdown failed: Error: tcp failed');
+    const { calls, lifecycle, logger } = setup({ stop: ['http'] });
+    await expect(lifecycle.stop()).rejects.toThrow('http failed');
+    expect(calls).toContain('stop tcp');
+    expect(calls).toContain('stop services');
+    expect(logger.lines).toContain('error shutdown failed: Error: http failed');
   });
 
   it('collects several failures into one AggregateError', async () => {
-    const { lifecycle } = setup((calls) => [
-      stoppable(calls, 'tcp', true),
-      stoppable(calls, 'http', true),
-    ]);
+    const { lifecycle } = setup({ stop: ['tcp', 'services'] });
     const error = await lifecycle.stop().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(AggregateError);
     expect((error as AggregateError).errors).toHaveLength(2);

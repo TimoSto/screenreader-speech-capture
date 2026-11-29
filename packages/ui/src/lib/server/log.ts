@@ -6,7 +6,8 @@ export interface ServerLog {
 
 /**
  * Where the bridge puts its `[web-ui]` logger before it loads the UI (`UI_LOGGER_KEY` in
- * `packages/bridge/src/composition/ui.ts`; the bridge and the UI don't import each other).
+ * `packages/bridge/src/adapters/in/http/ui-mount.ts`; the bridge and the UI don't import each
+ * other).
  */
 const BRIDGE_LOGGER_KEY = Symbol.for('screenreader-speech-capture.ui-logger');
 

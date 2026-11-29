@@ -484,8 +484,8 @@ A slow pattern is the author's to fix.
 A service that only forwards calls has no reason to exist: `CaptureService` just passed each call
 to `CaptureState` and added the time, so `CaptureState` now takes a `() => Date` and is the
 `TrackCapture` implementation itself. The other services were reviewed and stay, because each holds
-a rule the composition root must not hold: `BridgeLifecycleService` (idempotent stop, shutdown
-order, error aggregation), `ChildServicesService` (what a config change does to each child
+a rule the composition root must not hold: `BridgeLifecycleService` (startup and shutdown order,
+idempotent stop, error aggregation), `ChildServicesService` (what a config change does to each child
 service), `StatusService`, `SpeechService` (`RecordSpeech`) and the client's `ClientConfigService`
 (source precedence). The layer rules in `eslint.config.js` stay as they are.
 

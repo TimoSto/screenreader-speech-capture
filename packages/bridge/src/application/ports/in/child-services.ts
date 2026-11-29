@@ -2,8 +2,8 @@ import type { Reachability, ServiceName } from '../../../domain/child-service.js
 
 /**
  * The supervised child services, run as the configuration says
- * (docs/usage/operations.md#child-service-crashes). Only the composition root drives it: at
- * startup, at shutdown, and for the HTTP proxy's targets.
+ * (docs/usage/operations.md#child-service-crashes). `BridgeLifecycleService` starts and stops
+ * them; the HTTP proxy asks for its targets.
  */
 export interface ChildServices {
   /** Starts the enabled ones. Resolves once each is running or has failed; never rejects. */

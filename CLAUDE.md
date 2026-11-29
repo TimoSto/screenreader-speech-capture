@@ -17,7 +17,8 @@ installs and runs the configured Playwright version, `adapters/out/mcp` runs the
 dependency). Native input (M4) is real too: `NativeInputService` + `InputInjector` port in the
 bridge (robotjs adapter, optional dependency, `DisabledInputInjector` fallback), `NativeInput` in
 the client. M5 has started: `packages/ui` is a SvelteKit BFF (adapter-node) that the bridge mounts on
-its HTTP port and ships in `dist/ui` (`composition/ui.ts`); only a status start page exists so far.
+its HTTP port and ships in `dist/ui` (`adapters/in/http/ui-mount.ts`); only a status start page
+exists so far.
 
 ## Commands
 
@@ -67,9 +68,9 @@ details in `docs/implementation/architecture.md`). The bridge:
   services use and the contracts between services; adapters may not import it).
 - `adapters/in/` (tcp, http, cli, net) and `adapters/out/` (memory, fs-config, log, clock).
 - The composition root: `main.ts` (a thin `startBridge`) plus `composition/` (config loading,
-  logging, building supervisors and proxy routes, listener start order). It is
+  logging, building supervisors and proxy routes). It is
   the **only** place that knows concrete adapters and services, and it holds no rules: the
-  start/stop state machine is `BridgeLifecycleService`.
+  start/stop state machine, with the order of startup and shutdown, is `BridgeLifecycleService`.
 
 The client has the same layers: `ManageClientConfig` / `ClientConfigService` / `FsClientConfigStore`,
 `SpeechCapture` / `SpeechCaptureService` / `FetchBridgeApi` (waits read `GET /speech`, then

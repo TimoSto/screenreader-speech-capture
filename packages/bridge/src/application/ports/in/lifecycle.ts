@@ -1,3 +1,9 @@
+/** The ports the listeners are bound to (they differ from a configured port 0). */
+export interface BoundPorts {
+  readonly tcp: number;
+  readonly http: number;
+}
+
 /**
  * Startup and shutdown of the bridge (docs/usage/operations.md#startup,
  * docs/usage/operations.md#shutdown). Only the composition root drives it; no adapter gets it, so
@@ -5,10 +11,12 @@
  */
 export interface BridgeLifecycle {
   /**
-   * Starts the child services in the background, so the API is usable during an install. The
-   * state becomes `ready` once each enabled service is running or has failed.
+   * Starts the TCP listener, then the HTTP server, then the child services in the background, so
+   * the API is usable during an install. Resolves once both listen; if one can't, rejects with
+   * its error and leaves neither listening. The state becomes `ready` once each enabled service
+   * is running or has failed.
    */
-  start(): void;
+  start(): Promise<BoundPorts>;
   /**
    * `stopping`, then pending waits answer, then each part stops in order, even if one before it
    * failed. Calling it again returns the same shutdown.

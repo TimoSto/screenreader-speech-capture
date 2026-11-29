@@ -84,7 +84,8 @@ packages/bridge/src/
                      SendNativeInput, CaptureInput, FocusWindow, ManageConfig, GetStatus,
                      ChildServices (start, stop, reachability), BridgeLifecycle
     ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessSupervisor, InputInjector,
-                     WindowSystem, Stoppable (what the shutdown stops), Logger, Clock
+                     WindowSystem, Listener (the servers startup opens and shutdown closes),
+                     Logger, Clock
     services/        use-case implementations (only depend on domain + ports): SpeechService,
                      SessionService, WaitForSpeechService, NativeInputService (the input queue),
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
@@ -97,7 +98,8 @@ packages/bridge/src/
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture
-    in/http/         server, router, request/response helpers; hands every other path to the UI
+    in/http/         server, router, request/response helpers; hands every other path to the UI,
+                     which ui-mount loads (the SvelteKit app)
       routes/        one file per resource → driving ports
       sse/           open SSE streams (SseHub) and the frame format
       proxy/         passes /playwright and /playwright-mcp through to the child services
@@ -123,10 +125,11 @@ packages/bridge/src/
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
   main.ts            composition root: startBridge, the only place adapters are wired to ports
   composition/       its helpers: config loading, logging, building the services, supervisors
-                     and proxy routes, loading robotjs / koffi / the UI, listener start order,
+                     and proxy routes, loading robotjs / koffi, the ready summary,
                      `TestSeams` (what tests may replace).
                      Rules belong in the services; this only constructs and connects
-  bin/cli.ts         executable: parses argv (adapters/in/cli), starts main.ts
+  bin/cli.ts         executable: parses argv and handles signals (adapters/in/cli), starts
+                     main.ts, which also gives it the forced kill and the output flush
 ```
 
 **Dependency rule:** `adapters → application → domain`. The domain imports only `shared`, the application
@@ -372,9 +375,9 @@ bridge's build (tsdown `copy`; the bridge depends on the UI in the workspace, so
 the UI first) and ships in the package's `files`. It has no runtime dependencies: all UI
 dependencies are dev dependencies, so `adapter-node` bundles them.
 
-At start the composition root (`composition/ui.ts`) checks for `ui/handler.js` next to the bundled
-`cli.mjs`. If it is there, it passes a `UiHandler` to `HttpServer`; if not (running from source, as in
-tests), there is no UI and the paths answer `404`. `HttpServer` sends a request to the UI when it is
+At start `createUiMount` (`adapters/in/http/ui-mount.ts`) checks for `ui/handler.js` next to the
+bundled `cli.mjs`. If it is there, the composition root passes its `UiHandler` to `HttpServer`; if not
+(running from source, as in tests), there is no UI and the paths answer `404`. `HttpServer` sends a request to the UI when it is
 not the API (`/api/v1…`) and no proxied service (`/playwright`, `/playwright-mcp`) claims it. The
 Host and origin checks run first, so they cover the UI too. The API `Router` is unchanged.
 

@@ -17,13 +17,18 @@ loads. Requests that arrive earlier wait. A failed load is logged and leaves the
 
 ```mermaid
 sequenceDiagram
-    participant M as main.ts / composition/ui.ts
+    participant Main as main.ts
+    participant LC as BridgeLifecycleService
     participant H as HttpServer
+    participant M as UI mount<br/>(adapters/in/http/ui-mount.ts)
     participant UI as dist/ui/handler.js<br/>(SvelteKit, adapter-node)
 
-    M->>M: createUiMount(dist/ui) (undefined if handler.js is missing)
-    M->>H: new HttpServer({ ui: mount.handler })
-    M->>H: start(config.http) → port
+    Main->>M: createUiMount(dist/ui) (undefined if handler.js is missing)
+    Main->>H: new HttpServer({ ui: mount.handler })
+    Main->>LC: start()
+    LC->>H: start() → port
+    LC->>Main: httpListening(port)
+    Main->>M: mount(bridgeApiUrl(host, port))
     M->>M: env SR_BRIDGE_API_URL = http://127.0.0.1:port
     M->>UI: import handler.js
     UI-->>M: handler (requests waiting for it now run)
@@ -31,7 +36,7 @@ sequenceDiagram
 
 ## A page request
 
-The bridge's UI mount (`composition/ui.ts`) redirects `/` to `/ui/` and marks a request from the
+The bridge's UI mount (`adapters/in/http/ui-mount.ts`) redirects `/` to `/ui/` and marks a request from the
 bridge's own machine with `x-sr-bridge-local: 1` (stripped from every other request), so the UI can
 [hide its log from the local screen reader](../decisions.md#a-ui-opened-on-the-bridges-machine-hides-its-log-from-the-screen-reader).
 `hooks.server.ts` builds a `BridgeApi` per request.
@@ -40,7 +45,7 @@ bridge's own machine with `x-sr-bridge-local: 1` (stripped from every other requ
 sequenceDiagram
     participant B as Browser
     participant H as HttpServer<br/>(adapters/in/http)
-    participant M as UI mount<br/>(composition/ui.ts)
+    participant M as UI mount<br/>(adapters/in/http/ui-mount.ts)
     participant UI as SvelteKit handler<br/>(BFF, hooks.server.ts)
     participant API as HttpServer<br/>/api/v1 (same process)
 

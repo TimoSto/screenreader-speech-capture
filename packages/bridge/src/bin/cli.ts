@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 import packageJson from '../../package.json' with { type: 'json' };
-import { ConfigError, startBridge } from '../main.js';
-import { flushConsole, runUntilStopped } from '../adapters/in/cli/lifecycle.js';
-import { flushTerminal } from '../adapters/out/log/async-console.js';
-import { killAllTreesNow } from '../adapters/out/process/process-tree.js';
+import { ConfigError, flushOutput, killChildProcessesNow, startBridge } from '../main.js';
+import { runUntilStopped } from '../adapters/in/cli/lifecycle.js';
 import { helpText, parseCli, UsageError } from '../adapters/in/cli/options.js';
 
 const fail = (message: string): never => {
@@ -41,19 +39,12 @@ try {
       }),
     process,
     // A forced exit must not leave the Playwright server's browsers behind.
-    {
-      onForcedExit: () => killAllTreesNow(),
-      flush: async () => {
-        await flushTerminal();
-        await flushConsole();
-      },
-    },
+    { onForcedExit: killChildProcessesNow, flush: flushOutput },
   );
 } catch (error) {
   if (error instanceof ConfigError) fail(error.message);
   const reason = error instanceof Error ? error.message : String(error);
   process.stderr.write(`screenreader-speech-capture-bridge: failed to start: ${reason}\n`);
-  await flushTerminal();
-  await flushConsole();
+  await flushOutput();
   process.exit(1);
 }

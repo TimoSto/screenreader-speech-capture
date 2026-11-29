@@ -3,8 +3,8 @@ import type http from 'node:http';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { MemoryLogger } from '../../test/fakes.js';
-import { bridgeApiUrl, createUiMount, LOCAL_HEADER, UI_LOGGER_KEY } from './ui.js';
+import { MemoryLogger } from '../../../../test/fakes.js';
+import { bridgeApiUrl, createUiMount, LOCAL_HEADER, UI_LOGGER_KEY } from './ui-mount.js';
 
 describe('createUiMount', () => {
   it('is undefined without a build of the UI', () => {

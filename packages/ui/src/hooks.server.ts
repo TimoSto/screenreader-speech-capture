@@ -3,7 +3,7 @@ import { bridgeApiFromEnv } from '#lib/server/bridge-from-env.js';
 import { serverLog } from '#lib/server/log.js';
 
 /**
- * Set by the bridge (`LOCAL_HEADER` in `packages/bridge/src/composition/ui.ts`) on a request that
+ * Set by the bridge (`LOCAL_HEADER` in `packages/bridge/src/adapters/in/http/ui-mount.ts`) on a request that
  * comes from the bridge's own machine, and removed from every other one. The UI can't import it:
  * the bridge and the UI don't depend on each other.
  */
