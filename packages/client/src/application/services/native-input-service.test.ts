@@ -236,7 +236,12 @@ describe('NativeInputService', () => {
   it('recordClick returns an empty recording when nothing is said', async () => {
     const { api, service } = setup();
     const recording = await service.recordClick({ x: 1, y: 2 }, { firstWithin: 100 });
-    expect(recording).toEqual({ entries: [], truncated: false, startSeq: 0 });
+    expect(recording).toEqual({
+      status: 'no-speech',
+      entries: [],
+      truncated: false,
+      startSeq: 0,
+    });
     expect(api.calls).toEqual(['click left 1,2']);
   });
 
@@ -282,5 +287,79 @@ describe('cancelling setFocus', () => {
       reason,
     );
     expect(api.calls).toEqual([]);
+  });
+});
+
+describe('setFocus with reload', () => {
+  it('lets the bridge bring the window to the front: no click, no reload', async () => {
+    const { api, service } = setup('1.21');
+    const page = new FakePage(geometry);
+    api.windows = [{ target: 'playwright', pid: 7, titleOf: () => page.title }];
+    await service.setFocus(page, { reload: true });
+    expect(api.calls.filter((call) => call.startsWith('click'))).toEqual([]);
+    expect(page.focused).toBe(1);
+    expect(page.reloads).toBe(0);
+  });
+
+  it('otherwise clicks the top-left corner of the content, then reloads', async () => {
+    const { api, service } = setup();
+    const page = new FakePage(geometry);
+    const reload = vi.spyOn(page, 'reload').mockImplementation(() => {
+      api.calls.push('reload');
+      return Promise.resolve();
+    });
+    await service.setFocus(page, { reload: true });
+    expect(api.calls.filter((call) => !call.startsWith('focus'))).toEqual([
+      'click left 109,143',
+      'reload',
+    ]);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('neither clicks nor reloads when the geometry is unreadable', async () => {
+    const { api, service } = setup();
+    const page = new FakePage({ screenX: 'x' });
+    await expect(service.setFocus(page, { reload: true })).rejects.toThrow(FocusError);
+    expect(api.calls.filter((call) => call.startsWith('click'))).toEqual([]);
+    expect(page.reloads).toBe(0);
+  });
+
+  it('does not reload if the click fails', async () => {
+    const { api, service } = setup();
+    const page = new FakePage(geometry);
+    api.click = () => Promise.reject(new BridgeHttpError(409, 'INPUT_DISABLED', 'off'));
+    await expect(service.setFocus(page, { reload: true })).rejects.toThrow(BridgeHttpError);
+    expect(page.reloads).toBe(0);
+  });
+
+  it.each([
+    ['a target', new FakePage(geometry), { boundingBox: () => Promise.resolve(null) }],
+    ['a page without reload()', { evaluate: () => Promise.resolve(geometry) }, undefined],
+  ])('refuses %s before anything happens', async (_what, page, target) => {
+    const { api, service } = setup();
+    await expect(service.setFocus(page, { reload: true, target })).rejects.toThrow(TypeError);
+    expect(api.calls).toEqual([]);
+  });
+});
+
+describe('the status of a recording', () => {
+  it('is silent after speech, no-speech without', async () => {
+    const { api, clock, service } = setup();
+    clock.at(10, () => api.speak('Heading'));
+    expect((await service.recordKeys('h')).status).toBe('silent');
+    expect((await service.recordClick({ x: 1, y: 1 })).status).toBe('no-speech');
+  });
+
+  it("is the bridge's, also when none of the speech is left", async () => {
+    const { api, service } = setup();
+    api.captureKeys = () =>
+      Promise.resolve({
+        status: 'silent',
+        startSeq: 0,
+        entries: [],
+        omitted: 0,
+        truncated: true,
+      });
+    expect(await service.recordKeys('h')).toMatchObject({ status: 'silent', entries: [] });
   });
 });

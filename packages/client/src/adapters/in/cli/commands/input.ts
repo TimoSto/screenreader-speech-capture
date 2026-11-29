@@ -249,7 +249,7 @@ async function act(
     captured = {
       entries: recording.entries,
       truncated: recording.truncated,
-      status: recording.entries.length === 0 ? 'no-speech' : 'silent',
+      status: recording.status,
       startSeq: recording.startSeq,
     };
     sent = sentOf(recording.window);

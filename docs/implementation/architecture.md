@@ -227,8 +227,8 @@ packages/client/src/
                        onSpeech), live feed (onSpeech)
   adapters/
     in/cli/            argv → in-ports → stdout + exit code; parsing and output only
-    in/playwright/     the fixture (`./playwright` subpath) and focusPage (bring to front,
-                       else click + reload)
+    in/playwright/     the fixture (`./playwright` subpath): session per test, focus before it,
+                       key guard, reporting
     out/fs-config/     client.json in %APPDATA% / ~/.config, atomic writes
     out/http/          BridgeApi on fetch (REST + SSE parser), DTO ↔ domain mapping, the API
                        version header check on every answer, and what it takes for an older
@@ -259,11 +259,15 @@ ports (the speech one and this one) and forwards to two services that share one 
 which checks the API version of every answer
 ([decision](decisions.md#the-client-checks-the-api-version-on-every-answer)).
 
-The fixture (the `./playwright` subpath, a driving adapter) first asks `NativeInput.bringToFront`
-(the bridge finds the window by a title marker). Where that returns `null`, `focusPage` reads the
-window geometry from the `Page` (see [Native input](../usage/native-input.md)), clicks the corner
-of the page content and reloads. Pure domain functions (`clickPoint(geometry, target?)`,
-`contentCornerPoint`) do the math, so they are unit-tested without a browser.
+The fixture (the `./playwright` subpath, a driving adapter) calls `NativeInput.setFocus`, which
+first asks `bringToFront`
+(the bridge finds the window by a title marker). Where that returns `null`, it reads the window
+geometry from the page (see [Native input](../usage/native-input.md)) and clicks: the title bar, a
+target element, or, with `reload` (the fixture), the corner of the page content, after which it
+reloads. That is all in `NativeInputService.setFocus`; the fixture only calls it. Pure domain
+functions (`clickPoint(geometry, target?)`, `contentCornerPoint`) do the math, and
+`sessionOwnership` judges whose session is current when a test ends (the fixture words the report),
+so both are unit-tested without a browser or Playwright.
 `SpeechCaptureClient` forwards each method by hand to one of the two services, so its public type
 is exactly the two ports.
 

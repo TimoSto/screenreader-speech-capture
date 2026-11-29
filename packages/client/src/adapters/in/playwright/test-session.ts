@@ -1,5 +1,6 @@
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import { BridgeHttpError, SpeechTruncatedError, TRUNCATED_HINT } from '../../../domain/errors.js';
+import { sessionOwnership, type SessionOwnership } from '../../../domain/session-ownership.js';
 import type { Session, SessionList } from '../../../domain/session.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 
@@ -53,15 +54,16 @@ export async function withTestSession(
     const failed = testInfo.status !== undefined && testInfo.status !== testInfo.expectedStatus;
     const wantsTranscript =
       options.attach === 'always' || (options.attach === 'on-failure' && failed);
-    const own = await ownership(speech, session);
+    const ownership = await ownershipOf(speech, session);
     // Read before ending: speech after the end belongs to no session.
     let transcript: string | undefined;
     if (wantsTranscript) {
-      transcript = own.restarted ? RESTARTED : await transcriptOf(speech, session);
+      transcript =
+        ownership.state === 'restarted' ? RESTARTED : await transcriptOf(speech, session);
     }
-    let { lost } = own;
-    const { end } = own;
-    if (end !== undefined) {
+    let lost = whyLost(session, ownership);
+    if (ownership.state === 'own') {
+      const { end } = ownership;
       await attempt('end the speech session', async () => {
         if (!(await speech.endSession({ session: end }))) {
           lost ??= `Session ${end} stopped being current while the test ended.`;
@@ -79,50 +81,40 @@ export async function withTestSession(
 
 const RESTARTED = '(speech transcript not available: the bridge restarted during the test)';
 
-interface Ownership {
-  /** The session to end: the test's own, or one it started itself. */
-  end?: number;
-  /** Why the test's session was no longer the current one. */
-  lost?: string;
-  /** Its id now belongs to a session of a restarted bridge. */
-  restarted?: boolean;
-}
-
 /** Whose session is current as the test ends. */
-async function ownership(
+async function ownershipOf(
   speech: Pick<SpeechCapture, 'sessions'>,
   session: Session,
-): Promise<Ownership> {
+): Promise<SessionOwnership> {
   let list: SessionList;
   try {
     list = await speech.sessions();
   } catch (error) {
     warn('check whose session is current', error);
     // Ending by id is safe either way.
-    return { end: session.id };
+    return { state: 'own', end: session.id };
   }
-  const current = list.sessions.find((s) => s.id === list.currentId);
-  const own = list.sessions.find((s) => s.id === session.id);
-  // Before API 1.29 ids start again after a restart; `startSeq` tells the two apart.
-  if (own && own.startSeq !== session.startSeq) {
-    return {
-      restarted: true,
-      lost: 'The bridge restarted during the test: its session and speech are gone.',
-    };
+  return sessionOwnership(session, list);
+}
+
+/** Why the test's session was no longer its own when the test ended, `undefined` if it was. */
+function whyLost(session: Session, ownership: SessionOwnership): string | undefined {
+  switch (ownership.state) {
+    case 'own':
+      return undefined;
+    case 'restarted':
+      return 'The bridge restarted during the test: its session and speech are gone.';
+    case 'lost': {
+      const { current } = ownership;
+      const instead = current
+        ? `${describe(current)} is current`
+        : 'it was ended, or the bridge restarted';
+      return (
+        `Session ${session.id} was no longer current when the test ended: ${instead}. Speech ` +
+        'since then is not in this transcript.'
+      );
+    }
   }
-  if (current?.id === session.id) return { end: session.id };
-  // The test started another session through the same client.
-  if (current && session.client !== null && current.client === session.client) {
-    return { end: current.id };
-  }
-  const instead = current
-    ? `${describe(current)} is current`
-    : 'it was ended, or the bridge restarted';
-  return {
-    lost:
-      `Session ${session.id} was no longer current when the test ended: ${instead}. Speech since ` +
-      'then is not in this transcript.',
-  };
 }
 
 const describe = ({ id, name, client }: Session) =>

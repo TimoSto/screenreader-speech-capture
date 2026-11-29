@@ -28,8 +28,9 @@ So the bridge has three native-input endpoints:
 For the click fallback the **client calculates the coordinates**, because the bridge doesn't know
 where that window is. `setFocus(page)` reads `window.screenX/Y`, the difference between the outer and
 inner window size, and `devicePixelRatio` through `page.evaluate`. From those it computes a click
-point: the window's title bar by default, or the centre of a `target` element you pass. Then it
-calls `/api/v1/input/click`.
+point: the window's title bar by default, the centre of a `target` element you pass, or, with
+`reload: true`, the top-left corner of the page content. Then it calls `/api/v1/input/click`, and
+with `reload` reloads the page.
 
 **Which keys to use:**
 
@@ -37,7 +38,7 @@ calls `/api/v1/input/click`.
 |---|---|
 | Interact with the page (Tab, type, Enter on a button) | Playwright: `page.keyboard.press('Tab')` |
 | Give the screen reader a command (next heading, read title, elements list) | Native: `pressKeys('h')`, or `recordKeys('Insert+T')` to also get what it said (fixtures; the library has the same functions) |
-| Before either: make the browser the foreground window | `speech.setFocus(page)`: the bridge brings the window forward if it started the browser, otherwise a title-bar click. The [Playwright fixture](client.md#playwright-fixture) does it automatically with its own `setFocus()` (its fallback: a click on the top-left corner of the page content, then a reload). An agent (Playwright MCP) runs the CLI's [`focus`](client.md#cli-for-agents) without options; `focus --script` / `--geometry` is the click fallback |
+| Before either: make the browser the foreground window | `speech.setFocus(page)`: the bridge brings the window forward if it started the browser, otherwise a title-bar click. The [Playwright fixture](client.md#playwright-fixture) does it automatically with its own `setFocus()`, which is `setFocus(page, { reload: true })` (its fallback: a click on the top-left corner of the page content, then a reload). An agent (Playwright MCP) runs the CLI's [`focus`](client.md#cli-for-agents) without options; `focus --script` / `--geometry` is the click fallback |
 
 ## Key names
 

@@ -3,7 +3,6 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { RecordingInputInjector } from '../../bridge/test/fakes.js';
 import { freePort, send, start } from '../../bridge/test/helpers.js';
 import { checkServerVersion } from '../src/adapters/in/playwright/check-version.js';
-import { focusPage } from '../src/adapters/in/playwright/focus.js';
 import {
   sessionName,
   withTestSession,
@@ -153,7 +152,7 @@ describe('checkServerVersion', () => {
   });
 });
 
-describe('focusPage', () => {
+describe('the setFocus fixture (setFocus with reload)', () => {
   it('sends a native click at the content corner to the bridge, then reloads', async () => {
     const inputInjector = new RecordingInputInjector();
     const b = await start({}, { inputInjector });
@@ -178,7 +177,7 @@ describe('focusPage', () => {
         return Promise.resolve();
       },
     };
-    await focusPage(client, page);
+    await client.setFocus(page, { reload: true });
     expect(inputInjector.calls).toEqual(['click left 109,143', 'reload']);
   });
 });
