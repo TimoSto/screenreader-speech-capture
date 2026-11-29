@@ -25,6 +25,7 @@ export type {
   SilenceResult,
   SpeechCapture,
   StartSessionOptions,
+  EndSessionOptions,
   WaitOptions,
 } from './application/ports/in/speech-capture.js';
 export type {

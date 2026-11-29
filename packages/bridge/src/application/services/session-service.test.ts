@@ -29,6 +29,22 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('SessionService', () => {
+  it('ends a given session only while it is current, and says what it ended', () => {
+    const { sessions, published, logger } = setup();
+    sessions.start({ name: 'a', client: 'one' });
+    sessions.start({ name: 'b', client: 'two' });
+    published.length = 0;
+    expect(sessions.end('one', 1)).toBeNull();
+    expect(published).toEqual([]);
+    expect(sessions.list().currentId).toBe(2);
+    expect(() => sessions.end('one', 3)).toThrow(notFound);
+    expect(sessions.end('one', 2)).toMatchObject({ id: 2, name: 'b' });
+    expect(published).toHaveLength(1);
+    expect(logger.lines.at(-1)).toContain('client one ended session 2');
+    expect(sessions.end('one', 2)).toBeNull();
+    expect(sessions.end('one')).toBeNull();
+  });
+
   it('starts a session that becomes current and publishes it', () => {
     const { sessions, published } = setup();
     const { session, replaced } = sessions.start({ name: '  checkout  ', run: 'nightly' });

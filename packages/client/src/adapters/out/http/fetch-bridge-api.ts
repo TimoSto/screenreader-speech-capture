@@ -9,6 +9,7 @@ import {
   checkDto,
   CLIENT_HEADER,
   InputCaptureSchema,
+  EndSessionResponseSchema,
   SessionListSchema,
   SessionSchema,
   SpeechEntrySchema,
@@ -148,8 +149,17 @@ export class FetchBridgeApi implements BridgeApi {
     return { ...toSession(started), replaced: started.replaced && toSession(started.replaced) };
   }
 
-  async endSession(): Promise<void> {
-    await this.request('POST', '/sessions/end');
+  async endSession(session?: number): Promise<boolean> {
+    if (session === undefined) {
+      await this.request('POST', '/sessions/end');
+      return true;
+    }
+    const path = `/sessions/end?session=${String(session)}`;
+    const response = await this.request('POST', path);
+    // A bridge that ignores the parameter answers as without it: the current session has ended.
+    if (response.status === 204) return true;
+    const { ended } = await this.body(EndSessionResponseSchema, response, 'POST', path);
+    return ended !== null;
   }
 
   async deleteSession(id: number): Promise<void> {
@@ -285,6 +295,17 @@ export class FetchBridgeApi implements BridgeApi {
     options?: RequestOptions,
   ): Promise<DtoOf<S>> {
     const response = await this.request(method, path, options);
+    return this.body(schema, response, method, path, options);
+  }
+
+  /** The body of `response`, checked as {@link FetchBridgeApi.json} says. */
+  private async body<S extends DtoSchema>(
+    schema: S,
+    response: Response,
+    method: string,
+    path: string,
+    options?: RequestOptions,
+  ): Promise<DtoOf<S>> {
     let text: string;
     try {
       text = await response.text();

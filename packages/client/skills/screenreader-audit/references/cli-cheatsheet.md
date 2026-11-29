@@ -34,7 +34,10 @@ Run as `screenreader-speech-capture-client <cmd>` (global install, pinned) or
 
 The CLI keeps no state between calls: `--since mark:<label>` finds a step's start again (the newest
 marker with that label; none = exit 3). Reads and waits default to the current session, or the
-whole buffer when none is current.
+whole buffer when none is current; `SR_SPEECH_SESSION=<id>` makes that session the default, also for
+`session end`. `session end <id>` ends only that session (`"ended": false`, exit 0, if it isn't
+current). `SR_SPEECH_CLIENT_NAME` names you to the bridge, so it warns when someone else's session is
+replaced.
 
 Full reference: <https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client.md#cli-for-agents>,
 <https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/native-input.md>,

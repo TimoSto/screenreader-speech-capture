@@ -72,9 +72,11 @@ sequenceDiagram
     F->>B: GET /speech + stream (see the SSE flows)
     B-->>F: entry
     R->>F: test ends
+    F->>B: GET /api/v1/sessions (still the current session?)
+    Note over F: if not: annotation speech-session-lost,<br/>another client's session keeps running
     F->>B: GET /api/v1/speech?session=id (transcript for the report)
-    F->>B: POST /api/v1/sessions/end
-    Note over F: a failure of either is a warning,<br/>never a failed test
+    F->>B: POST /api/v1/sessions/end?session=id
+    Note over F: a failure of any of these is a warning,<br/>never a failed test
 ```
 
 ## An agent drives the browser through MCP

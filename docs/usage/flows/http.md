@@ -94,8 +94,8 @@ sequenceDiagram
     B-->>C: 200 matched: true, entry seq 340
     C->>B: GET /api/v1/speech?since=339&session=current
     B-->>C: 200 entries of session 7
-    C->>B: POST /api/v1/sessions/end
-    B-->>C: 204
+    C->>B: POST /api/v1/sessions/end?session=7
+    B-->>C: 200 {"ended": session 7}<br/>({"ended": null} if another one is current)
     SR->>B: "Desktop" → seq 341, sessionId null
 ```
 

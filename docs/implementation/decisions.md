@@ -291,6 +291,13 @@ themselves (`X-SR-Speech-Client`), and the bridge warns when one ends or replace
 session, and returns the replaced session from `POST /sessions`. A lease that expires could
 come later if parallel workers become a real use case.
 
+Ending a session by id (API 1.27) is not a lock: anyone can still start or end sessions. It only
+keeps a client from ending a session it didn't mean. The bridge answers `200` with what it ended
+instead of an error, because "already gone" is a normal outcome of cleaning up. Bridges from before
+ignore the id (until 1.24) or refuse it (1.25, 1.26), so the client looks at the current session
+first and falls back to a plain end where the id is refused. The CLI keeps no state, so a bare
+`session end` still ends whatever is current.
+
 ## Deleting a session is a 400 for the current one, and sends no event
 
 `DELETE /sessions?session=<id>` refuses the current session and `none` with `INVALID_REQUEST`

@@ -78,11 +78,13 @@ async function run(
   args: string[],
   config: ManageClientConfig = fakeConfig().config,
   fake = fakeSpeech(),
+  pinnedSession?: string,
 ) {
   let stdout = '';
   let stderr = '';
   const code = await runCli(args, {
     config,
+    pinnedSession,
     speech: fake.speech,
     input: fake.input,
     stdout: (t) => (stdout += t),
@@ -538,6 +540,76 @@ describe('speech commands', () => {
     });
     expect((await cli(['status'], fake)).stdout).toContain('session none current, 2 in the buffer');
   });
+
+  it('session end <id> ends only that session, and says when it is not current', async () => {
+    const fake = fakeSpeech();
+    await cli(['session', 'start', 'one'], fake);
+    await cli(['session', 'start', 'two'], fake);
+    const other = await cli(['session', 'end', '1'], fake);
+    expect(other).toEqual({
+      code: EXIT.ok,
+      stdout: '',
+      stderr: 'Warning: session 1 is not current: nothing ended.\n',
+    });
+    expect((await cli(['session', 'end', '1', '--json'], fake)).stdout).toBe('{"ended":false}\n');
+    expect((await cli(['session', 'end', '2'], fake)).stdout).toBe('Session 2 ended.\n');
+    expect(JSON.parse((await cli(['session', 'list', '--json'], fake)).stdout)).toMatchObject({
+      currentId: null,
+    });
+  });
+
+  it('SR_SPEECH_SESSION is the session of session end and of the reads', async () => {
+    const fake = fakeSpeech();
+    const pinned = (args: string[]) => run(args, undefined, fake, '1');
+    await cli(['session', 'start', 'one'], fake);
+    await fake.api.mark('step');
+    fake.api.speak('in one');
+    await cli(['session', 'start', 'two'], fake);
+    await fake.api.mark('step');
+    fake.api.speak('in two');
+    expect((await pinned(['text'])).stdout).toBe('in one\n');
+    expect((await pinned(['speech', '--since', 'mark:step'])).stdout).toContain('in one');
+    expect((await pinned(['wait', 'in two', '--timeout', '0'])).code).toBe(EXIT.timeout);
+    expect((await pinned(['wait-silence', '--since', 'mark:step'])).code).toBe(EXIT.ok);
+    expect(fake.api.calls).toContain('latest marker step session=1');
+    // An option names another scope.
+    expect((await pinned(['text', '--session', '2'])).stdout).toBe('in two\n');
+    expect((await pinned(['text', '--all'])).stdout).toBe('in one\nin two\n');
+    // Clearing always says what it clears.
+    expect((await pinned(['clear'])).code).toBe(EXIT.usage);
+    expect((await pinned(['session', 'end'])).stderr).toContain('session 1 is not current');
+    expect((await pinned(['session', 'end', '2'])).stdout).toBe('Session 2 ended.\n');
+  });
+
+  it('an empty SR_SPEECH_SESSION is unset', async () => {
+    const fake = fakeSpeech();
+    await cli(['session', 'start', 'one'], fake);
+    const result = await run(['session', 'end'], undefined, fake, '');
+    expect(result.stdout).toBe('Session ended.\n');
+  });
+
+  it.each(['current', '0', 'x'])(
+    'a bad SR_SPEECH_SESSION (%s) is a usage error where it is read',
+    async (value) => {
+      for (const args of [['text'], ['speech'], ['session', 'end'], ['wait', 'x']]) {
+        const fake = fakeSpeech();
+        const result = await run(args, undefined, fake, value);
+        expect(result.code).toBe(EXIT.usage);
+        expect(result.stderr).toContain('SR_SPEECH_SESSION must be a session id');
+        expect(fake.api.calls).toEqual([]);
+      }
+      expect((await run(['session', 'list'], undefined, fakeSpeech(), value)).code).toBe(EXIT.ok);
+    },
+  );
+
+  it.each([[['session', 'end', 'x']], [['session', 'end', '']], [['session', 'end', '1', '2']]])(
+    '%j is a usage error',
+    async (args) => {
+      const fake = fakeSpeech();
+      expect((await cli(args, fake)).code).toBe(EXIT.usage);
+      expect(fake.api.calls).toEqual([]);
+    },
+  );
 
   it('session delete removes an ended session and refuses bad ids', async () => {
     const fake = fakeSpeech();

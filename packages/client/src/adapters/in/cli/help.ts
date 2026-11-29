@@ -1,7 +1,7 @@
 import { KEY_ALIASES, MODIFIER_KEYS, NAMED_KEYS } from '@screenreader-speech-capture/shared';
 import { COMMAND_GROUPS } from './commands/index.js';
 import type { Command, HelpLine } from './command.js';
-import { GLOBAL_OPTIONS, NAME, OPTIONS } from './options.js';
+import { GLOBAL_OPTIONS, NAME, OPTIONS, SESSION_ENV } from './options.js';
 
 /** Column where command descriptions start; longer usages put theirs on the next line. */
 const COLUMN = 25;
@@ -81,6 +81,8 @@ speech, text and wait read the current session (everything since "session start"
 whole buffer when no session is current. --session <id> reads another session (<id> may be
 "current": an error if none is current), --all the whole buffer; clear takes the same words.
 wait-silence looks up its marker there too and listens to all speech.
+${SESSION_ENV}=<id> is the session these read without --session or --all, and the one
+"session end" ends without an id. SR_SPEECH_CLIENT_NAME names this client to the bridge.
 tail without --since prints only new speech.
 
 <command> --help shows one command; --help --json describes every command and its --json

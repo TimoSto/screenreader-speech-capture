@@ -17,6 +17,8 @@ export interface CliIo {
   stdout: (text: string) => void;
   stderr: (text: string) => void;
   version: string;
+  /** `SR_SPEECH_SESSION` as set: the session of `session end` and the default scope of reads. */
+  pinnedSession?: string | undefined;
   /**
    * Takes over Ctrl+C for a command that runs until interrupted (`tail`): the returned signal
    * aborts on SIGINT / SIGTERM (and when stdout is closed) instead of the process exiting.

@@ -86,7 +86,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 | `POST /api/v1/markers` `{ "label": "step 3" }` | Insert a marker into the timeline (shown in the UI, returned in lists). Requires `content-type: application/json` (a web page can't send that cross-origin without a CORS preflight). Returns `201` with the new entry. |
 | `GET /api/v1/markers/latest?label=step%203&session=<id>\|current\|active\|none` | The newest marker whose text is `label` (trimmed, compared exactly), in the session's scope or in all entries (since API 1.20). Always `200`: `{ "marker": {...} }`, or `{ "marker": null }` when there is none (also when it was dropped or cleared). Its `seq` is the `since` to read the step from. `400` for a missing or empty label, `404` for an unknown session. |
 | `POST /api/v1/sessions` `{ "name": "checkout test", "run": "nightly-42" }` | Start a [session](speech-capture.md#sessions): it becomes current and the previous one ends. `name` is required, `run` optional (both trimmed, not empty, at most 1000 characters). Requires `content-type: application/json`. Returns `201` with the new `Session`; its `startSeq` is the `since` that reads it from its start. If another client's session was current (see [Clients](#clients)), it is not refused: the bridge logs a warning and the answer has that session in `replaced` (otherwise `null`, since API 1.10). |
-| `POST /api/v1/sessions/end` | End the current session (`204`). Entries after this have `sessionId: null`. Does nothing if no session is current. Ending another client's session is logged as a warning. |
+| `POST /api/v1/sessions/end?session=<id>` | End the current session (`204`). Entries after this have `sessionId: null`. Does nothing if no session is current. Ending another client's session is logged as a warning. With `session` (an `id`, since API 1.27), end it only if it has that id, and say what happened: `200 { "ended": Session }`, or `{ "ended": null }` when that session is not current and nothing was ended. `404` for an id never given out. Ids [start again at 1](#data-model) after a restart. |
 | `DELETE /api/v1/sessions?session=<id>` | Delete an ended session and its entries (`204`, since API 1.16). `400` for the current session (end it first) and for `current` or `none`, `404` for an id never given out. A session that is already gone is not an error. Sends no event. |
 | `GET /api/v1/sessions` | `{ "sessions": [...], "currentId": 7, "outsideEntries": 12 }`: the sessions that still have entries in the buffer, plus the current one, newest first. `currentId` is `null` when no session is current. `outsideEntries` counts the entries in the buffer outside any session, the ones `session=none` reads (since API 1.15). |
 | `POST /api/v1/input/click` `{ "x": 640, "y": 12, "button": "left" }` | Native mouse click at screen coordinates (physical pixels). See [Native input](native-input.md). `204`, or `200` with the speech it caused when the body has `capture` (since API 1.19, see [Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes)). |
@@ -102,7 +102,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 {
   "bridge": {
     "version": "0.3.0",
-    "apiVersion": "1.26",
+    "apiVersion": "1.27",
     "state": "ready",
     "startedAt": "2026-11-07T14:00:58.000Z"
   },
@@ -135,12 +135,14 @@ through, with the access rules of the API plus a stricter `Origin` check, and an
 ## Clients
 
 A client may name itself with the `X-SR-Speech-Client` request header (since API 1.10; the
-library sends `<host> pid <process id>`, the CLI `<host> cli`). The bridge stores it as the
+library sends `<host> pid <process id>`, the CLI `<host> cli`, or both what
+[`SR_SPEECH_CLIENT_NAME`](client.md#client-name) says). The bridge stores it as the
 session's `client`. One screen reader means one current session, so when a client starts or ends
 a session another client started, the bridge doesn't refuse: it logs a `[bridge]` warning and
 `POST /sessions` returns the replaced session in `replaced`. Without the header the client is
 unknown (`null`); replacing an unknown client's session as an unknown client is not warned about
-([decisions](../implementation/decisions.md#sessions-warn-instead-of-locking)).
+([decisions](../implementation/decisions.md#sessions-warn-instead-of-locking)). To end only its
+own session, a client passes its id to `POST /sessions/end`.
 
 ## curl examples
 
@@ -152,6 +154,7 @@ curl "$VM/api/v1/speech?session=current"
 curl "$VM/api/v1/speech/wait?contains=Submit%2C%20button&timeoutMs=5000"
 curl -N $VM/api/v1/speech/stream
 curl -X POST $VM/api/v1/sessions/end
+curl -X POST "$VM/api/v1/sessions/end?session=7"   # only if session 7 is the current one
 curl -X DELETE "$VM/api/v1/sessions?session=7"   # delete one ended session
 curl -X DELETE "$VM/api/v1/speech?session=current"   # clear the current session's speech, keep it running
 curl -X DELETE $VM/api/v1/speech   # wipe everything

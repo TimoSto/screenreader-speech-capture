@@ -12,6 +12,7 @@ function setup(status = 'passed') {
     titlePath: ['a.spec.ts', 'works'],
     status,
     expectedStatus: 'passed',
+    annotations: [],
     attach: (_name, { body }) => {
       attachments.push(body);
       return Promise.resolve();
@@ -46,7 +47,7 @@ describe('withTestSession teardown', () => {
   ])('passes the test and ends the session when %s for the read', async (_name, error) => {
     const { api, attachments, warnings, run, current } = setup();
     await run(() => {
-      api.failures = [error];
+      api.listSpeech = () => Promise.reject(error);
     });
     expect(attachments).toEqual([`(speech transcript not available: ${error.message})`]);
     expect(warnings()).toEqual([expect.stringContaining('could not read the speech transcript')]);
@@ -73,7 +74,7 @@ describe('withTestSession teardown', () => {
     const { api, run } = setup('failed');
     await expect(
       run(() => {
-        api.failures = [new BridgeUnreachableError('http://vm:5151')];
+        api.listSpeech = () => Promise.reject(new BridgeUnreachableError('http://vm:5151'));
         api.endSession = () => Promise.reject(new Error('end failed'));
         throw new Error('the assertion');
       }),
@@ -84,5 +85,104 @@ describe('withTestSession teardown', () => {
     const { api, run } = setup();
     api.failures = [new BridgeUnreachableError('http://vm:5151')];
     await expect(run()).rejects.toThrow(BridgeUnreachableError);
+  });
+});
+
+describe('withTestSession and session ownership', () => {
+  const lost = (testInfo: TestInfoLike) =>
+    testInfo.annotations.filter(({ type }) => type === 'speech-session-lost');
+
+  it('says nothing about a test that kept its session', async () => {
+    const { testInfo, warnings, run } = setup();
+    await run();
+    expect(testInfo.annotations).toEqual([]);
+    expect(warnings()).toEqual([]);
+  });
+
+  it("marks a test whose start replaced another client's session", async () => {
+    const { api, testInfo, warnings, run } = setup();
+    api.clientName = 'agent';
+    await api.startSession({ name: 'audit' });
+    api.clientName = 'worker';
+    await run();
+    expect(testInfo.annotations).toEqual([
+      {
+        type: 'speech-session-replaced',
+        description: expect.stringContaining('session 1 "audit" of agent') as string,
+      },
+    ]);
+    expect(warnings()).toHaveLength(1);
+  });
+
+  it.each(['supported', 'refused', 'ignored'] as const)(
+    "never ends another client's session (the parameter %s)",
+    async (endParameter) => {
+      const { api, testInfo, attachments, run, current } = setup();
+      api.endParameter = endParameter;
+      api.clientName = 'worker';
+      await run(async () => {
+        api.speak('mine');
+        api.clientName = 'agent';
+        await api.startSession({ name: 'audit' });
+        api.speak('theirs');
+      });
+      expect(await current()).toBe(2);
+      expect(attachments).toEqual(['mine']);
+      expect(lost(testInfo)).toEqual([
+        {
+          type: 'speech-session-lost',
+          description: expect.stringContaining('session 2 "audit" of agent') as string,
+        },
+      ]);
+    },
+  );
+
+  it('marks a test whose session someone ended', async () => {
+    const { api, testInfo, attachments, run } = setup();
+    await run(async () => {
+      api.speak('mine');
+      await api.endSession();
+      api.speak('after');
+    });
+    expect(attachments).toEqual(['mine']);
+    expect(lost(testInfo)).toHaveLength(1);
+  });
+
+  it('ends a session the test started itself, without a report', async () => {
+    const { api, testInfo, run, current } = setup();
+    api.clientName = 'worker';
+    await run(async () => {
+      await api.startSession({ name: 'second half' });
+    });
+    expect(await current()).toBeNull();
+    expect(testInfo.annotations).toEqual([]);
+  });
+
+  it('does not read or end the session that reuses its id after a restart', async () => {
+    const { api, testInfo, attachments, run, current } = setup();
+    api.speak('before');
+    await run(async () => {
+      api.restart();
+      api.clientName = 'agent';
+      await api.startSession({ name: 'after the restart' });
+      api.speak('theirs');
+    });
+    expect(await current()).toBe(1);
+    expect(attachments).toEqual([
+      '(speech transcript not available: the bridge restarted during the test)',
+    ]);
+    expect(lost(testInfo)).toHaveLength(1);
+  });
+
+  it('still tries to end its session when it cannot see whose is current', async () => {
+    const { api, testInfo, warnings, run, current } = setup();
+    const list = api.listSessions.bind(api);
+    let calls = 0;
+    api.listSessions = () =>
+      calls++ === 0 ? Promise.reject(new BridgeUnreachableError('http://vm:5151')) : list();
+    await run();
+    expect(await current()).toBeNull();
+    expect(lost(testInfo)).toEqual([]);
+    expect(warnings()).toEqual([expect.stringContaining('whose session is current')]);
   });
 });

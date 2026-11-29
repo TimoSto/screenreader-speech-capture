@@ -41,7 +41,9 @@ may not survive to the next one), always with that exact number: an unpinned one
 newest, which may change the CLI. If you can't find a version, ask.
 
 This skill can be newer than the CLI. On `"wait-silence" does not take --since` (exit 3), offer to
-update the CLI; until then, `wait` for the expected text, or `wait-silence --quiet-for 3000`.
+update the CLI; until then, `wait` for the expected text, or `wait-silence --quiet-for 3000`. If
+`session end <id>` is a usage error (exit 3), check that `session.current.id` is yours before a bare
+`session end`.
 
 The client's version doesn't have to match the bridge's, but the API major does: on
 `IncompatibleBridgeError` (exit 2) show the user the message and agree on a matching version.

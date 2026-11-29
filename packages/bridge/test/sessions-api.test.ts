@@ -1,3 +1,4 @@
+import { checkDto, EndSessionResponseSchema } from '@screenreader-speech-capture/shared';
 import type {
   ErrorBodyDto,
   SessionDto,
@@ -66,6 +67,27 @@ describe('Sessions API', () => {
       expect.stringContaining('session 2 "b" (client worker 2) replaced session 1 "a"'),
       expect.stringContaining('client worker 1 ended session 2 "b" (client worker 2)'),
     ]);
+  });
+
+  it('ends a given session only while it is the current one', async () => {
+    const bridge = await start();
+    await post(bridge, '/sessions', { name: 'a' }, 'worker 1');
+    await post(bridge, '/sessions', { name: 'b' }, 'worker 2');
+    const end = async (id: number) => {
+      const response = await post(bridge, `/sessions/end?session=${id}`);
+      return { status: response.status, body: await response.json() };
+    };
+    const current = async () =>
+      (await json<SessionListDto>(await fetch(api(bridge, '/sessions')))).currentId;
+
+    expect(await end(1)).toEqual({ status: 200, body: { ended: null } });
+    expect(await current()).toBe(2);
+    expect(await end(3)).toMatchObject({ status: 404, body: { error: { code: 'NOT_FOUND' } } });
+    const ended = await end(2);
+    expect(ended).toMatchObject({ status: 200, body: { ended: { id: 2, name: 'b' } } });
+    expect(checkDto(EndSessionResponseSchema, ended.body)).toMatchObject({ ok: true });
+    expect(await current()).toBeNull();
+    expect(await end(2)).toEqual({ status: 200, body: { ended: null } });
   });
 
   it('starts, lists and ends sessions, and scopes reads to them', async () => {

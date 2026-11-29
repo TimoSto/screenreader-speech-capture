@@ -161,6 +161,24 @@ describe('FetchBridgeApi requests', () => {
     ]);
   });
 
+  it.each<[string, () => Response, boolean]>([
+    ['ended', () => json({ ended: sessionDto }), true],
+    ['not current', () => json({ ended: null }), false],
+    // A bridge before 1.25 ignores the id and ends the current session.
+    ['an old bridge', () => new Response(null, { status: 204 }), true],
+  ])('ends a session by id: %s', async (_name, answer, ended) => {
+    const { fetch, calls } = fakeFetch(answer);
+    expect(await api(fetch).endSession(7)).toBe(ended);
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      'POST http://vm:5151/api/v1/sessions/end?session=7',
+    ]);
+  });
+
+  it('checks the answer of an end by id', async () => {
+    const { fetch } = fakeFetch(() => json({ ended: 'yes' }));
+    await expect(api(fetch).endSession(7)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+  });
+
   it('posts native clicks and key presses', async () => {
     const { fetch, calls } = fakeFetch(() => new Response(null, { status: 204 }));
     const bridge = api(fetch);
