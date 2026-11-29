@@ -1,17 +1,13 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared';
 import type { ServiceName } from '../../domain/child-service.js';
 import { AppError, invalidField } from '../../domain/errors.js';
-import type {
-  FocusedWindow,
-  FocusRequest,
-  FocusTarget,
-  FocusWindow,
-} from '../ports/in/focus-window.js';
+import type { FocusedWindow, FocusRequest, FocusWindow } from '../ports/in/focus-window.js';
 import type { InputQueue } from '../ports/in/send-native-input.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
 import type { AppWindow, WindowSystem } from '../ports/out/window-system.js';
+import { BROWSER_TARGETS } from '../shared/browser-targets.js';
 
 interface WindowFocusDeps {
   windows: WindowSystem;
@@ -26,11 +22,6 @@ interface WindowFocusDeps {
 /** How long a `title` may take to show up in the window title, and how often it is looked for. */
 export const TITLE_WAIT = { timeoutMs: 2000, pollMs: 50 } as const;
 
-const TARGETS: Readonly<Record<FocusTarget, { service: ServiceName; name: string }>> = {
-  mcp: { service: 'mcp', name: 'Playwright MCP' },
-  playwright: { service: 'playwright', name: 'the Playwright server' },
-};
-
 /**
  * Brings a window of a browser the bridge started to the front
  * (docs/usage/native-input.md#bringing-the-browser-to-the-front): the front-most visible
@@ -41,7 +32,7 @@ export class WindowFocusService implements FocusWindow {
   constructor(private readonly deps: WindowFocusDeps) {}
 
   async focus({ target, title, signal }: FocusRequest): Promise<FocusedWindow> {
-    const known = Object.hasOwn(TARGETS, target) ? TARGETS[target] : undefined;
+    const known = Object.hasOwn(BROWSER_TARGETS, target) ? BROWSER_TARGETS[target] : undefined;
     if (!known) throw invalidField('target', 'must be mcp or playwright');
     if (title !== undefined && (title === '' || title.length > API_LIMITS.input.focusTitleLength)) {
       throw invalidField('title', `must be 1 to ${API_LIMITS.input.focusTitleLength} characters`);

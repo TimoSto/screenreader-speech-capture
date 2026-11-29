@@ -41,6 +41,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The bridge focuses browser windows it started](#the-bridge-focuses-browser-windows-it-started) ([#218](https://github.com/TimoSto/screenreader-speech-capture/pull/218))
 - [A client that gives up cancels its input](#a-client-that-gives-up-cancels-its-input) ([#321](https://github.com/TimoSto/screenreader-speech-capture/pull/321))
 - [Input answers name the front window, with a `200`](#input-answers-name-the-front-window-with-a-200) ([#332](https://github.com/TimoSto/screenreader-speech-capture/pull/332))
+- [Keys can require a browser, not a window](#keys-can-require-a-browser-not-a-window) ([#331](https://github.com/TimoSto/screenreader-speech-capture/issues/331))
 
 **Releases**
 
@@ -712,8 +713,31 @@ only where the window can be read was rejected: callers would handle two shapes,
 would still change on the machines native input is for. A header would have kept the `204`, but a
 window title doesn't fit one without an encoding of its own.
 
-The bridge only reports. Refusing input for another window than an expected one is a separate
-question: it needs rules for matching a window, and for sequences.
+This only reports. Refusing keys for another window than an expected one came later
+([Keys can require a browser](#keys-can-require-a-browser-not-a-window)).
+
+## Keys can require a browser, not a window
+
+`POST /input/keys` takes an [`expectedTarget`](../usage/native-input.md#requiring-a-target-window)
+(API 1.32), `mcp` or `playwright`, and sends a chord only while the window in front belongs to that
+service's process tree.
+
+- **A service, not a process id or title.** The bridge supervises both browsers' parents; a caller
+  would first have to find a process id (Chromium only, through CDP, or by focusing), and it changes
+  with every browser launch. A title changes with the page. The tree also holds a browser's helper
+  processes, which may own a dialog; a single process id would refuse it. The price: another window
+  of the same service passes.
+- **Checked before every chord**, since an earlier one may open or lose a window. A sequence can
+  therefore be sent in part; the error says how far.
+- **Refused when it can't be checked.** A guard that sends anyway where windows can't be read would
+  promise what it doesn't keep.
+- **Keys only.** A click goes to the window at its point, so the foreground window says nothing
+  about it. A check of that point needs `WindowFromPoint` and agreement on display scaling.
+- **Off by default in the API, the library and the CLI**, since screen reader dialogs are other
+  processes. The Playwright fixture turns it on where the bridge can check: a test's keys are meant
+  for its browser.
+- **The client checks the API version first.** Bridges before 1.25 ignore unknown fields, and an
+  answer's version header would arrive after the keys.
 
 ## The packages and their commands name what they are
 

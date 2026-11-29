@@ -60,7 +60,35 @@ describe('native input API', () => {
     expect(await res.json()).toEqual({ window: null });
   });
 
+  it.each([{}, { capture: {} }])(
+    'answers 409 WRONG_WINDOW and sends nothing without the expected browser (%o)',
+    async (extra) => {
+      const inputInjector = new RecordingInputInjector();
+      const windowSystem = new FakeWindowSystem();
+      windowSystem.addWindow(42, 'Editor');
+      const bridge = await start({}, { inputInjector, windowSystem });
+      const res = await post(bridge.httpPort, '/input/keys', {
+        keys: 'Enter',
+        expectedTarget: 'mcp',
+        ...extra,
+      });
+      expect(res.status).toBe(409);
+      // Test bridges run without the services, so their browser can't be in front.
+      expect(await res.json()).toMatchObject({
+        error: {
+          code: 'WRONG_WINDOW',
+          details: { expectedTarget: 'mcp', sentChords: 0, totalChords: 1 },
+        },
+      });
+      expect(inputInjector.calls).toEqual([]);
+    },
+  );
+
   it.each([
+    ['/input/keys', { keys: 'a', expectedTarget: 'editor' }, 'expectedTarget'],
+    ['/input/keys', { keys: 'a', expectedTarget: null }, 'expectedTarget'],
+    // A click goes to the window at its point: no guard there.
+    ['/input/click', { x: 1, y: 1, expectedTarget: 'mcp' }, 'expectedTarget'],
     ['/input/click', { x: 'a', y: 1 }, 'x'],
     ['/input/click', { x: 1, y: 1, button: 'back' }, 'button'],
     ['/input/keys', { keys: 'Hyper+T' }, 'keys'],

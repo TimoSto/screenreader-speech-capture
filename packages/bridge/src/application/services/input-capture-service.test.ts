@@ -30,7 +30,8 @@ function setup(maxEntries = 100) {
   const injector = new SpeakingInjector();
   const windows = new FakeWindowSystem();
   const logger = new MemoryLogger();
-  const input = new NativeInputService({ injector, windows, clock, logger });
+  const services = { mcp: { pid: () => 100 }, playwright: { pid: () => null } };
+  const input = new NativeInputService({ injector, windows, services, clock, logger });
   const captures = new InputCaptureService({ input, log, events, clock });
   const say = (text: string) => speech.record({ text, voice: null, connectionId: 1 });
   return { captures, input, injector, windows, say, speech };

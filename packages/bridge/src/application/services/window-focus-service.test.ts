@@ -19,14 +19,15 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   const clock = new SystemClock();
   const logger = new MemoryLogger();
   const injector = new RecordingInputInjector();
-  const input = new NativeInputService({ injector, windows, clock, logger });
+  const services = {
+    mcp: { pid: () => (pids.mcp === undefined ? MCP : pids.mcp) },
+    playwright: { pid: () => (pids.playwright === undefined ? SERVER : pids.playwright) },
+  };
+  const input = new NativeInputService({ injector, windows, services, clock, logger });
   const service = new WindowFocusService({
     windows,
     queue: input,
-    services: {
-      mcp: { pid: () => (pids.mcp === undefined ? MCP : pids.mcp) },
-      playwright: { pid: () => (pids.playwright === undefined ? SERVER : pids.playwright) },
-    },
+    services,
     clock,
     logger,
   });

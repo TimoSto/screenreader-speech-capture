@@ -82,6 +82,14 @@ describe('NativeInputService', () => {
     expect(api.calls).toEqual(['click left 1,2', 'click right 3,4', 'keys h h delay=10']);
   });
 
+  it('hands on the expected target of keys, and none for `any`', async () => {
+    const { api, service } = setup();
+    await service.pressKeys('a', { expectedTarget: 'mcp' });
+    await service.recordKeys('b', { expectedTarget: 'playwright', firstWithin: 0 });
+    await service.pressKeys('c', { expectedTarget: 'any' });
+    expect(api.calls).toEqual(['keys a expect=mcp', 'keys b expect=playwright', 'keys c']);
+  });
+
   it('hands on the window the bridge names for input', async () => {
     const { api, service } = setup();
     const window = { title: 'Shop - Chromium', pid: 9 };

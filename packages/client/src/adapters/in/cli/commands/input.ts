@@ -83,14 +83,31 @@ const PRESS: HelpLine = {
   ],
 };
 
+const PRESS_EXPECT: HelpLine = {
+  usage: 'press <keys...> --expect <target>',
+  description: [
+    "Send each key only while that browser's window is in front: mcp",
+    '(Playwright MCP) or playwright (API 1.32); otherwise exits 2, and the',
+    'error says how many keys were sent',
+  ],
+};
+
 export const press: Command = {
-  options: ['delay', ...CAPTURE_OPTIONS],
-  help: [PRESS],
+  options: ['delay', 'expect', ...CAPTURE_OPTIONS],
+  help: [PRESS, PRESS_EXPECT],
   async run(args, ctx) {
     const { values, input, out } = ctx;
     // One or more keys: more than expectArgs checks.
     if (args.length === 0) throw new UsageError(`Usage: ${NAME} ${PRESS.usage}`);
     const delayMs = optionalInt(values, 'delay', 0);
+    const { expect: expectedTarget } = values;
+    if (
+      expectedTarget !== undefined &&
+      expectedTarget !== 'mcp' &&
+      expectedTarget !== 'playwright'
+    ) {
+      throw new UsageError(`--expect must be mcp or playwright, got "${expectedTarget}".`);
+    }
     // The same rule as the bridge's: a wrong key name is a usage error, not a bridge error.
     for (const chord of args) {
       const parsed = parseKeyChord(chord);
@@ -99,8 +116,8 @@ export const press: Command = {
     const keys = args.length === 1 ? args[0]! : args;
     const { exit, sent } = await act(
       ctx,
-      () => input().pressKeys(keys, { delayMs }),
-      (options) => input().recordKeys(keys, { delayMs, ...options }),
+      () => input().pressKeys(keys, { delayMs, expectedTarget }),
+      (options) => input().recordKeys(keys, { delayMs, expectedTarget, ...options }),
       (captured, sent) =>
         out('press', { pressed: true, ...captured, ...sent }, joinText(captured.entries)),
     );

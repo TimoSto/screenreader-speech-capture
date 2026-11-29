@@ -169,6 +169,8 @@ export const ClickRequestSchema = v.pipe(
 /** `POST /api/v1/input/click` */
 export type ClickRequestDto = v.InferOutput<typeof ClickRequestSchema>;
 
+export const FOCUS_TARGETS = ['mcp', 'playwright'] as const;
+
 export const KeysRequestSchema = v.pipe(
   v.strictObject({
     keys: v.pipe(
@@ -191,6 +193,15 @@ export const KeysRequestSchema = v.pipe(
         `Pause between the chords of a sequence in milliseconds, ${delayMs.default} if omitted.`,
       ),
     ),
+    expectedTarget: v.pipe(
+      v.optional(v.picklist(FOCUS_TARGETS)),
+      v.description(
+        'Only send the keys while a window of this browser is in front: `mcp` (Playwright MCP) ' +
+          'or `playwright` (the Playwright server). Checked before every chord; otherwise, and ' +
+          'where the bridge cannot tell, `409 WRONG_WINDOW` and no further chord is sent ' +
+          '(docs/usage/native-input.md#requiring-a-target-window). Added in API 1.32.',
+      ),
+    ),
     capture,
   }),
   v.description('`POST /input/keys`: send key presses to the focused window. Added in API 1.14.'),
@@ -198,8 +209,6 @@ export const KeysRequestSchema = v.pipe(
 
 /** `POST /api/v1/input/keys` */
 export type KeysRequestDto = v.InferOutput<typeof KeysRequestSchema>;
-
-export const FOCUS_TARGETS = ['mcp', 'playwright'] as const;
 
 export const FocusRequestSchema = v.pipe(
   v.strictObject({

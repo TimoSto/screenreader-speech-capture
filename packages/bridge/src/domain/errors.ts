@@ -9,6 +9,7 @@ export type ErrorCode =
   | 'FORBIDDEN'
   | 'INPUT_DISABLED'
   | 'FOCUS_FAILED'
+  | 'WRONG_WINDOW'
   | 'SERVICE_UNAVAILABLE'
   | 'INTERNAL';
 

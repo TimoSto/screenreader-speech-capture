@@ -54,7 +54,8 @@ so an id of an earlier run is a \`404\`, and marks a \`since\` of an earlier run
 1.30 added the numeric keypad to the key names of \`POST /input/keys\`. 1.31 added \`window\`,
 the foreground window the input went to, to the answers of \`POST /input/click\` and
 \`POST /input/keys\`: without \`capture\` they answer \`200\` with \`InputResult\` instead of \`204\`
-(an exception).
+(an exception). 1.32 added \`expectedTarget\` to \`POST /input/keys\` and the \`WRONG_WINDOW\` error
+code.
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
 another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -554,7 +555,7 @@ dropped from the full buffer or cleared.
       tags: ['input'],
       operationId: 'sendKeys',
       summary: 'Send key presses',
-      description: `Presses one chord or a sequence of chords in the focused window (\`docs/usage/native-input.md#key-names\`), which the answer names (since 1.31, \`docs/usage/native-input.md#which-window-received-the-input\`). Requests are queued, so two requests never interleave. Since 1.26, a client that closes the connection before the answer cancels what isn't sent: a queued request is dropped, a sequence stops between two chords; a \`503\` or \`500\` can follow a partly sent sequence (\`docs/usage/native-input.md#when-the-client-gives-up\`). With \`capture\` (since 1.19), also records the speech the keys cause (\`docs/usage/native-input.md#capturing-the-speech-an-input-causes\`). The body must be sent as \`application/json\`.
+      description: `Presses one chord or a sequence of chords in the focused window (\`docs/usage/native-input.md#key-names\`), which the answer names (since 1.31, \`docs/usage/native-input.md#which-window-received-the-input\`). Requests are queued, so two requests never interleave. Since 1.26, a client that closes the connection before the answer cancels what isn't sent: a queued request is dropped, a sequence stops between two chords; a \`503\` or \`500\` can follow a partly sent sequence (\`docs/usage/native-input.md#when-the-client-gives-up\`). With \`capture\` (since 1.19), also records the speech the keys cause (\`docs/usage/native-input.md#capturing-the-speech-an-input-causes\`). With \`expectedTarget\` (since 1.32), the keys are only sent while a window of that browser is in front (\`docs/usage/native-input.md#requiring-a-target-window\`). The body must be sent as \`application/json\`.
 `,
       requestBody: {
         required: true,
@@ -590,7 +591,7 @@ dropped from the full buffer or cleared.
           $ref: '#/components/responses/InvalidRequest',
         },
         '409': {
-          $ref: '#/components/responses/InputDisabled',
+          $ref: '#/components/responses/KeysRefused',
         },
         '503': {
           $ref: '#/components/responses/ServiceUnavailable',
@@ -1059,6 +1060,30 @@ export const RESPONSES = {
           error: {
             code: 'INPUT_DISABLED',
             message: 'Native input is not available: @jitsi/robotjs could not be loaded',
+          },
+        },
+      },
+    },
+  },
+  KeysRefused: {
+    description:
+      '`INPUT_DISABLED`: native input is not available (see the `InputDisabled` response of `POST /input/click`). `WRONG_WINDOW` (since 1.32, only with `expectedTarget`): a window of that browser was not in front, or the bridge could not tell. `error.details` holds `expectedTarget`, `sentChords` and `totalChords` (the chords before `sentChords` were sent), and `window` (`null`: none in front) when it was read.',
+    content: {
+      'application/json': {
+        schema: {
+          $ref: '#/components/schemas/ErrorBody',
+        },
+        example: {
+          error: {
+            code: 'WRONG_WINDOW',
+            message:
+              '0 of 1 chords sent: the window in front ("Windows PowerShell", pid 812) does not belong to the browser of Playwright MCP',
+            details: {
+              expectedTarget: 'mcp',
+              sentChords: 0,
+              totalChords: 1,
+              window: { title: 'Windows PowerShell', pid: 812 },
+            },
           },
         },
       },

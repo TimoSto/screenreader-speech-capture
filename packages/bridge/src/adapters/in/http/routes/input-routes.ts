@@ -9,7 +9,11 @@ import type {
   CaptureOptions,
   InputCaptureResult,
 } from '../../../../application/ports/in/capture-input.js';
-import type { FocusRequest, FocusWindow } from '../../../../application/ports/in/focus-window.js';
+import type {
+  FocusRequest,
+  FocusTarget,
+  FocusWindow,
+} from '../../../../application/ports/in/focus-window.js';
 import type {
   MouseButton,
   SendNativeInput,
@@ -54,6 +58,18 @@ function captureField(body: unknown): CaptureOptions | undefined {
     timeoutMs: ms('timeoutMs'),
     settleMs: ms('settleMs'),
   };
+}
+
+function toTarget(field: string, value: string): FocusTarget {
+  if (value !== 'mcp' && value !== 'playwright') {
+    throw invalidField(field, 'must be mcp or playwright');
+  }
+  return value;
+}
+
+function targetField(body: unknown, name: string): FocusTarget | undefined {
+  const value = optionalStringField(body, name);
+  return value === undefined ? undefined : toTarget(name, value);
 }
 
 interface Exchange {
@@ -113,10 +129,7 @@ export function inputRoutes(router: Router, deps: InputRoutesDeps): void {
   const { input, captures, focus, logger } = deps;
   router
     .add('POST', '/input/focus', { body: FocusRequestSchema }, async ({ req, res, body }) => {
-      const target = stringField(body, 'target');
-      if (target !== 'mcp' && target !== 'playwright') {
-        throw invalidField('target', 'must be mcp or playwright');
-      }
+      const target = toTarget('target', stringField(body, 'target'));
       const request: FocusRequest = { target, title: optionalStringField(body, 'title') };
       await whileConnected(
         { req, res, logger },
@@ -143,6 +156,7 @@ export function inputRoutes(router: Router, deps: InputRoutesDeps): void {
       const request = {
         keys: keysField(body, 'keys'),
         delayMs: optionalNumberField(body, 'delayMs'),
+        expectedTarget: targetField(body, 'expectedTarget'),
       };
       await answer(
         { req, res, logger },

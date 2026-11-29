@@ -2,6 +2,7 @@ import type {
   BridgeApi,
   CaptureRequest,
   InputCapture,
+  KeyPress,
   SpeechPage,
   StreamEvent,
 } from '../src/application/ports/out/bridge-api.js';
@@ -298,13 +299,11 @@ export class FakeBridgeApi implements BridgeApi {
     return this.fail() ?? Promise.resolve(this.sentTo());
   }
 
-  pressKeys(request: {
-    keys: string | readonly string[];
-    delayMs?: number | undefined;
-  }): Promise<InputResult> {
+  pressKeys(request: KeyPress): Promise<InputResult> {
     const keys = typeof request.keys === 'string' ? request.keys : request.keys.join(' ');
     this.calls.push(
-      `keys ${keys}${request.delayMs === undefined ? '' : ` delay=${request.delayMs}`}`,
+      `keys ${keys}${request.delayMs === undefined ? '' : ` delay=${request.delayMs}`}` +
+        (request.expectedTarget === undefined ? '' : ` expect=${request.expectedTarget}`),
     );
     return this.fail() ?? Promise.resolve(this.sentTo());
   }
@@ -337,11 +336,7 @@ export class FakeBridgeApi implements BridgeApi {
     return this.capture(request.capture, () => this.click(request));
   }
 
-  captureKeys(request: {
-    keys: string | readonly string[];
-    delayMs?: number | undefined;
-    capture: CaptureRequest;
-  }): Promise<InputCapture> {
+  captureKeys(request: KeyPress & { capture: CaptureRequest }): Promise<InputCapture> {
     return this.capture(request.capture, () => this.pressKeys(request));
   }
 

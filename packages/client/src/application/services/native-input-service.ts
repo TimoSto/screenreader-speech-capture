@@ -20,7 +20,7 @@ import type {
   PressKeysOptions,
   SetFocusOptions,
 } from '../ports/in/native-input.js';
-import type { BridgeApi, CaptureRequest, InputCapture } from '../ports/out/bridge-api.js';
+import type { BridgeApi, CaptureRequest, InputCapture, KeyPress } from '../ports/out/bridge-api.js';
 import { silenceFailure } from './silence.js';
 
 interface NativeInputServiceDeps {
@@ -51,7 +51,7 @@ export class NativeInputService implements NativeInput {
     keys: string | readonly string[],
     options: PressKeysOptions = {},
   ): Promise<InputResult> {
-    return this.deps.api.pressKeys({ keys, delayMs: options.delayMs });
+    return this.deps.api.pressKeys(keyPress(keys, options));
   }
 
   async recordClick(
@@ -74,8 +74,7 @@ export class NativeInputService implements NativeInput {
   ): Promise<InputRecording> {
     return this.record(options, () =>
       this.deps.api.captureKeys({
-        keys,
-        delayMs: options.delayMs,
+        ...keyPress(keys, options),
         capture: captureRequest(options),
       }),
     );
@@ -129,6 +128,17 @@ export class NativeInputService implements NativeInput {
     }
     await this.click(clickPoint(geometry, box));
   }
+}
+
+function keyPress(
+  keys: string | readonly string[],
+  { delayMs, expectedTarget }: PressKeysOptions,
+): KeyPress {
+  return {
+    keys,
+    delayMs,
+    ...(expectedTarget === undefined || expectedTarget === 'any' ? {} : { expectedTarget }),
+  };
 }
 
 function captureRequest(options: InputRecordOptions): CaptureRequest {

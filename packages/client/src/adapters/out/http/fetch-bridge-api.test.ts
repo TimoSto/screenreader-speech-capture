@@ -196,6 +196,43 @@ describe('FetchBridgeApi requests', () => {
     ]);
   });
 
+  /** A bridge that speaks `version` (`null`: no version header) and takes any input. */
+  const versioned = (version: string | null) =>
+    fakeFetch(({ method }) => {
+      const headers: Record<string, string> =
+        version === null ? {} : { 'x-sr-speech-api-version': version };
+      return method === 'GET'
+        ? new Response(JSON.stringify(statusDto(version ?? '1.21')), { headers })
+        : new Response('{}', { headers });
+    });
+
+  it('asks for the API version before keys with an expected target', async () => {
+    const { fetch, calls } = versioned('1.32');
+    await api(fetch).pressKeys({ keys: 'a', expectedTarget: 'mcp' });
+    expect(calls.map(({ method, url, body }) => [method, url, body])).toEqual([
+      ['GET', 'http://vm:5151/api/v1/status', undefined],
+      ['POST', 'http://vm:5151/api/v1/input/keys', { keys: 'a', expectedTarget: 'mcp' }],
+    ]);
+  });
+
+  it.each(['1.31', '1.24', null])(
+    'sends no guarded keys to a bridge that speaks API %s',
+    async (version) => {
+      const { fetch, calls } = versioned(version);
+      const bridge = api(fetch);
+      for (const send of [
+        () => bridge.pressKeys({ keys: 'a', expectedTarget: 'mcp' }),
+        () => bridge.captureKeys({ keys: 'a', expectedTarget: 'mcp', capture: {} }),
+      ]) {
+        await expect(send()).rejects.toMatchObject({
+          code: 'WRONG_WINDOW',
+          message: expect.stringContaining('No key was sent') as string,
+        });
+      }
+      expect(calls.map((c) => c.method)).toEqual(['GET', 'GET']);
+    },
+  );
+
   const front = { title: 'Shop - Chromium', pid: 9 };
 
   it.each<[string, () => Response, unknown]>([

@@ -33,6 +33,7 @@ export const OPTIONS = {
   y: { type: 'string' },
   button: { type: 'string' },
   delay: { type: 'string' },
+  expect: { type: 'string' },
   capture: { type: 'boolean' },
   script: { type: 'boolean' },
   geometry: { type: 'string' },
