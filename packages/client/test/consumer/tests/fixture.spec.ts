@@ -1,4 +1,8 @@
-import { expect, test } from '@screenreader-speech-capture/client/playwright';
+import type { InputAvailability, OutputFormat } from '@screenreader-speech-capture/client';
+import { expect, test, type AttachMode } from '@screenreader-speech-capture/client/playwright';
+
+// Types a project may want to name.
+export const named: [InputAvailability?, OutputFormat?, AttachMode?] = [];
 
 // Every fixture and option, so a type that a Playwright version lacks shows here.
 test.use({ speechCaptureFocus: false });

@@ -152,6 +152,55 @@ describe('getSpeech', () => {
   });
 });
 
+describe('getSpeech with a limit', () => {
+  const reads = (calls: string[]) => calls.filter((call) => call.startsWith('list'));
+
+  it('reads no further page once it has enough', async () => {
+    const { api, sr } = setup();
+    api.speak('a', 'b', 'c', 'd', 'e');
+    api.pageSize = 2;
+    expect(texts(await sr.getSpeech({ limit: 3 }))).toEqual(['a', 'b', 'c']);
+    expect(reads(api.calls)).toEqual(['list 0', 'list 2']);
+  });
+
+  it('asks for small pages when every entry counts', async () => {
+    const { api, sr } = setup();
+    api.speak('a', 'b', 'c');
+    const list = vi.spyOn(api, 'listSpeech');
+    await sr.getSpeech({ limit: 2, includeMarkers: true });
+    expect(list.mock.calls.map(([query]) => query.limit)).toEqual([2]);
+  });
+
+  it('reads on past markers it leaves out', async () => {
+    const { api, sr } = setup();
+    await api.mark('one');
+    await api.mark('two');
+    api.speak('a', 'b');
+    api.pageSize = 2;
+    expect(texts(await sr.getSpeech({ limit: 1 }))).toEqual(['a']);
+    expect(reads(api.calls)).toEqual(['list 0', 'list 2']);
+  });
+
+  it('still says that speech before what it returns was dropped', async () => {
+    const { api, sr } = setup();
+    api.speak('gone', 'kept', 'more');
+    api.dropOldest(1);
+    await expect(sr.getSpeech({ limit: 1 })).rejects.toThrow(SpeechTruncatedError);
+    expect(texts(await sr.getSpeech({ limit: 1, allowTruncated: true }))).toEqual(['kept']);
+  });
+
+  it.each([
+    [0, []],
+    [-1, ['a', 'b']],
+  ])('reads everything for a limit of %s, as before', async (limit, expected) => {
+    const { api, sr } = setup();
+    api.speak('a', 'b', 'c');
+    api.pageSize = 2;
+    expect(texts(await sr.getSpeech({ limit }))).toEqual(expected);
+    expect(reads(api.calls)).toHaveLength(2);
+  });
+});
+
 describe('waitForOutput', () => {
   it('finds speech that arrived before the call', async () => {
     const { api, sr } = setup();

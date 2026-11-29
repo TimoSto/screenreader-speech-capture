@@ -176,4 +176,4 @@ export const test = base.extend<Fixtures, Workers>({
 });
 
 export { expect };
-export type { NativeInput, SpeechCapture };
+export type { AttachMode, NativeInput, SpeechCapture };

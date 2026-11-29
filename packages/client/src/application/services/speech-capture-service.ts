@@ -94,9 +94,23 @@ export class SpeechCaptureService implements SpeechCapture {
   async getSpeech(options: GetSpeechOptions = {}): Promise<SpeechEntry[]> {
     // Read when the call starts, so a cursor move after it doesn't change this read.
     const since = options.since ?? this.cursor();
-    const { entries, truncated } = await this.fetchSince(since, options);
-    const wanted = options.includeMarkers ? entries : entries.filter(isSpeech);
-    const result = options.limit === undefined ? wanted : wanted.slice(0, options.limit);
+    const { limit, includeMarkers = false, session, signal } = options;
+    const wanted = (entries: SpeechEntry[]) =>
+      includeMarkers ? entries : entries.filter(isSpeech);
+    // Reading stops once there is enough.
+    const most = limit !== undefined && Number.isInteger(limit) && limit > 0 ? limit : undefined;
+    const { entries, truncated } = await this.fetchSince(since, {
+      session,
+      signal,
+      ...(most === undefined
+        ? {}
+        : {
+            enough: (read: SpeechEntry[]) => wanted(read).length >= most,
+            // A page of nothing but markers that are left out would not help.
+            ...(includeMarkers ? { pageSize: Math.min(most, MAX_PAGE) } : {}),
+          }),
+    });
+    const result = limit === undefined ? wanted(entries) : wanted(entries).slice(0, limit);
     // A transcript with a gap is worse than none: a test would assert on the wrong speech.
     if (truncated && !options.allowTruncated) throw new SpeechTruncatedError(since, result);
     return result;
@@ -394,11 +408,22 @@ export class SpeechCaptureService implements SpeechCapture {
 
   /**
    * Every entry with `seq > since` (of `session`, if given), across pages, and whether some of
-   * them were already dropped from the bridge's full buffer.
+   * them were already dropped from the bridge's full buffer. With `enough`, no further page is
+   * read once it says so.
    */
   private async fetchSince(
     since: number,
-    { session, signal }: { session?: SessionRef | undefined; signal?: AbortSignal | undefined },
+    {
+      session,
+      signal,
+      pageSize = MAX_PAGE,
+      enough,
+    }: {
+      session?: SessionRef | undefined;
+      signal?: AbortSignal | undefined;
+      pageSize?: number;
+      enough?: (read: SpeechEntry[]) => boolean;
+    },
   ): Promise<{ entries: SpeechEntry[]; truncated: boolean }> {
     const entries: SpeechEntry[] = [];
     let truncated = false;
@@ -406,13 +431,13 @@ export class SpeechCaptureService implements SpeechCapture {
     for (;;) {
       signal?.throwIfAborted();
       const page = await this.deps.api.listSpeech(
-        { since: from, limit: MAX_PAGE, ...(session === undefined ? {} : { session }) },
+        { since: from, limit: pageSize, ...(session === undefined ? {} : { session }) },
         { signal },
       );
       entries.push(...page.entries);
       truncated ||= page.truncated;
       const last = page.entries.at(-1);
-      if (!page.hasMore || last === undefined) return { entries, truncated };
+      if (!page.hasMore || last === undefined || enough?.(entries)) return { entries, truncated };
       from = last.seq;
     }
   }
