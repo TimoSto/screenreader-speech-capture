@@ -5,7 +5,7 @@ import { test as base, expect } from '@playwright/test';
 import { withTestSession, type AttachMode } from './adapters/in/playwright/test-session.js';
 import { createClientConfig, SpeechCaptureClient } from './main.js';
 import { playwrightEndpoint } from './domain/playwright-endpoint.js';
-import { focusAndDrain, focusPage } from './adapters/in/playwright/focus.js';
+import { focusAndDrain } from './adapters/in/playwright/focus.js';
 import { keyGuard } from './adapters/in/playwright/key-guard.js';
 import { checkServerVersion } from './adapters/in/playwright/check-version.js';
 import { workersWarning } from './adapters/in/playwright/workers-warning.js';
@@ -161,7 +161,7 @@ export const test = base.extend<Fixtures, Workers>({
     await use((point, options) => speechClient.recordClick(point, options));
   },
   setFocus: async ({ speechClient, page }, use) => {
-    await use(() => focusPage(speechClient, page));
+    await use(() => speechClient.setFocus(page, { reload: true }));
   },
 
   // Auto: focus the window once the session runs, so its speech belongs to the test's transcript,

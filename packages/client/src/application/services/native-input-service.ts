@@ -1,6 +1,7 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared';
 import {
   clickPoint,
+  contentCornerPoint,
   focusMarker,
   type FocusedWindow,
   FocusError,
@@ -119,20 +120,28 @@ export class NativeInputService implements NativeInput {
   }
 
   async setFocus(page: FocusablePage, options: SetFocusOptions = {}): Promise<void> {
-    const { signal } = options;
-    if (options.target === undefined && (await this.bringToFront(page, { signal }))) {
+    const { target, reload = false, signal } = options;
+    if (reload && target !== undefined) {
+      throw new TypeError('setFocus takes `target` or `reload`, not both');
+    }
+    if (reload && page.reload === undefined) {
+      throw new TypeError('setFocus with `reload` needs a page with reload()');
+    }
+    if (target === undefined && (await this.bringToFront(page, { signal }))) {
       // The browser restores its window's focus, maybe the address bar: move it into the page.
       await page.bringToFront?.();
       return;
     }
     const geometry = parseWindowGeometry(await page.evaluate(READ_GEOMETRY_SCRIPT));
-    const box = options.target === undefined ? undefined : await options.target.boundingBox();
+    const box = target === undefined ? undefined : await target.boundingBox();
     if (box === null) {
       throw new FocusError('The target element has no bounding box: is it visible?');
     }
+    const point = reload ? contentCornerPoint(geometry) : clickPoint(geometry, box);
     // Also given up while the page was asked: no click then.
     signal?.throwIfAborted();
-    await this.click(clickPoint(geometry, box), { signal });
+    await this.click(point, { signal });
+    if (reload) await page.reload?.();
   }
 }
 
@@ -172,6 +181,6 @@ function recording(capture: InputCapture, options: InputRecordOptions): InputRec
       capture.window,
     );
   }
-  const { entries, startSeq, window } = capture;
-  return { entries, truncated, startSeq, ...(window === undefined ? {} : { window }) };
+  const { status, entries, startSeq, window } = capture;
+  return { status, entries, truncated, startSeq, ...(window === undefined ? {} : { window }) };
 }

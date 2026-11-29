@@ -38,6 +38,11 @@ export interface InputRecordOptions extends RecordOptions {
 
 /** The speech an input caused, recorded on the bridge, and the window it went to. */
 export interface InputRecording extends InputResult {
+  /**
+   * `silent`: speech came and then paused. `no-speech`: nothing was said within `firstWithin`.
+   * Speech that doesn't pause is no recording: the call rejects with `SpeechTimeoutError`.
+   */
+  status: 'silent' | 'no-speech';
   /** Speech after the input, oldest first. Empty: nothing was said within `firstWithin`. */
   entries: SpeechEntry[];
   /**
@@ -66,11 +71,19 @@ export interface FocusablePage {
    * page (docs/usage/native-input.md#bringing-the-browser-to-the-front). Skipped if missing.
    */
   bringToFront?(): Promise<void>;
+  /** Playwright's `page.reload()`, needed only for `setFocus(page, { reload: true })`. */
+  reload?(): Promise<unknown>;
 }
 
 export interface SetFocusOptions extends CallOptions {
   /** Click this element's centre instead of the title bar. */
   target?: FocusTarget | undefined;
+  /**
+   * Where the bridge can't bring the window to the front: click the top-left corner of the page
+   * content instead of the title bar, then reload the page, so the click leaves no trace in it
+   * (the Playwright fixture's way). Needs a page with `reload()`; not together with `target`.
+   */
+  reload?: boolean | undefined;
 }
 
 /**
@@ -113,6 +126,7 @@ export interface NativeInput {
    * Makes the page's browser window the foreground window. Without `target`, the bridge brings
    * the window forward itself if it started the browser (a test browser of its Playwright server,
    * API 1.21); otherwise, and with `target`, a native click on the title bar or on `target`.
+   * With `reload`, the click goes to the corner of the page content and the page is reloaded.
    */
   setFocus(page: FocusablePage, options?: SetFocusOptions): Promise<void>;
   /**
