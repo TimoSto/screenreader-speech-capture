@@ -163,7 +163,7 @@ Just a list:
 
 - Header: "Sessions" (title-medium) + **+** icon button (`primary`) → "Start a session" dialog.
 - Rows, newest first, no grouping: name (label-large, ellipsis) over one mono meta line
-  `#id · run · duration · entries`. Row height 60 px, radius 28. The selected row has a full-row
+  `run · duration · entries · #id` (the id is long, so it gives way first). Row height 60 px, radius 28. The selected row has a full-row
   `secondary-container` and a leading eye icon (`visibility`), so it doesn't rely on color.
 - Follows the [MD3 list accessibility
   guidelines](https://m3.material.io/components/lists/accessibility): rows and "Records outside
@@ -196,7 +196,7 @@ Just a list:
 
 ### Log pane
 
-> **As built so far (speech table):** the heading is `#id name` with no subline, the toolbar only
+> **As built so far (speech table):** the heading is `name #id` with no subline, the toolbar only
 > has Add marker (shown in the current session, and in "Records outside sessions" while no session
 > is current), Clear speech (current session and "Records outside sessions") and Delete session
 > (only in an ended session), no filter row and no `GAP` column (columns: Received, Spoken text,
@@ -267,8 +267,8 @@ inserts a marker first…"). Segmented button with four tabs:
 | End session #n? | Later speech gets `sessionId: null` | End session |
 | Wipe everything? | Counts of entries and ended sessions; current session stays, empty | Wipe (`error`) |
 | Add marker | Label | Add |
-| Clear speech | The speech of `#id name` is removed, the session keeps running, cannot be undone | Clear |
-| Delete session | `#id name` and its speech are removed, cannot be undone | Delete |
+| Clear speech | The speech of `name #id` is removed, the session keeps running, cannot be undone | Clear |
+| Delete session | `name #id` and its speech are removed, cannot be undone | Delete |
 
 Server validation errors show under the field (`details.field`).
 

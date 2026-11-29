@@ -20,10 +20,10 @@
 {#snippet subtitle()}
   <span class="meta">
     {#if live}<span class="dot"></span>{/if}
-    <span>{meta.id}</span>
     {#if meta.run !== null}<span class="run">{meta.run}</span>{/if}
     <span>{meta.duration}</span>
     <span>{meta.entries}</span>
+    <span class="id">{meta.id}</span>
   </span>
 {/snippet}
 
@@ -37,7 +37,7 @@
 />
 
 <style>
-  /* One line. The run name and then the entry count shrink with an ellipsis; the rest stays whole. */
+  /* One line. The id gives way first, then the run name, with an ellipsis; the rest stays whole. */
   .meta {
     display: flex;
     align-items: center;
@@ -53,16 +53,26 @@
     content: '\00a0·\00a0';
   }
 
-  .meta > .dot::after {
+  /* The id brings its own separator, so none is left over when there is no room for it. */
+  .meta > .dot::after,
+  .meta > :nth-last-child(2)::after {
     content: none;
   }
 
+  .meta > .id::before {
+    content: '\00a0·\00a0';
+  }
+
   .meta > .run,
-  .meta > span:last-child {
+  .meta > .id {
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .meta > .id {
+    flex-shrink: 100;
   }
 
   .dot {

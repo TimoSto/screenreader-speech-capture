@@ -1,8 +1,9 @@
 # Truncation flows
 
-What happens when speech a reader asks for has already been dropped from the bridge's full buffer.
-The buffer rules are in [Speech capture → Buffer](../speech-capture.md#buffer), the client's errors
-in [Test client → Errors](../client.md#errors). The fix is always the same: raise
+What happens when speech a reader asks for is already gone: dropped from the bridge's full buffer,
+or lost in a [restart](#reading-across-a-restart). The buffer rules are in
+[Speech capture → Buffer](../speech-capture.md#buffer), the client's errors in
+[Test client → Errors](../client.md#errors). For a full buffer the fix is always the same: raise
 `buffer.maxEntries` ([Configuration](../configuration.md)) or read more often.
 
 **Contents**
@@ -13,6 +14,7 @@ in [Test client → Errors](../client.md#errors). The fix is always the same: ra
 4. [A stream replay with a gap](#a-stream-replay-with-a-gap)
 5. [record() with a gap](#record-with-a-gap)
 6. [The CLI with a gap](#the-cli-with-a-gap)
+7. [Reading across a restart](#reading-across-a-restart)
 
 ## The buffer drops the oldest entry
 
@@ -132,4 +134,25 @@ sequenceDiagram
     A->>CLI: wait "Submit" --json
     CLI->>B: read the buffer, follow the stream
     CLI-->>A: {"status": "timeout", "entries": […], "truncated": true}, exit code 1
+```
+
+## Reading across a restart
+
+A `since` from before a restart is `truncated` (API 1.29), so the client treats it like any other
+gap. `waitForSilence` also checks whether the bridge restarted and then gives no verdict. What goes
+unnoticed: [Restarting the bridge](../operations.md#restarting-the-bridge).
+
+```mermaid
+sequenceDiagram
+    participant T as Test
+    participant C as Client library<br/>(cursor 1794641987742)
+    participant B as Bridge :5151
+
+    Note over B: bridge restarts, new run starts at 1794642100000
+    T->>C: waitForSilence({ since: 1794641987742 })
+    C->>B: read the buffer, follow the stream
+    B-->>C: truncated: true
+    C->>B: GET /api/v1/status
+    B-->>C: bridge.startedAt is after since
+    C-->>T: SpeechTimeoutError, truncated: true<br/>(the bridge restarted)
 ```

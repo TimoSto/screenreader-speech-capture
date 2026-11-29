@@ -1,6 +1,6 @@
 /** The speech of one test or agent task (docs/usage/speech-capture.md#sessions). */
 export interface Session {
-  /** Increasing, restarts at 1 with the bridge. */
+  /** Increasing, also across bridge restarts (API 1.29). */
   id: number;
   name: string;
   /** Optional label that groups sessions (for example one test run), `null` if not set. */

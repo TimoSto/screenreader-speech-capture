@@ -190,11 +190,20 @@ Rules:
 ## Restarting the bridge
 
 Speech entries and [sessions](speech-capture.md#sessions) live in memory, so a restart empties the
-buffer and the session list. `seq` keeps rising ([HTTP API](http-api.md#data-model)), so clients
-that kept a cursor or a live feed go on with the new run's speech. Session ids start again at 1:
-start a new session. An id kept from before the
-restart can name a new session, also for `session end <id>`
-([#307](https://github.com/TimoSto/screenreader-speech-capture/issues/307)). A client wait fails if the bridge is down when it
-[checks the buffer](client.md#before-a-wait-says-no); one that spans a whole restart can miss speech
-([#307](https://github.com/TimoSto/screenreader-speech-capture/issues/307)). The socket voice reconnects by itself on its next
+buffer and the session list. `seq` and session ids keep rising
+([data model](http-api.md#data-model)), so nothing from before the restart is mistaken for
+something new:
+
+- A session id from before answers `404`, and the client's `endSession` / `session end <id>` ends
+  nothing: start a new session.
+- A read from a cursor of the old run is [`truncated`](flows/truncation.md#reading-across-a-restart),
+  and a live feed says so before it goes on with the new run's speech.
+- A client wait fails if the bridge is down when it
+  [checks the buffer](client.md#before-a-wait-says-no). A restart that is over by then is reported
+  by `waitForSilence` (no verdict), by `record` and by a timed-out wait (`truncated`).
+- Not noticed: a wait from cursor `0` on an empty buffer (a new library client, or `wait` without
+  a session, before anything was said), a timed-out `GET /speech/wait`, and restarts of a bridge
+  before API 1.29.
+
+The socket voice reconnects by itself on its next
 `Speak` call (it retries a failed send once), so the screen reader doesn't need to be restarted.

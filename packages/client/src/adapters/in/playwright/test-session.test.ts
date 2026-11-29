@@ -42,7 +42,7 @@ describe('withTestSession teardown', () => {
   });
 
   it.each([
-    ['the session is gone', new BridgeHttpError(404, 'NOT_FOUND', 'Session 1 does not exist')],
+    ['the bridge fails', new BridgeHttpError(500, 'INTERNAL', 'boom')],
     ['the bridge is unreachable', new BridgeUnreachableError('http://vm:5151')],
   ])('passes the test and ends the session when %s for the read', async (_name, error) => {
     const { api, attachments, warnings, run, current } = setup();
@@ -158,8 +158,27 @@ describe('withTestSession and session ownership', () => {
     expect(testInfo.annotations).toEqual([]);
   });
 
-  it('does not read or end the session that reuses its id after a restart', async () => {
+  it.each([
+    ['nothing was started since', false],
+    ['another client started a session', true],
+  ])('says that the bridge restarted when %s', async (_name, started) => {
+    const { api, testInfo, attachments, run } = setup();
+    await run(async () => {
+      api.restart();
+      if (started) {
+        api.clientName = 'agent';
+        await api.startSession({ name: 'after the restart' });
+      }
+    });
+    expect(attachments).toEqual([
+      '(speech transcript not available: the bridge restarted during the test)',
+    ]);
+    expect(lost(testInfo)).toHaveLength(1);
+  });
+
+  it('does not read or end the session that reuses its id on an older bridge', async () => {
     const { api, testInfo, attachments, run, current } = setup();
+    api.reusesSessionIds = true;
     api.speak('before');
     await run(async () => {
       api.restart();

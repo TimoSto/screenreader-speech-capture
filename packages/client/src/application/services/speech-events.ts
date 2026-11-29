@@ -45,8 +45,9 @@ class Backoff {
 /**
  * The live feed (`GET /api/v1/speech/stream`) as one sequence of events across connections: the
  * code path behind both `onSpeech` and the waits. Reconnects with `Last-Event-ID` and backoff, so
- * no entry is lost or repeated, also across a bridge restart (`seq` keeps rising) and when the
- * connection drops before the first entry (the bridge's `position` event is the cursor then). Ends when
+ * no entry is lost or repeated while the bridge runs, also when the connection drops before the
+ * first entry (the bridge's `position` event is the cursor then). Into a restarted bridge it goes
+ * on too (`seq` keeps rising), with `truncated` first: what the old run still said is gone. Ends when
  * `signal` aborts; throws errors a reconnect can't fix (an incompatible bridge, an HTTP `4xx`, an
  * invalid bridge URL).
  */

@@ -39,7 +39,7 @@ describe('speechEvents', () => {
     await vi.waitFor(() => expect(log).toEqual(['1 a']));
     api.restart();
     api.speak('x');
-    await vi.waitFor(() => expect(log).toEqual(['1 a', '1001 x']));
+    await vi.waitFor(() => expect(log).toEqual(['1 a', 'truncated', '1001 x']));
     expect(api.calls.filter((c) => c.startsWith('stream'))).toEqual(['stream 0', 'stream 1']);
     expect(retries).toHaveLength(1);
     stop();

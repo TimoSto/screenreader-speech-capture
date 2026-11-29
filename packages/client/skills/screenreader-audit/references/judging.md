@@ -16,5 +16,6 @@ role from an MCP snapshot (`document.activeElement` shows *where* focus is). A m
 and speech is the most valuable kind of finding.
 
 Interrupted speech is recorded too, so treat very short, quickly replaced announcements with care.
-`"truncated": true` means the bridge's buffer dropped entries: the transcript has a gap, so don't
-trust it. Re-run the step if that is harmless, and ask the user to raise `buffer.maxEntries`.
+`"truncated": true` means the transcript has a gap, so don't trust it: the bridge restarted
+(`status` shows a new `startedAt`; start a new session), or its full buffer dropped entries (ask the
+user to raise `buffer.maxEntries`). Re-run the step if that is harmless.

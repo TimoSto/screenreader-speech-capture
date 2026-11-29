@@ -895,11 +895,85 @@ describe('bridge restart', () => {
     return { api, clock, sr };
   }
 
-  it('reads the new run from its start: seq keeps rising', async () => {
+  it('says that a read from the cursor spans a restart, until the cursor moves', async () => {
     const { api, sr } = await restarted();
     api.speak('x', 'y');
-    expect(texts(await sr.getSpeech())).toEqual(['x', 'y']);
+    await expect(sr.getSpeech()).rejects.toThrow(SpeechTruncatedError);
+    await expect(sr.getText()).rejects.toThrow(/bridge restarted/);
+    expect(texts(await sr.getSpeech({ allowTruncated: true }))).toEqual(['x', 'y']);
     expect((await sr.waitForOutput('y')).seq).toBe(1002);
+    expect(await sr.getSpeech()).toEqual([]);
+  });
+
+  it('reads everything from 0 without a word about the restart', async () => {
+    const { api, sr } = await restarted();
+    api.speak('x');
+    expect(texts(await sr.getSpeech({ since: 0 }))).toEqual(['x']);
+  });
+
+  it('reports a timed-out wait from before the restart as possibly incomplete', async () => {
+    const { sr } = await restarted();
+    await expect(sr.waitForOutput('never', { timeout: 100 })).rejects.toMatchObject({
+      truncated: true,
+    });
+  });
+
+  it.each<
+    [string, (api: FakeBridgeApi) => void, Parameters<SpeechCaptureService['waitForSilence']>[0]]
+  >([
+    ['nothing is said', () => {}, {}],
+    ['the new run speaks', (api) => api.speak('x'), {}],
+    ['it waits for first speech', () => {}, { firstWithin: 1000 }],
+    ['only a marker follows an old since', (api) => void api.mark('m'), { since: 1 }],
+  ])('gives no silence verdict across a restart when %s', async (_name, then, options) => {
+    const { api, clock, sr } = setup();
+    // So the old run's cursor is clearly before the new run.
+    api.speak('a', 'b');
+    clock.at(1, () => {});
+    clock.at(100, () => {
+      api.restart();
+      then(api);
+    });
+    const error = await sr.waitForSilence(options).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SpeechTimeoutError);
+    expect(error).toMatchObject({ truncated: true });
+    expect((error as Error).message).toContain('restarted');
+    // The cause is known: no advice about the buffer.
+    expect((error as Error).message).not.toContain('maxEntries');
+  });
+
+  it('sees a restart even when the buffer was empty', async () => {
+    const { api, clock, sr } = setup();
+    api.restart();
+    clock.at(1, () => {});
+    clock.at(100, () => api.restart());
+    await expect(sr.waitForSilence()).rejects.toThrow(/restarted/);
+  });
+
+  it('is not misled by the gap of a scoped clear in a later run', async () => {
+    const { api, sr } = setup();
+    api.restart();
+    api.speak('a', 'b');
+    api.dropOldest(1);
+    await sr.clear({ session: 'none' });
+    await expect(sr.waitForSilence()).resolves.toEqual({ status: 'silent' });
+  });
+
+  it('asks nothing extra when nothing is missing', async () => {
+    const { api, sr } = setup();
+    await sr.waitForSilence();
+    expect(api.calls.filter((call) => call === 'status')).toHaveLength(1);
+  });
+
+  it('says that a recording across a restart is incomplete, also from an empty buffer', async () => {
+    const { api, sr } = setup();
+    api.restart();
+    const recording = await sr.record(() => {
+      api.restart();
+      api.speak('x');
+    });
+    expect(texts(recording.entries)).toEqual(['x']);
+    expect(recording.truncated).toBe(true);
   });
 
   it('a running wait follows the live feed into the new run', async () => {
@@ -913,10 +987,11 @@ describe('bridge restart', () => {
     expect(await sr.waitForOutput('later')).toMatchObject({ seq: 1001, text: 'later' });
   });
 
-  it('record returns the speech of the new run', async () => {
+  it('record after a restart is complete: it starts in the new run', async () => {
     const { api, sr } = await restarted();
     const recording = await sr.record(() => api.speak('x'));
     expect(texts(recording.entries)).toEqual(['x']);
+    expect(recording.truncated).toBe(false);
     expect(sr.cursor()).toBe(1001);
   });
 });

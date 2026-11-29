@@ -308,7 +308,7 @@ describe('onSpeech', () => {
     expect(errors).toEqual([]);
   });
 
-  it('follows a restarted bridge: seq keeps rising, so nothing is lost or reported', async () => {
+  it('follows a restarted bridge, and says that it is a gap', async () => {
     // The real clock: `seq` starts at the start time, as in production.
     const clock = new SystemClock();
     const port = await freePort();
@@ -316,21 +316,30 @@ describe('onSpeech', () => {
     const sr = new SpeechCaptureClient({ baseUrl: `http://127.0.0.1:${port}`, env });
     const log: string[] = [];
     const errors: Error[] = [];
+    let gaps = 0;
     const stop = sr.onSpeech((e) => log.push(e.text), {
       since: 0,
       onError: (error) => errors.push(error),
+      onTruncated: () => gaps++,
     });
     onTestFinished(stop);
     await send(first.tcpPort, 'one\r\ntwo\r\n');
     await sr.waitForOutput('two');
     await vi.waitFor(() => expect(log).toEqual(['one', 'two']));
 
+    const session = await sr.startSession('first run');
+    const quiet = sr.waitForSilence({ quietFor: 1500 }).catch((e: unknown) => e);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
     await first.stop();
     const second = await start({ http: { port } }, { clock });
     await send(second.tcpPort, 'x\r\ny\r\n');
     await vi.waitFor(() => expect(log).toEqual(['one', 'two', 'x', 'y']), { timeout: 5000 });
-    expect(errors.every((e) => !/restart/i.test(e.message))).toBe(true);
-    // The cursor from the first run reads the second one from its start.
+    expect(gaps).toBeGreaterThan(0);
+    expect(await quiet).toBeInstanceOf(Error);
+    await expect(sr.getSpeech()).rejects.toThrow(SpeechTruncatedError);
+    await expect(sr.getSpeech({ session: session.id })).rejects.toMatchObject({ status: 404 });
+    // A match is still found, and moves the cursor into the new run.
     expect((await sr.waitForOutput('x')).text).toBe('x');
   });
 });

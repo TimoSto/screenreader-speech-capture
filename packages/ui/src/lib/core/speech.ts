@@ -75,9 +75,9 @@ export function formatReceivedTime(iso: string): string {
   return `${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}.${millis}`;
 }
 
-/** `#3 Checkout flow`, or what the log shows when no session is selected. */
+/** `Checkout flow #3`, or what the log shows when no session is selected. */
 export function logHeading(scope: SessionScope, sessions: readonly SessionDto[]): string {
   if (scope === 'none') return 'Records outside sessions';
   const session = sessions.find((candidate) => candidate.id === scope);
-  return session === undefined ? `#${scope}` : `#${session.id} ${session.name}`;
+  return session === undefined ? `#${scope}` : `${session.name} #${session.id}`;
 }

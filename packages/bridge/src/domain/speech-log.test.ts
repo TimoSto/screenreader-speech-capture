@@ -437,3 +437,63 @@ describe('SpeechLog', () => {
     });
   });
 });
+
+describe('SpeechLog of a run that started at 1000', () => {
+  const notFound = expect.objectContaining({ code: 'NOT_FOUND' }) as Error;
+
+  it('gives out session ids from the start of the run, like seq', () => {
+    const log = new SpeechLog(10, 1_000);
+    expect(start(log, 'a').id).toBe(1_000);
+    expect(start(log, 'b').id).toBe(1_001);
+    expect(log.append(draft('x')).seq).toBe(1_000);
+  });
+
+  it.each([1, 999, 1_000, 1_001])('knows no session %i before the first one', (id) => {
+    const log = new SpeechLog(10, 1_000);
+    expect(() => log.resolveFilter(id)).toThrow(notFound);
+    expect(() => log.endSession(at(1), id)).toThrow(notFound);
+    expect(() => log.deleteSession(id)).toThrow(notFound);
+    expect(() => log.clearScope(id)).toThrow(notFound);
+  });
+
+  it.each([1, 999, 1_001])("knows nothing of another run's session %i", (id) => {
+    const log = new SpeechLog(10, 1_000);
+    start(log, 'a');
+    expect(() => log.resolveFilter(id)).toThrow(notFound);
+    expect(() => log.endSession(at(1), id)).toThrow(notFound);
+    expect(() => log.deleteSession(id)).toThrow(notFound);
+    expect(log.currentSession()?.id).toBe(1_000);
+  });
+
+  it.each([
+    [0, false],
+    // Just before the run's first entry: where a reader of this run starts.
+    [999, false],
+    [1_000, false],
+    [1_001, false],
+    // From an earlier run, or from one that was ahead of this one's clock.
+    [1, true],
+    [998, true],
+    [1_002, true],
+  ])('reads after %i with truncated %s, in every scope', (since, truncated) => {
+    const log = new SpeechLog(10, 1_000);
+    log.append(draft('outside'));
+    const { id } = start(log, 'a');
+    log.append(draft('inside'));
+    expect(log.page(since).truncated).toBe(truncated);
+    expect(log.page(since, 10, id).truncated).toBe(truncated);
+    expect(log.page(since, 10, null).truncated).toBe(truncated);
+  });
+
+  it('still says so on an empty log, and after a clear', () => {
+    const log = new SpeechLog(10, 1_000);
+    expect(log.page(1).truncated).toBe(true);
+    expect(log.page(999).truncated).toBe(false);
+    log.append(draft('a'));
+    log.clear();
+    expect(log.page(1).truncated).toBe(true);
+    expect(log.page(999).truncated).toBe(false);
+    log.clearScope('none');
+    expect(log.page(1, 10, null).truncated).toBe(true);
+  });
+});

@@ -20,8 +20,9 @@ export interface GetSpeechOptions {
   /** Include markers. Default `false`. */
   includeMarkers?: boolean | undefined;
   /**
-   * Return what is left when some of the speech was dropped because the bridge's buffer was
-   * full. Default `false`: the read throws `SpeechTruncatedError` instead.
+   * Return what is left when some of the speech is missing: dropped because the bridge's buffer
+   * was full, or `since` is from before a restart. Default `false`: the read throws
+   * `SpeechTruncatedError` instead.
    */
   allowTruncated?: boolean | undefined;
   /**
@@ -130,7 +131,7 @@ export interface OnSpeechOptions {
   onSession?: ((session: Session) => void) | undefined;
   /** The bridge's buffer was cleared. */
   onClear?: (() => void) | undefined;
-  /** Some entries of a replay were already dropped because the bridge's buffer was full. */
+  /** Some entries of a replay are missing: dropped from the full buffer, or a restart. */
   onTruncated?: (() => void) | undefined;
   /**
    * A problem with the feed. With `retrying: true` the feed goes on: it reconnects by itself
@@ -145,8 +146,8 @@ export interface Recording<T> {
   /** Speech spoken while `fn` ran and until silence, oldest first. Empty: nothing was said. */
   entries: SpeechEntry[];
   /**
-   * Some of that speech was dropped because the bridge's buffer was full before it could be read:
-   * `entries` is incomplete (raise `buffer.maxEntries`).
+   * Some of that speech was lost before it could be read, because the bridge restarted or its
+   * buffer was full (raise `buffer.maxEntries`): `entries` is incomplete.
    */
   truncated: boolean;
 }
@@ -193,7 +194,7 @@ export interface SpeechCapture {
   /**
    * Deletes an ended session and its speech from the bridge's buffer (needs bridge API 1.16).
    * Rejects with `BridgeHttpError` (`INVALID_REQUEST`) for the current session and `NOT_FOUND` for
-   * an id the bridge never gave out. The cursor stays where it is.
+   * an id this bridge run never gave out. The cursor stays where it is.
    */
   deleteSession(id: number): Promise<void>;
   /** The sessions still in the buffer plus the current one, newest first. */
@@ -215,7 +216,7 @@ export interface SpeechCapture {
   /**
    * Waits until a speech entry after the cursor (or `since`) matches, then moves the cursor to
    * it. Speech that arrived before the call is found too. Rejects with `SpeechTimeoutError`,
-   * with `truncated` if speech it should have looked at was dropped from the bridge's full buffer.
+   * with `truncated` if speech it should have looked at is gone (a full buffer, a restart).
    */
   waitForOutput(match: SpeechMatch, options?: WaitOptions): Promise<SpeechEntry>;
   /**
@@ -230,8 +231,8 @@ export interface SpeechCapture {
    * `silent` after it and the quiet, `no-speech` if none came within `firstWithin`. Any speech
    * counts as the first, also an earlier announcement than the one expected. Rejects with
    * `SpeechTimeoutError` if speech goes on until the timeout, and if it can't tell that nothing
-   * was said: the timeout ended before `firstWithin`, or speech after `since` was dropped from the
-   * bridge's full buffer. Doesn't move the cursor.
+   * was said: the timeout ended before `firstWithin`, speech after `since` was dropped from the
+   * bridge's full buffer, or the bridge restarted. Doesn't move the cursor.
    */
   waitForSilence(options?: SilenceOptions): Promise<SilenceResult>;
   /**

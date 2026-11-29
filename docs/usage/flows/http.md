@@ -88,7 +88,7 @@ sequenceDiagram
     participant C as Client
 
     C->>B: POST /api/v1/sessions {"name": "checkout test", "run": "nightly-42"}
-    B-->>C: 201 session id 7, startSeq 339, replaced: null
+    B-->>C: 201 session id 7 (shortened), startSeq 339, replaced: null
     SR->>B: "Checkout, heading level 1" → seq 340, sessionId 7
     C->>B: GET /api/v1/speech/wait?contains=Checkout&since=339&session=current
     B-->>C: 200 matched: true, entry seq 340

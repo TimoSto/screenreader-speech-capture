@@ -58,7 +58,10 @@ export const SpeechListSchema = v.pipe(
     entries: v.array(SpeechEntrySchema),
     truncated: v.pipe(
       v.boolean(),
-      v.description('`true` when entries after `since` were dropped because the buffer was full.'),
+      v.description(
+        '`true` when entries after `since` are missing: dropped because the buffer was full, or ' +
+          '`since` is from another bridge run (since API 1.29).',
+      ),
     ),
     hasMore: v.pipe(
       v.boolean(),

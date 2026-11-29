@@ -63,7 +63,8 @@ const READY_POLL_MS = 500;
 export class SpeechCaptureService implements SpeechCapture {
   /**
    * `seq` keeps rising across bridge restarts (it starts at the bridge's start time), so a cursor
-   * from before a restart reads the new run from its start.
+   * from before a restart reads the new run from its start. The bridge says that such a read is
+   * incomplete (`truncated`, API 1.29).
    */
   #cursor = 0;
   /**
@@ -254,16 +255,28 @@ export class SpeechCaptureService implements SpeechCapture {
     const timeout =
       options.timeout ??
       Math.max(DEFAULTS.silenceTimeout, firstWithin === undefined ? 0 : firstWithin + quietFor);
+    const from: Position = since === undefined ? await this.end() : { seq: since };
     const settled = await this.settle({
-      since: since ?? (await this.endSeq()),
+      since: from.seq,
       quietFor,
       timeout,
       ...(firstWithin === undefined ? {} : { firstWithin }),
     });
-    // Only a `since` of the caller can reach back to speech that is already dropped.
-    const gap = since !== undefined && settled.truncated;
+    // Something is missing: a restart, or only the gap a scoped clear leaves behind?
+    const restarted = settled.truncated && (await this.restarted(from));
+    // Besides a restart, only a `since` of the caller can reach back to dropped speech.
+    const gap = restarted || (since !== undefined && settled.truncated);
     if (!settled.silent) {
       throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), settled.seen, gap);
+    }
+    if (restarted) {
+      throw new SpeechTimeoutError(
+        `Can't tell what was said since seq ${from.seq}: the bridge restarted`,
+        settled.seen,
+        true,
+        undefined,
+        null,
+      );
     }
     if (firstWithin === undefined || settled.spoken) return { status: 'silent' };
     // Nothing seen. "No speech" needs all of `firstWithin`, and nothing that was dropped.
@@ -283,7 +296,7 @@ export class SpeechCaptureService implements SpeechCapture {
     const timeout = options.timeout ?? DEFAULTS.silenceTimeout;
     const firstWithin = options.firstWithin ?? DEFAULTS.firstWithin;
     const moves = this.#moves;
-    const start = await this.endSeq();
+    const start = (await this.end()).seq;
     const result = await fn();
     // Followed from `start`, so speech spoken while `fn` ran counts as the first speech too.
     const { silent } = await this.settle({ since: start, quietFor, timeout, firstWithin });
@@ -362,9 +375,23 @@ export class SpeechCaptureService implements SpeechCapture {
     return { silent, spoken: lastSpeech !== undefined, truncated, seen };
   }
 
-  /** The `seq` of the newest entry in the buffer, 0 if it is empty. */
-  private async endSeq(): Promise<number> {
-    return (await this.deps.api.status()).buffer.lastSeq ?? 0;
+  /**
+   * Where the speech ends now: the newest entry's `seq`, or, with an empty buffer, the one before
+   * the run's first, so that a read from there notices a restart.
+   */
+  private async end(): Promise<Position> {
+    const { bridge, buffer } = await this.deps.api.status();
+    const seq = buffer.lastSeq ?? Math.max(0, Date.parse(bridge.startedAt) - 1);
+    return { seq, run: bridge.startedAt };
+  }
+
+  /** Whether another run answers now than the one `from` is a position in. */
+  private async restarted({ seq, run }: Position): Promise<boolean> {
+    // From 0, everything of any run counts.
+    if (run === undefined && seq === 0) return false;
+    const { startedAt } = (await this.deps.api.status()).bridge;
+    // Without the run it was read from: whether it lies before the one answering now.
+    return run === undefined ? seq < Date.parse(startedAt) - 1 : startedAt !== run;
   }
 
   /**
@@ -524,6 +551,12 @@ function refusesParameter(error: BridgeHttpError): boolean {
     error.details?.['field'] === 'session' &&
     error.message.includes('unknown query parameter')
   );
+}
+
+/** A place in the speech: a `seq`, and the bridge run (`startedAt`) it was read from, if known. */
+interface Position {
+  seq: number;
+  run?: string;
 }
 
 function describe(match: SpeechMatch): string {

@@ -25,8 +25,8 @@ const show = (event: WatchEvent) =>
       : event.type;
 
 describe.each(buses)('followLog on %s', (_, createBus) => {
-  function setup(maxEntries = 100) {
-    const log = new SpeechLog(maxEntries);
+  function setup(maxEntries = 100, runStart = 1) {
+    const log = new SpeechLog(maxEntries, runStart);
     const events = createBus();
     const speech = new SpeechService({ log, events, clock: new SystemClock() });
     const say = (...texts: string[]) => {
@@ -47,6 +47,16 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
       );
     return { log, events, speech, say, seen, follow };
   }
+
+  it.each([
+    ['nothing to replay', []],
+    ['entries to replay', ['a', 'b']],
+  ])('says once that a since from an earlier run is a gap, with %s', (_name, spoken) => {
+    const { say, seen, follow } = setup(100, 1_000);
+    say(...spoken);
+    follow(5);
+    expect(seen).toEqual(['truncated', ...spoken]);
+  });
 
   /** A `pace` that pauses after the first replayed entry, until `resume()`. */
   function pauser() {
@@ -136,7 +146,7 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
     follow(500);
     say('three');
     events.flush();
-    expect(seen).toEqual([]);
+    expect(seen).toEqual(['truncated']);
   });
 
   it('treats a since equal to the newest seq as caught up, not stale', () => {

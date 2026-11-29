@@ -6,7 +6,7 @@ import { invalidField } from './errors.js';
  * session is current at a time: the one without `endedAt` that was started last.
  */
 export interface Session {
-  /** Increasing, restarts at 1 with the bridge. */
+  /** Increasing, also across restarts: a run's first id is its start time. */
   readonly id: number;
   readonly name: string;
   /** Optional label that groups sessions, for example one per test run. */
