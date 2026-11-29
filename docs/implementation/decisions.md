@@ -44,7 +44,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 
 **Releases**
 
-- [The packages and their commands name what they are](#the-packages-and-their-commands-name-what-they-are) ([#333](https://github.com/TimoSto/screenreader-speech-capture/pull/333))
+- [The packages and their commands name what they are](#the-packages-and-their-commands-name-what-they-are) ([#333](https://github.com/TimoSto/screenreader-speech-capture/pull/333), [#334](https://github.com/TimoSto/screenreader-speech-capture/pull/334))
 
 **Code structure**
 
