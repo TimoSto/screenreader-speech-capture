@@ -458,6 +458,8 @@ describe('bridge not observable', () => {
   it('says that speech was dropped, when only the last read sees it', async () => {
     const { api, clock, sr } = setup();
     api.stalled = true;
+    // The feed is open when the speech is dropped, so its connection doesn't report the gap.
+    clock.at(1, () => {});
     clock.at(100, () => {
       api.speak('gone', 'kept');
       api.dropOldest(1);
