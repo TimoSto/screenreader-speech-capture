@@ -3,6 +3,8 @@ import {
   API_PREFIX,
   checkDto,
   CLIENT_HEADER,
+  ConfigOverridesSchema,
+  ConfigSchema,
   EndSessionResponseSchema,
   LatestMarkerSchema,
   SessionListSchema,
@@ -11,6 +13,9 @@ import {
   SpeechListSchema,
   StartSessionResponseSchema,
   WaitResultSchema,
+  type ConfigDto,
+  type ConfigOverridesDto,
+  type ConfigPatchDto,
   type DtoOf,
   type DtoSchema,
   type EndSessionResponseDto,
@@ -27,11 +32,20 @@ import { expect, onTestFinished, vi } from 'vitest';
 import { startBridge, type BridgeOptions, type BridgeProcess } from '../support/bridge-process.js';
 import { openSse } from '../support/sse.js';
 
-/** A bridge that is stopped after the test. */
-export async function startTestBridge(options?: BridgeOptions): Promise<BridgeProcess> {
-  const bridge = await startBridge(options);
+/** Stops `bridge` after the test. */
+function stopAfterTest(bridge: BridgeProcess): BridgeProcess {
   onTestFinished(() => bridge.stop());
   return bridge;
+}
+
+/** A bridge that is stopped after the test. */
+export async function startTestBridge(options?: BridgeOptions): Promise<BridgeProcess> {
+  return stopAfterTest(await startBridge(options));
+}
+
+/** Restarts `bridge` with the same files; the new one is stopped after the test. */
+export async function restartTestBridge(bridge: BridgeProcess): Promise<BridgeProcess> {
+  return stopAfterTest(await bridge.restart());
 }
 
 /** `value`, if it matches the contract. */
@@ -70,6 +84,37 @@ export async function expectError(response: Response, status: number, code: stri
   const { error } = await read(response, status, AnyErrorBodySchema);
   expect(error.code).toBe(code);
   return error;
+}
+
+/** `GET /config`: the settings in use, or the ones the next start will use (`saved`). */
+export async function getConfig(bridge: BridgeProcess, view?: 'saved'): Promise<ConfigDto> {
+  const query = view === undefined ? '' : `?view=${view}`;
+  return read(await fetch(`${bridge.url}${API_PREFIX}/config${query}`), 200, ConfigSchema);
+}
+
+/** `GET /config/overrides`: what sets each setting the config file can't change. */
+export async function getOverrides(
+  bridge: BridgeProcess,
+): Promise<ConfigOverridesDto['overrides']> {
+  const response = await fetch(`${bridge.url}${API_PREFIX}/config/overrides`);
+  return (await read(response, 200, ConfigOverridesSchema)).overrides;
+}
+
+/** `PUT /config` with any patch, also an invalid one. */
+export function putConfig(bridge: BridgeProcess, patch: unknown): Promise<Response> {
+  return fetch(`${bridge.url}${API_PREFIX}/config`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+}
+
+/** `PUT /config` with a valid patch: what the next start will use. */
+export async function updateConfig(
+  bridge: BridgeProcess,
+  patch: ConfigPatchDto,
+): Promise<ConfigDto> {
+  return read(await putConfig(bridge, patch), 200, ConfigSchema);
 }
 
 /** `GET /speech`. `query` is without the `?`. */

@@ -69,3 +69,35 @@ export async function startProcess<T>({
     clearTimeout(timeout);
   }
 }
+
+export interface ProcessResult {
+  /** The exit code, `null` if it had to be killed. */
+  readonly code: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+/** Runs a script of the built artifacts until it exits, for example a start that fails. */
+export async function runProcess({
+  script,
+  args = [],
+  env,
+}: Pick<ServerOptions<never>, 'script' | 'args' | 'env'>): Promise<ProcessResult> {
+  if (!existsSync(script)) throw new Error(`${script} is missing: run \`pnpm build\` first`);
+  const child = spawn(process.execPath, [script, ...args], {
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    // A server that starts after all doesn't hang the test.
+    timeout: READY_TIMEOUT_MS,
+    killSignal: 'SIGKILL',
+  });
+  let stdout = '';
+  let stderr = '';
+  child.stdout.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk));
+  child.stderr.setEncoding('utf8').on('data', (chunk: string) => (stderr += chunk));
+  const code = await new Promise<number | null>((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', resolve);
+  });
+  return { code, stdout, stderr };
+}

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ConfigPatchDto } from '@screenreader-speech-capture/shared';
-import { startProcess } from './process.js';
+import { runProcess, startProcess, type ProcessResult } from './process.js';
 
 /** The bundled CLI, as published. */
 const CLI = fileURLToPath(new URL('../../packages/bridge/dist/cli.mjs', import.meta.url));
@@ -11,8 +11,10 @@ const CLI = fileURLToPath(new URL('../../packages/bridge/dist/cli.mjs', import.m
 export interface BridgeOptions {
   /** More CLI flags, after the harness's own. */
   args?: readonly string[];
-  /** What the config file holds at the start. Default: there is none. */
-  config?: ConfigPatchDto;
+  /** Environment variables, on top of the shell's without its `SR_SPEECH_*`. */
+  env?: Readonly<Record<string, string>>;
+  /** What the config file holds at the start, also settings no bridge knows. Default: no file. */
+  config?: ConfigPatchDto | Record<string, unknown>;
 }
 
 export interface BridgeProcess {
@@ -20,6 +22,13 @@ export interface BridgeProcess {
   readonly url: string;
   /** Where the socket voice connects. */
   readonly tcpPort: number;
+  /** The file the bridge reads and saves its settings in. */
+  readonly configFile: string;
+  /**
+   * Stops the process and starts a new one with the same files, flags and variables. Its ports are
+   * new ones. Use the returned bridge from then on, and stop it.
+   */
+  restart(): Promise<BridgeProcess>;
   /** Stops the process and removes its temporary files. */
   stop(): Promise<void>;
 }
@@ -33,49 +42,85 @@ function readyPorts(output: string): { tcp: number; http: number } | undefined {
   return { tcp: Number(tcp), http: Number(http) };
 }
 
-/** The environment without the developer's bridge settings (`SR_SPEECH_*`). */
-function cleanEnv(): NodeJS.ProcessEnv {
+/** The environment without the developer's bridge settings (`SR_SPEECH_*`), plus `env`. */
+function bridgeEnv(env: BridgeOptions['env']): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(([name]) => !name.startsWith('SR_SPEECH_'));
-  return { ...Object.fromEntries(entries), NO_COLOR: '1' };
+  return { ...Object.fromEntries(entries), NO_COLOR: '1', ...env };
+}
+
+/** A temporary folder for one bridge's files, with the config file written. */
+async function createFiles(config: BridgeOptions['config']) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sr-speech-e2e-'));
+  const configFile = path.join(dir, 'config.json');
+  if (config) await fs.writeFile(configFile, JSON.stringify(config));
+  return {
+    configFile,
+    logFile: path.join(dir, 'bridge.log'),
+    remove: () => fs.rm(dir, { recursive: true, force: true }),
+  };
+}
+
+type Files = Awaited<ReturnType<typeof createFiles>>;
+
+/** What every bridge runs with: free loopback ports, no services, its own files. */
+function command(files: Files, { args = [], env }: BridgeOptions) {
+  return {
+    script: CLI,
+    args: [
+      ...['--tcp-host', '127.0.0.1', '--tcp-port', '0'],
+      ...['--http-host', '127.0.0.1', '--http-port', '0'],
+      ...['--no-playwright', '--no-mcp'],
+      ...['--config', files.configFile],
+      ...['--bridge-log', files.logFile],
+      ...args,
+    ],
+    env: bridgeEnv(env),
+  };
+}
+
+async function launch(files: Files, options: BridgeOptions): Promise<BridgeProcess> {
+  const server = await startProcess({
+    name: 'The bridge',
+    ...command(files, options),
+    ready: readyPorts,
+  });
+  return {
+    url: `http://127.0.0.1:${server.ready.http}`,
+    tcpPort: server.ready.tcp,
+    configFile: files.configFile,
+    restart: async () => {
+      await server.stop();
+      return launch(files, options);
+    },
+    stop: async () => {
+      await server.stop();
+      await files.remove();
+    },
+  };
 }
 
 /**
  * Starts the built bridge on free loopback ports, without Playwright and MCP, with a config file
  * and a log of its own. Native input is the real one: tests must never call `/input/*`.
  */
-export async function startBridge({
-  args = [],
-  config,
-}: BridgeOptions = {}): Promise<BridgeProcess> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sr-speech-e2e-'));
-  const removeDir = () => fs.rm(dir, { recursive: true, force: true });
+export async function startBridge(options: BridgeOptions = {}): Promise<BridgeProcess> {
+  const files = await createFiles(options.config);
   try {
-    const configFile = path.join(dir, 'config.json');
-    if (config) await fs.writeFile(configFile, JSON.stringify(config));
-    const server = await startProcess({
-      name: 'The bridge',
-      script: CLI,
-      args: [
-        ...['--tcp-host', '127.0.0.1', '--tcp-port', '0'],
-        ...['--http-host', '127.0.0.1', '--http-port', '0'],
-        ...['--no-playwright', '--no-mcp'],
-        ...['--config', configFile],
-        ...['--bridge-log', path.join(dir, 'bridge.log')],
-        ...args,
-      ],
-      env: cleanEnv(),
-      ready: readyPorts,
-    });
-    return {
-      url: `http://127.0.0.1:${server.ready.http}`,
-      tcpPort: server.ready.tcp,
-      stop: async () => {
-        await server.stop();
-        await removeDir();
-      },
-    };
+    return await launch(files, options);
   } catch (error) {
-    await removeDir();
+    await files.remove();
     throw error;
+  }
+}
+
+/** Runs the built bridge like {@link startBridge}, for a start that is expected to fail. */
+export async function runBridge(
+  options: BridgeOptions = {},
+): Promise<ProcessResult & { configFile: string }> {
+  const files = await createFiles(options.config);
+  try {
+    return { ...(await runProcess(command(files, options))), configFile: files.configFile };
+  } finally {
+    await files.remove();
   }
 }

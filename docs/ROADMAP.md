@@ -198,7 +198,7 @@ Steps:
   - [x] CI job `E2E API`, on the `dist` that the `Build` job uploads
   - [x] Harness: extra flags and a prepared config file
   - [x] Harness: an SSE reader (`support/sse.ts`)
-  - [ ] Harness: environment variables, a restart with the same files, exit code and output
+  - [x] Harness: environment variables, a restart with the same files, exit code and output
   - `speech.test.ts`: `GET` / `DELETE /speech`
     - [x] Speech of the voice is returned with its `voice`, decoded with the default code page
     - [x] `--tcp-encoding utf-8`; a voice without header and parallel connections keep their
@@ -229,12 +229,12 @@ Steps:
     - [x] `DELETE /speech?session=` clears one scope, the session keeps running
     - [x] `DELETE /sessions` removes an ended session with its entries, `400` for the current one
   - `config.test.ts`: `/config`, `/config/overrides`
-    - [ ] Defaults, file, environment variables and flags: `GET /config` shows what wins,
+    - [x] Defaults, file, environment variables and flags: `GET /config` shows what wins,
           `/config/overrides` names the flag or variable
-    - [ ] `PUT` writes the file and the running bridge keeps its settings (`view=saved` differs);
+    - [x] `PUT` writes the file and the running bridge keeps its settings (`view=saved` differs);
           after a restart the saved ones are in use
-    - [ ] An invalid `PUT` answers `400` with the field and leaves the file unchanged
-    - [ ] A config file with an unknown setting starts and keeps it on a save; an invalid value
+    - [x] An invalid `PUT` answers `400` with the field and leaves the file unchanged
+    - [x] A config file with an unknown setting starts and keeps it on a save; an invalid value
           stops the start with exit code `2`
   - `status.test.ts`: `GET /status`
     - [ ] Versions (package and API), `ready`, listener, buffer, current session, `input` present;
