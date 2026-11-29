@@ -131,11 +131,60 @@ chord of a sequence. It does not say what happened after that:
 
 To check that keys went to the browser, compare `pid` with the one
 [`focus`](#bringing-the-browser-to-the-front) answered, and look at the title: a browser's dialogs
-and other windows can have the same `pid`. The bridge only reports: it sends the input whichever
+and other windows can have the same `pid`. Without an
+[expected target](#requiring-a-target-window) the bridge only reports: it sends the input whichever
 window is in front.
 
 The CLI prints it ([CLI for agents](client.md#cli-for-agents)), the library returns it from
 `click`, `pressKeys`, `recordClick` and `recordKeys`.
+
+## Requiring a target window
+
+`window` tells where keys went only after they are there. With `expectedTarget` (since API 1.32),
+`POST /input/keys`, with and without [`capture`](#capturing-the-speech-an-input-causes), sends them
+only while a window of a browser the bridge started is in front:
+
+```bash
+curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' \
+  -d '{"keys":"Enter","expectedTarget":"mcp"}'
+# the terminal is in front → 409 {"error":{"code":"WRONG_WINDOW","message":"0 of 1 chords sent: …",
+#   "details":{"expectedTarget":"mcp","sentChords":0,"totalChords":1,
+#              "window":{"title":"Windows PowerShell","pid":812}}}}
+```
+
+| `expectedTarget` | The window in front must belong to |
+|---|---|
+| `mcp` | the process tree of Playwright MCP (the browser agents drive) |
+| `playwright` | the process tree of the Playwright server (the browsers of tests) |
+
+The bridge supervises both services, so the caller needs no process id: it is the tree
+[`focus`](#bringing-the-browser-to-the-front) searches. The window's process may be any of that
+tree, so a browser's dialogs count, also one a child process of the browser owns.
+
+- **Before every chord.** In the input queue, after `settleMs` and after each pause of a sequence.
+  At the first chord that fails, nothing more is sent. `details.sentChords` of `totalChords` says
+  how many were: those stay sent.
+- **When the bridge can't tell, it refuses**: the service isn't running, no window is in front, not
+  Windows, [`koffi`](https://koffi.dev/) not loaded, or reading the window or the processes failed.
+  `details.window` is the window it read, `null` if none was in front, and missing otherwise.
+- The answer's `window` is the one the first chord was checked against.
+
+**What it doesn't promise:**
+
+- A window can take the foreground in the moment between the check and the key.
+- It tells browsers apart by service, not by page: another window, tab or leftover browser of the
+  same service passes, and so does the browser's own toolbar or address bar.
+- A program the browser itself started belongs to its tree.
+- **The screen reader's own windows are refused**, such as the NVDA menu or the elements list
+  (`Insert+F7`): send keys meant for them without `expectedTarget`.
+- A click has no such option: it goes to the window at its point, not to the one in front.
+
+A bridge before API 1.25 ignores the field and sends the keys anywhere. The client therefore asks
+for the bridge's API version first and sends nothing to one before 1.32. Other callers check
+`bridge.apiVersion` of `GET /status` themselves.
+
+The library takes it as `expectedTarget`, the CLI as `press --expect`, and the
+[fixture](client.md#playwright-fixture) requires `playwright` unless told otherwise.
 
 ## When the client gives up
 

@@ -16,7 +16,7 @@ Run as `screenreader-speech-capture-client <cmd>` (global install, pinned) or
 | `speech`, `text` | read entries (with `seq`), or the joined text |
 | `wait`, `wait-silence` | wait for an announcement, or for a pause; `wait-silence --since` first waits for speech (`no-speech` exits `0`) |
 | `focus` | bring Playwright MCP's browser to the front; `--script` / `--geometry` is the click fallback |
-| `press`, `click` | native keys and mouse; `--capture` returns the speech they caused; `window` names the window that was in front |
+| `press`, `click` | native keys and mouse; `--capture` returns the speech they caused; `window` names the window that was in front; `press --expect mcp` sends only while that browser is in front |
 | `clear` | delete recorded speech; agents use sessions instead |
 | `tail` | live feed for people; agents use waits or `--capture` |
 
@@ -26,7 +26,7 @@ Run as `screenreader-speech-capture-client <cmd>` (global install, pinned) or
 |---|---|---|
 | `0` | Success | the result |
 | `1` | An expected non-success: a wait timed out, the bridge wasn't ready, speech didn't pause | the result with a `status` (`timeout`, `not-ready`) and the data seen |
-| `2` | Bridge unreachable, HTTP error (`INPUT_DISABLED`, `NOT_FOUND`, `FOCUS_FAILED`, …), incompatible version | `{"error":{"type","message","status"?,"code"?,"inputMayHaveBeenSent"?}}` |
+| `2` | Bridge unreachable, HTTP error (`INPUT_DISABLED`, `NOT_FOUND`, `FOCUS_FAILED`, `WRONG_WINDOW`, …), incompatible version | `{"error":{"type","message","status"?,"code"?,"inputMayHaveBeenSent"?}}` |
 | `3` | Bad usage, unknown key name, missing marker, bad client config | error object |
 | `4` | A bug in the client | error object |
 

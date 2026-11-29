@@ -10,19 +10,20 @@ terminal.
 **A key that only moves or reads** (`Tab`, arrows, screen reader commands): focus and key.
 
 ```bash
-screenreader-speech-capture-client focus && screenreader-speech-capture-client press Tab --capture --settle 500 --json
+screenreader-speech-capture-client focus && screenreader-speech-capture-client press Tab --expect mcp --capture --settle 500 --json
 ```
 
 If the speech names the browser's menu, toolbar, tabs or address bar,
-[focus the page](../SKILL.md#focus-the-page) and run the command again. The same if the answer's
-`window` is your terminal or another window ([check the window](../SKILL.md#check-the-window)); it
+[focus the page](../SKILL.md#focus-the-page) and run the command again. The same on `WRONG_WINDOW`:
+no key was sent to the other window. Where you can't use `--expect`
+([check the window](../SKILL.md#check-the-window)), drop it and check the answer's `window`, which
 is only known once the key is sent.
 
 **A key that activates** (`Enter`, `Space`, `Escape`): focus, check and key, so the key is only sent
 when the screen reader names the control.
 
 ```bash
-screenreader-speech-capture-client focus && screenreader-speech-capture-client press Insert+Tab --capture --settle 500 --json | grep -F '<name to role>' && screenreader-speech-capture-client press Enter --capture --settle 500 --json
+screenreader-speech-capture-client focus && screenreader-speech-capture-client press Insert+Tab --expect mcp --capture --settle 500 --json | grep -F '<name to role>' && screenreader-speech-capture-client press Enter --expect mcp --capture --settle 500 --json
 ```
 
 For `<name to role>`, copy what the screen reader said for the control, from its name through its

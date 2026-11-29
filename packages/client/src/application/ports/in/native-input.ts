@@ -1,5 +1,6 @@
 import type {
   ElementBox,
+  ExpectedTarget,
   FocusedWindow,
   InputResult,
   MouseButton,
@@ -16,6 +17,14 @@ export interface ClickOptions {
 export interface PressKeysOptions {
   /** Pause between the chords of a sequence in milliseconds. Default: the bridge's (50). */
   delayMs?: number | undefined;
+  /**
+   * Only send a chord while a window of this browser the bridge started is in front (API 1.32,
+   * docs/usage/native-input.md#requiring-a-target-window). Otherwise, and where the bridge can't
+   * tell, the call rejects with `BridgeHttpError` `WRONG_WINDOW`; `details.sentChords` says how
+   * many chords were sent before. `'any'`: no requirement, which is also the default, except in
+   * the Playwright fixture.
+   */
+  expectedTarget?: ExpectedTarget | 'any' | undefined;
 }
 
 export interface InputRecordOptions extends RecordOptions {

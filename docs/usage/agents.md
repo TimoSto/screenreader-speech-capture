@@ -57,8 +57,9 @@ screenreader-speech-capture-client focus
 screenreader-speech-capture-client press Insert+Tab --capture --settle 500 --json
 
 # A keyboard operation or a screen reader command: one call presses the key and prints what it caused.
-screenreader-speech-capture-client press Tab --capture --json    # → judge the entries
-screenreader-speech-capture-client press h --capture --json
+# --expect mcp: only if the MCP browser is in front.
+screenreader-speech-capture-client press Tab --expect mcp --capture --json    # → judge the entries
+screenreader-speech-capture-client press h --expect mcp --capture --json
 ```
 
 The second pattern, for a key that activates something or whose announcement may come late (a
@@ -94,7 +95,10 @@ Which input to use:
 
 Don't operate a control under test with `browser_click`: it works on elements a keyboard can't
 reach or activate, so a failure would pass. Native keys act on whatever has focus: check what has
-it before `Enter` or `Space`. After every key, check the answer's `window`
+it before `Enter` or `Space`. Pass `--expect mcp` to `press`, so a key doesn't reach your terminal
+or another window ([Requiring a target window](native-input.md#requiring-a-target-window), also for
+what it can't prevent; not with the click fallback's own browser, nor for the screen reader's own
+dialogs). After every key, check the answer's `window`
 ([which window received the input](native-input.md#which-window-received-the-input)): speech after a
 key that went to another window says nothing about the page.
 

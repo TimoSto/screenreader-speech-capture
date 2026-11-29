@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { bundledMcp } from '../src/adapters/out/mcp/playwright-mcp.js';
 import type { Prepare } from '../src/adapters/out/process/types.js';
 import type { Bridge } from '../src/main.js';
-import { FakeWindowSystem } from './fakes.js';
+import { FakeWindowSystem, RecordingInputInjector } from './fakes.js';
 import { accepts, eventually, freePort, start } from './helpers.js';
 
 const FAKE_SERVICE = path.resolve(import.meta.dirname, 'fixtures/fake-service.mjs');
@@ -42,11 +42,19 @@ async function putConfig(bridge: Bridge, patch: object): Promise<number> {
   return response.status;
 }
 
-async function startWithMcp(pidFile?: string, windowSystem?: FakeWindowSystem) {
+async function startWithMcp(
+  pidFile?: string,
+  windowSystem?: FakeWindowSystem,
+  inputInjector?: RecordingInputInjector,
+) {
   const port = await freePort();
   const bridge = await start(
     { mcp: { enabled: true, port } },
-    { mcpLaunch: fakeLaunch(pidFile), ...(windowSystem ? { windowSystem } : {}) },
+    {
+      mcpLaunch: fakeLaunch(pidFile),
+      ...(windowSystem ? { windowSystem } : {}),
+      ...(inputInjector ? { inputInjector } : {}),
+    },
   );
   return { bridge, port };
 }
@@ -133,6 +141,33 @@ describe('Playwright MCP service', () => {
     const refused = await focus(bridge, { target: 'mcp' });
     expect(refused.status).toBe(409);
     expect(await refused.json()).toMatchObject({ error: { code: 'FOCUS_FAILED' } });
+  });
+
+  it('POST /input/keys with expectedTarget sends only to a window of the MCP tree', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'sr-mcp-'));
+    dirs.push(dir);
+    const pidFile = path.join(dir, 'service.pid');
+    const windows = new FakeWindowSystem();
+    const injector = new RecordingInputInjector();
+    const { bridge } = await startWithMcp(pidFile, windows, injector);
+    await ready(bridge);
+    const pid = Number(await readFile(pidFile, 'utf8'));
+    windows.parents.set(pid + 1, pid);
+    windows.addWindow(pid + 1, 'Checkout - Chromium');
+    const press = (expectedTarget: string) =>
+      fetch(api(bridge, '/input/keys'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ keys: 'Enter', expectedTarget }),
+      });
+
+    const sent = await press('mcp');
+    expect(sent.status).toBe(200);
+    expect(await sent.json()).toEqual({
+      window: { title: 'Checkout - Chromium', pid: pid + 1 },
+    });
+    expect((await press('playwright')).status).toBe(409);
+    expect(injector.calls).toEqual(['tap enter']);
   });
 
   it('POST /input/focus answers INPUT_DISABLED where windows cannot be managed', async () => {

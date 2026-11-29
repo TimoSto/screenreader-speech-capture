@@ -1,4 +1,5 @@
 import type { ForegroundWindow } from '../out/window-system.js';
+import type { FocusTarget } from './focus-window.js';
 
 export type MouseButton = 'left' | 'right' | 'middle';
 
@@ -15,6 +16,11 @@ export interface PressKeysRequest {
   keys: string | readonly string[];
   /** Pause between the chords of a sequence in milliseconds. */
   delayMs?: number | undefined;
+  /**
+   * Only send a chord while a window of this browser is in front
+   * (docs/usage/native-input.md#requiring-a-target-window).
+   */
+  expectedTarget?: FocusTarget | undefined;
 }
 
 /** What is known about input that was sent. */
@@ -53,7 +59,8 @@ export interface InputHooks {
  * Native mouse and keyboard input on the machine the bridge runs on
  * (docs/usage/native-input.md). Requests run one after the other. A request that is stopped (see
  * `InputHooks.signal`, or the bridge shutting down: `SERVICE_UNAVAILABLE`) rejects with the
- * reason; part of a sequence may have been sent by then.
+ * reason; part of a sequence may have been sent by then. So may it when a request with an
+ * `expectedTarget` rejects with `WRONG_WINDOW`.
  */
 export interface SendNativeInput {
   click(request: ClickRequest, hooks?: InputHooks): Promise<SentInput>;

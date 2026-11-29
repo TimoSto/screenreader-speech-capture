@@ -179,6 +179,10 @@ be required to build or start it:
   after `beforeInject` and before the first chord, and answers with it. A failed read is logged and
   left out: it never fails the input
   ([Which window received the input](../usage/native-input.md#which-window-received-the-input)).
+  For keys with an expected target it instead checks before every chord that the window's process
+  is in the target supervisor's process tree, and refuses with `WRONG_WINDOW`, also on a failed
+  read ([decision](decisions.md#keys-can-require-a-browser-not-a-window)). The targets are shared
+  with `WindowFocusService` (`application/shared/browser-targets.ts`).
 - `WindowFocusService` (`POST /input/focus`) picks the window and holds the rules: the target
   supervisor's `pid()`, the windows of that process tree, the title marker and its wait. The
   `WindowSystem` out-port only reports facts (process tree, top-level windows front to back, the

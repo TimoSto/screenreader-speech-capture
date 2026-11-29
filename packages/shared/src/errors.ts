@@ -7,6 +7,7 @@ export const ERROR_CODES = [
   'FORBIDDEN',
   'INPUT_DISABLED',
   'FOCUS_FAILED',
+  'WRONG_WINDOW',
   'SERVICE_UNAVAILABLE',
   'INTERNAL',
 ] as const;
@@ -20,6 +21,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   FORBIDDEN: 403,
   INPUT_DISABLED: 409,
   FOCUS_FAILED: 409,
+  WRONG_WINDOW: 409,
   SERVICE_UNAVAILABLE: 503,
   INTERNAL: 500,
 };
@@ -39,8 +41,8 @@ export const ErrorBodySchema = v.pipe(
   }),
   v.description(
     'Body of every error response. HTTP status per code: `INVALID_REQUEST` 400, `FORBIDDEN` ' +
-      '403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `NOT_FOUND` 404 (also for unknown endpoints, ' +
-      'with `details.endpoint` since 1.28), ' +
+      '403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `WRONG_WINDOW` 409 (since ' +
+      '1.32), `NOT_FOUND` 404 (also for unknown endpoints, with `details.endpoint` since 1.28), ' +
       '`SERVICE_UNAVAILABLE` 503, `INTERNAL` 500.',
   ),
 );

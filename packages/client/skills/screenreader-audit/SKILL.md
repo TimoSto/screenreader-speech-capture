@@ -164,6 +164,19 @@ popup. While a native dialog or a file picker should have the focus, run only `c
 ### Check the window
 
 Keys go to whatever window is in front, and a toast, a dialog or a new window can take that place.
+
+**Add `--expect mcp` to every `press`** whose keys are meant for the page: the bridge then sends a
+key only while the MCP browser is in front, and otherwise exits `2` with code `WRONG_WINDOW`. Leave
+it out, and rely on the check below,
+
+- for keys meant for the screen reader's own window (its menu, a list of elements and the keys in
+  it, including the `Escape` that closes it),
+- after the click fallback (that browser may not be the bridge's),
+- if `press --help` doesn't list `--expect`, `client status --json` shows
+  `input.focus.available: false`, or `bridge.apiVersion` is below `1.32`.
+
+It doesn't tell the page from the browser's toolbar, or one MCP window from another.
+
 Every `press --json` and `click --json` answer names the window that was in front right before the
 input: `"window": {"title": "…", "pid": 4242}`. **Check it after every key**, before you judge the
 speech:
@@ -202,7 +215,7 @@ entry's `seq`.
 **Move or read** (`Tab`, `Shift+Tab`, arrows, screen reader commands):
 
 ```bash
-screenreader-speech-capture-client press Tab --capture --json
+screenreader-speech-capture-client press Tab --expect mcp --capture --json
 # → {"status": "silent", "entries": [{"seq": 4712, "text": "Email, edit, required", …}],
 #    "window": {"title": "Sign up - Google Chrome", "pid": 4242}, …}
 ```
@@ -218,7 +231,7 @@ error, a toast, a page load). Mark first, so you can read again without pressing
 
 ```bash
 screenreader-speech-capture-client mark step-4
-screenreader-speech-capture-client press Enter --capture --json            # the immediate speech
+screenreader-speech-capture-client press Enter --expect mcp --capture --json   # the immediate speech
 screenreader-speech-capture-client wait 'saved' --since mark:step-4 --normalize --timeout 15000 --json   # the expected announcement
 screenreader-speech-capture-client wait-silence --json                     # let the rest finish; exit 1 = speech didn't pause
 screenreader-speech-capture-client speech --since mark:step-4 --json       # everything the step said: judge this

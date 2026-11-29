@@ -8,9 +8,10 @@ Sequence diagrams of real OS clicks and key presses, for what Playwright input c
 1. [Why Playwright keys don't reach the screen reader](#why-playwright-keys-dont-reach-the-screen-reader)
 2. [Bring the browser to the front](#bring-the-browser-to-the-front)
 3. [Send a screen reader command](#send-a-screen-reader-command)
-4. [Capture the speech a command causes](#capture-the-speech-a-command-causes)
-5. [A client gives up](#a-client-gives-up)
-6. [Input is not available](#input-is-not-available)
+4. [Keys that require a target window](#keys-that-require-a-target-window)
+5. [Capture the speech a command causes](#capture-the-speech-a-command-causes)
+6. [A client gives up](#a-client-gives-up)
+7. [Input is not available](#input-is-not-available)
 
 ## Why Playwright keys don't reach the screen reader
 
@@ -100,6 +101,32 @@ sequenceDiagram
     SR->>B: "Checkout - Google Chrome" (TCP :4449)
     T->>C: waitForOutput(/Checkout/)
     C-->>T: entry
+```
+
+## Keys that require a target window
+
+With `expectedTarget` the bridge checks the foreground window before every chord and stops at the
+first one that isn't of that browser. The client asks for the API version first, since a bridge
+before 1.25 would ignore the field. Details:
+[Requiring a target window](../native-input.md#requiring-a-target-window).
+
+```mermaid
+sequenceDiagram
+    participant C as Client / CLI
+    participant B as Bridge :5151<br/>(input queue)
+    participant OS as Windows
+
+    C->>B: GET /api/v1/status
+    B-->>C: X-SR-Speech-Api-Version: 1.32
+    C->>B: POST /api/v1/input/keys {"keys": ["Tab", "Enter"], "expectedTarget": "mcp"}
+    B->>OS: foreground window, process tree of Playwright MCP
+    OS-->>B: the window is in the tree
+    B->>OS: Tab
+    Note over B: pause delayMs
+    B->>OS: foreground window, process tree of Playwright MCP
+    OS-->>B: another window took the foreground
+    B-->>C: 409 WRONG_WINDOW {sentChords: 1, totalChords: 2, window}
+    Note over C,OS: Enter is not sent
 ```
 
 ## Capture the speech a command causes

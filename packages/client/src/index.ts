@@ -41,6 +41,7 @@ export type {
 export {
   FocusError,
   type ElementBox,
+  type ExpectedTarget,
   type FocusedWindow,
   type ForegroundWindow,
   type InputResult,

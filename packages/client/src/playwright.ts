@@ -6,6 +6,7 @@ import { withTestSession, type AttachMode } from './adapters/in/playwright/test-
 import { createClientConfig, SpeechCaptureClient } from './main.js';
 import { playwrightEndpoint } from './domain/playwright-endpoint.js';
 import { focusAndDrain, focusPage } from './adapters/in/playwright/focus.js';
+import { keyGuard } from './adapters/in/playwright/key-guard.js';
 import { checkServerVersion } from './adapters/in/playwright/check-version.js';
 import { workersWarning } from './adapters/in/playwright/workers-warning.js';
 import { CLIENT_NAME_ENV, envClientName } from './domain/client-name.js';
@@ -34,13 +35,23 @@ export interface SpeechCaptureOptions {
    * bridge has no native input.
    */
   speechCaptureFocus: boolean;
+  /**
+   * Let `pressKeys` and `recordKeys` send keys only while a browser of the bridge's Playwright
+   * server is in front (`expectedTarget: 'playwright'`), where the bridge can check that (API
+   * 1.32, Windows). Default `true`; turn off for tests that type into other windows, such as the
+   * screen reader's dialogs, or pass `expectedTarget: 'any'` to one call.
+   */
+  speechCaptureGuard: boolean;
 }
 
 /** The page-bound native input fixtures (docs/usage/native-input.md). */
 export interface NativeInputFixtures {
   /** A native click at a screen point in physical pixels. */
   click: (point: ScreenPoint, options?: ClickOptions) => Promise<InputResult>;
-  /** Presses one chord (`'Insert+T'`) or a sequence (`['h', 'h']`) as native keys. */
+  /**
+   * Presses one chord (`'Insert+T'`) or a sequence (`['h', 'h']`) as native keys, only while the
+   * test browser is in front (see `speechCaptureGuard`).
+   */
   pressKeys: (keys: string | readonly string[], options?: PressKeysOptions) => Promise<InputResult>;
   /**
    * `pressKeys` plus the speech the keys cause, recorded on the bridge from right before the keys
@@ -72,12 +83,14 @@ interface Fixtures extends NativeInputFixtures, SpeechCaptureOptions {
   speech: SpeechCapture;
   speechClient: SpeechCapture & NativeInput;
   speechFocus: undefined;
+  speechKeyOptions: ReturnType<typeof keyGuard>;
 }
 
 export const test = base.extend<Fixtures, Workers>({
   speechCaptureUrl: [undefined, { option: true, scope: 'worker' }],
   speechCaptureAttach: ['always', { option: true }],
   speechCaptureFocus: [true, { option: true }],
+  speechCaptureGuard: [true, { option: true }],
 
   speechBridgeUrl: [
     async ({ speechCaptureUrl }, use, workerInfo) => {
@@ -131,11 +144,18 @@ export const test = base.extend<Fixtures, Workers>({
   click: async ({ speechClient }, use) => {
     await use((point, options) => speechClient.click(point, options));
   },
-  pressKeys: async ({ speechClient }, use) => {
-    await use((keys, options) => speechClient.pressKeys(keys, options));
+  speechKeyOptions: async ({ speechClient, speechCaptureGuard }, use) => {
+    await use(keyGuard(speechClient, speechCaptureGuard));
   },
-  recordKeys: async ({ speechClient }, use) => {
-    await use((keys, options) => speechClient.recordKeys(keys, options));
+  pressKeys: async ({ speechClient, speechKeyOptions }, use) => {
+    await use(async (keys, options) =>
+      speechClient.pressKeys(keys, await speechKeyOptions(options)),
+    );
+  },
+  recordKeys: async ({ speechClient, speechKeyOptions }, use) => {
+    await use(async (keys, options) =>
+      speechClient.recordKeys(keys, await speechKeyOptions(options)),
+    );
   },
   recordClick: async ({ speechClient }, use) => {
     await use((point, options) => speechClient.recordClick(point, options));

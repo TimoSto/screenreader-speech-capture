@@ -887,6 +887,25 @@ describe('native input commands', () => {
     expect((await cli(['press', 'ctrl+Home', 'PgDn'], fake)).code).toBe(EXIT.ok);
   });
 
+  it('press --expect hands on the target, with and without --capture', async () => {
+    const fake = fakeSpeech();
+    await cli(['press', 'Enter', '--expect', 'mcp'], fake);
+    await cli(['press', 'h', '--expect', 'playwright', '--capture', '--first-within', '0'], fake);
+    expect(fake.api.calls.filter((call) => call.startsWith('keys'))).toEqual([
+      'keys Enter expect=mcp',
+      'keys h expect=playwright',
+    ]);
+  });
+
+  it('press rejects an unknown --expect before sending anything', async () => {
+    const fake = fakeSpeech();
+    expect((await cli(['press', 'a', '--expect', 'editor'], fake)).code).toBe(EXIT.usage);
+    expect((await cli(['click', '--x', '1', '--y', '1', '--expect', 'mcp'], fake)).code).toBe(
+      EXIT.usage,
+    );
+    expect(fake.api.calls).toEqual([]);
+  });
+
   it('press needs keys, and a bridge error exits 2', async () => {
     expect((await cli(['press'])).code).toBe(EXIT.usage);
     const fake = fakeSpeech();

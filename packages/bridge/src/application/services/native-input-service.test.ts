@@ -19,8 +19,15 @@ function setup({ hang = false } = {}) {
     },
   };
   const windows = new FakeWindowSystem();
-  const service = new NativeInputService({ injector, windows, clock, logger });
-  return { injector, windows, sleeps, logger, service };
+  // Playwright MCP is process 100, its browser 101; the Playwright server is 200, its browser 201.
+  windows.parents = new Map([
+    [101, 100],
+    [201, 200],
+  ]);
+  const pids: Record<'mcp' | 'playwright', number | null> = { mcp: 100, playwright: 200 };
+  const services = { mcp: { pid: () => pids.mcp }, playwright: { pid: () => pids.playwright } };
+  const service = new NativeInputService({ injector, windows, services, clock, logger });
+  return { injector, windows, pids, sleeps, logger, service };
 }
 
 describe('NativeInputService', () => {
@@ -311,5 +318,115 @@ describe('input whose client left', () => {
       await expect(request).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
     }
     expect(taps(injector.calls)).toEqual(['tap a']);
+  });
+});
+
+describe('NativeInputService with an expected target', () => {
+  it('sends to a window of the target browser and answers with it', async () => {
+    const { service, injector, windows } = setup();
+    windows.addWindow(101, 'Checkout - Chromium');
+    await expect(service.pressKeys({ keys: 'Enter', expectedTarget: 'mcp' })).resolves.toEqual({
+      window: { pid: 101, title: 'Checkout - Chromium' },
+    });
+    expect(injector.calls).toEqual(['tap enter']);
+  });
+
+  it.each([
+    ['another application', 'mcp', 900],
+    ["the other service's browser", 'mcp', 201],
+    ["the other service's browser", 'playwright', 101],
+  ] as const)('sends nothing to %s (expected %s)', async (_what, expectedTarget, pid) => {
+    const { service, injector, windows, logger } = setup();
+    windows.addWindow(pid, 'Terminal');
+    await expect(service.pressKeys({ keys: 'Enter', expectedTarget })).rejects.toMatchObject({
+      code: 'WRONG_WINDOW',
+      details: {
+        expectedTarget,
+        sentChords: 0,
+        totalChords: 1,
+        window: { pid, title: 'Terminal' },
+      },
+    });
+    expect(injector.calls).toEqual([]);
+    expect(logger.lines.join('\n')).toContain('keys Enter: 0 of 1 chords sent');
+  });
+
+  it('stops a sequence before the chord whose window is another one', async () => {
+    const { service, injector, windows } = setup();
+    windows.addWindow(101, 'Checkout - Chromium');
+    const tap = injector.keyTap.bind(injector);
+    injector.keyTap = async (key) => {
+      await tap(key);
+      if (key === 'b') windows.windows.unshift({ ...windows.windows[0]!, pid: 900 });
+    };
+    await expect(
+      service.pressKeys({ keys: ['a', 'b', 'c'], expectedTarget: 'mcp' }),
+    ).rejects.toMatchObject({
+      code: 'WRONG_WINDOW',
+      details: { sentChords: 2, totalChords: 3 },
+    });
+    expect(injector.calls).toEqual(['tap a', 'sleep 50', 'tap b', 'sleep 50']);
+  });
+
+  it('checks after beforeInject', async () => {
+    const { service, injector, windows } = setup();
+    windows.addWindow(101, 'Checkout - Chromium');
+    await expect(
+      service.pressKeys(
+        { keys: 'a', expectedTarget: 'mcp' },
+        { beforeInject: () => void (windows.windows = []) },
+      ),
+    ).rejects.toMatchObject({ code: 'WRONG_WINDOW', details: { window: null } });
+    expect(injector.calls).toEqual([]);
+  });
+
+  it.each([
+    ['the service is not running', ({ pids }: ReturnType<typeof setup>) => void (pids.mcp = null)],
+    [
+      'windows cannot be read',
+      ({ windows }: ReturnType<typeof setup>) =>
+        void (windows.foregroundWindow = () => Promise.resolve(undefined)),
+    ],
+    [
+      'reading the window fails',
+      ({ windows }: ReturnType<typeof setup>) =>
+        void (windows.foregroundWindow = () => Promise.reject(new Error('boom'))),
+    ],
+    [
+      'reading the processes fails',
+      ({ windows }: ReturnType<typeof setup>) =>
+        void (windows.processTree = () => Promise.reject(new Error('boom'))),
+    ],
+  ])('sends nothing when %s', async (_what, breakIt) => {
+    const context = setup();
+    context.windows.addWindow(101, 'Checkout - Chromium');
+    breakIt(context);
+    await expect(
+      context.service.pressKeys({ keys: 'a', expectedTarget: 'mcp' }),
+    ).rejects.toMatchObject({ code: 'WRONG_WINDOW', details: { sentChords: 0 } });
+    expect(context.injector.calls).toEqual([]);
+  });
+
+  it('sends nothing when the client leaves during the check', async () => {
+    const { service, injector, windows } = setup();
+    windows.addWindow(101, 'Checkout - Chromium');
+    const client = new AbortController();
+    const tree = windows.processTree.bind(windows);
+    windows.processTree = (pid) => {
+      client.abort(new Error('the client hung up'));
+      return tree(pid);
+    };
+    await expect(
+      service.pressKeys({ keys: 'a', expectedTarget: 'mcp' }, { signal: client.signal }),
+    ).rejects.toThrow('the client hung up');
+    expect(injector.calls).toEqual([]);
+  });
+
+  it('rejects an unknown target', async () => {
+    const { service, injector } = setup();
+    await expect(
+      service.pressKeys({ keys: 'a', expectedTarget: 'editor' as 'mcp' }),
+    ).rejects.toMatchObject({ details: { field: 'expectedTarget' } });
+    expect(injector.calls).toEqual([]);
   });
 });

@@ -214,8 +214,8 @@ A recording returns its speech and consumes it. To wait for it afterwards, pass 
 | `bringToFront(page)` | `{ title, pid } \| null` | Ask the bridge to bring the page's window to the front (API 1.21), found by a marker in `document.title` ([how](native-input.md#bringing-the-browser-to-the-front)). `null` when the bridge can't (a browser it didn't start, not on Windows). Throws `BridgeHttpError` `FOCUS_FAILED` when Windows refused. |
 | `focusMcpBrowser()` | `{ title, pid }` | Bring Playwright MCP's browser window to the front (API 1.21). `NOT_FOUND` before MCP opened its browser. |
 | `click({ x, y }, { button? })` | `{ window? }` | Native click at screen coordinates in physical pixels (`POST /api/v1/input/click`). `window` is the [window that was in front](native-input.md#which-window-received-the-input) before it (API 1.31). |
-| `pressKeys(keys, { delayMs? })` | `{ window? }` | Native key presses, for screen reader commands (`'Insert+T'`, `['h', 'h']`). `window`: as for `click`, the window that got the keys unless that changed during the call. |
-| `recordKeys(keys, { delayMs?, firstWithin?, quietFor?, timeout?, settle? })` | `{ entries, truncated, startSeq, window? }` | `pressKeys` plus the speech it caused, recorded by the bridge ([Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes), API 1.19): like `record(() => pressKeys(keys))` with the same defaults, but the start is taken right before the keys and the silence is timed where the speech arrives. `settle` ms (default 0) first waits for that much silence. Throws `SpeechTimeoutError` like `record`. Moves the cursor to the end of the recording, like `record`. |
+| `pressKeys(keys, { delayMs?, expectedTarget? })` | `{ window? }` | Native key presses, for screen reader commands (`'Insert+T'`, `['h', 'h']`). `window`: as for `click`, the window that got the keys unless that changed during the call. With `expectedTarget` `'mcp'` or `'playwright'` (API 1.32) a chord is only sent while a window of [that browser is in front](native-input.md#requiring-a-target-window), else `BridgeHttpError` `WRONG_WINDOW`; `'any'` (the library's default) requires nothing. |
+| `recordKeys(keys, { delayMs?, expectedTarget?, firstWithin?, quietFor?, timeout?, settle? })` | `{ entries, truncated, startSeq, window? }` | `pressKeys` plus the speech it caused, recorded by the bridge ([Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes), API 1.19): like `record(() => pressKeys(keys))` with the same defaults, but the start is taken right before the keys and the silence is timed where the speech arrives. `settle` ms (default 0) first waits for that much silence. Throws `SpeechTimeoutError` like `record`. Moves the cursor to the end of the recording, like `record`. |
 | `recordClick({ x, y }, { button?, firstWithin?, quietFor?, timeout?, settle? })` | `{ entries, truncated, startSeq, window? }` | The same for a click. |
 | `onSpeech(cb, { since?, includeMarkers?, onSession?, onClear?, onTruncated?, onError? })` | `() => void` | Subscribe to the live feed (see [Live feed](#live-feed)). `cb` gets every new speech entry as the bridge receives it. Returns an unsubscribe function. |
 | `status()` | `BridgeStatus` | Bridge health (TCP connections, Playwright/MCP state, versions, whether native input and focus work). |
@@ -389,6 +389,13 @@ The fixture:
   coordinates in physical pixels), `pressKeys(keys, options?)`, `recordKeys(keys, options?)` and
   `recordClick(point, options?)` (the input plus the speech it causes, recorded on the bridge, like
   [`recordKeys` / `recordClick`](#functions) of the library) and `setFocus()` (the same, for the test's `page`),
+- sends the keys of `pressKeys` and `recordKeys` only while a browser of the bridge's Playwright
+  server is in front (`expectedTarget: 'playwright'`,
+  [Requiring a target window](native-input.md#requiring-a-target-window)), where the bridge can
+  check that (API 1.32, Windows); elsewhere they are sent unchecked. A test that types into another
+  window, such as the screen reader's elements list, passes `expectedTarget: 'any'` to that call, or
+  turns it off with `speechCaptureGuard: false`, as one that runs its own browser must. The
+  `speech` object's own methods require nothing,
 - starts a [session](speech-capture.md#sessions) per test before it runs (`startSession`, named
   after the test's title path, with one [`run` label](#run-label) per Playwright run) and ends it
   after the test.
@@ -608,6 +615,10 @@ evaluates (`{ "script": "() => ({…})" }` with `--json`). Run it with MCP's `br
 pass its result to `focus --geometry '<json>'`, which clicks the middle of the window's title bar,
 like `setFocus(page)`, and prints `{ "focused": true, "point": { "x": …, "y": … } }`. A value that
 isn't that object is a usage error (exit `3`).
+
+`press --expect mcp` (or `playwright`) sends a key only while that browser's window is in front
+([Requiring a target window](native-input.md#requiring-a-target-window)). Otherwise it exits with
+`2`, code `WRONG_WINDOW`, and the message says how many keys of the sequence were sent.
 
 `press` and `click` print `{ "pressed": true }` / `{ "clicked": true }` with `--json`, plus the
 [window that was in front](native-input.md#which-window-received-the-input) as

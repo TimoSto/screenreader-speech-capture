@@ -1,6 +1,8 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared';
+import type { ServiceName } from '../../domain/child-service.js';
 import { AppError, invalidField } from '../../domain/errors.js';
 import { type KeyChord, parseKeyChord } from '../../domain/key-chord.js';
+import type { FocusTarget } from '../ports/in/focus-window.js';
 import type { Shutdown } from '../ports/in/lifecycle.js';
 import type {
   ClickRequest,
@@ -13,13 +15,17 @@ import type {
 import type { Clock } from '../ports/out/clock.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { WindowSystem } from '../ports/out/window-system.js';
+import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
+import type { ForegroundWindow, WindowSystem } from '../ports/out/window-system.js';
 import { abortReason, shuttingDown } from '../shared/abort.js';
+import { BROWSER_TARGETS } from '../shared/browser-targets.js';
 
 interface NativeInputServiceDeps {
   injector: InputInjector;
-  /** Names the window the input goes to. */
-  windows: Pick<WindowSystem, 'foregroundWindow'>;
+  /** Names the window the input goes to, and tells whose it is. */
+  windows: Pick<WindowSystem, 'foregroundWindow' | 'processTree'>;
+  /** The supervisors of the services whose browsers an input may require. */
+  services: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'pid'>>>;
   clock: Pick<Clock, 'sleep'>;
   logger: Logger;
 }
@@ -50,6 +56,9 @@ function parseKeys(keys: string | readonly string[]): KeyChord[] {
  * Input nobody waits for isn't sent (docs/usage/native-input.md#when-the-client-gives-up): a
  * request whose signal aborts, or any request once the bridge shuts down, is dropped while it is
  * queued and stops between two chords.
+ *
+ * Keys with an `expectedTarget` are checked before every chord and stop at the first one whose
+ * window in front isn't of that browser (docs/usage/native-input.md#requiring-a-target-window).
  */
 export class NativeInputService implements SendNativeInput, InputQueue, Shutdown {
   private queue: Promise<unknown> = Promise.resolve();
@@ -82,12 +91,15 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
   }
 
   async pressKeys(
-    { keys, delayMs: delay = delayMs.default }: PressKeysRequest,
+    { keys, delayMs: delay = delayMs.default, expectedTarget }: PressKeysRequest,
     hooks: InputHooks = {},
   ): Promise<SentInput> {
     const chords = parseKeys(keys);
     if (!Number.isInteger(delay) || delay < 0 || delay > delayMs.max) {
       throw invalidField('delayMs', `must be an integer from 0 to ${delayMs.max}`);
+    }
+    if (expectedTarget !== undefined && !Object.hasOwn(BROWSER_TARGETS, expectedTarget)) {
+      throw invalidField('expectedTarget', 'must be mcp or playwright');
     }
     this.checkSupported(chords);
     const text = `keys ${typeof keys === 'string' ? keys : keys.join(' ')}`;
@@ -95,12 +107,20 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
     return this.enqueue(
       async (signal) => {
         await hooks.beforeInject?.();
-        const before = await this.sentTo();
+        // With a target, the window is the one the first chord was checked against.
+        let before = expectedTarget === undefined ? await this.sentTo() : {};
         for (const [index, chord] of chords.entries()) {
           // Also for 0 ms: only a pause lets the bridge see that the client hung up.
           if (index > 0) await this.deps.clock.sleep(delay, signal);
           // Only between chords, so a chord is always completed.
           signal.throwIfAborted();
+          if (expectedTarget !== undefined) {
+            const progress = { sentChords: sent, totalChords: chords.length };
+            const window = await this.requireTarget(expectedTarget, progress, text);
+            if (index === 0) before = { window };
+            // The check takes a moment too.
+            signal.throwIfAborted();
+          }
           await this.press(chord);
           sent++;
         }
@@ -126,6 +146,51 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
       this.deps.logger.warn(`input: the foreground window could not be read (${reason})`);
       return {};
     }
+  }
+
+  /**
+   * The window in front, if it belongs to the process tree of `target`'s service. Rejects with
+   * `WRONG_WINDOW` otherwise, also where that can't be told.
+   */
+  private async requireTarget(
+    target: FocusTarget,
+    progress: { sentChords: number; totalChords: number },
+    text: string,
+  ): Promise<ForegroundWindow> {
+    const { windows, services, logger } = this.deps;
+    const { service, name } = BROWSER_TARGETS[target];
+    const refuse = (reason: string, window?: ForegroundWindow | null): never => {
+      const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
+      logger.warn(`${text}: ${done}: ${reason}`);
+      throw new AppError('WRONG_WINDOW', `${done}: ${reason}`, {
+        expectedTarget: target,
+        ...progress,
+        ...(window === undefined ? {} : { window }),
+      });
+    };
+
+    const root = services[service].pid();
+    if (root === null) return refuse(`${name} is not running`);
+    let window: ForegroundWindow | null | undefined;
+    let tree: Set<number>;
+    try {
+      window = await windows.foregroundWindow();
+      if (window === undefined) return refuse('the bridge cannot read windows here');
+      if (window === null) return refuse('no window is in front', null);
+      tree = await windows.processTree(root);
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'WRONG_WINDOW') throw error;
+      const reason = error instanceof Error ? error.message : String(error);
+      return refuse(`the window in front could not be checked (${reason})`);
+    }
+    if (!tree.has(window.pid)) {
+      return refuse(
+        `the window in front ("${window.title}", pid ${window.pid}) does not belong to the ` +
+          `browser of ${name}`,
+        window,
+      );
+    }
+    return window;
   }
 
   private checkSupported(chords: readonly KeyChord[]): void {

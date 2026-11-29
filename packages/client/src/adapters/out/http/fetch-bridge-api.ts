@@ -38,6 +38,7 @@ import type {
   BridgeApi,
   CaptureRequest,
   InputCapture,
+  KeyPress,
   SpeechPage,
   StreamEvent,
 } from '../../../application/ports/out/bridge-api.js';
@@ -109,6 +110,8 @@ const activeSession = (session: unknown): Readonly<Record<string, string>> =>
   session === 'active' ? { session: '1.23' } : {};
 
 const INPUT_NEEDS: Needs = { endpoint: '1.14' };
+/** The first API version with `expectedTarget`. */
+const GUARD_API = '1.32';
 const CAPTURE_NEEDS: Needs = { endpoint: '1.14', fields: { capture: '1.19' }, answer: '1.19' };
 
 /** `needs` of a key request: an older bridge refuses the `keys` that name a numpad key. */
@@ -220,10 +223,8 @@ export class FetchBridgeApi implements BridgeApi {
     });
   }
 
-  async pressKeys(request: {
-    keys: string | readonly string[];
-    delayMs?: number | undefined;
-  }): Promise<InputResult> {
+  async pressKeys(request: KeyPress): Promise<InputResult> {
+    await this.requireGuard(request);
     return this.input('/input/keys', {
       body: keysBody(request),
       timeoutMs: inputTimeout(sequenceMs(request)),
@@ -262,11 +263,8 @@ export class FetchBridgeApi implements BridgeApi {
     );
   }
 
-  async captureKeys(request: {
-    keys: string | readonly string[];
-    delayMs?: number | undefined;
-    capture: CaptureRequest;
-  }): Promise<InputCapture> {
+  async captureKeys(request: KeyPress & { capture: CaptureRequest }): Promise<InputCapture> {
+    await this.requireGuard(request);
     const body: KeysRequestDto = { ...keysBody(request), capture: captureBody(request.capture) };
     return toInputCapture(
       await this.json(InputCaptureSchema, 'POST', '/input/keys', {
@@ -334,6 +332,25 @@ export class FetchBridgeApi implements BridgeApi {
       // Closes the connection when the consumer stops early.
       controller.abort();
     }
+  }
+
+  /**
+   * Rejects before keys with an `expectedTarget` reach a bridge that doesn't know it: one before
+   * API 1.25 ignores unknown fields and would send them to any window.
+   */
+  private async requireGuard({ expectedTarget }: KeyPress): Promise<void> {
+    if (expectedTarget === undefined) return;
+    const response = await this.request('GET', '/status');
+    // Only the header is needed. Without it, the bridge is older than 1.22.
+    const bridge = response.headers.get(API_VERSION_HEADER);
+    await response.body?.cancel();
+    if (bridge !== null && !isOlderApi(bridge, GUARD_API)) return;
+    throw new BridgeHttpError(
+      409,
+      'WRONG_WINDOW',
+      `The bridge speaks ${bridge === null ? 'an API before 1.22' : `API ${bridge}`}, and ` +
+        `expectedTarget needs API ${GUARD_API} or later: update the bridge. No key was sent`,
+    );
   }
 
   /** An input request without a capture. */
@@ -520,13 +537,12 @@ function clickBody(request: ScreenPoint & { button?: MouseButton | undefined }):
   };
 }
 
-function keysBody(request: {
-  keys: string | readonly string[];
-  delayMs?: number | undefined;
-}): KeysRequestDto {
+function keysBody(request: KeyPress): KeysRequestDto {
+  const { expectedTarget } = request;
   return {
     keys: typeof request.keys === 'string' ? request.keys : [...request.keys],
     ...(request.delayMs === undefined ? {} : { delayMs: request.delayMs }),
+    ...(expectedTarget === undefined ? {} : { expectedTarget }),
   };
 }
 

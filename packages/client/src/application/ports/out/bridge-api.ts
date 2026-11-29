@@ -2,6 +2,7 @@ import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
 import type { SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
 import type {
+  ExpectedTarget,
   FocusedWindow,
   FocusTarget,
   InputResult,
@@ -47,6 +48,17 @@ export interface InputCapture extends InputResult {
  */
 export type StreamEvent = SpeechFeedEvent | { type: 'position'; seq: number };
 
+/** Keys to send. */
+export interface KeyPress {
+  keys: string | readonly string[];
+  delayMs?: number | undefined;
+  /**
+   * `expectedTarget` (API 1.32). An older bridge must not get the keys: the call rejects with
+   * `BridgeHttpError` `WRONG_WINDOW` before anything is sent.
+   */
+  expectedTarget?: ExpectedTarget | undefined;
+}
+
 /**
  * The bridge's HTTP API (driven port). Rejects with `BridgeUnreachableError` or
  * `BridgeHttpError` (domain/errors.ts).
@@ -82,10 +94,7 @@ export interface BridgeApi {
   /** `POST /api/v1/input/click` (API 1.14): a native click. */
   click(request: ScreenPoint & { button?: MouseButton | undefined }): Promise<InputResult>;
   /** `POST /api/v1/input/keys` (API 1.14). */
-  pressKeys(request: {
-    keys: string | readonly string[];
-    delayMs?: number | undefined;
-  }): Promise<InputResult>;
+  pressKeys(request: KeyPress): Promise<InputResult>;
   /**
    * `POST /api/v1/input/focus` (API 1.21): brings a window of a browser the bridge started to the
    * front; with `title`, one whose title contains it.
@@ -96,11 +105,7 @@ export interface BridgeApi {
     request: ScreenPoint & { button?: MouseButton | undefined; capture: CaptureRequest },
   ): Promise<InputCapture>;
   /** `POST /api/v1/input/keys` with `capture` (API 1.19): the keys and the speech they caused. */
-  captureKeys(request: {
-    keys: string | readonly string[];
-    delayMs?: number | undefined;
-    capture: CaptureRequest;
-  }): Promise<InputCapture>;
+  captureKeys(request: KeyPress & { capture: CaptureRequest }): Promise<InputCapture>;
   /**
    * One connection to the live feed (`GET /api/v1/speech/stream`). With `lastEventId` the bridge
    * first replays the buffered entries with `seq > lastEventId`, after a `truncated` if some
