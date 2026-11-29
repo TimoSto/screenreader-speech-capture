@@ -119,13 +119,52 @@ describe('formatStatus', () => {
   it('prints an empty bridge', () => {
     expect(formatStatus(status())).toBe(
       [
-        'bridge  1.4.0 (API 1.4), ready',
-        'tcp     127.0.0.1:4449 listening, 0 voice connections, windows-1252',
-        'buffer  0 of 10000 entries (empty)',
-        'session none current, 0 in the buffer',
-        'input   keys/clicks on (robotjs), focus off (only on Windows)',
+        'bridge     1.4.0 (API 1.4), ready',
+        'tcp        127.0.0.1:4449 listening, 0 voice connections, windows-1252',
+        'buffer     0 of 10000 entries (empty)',
+        'session    none current, 0 in the buffer',
+        'playwright 1.65.0 stopped, port 3000',
+        'mcp        0.0.85 stopped, port 8931',
+        'input      keys/clicks on (robotjs), focus off (only on Windows)',
       ].join('\n'),
     );
+  });
+
+  it("prints a service's restarts and last error, on one line", () => {
+    const text = formatStatus(
+      status({
+        mcp: {
+          state: 'failed',
+          version: '0.0.85',
+          port: 8931,
+          restarts: 4,
+          exitCode: null,
+          lastError: 'could not be prepared: npm failed\n  more',
+        },
+        playwright: {
+          state: 'running',
+          version: '1.65.0',
+          port: 3000,
+          restarts: 1,
+          exitCode: 1,
+          lastError: 'exited with code 1',
+        },
+      }),
+    );
+    expect(text.split('\n')).toContain(
+      'mcp        0.0.85 failed, port 8931, 4 restarts, last error: could not be prepared: npm failed more',
+    );
+    expect(text.split('\n')).toContain(
+      'playwright 1.65.0 running, port 3000, 1 restart, last error: exited with code 1',
+    );
+  });
+
+  it.each([
+    [null, 'windows-1252, no speech yet'],
+    ['2026-11-12T09:00:01.000Z', 'windows-1252, last speech 2026-11-12T09:00:01.000Z'],
+  ])('says when speech last arrived (%s)', (lastSpeechAt, expected) => {
+    const { tcp } = status();
+    expect(formatStatus(status({ tcp: { ...tcp, lastSpeechAt } }))).toContain(expected);
   });
 
   it('prints connections, the buffer range and the current session', () => {
@@ -142,14 +181,14 @@ describe('formatStatus', () => {
         session: { current: session(), count: 2 },
       }),
     );
-    expect(text).toContain('tcp     0.0.0.0:4450 not listening, 1 voice connection, utf-8');
-    expect(text).toContain('buffer  3 of 10 entries (seq 4-6)');
-    expect(text).toContain('session #2 checkout, 2 in the buffer');
+    expect(text).toContain('tcp        0.0.0.0:4450 not listening, 1 voice connection, utf-8');
+    expect(text).toContain('buffer     3 of 10 entries (seq 4-6)');
+    expect(text).toContain('session    #2 checkout, 2 in the buffer');
   });
 
   it('says when no session is current', () => {
     expect(formatStatus(status({ session: { current: null, count: 0 } }))).toContain(
-      'session none current, 0 in the buffer',
+      'session    none current, 0 in the buffer',
     );
   });
 });

@@ -10,7 +10,7 @@ import type { WindowSystem } from '../ports/out/window-system.js';
 
 interface StatusServiceDeps {
   capture: Pick<CaptureState, 'captureStatus'>;
-  log: Pick<SpeechLog, 'stats' | 'sessions' | 'currentSession'>;
+  log: Pick<SpeechLog, 'stats' | 'sessions' | 'currentSession' | 'lastSpeechAt'>;
   /** One supervisor per child service. */
   supervisors: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'status'>>>;
   /**
@@ -63,6 +63,7 @@ export class StatusService implements GetStatus, BridgeStateControl {
         port: listener?.port ?? tcp.port,
         encoding: listener?.encoding ?? tcp.encoding,
         connections,
+        lastSpeechAt: log.lastSpeechAt ?? null,
       },
       buffer: log.stats(),
       services: Object.fromEntries(

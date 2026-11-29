@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: screenreader-speech-capture bridge API
-  version: '1.32'
+  version: '1.33'
   summary: Capture what a screen reader says and read it over HTTP.
   description: |
     REST + Server-Sent Events API of the bridge. `info.version` is the API version that
@@ -1281,6 +1281,7 @@ components:
                 - ready
                 - stopping
               type: string
+              description: "`ready`: startup finished, each enabled child service is running or has failed. It doesn't say that anything works: check the services' `state` and, for the screen reader, `tcp`."
             startedAt:
               type: string
               format: date-time
@@ -1322,7 +1323,13 @@ components:
                   - id
                   - voice
                   - connectedAt
-              description: Open connections, oldest first.
+              description: Open connections, oldest first. The socket voice connects with its first words, so an empty list only means something after the screen reader has spoken.
+            lastSpeechAt:
+              anyOf:
+                - type: string
+                  format: date-time
+                - type: 'null'
+              description: When the newest speech of this bridge run arrived (markers don't count), also if it was cleared or dropped since. `null` before the first. Added in API 1.33.
           required:
             - listening
             - host
@@ -1435,7 +1442,7 @@ components:
         - mcp
         - session
         - input
-      description: '`GET /status`. `playwright` since API 1.1, `mcp` since 1.2, `session` since 1.3, `input` since 1.24.'
+      description: '`GET /status`. `playwright` since API 1.1, `mcp` since 1.2, `session` since 1.3, `input` since 1.24, `tcp.lastSpeechAt` and the services’ `lastError` since 1.33.'
     Config:
       type: object
       properties:
@@ -1666,6 +1673,13 @@ components:
             - type: integer
             - type: 'null'
           description: Exit code of the last unexpected exit. `null` if none, or killed by a signal.
+        lastError:
+          anyOf:
+            - type: string
+            - type: 'null'
+          description: Why the last start failed or the service exited unexpectedly, as text for people. It stays after a successful restart. `null` if there was none since the service was last started. Added in API 1.33.
+          examples:
+            - exited with code 1
       required:
         - state
         - version

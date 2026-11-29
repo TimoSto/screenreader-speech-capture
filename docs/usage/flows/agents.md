@@ -13,10 +13,10 @@ Details: [Agents](../agents.md), [CLI for agents](../client.md#cli-for-agents).
 ## Preflight
 
 Before the first step, the agent checks that the setup can work at all, so it doesn't take silence
-for a finding. `status --wait-ready` waits for the bridge and its services; the answer says whether
-the screen reader is connected (`tcp.connections`) and whether native input and focus work
-(`input`). One captured screen reader command, with the bridge's own Playwright MCP, then proves the
-whole chain. Details:
+for a finding. `status --wait-ready` waits for the bridge's startup; the answer says whether
+Playwright MCP runs (`mcp`) and whether native input and focus work (`input`). One captured screen
+reader command, with the bridge's own Playwright MCP, then proves the whole chain. Only after that
+speech does an empty `tcp.connections` mean that the screen reader isn't connected. Details:
 [Preflight](../agents.md#preflight).
 
 ```mermaid
@@ -28,9 +28,9 @@ sequenceDiagram
 
     A->>CLI: status --wait-ready --json
     CLI->>B: GET /api/v1/status (until bridge.state "ready")
-    B-->>CLI: {"bridge": {"state": "ready"}, "tcp": {"connections": [1]}, "mcp": {"state": "running"}, "input": {…}}
+    B-->>CLI: {"bridge": {"state": "ready"}, "tcp": {"connections": []}, "mcp": {"state": "running"}, "input": {…}}
     CLI-->>A: {"status": "ready", …}, exit 0 (or 1: "not-ready")
-    Note over A: stop and report if tcp.connections is empty,<br/>input.native unavailable, or mcp not running
+    Note over A: stop and report if input.native is unavailable<br/>or mcp isn't running (no voice connection yet is fine)
     Note over A: the MCP server's URL must be the bridge's /playwright-mcp
     A->>B: MCP: browser_navigate about:blank (/playwright-mcp)
     A->>CLI: focus
@@ -38,10 +38,17 @@ sequenceDiagram
     B-->>CLI: {"title": "about:blank - Chromium", "pid": 4242}
     A->>CLI: press Insert+T --capture --json
     CLI->>B: POST /api/v1/input/keys {"keys": "Insert+T", "capture": {}}
-    SR->>B: "about:blank - Chromium" (TCP :4449)
-    B-->>CLI: {"status": "silent", "entries": […]}
-    CLI-->>A: {"pressed": true, "status": "silent", "entries": [{"text": "about:blank - Chromium", …}], …}
-    Note over A: the screen reader hears native keys<br/>and reads the MCP browser: start the task
+    alt the screen reader speaks
+        SR->>B: connect with the first words, "about:blank - Chromium" (TCP :4449)
+        B-->>CLI: {"status": "silent", "entries": […]}
+        CLI-->>A: {"pressed": true, "status": "silent", "entries": [{"text": "about:blank - Chromium", …}], …}
+        Note over A: the screen reader hears native keys<br/>and reads the MCP browser: start the task
+    else nothing is said
+        CLI-->>A: {"pressed": true, "status": "no-speech", "entries": [], …}
+        A->>CLI: status --json
+        CLI-->>A: {"tcp": {"connections": […]}, …}
+        Note over A: no connection: the screen reader doesn't speak<br/>through the socket voice, stop and report<br/>(otherwise see why the step failed)
+    end
 ```
 
 ## The agent loop

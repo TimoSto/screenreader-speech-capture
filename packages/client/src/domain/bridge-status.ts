@@ -10,6 +10,11 @@ export interface ServiceStatus {
   restarts: number;
   /** Exit code of the last unexpected exit, `null` if none, or killed by a signal. */
   exitCode: number | null;
+  /**
+   * Why the last start failed or the service exited unexpectedly, `null` if there was none since
+   * it was last started. Stays after a successful restart. Missing: a bridge older than API 1.33.
+   */
+  lastError?: string | null | undefined;
 }
 
 /** Whether a native input feature works on the bridge's machine. Fixed at the bridge start. */
@@ -26,6 +31,7 @@ export interface BridgeStatus {
   bridge: {
     version: string;
     apiVersion: string;
+    /** `ready`: startup finished. A child service may have failed all the same. */
     state: BridgeState;
     /** ISO 8601, UTC. When this bridge run started. */
     startedAt: string;
@@ -35,7 +41,13 @@ export interface BridgeStatus {
     host: string;
     port: number;
     encoding: string;
+    /** Empty until the screen reader has spoken: the voice connects with its first words. */
     connections: { id: number; voice: string | null; connectedAt: string }[];
+    /**
+     * ISO 8601, UTC. When the newest speech of this bridge run arrived, `null` before the first.
+     * Missing: a bridge older than API 1.33.
+     */
+    lastSpeechAt?: string | null | undefined;
   };
   buffer: { size: number; maxEntries: number; firstSeq: number | null; lastSeq: number | null };
   playwright: ServiceStatus;

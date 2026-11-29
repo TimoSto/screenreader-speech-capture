@@ -326,6 +326,23 @@ describe('FetchBridgeApi requests', () => {
     ]);
   });
 
+  it('maps when speech last arrived and why a service failed', async () => {
+    const dto = statusDto('1.33');
+    dto.tcp.lastSpeechAt = null;
+    dto.mcp.lastError = 'exited with code 1';
+    const { fetch } = fakeFetch(() => json(dto));
+    const status = await api(fetch).status();
+    expect(status.tcp.lastSpeechAt).toBeNull();
+    expect(status.mcp.lastError).toBe('exited with code 1');
+  });
+
+  it('takes a status of a bridge before 1.33, without those fields', async () => {
+    const { fetch } = fakeFetch(() => json(statusDto('1.32')));
+    const status = await api(fetch).status();
+    expect(status.tcp.lastSpeechAt).toBeUndefined();
+    expect(status.mcp.lastError).toBeUndefined();
+  });
+
   it('checks the version header of every answer before its body, errors included', async () => {
     const v2 = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), {

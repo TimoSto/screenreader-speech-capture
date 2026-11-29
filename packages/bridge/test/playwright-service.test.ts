@@ -66,6 +66,7 @@ describe('Playwright server service', () => {
       port,
       restarts: 0,
       exitCode: null,
+      lastError: null,
     });
     expect(await accepts(port)).toBe(true);
   });

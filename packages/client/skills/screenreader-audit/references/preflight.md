@@ -12,12 +12,13 @@ Run them in order, and stop and help the user if one fails. `client` is short fo
 
    | Field | Must be | Otherwise |
    |---|---|---|
-   | `tcp.connections` | not empty | The screen reader doesn't speak through the socket voice. |
    | `input.native.available` | `true` | No `press`; `reason` says why. |
-   | `mcp.state` | `running` | Playwright MCP is disabled, still installing or crashed. |
+   | `mcp.state` | `running` | Playwright MCP is disabled, restarting after a crash, or failed; `mcp.lastError` says why, if it's there. |
 
-   `input.focus.available: false` alone isn't a stop: use the
-   [click fallback](click-fallback.md) instead of `client focus`.
+   `ready` only means that startup finished, so check these fields. `input.focus.available: false`
+   alone isn't a stop: use the [click fallback](click-fallback.md) instead of `client focus`.
+   Don't judge `tcp.connections` yet: the socket voice connects with its first words, so it can be
+   empty on a healthy VM until check 5.
 
 4. **The bridge's Playwright MCP:** any Playwright MCP offers the same tool names, but a local one
    drives a browser the VM's screen reader never reads. The server's URL (`claude mcp list`) must be
@@ -27,8 +28,11 @@ Run them in order, and stop and help the user if one fails. `client` is short fo
    `client status --json` shows a current session (`session.current`), ask the user first. Then MCP
    `browser_navigate` to `about:blank`, `client focus --json`, and
    `client press Insert+T --capture --json` (read the window title). It must answer
-   `"status": "silent"` with the browser's window title in `entries`. If not, see
-   [when a step fails](when-a-step-fails.md) before going on.
+   `"status": "silent"` with the browser's window title in `entries`. If not, don't go on:
+   - `"status": "no-speech"`: run `client status --json`. `tcp.connections` still empty: the screen
+     reader isn't running or doesn't speak through the socket voice. Stop and report.
+   - Another status, or `no-speech` with a connection: see
+     [when a step fails](when-a-step-fails.md).
 
 ## The CLI (check 1)
 

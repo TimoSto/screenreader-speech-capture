@@ -18,6 +18,7 @@ export function toServiceStatusDto(service: ServiceStatus): ServiceStatusDto {
     port: service.port,
     restarts: service.restarts,
     exitCode: service.exitCode,
+    lastError: service.lastError,
   };
 }
 
@@ -51,6 +52,7 @@ export function toStatusDto({ bridge, tcp, buffer, services, session, input }: S
         voice,
         connectedAt: connectedAt.toISOString(),
       })),
+      lastSpeechAt: tcp.lastSpeechAt?.toISOString() ?? null,
     },
     buffer: {
       size: buffer.size,

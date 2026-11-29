@@ -23,9 +23,17 @@ The bridge starts in this order:
    connections (at most 60 seconds after its process started, or it counts as a crash).
 
 `GET /api/v1/status` reports `bridge.state: "starting"` until each enabled service is running (or
-has `failed`, so a broken service doesn't block forever: check its state), then `"ready"`.
+has `failed`, so a broken service doesn't block forever), then `"ready"`.
 `screenreader-speech-capture-client status --wait-ready` waits for `ready`, which is useful as the
 first step of a CI job.
+
+`ready` means that startup finished, not that everything works:
+
+- A child service may have `failed`, or crashed since: check `playwright.state` and `mcp.state`,
+  and [`lastError`](#child-service-crashes) for the reason.
+- It says nothing about the screen reader. The socket voice
+  [connects with its first words](speech-capture.md#wire-format), so make the screen reader speak
+  before judging `tcp.connections`. `tcp.lastSpeechAt` says when speech last arrived.
 
 ## Shutdown
 
@@ -75,7 +83,9 @@ If the Playwright server or MCP exits unexpectedly:
   an earlier run, another program). That counts as a crash, with the log line
   `playwright: port 3000 is already in use`, instead of passing for a running service,
 - `status` shows `state: "crashed"`, the `exitCode` (`null` when it was killed by a signal or
-  could not start) and `restarts` (restarts since the service was last started),
+  could not start) and `restarts` (restarts since the service was last started). `lastError` says
+  in words why it last failed (since API 1.33), for example
+  `port 3000 is already in use (…)` or `exited with code 1`; it stays after a successful restart,
 - after **5 crashes in a row** (without 60 seconds of stable running in between), it stops trying.
   The state stays `"failed"` until the bridge restarts,
 - the service's output is in the bridge log, line by line, and a `[bridge]` line says how it

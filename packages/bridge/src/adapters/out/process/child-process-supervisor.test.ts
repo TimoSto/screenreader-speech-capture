@@ -87,6 +87,7 @@ describe('ChildProcessSupervisor', () => {
       );
       // A spawned child would have printed this.
       await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(supervisor.status().lastError).toContain(`port ${port} is already in use`);
       expect(output.lines).not.toContain('info spawned');
       expect(supervisor.status().state).not.toBe('running');
     } finally {
@@ -100,7 +101,12 @@ describe('ChildProcessSupervisor', () => {
 
     await supervisor.start();
 
-    expect(supervisor.status()).toMatchObject({ state: 'running', restarts: 0, exitCode: null });
+    expect(supervisor.status()).toMatchObject({
+      state: 'running',
+      restarts: 0,
+      exitCode: null,
+      lastError: null,
+    });
     await eventually(
       () => output.lines,
       (lines) => lines.some((line) => line.startsWith('info Listening on')),
@@ -133,7 +139,12 @@ describe('ChildProcessSupervisor', () => {
       (status) => status.state === 'failed',
       500,
     );
-    expect(supervisor.status()).toMatchObject({ state: 'failed', restarts: 4, exitCode: 3 });
+    expect(supervisor.status()).toMatchObject({
+      state: 'failed',
+      restarts: 4,
+      exitCode: 3,
+      lastError: 'exited with code 3',
+    });
     expect(logger.lines.filter((line) => line.includes('exited with code 3'))).toEqual([
       'error playwright exited with code 3, restart 1 in 10 ms',
       'error playwright exited with code 3, restart 2 in 20 ms',
@@ -146,8 +157,19 @@ describe('ChildProcessSupervisor', () => {
   it('counts a failed prepare as a crash', async () => {
     const { supervisor, logger } = await setup(() => Promise.reject(new Error('npm failed')));
     await supervisor.start();
-    expect(supervisor.status().state).toBe('failed');
+    expect(supervisor.status()).toMatchObject({
+      state: 'failed',
+      lastError: 'could not be prepared: npm failed',
+    });
     expect(logger.lines).toContain('error playwright could not be prepared: npm failed');
+  });
+
+  it('says why a program that does not exist could not be started', async () => {
+    const { supervisor } = await setup(() =>
+      Promise.resolve({ command: 'sr-no-such-program', args: [] }),
+    );
+    await supervisor.start();
+    expect(supervisor.status().lastError).toMatch(/^could not be started: .*ENOENT/);
   });
 
   it('restarts a crashed service, and a start after a stop starts over with a fresh count', async () => {
@@ -162,11 +184,22 @@ describe('ChildProcessSupervisor', () => {
       (status) => status.state === 'running' && status.restarts === 2,
       500,
     );
-    expect(supervisor.status()).toMatchObject({ state: 'running', restarts: 2, exitCode: 1 });
+    // The last error stays after the restart that worked.
+    expect(supervisor.status()).toMatchObject({
+      state: 'running',
+      restarts: 2,
+      exitCode: 1,
+      lastError: 'exited with code 1',
+    });
 
     await supervisor.stop();
     await supervisor.start();
-    expect(supervisor.status()).toMatchObject({ state: 'running', restarts: 0, exitCode: null });
+    expect(supervisor.status()).toMatchObject({
+      state: 'running',
+      restarts: 0,
+      exitCode: null,
+      lastError: null,
+    });
   });
 
   it('restarts a service that was killed from outside', async () => {

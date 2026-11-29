@@ -219,7 +219,7 @@ A recording returns its speech and consumes it. To wait for it afterwards, pass 
 | `recordClick({ x, y }, { button?, firstWithin?, quietFor?, timeout?, settle? })` | `{ entries, truncated, startSeq, window? }` | The same for a click. |
 | `onSpeech(cb, { since?, includeMarkers?, onSession?, onClear?, onTruncated?, onError? })` | `() => void` | Subscribe to the live feed (see [Live feed](#live-feed)). `cb` gets every new speech entry as the bridge receives it. Returns an unsubscribe function. |
 | `status()` | `BridgeStatus` | Bridge health (TCP connections, Playwright/MCP state, versions, whether native input and focus work). |
-| `waitForReady({ timeout? })` | `BridgeStatus` | Wait until the bridge answers and is `ready` (default `timeout` 120000 ms). Throws `BridgeNotReadyError` on timeout. |
+| `waitForReady({ timeout? })` | `BridgeStatus` | Wait until the bridge answers and is `ready` (default `timeout` 120000 ms). Throws `BridgeNotReadyError` on timeout. `ready` means [startup finished](operations.md#startup), not that every service works. |
 | `playwrightEndpoint()` | `Promise<string>` | WebSocket URL of the bridge's Playwright server, for `browserType.connect()`. |
 
 ### Live feed
@@ -436,8 +436,10 @@ A CI job that runs screen reader tests against a VM, in this order:
    logged-in, unlocked user session ([Running on the VM](vm-setup.md#running-on-the-vm)).
 2. Set `SR_SPEECH_URL=http://<vm>:5151` in the job's environment ([Bridge URL](#bridge-url)).
 3. Wait for the bridge: `npx @screenreader-speech-capture/client status --wait-ready` (exit `1`: not
-   ready in time, `2`: not reachable). Its output shows whether the screen reader is connected
-   (`tcp.connections`) and whether native input works (`input`).
+   ready in time, `2`: not reachable). `ready` only means [startup finished](operations.md#startup):
+   its output shows whether the child services run (`playwright`, `mcp`) and whether native input
+   works (`input`). An empty `tcp.connections` is normal until the screen reader has
+   [spoken](speech-capture.md#wire-format).
 4. Run Playwright with `workers: 1` and a Playwright version that matches the bridge's
    ([Version](playwright-mcp.md#version)). The fixture starts a session per test with one `run`
    label for the whole run ([Run label](#run-label)).
