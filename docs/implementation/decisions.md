@@ -41,7 +41,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The bridge focuses browser windows it started](#the-bridge-focuses-browser-windows-it-started) ([#218](https://github.com/TimoSto/screenreader-speech-capture/pull/218))
 - [A client that gives up cancels its input](#a-client-that-gives-up-cancels-its-input) ([#321](https://github.com/TimoSto/screenreader-speech-capture/pull/321))
 - [Input answers name the front window, with a `200`](#input-answers-name-the-front-window-with-a-200) ([#332](https://github.com/TimoSto/screenreader-speech-capture/pull/332))
-- [Keys can require a browser, not a window](#keys-can-require-a-browser-not-a-window) ([#331](https://github.com/TimoSto/screenreader-speech-capture/issues/331))
+- [Keys can require a browser, not a window](#keys-can-require-a-browser-not-a-window) ([#341](https://github.com/TimoSto/screenreader-speech-capture/pull/341))
 
 **Releases**
 
