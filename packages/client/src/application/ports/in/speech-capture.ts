@@ -154,25 +154,8 @@ export interface Recording<T> {
   truncated: boolean;
 }
 
-/**
- * The library's functions (docs/usage/client.md#library). The CLI and the Playwright fixture are
- * built on the same interface.
- *
- * A wait reads the buffer once more before it reports a timeout or silence, and rejects with that
- * read's `BridgeUnreachableError` or `BridgeHttpError` if it fails
- * (docs/usage/client.md#before-a-wait-says-no).
- *
- * Times are in milliseconds, 0 or more, `Infinity` for no limit; `NaN` or a negative one rejects
- * with `RangeError` (docs/usage/client.md#times).
- *
- * A `timeout` is how long a wait waits for speech, not a limit on the whole call: a `signal`
- * gives up any call that talks to the bridge (docs/usage/client.md#cancelling).
- *
- * Every client keeps a **cursor**: the `seq` of the last entry it consumed, used as the default
- * `since` (docs/usage/client.md#the-cursor). The first call checks the bridge's API version and
- * rejects with `IncompatibleBridgeError` if the major version differs.
- */
-export interface SpeechCapture {
+/** The recorded speech: read it, follow it live, clear it. */
+export interface SpeechTranscript {
   /** Recorded speech after the cursor (or `since`), oldest first. */
   getSpeech(options?: GetSpeechOptions): Promise<SpeechEntry[]>;
   /** All speech after the cursor (or `since`), joined into one string. */
@@ -185,44 +168,15 @@ export interface SpeechCapture {
    */
   clear(options?: ClearOptions): Promise<void>;
   /**
-   * Starts a session (docs/usage/speech-capture.md#sessions): it becomes current and the previous
-   * one ends. Moves the cursor to the session's start, so the next reads and waits only see its
-   * speech. `replaced` is the session of another client it ended, if any: a sign that two clients
-   * share the screen reader.
+   * Subscribes to the live feed (SSE): `listener` gets every new speech entry as the bridge
+   * receives it, until the returned function is called. Reconnects by itself after a lost
+   * connection, without losing or repeating entries. Does not move the cursor.
    */
-  startSession(name: string, options?: StartSessionOptions): Promise<StartedSession>;
-  /**
-   * Ends the current session. Speech after this belongs to no session. With `session`, ends it only
-   * if it has that id, so another client's session keeps running: resolves `false` if it isn't
-   * current and nothing was ended. Without `session` it resolves `true`, whether or not a session
-   * was current. A bridge before API 1.27 can't check the id itself: the client looks first, which
-   * leaves a short moment in which another session can start.
-   */
-  endSession(options?: EndSessionOptions): Promise<boolean>;
-  /**
-   * Deletes an ended session and its speech from the bridge's buffer (needs bridge API 1.16).
-   * Rejects with `BridgeHttpError` (`INVALID_REQUEST`) for the current session and `NOT_FOUND` for
-   * an id this bridge run never gave out. The cursor stays where it is.
-   */
-  deleteSession(id: number, options?: CallOptions): Promise<void>;
-  /** The sessions still in the buffer plus the current one, newest first. */
-  sessions(options?: CallOptions): Promise<SessionList>;
-  /** Inserts a marker. Its `seq` can be used as `since`. */
-  mark(label: string, options?: CallOptions): Promise<SpeechEntry>;
-  /**
-   * The newest marker with this label (API 1.20), so a step marked in another process can be read
-   * from its `seq`. With `session`, only in that session (`'current'`: the current one); all
-   * entries without it. `undefined` if there is none, also when it was dropped or cleared.
-   */
-  findMarker(label: string, options?: FindMarkerOptions): Promise<SpeechEntry | undefined>;
-  /** Bridge health and versions. */
-  status(options?: CallOptions): Promise<BridgeStatus>;
-  /**
-   * Waits until the bridge answers and is `ready`. Rejects with `BridgeNotReadyError` on timeout.
-   * `ready` means startup finished, not that all works: a service may have `failed` (see its
-   * `state` and `lastError` in the answer).
-   */
-  waitForReady(options?: ReadyOptions): Promise<BridgeStatus>;
+  onSpeech(listener: (entry: SpeechEntry) => void, options?: OnSpeechOptions): () => void;
+}
+
+/** Waiting for speech, and recording what an action causes. */
+export interface SpeechWaits {
   /**
    * Waits until a speech entry after the cursor (or `since`) matches, then moves the cursor to
    * it. Speech that arrived before the call is found too. Rejects with `SpeechTimeoutError`,
@@ -253,12 +207,49 @@ export interface SpeechCapture {
    * aborted before it, `fn` doesn't run; aborted while it runs, the call rejects once it returned.
    */
   record<T>(fn: () => T | Promise<T>, options?: RecordOptions): Promise<Recording<T>>;
+}
+
+/** The sessions that keep one task's speech apart. */
+export interface SpeechSessions {
   /**
-   * Subscribes to the live feed (SSE): `listener` gets every new speech entry as the bridge
-   * receives it, until the returned function is called. Reconnects by itself after a lost
-   * connection, without losing or repeating entries. Does not move the cursor.
+   * Starts a session (docs/usage/speech-capture.md#sessions): it becomes current and the previous
+   * one ends. Moves the cursor to the session's start, so the next reads and waits only see its
+   * speech. `replaced` is the session of another client it ended, if any: a sign that two clients
+   * share the screen reader.
    */
-  onSpeech(listener: (entry: SpeechEntry) => void, options?: OnSpeechOptions): () => void;
+  startSession(name: string, options?: StartSessionOptions): Promise<StartedSession>;
+  /**
+   * Ends the current session. Speech after this belongs to no session. With `session`, ends it only
+   * if it has that id, so another client's session keeps running: resolves `false` if it isn't
+   * current and nothing was ended. Without `session` it resolves `true`, whether or not a session
+   * was current. A bridge before API 1.27 can't check the id itself: the client looks first, which
+   * leaves a short moment in which another session can start.
+   */
+  endSession(options?: EndSessionOptions): Promise<boolean>;
+  /**
+   * Deletes an ended session and its speech from the bridge's buffer (needs bridge API 1.16).
+   * Rejects with `BridgeHttpError` (`INVALID_REQUEST`) for the current session and `NOT_FOUND` for
+   * an id this bridge run never gave out. The cursor stays where it is.
+   */
+  deleteSession(id: number, options?: CallOptions): Promise<void>;
+  /** The sessions still in the buffer plus the current one, newest first. */
+  sessions(options?: CallOptions): Promise<SessionList>;
+}
+
+/** Markers: labelled places in the speech. */
+export interface SpeechMarkers {
+  /** Inserts a marker. Its `seq` can be used as `since`. */
+  mark(label: string, options?: CallOptions): Promise<SpeechEntry>;
+  /**
+   * The newest marker with this label (API 1.20), so a step marked in another process can be read
+   * from its `seq`. With `session`, only in that session (`'current'`: the current one); all
+   * entries without it. `undefined` if there is none, also when it was dropped or cleared.
+   */
+  findMarker(label: string, options?: FindMarkerOptions): Promise<SpeechEntry | undefined>;
+}
+
+/** The client's read position. */
+export interface SpeechCursorControl {
   /**
    * The cursor: the `seq` of the last entry consumed. Waits and recordings (`record`,
    * `recordKeys`, `recordClick`) only move it forward, so calls running at the same time can't
@@ -271,3 +262,43 @@ export interface SpeechCapture {
    */
   setCursor(seq: number): void;
 }
+
+/** Whether the bridge is there and ready. */
+export interface BridgeHealth {
+  /** Bridge health and versions. */
+  status(options?: CallOptions): Promise<BridgeStatus>;
+  /**
+   * Waits until the bridge answers and is `ready`. Rejects with `BridgeNotReadyError` on timeout.
+   * `ready` means startup finished, not that all works: a service may have `failed` (see its
+   * `state` and `lastError` in the answer).
+   */
+  waitForReady(options?: ReadyOptions): Promise<BridgeStatus>;
+}
+
+/**
+ * The library's functions (docs/usage/client.md#library). The CLI and the Playwright fixture are
+ * built on the same interface. It is made of smaller ones, one per concern, for code (and fakes in
+ * your tests) that needs only a part.
+ *
+ * A wait reads the buffer once more before it reports a timeout or silence, and rejects with that
+ * read's `BridgeUnreachableError` or `BridgeHttpError` if it fails
+ * (docs/usage/client.md#before-a-wait-says-no).
+ *
+ * Times are in milliseconds, 0 or more, `Infinity` for no limit; `NaN` or a negative one rejects
+ * with `RangeError` (docs/usage/client.md#times).
+ *
+ * A `timeout` is how long a wait waits for speech, not a limit on the whole call: a `signal`
+ * gives up any call that talks to the bridge (docs/usage/client.md#cancelling).
+ *
+ * Every client keeps a **cursor**: the `seq` of the last entry it consumed, used as the default
+ * `since` (docs/usage/client.md#the-cursor). The first call checks the bridge's API version and
+ * rejects with `IncompatibleBridgeError` if the major version differs.
+ */
+export interface SpeechCapture
+  extends
+    SpeechTranscript,
+    SpeechWaits,
+    SpeechSessions,
+    SpeechMarkers,
+    SpeechCursorControl,
+    BridgeHealth {}

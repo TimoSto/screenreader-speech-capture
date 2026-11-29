@@ -247,7 +247,8 @@ The three entry points (`main.ts`, `playwright.ts`, `bin/cli.ts`) read the envir
 needs; what a variable means (the client's name, the run label) is a rule in `domain/`.
 
 Unlike the bridge, the client is also used as a library, so the in-port interfaces are its public
-types (users can fake them in their own tests). Users don't call `main.ts` functions explicitly
+types (users can fake them in their own tests). `SpeechCapture` extends one smaller interface per
+concern ([Library](../usage/client.md#library)). Users don't call `main.ts` functions explicitly
 for the speech client: the public `SpeechCaptureClient` class lives in `main.ts`, implements
 `SpeechCapture` and delegates to a service built with the default adapters, so
 `new SpeechCaptureClient()` just works. It wraps the service (a private `#service` field) instead
