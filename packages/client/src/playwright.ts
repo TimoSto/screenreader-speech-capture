@@ -1,6 +1,7 @@
 // Playwright fixture (docs/usage/client.md#playwright-fixture), the `./playwright` subpath export.
 // A driving adapter wired here, like the CLI in `bin/`; the root entry never imports it, so
 // `@playwright/test` stays an optional peer dependency.
+import { hostname } from 'node:os';
 import { test as base, expect } from '@playwright/test';
 import { withTestSession, type AttachMode } from './adapters/in/playwright/test-session.js';
 import { createClientConfig, SpeechCaptureClient } from './main.js';
@@ -9,7 +10,7 @@ import { focusAndDrain } from './adapters/in/playwright/focus.js';
 import { keyGuard } from './adapters/in/playwright/key-guard.js';
 import { checkServerVersion } from './adapters/in/playwright/check-version.js';
 import { workersWarning } from './adapters/in/playwright/workers-warning.js';
-import { CLIENT_NAME_ENV, envClientName } from './domain/client-name.js';
+import { CLIENT_NAME_ENV, fixtureClientName } from './domain/client-name.js';
 import { RUN_ENV, runLabel } from './domain/run-label.js';
 import type {
   ClickOptions,
@@ -120,14 +121,11 @@ export const test = base.extend<Fixtures, Workers>({
 
   // One client per test, shared by `speech` and the native input fixtures.
   speechClient: async ({ speechBridgeUrl }, use) => {
-    // With a name from the environment, workers still tell each other apart.
-    const name = envClientName(process.env[CLIENT_NAME_ENV]);
-    await use(
-      new SpeechCaptureClient({
-        baseUrl: speechBridgeUrl,
-        clientName: name === undefined ? undefined : `${name} pid ${process.pid}`,
-      }),
-    );
+    const clientName = fixtureClientName(process.env[CLIENT_NAME_ENV], {
+      host: hostname(),
+      pid: process.pid,
+    });
+    await use(new SpeechCaptureClient({ baseUrl: speechBridgeUrl, clientName }));
   },
 
   speech: [

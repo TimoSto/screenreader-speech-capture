@@ -133,14 +133,15 @@ packages/bridge/src/
 ```
 
 **Dependency rule:** `adapters → application → domain`. The domain imports only `shared`, the application
-imports only the domain, `shared` and its own ports, and the adapters implement or call the ports. In the
-bridge, domain and application get only `shared/rules` (limits and rules, no DTOs or schemas), except
-the config check
+imports only the domain, `shared` and its own ports, and the adapters implement or call the ports. Of
+`shared`, domain and application get only `shared/rules` (limits and rules, no DTOs or schemas),
+except the bridge's config check
 ([decision](decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format)). Only the
 composition root (`main.ts` + `composition/` in the bridge, `main.ts` in the client) knows the
-concrete adapters. Adapters don't import the concrete services, the composition root or
+concrete adapters (the client's other entry points, `playwright.ts` and `bin/cli.ts`, wire their
+[driving adapter](#client-hexagonal) to what `main.ts` exports). Adapters don't import the concrete services, the composition root or
 each other (`in` ↔ `out`); the executables in `bin/` sit outside the adapters and call `main.ts`. ESLint (`no-restricted-imports` in `eslint.config.js`) enforces all of this. In the domain and the
-application only relative imports and `shared` are allowed (no Node built-in with or without the `node:` prefix,
+application only relative imports and `shared/rules` are allowed (no Node built-in with or without the `node:` prefix,
 no npm package); it also forbids the timer globals, `Date.now()` / `new Date()` / `Date()`,
 `AbortSignal.timeout`, `process`, `fetch`, `performance`, `console` and `globalThis`: time and timers come through
 the `Clock` port, so tests can replace them. Ports don't import services, and the bridge and the client don't
@@ -235,10 +236,15 @@ packages/client/src/
                        bridge to keep the port's promises
     out/clock/         system clock
   main.ts              composition root: createClientConfig(env) and SpeechCaptureClient, the only
-                       place that knows the concrete adapters and reads process.env
+                       place that knows the driven adapters
   index.ts             public API: re-exports from main.ts, in-port types and domain types
+  playwright.ts        entry point of `./playwright`: wires main.ts into the fixture
+                       (adapters/in/playwright)
   bin/cli.ts           executable: wires main.ts into the CLI adapter (adapters/in/cli)
 ```
+
+The three entry points (`main.ts`, `playwright.ts`, `bin/cli.ts`) read the environment, each what it
+needs; what a variable means (the client's name, the run label) is a rule in `domain/`.
 
 Unlike the bridge, the client is also used as a library, so the in-port interfaces are its public
 types (users can fake them in their own tests). Users don't call `main.ts` functions explicitly
@@ -407,7 +413,7 @@ error there, so those lines reach the log file and never block on the console. W
 and a check function ([decisions](decisions.md#the-api-contract-is-valibot-schemas)). Each hexagon
 owns its own domain model and maps to and from the DTOs in its HTTP adapter. The rules the schemas
 build on are in `src/rules/`, without dependencies, and also their own entry,
-`@screenreader-speech-capture/shared/rules`, the only one the bridge's core imports
+`@screenreader-speech-capture/shared/rules`, the only one the cores of bridge and client import
 ([decision](decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format)). Its two pieces of
 behaviour are part of the contract, so both sides use the same copy: the `normalize` text rule
 (`rules/text-match.ts`, the bridge's `GET /speech/wait` and the client's waits) and the key-chord

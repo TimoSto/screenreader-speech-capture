@@ -1,4 +1,4 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared';
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { ClientConfigError } from './errors.js';
 
 /** Names the client to the bridge (docs/usage/client.md#client-name). */
@@ -22,4 +22,38 @@ export function envClientName(raw: string | undefined): string | undefined {
     );
   }
   return name;
+}
+
+// The names a client goes by (docs/usage/client.md#client-name). Each throws like
+// {@link envClientName} when it reads an invalid value from the environment.
+
+/** The process a name stands for. */
+export interface ClientProcess {
+  host: string;
+  pid: number;
+}
+
+/** The library's: the given name, then the environment's, then one for this process. */
+export function libraryClientName(
+  given: string | undefined,
+  env: string | undefined,
+  { host, pid }: ClientProcess,
+): string {
+  return given ?? envClientName(env) ?? `${host} pid ${pid}`;
+}
+
+/**
+ * The CLI's: the environment's, else one per host, so that `session start` and `session end`, two
+ * processes of the same user, count as one client.
+ */
+export function cliClientName(env: string | undefined, host: string): string {
+  return envClientName(env) ?? `${host} cli`;
+}
+
+/** The Playwright fixture's: with a name from the environment, workers still tell each other apart. */
+export function fixtureClientName(env: string | undefined, process: ClientProcess): string {
+  const name = envClientName(env);
+  return name === undefined
+    ? libraryClientName(undefined, undefined, process)
+    : `${name} pid ${process.pid}`;
 }

@@ -3,7 +3,6 @@ export * from './config.js';
 export * from './errors.js';
 export * from './input.js';
 export * from './rules/index.js';
-export * from './services.js';
 export * from './session.js';
 export * from './speech.js';
 export * from './status.js';

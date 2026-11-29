@@ -1,4 +1,4 @@
-import { PLAYWRIGHT_PATH } from '@screenreader-speech-capture/shared';
+import { PLAYWRIGHT_PATH } from '@screenreader-speech-capture/shared/rules';
 
 /**
  * The WebSocket URL of the bridge's Playwright server for a (normalized) bridge URL:

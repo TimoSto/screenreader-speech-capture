@@ -1,4 +1,4 @@
-import { createTextTest } from '@screenreader-speech-capture/shared';
+import { createTextTest } from '@screenreader-speech-capture/shared/rules';
 import { isSpeech, type SpeechEntry } from './speech-entry.js';
 
 /** What a wait looks for: a substring, a regular expression or a predicate. */

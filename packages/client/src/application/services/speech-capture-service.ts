@@ -1,4 +1,4 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared';
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type { CallOptions } from '../../domain/call-options.js';
 import {
   BridgeHttpError,
