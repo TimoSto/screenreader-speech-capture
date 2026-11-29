@@ -317,6 +317,13 @@ const uiLayers = [
   ),
 ];
 
+/** The e2e tests know the bridge and the UI only from outside: their built artifacts. */
+const e2eImports = {
+  regex: '(^|/)packages/|^@screenreader-speech-capture/(bridge|ui)(/|$)',
+  message:
+    'The e2e tests are black box: import shared or the client by package name, never package sources.',
+};
+
 /** @type {import('eslint').Linter.Config[]} */
 const architecture = [
   // Files outside the layers (main.ts, composition/, bin/): only the other-package rule.
@@ -326,6 +333,10 @@ const architecture = [
     rules: { 'no-restricted-imports': ['error', { patterns: [otherPackage[pkg]] }] },
   })),
   ...uiLayers,
+  {
+    files: ['e2e/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [e2eImports] }] },
+  },
   ...perPackage(
     'domain',
     [innerLayerImports, adapters, application, compositionRoot],

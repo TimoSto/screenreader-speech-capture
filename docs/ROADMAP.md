@@ -123,7 +123,7 @@ own SAPI 5 voice written in Rust.
 - [ ] Windows CI build of both DLLs, shipped with the bridge; update
       [vm-setup.md](usage/vm-setup.md#socket-voice-setup)
 
-### M9 E2E tests ⬜
+### M9 E2E tests 🚧
 
 Three kinds of tests against built artifacts, next to the unit, component and integration tests
 ([testing](implementation/development.md)). The bridge's integration tests start it in-process
