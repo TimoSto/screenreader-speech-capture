@@ -195,15 +195,16 @@ Steps:
 - [ ] `e2e` package, `support/` harness, ESLint rule
 - [ ] API tests (`e2e/api/`)
   - [x] CI job `E2E API`, on the `dist` that the `Build` job uploads
-  - [ ] Harness: extra flags and environment variables, a prepared config file, a restart with the
-        same files, exit code and output; an SSE reader (`support/sse.ts`)
+  - [x] Harness: extra flags and a prepared config file
+  - [ ] Harness: environment variables, a restart with the same files, exit code and output; an
+        SSE reader (`support/sse.ts`)
   - `speech.test.ts`: `GET` / `DELETE /speech`
     - [x] Speech of the voice is returned with its `voice`, decoded with the default code page
-    - [ ] `--tcp-encoding utf-8`; a voice without header and parallel connections keep their
+    - [x] `--tcp-encoding utf-8`; a voice without header and parallel connections keep their
           `voice` and `connectionId`
-    - [ ] Paging with `since`, `limit` and `hasMore`
-    - [ ] A full buffer (`buffer.maxEntries` from the config file) drops the oldest: `truncated`
-    - [ ] `DELETE /speech` empties the buffer, `seq` keeps rising
+    - [x] Paging with `since`, `limit` and `hasMore`
+    - [x] A full buffer (`buffer.maxEntries` from the config file) drops the oldest: `truncated`
+    - [x] `DELETE /speech` empties the buffer, `seq` keeps rising
   - `markers.test.ts`: `POST /markers`, `GET /markers/latest`
     - [ ] A marker lies between the speech before and after it, and its `seq` as `since` reads the
           step
