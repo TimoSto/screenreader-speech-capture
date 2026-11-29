@@ -143,6 +143,62 @@ describe('live feed', () => {
     expect(errors).toEqual([true]);
   });
 
+  /* eslint-disable @typescript-eslint/no-misused-promises -- async callbacks on purpose */
+  it('reports what async callbacks reject with, and goes on', async () => {
+    const { api, deps } = setup();
+    const errors: [string, boolean][] = [];
+    const seen: string[] = [];
+    // `async` functions pass as callbacks that return nothing.
+    const failing = (what: string) => () => Promise.reject(new Error(what));
+    startLiveFeed(
+      deps,
+      (entry) => {
+        seen.push(entry.text);
+        return failing(entry.text)();
+      },
+      {
+        onClear: failing('clear'),
+        onSession: failing('session'),
+        onError: (error, { retrying }) => errors.push([error.message, retrying]),
+      },
+    );
+    await vi.waitFor(() => expect(api.openStreams).toBe(1));
+    api.speak('a');
+    await api.clear();
+    await api.startSession({ name: 'one' });
+    api.speak('b');
+    await vi.waitFor(() =>
+      expect(errors).toEqual([
+        ['a', true],
+        ['clear', true],
+        ['session', true],
+        ['b', true],
+      ]),
+    );
+    expect(seen).toEqual(['a', 'b']);
+  });
+
+  // Vitest fails the run on a rejection nobody handles.
+  it('swallows what an async onError rejects with', async () => {
+    const { api, deps } = setup();
+    const onError = vi.fn(() => Promise.reject(new Error('onError bug')));
+    const seen: string[] = [];
+    startLiveFeed(
+      deps,
+      (entry) => {
+        seen.push(entry.text);
+        throw new Error('listener bug');
+      },
+      { onError },
+    );
+    await vi.waitFor(() => expect(api.openStreams).toBe(1));
+    api.speak('a', 'b');
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(seen).toEqual(['a', 'b']);
+  });
+  /* eslint-enable @typescript-eslint/no-misused-promises */
+
   it('unsubscribing closes the feed', async () => {
     const { api, deps } = setup();
     const { log, errors, stop } = subscribe(deps);

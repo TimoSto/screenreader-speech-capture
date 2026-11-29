@@ -135,7 +135,8 @@ export interface OnSpeechOptions {
   onTruncated?: (() => void) | undefined;
   /**
    * A problem with the feed. With `retrying: true` the feed goes on: it reconnects by itself
-   * (a lost connection) or the error came from one of the callbacks. With `retrying: false` it
+   * (a lost connection) or the error came from one of the callbacks, thrown or, for an `async`
+   * one, rejected with. With `retrying: false` it
    * has stopped for good (`IncompatibleBridgeError`, an HTTP `4xx`, an invalid bridge URL).
    */
   onError?: ((error: Error, info: { retrying: boolean }) => void) | undefined;

@@ -68,22 +68,32 @@ class LiveFeed {
     }
   }
 
-  /** Runs a user callback; a throw is reported and the feed goes on. */
-  #notify(callback: () => void): void {
-    try {
-      callback();
-    } catch (error) {
-      this.#report(error, true);
-    }
+  /** Runs a user callback; its failure is reported and the feed goes on. */
+  #notify(callback: () => unknown): void {
+    guard(callback, (error) => this.#report(error, true));
   }
 
   #report(error: unknown, retrying: boolean): void {
     if (this.signal.aborted) return;
-    try {
-      this.options.onError?.(toError(error), { retrying });
-    } catch {
-      // An onError that throws has nowhere left to report to.
-    }
+    guard(
+      () => this.options.onError?.(toError(error), { retrying }),
+      () => {
+        // An onError that fails has nowhere left to report to.
+      },
+    );
+  }
+}
+
+/**
+ * Calls `callback` and hands its failure to `failed`: what it throws, or what its promise rejects
+ * with (an `async` function passes as a callback that returns nothing, and a rejection nobody
+ * handles ends the process). The promise isn't awaited.
+ */
+function guard(callback: () => unknown, failed: (error: unknown) => void): void {
+  try {
+    Promise.resolve(callback()).catch(failed);
+  } catch (error) {
+    failed(error);
   }
 }
 
