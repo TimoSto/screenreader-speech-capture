@@ -211,9 +211,9 @@ Steps:
           step
     - [x] The newest marker of a label wins, within a session scope; `marker: null` without one
   - `wait.test.ts`: `GET /speech/wait`
-    - [ ] A pending wait matches speech that arrives later (`contains`)
-    - [ ] Buffered speech after `since` matches at once, also with `normalize` and `regex`
-    - [ ] A timeout answers `200`, `matched: false` with the entries seen; markers never match
+    - [x] A pending wait matches speech that arrives later (`contains`)
+    - [x] Buffered speech after `since` matches at once, also with `normalize` and `regex`
+    - [x] A timeout answers `200`, `matched: false` with the entries seen; markers never match
   - `stream.test.ts`: `GET /speech/stream`
     - [ ] `position` first, then live `entry` events with `id` = `seq`
     - [ ] A reconnect with `Last-Event-ID` replays what was missed, then goes on live
