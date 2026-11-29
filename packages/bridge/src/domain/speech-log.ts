@@ -42,6 +42,7 @@ export class SpeechLog {
   readonly #bySession = new Map<number | null, SeqQueue<SpeechEntry>>();
   #maxEntries: number;
   #nextSeq: number;
+  #lastSpeechAt: Date | undefined;
   /** Highest `seq` dropped because the buffer was full, since the last clear. */
   #droppedUpToSeq = 0;
   /** The same per session id (`null`: entries outside sessions), for a session's `truncated`. */
@@ -65,6 +66,14 @@ export class SpeechLog {
     return this.#nextSeq - 1;
   }
 
+  /**
+   * When the newest speech entry was received (markers don't count), `undefined` before the
+   * first. It stays when that entry is cleared or dropped: the screen reader did speak then.
+   */
+  get lastSpeechAt(): Date | undefined {
+    return this.#lastSpeechAt;
+  }
+
   /** Stores an entry in the current session (if any) and returns it with its `seq`. */
   append(draft: SpeechDraft): SpeechEntry {
     const entry: SpeechEntry = { ...draft, seq: this.#nextSeq++, sessionId: this.#currentId };
@@ -75,6 +84,7 @@ export class SpeechLog {
       this.#bySession.set(entry.sessionId, own);
     }
     own.push(entry);
+    if (entry.kind === 'speech') this.#lastSpeechAt = entry.receivedAt;
     this.#trim();
     return entry;
   }

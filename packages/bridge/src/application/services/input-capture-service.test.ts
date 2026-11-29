@@ -179,6 +179,41 @@ describe('InputCaptureService', () => {
     expect(texts(result.value)).toEqual(['after h']);
   });
 
+  it.each<[string, (speech: SpeechService) => void]>([
+    ['a marker followed it', (speech) => void speech.addMarker('step 2')],
+    ['the buffer was cleared', (speech) => speech.clear()],
+    ['its scope was cleared', (speech) => speech.clear('none')],
+    [
+      'a full buffer dropped it',
+      (speech) => {
+        speech.addMarker('one');
+        speech.addMarker('two');
+      },
+    ],
+  ])('waits for trailing speech to settle although %s', async (_name, after) => {
+    const { captures, injector, say, speech } = setup(2);
+    say('trailing');
+    after(speech);
+    void captures.pressKeys({ keys: 'h', capture: { settleMs: 300 } });
+    await vi.advanceTimersByTimeAsync(299);
+    expect(injector.calls).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(injector.calls).toEqual(['tap h']);
+  });
+
+  it.each([
+    ['nothing was said', false],
+    ['the last speech is old', true],
+  ])('does not settle on a marker when %s', async (_name, spoken) => {
+    const { captures, injector, say, speech } = setup();
+    if (spoken) say('long ago');
+    await vi.advanceTimersByTimeAsync(1000);
+    speech.addMarker('step 2');
+    void captures.pressKeys({ keys: 'h', capture: { settleMs: 300 } });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(injector.calls).toEqual(['tap h']);
+  });
+
   it('sends the input after timeoutMs when the speech does not settle', async () => {
     const { captures, injector, say } = setup();
     say('busy');
