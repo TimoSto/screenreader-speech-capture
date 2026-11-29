@@ -151,7 +151,7 @@ from the commit titles. PRs are squash-merged, so the commit title is the **PR t
 - The check fails if a named package has no changes (in its directory or in `packages/shared`).
   It warns if a package's `src` changed but the title doesn't name it.
 
-**Versions** live only in git tags (`<npm name>@<version>`, e.g. `@screenreader-speech-capture/bridge@1.0.0`).
+**Versions** live only in git tags (`<npm name>@<version>`, e.g. `@screenreader-speech-capture/bridge@0.1.0`).
 Every package.json says `0.0.0-dev`. The `Determine versions` job runs in CI on every push and
 shows in its summary what publishing that branch would release.
 
