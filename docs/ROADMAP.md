@@ -220,14 +220,14 @@ Steps:
     - [x] `truncated` when missed entries were dropped
     - [x] `session` events on start and end; `clear` events, whole and of one scope
   - `sessions.test.ts`: `/sessions`, `session=`
-    - [ ] Start, speak, list, end: entries carry `sessionId`, speech outside has none; the list's
+    - [x] Start, speak, list, end: entries carry `sessionId`, speech outside has none; the list's
           counts, `currentId` and `outsideEntries`
-    - [ ] A second client's session replaces the first (`replaced`, `X-SR-Speech-Client`);
+    - [x] A second client's session replaces the first (`replaced`, `X-SR-Speech-Client`);
           `POST /sessions/end?session=` ends only the current one
-    - [ ] `id`, `current`, `active` and `none` scope list, wait and stream; `current` without a
+    - [x] `id`, `current`, `active` and `none` scope list, wait and stream; `current` without a
           session is `404`
-    - [ ] `DELETE /speech?session=` clears one scope, the session keeps running
-    - [ ] `DELETE /sessions` removes an ended session with its entries, `400` for the current one
+    - [x] `DELETE /speech?session=` clears one scope, the session keeps running
+    - [x] `DELETE /sessions` removes an ended session with its entries, `400` for the current one
   - `config.test.ts`: `/config`, `/config/overrides`
     - [ ] Defaults, file, environment variables and flags: `GET /config` shows what wins,
           `/config/overrides` names the flag or variable
