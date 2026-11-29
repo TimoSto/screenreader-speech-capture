@@ -196,8 +196,9 @@ titles grouped into breaking changes, features and fixes. There is no `CHANGELOG
 
 1. Create the package, which a trusted publisher needs: stage any version by hand
    (`npm stage publish --access public --tag bootstrap`, npm ≥ 11.15). npm then publishes a
-   placeholder version of its own, `0.0.0-stage`, which can't be published by hand. Reject the staged
-   version (`npm stage reject <stage-id>`).
+   placeholder version of its own, `0.0.0-stage`, which can't be published by hand. Leave your
+   version staged until the first release is approved, then reject it (`npm stage reject <stage-id>`):
+   rejecting a package's only staged version removes the package again.
 2. Allow the workflow to stage it, and nothing else, so it can't publish directly:
    `npm trust github <package> --repo TimoSto/screenreader-speech-capture --file publish.yml --allow-stage-publish`
    (npm ≥ 11.15; or on npmjs.com, **Settings → Trusted Publisher**, without an environment).
