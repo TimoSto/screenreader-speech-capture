@@ -17,10 +17,9 @@ import type {
 } from '../ports/in/send-native-input.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
-import { abortReason, shuttingDown } from '../shared/abort.js';
+import { abortReason, linkSignals } from '../shared/abort.js';
 import { followLog, type FollowOptions } from '../shared/follow-log.js';
 import { intOption } from '../shared/int-option.js';
-import type { Shutdown } from '../shared/lifecycle.js';
 
 interface InputCaptureDeps {
   input: SendNativeInput;
@@ -29,6 +28,8 @@ interface InputCaptureDeps {
   clock: Clock;
   /** A new `pace` for each look through the buffer (see `FollowOptions`), as for the wait. */
   pace?: (() => FollowOptions['pace']) | undefined;
+  /** Aborts when the bridge shuts down, with the error pending and later captures get. */
+  shutdown: AbortSignal;
 }
 
 type Options = Required<{ [K in keyof CaptureOptions]: number }>;
@@ -60,10 +61,7 @@ const toError = (error: unknown) => (error instanceof Error ? error : new Error(
  * and no speech that came before it gets into the capture; silence is timed from the entries'
  * `receivedAt`, on the bridge's clock, not from when a client got them.
  */
-export class InputCaptureService implements CaptureInput, Shutdown {
-  private readonly pending = new Set<AbortController>();
-  private closed = false;
-
+export class InputCaptureService implements CaptureInput {
   constructor(private readonly deps: InputCaptureDeps) {}
 
   click({ capture, signal, ...request }: ClickRequest & CaptureRequest) {
@@ -74,27 +72,15 @@ export class InputCaptureService implements CaptureInput, Shutdown {
     return this.run(capture, signal, (hooks) => this.deps.input.pressKeys(request, hooks));
   }
 
-  /**
-   * Rejects all pending captures, and every later one, with `SERVICE_UNAVAILABLE`. `Shutdown`:
-   * `BridgeLifecycleService` calls it.
-   */
-  shutdown(): void {
-    this.closed = true;
-    for (const stop of [...this.pending]) stop.abort(shuttingDown());
-  }
-
   private async run(
     capture: CaptureOptions,
     signal: AbortSignal | undefined,
     send: (hooks: InputHooks) => Promise<SentInput>,
   ): Promise<InputCaptureResult> {
-    if (this.closed) throw shuttingDown();
+    this.deps.shutdown.throwIfAborted();
     const options = parseOptions(capture);
     if (signal?.aborted) throw abortReason(signal);
-    const stop = new AbortController();
-    const onAbort = () => stop.abort(abortReason(signal!));
-    signal?.addEventListener('abort', onAbort, { once: true });
-    this.pending.add(stop);
+    const stop = linkSignals(this.deps.shutdown, signal);
     try {
       let startSeq = 0;
       const sent = await send({
@@ -107,8 +93,7 @@ export class InputCaptureService implements CaptureInput, Shutdown {
       });
       return { ...sent, ...(await this.record(startSeq, options, stop.signal)) };
     } finally {
-      signal?.removeEventListener('abort', onAbort);
-      this.pending.delete(stop);
+      stop.dispose();
     }
   }
 

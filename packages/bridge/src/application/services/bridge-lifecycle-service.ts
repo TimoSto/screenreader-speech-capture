@@ -2,7 +2,8 @@ import type { BoundPorts, BridgeLifecycle } from '../ports/in/lifecycle.js';
 import type { ChildServices } from '../ports/in/child-services.js';
 import type { Listener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { BridgeStateControl, Shutdown } from '../shared/lifecycle.js';
+import { shuttingDown } from '../shared/abort.js';
+import type { BridgeStateControl } from '../shared/lifecycle.js';
 
 interface BridgeLifecycleDeps {
   state: BridgeStateControl;
@@ -16,8 +17,11 @@ interface BridgeLifecycleDeps {
    */
   httpListening: (port: number) => Promise<void>;
   services: Pick<ChildServices, 'startEnabled' | 'stopAll'>;
-  /** Pending waits and input captures, which answer before the HTTP server closes their connections. */
-  pending: readonly Shutdown[];
+  /**
+   * Aborted when the shutdown begins: the services that listen to its signal end their pending
+   * requests, which answer before the HTTP server closes their connections.
+   */
+  shutdown: Pick<AbortController, 'abort'>;
   /** The message logged when the bridge is ready: a summary of what runs where. */
   readyMessage: (ports: BoundPorts) => string;
   /** `[bridge]` log. */
@@ -63,11 +67,11 @@ export class BridgeLifecycleService implements BridgeLifecycle {
   }
 
   private async shutdown(reason: string | undefined): Promise<void> {
-    const { state, pending, tcp, http, services, logger } = this.deps;
+    const { state, shutdown, tcp, http, services, logger } = this.deps;
     state.setState('stopping');
     logger.info(reason === undefined ? 'stopping' : `stopping (${reason})`);
-    // Pending waits and captures answer 503 before the HTTP server closes their connections.
-    for (const part of pending) part.shutdown();
+    // Pending waits, captures and input answer 503 before the HTTP server closes their connections.
+    shutdown.abort(shuttingDown());
     // Each part stops even if the one before it failed. The child services go last; their whole
     // process tree is killed.
     const errors: unknown[] = [];

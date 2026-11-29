@@ -10,10 +10,9 @@ import {
 } from '../ports/in/wait-for-speech.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
-import { abortReason, shuttingDown as unavailable } from '../shared/abort.js';
+import { abortReason, linkSignals } from '../shared/abort.js';
 import { followLog, type FollowOptions } from '../shared/follow-log.js';
 import { intOption } from '../shared/int-option.js';
-import type { Shutdown } from '../shared/lifecycle.js';
 
 interface WaitForSpeechDeps {
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'resolveFilter'>;
@@ -26,6 +25,8 @@ interface WaitForSpeechDeps {
    * synchronous block.
    */
   pace?: (() => FollowOptions['pace']) | undefined;
+  /** Aborts when the bridge shuts down, with the error pending and later waits get. */
+  shutdown: AbortSignal;
 }
 
 /** The last {@link WAIT_SEEN_LIMIT} entries pushed, and how many came before them. */
@@ -56,14 +57,11 @@ class LastSeen {
  * Long-poll for a speech entry (`GET /api/v1/speech/wait`): looks through the buffer after
  * `since`, then follows the new entries, with nothing missed or seen twice in between.
  */
-export class WaitForSpeechService implements WaitForSpeech, Shutdown {
-  private readonly pending = new Set<(error: Error) => void>();
-  private closed = false;
-
+export class WaitForSpeechService implements WaitForSpeech {
   constructor(private readonly deps: WaitForSpeechDeps) {}
 
   async wait(options: WaitOptions): Promise<WaitResult> {
-    if (this.closed) throw unavailable();
+    this.deps.shutdown.throwIfAborted();
     const { signal } = options;
     const since = intOption('since', options.since, {
       fallback: 0,
@@ -83,18 +81,18 @@ export class WaitForSpeechService implements WaitForSpeech, Shutdown {
       const seen = new LastSeen();
       let done = false;
       let stop: (() => void) | undefined;
+      /** The client's signal and the shutdown's. */
+      const ended = linkSignals(this.deps.shutdown, signal);
       const finish = () => {
         done = true;
         stop?.();
         timer.abort();
-        signal?.removeEventListener('abort', onAbort);
-        this.pending.delete(fail);
+        ended.dispose();
       };
       const fail = (error: Error) => {
         finish();
         reject(error);
       };
-      const onAbort = () => fail(abortReason(signal!));
       const timer = new AbortController();
       // Started once the buffered speech has been looked through, so a short timeout can't cut
       // the paced look short and miss a match.
@@ -111,8 +109,7 @@ export class WaitForSpeechService implements WaitForSpeech, Shutdown {
           },
         );
       };
-      signal?.addEventListener('abort', onAbort, { once: true });
-      this.pending.add(fail);
+      ended.signal.addEventListener('abort', () => fail(abortReason(ended.signal)), { once: true });
 
       const failed = (error: unknown) =>
         fail(error instanceof Error ? error : new Error(String(error)));
@@ -135,14 +132,5 @@ export class WaitForSpeechService implements WaitForSpeech, Shutdown {
         failed(error);
       }
     });
-  }
-
-  /**
-   * Rejects all pending waits, and every later one, with `SERVICE_UNAVAILABLE`. `Shutdown`, not
-   * part of `WaitForSpeech`: `BridgeLifecycleService` calls it.
-   */
-  shutdown(): void {
-    this.closed = true;
-    for (const fail of [...this.pending]) fail(unavailable());
   }
 }

@@ -678,6 +678,17 @@ all of it used to arrive after it reported failure; so does a script that stops 
 arrives unannounced is worse than input that visibly stops. Requests over 5 minutes hit the limit of
 `fetch`; a second transport for them wasn't worth it.
 
+## One shutdown signal
+
+Waits, captures and native input end at shutdown, so their requests answer `503` before the
+connections close. Each service used to keep its own set of pending requests and a `closed` flag,
+and the lifecycle service called them in a fixed order. Now one `AbortSignal`, aborted when the
+shutdown begins, covers all of them; the order doesn't matter, because one `abort` runs every
+listener before any rejected request goes on. A request combines it with its client's signal
+through `linkSignals`, which takes its listeners off again when the request ends. Not
+`AbortSignal.any`: against a signal that lives as long as the bridge, it kept memory for every
+request (Node 25.9: about 18 MB more heap per 100,000 signals; own listeners, removed: flat).
+
 ## Playwright is a peer dependency with a range
 
 The client declared `@playwright/test` as an exact peer dependency while the bridge's Playwright

@@ -65,7 +65,7 @@ sequenceDiagram
 
     Sig->>LC: stop("SIGINT")
     LC->>LC: state "stopping", log "stopping (SIGINT)"
-    LC->>W: shutdown(): pending waits and captures answer 503
+    LC->>W: abort the shutdown signal: pending waits,<br/>captures and input answer 503
     LC->>HTTP: stop (no new connections, SSE streams end)
     LC->>TCP: stop
     LC->>CS: stopAll()

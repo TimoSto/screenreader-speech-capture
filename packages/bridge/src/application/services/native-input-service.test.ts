@@ -1,5 +1,7 @@
+import { getEventListeners } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeWindowSystem, MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
+import { shuttingDown } from '../shared/abort.js';
 import { NativeInputService } from './native-input-service.js';
 
 /** With `hang`, a sleep only ends when its signal aborts. */
@@ -26,8 +28,16 @@ function setup({ hang = false } = {}) {
   ]);
   const pids: Record<'mcp' | 'playwright', number | null> = { mcp: 100, playwright: 200 };
   const services = { mcp: { pid: () => pids.mcp }, playwright: { pid: () => pids.playwright } };
-  const service = new NativeInputService({ injector, windows, services, clock, logger });
-  return { injector, windows, pids, sleeps, logger, service };
+  const shutdown = new AbortController();
+  const service = new NativeInputService({
+    injector,
+    windows,
+    services,
+    clock,
+    logger,
+    shutdown: shutdown.signal,
+  });
+  return { injector, windows, pids, sleeps, logger, service, shutdown };
 }
 
 describe('NativeInputService', () => {
@@ -334,15 +344,28 @@ describe('input whose client left', () => {
   });
 
   it('on shutdown, stops the sequence and refuses queued and later input', async () => {
-    const { service, injector } = setup({ hang: true });
+    const { service, injector, shutdown } = setup({ hang: true });
     const running = service.pressKeys({ keys: ['a', 'b'] });
     const queued = service.click({ x: 1, y: 2 });
     await vi.waitFor(() => expect(injector.calls).toContain('sleep 50'));
-    service.shutdown();
+    shutdown.abort(shuttingDown());
     for (const request of [running, queued, service.pressKeys({ keys: 'c' })]) {
       await expect(request).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
     }
     expect(taps(injector.calls)).toEqual(['tap a']);
+  });
+
+  it('takes its listeners off the shutdown signal once a request ends', async () => {
+    const { service, injector, shutdown } = setup();
+    const client = new AbortController();
+    await service.click({ x: 1, y: 2 });
+    injector.failOn = 't';
+    await expect(service.pressKeys({ keys: 't' })).rejects.toThrow('cannot tap t');
+    client.abort(new Error('the client hung up'));
+    await expect(service.click({ x: 1, y: 2 }, { signal: client.signal })).rejects.toThrow(
+      'hung up',
+    );
+    expect(getEventListeners(shutdown.signal, 'abort')).toHaveLength(0);
   });
 });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../test/fakes.js';
+import type { AppError } from '../../domain/errors.js';
 import type { BridgeState } from '../ports/in/get-status.js';
 import type { Listener } from '../ports/out/listener.js';
 import { BridgeLifecycleService } from './bridge-lifecycle-service.js';
@@ -42,7 +43,9 @@ function setup(fail: Failures = {}) {
       },
       stopAll: () => run('stop', 'services'),
     },
-    pending: [{ shutdown: () => void calls.push('waits shutdown') }],
+    shutdown: {
+      abort: (reason: AppError) => void calls.push(`end requests ${reason.code}`),
+    },
     readyMessage: (ports) => `ready on ${ports.tcp} and ${ports.http}`,
     logger,
   });
@@ -98,14 +101,14 @@ describe('BridgeLifecycleService', () => {
     expect(logger.lines).toContain('info ready on 4449 and 5151');
   });
 
-  it('stops: state, then pending waits, then each part in order, once', async () => {
+  it('stops: state, then pending requests, then each part in order, once', async () => {
     const { calls, lifecycle } = setup();
     const first = lifecycle.stop('SIGINT');
     expect(lifecycle.stop()).toBe(first);
     await first;
     expect(calls).toEqual([
       'state stopping',
-      'waits shutdown',
+      'end requests SERVICE_UNAVAILABLE',
       'stop http',
       'stop tcp',
       'stop services',

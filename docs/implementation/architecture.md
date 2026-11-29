@@ -91,10 +91,10 @@ packages/bridge/src/
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
                      ChildServicesService, BridgeLifecycleService, TranscriptService (speech
                      lines to the log at debug)
-    shared/          helpers several services use: option checks, abort helpers, followLog
-                     (buffer replay then live events, paced, no gap: watch, wait, capture);
-                     and the contracts between services: InputQueue, Shutdown,
-                     BridgeStateControl
+    shared/          helpers several services use: option checks, abort helpers (linked and
+                     shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
+                     replay then live events, paced, no gap: watch, wait, capture); and the
+                     contracts between services: InputQueue, BridgeStateControl
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture

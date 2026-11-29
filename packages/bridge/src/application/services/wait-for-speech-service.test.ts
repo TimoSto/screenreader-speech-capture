@@ -1,9 +1,11 @@
+import { getEventListeners } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SystemClock } from '../../adapters/out/clock/system-clock.js';
 import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
 import type { AppError } from '../../domain/errors.js';
 import { SpeechLog } from '../../domain/speech-log.js';
 import { WAIT_SEEN_LIMIT, WAIT_TIMEOUT_MS } from '../ports/in/wait-for-speech.js';
+import { shuttingDown } from '../shared/abort.js';
 import type { FollowOptions } from '../shared/follow-log.js';
 import { SpeechService } from './speech-service.js';
 import { WaitForSpeechService } from './wait-for-speech-service.js';
@@ -12,12 +14,19 @@ function setup(maxEntries = 100, pace?: () => FollowOptions['pace']) {
   const log = new SpeechLog(maxEntries);
   const events = new InProcessEventBus();
   const speech = new SpeechService({ log, events, clock: new SystemClock() });
-  const waits = new WaitForSpeechService({ log, events, clock: new SystemClock(), pace });
+  const shutdown = new AbortController();
+  const waits = new WaitForSpeechService({
+    log,
+    events,
+    clock: new SystemClock(),
+    pace,
+    shutdown: shutdown.signal,
+  });
   const say = (text: string) => speech.record({ text, voice: null, connectionId: 1 });
   const startSession = (name: string) => {
     log.startSession({ name, run: null, client: null, startedAt: new Date() });
   };
-  return { speech, waits, say, events, startSession };
+  return { speech, waits, say, events, startSession, shutdown };
 }
 
 /** The settled value of a promise, without letting a rejection go unhandled. */
@@ -157,11 +166,11 @@ describe('WaitForSpeechService', () => {
 
     it('can be ended by a shutdown while the look is paused', async () => {
       const { pace, resume } = pauser();
-      const { waits, say } = setup(100, pace);
+      const { waits, say, shutdown } = setup(100, pace);
       say('one');
       say('two');
       const result = settle(waits.wait({ contains: 'two', since: 0, timeoutMs: 50 }));
-      waits.shutdown();
+      shutdown.abort(shuttingDown());
       await resume();
       expect((result.error as AppError).code).toBe('SERVICE_UNAVAILABLE');
     });
@@ -201,14 +210,33 @@ describe('WaitForSpeechService', () => {
   });
 
   it('rejects pending and later waits with SERVICE_UNAVAILABLE on shutdown', async () => {
-    const { waits } = setup();
-    const pending = settle(waits.wait({ contains: 'x', since: 0, timeoutMs: 1000 }));
-    waits.shutdown();
+    const { waits, shutdown } = setup();
+    const pending = [1, 2].map(() =>
+      settle(waits.wait({ contains: 'x', since: 0, timeoutMs: 1000 })),
+    );
+    shutdown.abort(shuttingDown());
     await vi.advanceTimersByTimeAsync(0);
-    expect((pending.error as AppError).code).toBe('SERVICE_UNAVAILABLE');
+    for (const { error } of pending) {
+      expect((error as AppError).code).toBe('SERVICE_UNAVAILABLE');
+    }
     await expect(waits.wait({ contains: 'x', since: 0, timeoutMs: 1000 })).rejects.toMatchObject({
       code: 'SERVICE_UNAVAILABLE',
     });
+  });
+
+  it('takes its listeners off the shutdown signal once a wait ends', async () => {
+    const { waits, say, shutdown } = setup();
+    const client = new AbortController();
+    say('buffered');
+    await waits.wait({ contains: 'buffered' });
+    const matched = settle(waits.wait({ contains: 'live', since: 1, timeoutMs: 1000 }));
+    const timedOut = settle(waits.wait({ contains: 'never', timeoutMs: 100 }));
+    const cancelled = settle(waits.wait({ contains: 'never', signal: client.signal }));
+    say('live');
+    client.abort(new Error('client went away'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect([matched.done, timedOut.done, cancelled.done]).toEqual([true, true, true]);
+    expect(getEventListeners(shutdown.signal, 'abort')).toHaveLength(0);
   });
 
   it('defaults since and timeoutMs, and checks their range', async () => {
