@@ -202,6 +202,31 @@ a `RangeError`, before `record` runs its function. The bridge checks the times o
 `recordKeys` and `recordClick` itself
 ([limits](native-input.md#capturing-the-speech-an-input-causes)).
 
+A `timeout` is how long the call waits for speech (`waitForReady`: for the bridge), not a limit on
+the whole call. Every request to the bridge has its own limit, mostly 10 s (input:
+[Input requests](#input-requests)), and a wait makes some besides the waiting: one read
+[before it says no](#before-a-wait-says-no), for example. To bound the call, [cancel](#cancelling)
+it.
+
+### Cancelling
+
+Every function that talks to the bridge takes a `signal` (an `AbortSignal`) in its options;
+`deleteSession`, `sessions`, `mark`, `status`, `bringToFront` and `focusMcpBrowser` take
+`{ signal }` as an extra last argument. When it aborts, the call ends at once and rejects with the
+signal's reason:
+
+```ts
+await sr.waitForOutput('Saved', { timeout: 30_000, signal: AbortSignal.timeout(40_000) });
+```
+
+- The [cursor](#the-cursor) doesn't move.
+- A request that was already sent may have been carried out: a session may have started, and keys
+  or a click may have been sent, partly. The bridge leaves out what it hasn't sent yet
+  ([When the client gives up](native-input.md#when-the-client-gives-up)). Check before repeating.
+- `record` doesn't stop its function. Aborted before it, the function doesn't run; aborted while it
+  runs, `record` rejects once it returned.
+- `onSpeech` takes no signal: call the function it returns.
+
 ### Functions
 
 | Function | Returns | Description |
@@ -300,7 +325,8 @@ they read the buffer once more:
   said just after `timeout`. For silence, the quiet time starts again at that read, and the call
   times out if there is no time left.
 
-So a call can take longer than `timeout` by that request, which gives up after 10 seconds. A bridge
+So a call can take longer than `timeout` by that request, which gives up after 10 seconds
+([Times](#times)). A bridge
 that restarted and is up again by then answers the read as `truncated`: `waitForSilence` then
 gives no verdict, and the other calls report it
 ([Restarting the bridge](operations.md#restarting-the-bridge)).

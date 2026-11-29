@@ -35,6 +35,7 @@ import { ClientConfigService } from './application/services/client-config-servic
 import { NativeInputService } from './application/services/native-input-service.js';
 import { SpeechCaptureService } from './application/services/speech-capture-service.js';
 import { playwrightEndpoint } from './domain/playwright-endpoint.js';
+import type { CallOptions } from './domain/call-options.js';
 import { SpeechCursor } from './domain/speech-cursor.js';
 import { URL_ENV } from './domain/bridge-url.js';
 import { OUTPUT_ENV } from './domain/output-format.js';
@@ -132,12 +133,12 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput {
     return this.#input.setFocus(page, options);
   }
 
-  bringToFront(page: FocusablePage): Promise<FocusedWindow | null> {
-    return this.#input.bringToFront(page);
+  bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
+    return this.#input.bringToFront(page, options);
   }
 
-  focusMcpBrowser(): Promise<FocusedWindow> {
-    return this.#input.focusMcpBrowser();
+  focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow> {
+    return this.#input.focusMcpBrowser(options);
   }
 
   /** WebSocket URL of the bridge's Playwright server, for `browserType.connect()`. */
@@ -165,24 +166,24 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput {
     return this.#service.endSession(options);
   }
 
-  deleteSession(id: number): Promise<void> {
-    return this.#service.deleteSession(id);
+  deleteSession(id: number, options?: CallOptions): Promise<void> {
+    return this.#service.deleteSession(id, options);
   }
 
-  sessions(): Promise<SessionList> {
-    return this.#service.sessions();
+  sessions(options?: CallOptions): Promise<SessionList> {
+    return this.#service.sessions(options);
   }
 
-  mark(label: string): Promise<SpeechEntry> {
-    return this.#service.mark(label);
+  mark(label: string, options?: CallOptions): Promise<SpeechEntry> {
+    return this.#service.mark(label, options);
   }
 
   findMarker(label: string, options?: FindMarkerOptions): Promise<SpeechEntry | undefined> {
     return this.#service.findMarker(label, options);
   }
 
-  status(): Promise<BridgeStatus> {
-    return this.#service.status();
+  status(options?: CallOptions): Promise<BridgeStatus> {
+    return this.#service.status(options);
   }
 
   waitForReady(options?: ReadyOptions): Promise<BridgeStatus> {

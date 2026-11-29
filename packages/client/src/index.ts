@@ -49,6 +49,7 @@ export {
   type ScreenPoint,
 } from './domain/native-input.js';
 export { DEFAULT_BRIDGE_URL, normalizeBridgeUrl, URL_ENV } from './domain/bridge-url.js';
+export type { CallOptions } from './domain/call-options.js';
 export type { ValueSource } from './domain/config-value.js';
 export type { ClientConfig, ConfigKey } from './domain/client-config.js';
 export {

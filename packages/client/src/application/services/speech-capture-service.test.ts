@@ -10,6 +10,7 @@ import {
   SpeechTruncatedError,
   TRUNCATED_HINT,
 } from '../../domain/errors.js';
+import { SystemClock } from '../../adapters/out/clock/system-clock.js';
 import { SpeechCursor } from '../../domain/speech-cursor.js';
 import { SpeechCaptureService } from './speech-capture-service.js';
 
@@ -295,6 +296,101 @@ describe('times', () => {
     const { api, clock, sr } = setup();
     clock.at(3_000_000_000, () => api.speak('late'));
     expect(await sr.waitForOutput('late', { timeout: Infinity })).toMatchObject({ text: 'late' });
+  });
+});
+
+describe('cancelling', () => {
+  const reason = new Error('the caller gave up');
+
+  /** On real time, so a wait stays open until it is cancelled. */
+  function live() {
+    const api = new FakeBridgeApi();
+    const cursor = new SpeechCursor();
+    const sr = new SpeechCaptureService({ api, clock: new SystemClock(), cursor });
+    return { api, sr, controller: new AbortController() };
+  }
+
+  it.each([
+    [
+      'waitForOutput',
+      (sr: SpeechCaptureService, signal: AbortSignal) =>
+        sr.waitForOutput('never', { timeout: 60_000, signal }),
+    ],
+    [
+      'waitForSequence',
+      (sr: SpeechCaptureService, signal: AbortSignal) =>
+        sr.waitForSequence(['one', 'never'], { timeout: 60_000, signal }),
+    ],
+    [
+      'waitForSilence',
+      (sr: SpeechCaptureService, signal: AbortSignal) =>
+        sr.waitForSilence({ quietFor: 60_000, timeout: 60_000, signal }),
+    ],
+    [
+      'record',
+      (sr: SpeechCaptureService, signal: AbortSignal) =>
+        sr.record(() => {}, { firstWithin: 60_000, timeout: 60_000, signal }),
+    ],
+  ])('ends %s while it follows the live feed, and keeps the cursor', async (_name, wait) => {
+    const { api, sr, controller } = live();
+    api.speak('one');
+    const waiting = wait(sr, controller.signal);
+    await vi.waitFor(() => expect(api.openStreams).toBe(1));
+    const calls = api.calls.length;
+    controller.abort(reason);
+    await expect(waiting).rejects.toBe(reason);
+    expect(api.openStreams).toBe(0);
+    expect(sr.cursor()).toBe(0);
+    // No read "before it says no" for a caller that has gone.
+    expect(api.calls).toHaveLength(calls);
+  });
+
+  it('ends waitForReady between two polls', async () => {
+    const { api, sr, controller } = live();
+    api.state = 'starting';
+    const waiting = sr.waitForReady({ timeout: 60_000, signal: controller.signal });
+    await vi.waitFor(() => expect(api.calls).toContain('status'));
+    controller.abort(reason);
+    await expect(waiting).rejects.toBe(reason);
+  });
+
+  it("doesn't run record's function for a signal that has aborted", async () => {
+    const { api, sr } = live();
+    const fn = vi.fn();
+    const signal = AbortSignal.abort(reason);
+    await expect(sr.record(fn, { signal })).rejects.toBe(reason);
+    expect(fn).not.toHaveBeenCalled();
+    expect(api.calls).toEqual([]);
+  });
+
+  it('rejects record once its function returned, if aborted while it ran', async () => {
+    const { api, sr, controller } = live();
+    let returned = false;
+    const recording = sr.record(
+      async () => {
+        controller.abort(reason);
+        await Promise.resolve();
+        api.speak('said');
+        returned = true;
+      },
+      { signal: controller.signal },
+    );
+    await expect(recording).rejects.toBe(reason);
+    expect(returned).toBe(true);
+    expect(sr.cursor()).toBe(0);
+  });
+
+  it('stops reading pages once aborted', async () => {
+    const { api, sr, controller } = live();
+    api.speak('a', 'b', 'c');
+    api.pageSize = 1;
+    const list = api.listSpeech.bind(api);
+    api.listSpeech = (query) => {
+      controller.abort(reason);
+      return list(query);
+    };
+    await expect(sr.getSpeech({ signal: controller.signal })).rejects.toBe(reason);
+    expect(api.calls).toEqual(['list 0']);
   });
 });
 

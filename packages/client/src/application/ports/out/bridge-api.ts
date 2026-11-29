@@ -1,3 +1,4 @@
+import type { CallOptions } from '../../../domain/call-options.js';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
 import type { SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
@@ -61,51 +62,72 @@ export interface KeyPress {
 
 /**
  * The bridge's HTTP API (driven port). Rejects with `BridgeUnreachableError` or
- * `BridgeHttpError` (domain/errors.ts).
+ * `BridgeHttpError` (domain/errors.ts). A `call.signal` that aborts ends the requests of the call,
+ * which rejects with the signal's reason.
  */
 export interface BridgeApi {
-  status(): Promise<BridgeStatus>;
+  status(call?: CallOptions): Promise<BridgeStatus>;
   /** Entries and markers with `seq > since`, oldest first; with `session`, only its entries. */
-  listSpeech(query: { since: number; limit?: number; session?: SessionRef }): Promise<SpeechPage>;
+  listSpeech(
+    query: { since: number; limit?: number; session?: SessionRef },
+    call?: CallOptions,
+  ): Promise<SpeechPage>;
   /**
    * `DELETE /api/v1/speech`: wipes everything. With `session` (API 1.17), only the entries and
    * markers of the current session (its id or `current`) or of `none`; the session keeps running.
    */
-  clear(session?: SessionRef | 'none'): Promise<void>;
-  mark(label: string): Promise<SpeechEntry>;
+  clear(session?: SessionRef | 'none', call?: CallOptions): Promise<void>;
+  mark(label: string, call?: CallOptions): Promise<SpeechEntry>;
   /**
    * `GET /api/v1/markers/latest` (API 1.20): the newest marker with this label, in `session`'s
    * scope (all entries without it), `null` if there is none.
    */
-  latestMarker(label: string, session?: SessionRef): Promise<SpeechEntry | null>;
+  latestMarker(
+    label: string,
+    session?: SessionRef,
+    call?: CallOptions,
+  ): Promise<SpeechEntry | null>;
   /** `POST /api/v1/sessions` (API 1.3): the new session is current, the previous one ends. */
-  startSession(request: { name: string; run?: string | undefined }): Promise<StartedSession>;
+  startSession(
+    request: { name: string; run?: string | undefined },
+    call?: CallOptions,
+  ): Promise<StartedSession>;
   /** `POST /api/v1/sessions/end` (API 1.3). */
   /**
    * Without `session`: ends the current session, `true`. With it (API 1.27), only that session:
    * `false` if it isn't current. A bridge before 1.25 ignores `session` and ends the current one
    * (`true`); 1.25 and 1.26 reject with `INVALID_REQUEST`.
    */
-  endSession(session?: number): Promise<boolean>;
+  endSession(session?: number, call?: CallOptions): Promise<boolean>;
   /** Deletes an ended session and its speech (API 1.16). */
-  deleteSession(id: number): Promise<void>;
+  deleteSession(id: number, call?: CallOptions): Promise<void>;
   /** `GET /api/v1/sessions` (API 1.3). */
-  listSessions(): Promise<SessionList>;
+  listSessions(call?: CallOptions): Promise<SessionList>;
   /** `POST /api/v1/input/click` (API 1.14): a native click. */
-  click(request: ScreenPoint & { button?: MouseButton | undefined }): Promise<InputResult>;
+  click(
+    request: ScreenPoint & { button?: MouseButton | undefined },
+    call?: CallOptions,
+  ): Promise<InputResult>;
   /** `POST /api/v1/input/keys` (API 1.14). */
-  pressKeys(request: KeyPress): Promise<InputResult>;
+  pressKeys(request: KeyPress, call?: CallOptions): Promise<InputResult>;
   /**
    * `POST /api/v1/input/focus` (API 1.21): brings a window of a browser the bridge started to the
    * front; with `title`, one whose title contains it.
    */
-  focusWindow(request: { target: FocusTarget; title?: string | undefined }): Promise<FocusedWindow>;
+  focusWindow(
+    request: { target: FocusTarget; title?: string | undefined },
+    call?: CallOptions,
+  ): Promise<FocusedWindow>;
   /** `POST /api/v1/input/click` with `capture` (API 1.19): the click and the speech it caused. */
   captureClick(
     request: ScreenPoint & { button?: MouseButton | undefined; capture: CaptureRequest },
+    call?: CallOptions,
   ): Promise<InputCapture>;
   /** `POST /api/v1/input/keys` with `capture` (API 1.19): the keys and the speech they caused. */
-  captureKeys(request: KeyPress & { capture: CaptureRequest }): Promise<InputCapture>;
+  captureKeys(
+    request: KeyPress & { capture: CaptureRequest },
+    call?: CallOptions,
+  ): Promise<InputCapture>;
   /**
    * One connection to the live feed (`GET /api/v1/speech/stream`). With `lastEventId` the bridge
    * first replays the buffered entries with `seq > lastEventId`, after a `truncated` if some
