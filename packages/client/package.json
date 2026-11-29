@@ -47,7 +47,7 @@
     "directory": "packages/client"
   },
   "peerDependencies": {
-    "@playwright/test": "1.65.1"
+    "@playwright/test": ">=1.62.0 <2"
   },
   "peerDependenciesMeta": {
     "@playwright/test": {

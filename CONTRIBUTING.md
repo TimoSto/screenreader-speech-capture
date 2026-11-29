@@ -77,7 +77,9 @@ packages. A check on the pull request validates the title;
   rules. Read [Architecture](docs/implementation/architecture.md) before adding a feature.
 - **Tests:** add or update tests for every change in behaviour
   (see "Testing strategy" in [Development](docs/implementation/development.md)).
-- **Dependencies:** pin exact versions, without `^` or `~` (`pnpm add` does this here). Please
+- **Dependencies:** pin exact versions, without `^` or `~` (`pnpm add` does this here). Only a
+  published package's `peerDependencies` may declare a range
+  ([why](docs/implementation/decisions.md#playwright-is-a-peer-dependency-with-a-range)). Please
   discuss new dependencies in an issue first.
 - **API changes:** never edit `docs/usage/openapi.yaml` by hand; change `packages/shared` and run
   `pnpm openapi`.

@@ -53,6 +53,7 @@ export {
   BridgeUnreachableError,
   ClientConfigError,
   IncompatibleBridgeError,
+  PlaywrightVersionError,
   SpeechTimeoutError,
   SpeechTruncatedError,
 } from './domain/errors.js';

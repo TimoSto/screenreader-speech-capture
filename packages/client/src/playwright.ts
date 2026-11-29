@@ -6,6 +6,7 @@ import { withTestSession, type AttachMode } from './adapters/in/playwright/test-
 import { createClientConfig, SpeechCaptureClient } from './main.js';
 import { playwrightEndpoint } from './domain/playwright-endpoint.js';
 import { focusPage } from './adapters/in/playwright/focus.js';
+import { checkServerVersion } from './adapters/in/playwright/check-version.js';
 import type {
   ClickOptions,
   InputRecording,
@@ -87,8 +88,13 @@ export const test = base.extend<Fixtures, Workers>({
 
   // Connect to the bridge's Playwright server, so the browser opens on the VM's desktop where
   // the screen reader runs. `headless` is forced to false below: the server gets it from here.
+  // Only `browser` uses this, so the version is checked just before that connection.
   connectOptions: [
-    async ({ speechBridgeUrl }, use) => {
+    async ({ speechBridgeUrl }, use, workerInfo) => {
+      await checkServerVersion(
+        new SpeechCaptureClient({ baseUrl: speechBridgeUrl }),
+        workerInfo.config.version,
+      );
       await use({ wsEndpoint: playwrightEndpoint(speechBridgeUrl) });
     },
     { scope: 'worker' },

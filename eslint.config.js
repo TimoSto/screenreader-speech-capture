@@ -362,6 +362,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       '**/node_modules/**',
+      // A test project installed against the packed client in CI: it has no types here.
+      'packages/client/test/consumer/**',
       // The web UI's build output (SvelteKit, adapter-node) and generated files.
       'packages/ui/build/**',
       '**/.svelte-kit/**',
