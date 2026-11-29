@@ -16,9 +16,10 @@ The bridge passes the requests on unchanged, apart from the path and the `Host` 
 the same [Host and origin](security.md#host-and-origin) rules as for the API, so a name that isn't
 an IP address needs `http.allowedHosts`, and a request from a web page with a foreign `Origin` is
 refused, even a read. A service that is disabled or not running yet answers
-`503 SERVICE_UNAVAILABLE`, in the [error format](http-api.md#errors) of the API. The bridge log's
-startup lines list the URLs ([Line format](operations.md#line-format)). The paths are exported by
-the shared contract as `PLAYWRIGHT_PATH` and `PLAYWRIGHT_MCP_PATH`.
+`503 SERVICE_UNAVAILABLE`, in the [error format](http-api.md#errors) of the API. If a service ends
+in the middle of an answer, the bridge closes the connection, so the client gets an error instead of
+waiting. The bridge log's startup lines list the URLs ([Line format](operations.md#line-format)).
+The paths are exported by the shared contract as `PLAYWRIGHT_PATH` and `PLAYWRIGHT_MCP_PATH`.
 
 ## Playwright server
 
