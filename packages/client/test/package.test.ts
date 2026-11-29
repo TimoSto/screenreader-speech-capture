@@ -1,9 +1,12 @@
-// The Playwright versions the package, the bridge and CI name must agree
-// (docs/usage/playwright-mcp.md#version).
+// The versions the package, the bridge and CI name must agree: Playwright
+// (docs/usage/playwright-mcp.md#version) and Node.
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PLAYWRIGHT_VERSION } from '../../bridge/src/adapters/out/playwright/playwright-server.js';
 import packageJson from '../package.json' with { type: 'json' };
+
+const ciWorkflow = () =>
+  readFile(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8');
 
 const peer = packageJson.peerDependencies['@playwright/test'];
 const dev = packageJson.devDependencies['@playwright/test'];
@@ -35,10 +38,14 @@ describe('@playwright/test versions', () => {
   });
 
   it('checks the floor and the current version in CI', async () => {
-    const workflow = await readFile(
-      new URL('../../../.github/workflows/ci.yml', import.meta.url),
-      'utf8',
-    );
-    expect(workflow).toContain(`playwright: ['${floor}', '${dev}']`);
+    expect(await ciWorkflow()).toContain(`playwright: ['${floor}', '${dev}']`);
+  });
+});
+
+describe('Node versions', () => {
+  it('runs the packed client in CI from the engines floor on', async () => {
+    const floor = /^>=(\d+)$/.exec(packageJson.engines.node)?.[1];
+    expect(floor).toBeDefined();
+    expect(await ciWorkflow()).toContain(`node: ['${floor}', '22', '24']`);
   });
 });

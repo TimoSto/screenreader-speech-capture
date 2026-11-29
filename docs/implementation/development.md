@@ -123,6 +123,11 @@ environment variable is derived from the flag), then
     bridge with that `--playwright-version`. A Playwright upgrade changes the client's and the
     example's `devDependencies`, `DEFAULT_PLAYWRIGHT_VERSION` and the job's second version
     (`packages/client/test/package.test.ts` checks that they agree),
+  - `Client on Node`: the client accepts older Node versions than the bridge and the tooling, so
+    the same packed client is installed and type-checked on the latest release of each line from its
+    `engines` floor on, and its library and CLI run against a real bridge
+    (`packages/client/test/consumer/smoke.mjs`). A new floor changes `engines`, the tsdown `target`
+    and the job's versions,
   - Windows runner *(planned, [M7](../ROADMAP.md#m7-distribution-))*: the Windows-only adapter (robotjs input) and a
     bridge start with the Playwright server.
 - The **smoke test on a real VM** (NVDA + socket voice + Chrome) runs by hand before a release

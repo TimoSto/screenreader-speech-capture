@@ -95,6 +95,54 @@ jobs:
           npx tsc -p tsconfig.json
           npx playwright test --list
 
+  # The client accepts older Node versions than the bridge and the tooling need: builds both with the
+  # repository's Node, then runs the packed client against the bridge on each release line it accepts
+  # (docs/implementation/development.md#ci--releases).
+  node-versions:
+    name: Client on Node
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20', '22', '24']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @screenreader-speech-capture/client pack --pack-destination "$RUNNER_TEMP/pack"
+      - name: Start the bridge
+        run: |
+          node packages/bridge/dist/cli.mjs \
+            --tcp-host 127.0.0.1 --http-host 127.0.0.1 --no-playwright --no-mcp \
+            --config "$RUNNER_TEMP/bridge.json" --bridge-log "$RUNNER_TEMP/bridge.log" \
+            > "$RUNNER_TEMP/bridge.out" 2>&1 &
+      - run: |
+          echo "TYPESCRIPT=$(node -p "require('./package.json').devDependencies.typescript")" >> "$GITHUB_ENV"
+          echo "TYPES=$(node -p "require('./package.json').devDependencies['@types/node']")" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT=$(node -p "require('./packages/client/package.json').devDependencies['@playwright/test']")" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: cp -r packages/client/test/consumer "$RUNNER_TEMP/consumer"
+      - name: Install, type-check, list the tests and run the client
+        run: |
+          cd "$RUNNER_TEMP/consumer"
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/pack/*.tgz \
+            "@playwright/test@$PLAYWRIGHT" "typescript@$TYPESCRIPT" "@types/node@$TYPES"
+          npx tsc -p tsconfig.json
+          npx playwright test --list
+          timeout 120 node smoke.mjs
+      - name: Show the bridge's output
+        if: failure()
+        run: cat "$RUNNER_TEMP/bridge.out"
+
   # Shows what the manual Publish workflow would release from this branch
   # (see docs/implementation/development.md#releases).
   determine-version:
