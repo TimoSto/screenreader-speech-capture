@@ -20,7 +20,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client checks the API version on every answer](#the-client-checks-the-api-version-on-every-answer) ([#224](https://github.com/TimoSto/screenreader-speech-capture/pull/224))
 - [The enums of API answers are frozen](#the-enums-of-api-answers-are-frozen) ([#328](https://github.com/TimoSto/screenreader-speech-capture/pull/328))
 - [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
-- [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101))
+- [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101), [#329](https://github.com/TimoSto/screenreader-speech-capture/pull/329))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
 - [The bridge refuses what it would ignore](#the-bridge-refuses-what-it-would-ignore) ([#318](https://github.com/TimoSto/screenreader-speech-capture/pull/318))
@@ -216,7 +216,7 @@ lot of code in both packages for a rare event in development.
 Dropping that left restarts silent: a `record()` across one returned only the new speech, so
 "nothing else was said" passed, and a wait or `session end` with id 1 acted on whatever session got
 that id next. The start time already tells the runs apart, so no new field was needed
-([#307](https://github.com/TimoSto/screenreader-speech-capture/issues/307)):
+([#329](https://github.com/TimoSto/screenreader-speech-capture/pull/329)):
 
 - A `since` that isn't from this run is `truncated`, which every client already treats as "don't
   trust this". `0` stays a normal read of everything.
