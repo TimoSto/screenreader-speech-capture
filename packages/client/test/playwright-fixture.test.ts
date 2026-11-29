@@ -10,7 +10,7 @@ import {
   type AttachMode,
   type TestInfoLike,
 } from '../src/adapters/in/playwright/test-session.js';
-import { PlaywrightVersionError } from '../src/domain/errors.js';
+import { PlaywrightVersionError, TRUNCATED_HINT } from '../src/domain/errors.js';
 import { SpeechCaptureClient } from '../src/main.js';
 
 const env = { SR_SPEECH_CLIENT_CONFIG: '/nonexistent/client.json' };
@@ -71,6 +71,21 @@ describe('withTestSession', () => {
   it('attaches on failure only when asked to', async () => {
     expect((await run('on-failure', 'passed')).attachments).toEqual([]);
     expect((await run('on-failure', 'failed')).attachments).toHaveLength(1);
+  });
+
+  it('passes a test that said more than the buffer holds, and says so', async () => {
+    const b = await start({ buffer: { maxEntries: 5 } });
+    const client = new SpeechCaptureClient({ baseUrl: `http://127.0.0.1:${b.httpPort}`, env });
+    const { info, attachments } = testInfo('passed');
+    const lines = Array.from({ length: 12 }, (_, i) => `line ${i + 1}`);
+    await withTestSession(client, info, { run: 'r', attach: 'always' }, async () => {
+      await send(b.tcpPort, lines.map((line) => `${line}\r\n`).join(''));
+      await client.waitForOutput('line 12');
+    });
+    expect((await client.sessions()).currentId).toBeNull();
+    expect(attachments[0]?.body).toBe(
+      `[incomplete: ${TRUNCATED_HINT}]\n${lines.slice(-5).join('\n')}`,
+    );
   });
 
   it('ends the session and attaches when the test body throws', async () => {

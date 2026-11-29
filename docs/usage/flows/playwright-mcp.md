@@ -74,6 +74,7 @@ sequenceDiagram
     R->>F: test ends
     F->>B: GET /api/v1/speech?session=id (transcript for the report)
     F->>B: POST /api/v1/sessions/end
+    Note over F: a failure of either is a warning,<br/>never a failed test
 ```
 
 ## An agent drives the browser through MCP

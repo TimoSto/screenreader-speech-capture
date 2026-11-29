@@ -333,7 +333,11 @@ The fixture:
   after the test's title path, with one `run` label per Playwright run) and ends it after the test.
   It doesn't clear the buffer, so earlier tests stay visible in the [web UI](web-ui.md#context-pane),
 - attaches the speech transcript of the test (its session) to the Playwright report (always, or only on failure,
-  set with `speechCaptureAttach: 'always' | 'on-failure' | 'off'`, default `'always'`).
+  set with `speechCaptureAttach: 'always' | 'on-failure' | 'off'`, default `'always'`). A transcript
+  cut off by the bridge's full buffer starts with `[incomplete: …]` and holds what is left,
+- never fails a test over the transcript or the cleanup: only a session that can't be **started**
+  fails it. If the transcript can't be read, the attachment says why; that, and a session that can't
+  be ended or an attachment the report refuses, is a warning in the test output.
 
 > Tests that use the screen reader must run **serially** (`workers: 1`). There is only one screen
 > reader, and only one window can be in the foreground.
