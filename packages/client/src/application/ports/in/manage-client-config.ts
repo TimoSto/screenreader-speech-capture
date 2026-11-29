@@ -31,8 +31,11 @@ export interface ManageClientConfig {
   get(key: string, explicit?: ExplicitValues): Promise<ConfigValue>;
   /** {@link get} for every key. */
   list(explicit?: ExplicitValues): Promise<ConfigValue[]>;
-  /** Checks, normalises and saves a value. */
+  /**
+   * Checks, normalises and saves a value. Rejects with `ClientConfigError` for an unknown key, an
+   * invalid value or a store that can't be read or written.
+   */
   set(key: string, value: string): Promise<SetResult>;
-  /** Removes a saved value. */
+  /** Removes a saved value. Rejects like {@link set}. */
   unset(key: string): Promise<{ key: ConfigKey }>;
 }
