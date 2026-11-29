@@ -22,6 +22,10 @@ The bridge starts in this order:
    ([Install](playwright-mcp.md#install)). A service is `running` once its port accepts
    connections (at most 60 seconds after its process started, or it counts as a crash).
 
+A start that fails for any other reason than an invalid setting exits with code `1`. The reason is
+in the bridge log (once the log is set up) and on stderr
+(`screenreader-speech-capture-bridge: failed to start: …`).
+
 `GET /api/v1/status` reports `bridge.state: "starting"` until each enabled service is running (or
 has `failed`, so a broken service doesn't block forever), then `"ready"`.
 `screenreader-speech-capture-client status --wait-ready` waits for `ready`, which is useful as the
@@ -109,6 +113,10 @@ Bridge log details:
 - levels: `error`, `warn`, `info` (default), `debug`. `debug` also logs every received line and
   every HTTP request,
 - the file is rotated at 10 MB, and the last 5 files are kept.
+- a file that can't be written (disk full, no access) doesn't stop the bridge: it says so once on
+  stderr (`cannot write the log file: …`) and tries again with every line. The lines in between are
+  missing from the file. A file that can't be rotated (another program holds it) keeps growing,
+  and the rotation is tried again later.
 - console output is written by a separate thread, so a console that blocks (on Windows, while text is
   selected in its window) can't stop the bridge. While it is blocked, up to 1 MiB of lines wait,
   then more are dropped (the file keeps all of them) and one line tells how many.

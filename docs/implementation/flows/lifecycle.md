@@ -32,9 +32,11 @@ sequenceDiagram
     end
     Main->>TCP: start(config.tcp)
     alt port in use
-        TCP-->>CLI: ListenError, exit (no other port is tried)
+        TCP-->>Main: ListenError (no other port is tried)
+        Main-->>CLI: logged, rejects: stderr, exit code 1
     end
     Main->>HTTP: start(config.http)
+    Note over Main,HTTP: a failure here stops the TCP listener,<br/>then is reported the same way
     Note over HTTP: answers now, state "starting"
     Main->>LC: start()
     LC->>CS: startEnabled() (not awaited by main)

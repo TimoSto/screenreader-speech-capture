@@ -4,6 +4,7 @@ import { hostname } from 'node:os';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { HttpServer } from './adapters/in/http/http-server.js';
 import { TcpListener } from './adapters/in/tcp/tcp-listener.js';
+import { ListenError } from './adapters/shared/net/listen.js';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
 import { FsConfigStore } from './adapters/out/fs-config/fs-config-store.js';
 import { InProcessEventBus } from './adapters/out/memory/in-process-event-bus.js';
@@ -68,6 +69,12 @@ export interface Bridge {
 
 const show = (value: unknown) => JSON.stringify(value);
 
+/** A busy port needs no stack: the message says what to do. Anything else is unexpected. */
+function describeStartFailure(error: unknown): string {
+  if (error instanceof ListenError) return error.message;
+  return error instanceof Error ? (error.stack ?? String(error)) : String(error);
+}
+
 /**
  * Starts the bridge. An invalid setting rejects with a `ConfigError` before anything starts.
  * Any other failure to start is written to the bridge log before the promise rejects, and so is
@@ -105,128 +112,133 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     );
   }
 
-  const clock = seams.clock ?? new SystemClock();
-  const startedAt = clock.now();
-  // `seq` starts at the start time, so it keeps rising across restarts (docs/usage/http-api.md).
-  const speechLog = new SpeechLog(config.buffer.maxEntries, startedAt.getTime());
-  const events = new InProcessEventBus((error) =>
-    bridgeLogger.error(`event listener failed: ${String(error)}`),
-  );
+  try {
+    const clock = seams.clock ?? new SystemClock();
+    const startedAt = clock.now();
+    // `seq` starts at the start time, so it keeps rising across restarts (docs/usage/http-api.md).
+    const speechLog = new SpeechLog(config.buffer.maxEntries, startedAt.getTime());
+    const events = new InProcessEventBus((error) =>
+      bridgeLogger.error(`event listener failed: ${String(error)}`),
+    );
 
-  new TranscriptService({
-    events,
-    transcript: log.for('speech-capture', { channel: 'speech' }),
-  }).start();
-  const speech = new SpeechService({ log: speechLog, events, clock });
-  const waits = new WaitForSpeechService({
-    log: speechLog,
-    events,
-    clock,
-    // A long buffer lets speech capture run in between (docs/usage/http-api.md, `/speech/wait`).
-    pace: () => yieldEvery(256),
-  });
-  const sessions = new SessionService({
-    log: speechLog,
-    events,
-    clock,
-    logger: log.for('bridge'),
-  });
-  const injector = seams.inputInjector ?? (await createInputInjector(log.for('native-input')));
-  const windows = seams.windowSystem ?? (await createWindowSystem(log.for('native-input')));
-  const supervisors = createSupervisors(config, seams, log);
-  const input = new NativeInputService({
-    injector,
-    windows,
-    services: supervisors,
-    clock,
-    logger: log.for('native-input'),
-  });
-  const captures = new InputCaptureService({
-    input,
-    log: speechLog,
-    events,
-    clock,
-    pace: () => yieldEvery(256),
-  });
-  const configService = new ConfigService({
-    store,
-    logger: configLogger,
-    active: config,
-    file: savedFile,
-    unknownSettings,
-    pinned: new Map([...configFields(overrides).keys()].map((field) => [field, sourceOf(field)])),
-  });
-  const focus = new WindowFocusService({
-    windows,
-    queue: input,
-    services: supervisors,
-    clock,
-    logger: log.for('native-input'),
-  });
-  const childServices = new ChildServicesService({
-    supervisors,
-    config: () => configService.get(),
-    logger: bridgeLogger,
-  });
+    new TranscriptService({
+      events,
+      transcript: log.for('speech-capture', { channel: 'speech' }),
+    }).start();
+    const speech = new SpeechService({ log: speechLog, events, clock });
+    const waits = new WaitForSpeechService({
+      log: speechLog,
+      events,
+      clock,
+      // A long buffer lets speech capture run in between (docs/usage/http-api.md, `/speech/wait`).
+      pace: () => yieldEvery(256),
+    });
+    const sessions = new SessionService({
+      log: speechLog,
+      events,
+      clock,
+      logger: log.for('bridge'),
+    });
+    const injector = seams.inputInjector ?? (await createInputInjector(log.for('native-input')));
+    const windows = seams.windowSystem ?? (await createWindowSystem(log.for('native-input')));
+    const supervisors = createSupervisors(config, seams, log);
+    const input = new NativeInputService({
+      injector,
+      windows,
+      services: supervisors,
+      clock,
+      logger: log.for('native-input'),
+    });
+    const captures = new InputCaptureService({
+      input,
+      log: speechLog,
+      events,
+      clock,
+      pace: () => yieldEvery(256),
+    });
+    const configService = new ConfigService({
+      store,
+      logger: configLogger,
+      active: config,
+      file: savedFile,
+      unknownSettings,
+      pinned: new Map([...configFields(overrides).keys()].map((field) => [field, sourceOf(field)])),
+    });
+    const focus = new WindowFocusService({
+      windows,
+      queue: input,
+      services: supervisors,
+      clock,
+      logger: log.for('native-input'),
+    });
+    const childServices = new ChildServicesService({
+      supervisors,
+      config: () => configService.get(),
+      logger: bridgeLogger,
+    });
 
-  const captureState = new CaptureState(() => clock.now());
-  const tcp = new TcpListener(speech, captureState, log.for('speech-capture'));
-  const status = new StatusService({
-    capture: captureState,
-    log: speechLog,
-    supervisors,
-    config: () => configService.get(),
-    version,
-    apiVersion: API_VERSION,
-    startedAt,
-    injector,
-    windows,
-  });
-  const ui = createUiMount(seams.uiDir ?? shippedUiDir(), log.for('web-ui'));
-  const http = new HttpServer({
-    speech,
-    waits,
-    status,
-    config: configService,
-    sessions,
-    input,
-    captures,
-    focus,
-    logger: log.for('http-api'),
-    hostnames: [hostname()],
-    proxies: proxyRoutes(childServices),
-    ...(ui ? { ui: ui.handler } : {}),
-    ...(seams.ssePingMs === undefined ? {} : { pingMs: seams.ssePingMs }),
-  });
+    const captureState = new CaptureState(() => clock.now());
+    const tcp = new TcpListener(speech, captureState, log.for('speech-capture'));
+    const status = new StatusService({
+      capture: captureState,
+      log: speechLog,
+      supervisors,
+      config: () => configService.get(),
+      version,
+      apiVersion: API_VERSION,
+      startedAt,
+      injector,
+      windows,
+    });
+    const ui = createUiMount(seams.uiDir ?? shippedUiDir(), log.for('web-ui'));
+    const http = new HttpServer({
+      speech,
+      waits,
+      status,
+      config: configService,
+      sessions,
+      input,
+      captures,
+      focus,
+      logger: log.for('http-api'),
+      hostnames: [hostname()],
+      proxies: proxyRoutes(childServices),
+      ...(ui ? { ui: ui.handler } : {}),
+      ...(seams.ssePingMs === undefined ? {} : { pingMs: seams.ssePingMs }),
+    });
 
-  const ports = await startListeners(tcp, http, config, bridgeLogger);
-  await ui?.mount(bridgeApiUrl(config.http.host, ports.http));
-  const lifecycle = new BridgeLifecycleService({
-    state: status,
-    // Captures first: they end the input they send themselves.
-    pending: [waits, captures, input],
-    startServices: () => childServices.startEnabled(),
-    stopOrder: [http, tcp, { stop: () => childServices.stopAll() }],
-    readyMessage: () =>
-      readySummary({
-        config,
-        ports,
-        supervisors,
-        webUi: ui !== undefined,
-        nativeInput: injector.availability,
-        tookMs: clock.now().getTime() - startedAt.getTime(),
-      }),
-    logger: bridgeLogger,
-  });
-  lifecycle.start();
+    const ports = await startListeners(tcp, http, config);
+    await ui?.mount(bridgeApiUrl(config.http.host, ports.http));
+    const lifecycle = new BridgeLifecycleService({
+      state: status,
+      // Captures first: they end the input they send themselves.
+      pending: [waits, captures, input],
+      startServices: () => childServices.startEnabled(),
+      stopOrder: [http, tcp, { stop: () => childServices.stopAll() }],
+      readyMessage: () =>
+        readySummary({
+          config,
+          ports,
+          supervisors,
+          webUi: ui !== undefined,
+          nativeInput: injector.availability,
+          tookMs: clock.now().getTime() - startedAt.getTime(),
+        }),
+      logger: bridgeLogger,
+    });
+    lifecycle.start();
 
-  return {
-    tcpPort: ports.tcp,
-    httpPort: ports.http,
-    speech,
-    sessions,
-    capture: captureState,
-    log: bridgeLogger,
-    stop: (reason) => lifecycle.stop(reason),
-  };
+    return {
+      tcpPort: ports.tcp,
+      httpPort: ports.http,
+      speech,
+      sessions,
+      capture: captureState,
+      log: bridgeLogger,
+      stop: (reason) => lifecycle.stop(reason),
+    };
+  } catch (error) {
+    bridgeLogger.error(describeStartFailure(error));
+    throw error;
+  }
 }

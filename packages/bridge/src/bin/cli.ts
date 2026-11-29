@@ -28,8 +28,8 @@ if (options.version) {
   process.exit(0);
 }
 
-// startBridge writes its own failures to the bridge log. An invalid setting is found before the
-// log exists, so it goes to stderr.
+// startBridge writes its failures to the bridge log. They go to stderr too: an invalid setting,
+// like anything else that fails before the log exists, would otherwise end the process silently.
 try {
   await runUntilStopped(
     () =>
@@ -51,6 +51,8 @@ try {
   );
 } catch (error) {
   if (error instanceof ConfigError) fail(error.message);
+  const reason = error instanceof Error ? error.message : String(error);
+  process.stderr.write(`screenreader-speech-capture-bridge: failed to start: ${reason}\n`);
   await flushTerminal();
   await flushConsole();
   process.exit(1);

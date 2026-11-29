@@ -1,7 +1,7 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared';
 import type { ServiceName } from '../../domain/child-service.js';
 import { AppError, invalidField } from '../../domain/errors.js';
-import { type KeyChord, parseKeyChord } from '../../domain/key-chord.js';
+import { type KeyChord, type KeyName, parseKeyChord } from '../../domain/key-chord.js';
 import type { FocusTarget } from '../ports/in/focus-window.js';
 import type { Shutdown } from '../ports/in/lifecycle.js';
 import type {
@@ -202,16 +202,41 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
 
   private async press({ modifiers, key }: KeyChord): Promise<void> {
     const { injector } = this.deps;
-    const held: string[] = [];
+    const held: KeyName[] = [];
     try {
       for (const modifier of modifiers) {
         await injector.keyDown(modifier);
         held.push(modifier);
       }
       await injector.keyTap(key);
-    } finally {
-      for (const modifier of held.reverse()) await injector.keyUp(modifier);
+    } catch (error) {
+      // The chord's own error is the one to report: `release` logs its failures.
+      await this.release(held);
+      throw error;
     }
+    const failed = await this.release(held);
+    if (failed !== undefined) throw failed;
+  }
+
+  /**
+   * Releases the held keys, the last one first. Every one is tried even if another fails: a
+   * modifier left down would change all later input on the desktop. Resolves with the first
+   * failure, `undefined` if all were released.
+   */
+  private async release(held: readonly KeyName[]): Promise<Error | undefined> {
+    let first: Error | undefined;
+    for (const key of [...held].reverse()) {
+      try {
+        await this.deps.injector.keyUp(key);
+      } catch (error) {
+        const failure = error instanceof Error ? error : new Error(String(error));
+        this.deps.logger.error(
+          `${key} could not be released, it may still be held down (${failure.message})`,
+        );
+        first ??= failure;
+      }
+    }
+    return first;
   }
 
   exclusive<T>(task: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
