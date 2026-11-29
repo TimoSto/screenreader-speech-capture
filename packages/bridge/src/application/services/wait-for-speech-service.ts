@@ -18,7 +18,7 @@ import { intOption } from '../shared/int-option.js';
 interface WaitForSpeechDeps {
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'resolveFilter'>;
   events: SpeechEventBus;
-  /** Times the wait out. */
+  /** Times the wait out, counting from the end of the look through the buffer. */
   clock: Pick<Clock, 'sleep'>;
   /**
    * A new `pace` for each wait's look through the buffer (see `FollowOptions`), so a long buffer
@@ -96,16 +96,21 @@ export class WaitForSpeechService implements WaitForSpeech, Shutdown {
       };
       const onAbort = () => fail(abortReason(signal!));
       const timer = new AbortController();
-      this.deps.clock.sleep(timeoutMs, timer.signal).then(
-        () => {
-          if (done) return;
-          finish();
-          resolve({ status: 'timeout', ...seen.result() });
-        },
-        () => {
-          // Ended before the time ran out (a match, an abort, the shutdown).
-        },
-      );
+      // Started once the buffered speech has been looked through, so a short timeout can't cut
+      // the paced look short and miss a match.
+      const startTimer = () => {
+        if (done) return;
+        this.deps.clock.sleep(timeoutMs, timer.signal).then(
+          () => {
+            if (done) return;
+            finish();
+            resolve({ status: 'timeout', ...seen.result() });
+          },
+          () => {
+            // Ended before the time ran out (a match, an abort, the shutdown).
+          },
+        );
+      };
       signal?.addEventListener('abort', onAbort, { once: true });
       this.pending.add(fail);
 
@@ -123,7 +128,7 @@ export class WaitForSpeechService implements WaitForSpeech, Shutdown {
             finish();
             resolve({ status: 'matched', entry: event.entry });
           },
-          { pace: this.deps.pace?.(), onError: failed },
+          { pace: this.deps.pace?.(), onCaughtUp: startTimer, onError: failed },
         );
         if (done) stop();
       } catch (error) {

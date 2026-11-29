@@ -71,6 +71,66 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
     };
   }
 
+  describe('onCaughtUp', () => {
+    /** `onCaughtUp` noted among the events, so its place between them shows. */
+    const noting = (seen: string[]) => () => seen.push('caught up');
+
+    it('comes once, after the buffered entries and before newer ones', () => {
+      const { say, seen, follow, events } = setup();
+      say('one', 'two');
+      follow(0, { onCaughtUp: noting(seen) });
+      say('three');
+      events.flush();
+      expect(seen).toEqual(['one', 'two', 'caught up', 'three']);
+    });
+
+    it('is not put off by entries added while the replay is paused', async () => {
+      const { say, seen, follow, events } = setup();
+      say('one', 'two');
+      const { pace, resume } = pauser();
+      follow(0, { pace, onCaughtUp: noting(seen) });
+      say('three');
+      expect(seen).toEqual(['one']);
+      await resume();
+      events.flush();
+      expect(seen).toEqual(['one', 'two', 'caught up', 'three']);
+    });
+
+    it.each([
+      ['nothing is buffered', [], 0],
+      ['nothing is after since', ['a'], 1],
+      ['since is ahead of the log', ['a'], 9],
+      ['without since', ['a'], null],
+    ])('comes at once when %s', (_name, spoken, since) => {
+      const { say, seen, follow } = setup();
+      say(...spoken);
+      follow(since, { onCaughtUp: noting(seen) });
+      expect(seen.at(-1)).toBe('caught up');
+      expect(seen.filter((e) => e === 'caught up')).toHaveLength(1);
+    });
+
+    it('comes when the newest buffered entry is not of the session', () => {
+      const { say, speech, log, seen, follow } = setup();
+      log.startSession({ name: 'a', run: null, client: null, startedAt: new Date() });
+      say('in a');
+      log.endSession(new Date());
+      speech.addMarker('outside');
+      follow(0, { onCaughtUp: noting(seen) }, 1);
+      expect(seen).toEqual(['in a', 'caught up']);
+    });
+
+    it('comes when the rest was cleared while the replay was paused', async () => {
+      const { say, speech, seen, follow, events } = setup();
+      say('one', 'two');
+      const { pace, resume } = pauser();
+      follow(0, { pace, onCaughtUp: noting(seen) });
+      speech.clear();
+      await resume();
+      events.flush();
+      expect(seen.filter((e) => e === 'caught up')).toHaveLength(1);
+    });
+  });
+
   it('replays, then follows live, without gap or duplicate', () => {
     const { say, seen, follow, events } = setup();
     say('one', 'two');
