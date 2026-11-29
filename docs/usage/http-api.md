@@ -186,7 +186,7 @@ Every error response has the same body:
 | `400` | `INVALID_REQUEST` | Bad query or body (unknown key name, invalid regex, invalid config value), also anything the endpoint wouldn't read ([Requests](#requests)). `details.field` names the field. |
 | `403` | `FORBIDDEN` | The `Host` header names a host the bridge doesn't answer to, or a `POST` / `PUT` / `DELETE` comes from another page's `Origin` ([Host and origin](security.md#host-and-origin)). Since API 1.5. |
 | `404` | `NOT_FOUND` | Unknown endpoint, with the method and path in `details.endpoint` (since API 1.28), or something a request names doesn't exist: a [session](#endpoints), a [browser window](native-input.md#bringing-the-browser-to-the-front). |
-| `409` | `INPUT_DISABLED` | Native input endpoint called, but the bridge couldn't load `@jitsi/robotjs` (for `/input/focus`: `koffi`), for example not on Windows. |
+| `409` | `INPUT_DISABLED` | Native input endpoint called, but the bridge couldn't load `@jitsi/robotjs` (for `/input/focus` and the keys [numpad Enter and Divide](native-input.md#numpad-keys): `koffi`), for example not on Windows. |
 | `409` | `FOCUS_FAILED` | `POST /input/focus` found the window, but Windows refused to bring it to the front (a locked desktop, an elevated window in front). Since API 1.21. |
 | `503` | `SERVICE_UNAVAILABLE` | The bridge is shutting down (for example a pending `wait`, or input, of which part [may have been sent](native-input.md#when-the-client-gives-up)). |
 | `500` | `INTERNAL` | Anything else. The bridge log has the details. |

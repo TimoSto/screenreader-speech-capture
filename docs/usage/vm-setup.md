@@ -37,7 +37,7 @@ On the Windows machine or VM that runs the screen reader:
 | Playwright browsers | Playwright's Chromium is installed automatically ([Install](playwright-mcp.md#install)). Branded Chrome / Edge are recommended; install them yourself (their installers need administrator rights). |
 | Internet access on the first start | The bridge installs the configured Playwright version from the npm registry and downloads Chromium for the Playwright server and for MCP (possibly two builds, a few hundred MB each). Behind a proxy, set npm's proxy settings and `HTTPS_PROXY`. Later starts need no network. |
 | [`@jitsi/robotjs`](https://www.npmjs.com/package/@jitsi/robotjs) | Native keys and clicks. An **optional** dependency with prebuilt Windows binaries, installed with the bridge; no build tools needed. Without it the bridge still runs, and the input endpoints answer `INPUT_DISABLED`. |
-| [`koffi`](https://koffi.dev/) | Bringing a browser window to the front (`focus`, `setFocus`). Also **optional** and installed with the bridge, prebuilt. Without it clients fall back to a native click. |
+| [`koffi`](https://koffi.dev/) | Bringing a browser window to the front (`focus`, `setFocus`) and the keys [numpad Enter and Divide](native-input.md#numpad-keys). Also **optional** and installed with the bridge, prebuilt. Without it clients fall back to a native click, and those two keys answer `INPUT_DISABLED`. |
 
 Whether the two optional packages loaded shows in `input` of `npx screenreader-speech-capture-client status`
 (`native` and `focus`, each with the `reason` when it is off) and in the `[native-input]` line of the bridge log.
@@ -325,7 +325,7 @@ curl http://<vm-ip>:5151/api/v1/status
 |---|---|
 | JSON | Works. Store the URL with `config set url` ([Bridge URL](client.md#bridge-url)). |
 | Times out | The firewall drops the request: the rule is missing, or a Block rule wins. |
-| Connection refused | Nothing listens there: the bridge isn't running, or it listens on `127.0.0.1` only (`--host`). |
+| Connection refused | Nothing listens there: the bridge isn't running, or it listens on `127.0.0.1` only (`--http-host`). |
 
 With libvirt / KVM, the VM's address is something like `192.168.122.177`. `192.168.122.1` is the
 **host's** address on that network (the VM's gateway), not the VM's. Run `ipconfig` on the VM or

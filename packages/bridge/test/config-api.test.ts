@@ -140,6 +140,34 @@ describe('config file at startup', () => {
     expect(lines.some((line) => line.includes('config  memory:config.json'))).toBe(true);
   });
 
+  it('ignores unknown settings in the file with a warning and keeps them on a save', async () => {
+    const { lines, sinks } = captureLog();
+    const store = new MemoryConfigStore({
+      buffer: { maxEntries: 42, maxBytes: 1 },
+      auth: { token: 'secret' },
+    });
+    const bridge = await start({}, { store, sinks });
+
+    const config = await json<ConfigDto>(await fetch(api(bridge, '/config')));
+    expect(config.buffer).toEqual({ maxEntries: 42 });
+    expect(lines.filter((line) => line.includes('WARN'))).toEqual([
+      expect.stringMatching(
+        /^\[config\] .* WARN {2}buffer\.maxBytes: unknown setting in memory:config\.json, ignored$/,
+      ),
+      expect.stringMatching(/ WARN {2}auth: unknown setting in memory:config\.json, ignored$/),
+    ]);
+    // The value of a setting the bridge doesn't know isn't logged.
+    expect(lines.join('\n')).not.toContain('secret');
+
+    // A patch stays strict.
+    expect((await put(bridge, { buffer: { maxBytes: 2 } })).status).toBe(400);
+    expect((await put(bridge, { buffer: { maxEntries: 5 } })).status).toBe(200);
+    expect(store.saved).toEqual({
+      buffer: { maxEntries: 5, maxBytes: 1 },
+      auth: { token: 'secret' },
+    });
+  });
+
   it('refuses to start with an invalid setting in the file, naming the file and the setting', async () => {
     const start = startBridge({
       version: '0.0.0-test',

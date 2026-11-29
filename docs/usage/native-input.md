@@ -44,10 +44,22 @@ calls `/api/v1/input/click`.
 For `POST /api/v1/input/keys`, keys are joined with `+` for chords (`Insert+T`, `Control+Home`)
 and passed as an array for sequences (`["h", "h", "Insert+Down"]`). Names follow robotjs
 (`a`–`z`, `0`–`9`, `enter`, `tab`, `escape`, `up`, `down`, `left`, `right`, `home`, `end`,
-`pageup`, `pagedown`, `f1`–`f12`, `space`, `backspace`, `delete`, `insert`, `capslock`), case-insensitive. `Ctrl`, `Esc`, `Return`, `Del`, `Ins`, `PgUp`, `PgDn`, `Windows` and `Meta` are accepted as aliases. A name the bridge doesn't know answers `400 INVALID_REQUEST` with `details.field` `keys`, before any key is sent. The rule is part of the contract (`packages/shared/src/key-chord.ts`): the CLI's `press` checks the keys with it before sending (a usage error, exit `3`) and lists the names in `--help`. A request holds at most 100 chords; `delayMs` (default 50, at most 10000) pauses between them.
+`pageup`, `pagedown`, `f1`–`f12`, `space`, `backspace`, `delete`, `insert`, `capslock` and the
+[numpad keys](#numpad-keys)), case-insensitive. `Ctrl`, `Esc`, `Return`, `Del`, `Ins`, `PgUp`, `PgDn`, `Windows` and `Meta` are accepted as aliases. A name the bridge doesn't know answers `400 INVALID_REQUEST` with `details.field` `keys`, before any key is sent. The rule is part of the contract (`packages/shared/src/key-chord.ts`): the CLI's `press` checks the keys with it before sending (a usage error, exit `3`) and lists the names in `--help`. A request holds at most 100 chords; `delayMs` (default 50, at most 10000) pauses between them.
 Modifiers are `Control`, `Shift`, `Alt`, `Win`. `Insert` and `CapsLock` also work as modifiers,
 because NVDA and JAWS use them as their screen reader key: they are held down with `keyToggle`
 while the other keys are pressed.
+
+### Numpad keys
+
+Since API 1.30: `numpad0`–`numpad9`, `numpadPlus`, `numpadMinus`, `numpadMultiply`, `numpadDivide`,
+`numpadDecimal` (or `numpadDelete`, NVDA's name) and `numpadEnter`. NVDA's desktop layout and JAWS
+read with them (`Insert+numpad8` and the like). They are sent like the physical keys, so NumLock
+decides what they do: **off** for the screen reader's commands, on and they type digits.
+
+`numpadEnter` and `numpadDivide` need the optional dependency [`koffi`](https://koffi.dev/), since
+robotjs can't send them. Without it a request that names one answers `409 INPUT_DISABLED` before
+any key is sent, and the other keys keep working.
 
 ## Bringing the browser to the front
 
@@ -171,6 +183,7 @@ check before a run, read `input` in `GET /status` (since API 1.24; `screenreader
 the `backend` and the `reason` when it is off.
 
 Not verified on a real VM yet ([M7](../ROADMAP.md#m7-distribution-)): whether `Insert` and `CapsLock`
-work as held modifiers through robotjs, and the click point at other display scalings.
+work as held modifiers through robotjs, the [numpad keys](#numpad-keys) (`numpadEnter` and
+`numpadDivide` above all), and the click point at other display scalings.
 
 People can send the same clicks and keys by hand from the [web UI](web-ui.md#actions).

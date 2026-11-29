@@ -37,6 +37,29 @@ describe('ConfigService', () => {
     expect(logger.lines).toEqual(['info mcp.port: 8931 → 9000 on the next start']);
   });
 
+  it('keeps the unknown settings of the file in every save', async () => {
+    const store = new MemoryConfigStore();
+    const config = new ConfigService({
+      store,
+      logger: new MemoryLogger(),
+      active: DEFAULT_CONFIG,
+      file: { log: { level: 'debug' } },
+      unknownSettings: { log: { colour: false }, auth: { token: 'x' } },
+    });
+
+    await config.update({ mcp: { port: 9000 } });
+    await config.update({ log: { level: 'warn' } });
+
+    expect(store.saved).toEqual({
+      log: { level: 'warn', colour: false },
+      auth: { token: 'x' },
+      mcp: { port: 9000 },
+    });
+    await expect(config.update({ auth: {} })).rejects.toMatchObject({
+      details: { field: 'auth' },
+    });
+  });
+
   it('starts the next update from the saved settings, not the ones in use', async () => {
     const { config } = setup();
     await config.update({ tcp: { port: 4450 } });

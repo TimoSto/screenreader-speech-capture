@@ -2,11 +2,8 @@ import { checkDto, ConfigPatchSchema } from '@screenreader-speech-capture/shared
 import { invalidField } from '../errors.js';
 import { DEFAULT_CONFIG } from './defaults.js';
 import { configFields, fromFields } from './fields.js';
+import { isPlainObject } from './plain-object.js';
 import type { Config, ConfigPatch } from './types.js';
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /**
  * Applies a partial configuration to `base` and validates it against the shared

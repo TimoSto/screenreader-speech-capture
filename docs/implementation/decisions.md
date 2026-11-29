@@ -400,7 +400,22 @@ reads about an output can't drift from what the command prints.
 The config is the exception: the bridge validates `PUT /config` and the config file with the shared
 `ConfigPatchSchema` (`mergeConfig`) and adds no rules of its own, so the contract and the
 enforcement cannot drift. The error `field` is the schema's dotted path; the message is valibot's
-(for an unknown setting in a `PUT`, the request check answers first, with its own message).
+(for an unknown setting in a `PUT`, the request check answers first, with its own message). Unknown
+settings of the file are [set aside before the check](#the-config-file-tolerates-unknown-settings).
+
+## The config file tolerates unknown settings
+
+A setting the bridge doesn't know used to stop the start. So a config file saved by a later 1.x
+release, with one new setting, would have blocked going back to the release before it, on a VM where
+nobody may be watching. Now the bridge warns, ignores the setting and keeps it on every save, so the
+later release finds it again. A typo in the file is only a warning for the same reason.
+
+`PUT /config` and flags stay strict ([The bridge refuses what it would ignore](#the-bridge-refuses-what-it-would-ignore)):
+there the caller gets the error at once and nothing is lost.
+
+Only names are tolerated, not values. So a later 1.x adds a new setting under a new key and doesn't
+widen what an existing key takes (a new log level, a larger range): an older bridge would refuse the
+file.
 
 ## The socket voice stays the only capture source
 

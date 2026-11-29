@@ -22,6 +22,20 @@ describe('loadConfig', () => {
     expect(config).toEqual(DEFAULT_CONFIG);
   });
 
+  it('leaves unknown settings of the file out and returns them', async () => {
+    const store = new MemoryConfigStore({ tcp: { port: 1, keepAlive: true }, auth: {} });
+    const { config, file, unknown, ignored } = await loadConfig(store, {}, sourceOf);
+    expect(config).toEqual({ ...DEFAULT_CONFIG, tcp: { ...DEFAULT_CONFIG.tcp, port: 1 } });
+    expect(file).toEqual({ tcp: { port: 1 } });
+    expect(unknown).toEqual({ tcp: { keepAlive: true }, auth: {} });
+    expect(ignored).toEqual(['tcp.keepAlive', 'auth']);
+  });
+
+  it('refuses unknown settings from flags and variables', async () => {
+    const load = loadConfig(new MemoryConfigStore(), { tcp: { keepAlive: true } }, sourceOf);
+    await expect(load).rejects.toThrow(ConfigError);
+  });
+
   it('names the config file for an invalid setting in it', async () => {
     const store = new MemoryConfigStore({ tcp: { port: -1 } });
     const error = await loadConfig(store, {}, sourceOf).catch((e: unknown) => e);

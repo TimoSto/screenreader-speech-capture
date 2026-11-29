@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseKeyChord } from './key-chord.js';
+import { NUMPAD_KEYS, parseKeyChord } from './key-chord.js';
 
 describe('parseKeyChord', () => {
   it('splits modifiers from the last key, case-insensitive', () => {
@@ -30,6 +30,22 @@ describe('parseKeyChord', () => {
       ok: true,
       chord: { modifiers: ['control'], key: 'escape' },
     });
+  });
+
+  it('knows the numpad keys, also as the key of a chord', () => {
+    for (const key of NUMPAD_KEYS) {
+      expect(parseKeyChord(`Insert+${key}`)).toEqual({
+        ok: true,
+        chord: { modifiers: ['insert'], key },
+      });
+    }
+    expect(NUMPAD_KEYS).toHaveLength(16);
+    // NVDA's name for the key.
+    expect(parseKeyChord('NumpadDelete')).toMatchObject({ chord: { key: 'numpaddecimal' } });
+  });
+
+  it('holds no numpad key as a modifier', () => {
+    expect(parseKeyChord('numpad0+t')).toMatchObject({ ok: false });
   });
 
   it.each([

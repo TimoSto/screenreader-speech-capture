@@ -626,6 +626,22 @@ describe('FetchBridgeApi against an older bridge', () => {
     expect(error.message).toBe('since: bad (HTTP 400, INVALID_REQUEST)');
   });
 
+  it.each<[string, (b: FetchBridgeApi) => Promise<unknown>]>([
+    ['a key press', (b) => b.pressKeys({ keys: 'numpad7' })],
+    ['a sequence', (b) => b.pressKeys({ keys: ['h', 'Insert+NumpadDelete'] })],
+    ['a capture', (b) => b.captureKeys({ keys: 'numpadEnter', capture: {} })],
+  ])('says that the numpad keys of %s need a newer bridge', async (_name, request) => {
+    const { fetch } = bridge('1.29', () => answer('1.29', 400, refused('keys')));
+    const error = await failure(request(api(fetch)));
+    expect(error.message).toContain('needs API 1.30 or later: update the bridge');
+  });
+
+  it('leaves refused keys without a numpad key alone', async () => {
+    const { fetch } = bridge('1.29', () => answer('1.29', 400, refused('keys')));
+    const error = await failure(api(fetch).pressKeys({ keys: ['h', 'Hyper+T'] }));
+    expect(error.message).toBe('keys: bad (HTTP 400, INVALID_REQUEST)');
+  });
+
   it('says that input was sent when an old bridge answers a capture without one', async () => {
     // Before 1.19 `capture` is ignored: the keys are sent and the answer is empty.
     const { fetch } = bridge(null, () => answer(null, 204));

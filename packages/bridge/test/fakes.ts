@@ -70,6 +70,12 @@ export class RecordingInputInjector implements InputInjector {
   readonly calls: string[] = [];
   /** Makes `keyTap` of this key fail. */
   failOn: string | undefined;
+  /** Keys this injector can't send. */
+  readonly unsupported = new Set<string>();
+
+  unsupportedReason(key: string): string | undefined {
+    return this.unsupported.has(key) ? `no ${key} here` : undefined;
+  }
 
   click(x: number, y: number, button: MouseButton): Promise<void> {
     this.calls.push(`click ${button} ${x},${y}`);

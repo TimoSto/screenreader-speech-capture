@@ -9,6 +9,8 @@ import {
   checkDto,
   CLIENT_HEADER,
   InputCaptureSchema,
+  NUMPAD_KEYS,
+  parseKeyChord,
   EndSessionResponseSchema,
   SessionListSchema,
   SessionSchema,
@@ -106,6 +108,15 @@ const activeSession = (session: unknown): Readonly<Record<string, string>> =>
 
 const INPUT_NEEDS: Needs = { endpoint: '1.14' };
 const CAPTURE_NEEDS: Needs = { endpoint: '1.14', fields: { capture: '1.19' }, answer: '1.19' };
+
+/** `needs` of a key request: an older bridge refuses the `keys` that name a numpad key. */
+function keyNeeds(needs: Needs, keys: string | readonly string[]): Needs {
+  const numpad = (typeof keys === 'string' ? [keys] : keys).some((chord) => {
+    const parsed = parseKeyChord(chord);
+    return parsed.ok && (NUMPAD_KEYS as readonly string[]).includes(parsed.chord.key);
+  });
+  return numpad ? { ...needs, fields: { ...needs.fields, keys: '1.30' } } : needs;
+}
 
 interface FetchBridgeApiOptions {
   /** Resolves the bridge URL (no trailing slash). Called once, on the first request. */
@@ -215,7 +226,7 @@ export class FetchBridgeApi implements BridgeApi {
       body: keysBody(request),
       timeoutMs: inputTimeout(sequenceMs(request)),
       input: true,
-      needs: INPUT_NEEDS,
+      needs: keyNeeds(INPUT_NEEDS, request.keys),
     });
   }
 
@@ -260,7 +271,7 @@ export class FetchBridgeApi implements BridgeApi {
         body,
         timeoutMs: inputTimeout(sequenceMs(request) + captureMs(request.capture)),
         input: true,
-        needs: CAPTURE_NEEDS,
+        needs: keyNeeds(CAPTURE_NEEDS, request.keys),
       }),
     );
   }

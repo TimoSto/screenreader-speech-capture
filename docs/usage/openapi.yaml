@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: screenreader-speech-capture bridge API
-  version: '1.29'
+  version: '1.30'
   summary: Capture what a screen reader says and read it over HTTP.
   description: |
     REST + Server-Sent Events API of the bridge. `info.version` is the API version that
@@ -46,6 +46,7 @@ info:
     parameter of `POST /sessions/end`. 1.28 added `details.endpoint` to the `404` of an
     unknown endpoint. 1.29 gave session ids the start of the run as their first value, like `seq`,
     so an id of an earlier run is a `404`, and marks a `since` of an earlier run as `truncated`.
+    1.30 added the numeric keypad to the key names of `POST /input/keys`.
 
     Bridge and clients are released separately. Within a major version, an enum in an answer never gets
     another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -737,7 +738,7 @@ components:
               details:
                 field: limit
     InputDisabled:
-      description: 'Native input is not available: the bridge could not load `@jitsi/robotjs` (for example outside Windows). `error.message` names the reason.'
+      description: 'Native input is not available: the bridge could not load `@jitsi/robotjs` (for example outside Windows), or, for the keys `numpadEnter` and `numpadDivide` only, `koffi`. `error.message` names the reason.'
       content:
         application/json:
           schema:
@@ -908,7 +909,7 @@ components:
                 minLength: 1
               minItems: 1
               maxItems: 100
-          description: One chord (`Insert+T`) or a sequence of chords (`["h", "h", "Insert+Down"]`). Chords join modifiers (`Control`, `Shift`, `Alt`, `Win`, `Insert`, `CapsLock`) and one key with `+`. Names are case-insensitive (docs/usage/native-input.md#key-names). At most 100 chords.
+          description: One chord (`Insert+T`) or a sequence of chords (`["h", "h", "Insert+Down"]`). Chords join modifiers (`Control`, `Shift`, `Alt`, `Win`, `Insert`, `CapsLock`) and one key with `+`. Names are case-insensitive (docs/usage/native-input.md#key-names); the numpad keys (`numpad7`, `numpadEnter`, …) since API 1.30. At most 100 chords.
           examples:
             - Insert+T
         delayMs:

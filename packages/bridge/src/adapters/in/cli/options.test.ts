@@ -10,7 +10,7 @@ describe('parseCli', () => {
         '4450',
         '--tcp-encoding',
         'utf-8',
-        '--host',
+        '--http-host',
         '127.0.0.1',
         '--http-port',
         '5152',
@@ -49,6 +49,7 @@ describe('parseCli', () => {
   it('reads SR_SPEECH_* variables, and flags win over them', () => {
     const options = parseCli(['--tcp-port', '4451'], {
       SR_SPEECH_TCP_PORT: '4450',
+      SR_SPEECH_HTTP_HOST: '127.0.0.1',
       SR_SPEECH_HTTP_PORT: '5152',
       SR_SPEECH_ALLOWED_HOSTS: '*',
       SR_SPEECH_NO_MCP: '1',
@@ -57,7 +58,7 @@ describe('parseCli', () => {
     });
     expect(options.overrides).toEqual({
       tcp: { port: 4451 },
-      http: { port: 5152, allowedHosts: ['*'] },
+      http: { host: '127.0.0.1', port: 5152, allowedHosts: ['*'] },
       mcp: { enabled: false },
       log: { consoleSpeech: true },
     });
@@ -93,6 +94,24 @@ describe('parseCli', () => {
     expect(() => parseCli(argv, env)).toThrow(message);
   });
 
+  it.each([
+    [['--host', '127.0.0.1'], {}, '--host was renamed to --http-host'],
+    [['--host=127.0.0.1', '--http-host', '::1'], {}, '--host was renamed to --http-host'],
+    [[], { SR_SPEECH_HOST: '127.0.0.1' }, 'SR_SPEECH_HOST was renamed to SR_SPEECH_HTTP_HOST'],
+    [
+      ['--http-host', '127.0.0.1'],
+      { SR_SPEECH_HOST: '127.0.0.1' },
+      'SR_SPEECH_HOST was renamed to SR_SPEECH_HTTP_HOST',
+    ],
+  ])('refuses the old name in %j %j, naming the new one', (argv, env, message) => {
+    expect(() => parseCli(argv, env)).toThrow(UsageError);
+    expect(() => parseCli(argv, env)).toThrow(message);
+  });
+
+  it('treats an empty old variable as not set', () => {
+    expect(parseCli([], { SR_SPEECH_HOST: '' }).overrides).toEqual({});
+  });
+
   it('knows --help and --version', () => {
     expect(parseCli(['-h'], {}).help).toBe(true);
     expect(parseCli(['--version'], {}).version).toBe(true);
@@ -106,5 +125,7 @@ describe('helpText', () => {
     expect(help).toContain('--no-mcp');
     expect(help).toContain('--config <path>');
     expect(help).toContain('SR_SPEECH_TCP_PORT');
+    expect(help).toContain('--http-host <addr>');
+    expect(help).not.toMatch(/--host\b/);
   });
 });

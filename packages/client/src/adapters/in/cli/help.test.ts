@@ -54,7 +54,9 @@ describe('helpText', () => {
   it('lists every key name press accepts, from the shared contract', () => {
     const at = help.indexOf('Keys for press');
     const block = help.slice(at, help.indexOf('\n\n', at)).split(/\s+/);
-    for (const key of [...MODIFIER_KEYS, ...NAMED_KEYS.filter((k) => !/^f\d+$/.test(k))]) {
+    // The numbered keys are listed as ranges.
+    const single = NAMED_KEYS.filter((k) => !/^(f|numpad)\d+$/.test(k));
+    for (const key of [...MODIFIER_KEYS, ...single]) {
       expect(
         block.some((word) => word.replace(/;$/, '') === key),
         key,
@@ -63,7 +65,9 @@ describe('helpText', () => {
     for (const [alias, key] of Object.entries(KEY_ALIASES)) {
       expect(block, alias).toContain(`${alias}=${key}`);
     }
-    expect(block).toContain('f1-f12;');
+    expect(block).toContain('f1-f12');
+    expect(block).toContain('numpad0-numpad9');
+    expect(block).not.toContain('numpad7');
   });
 
   it('keeps every line within 100 columns', () => {

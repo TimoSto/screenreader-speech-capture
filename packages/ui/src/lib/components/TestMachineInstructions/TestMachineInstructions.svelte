@@ -38,7 +38,7 @@
   {#if loopbackOnly}
     <p class="warning">
       The bridge only listens on its own machine, so other machines can't connect. Start it without
-      <code>--host</code>, or with an address they reach.
+      <code>--http-host</code>, or with an address they reach.
     </p>
   {/if}
 

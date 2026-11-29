@@ -10,3 +10,4 @@ export {
   type ConfigPatch,
   type LogLevel,
 } from './types.js';
+export { splitUnknownSettings, withUnknownSettings, type UnknownSettings } from './unknown.js';

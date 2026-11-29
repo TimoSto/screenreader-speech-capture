@@ -1,5 +1,5 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared';
-import { invalidField } from '../../domain/errors.js';
+import { AppError, invalidField } from '../../domain/errors.js';
 import { type KeyChord, parseKeyChord } from '../../domain/key-chord.js';
 import type { Shutdown } from '../ports/in/lifecycle.js';
 import type {
@@ -83,6 +83,7 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
     if (!Number.isInteger(delay) || delay < 0 || delay > delayMs.max) {
       throw invalidField('delayMs', `must be an integer from 0 to ${delayMs.max}`);
     }
+    this.checkSupported(chords);
     const text = `keys ${typeof keys === 'string' ? keys : keys.join(' ')}`;
     let sent = 0;
     await this.enqueue(
@@ -102,6 +103,13 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
       () =>
         sent === chords.length ? undefined : `${text}: ${sent} of ${chords.length} chords sent`,
     );
+  }
+
+  private checkSupported(chords: readonly KeyChord[]): void {
+    for (const key of chords.flatMap((chord) => [...chord.modifiers, chord.key])) {
+      const reason = this.deps.injector.unsupportedReason(key);
+      if (reason !== undefined) throw new AppError('INPUT_DISABLED', reason);
+    }
   }
 
   private async press({ modifiers, key }: KeyChord): Promise<void> {

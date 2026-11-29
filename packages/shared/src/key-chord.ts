@@ -7,6 +7,20 @@
 /** Keys that can be held down while another key is pressed. `Insert` and `CapsLock` are the screen reader keys. */
 export const MODIFIER_KEYS = ['control', 'shift', 'alt', 'win', 'insert', 'capslock'] as const;
 
+/**
+ * The keys of the numeric keypad (API 1.30), which NVDA's desktop layout and JAWS use for
+ * reading commands. With NumLock off they are those commands, with NumLock on they type.
+ */
+export const NUMPAD_KEYS = [
+  ...Array.from({ length: 10 }, (_, digit) => `numpad${digit}`),
+  'numpadplus',
+  'numpadminus',
+  'numpadmultiply',
+  'numpaddivide',
+  'numpaddecimal',
+  'numpadenter',
+] as const;
+
 /** Keys with a name, besides `a`–`z` and `0`–`9`. */
 export const NAMED_KEYS = [
   'enter',
@@ -24,6 +38,7 @@ export const NAMED_KEYS = [
   'pageup',
   'pagedown',
   ...Array.from({ length: 12 }, (_, index) => `f${index + 1}`),
+  ...NUMPAD_KEYS,
 ] as const;
 
 /** Aliases accepted in a chord, by their lower-case spelling. */
@@ -37,6 +52,7 @@ export const KEY_ALIASES: Readonly<Record<string, string>> = {
   ins: 'insert',
   pgup: 'pageup',
   pgdn: 'pagedown',
+  numpaddelete: 'numpaddecimal',
 };
 
 const KEYS: ReadonlySet<string> = new Set([

@@ -25,7 +25,7 @@ describe.skipIf(process.platform === 'win32')('CLI lifecycle (real process)', ()
         '--import',
         'tsx',
         cli,
-        ...['--tcp-port', '0', '--http-port', '0', '--host', '127.0.0.1'],
+        ...['--tcp-port', '0', '--http-port', '0', '--http-host', '127.0.0.1'],
         ...['--no-playwright', '--no-mcp'],
         ...['--config', path.join(dir, 'config.json'), '--bridge-log', logFile],
       ],

@@ -14,6 +14,11 @@ export class DisabledInputInjector implements InputInjector {
     this.availability = { available: false, reason };
   }
 
+  /** No key is singled out: every call fails, with the reason input is off. */
+  unsupportedReason(): undefined {
+    return undefined;
+  }
+
   click(_x: number, _y: number, _button: MouseButton): Promise<void> {
     return this.fail();
   }
