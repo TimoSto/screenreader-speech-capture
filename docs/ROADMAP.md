@@ -170,9 +170,9 @@ Rules:
 - **No native input in the API and UI tests.** The built CLI has the real injector, so
   `/input/*` would type on the machine that runs the tests. Whatever sends keys (the Setup page's
   `Insert+T`) is tested against the stubbed bridge only.
-- API tests cover whole journeys of the shipped CLI (flags and env vars, capture to read / wait /
-  stream, sessions, a saved setting applying after a restart, shutdown). Single endpoints and error
-  cases stay in `packages/bridge/test/`.
+- API tests cover the shipped CLI in journeys (the list under Steps): every operation outside
+  `/input/*` is called at least once, and answers and stream events are checked against the schemas
+  in `shared`. The full set of error cases stays in `packages/bridge/test/`.
 - UI tests use the real bridge by default. The stub is for what it can't produce on demand: failed or
   starting services, an unreachable bridge, error answers, input. Stub answers are typed and checked
   with the schemas in `shared`, so they can't drift from the contract.
@@ -193,7 +193,69 @@ Rules:
 Steps:
 
 - [ ] `e2e` package, `support/` harness, ESLint rule
-- [ ] API tests, CI job `E2E API` (build, then test)
+- [ ] API tests (`e2e/api/`)
+  - [x] CI job `E2E API`, on the `dist` that the `Build` job uploads
+  - [ ] Harness: extra flags and environment variables, a prepared config file, a restart with the
+        same files, exit code and output; an SSE reader (`support/sse.ts`)
+  - `speech.test.ts`: `GET` / `DELETE /speech`
+    - [x] Speech of the voice is returned with its `voice`, decoded with the default code page
+    - [ ] `--tcp-encoding utf-8`; a voice without header and parallel connections keep their
+          `voice` and `connectionId`
+    - [ ] Paging with `since`, `limit` and `hasMore`
+    - [ ] A full buffer (`buffer.maxEntries` from the config file) drops the oldest: `truncated`
+    - [ ] `DELETE /speech` empties the buffer, `seq` keeps rising
+  - `markers.test.ts`: `POST /markers`, `GET /markers/latest`
+    - [ ] A marker lies between the speech before and after it, and its `seq` as `since` reads the
+          step
+    - [ ] The newest marker of a label wins, within a session scope; `marker: null` without one
+  - `wait.test.ts`: `GET /speech/wait`
+    - [ ] A pending wait matches speech that arrives later (`contains`)
+    - [ ] Buffered speech after `since` matches at once, also with `normalize` and `regex`
+    - [ ] A timeout answers `200`, `matched: false` with the entries seen; markers never match
+  - `stream.test.ts`: `GET /speech/stream`
+    - [ ] `position` first, then live `entry` events with `id` = `seq`
+    - [ ] A reconnect with `Last-Event-ID` replays what was missed, then goes on live
+    - [ ] `truncated` when missed entries were dropped
+    - [ ] `session` events on start and end; `clear` events, whole and of one scope
+  - `sessions.test.ts`: `/sessions`, `session=`
+    - [ ] Start, speak, list, end: entries carry `sessionId`, speech outside has none; the list's
+          counts, `currentId` and `outsideEntries`
+    - [ ] A second client's session replaces the first (`replaced`, `X-SR-Speech-Client`);
+          `POST /sessions/end?session=` ends only the current one
+    - [ ] `id`, `current`, `active` and `none` scope list, wait and stream; `current` without a
+          session is `404`
+    - [ ] `DELETE /speech?session=` clears one scope, the session keeps running
+    - [ ] `DELETE /sessions` removes an ended session with its entries, `400` for the current one
+  - `config.test.ts`: `/config`, `/config/overrides`
+    - [ ] Defaults, file, environment variables and flags: `GET /config` shows what wins,
+          `/config/overrides` names the flag or variable
+    - [ ] `PUT` writes the file and the running bridge keeps its settings (`view=saved` differs);
+          after a restart the saved ones are in use
+    - [ ] An invalid `PUT` answers `400` with the field and leaves the file unchanged
+    - [ ] A config file with an unknown setting starts and keeps it on a save; an invalid value
+          stops the start with exit code `2`
+  - `status.test.ts`: `GET /status`
+    - [ ] Versions (package and API), `ready`, listener, buffer, current session, `input` present;
+          Playwright and MCP `stopped`
+    - [ ] A connected voice appears in `tcp.connections`, with `lastSpeechAt`, and leaves it
+  - `http.test.ts`: rules of every request
+    - [ ] The API version header on answers, errors and the stream
+    - [ ] The error format: unknown endpoint (`404`), unknown query parameter or body field and a
+          body that isn't JSON (`400` with the field)
+    - [ ] A foreign `Host` (sent with `node:http`, `fetch` can't) or `Origin` is `403`;
+          `--allowed-hosts` admits a name
+    - [ ] `/playwright` and `/playwright-mcp` answer `503` while disabled
+  - `lifecycle.test.ts`: the process
+    - [ ] `SIGTERM` answers a pending wait with `503`, ends streams, closes both ports and exits
+          with `0` (not on Windows)
+    - [ ] After a restart `seq` and session ids go on rising: an old `since` or `Last-Event-ID` is
+          `truncated`, an old session id `404`
+    - [ ] A port in use exits with `1`, an unknown flag with `2`, both saying why on stderr;
+          `--help` and `--version`
+    - [ ] `--bridge-log` gets the log; at `debug` the speech is in the file and not on the console,
+          unless `--console-speech`
+  - Not here: `/input/*` (see the rule above) and running Playwright and MCP services, which need
+    downloads
 - [ ] UI tests against the real bridge, CI job `E2E UI` (build, install Chromium, upload the
       Playwright report on failure)
 - [ ] UI tests against the stubbed bridge
