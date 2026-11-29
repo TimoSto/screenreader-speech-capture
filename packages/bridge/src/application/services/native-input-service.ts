@@ -2,12 +2,10 @@ import { API_LIMITS } from '@screenreader-speech-capture/shared';
 import type { ServiceName } from '../../domain/child-service.js';
 import { AppError, invalidField } from '../../domain/errors.js';
 import { type KeyChord, type KeyName, parseKeyChord } from '../../domain/key-chord.js';
-import type { FocusTarget } from '../ports/in/focus-window.js';
-import type { Shutdown } from '../ports/in/lifecycle.js';
+import type { FocusTarget, ForegroundWindow } from '../../domain/native-input.js';
 import type {
   ClickRequest,
   InputHooks,
-  InputQueue,
   PressKeysRequest,
   SendNativeInput,
   SentInput,
@@ -16,9 +14,11 @@ import type { Clock } from '../ports/out/clock.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
-import type { ForegroundWindow, WindowSystem } from '../ports/out/window-system.js';
+import type { WindowSystem } from '../ports/out/window-system.js';
 import { abortReason, shuttingDown } from '../shared/abort.js';
 import { BROWSER_TARGETS } from '../shared/browser-targets.js';
+import type { InputQueue } from '../shared/input-queue.js';
+import type { Shutdown } from '../shared/lifecycle.js';
 
 interface NativeInputServiceDeps {
   injector: InputInjector;
@@ -245,8 +245,7 @@ export class NativeInputService implements SendNativeInput, InputQueue, Shutdown
 
   /**
    * Stops the running input before its next chord and rejects it, the queued input and every later
-   * one with `SERVICE_UNAVAILABLE`. The `Shutdown` lifecycle port: only the composition root calls
-   * it.
+   * one with `SERVICE_UNAVAILABLE`. `Shutdown`: `BridgeLifecycleService` calls it.
    */
   shutdown(): void {
     this.closed = true;

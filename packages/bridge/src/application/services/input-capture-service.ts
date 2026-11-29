@@ -7,7 +7,6 @@ import {
   type CaptureRequest,
   type InputCaptureResult,
 } from '../ports/in/capture-input.js';
-import type { Shutdown } from '../ports/in/lifecycle.js';
 import type { WatchEvent } from '../ports/in/speech.js';
 import type {
   ClickRequest,
@@ -21,6 +20,7 @@ import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason, shuttingDown } from '../shared/abort.js';
 import { followLog, type FollowOptions } from '../shared/follow-log.js';
 import { intOption } from '../shared/int-option.js';
+import type { Shutdown } from '../shared/lifecycle.js';
 
 interface InputCaptureDeps {
   input: SendNativeInput;
@@ -75,8 +75,8 @@ export class InputCaptureService implements CaptureInput, Shutdown {
   }
 
   /**
-   * Rejects all pending captures, and every later one, with `SERVICE_UNAVAILABLE`. The `Shutdown`
-   * lifecycle port: only the composition root calls it.
+   * Rejects all pending captures, and every later one, with `SERVICE_UNAVAILABLE`. `Shutdown`:
+   * `BridgeLifecycleService` calls it.
    */
   shutdown(): void {
     this.closed = true;

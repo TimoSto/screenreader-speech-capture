@@ -76,21 +76,24 @@ packages/bridge/src/
                      CaptureState (listener and connections for the status), Config (defaults,
                      merge = validation), child services (settings, reachability, crash policy),
                      KeyChord (key-name parsing), text-match (wait matching), version (exact npm
-                     versions), availability (input / focus on or off and why), AppError + codes
+                     versions), availability (input / focus on or off and why), native input
+                     types (mouse button, focus target, foreground window), AppError + codes
   application/
     ports/in/        driving ports (use cases): RecordSpeech, TrackCapture, SpeechUseCases (list,
                      watch, clear, mark, latest marker), WaitForSpeech, ManageSessions,
-                     SendNativeInput (+ InputQueue), CaptureInput, FocusWindow, ManageConfig,
-                     GetStatus, ChildServices (start, stop, reachability), BridgeLifecycle
+                     SendNativeInput, CaptureInput, FocusWindow, ManageConfig, GetStatus,
+                     ChildServices (start, stop, reachability), BridgeLifecycle
     ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessSupervisor, InputInjector,
-                     WindowSystem, Logger, Clock
+                     WindowSystem, Stoppable (what the shutdown stops), Logger, Clock
     services/        use-case implementations (only depend on domain + ports): SpeechService,
                      SessionService, WaitForSpeechService, NativeInputService (the input queue),
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
                      ChildServicesService, BridgeLifecycleService, TranscriptService (speech
                      lines to the log at debug)
     shared/          helpers several services use: option checks, abort helpers, followLog
-                     (buffer replay then live events, paced, no gap: watch, wait, capture)
+                     (buffer replay then live events, paced, no gap: watch, wait, capture);
+                     and the contracts between services: InputQueue, Shutdown,
+                     BridgeStateControl
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture
@@ -135,7 +138,9 @@ application only relative imports and `shared` are allowed (no Node built-in wit
 no npm package); it also forbids the timer globals, `Date.now()` / `new Date()` / `Date()`,
 `AbortSignal.timeout`, `process`, `fetch`, `performance`, `console` and `globalThis`: time and timers come through
 the `Clock` port, so tests can replace them. Ports don't import services, and the bridge and the client don't
-import each other. `shared` stays browser-safe (no Node built-ins) except `platform-paths` and `openapi/`.
+import each other. In the bridge, a type that both in-ports and out-ports need lives in the domain,
+so neither folder imports the other. A service may use another's in-port (`InputCaptureService`
+drives `SendNativeInput`); a contract that only services use lives in `application/shared`. `shared` stays browser-safe (no Node built-ins) except `platform-paths` and `openapi/`.
 
 **Extending:**
 
@@ -422,7 +427,7 @@ something else, so long work is cut into steps and a few things are serialised o
 
 | Queue | Where | Why |
 |---|---|---|
-| Input queue | `NativeInputService` (a promise chain, `InputQueue` port) | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` holds the queue while it waits. A request whose client left, or any at shutdown, is dropped while queued and stops between chords ([decision](decisions.md#a-client-that-gives-up-cancels-its-input)). |
+| Input queue | `NativeInputService` (a promise chain, `InputQueue`) | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` holds the queue while it waits. A request whose client left, or any at shutdown, is dropped while queued and stops between chords ([decision](decisions.md#a-client-that-gives-up-cancels-its-input)). |
 | Config updates | `ConfigService` (a promise chain) | Each `PUT /config` starts from the `saved` result of the one before and writes the file once ([flow](flows/config.md)). |
 | One speech log | `SpeechLog` (synchronous) | `seq`, session ids and the cap are assigned in one synchronous call per entry, so the order of `seq` is the order of arrival. |
 

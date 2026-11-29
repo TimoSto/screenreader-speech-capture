@@ -1,5 +1,5 @@
 import type { ServiceName } from '../../domain/child-service.js';
-import type { FocusTarget } from '../ports/in/focus-window.js';
+import type { FocusTarget } from '../../domain/native-input.js';
 
 /** The service whose process tree holds a target's browser windows, and its name in messages. */
 export const BROWSER_TARGETS: Readonly<

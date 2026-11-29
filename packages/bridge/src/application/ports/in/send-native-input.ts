@@ -1,7 +1,4 @@
-import type { ForegroundWindow } from '../out/window-system.js';
-import type { FocusTarget } from './focus-window.js';
-
-export type MouseButton = 'left' | 'right' | 'middle';
+import type { FocusTarget, ForegroundWindow, MouseButton } from '../../../domain/native-input.js';
 
 export interface ClickRequest {
   /** Screen position in physical pixels. */
@@ -30,16 +27,6 @@ export interface SentInput {
    * bridge can't tell (docs/usage/native-input.md#which-window-received-the-input).
    */
   window?: ForegroundWindow | null;
-}
-
-/** The queue every native input request runs in, so other work can't interleave with input. */
-export interface InputQueue {
-  /**
-   * Runs `task` after the input already queued; nothing queued later starts before it ends. If
-   * `signal` aborts or the bridge shuts down first, `task` never runs and the call rejects with
-   * that reason. A running task learns about it from the signal it is given.
-   */
-  exclusive<T>(task: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T>;
 }
 
 export interface InputHooks {

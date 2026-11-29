@@ -1,8 +1,8 @@
-import type { MouseButton } from '../../../application/ports/in/send-native-input.js';
 import type { InputInjector } from '../../../application/ports/out/input-injector.js';
 import type { Availability } from '../../../domain/availability.js';
 import { AppError } from '../../../domain/errors.js';
 import type { KeyName } from '../../../domain/key-chord.js';
+import type { MouseButton } from '../../../domain/native-input.js';
 import { type ExtendedKeyboard, isExtendedKey } from '../input/extended-keyboard.js';
 
 /** The part of `@jitsi/robotjs` the injector uses. */

@@ -1,7 +1,4 @@
-import type { FOCUS_TARGETS } from '@screenreader-speech-capture/shared';
-
-/** Whose browser: Playwright MCP's, or one the Playwright server launched for a test. */
-export type FocusTarget = (typeof FOCUS_TARGETS)[number];
+import type { FocusTarget } from '../../../domain/native-input.js';
 
 export interface FocusRequest {
   target: FocusTarget;

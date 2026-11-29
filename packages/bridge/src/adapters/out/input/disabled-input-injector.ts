@@ -1,7 +1,7 @@
-import type { MouseButton } from '../../../application/ports/in/send-native-input.js';
 import type { InputInjector } from '../../../application/ports/out/input-injector.js';
 import type { Availability } from '../../../domain/availability.js';
 import { AppError } from '../../../domain/errors.js';
+import type { MouseButton } from '../../../domain/native-input.js';
 
 /**
  * The injector when native input can't be loaded (docs/usage/native-input.md#when-input-is-not-available):

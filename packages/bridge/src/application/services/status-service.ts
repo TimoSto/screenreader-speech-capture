@@ -3,20 +3,17 @@ import type { CaptureState } from '../../domain/capture.js';
 import type { Config } from '../../domain/config/index.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type { BridgeState, GetStatus, Status } from '../ports/in/get-status.js';
-import type { BridgeStateControl } from '../ports/in/lifecycle.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
 import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
+import type { BridgeStateControl } from '../shared/lifecycle.js';
 
 interface StatusServiceDeps {
   capture: Pick<CaptureState, 'captureStatus'>;
   log: Pick<SpeechLog, 'stats' | 'sessions' | 'currentSession' | 'lastSpeechAt'>;
   /** One supervisor per child service. */
   supervisors: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'status'>>>;
-  /**
-   * The active configuration. A getter, not the `ReadConfig` use case: services depend on
-   * out-ports and values, not on other driving ports.
-   */
+  /** The active configuration. A getter: the service only reads the value. */
   config: () => Config;
   /** Package version of the bridge. */
   version: string;
@@ -31,8 +28,8 @@ interface StatusServiceDeps {
 }
 
 /**
- * `GET /api/v1/status`. The composition root moves the state from `starting` to `ready` through
- * `BridgeStateControl`.
+ * `GET /api/v1/status`. `BridgeLifecycleService` moves the state from `starting` to `ready` and
+ * `stopping` through `BridgeStateControl`.
  */
 export class StatusService implements GetStatus, BridgeStateControl {
   private state: BridgeState = 'starting';

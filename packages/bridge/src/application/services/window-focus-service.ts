@@ -2,12 +2,12 @@ import { API_LIMITS } from '@screenreader-speech-capture/shared';
 import type { ServiceName } from '../../domain/child-service.js';
 import { AppError, invalidField } from '../../domain/errors.js';
 import type { FocusedWindow, FocusRequest, FocusWindow } from '../ports/in/focus-window.js';
-import type { InputQueue } from '../ports/in/send-native-input.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
 import type { AppWindow, WindowSystem } from '../ports/out/window-system.js';
 import { BROWSER_TARGETS } from '../shared/browser-targets.js';
+import type { InputQueue } from '../shared/input-queue.js';
 
 interface WindowFocusDeps {
   windows: WindowSystem;

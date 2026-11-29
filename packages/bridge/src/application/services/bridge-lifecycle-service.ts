@@ -1,10 +1,7 @@
-import type {
-  BridgeLifecycle,
-  BridgeStateControl,
-  Shutdown,
-  Stoppable,
-} from '../ports/in/lifecycle.js';
+import type { BridgeLifecycle } from '../ports/in/lifecycle.js';
 import type { Logger } from '../ports/out/logger.js';
+import type { Stoppable } from '../ports/out/stoppable.js';
+import type { BridgeStateControl, Shutdown } from '../shared/lifecycle.js';
 
 interface BridgeLifecycleDeps {
   state: BridgeStateControl;
