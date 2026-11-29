@@ -32,6 +32,8 @@ export async function connectVoice(
   return {
     say,
     close: async () => {
+      // The bridge may have closed it already, for example by stopping.
+      if (socket.closed) return;
       const closed = once(socket, 'close');
       socket.end();
       await closed;

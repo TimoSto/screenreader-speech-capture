@@ -197,8 +197,8 @@ Steps:
 - [ ] API tests (`e2e/api/`)
   - [x] CI job `E2E API`, on the `dist` that the `Build` job uploads
   - [x] Harness: extra flags and a prepared config file
-  - [ ] Harness: environment variables, a restart with the same files, exit code and output; an
-        SSE reader (`support/sse.ts`)
+  - [x] Harness: an SSE reader (`support/sse.ts`)
+  - [ ] Harness: environment variables, a restart with the same files, exit code and output
   - `speech.test.ts`: `GET` / `DELETE /speech`
     - [x] Speech of the voice is returned with its `voice`, decoded with the default code page
     - [x] `--tcp-encoding utf-8`; a voice without header and parallel connections keep their
@@ -215,10 +215,10 @@ Steps:
     - [x] Buffered speech after `since` matches at once, also with `normalize` and `regex`
     - [x] A timeout answers `200`, `matched: false` with the entries seen; markers never match
   - `stream.test.ts`: `GET /speech/stream`
-    - [ ] `position` first, then live `entry` events with `id` = `seq`
-    - [ ] A reconnect with `Last-Event-ID` replays what was missed, then goes on live
-    - [ ] `truncated` when missed entries were dropped
-    - [ ] `session` events on start and end; `clear` events, whole and of one scope
+    - [x] `position` first, then live `entry` events with `id` = `seq`
+    - [x] A reconnect with `Last-Event-ID` replays what was missed, then goes on live
+    - [x] `truncated` when missed entries were dropped
+    - [x] `session` events on start and end; `clear` events, whole and of one scope
   - `sessions.test.ts`: `/sessions`, `session=`
     - [ ] Start, speak, list, end: entries carry `sessionId`, speech outside has none; the list's
           counts, `currentId` and `outsideEntries`
