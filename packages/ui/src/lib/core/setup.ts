@@ -52,7 +52,7 @@ const DOCS_URL = 'https://github.com/TimoSto/screenreader-speech-capture/blob';
  */
 export function docsUrl(version: string | null, path: string): string {
   const released = version !== null && /^\d+\.\d+\.\d+$/.test(version);
-  const ref = released ? `screenreader-speech-capture@${version}` : 'main';
+  const ref = released ? `@screenreader-speech-capture/bridge@${version}` : 'main';
   return `${DOCS_URL}/${ref}/docs/${path}`;
 }
 

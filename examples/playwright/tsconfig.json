@@ -3,7 +3,7 @@
   "compilerOptions": {
     "noEmit": true,
     "paths": {
-      "screenreader-speech-capture-client/playwright": ["../../packages/client/src/playwright.ts"]
+      "@screenreader-speech-capture/client/playwright": ["../../packages/client/src/playwright.ts"]
     }
   },
   "include": ["tests", "*.ts"]

@@ -7,11 +7,11 @@ const config: ReleaseConfig = {
   packages: [
     {
       scope: 'bridge',
-      name: 'screenreader-speech-capture',
+      name: '@screenreader-speech-capture/bridge',
       dir: 'packages/bridge',
       extraDirs: ['packages/ui'],
     },
-    { scope: 'client', name: 'screenreader-speech-capture-client', dir: 'packages/client' },
+    { scope: 'client', name: '@screenreader-speech-capture/client', dir: 'packages/client' },
   ],
   sharedDirs: ['packages/shared'],
   otherScopes: ['shared', 'fake-speech', 'deps'],

@@ -9,7 +9,7 @@ const row = (status: StatusDto, id: CheckRowId) =>
 describe('docsUrl', () => {
   it('reads the docs of a stable release at its tag', () => {
     expect(docsUrl('0.9.0', 'usage/vm-setup.md#firewall')).toBe(
-      'https://github.com/TimoSto/screenreader-speech-capture/blob/screenreader-speech-capture@0.9.0/docs/usage/vm-setup.md#firewall',
+      'https://github.com/TimoSto/screenreader-speech-capture/blob/@screenreader-speech-capture/bridge@0.9.0/docs/usage/vm-setup.md#firewall',
     );
   });
 

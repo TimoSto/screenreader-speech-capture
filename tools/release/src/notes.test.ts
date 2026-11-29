@@ -35,7 +35,7 @@ describe('renderNotes', () => {
         '',
         '- stop leaking sockets (#12)',
         '',
-        'Previous release: `screenreader-speech-capture@1.2.3`',
+        'Previous release: `@screenreader-speech-capture/bridge@1.2.3`',
         '',
       ].join('\n'),
     );
@@ -46,7 +46,7 @@ describe('renderNotes', () => {
       renderNotes(plan([{ kind: 'fix', description: 'x', pr: 1, sha: 'd'.repeat(40) }])),
     ).not.toContain('###  Features');
     expect(renderNotes(plan([{ kind: 'fix', description: 'x', pr: 1, sha: 'd'.repeat(40) }]))).toBe(
-      '### Fixes\n\n- x (#1)\n\nPrevious release: `screenreader-speech-capture@1.2.3`\n',
+      '### Fixes\n\n- x (#1)\n\nPrevious release: `@screenreader-speech-capture/bridge@1.2.3`\n',
     );
   });
 });

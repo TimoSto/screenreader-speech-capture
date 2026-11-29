@@ -74,14 +74,14 @@ export function firewallCommand(httpPort: number): string {
 /** Stores the bridge's address for the client, and checks it. */
 export function clientCommands(url: string): string {
   return [
-    `npx screenreader-speech-capture-client config set url ${url}`,
-    'npx screenreader-speech-capture-client status',
+    `npx @screenreader-speech-capture/client config set url ${url}`,
+    'npx @screenreader-speech-capture/client status',
   ].join('\n');
 }
 
 /** The test project's packages; Playwright must match the bridge's version exactly. */
 export function playwrightInstall(version: string): string {
-  return `npm i -D screenreader-speech-capture-client @playwright/test@${version} @types/node`;
+  return `npm i -D @screenreader-speech-capture/client @playwright/test@${version} @types/node`;
 }
 
 /** The entry of an MCP client's configuration for the bridge's Playwright MCP. */

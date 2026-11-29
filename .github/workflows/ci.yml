@@ -81,8 +81,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter screenreader-speech-capture-client build
-      - run: pnpm --filter screenreader-speech-capture-client pack --pack-destination "$RUNNER_TEMP/pack"
+      - run: pnpm --filter @screenreader-speech-capture/client build
+      - run: pnpm --filter @screenreader-speech-capture/client pack --pack-destination "$RUNNER_TEMP/pack"
       # A copy outside the workspace, so npm resolves the peer dependency like in a test project.
       - run: cp -r packages/client/test/consumer "$RUNNER_TEMP/consumer"
       - name: Install, type-check and list the tests

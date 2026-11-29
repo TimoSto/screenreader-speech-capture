@@ -1,4 +1,4 @@
-import { expect, test } from 'screenreader-speech-capture-client/playwright';
+import { expect, test } from '@screenreader-speech-capture/client/playwright';
 
 // Every fixture and option, so a type that a Playwright version lacks shows here.
 test.use({ speechCaptureFocus: false });

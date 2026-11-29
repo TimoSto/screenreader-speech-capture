@@ -66,8 +66,8 @@ const otherPackage = {
   bridge: {
     group: [
       '**/packages/client/**',
-      'screenreader-speech-capture-client',
-      'screenreader-speech-capture-client/*',
+      '@screenreader-speech-capture/client',
+      '@screenreader-speech-capture/client/*',
       '**/packages/ui/**',
       '@screenreader-speech-capture/ui',
     ],
@@ -77,8 +77,8 @@ const otherPackage = {
   client: {
     group: [
       '**/packages/bridge/**',
-      'screenreader-speech-capture',
-      'screenreader-speech-capture/*',
+      '@screenreader-speech-capture/bridge',
+      '@screenreader-speech-capture/bridge/*',
     ],
     message: 'The client must not import the bridge. They share only the contract in shared.',
   },
@@ -176,10 +176,10 @@ const uiBase = [
     group: [
       '**/packages/bridge/**',
       '**/packages/client/**',
-      'screenreader-speech-capture',
-      'screenreader-speech-capture/*',
-      'screenreader-speech-capture-client',
-      'screenreader-speech-capture-client/*',
+      '@screenreader-speech-capture/bridge',
+      '@screenreader-speech-capture/bridge/*',
+      '@screenreader-speech-capture/client',
+      '@screenreader-speech-capture/client/*',
     ],
     message: 'The UI talks to the bridge over HTTP. It shares only the contract in shared.',
   },

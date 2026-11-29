@@ -1,7 +1,7 @@
 # Troubleshooting
 
 Common problems, what causes them and how to fix them. Start with
-`npx screenreader-speech-capture-client status` and the [bridge log](operations.md#logging).
+`npx @screenreader-speech-capture/client status` and the [bridge log](operations.md#logging).
 
 ## Connection
 

@@ -48,7 +48,7 @@ The example depends on the client through the workspace (`workspace:*`). In your
 install it pinned instead and copy `playwright.config.ts` and a test:
 
 ```bash
-pnpm add -D screenreader-speech-capture-client@<version> @playwright/test@1.65.1 @types/node
+pnpm add -D @screenreader-speech-capture/client@<version> @playwright/test@1.65.1 @types/node
 ```
 
 The steps are in [Setting up a test project](../../docs/usage/client.md#setting-up-a-test-project).

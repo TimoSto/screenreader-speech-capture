@@ -3,16 +3,14 @@
   "packages": [
     {
       "scope": "bridge",
-      "name": "screenreader-speech-capture",
+      "name": "@screenreader-speech-capture/bridge",
       "dir": "packages/bridge",
-      "extraDirs": ["packages/ui"],
-      "unusableVersions": ["1.0.0", "1.0.1"]
+      "extraDirs": ["packages/ui"]
     },
     {
       "scope": "client",
-      "name": "screenreader-speech-capture-client",
-      "dir": "packages/client",
-      "unusableVersions": ["1.0.0"]
+      "name": "@screenreader-speech-capture/client",
+      "dir": "packages/client"
     }
   ],
   "sharedDirs": ["packages/shared"],

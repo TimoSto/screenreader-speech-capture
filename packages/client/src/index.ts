@@ -1,4 +1,4 @@
-// Public API of screenreader-speech-capture-client.
+// Public API of @screenreader-speech-capture/client.
 export {
   clientConfigFile,
   CONFIG_PATH_ENV,

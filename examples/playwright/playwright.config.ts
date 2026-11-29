@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 import type {
   SpeechCaptureOptions,
   SpeechCaptureWorkerOptions,
-} from 'screenreader-speech-capture-client/playwright';
+} from '@screenreader-speech-capture/client/playwright';
 
 // SR_SPEECH_URL from .env.local (a copy of .env.example), if there is one. A variable set in the
 // shell wins: loadEnvFile doesn't overwrite.

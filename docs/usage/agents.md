@@ -42,7 +42,7 @@ through [Playwright MCP](playwright-mcp.md#playwright-mcp), and read speech thro
 A typical loop:
 
 ```bash
-npm i -g screenreader-speech-capture-client@<version>                       # once per machine
+npm i -g @screenreader-speech-capture/client@<version>                       # once per machine
 screenreader-speech-capture-client config set url http://my-test-vm:5151   # once per user
 screenreader-speech-capture-client config set output json                   # once per user: always JSON
 screenreader-speech-capture-client session start "audit checkout page"      # once per task
@@ -183,7 +183,7 @@ claude plugin update screenreader-speech-capture@screenreader-testing
 for all projects) without the plugin:
 
 ```bash
-npx screenreader-speech-capture-client install-skill [--dir .claude/skills]
+npx @screenreader-speech-capture/client install-skill [--dir .claude/skills]
 ```
 
 Ready-made **subagent definitions** (for example an `a11y-screenreader-tester` that audits a page

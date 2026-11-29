@@ -33,12 +33,16 @@ Run them in order, and stop and help the user if one fails. `client` is short fo
 ## The CLI (check 1)
 
 If it is installed, use that one. If not, choose a version: the one the user or their project already
-pins, otherwise the newest release (`npm view screenreader-speech-capture-client version`). Tell the
+pins, otherwise the newest release (`npm view @screenreader-speech-capture/client version`). Tell the
 user the number and offer the global install
-(`npm i -g screenreader-speech-capture-client@<version>`) or `npx`; don't download or run it without
-a yes. With `npx`, run `npx -y screenreader-speech-capture-client@<version>` in every call (an alias
+(`npm i -g @screenreader-speech-capture/client@<version>`) or `npx`; don't download or run it without
+a yes. With `npx`, run `npx -y @screenreader-speech-capture/client@<version>` in every call (an alias
 may not survive to the next one), always with that exact number: an unpinned one runs whatever is
 newest, which may change the CLI. If you can't find a version, ask.
+
+An install or update that fails with `EEXIST` means the old package is still installed: it is no
+longer released, so offer to remove it first (`npm rm -g screenreader-speech-capture-client`). The
+command and the stored settings stay the same.
 
 This skill can be newer than the CLI. On `"wait-silence" does not take --since` (exit 3), offer to
 update the CLI; until then, `wait` for the expected text, or `wait-silence --quiet-for 3000`. If
