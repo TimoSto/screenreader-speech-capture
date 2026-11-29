@@ -1,6 +1,6 @@
 import http from 'node:http';
 import net from 'node:net';
-import type { Duplex } from 'node:stream';
+import { type Duplex, pipeline } from 'node:stream';
 import type { Logger } from '../../../../application/ports/out/logger.js';
 import { CHILD_HOST, type Reachability } from '../../../../domain/child-service.js';
 import { AppError } from '../../../../domain/errors.js';
@@ -79,7 +79,10 @@ export class ServiceProxy {
       res.writeHead(answer.statusCode ?? 502, back);
       // Event streams (MCP) must reach the client at once, not when a buffer is full.
       res.flushHeaders();
-      answer.pipe(res);
+      // Not `answer.pipe(res)`: a service that dies mid-answer would leave the client waiting.
+      // `pipeline` destroys `res` then, so the cut-off answer doesn't look complete. No log line:
+      // a client leaving ends here with the same error.
+      pipeline(answer, res, () => {});
     });
     upstream.on('error', (error) => {
       if (res.headersSent) {
