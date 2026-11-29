@@ -40,7 +40,9 @@ pnpm fake-speech --port 4449   # stands in for the SAPI socket voice; no Windows
 
 Dependencies are pinned to exact versions. Never use version ranges (`^`, `~`, `>=`, `*`, …) in
 any `package.json`; `.npmrc` sets `save-exact=true` so `pnpm add` writes exact versions. Internal
-packages use `workspace:*`.
+packages use `workspace:*`. The one exception: a published package's `peerDependencies` may declare a
+range (now only the client's `@playwright/test`); its `devDependencies` entry stays exact
+(`docs/implementation/decisions.md#playwright-is-a-peer-dependency-with-a-range`).
 
 CI (`.github/workflows/ci.yml`) runs on every push: lint + format:check + typecheck, test, build.
 `main` only changes through squash-merged PRs. The PR title must be a Conventional Commit title

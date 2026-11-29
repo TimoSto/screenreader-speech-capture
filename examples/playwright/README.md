@@ -21,7 +21,7 @@ They need a VM with the bridge, a screen reader and the socket voice
    ```
 
 `@playwright/test` is pinned to `1.65.1`, the bridge's default Playwright version. A bridge started
-with another `--playwright-version` needs the same version here
+with another `--playwright-version` needs the same major and minor here
 ([Version](../../docs/usage/playwright-mcp.md#version)).
 
 ## What they show

@@ -63,6 +63,38 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
 
+  # The client accepts a range of Playwright versions: installs the packed client with the oldest
+  # and the current one, as a test project would (docs/implementation/development.md#ci--releases).
+  peer-range:
+    name: Peer range
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        playwright: ['1.62.0', '1.65.1']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter screenreader-speech-capture-client build
+      - run: pnpm --filter screenreader-speech-capture-client pack --pack-destination "$RUNNER_TEMP/pack"
+      # A copy outside the workspace, so npm resolves the peer dependency like in a test project.
+      - run: cp -r packages/client/test/consumer "$RUNNER_TEMP/consumer"
+      - name: Install, type-check and list the tests
+        run: |
+          typescript=$(node -p "require('./package.json').devDependencies.typescript")
+          types=$(node -p "require('./package.json').devDependencies['@types/node']")
+          cd "$RUNNER_TEMP/consumer"
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/pack/*.tgz \
+            "@playwright/test@${{ matrix.playwright }}" "typescript@$typescript" "@types/node@$types"
+          npx tsc -p tsconfig.json
+          npx playwright test --list
+
   # Shows what the manual Publish workflow would release from this branch
   # (see docs/implementation/development.md#releases).
   determine-version:

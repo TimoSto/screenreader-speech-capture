@@ -84,6 +84,28 @@ export class IncompatibleBridgeError extends Error {
   }
 }
 
+/**
+ * The Playwright fixture runs another Playwright than the bridge's server, which would refuse it
+ * (docs/usage/playwright-mcp.md#version).
+ */
+export class PlaywrightVersionError extends Error {
+  override name = 'PlaywrightVersionError';
+
+  constructor(
+    /** `playwright.version` reported by the bridge. */
+    readonly serverVersion: string,
+    /** The `@playwright/test` version that runs the tests. */
+    readonly localVersion: string,
+  ) {
+    super(
+      `This project runs Playwright ${localVersion}, the bridge's Playwright server runs ` +
+        `${serverVersion}: major and minor must match. Install @playwright/test@${serverVersion} ` +
+        `here, or set the bridge to ${localVersion} (--playwright-version or ` +
+        'playwright.version) and restart it.',
+    );
+  }
+}
+
 /** No connection to the bridge (wrong URL, bridge not running, network), or no answer from it. */
 export class BridgeUnreachableError extends Error {
   override name = 'BridgeUnreachableError';

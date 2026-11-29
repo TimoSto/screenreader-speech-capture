@@ -114,6 +114,12 @@ environment variable is derived from the flag), then
 - **CI** runs on every PR (`main` is protected and only changes through PRs):
   - Linux: lint, type check, unit and integration tests, UI build, client tests against a bridge
     fed by `fake-speech`,
+  - `Peer range`: the packed client installed into a test project
+    (`packages/client/test/consumer`) with the oldest and the current `@playwright/test` it accepts,
+    type-checked and its tests listed. No test runs, so a new floor also needs one real run against a
+    bridge with that `--playwright-version`. A Playwright upgrade changes the client's and the
+    example's `devDependencies`, `DEFAULT_PLAYWRIGHT_VERSION` and the job's second version
+    (`packages/client/test/package.test.ts` checks that they agree),
   - Windows runner *(planned, [M7](../ROADMAP.md#m7-distribution-))*: the Windows-only adapter (robotjs input) and a
     bridge start with the Playwright server.
 - The **smoke test on a real VM** (NVDA + socket voice + Chrome) runs by hand before a release

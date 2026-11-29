@@ -1,7 +1,8 @@
 // The fixture's per-test session handling against a real bridge (no browser needed).
 import { describe, expect, it } from 'vitest';
 import { RecordingInputInjector } from '../../bridge/test/fakes.js';
-import { send, start } from '../../bridge/test/helpers.js';
+import { freePort, send, start } from '../../bridge/test/helpers.js';
+import { checkServerVersion } from '../src/adapters/in/playwright/check-version.js';
 import { focusPage } from '../src/adapters/in/playwright/focus.js';
 import {
   sessionName,
@@ -9,6 +10,7 @@ import {
   type AttachMode,
   type TestInfoLike,
 } from '../src/adapters/in/playwright/test-session.js';
+import { PlaywrightVersionError } from '../src/domain/errors.js';
 import { SpeechCaptureClient } from '../src/main.js';
 
 const env = { SR_SPEECH_CLIENT_CONFIG: '/nonexistent/client.json' };
@@ -82,6 +84,32 @@ describe('withTestSession', () => {
     ).rejects.toThrow('boom');
     expect((await client.sessions()).currentId).toBeNull();
     expect(attachments[0]?.body).toBe('oops');
+  });
+});
+
+describe('checkServerVersion', () => {
+  const fakeService = new URL('../../bridge/test/fixtures/fake-service.mjs', import.meta.url);
+
+  it("reports another version than the bridge's Playwright server runs", async () => {
+    const port = await freePort();
+    const b = await start(
+      { playwright: { enabled: true, port, version: '1.62.0' } },
+      {
+        playwrightLaunch: () =>
+          Promise.resolve({
+            command: process.execPath,
+            args: [fakeService.pathname, '--port', String(port)],
+          }),
+      },
+    );
+    const client = new SpeechCaptureClient({ baseUrl: `http://127.0.0.1:${b.httpPort}`, env });
+    await expect(checkServerVersion(client, '1.65.1')).rejects.toThrow(PlaywrightVersionError);
+    await expect(checkServerVersion(client, '1.62.5')).resolves.toBeUndefined();
+  });
+
+  it('says nothing about a bridge without a Playwright server', async () => {
+    const { client } = await setup();
+    await expect(checkServerVersion(client, '1.0.0')).resolves.toBeUndefined();
   });
 });
 

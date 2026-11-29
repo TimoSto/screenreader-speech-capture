@@ -11,7 +11,8 @@ npm install --save-dev screenreader-speech-capture-client@<version>
 ```
 
 Node.js ≥ 20. Your project needs `@types/node`. `@playwright/test` is an optional peer dependency, needed
-only for the Playwright fixture; its version must be exactly the bridge's Playwright version. See
+only for the Playwright fixture: 1.62.0 or later, with the same major and minor as the bridge's
+Playwright. See
 [Setting up a test project](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client.md#setting-up-a-test-project).
 
 ## Point it at the bridge

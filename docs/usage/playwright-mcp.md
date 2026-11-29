@@ -43,12 +43,22 @@ doesn't install Playwright's headless-only browser, so a headless launch fails w
 
 ### Version
 
-The client's `@playwright/test` / `playwright` version must match the server's. Set
-`--playwright-version` (or `playwright.version` in the config) to your test project's version. It
-must be an exact version like `1.65.1` (no ranges or tags). Without it, the bridge uses its bundled
+Playwright's server only accepts a client with the same **major and minor** version
+(`1.65.x` with `1.65.x`); the patch may differ. Set `--playwright-version` (or `playwright.version`
+in the config) to your test project's `@playwright/test` / `playwright` version. It must be an exact version like `1.65.1` (no ranges or tags). Without it, the bridge uses its bundled
 default (`DEFAULT_PLAYWRIGHT_VERSION`, currently `1.65.1`). `GET /api/v1/status` reports the
 version that runs. The web UI can set it too ([Settings](web-ui.md#playwright-and-mcp)), and
 turn the server on and off.
+
+The client package accepts `@playwright/test` **1.62.0 or later** (below 2) as its peer dependency,
+so use a version from there on at both ends. Pre-releases (`alpha`, `beta`, `next`) are outside
+that range: npm refuses them, pnpm warns. The bridge itself takes any exact version; older ones are
+not checked.
+
+The [Playwright fixture](client.md#playwright-fixture) compares both versions before it connects and
+fails with `PlaywrightVersionError`, which names them and both ways to fix it. It skips the check
+when it can't read the bridge's status or the server is disabled: the connection then reports the
+problem.
 
 ### Install
 

@@ -34,9 +34,9 @@ For Playwright tests against a bridge on a VM ([VM setup](vm-setup.md#checklist)
 1. Node ≥ 20 on the machine that runs the tests.
 2. Install the client and its companions, pinned:
    `pnpm add -D screenreader-speech-capture-client@x.y.z @playwright/test@<version> @types/node`.
-   `<version>` must be **exactly** the bridge's Playwright version: the one in `status`
-   (`playwright.version`), set with `--playwright-version` on the bridge
-   ([Version](playwright-mcp.md#version)).
+   `<version>` must have the same major and minor as the bridge's Playwright, the version in
+   `status` (`playwright.version`, set with `--playwright-version` on the bridge), and be 1.62.0 or
+   later ([Version](playwright-mcp.md#version)).
 3. No browser install on the test machine necessary: the browser runs on the VM.
 4. Point the client at the bridge: `npx screenreader-speech-capture-client config set url http://<vm>:5151`,
    or `SR_SPEECH_URL` in CI ([Bridge URL](#bridge-url)). `npx screenreader-speech-capture-client status`
@@ -273,6 +273,7 @@ that was partly sent.
 | `BridgeUnreachableError` | No connection to the bridge (wrong URL, bridge not running, network), or no answer, also one that was lost during a wait. `inputMayHaveBeenSent`: see [Input requests](#input-requests). |
 | `BridgeHttpError` | The bridge answered with an [error](http-api.md#errors): `status`, `code`, `details`. |
 | `IncompatibleBridgeError` | The bridge has another major API version (see [Versioning](http-api.md#versioning)). |
+| `PlaywrightVersionError` | Playwright fixture only: another major or minor Playwright than the bridge's server (`serverVersion`, `localVersion`; see [Version](playwright-mcp.md#version)). |
 | `ClientConfigError` | Invalid bridge URL or client config file. |
 
 ## Playwright fixture
@@ -315,6 +316,8 @@ The fixture:
 - sets Playwright's `connectOptions.wsEndpoint` to the bridge's Playwright server
   (`ws://<bridge>/playwright`, [Remote Playwright & MCP](playwright-mcp.md)) and forces
   `headless: false`, so `page` opens visibly in the VM's desktop session where the screen reader runs,
+- checks before it connects that this Playwright matches the bridge's, and fails with
+  `PlaywrightVersionError` if not ([Version](playwright-mcp.md#version)),
 - gives the browser window OS-level focus before each test, so native keys reach the page: the
   bridge [brings it to the front](native-input.md#bringing-the-browser-to-the-front) (it started the
   browser), then `page.bringToFront()` moves the keyboard focus from the browser's toolbar into the
@@ -350,7 +353,7 @@ A CI job that runs screen reader tests against a VM, in this order:
 3. Wait for the bridge: `npx screenreader-speech-capture-client status --wait-ready` (exit `1`: not
    ready in time, `2`: not reachable). Its output shows whether the screen reader is connected
    (`tcp.connections`) and whether native input works (`input`).
-4. Run Playwright with `workers: 1` and the client's Playwright version matching the bridge's
+4. Run Playwright with `workers: 1` and a Playwright version that matches the bridge's
    ([Version](playwright-mcp.md#version)). The fixture starts a session per test with one `run`
    label for the whole run.
 5. Keep the Playwright report as a job artifact: every test has its speech transcript attached

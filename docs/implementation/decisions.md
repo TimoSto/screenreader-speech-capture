@@ -18,6 +18,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The API contract is valibot schemas](#the-api-contract-is-valibot-schemas) ([#119](https://github.com/TimoSto/screenreader-speech-capture/pull/119))
 - [The client checks only the major API version](#the-client-checks-only-the-major-api-version) ([#103](https://github.com/TimoSto/screenreader-speech-capture/pull/103))
 - [The client checks the API version on every answer](#the-client-checks-the-api-version-on-every-answer) ([#224](https://github.com/TimoSto/screenreader-speech-capture/pull/224))
+- [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
 - [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
@@ -609,3 +610,20 @@ all of it used to arrive after it reported failure; so does a script that stops 
 (`curl --max-time`). It changed behaviour in a minor API version (1.26), accepted because input that
 arrives unannounced is worse than input that visibly stops. Requests over 5 minutes hit the limit of
 `fetch`; a second transport for them wasn't worth it.
+
+## Playwright is a peer dependency with a range
+
+The client declared `@playwright/test` as an exact peer dependency while the bridge's Playwright
+version can be chosen. A project on another version couldn't install the client, and every
+Playwright upgrade needed a client release first.
+
+A published `peerDependencies` entry says what the user's project may have, so it is the one place
+where a range replaces the exact pin; the `devDependencies` entry stays exact. The floor, 1.62.0, is
+installed and type-checked in CI and was run against a bridge on that version; lowering it later is
+harmless, raising it breaks projects. The ceiling is the next major, so a new minor needs no client
+release; it is untested until CI's second version moves there.
+
+That the two ends match is checked at run time ([Version](../usage/playwright-mcp.md#version)), and
+only to explain: Playwright's server refuses a mismatch anyway. So the fixture skips the check
+when it can't read the status (an older bridge it still works with would fail the schema), and never
+fails a connection that would have worked.
