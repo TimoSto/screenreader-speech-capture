@@ -83,9 +83,14 @@ class FakeStream {
 
 const unreachable = () => new BridgeUnreachableError('http://vm:5151');
 
-/** An in-memory bridge: a seq counter that survives `clear`, sessions, live feeds and a call log. */
+/**
+ * An in-memory bridge: a seq counter that survives `clear`, sessions, live feeds and a call log.
+ * It keeps the port's promises like the real bridge does (bridge-api-contract.ts).
+ */
 export class FakeBridgeApi implements BridgeApi {
   entries: SpeechEntry[] = [];
+  /** Entries the buffer holds: a newer one drops the oldest. */
+  maxEntries = Infinity;
   /** The run's first `seq` and session id; its `startedAt` is this many ms after the epoch. */
   private runStart = 1;
   private seq = 0;
@@ -97,7 +102,7 @@ export class FakeBridgeApi implements BridgeApi {
   inFront: ForegroundWindow | null | undefined;
   /** The client name this fake bridge sees on requests (`X-SR-Speech-Client`). */
   clientName: string | null = null;
-  /** Every session started, oldest first (the fake never forgets one). */
+  /** Every session started and not deleted, oldest first. */
   readonly allSessions: Session[] = [];
   private lastSessionId = 0;
   private current: Session | undefined;
@@ -178,11 +183,6 @@ export class FakeBridgeApi implements BridgeApi {
         );
       }
       this.entries = this.entries.filter((e) => e.sessionId !== id);
-      if (this.current && id === this.current.id) {
-        this.current.entries = 0;
-        this.current.firstSeq = null;
-        this.current.lastSeq = null;
-      }
       this.emit({ type: 'clear' });
       return Promise.resolve();
     }
@@ -234,8 +234,8 @@ export class FakeBridgeApi implements BridgeApi {
     };
     this.allSessions.push(session);
     this.current = session;
-    this.emit({ type: 'session', session: { ...session } });
-    const replaced = previous && previous.client !== session.client ? { ...previous } : null;
+    this.emit({ type: 'session', session: this.view(session) });
+    const replaced = previous && previous.client !== session.client ? this.view(previous) : null;
     return Promise.resolve({ ...session, replaced });
   }
 
@@ -262,6 +262,7 @@ export class FakeBridgeApi implements BridgeApi {
       );
     }
     this.allSessions.splice(this.allSessions.indexOf(found), 1);
+    this.entries = this.entries.filter((e) => e.sessionId !== id);
     return Promise.resolve();
   }
 
@@ -270,9 +271,27 @@ export class FakeBridgeApi implements BridgeApi {
     const failure = this.fail();
     if (failure) return failure;
     return Promise.resolve({
-      sessions: this.allSessions.map((s) => ({ ...s })).reverse(),
+      sessions: this.listed().reverse(),
       currentId: this.current?.id ?? null,
     });
+  }
+
+  /** The sessions with entries in the buffer, and the current one, oldest first. */
+  private listed(): Session[] {
+    return this.allSessions
+      .map((s) => this.view(s))
+      .filter((s) => s.entries > 0 || s.id === this.current?.id);
+  }
+
+  /** A session as the bridge describes it: by what is left of it in the buffer. */
+  private view(session: Session): Session {
+    const own = this.entries.filter((e) => e.sessionId === session.id);
+    return {
+      ...session,
+      firstSeq: own[0]?.seq ?? null,
+      lastSeq: own.at(-1)?.seq ?? null,
+      entries: own.length,
+    };
   }
 
   click(request: { x: number; y: number; button?: string | undefined }): Promise<InputResult> {
@@ -472,12 +491,10 @@ export class FakeBridgeApi implements BridgeApi {
       connectionId: kind === 'speech' ? 1 : null,
       sessionId: this.current?.id ?? null,
     };
-    if (this.current) {
-      this.current.firstSeq ??= entry.seq;
-      this.current.lastSeq = entry.seq;
-      this.current.entries++;
-    }
     this.entries.push(entry);
+    if (this.entries.length > this.maxEntries) {
+      this.dropOldest(this.entries.length - this.maxEntries);
+    }
     this.emit({ type: 'entry', entry });
     return entry;
   }
@@ -485,7 +502,7 @@ export class FakeBridgeApi implements BridgeApi {
   private endCurrent(): void {
     if (!this.current) return;
     this.current.endedAt = new Date(0).toISOString();
-    this.emit({ type: 'session', session: { ...this.current } });
+    this.emit({ type: 'session', session: this.view(this.current) });
     this.current = undefined;
   }
 
@@ -523,15 +540,15 @@ export class FakeBridgeApi implements BridgeApi {
       },
       buffer: {
         size: this.entries.length,
-        maxEntries: 10_000,
+        maxEntries: Number.isFinite(this.maxEntries) ? this.maxEntries : 10_000,
         firstSeq: this.entries[0]?.seq ?? null,
         lastSeq: this.entries.at(-1)?.seq ?? null,
       },
       playwright: { state: 'stopped', version: '1.65.0', port: 3000, restarts: 0, exitCode: null },
       mcp: { state: 'stopped', version: '0.0.85', port: 8931, restarts: 0, exitCode: null },
       session: {
-        current: this.current ? { ...this.current } : null,
-        count: this.allSessions.length,
+        current: this.current ? this.view(this.current) : null,
+        count: this.listed().length,
       },
       input: {
         native: { available: true, backend: 'robotjs', reason: null },

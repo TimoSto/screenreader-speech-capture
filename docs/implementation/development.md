@@ -53,6 +53,9 @@ project and links into `docs/`.
   `test/bridge.test.ts` runs the library against a real bridge through the bridge's test helpers,
   and every CLI `--json` output is checked against its schema (`test/cli-output.ts`). The
   coordinate maths (`clickPoint`, `contentCornerPoint`) is unit-tested.
+  What the `BridgeApi` port promises is written once (`test/bridge-api-contract.ts`) and runs
+  against the HTTP adapter on a real bridge and against the fake, so the fake can't drift from the
+  bridge: a new promise of the port gets a test there.
 - **UI** *(partly done, [M5](../ROADMAP.md#m5-web-ui-))*: `lib/core` logic is unit-tested in node (`*.test.ts`). Components are tested in real Chromium with Vitest browser mode and `vitest-browser-svelte` (`*.svelte.test.ts` next to each component, in its own folder), because they use `@material/web` custom elements that jsdom does not run faithfully. They get plain props, no store or adapter. Install the browser once with `pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium`. The bridge's `test/web-ui.test.ts` checks that the built UI is mounted. End-to-end tests of the UI against a bridge
   fed by `fake-speech` *(planned)*.
 - **Smoke test on a real VM:** NVDA + socket voice + Chrome, checking one focus announcement and one
