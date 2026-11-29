@@ -1,0 +1,15 @@
+{
+  "name": "@screenreader-speech-capture/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "E2E tests against the built artifacts (docs/implementation/development.md#testing).",
+  "type": "module",
+  "scripts": {
+    "api": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@screenreader-speech-capture/shared": "workspace:*",
+    "vitest": "5.1.2"
+  }
+}

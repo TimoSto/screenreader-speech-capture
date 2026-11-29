@@ -7,6 +7,7 @@ pnpm install
 pnpm dev          # bridge (watch)
 pnpm dev:ui       # the web UI's Vite dev server; its BFF calls the bridge at http://127.0.0.1:5151 (SR_BRIDGE_API_URL)
 pnpm test         # unit + integration tests
+pnpm e2e:api      # API e2e tests against the built bridge (run `pnpm build` first)
 pnpm build        # builds the UI first, then the bridge (which copies the UI build into `dist/ui`) and the client; the client build also writes its .d.ts and fails if publint/attw find a broken package
 pnpm openapi      # regenerates docs/usage/openapi.yaml from packages/shared (schemas + openapi/spec.ts)
 ```
@@ -58,6 +59,10 @@ project and links into `docs/`.
   bridge: a new promise of the port gets a test there.
 - **UI** *(partly done, [M5](../ROADMAP.md#m5-web-ui-))*: `lib/core` logic is unit-tested in node (`*.test.ts`). Components are tested in real Chromium with Vitest browser mode and `vitest-browser-svelte` (`*.svelte.test.ts` next to each component, in its own folder), because they use `@material/web` custom elements that jsdom does not run faithfully. They get plain props, no store or adapter. Install the browser once with `pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium`. The bridge's `test/web-ui.test.ts` checks that the built UI is mounted. End-to-end tests of the UI against a bridge
   fed by `fake-speech` *(planned, [M9](../ROADMAP.md#m9-e2e-tests-))*.
+- **API e2e** *(partly done, [M9](../ROADMAP.md#m9-e2e-tests-))*: `e2e/api/*.test.ts` start the built
+  `dist/cli.mjs` as a process (`e2e/support/bridge-process.ts`), speak to its TCP port like the socket
+  voice and read the HTTP API, checking answers against the schemas in `shared`. They never call
+  `/input/*`: the built bridge types on the machine it runs on. Not part of `pnpm test`.
 - **Smoke test on a real VM:** NVDA + socket voice + Chrome, checking one focus announcement and one
   native screen reader command (`Insert+T`).
 
@@ -121,6 +126,8 @@ environment variable is derived from the flag), then
 - **CI** runs on every PR (`main` is protected and only changes through PRs):
   - Linux: lint, type check, unit and integration tests, UI build, client tests against a bridge
     fed by `fake-speech`,
+  - `E2E API`: the API e2e tests against the bridge that the `Build` job built (its `dist`, passed
+    on as an artifact),
   - `Peer range`: the packed client installed into a test project
     (`packages/client/test/consumer`) with the oldest and the current `@playwright/test` it accepts,
     type-checked and its tests listed. No test runs, so a new floor also needs one real run against a

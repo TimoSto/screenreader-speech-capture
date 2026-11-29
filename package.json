@@ -12,6 +12,7 @@
     "dev:ui": "pnpm --filter @screenreader-speech-capture/ui run dev",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e:api": "pnpm --filter @screenreader-speech-capture/e2e run api",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
