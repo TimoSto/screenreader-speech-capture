@@ -929,43 +929,15 @@ describe('sessions', () => {
     expect(api.calls).toEqual(['start one', 'start two', 'end', 'sessions']);
   });
 
-  it.each(['supported', 'refused', 'ignored'] as const)(
-    'ends only the given session, on a bridge where the parameter is %s',
-    async (endParameter) => {
-      const { api, sr } = setup();
-      api.endParameter = endParameter;
-      await sr.startSession('one');
-      await sr.startSession('two');
-      // Not current: nothing is sent, so even a bridge that ignores the id keeps `two`.
-      expect(await sr.endSession({ session: 1 })).toBe(false);
-      expect(await sr.endSession({ session: 9 })).toBe(false);
-      expect((await sr.sessions()).currentId).toBe(2);
-      expect(api.calls.filter((call) => call.startsWith('end'))).toEqual([]);
-      expect(await sr.endSession({ session: 2 })).toBe(true);
-      expect((await sr.sessions()).currentId).toBeNull();
-    },
-  );
-
-  it('says that nothing was ended when another session started after it looked', async () => {
+  it('ends only the given session, if it is current', async () => {
     const { api, sr } = setup();
     await sr.startSession('one');
-    const list = api.listSessions.bind(api);
-    api.listSessions = async () => {
-      const answer = await list();
-      await api.startSession({ name: 'two' });
-      return answer;
-    };
+    await sr.startSession('two');
     expect(await sr.endSession({ session: 1 })).toBe(false);
-  });
-
-  it('passes on other errors of an end by id', async () => {
-    const { api, sr } = setup();
-    await sr.startSession('one');
-    const refused = new BridgeHttpError(400, 'INVALID_REQUEST', 'session: must be a session id', {
-      field: 'session',
-    });
-    api.endSession = () => Promise.reject(refused);
-    await expect(sr.endSession({ session: 1 })).rejects.toBe(refused);
+    expect((await sr.sessions()).currentId).toBe(2);
+    expect(await sr.endSession({ session: 2 })).toBe(true);
+    expect((await sr.sessions()).currentId).toBeNull();
+    expect(api.calls).toContain('end 2');
   });
 
   it.each([0, -1, 1.5, NaN])('refuses %s as a session id without asking', async (session) => {

@@ -43,6 +43,7 @@ import type {
   StreamEvent,
 } from '../../../application/ports/out/bridge-api.js';
 import type { CallOptions } from '../../../domain/call-options.js';
+import { API_SINCE } from '../../../domain/api-features.js';
 import { checkApiVersion, isOlderApi } from '../../../domain/api-version.js';
 import {
   BridgeHttpError,
@@ -110,12 +111,14 @@ interface Needs {
 
 /** `session=active`, the one value of the parameter that came late. */
 const activeSession = (session: unknown): Readonly<Record<string, string>> =>
-  session === 'active' ? { session: '1.23' } : {};
+  session === 'active' ? { session: API_SINCE.activeSession } : {};
 
-const INPUT_NEEDS: Needs = { endpoint: '1.14' };
-/** The first API version with `expectedTarget`. */
-const GUARD_API = '1.32';
-const CAPTURE_NEEDS: Needs = { endpoint: '1.14', fields: { capture: '1.19' }, answer: '1.19' };
+const INPUT_NEEDS: Needs = { endpoint: API_SINCE.nativeInput };
+const CAPTURE_NEEDS: Needs = {
+  endpoint: API_SINCE.nativeInput,
+  fields: { capture: API_SINCE.inputCapture },
+  answer: API_SINCE.inputCapture,
+};
 
 /** `needs` of a key request: an older bridge refuses the `keys` that name a numpad key. */
 function keyNeeds(needs: Needs, keys: string | readonly string[]): Needs {
@@ -123,7 +126,7 @@ function keyNeeds(needs: Needs, keys: string | readonly string[]): Needs {
     const parsed = parseKeyChord(chord);
     return parsed.ok && (NUMPAD_KEYS as readonly string[]).includes(parsed.chord.key);
   });
-  return numpad ? { ...needs, fields: { ...needs.fields, keys: '1.30' } } : needs;
+  return numpad ? { ...needs, fields: { ...needs.fields, keys: API_SINCE.numpadKeys } } : needs;
 }
 
 interface FetchBridgeApiOptions {
@@ -143,7 +146,10 @@ export class FetchBridgeApi implements BridgeApi {
   status(call?: CallOptions): Promise<BridgeStatus> {
     return this.cancellable(call, async (cancel) =>
       toStatus(
-        await this.json(StatusSchema, 'GET', '/status', { cancel, needs: { answer: '1.24' } }),
+        await this.json(StatusSchema, 'GET', '/status', {
+          cancel,
+          needs: { answer: API_SINCE.inputStatus },
+        }),
       ),
     );
   }
@@ -197,7 +203,7 @@ export class FetchBridgeApi implements BridgeApi {
         LatestMarkerSchema,
         'GET',
         `/markers/latest?${query.toString()}`,
-        { cancel, needs: { endpoint: '1.20', fields: activeSession(session) } },
+        { cancel, needs: { endpoint: API_SINCE.latestMarker, fields: activeSession(session) } },
       );
       return marker && toEntry(marker);
     });
@@ -215,7 +221,7 @@ export class FetchBridgeApi implements BridgeApi {
       const started = await this.json(StartSessionResponseSchema, 'POST', '/sessions', {
         body,
         cancel,
-        needs: { endpoint: '1.3', answer: '1.10' },
+        needs: { endpoint: API_SINCE.sessions, answer: API_SINCE.replacedSession },
       });
       return { ...toSession(started), replaced: started.replaced && toSession(started.replaced) };
     });
@@ -223,26 +229,39 @@ export class FetchBridgeApi implements BridgeApi {
 
   endSession(session?: number, call?: CallOptions): Promise<boolean> {
     return this.cancellable(call, async (cancel) => {
-      if (session === undefined) {
-        await this.request('POST', '/sessions/end', { cancel });
-        return true;
-      }
+      if (session === undefined) return this.endCurrentSession(cancel);
+      // A bridge before API 1.25 ignores the id and ends whatever is current: look before asking.
+      if ((await this.listSessions({ signal: cancel })).currentId !== session) return false;
       const path = `/sessions/end?session=${String(session)}`;
-      const response = await this.request('POST', path, { cancel });
-      // A bridge that ignores the parameter answers as without it: the current session has ended.
-      if (response.status === 204) return true;
-      const { ended } = await this.body(EndSessionResponseSchema, response, 'POST', path, {
-        cancel,
-      });
-      return ended !== null;
+      try {
+        const response = await this.request('POST', path, { cancel });
+        // A bridge that ignores the parameter answers as without it: the current session has ended.
+        if (response.status === 204) return true;
+        const { ended } = await this.body(EndSessionResponseSchema, response, 'POST', path, {
+          cancel,
+        });
+        return ended !== null;
+      } catch (error) {
+        if (!(error instanceof BridgeHttpError)) throw error;
+        // A restarted bridge that never gave out the id.
+        if (error.status === 404) return false;
+        // API 1.25 and 1.26 refuse the parameter. The session was current a moment ago.
+        if (refusesParameter(error)) return this.endCurrentSession(cancel);
+        throw error;
+      }
     });
+  }
+
+  private async endCurrentSession(cancel: AbortSignal | undefined): Promise<true> {
+    await this.request('POST', '/sessions/end', { cancel });
+    return true;
   }
 
   deleteSession(id: number, call?: CallOptions): Promise<void> {
     return this.cancellable(call, async (cancel) => {
       await this.request('DELETE', `/sessions?session=${String(id)}`, {
         cancel,
-        needs: { endpoint: '1.16' },
+        needs: { endpoint: API_SINCE.deleteSession },
       });
     });
   }
@@ -289,7 +308,7 @@ export class FetchBridgeApi implements BridgeApi {
         body,
         cancel,
         timeoutMs: inputTimeout(2000),
-        needs: { endpoint: '1.21' },
+        needs: { endpoint: API_SINCE.focusWindow },
       });
     });
   }
@@ -338,7 +357,7 @@ export class FetchBridgeApi implements BridgeApi {
     return this.cancellable(call, async (cancel) => {
       const list = await this.json(SessionListSchema, 'GET', '/sessions', {
         cancel,
-        needs: { endpoint: '1.3', answer: '1.15' },
+        needs: { endpoint: API_SINCE.sessions, answer: API_SINCE.outsideEntries },
       });
       return { sessions: list.sessions.map(toSession), currentId: list.currentId };
     });
@@ -405,15 +424,17 @@ export class FetchBridgeApi implements BridgeApi {
   ): Promise<void> {
     if (expectedTarget === undefined) return;
     const response = await this.request('GET', '/status', { cancel });
-    // Only the header is needed. Without it, the bridge is older than 1.22.
+    // Only the header is needed.
     const bridge = response.headers.get(API_VERSION_HEADER);
     await response.body?.cancel();
-    if (bridge !== null && !isOlderApi(bridge, GUARD_API)) return;
+    const needed = API_SINCE.expectedTarget;
+    if (bridge !== null && !isOlderApi(bridge, needed)) return;
+    const speaks = bridge === null ? `an API before ${API_SINCE.versionHeader}` : `API ${bridge}`;
     throw new BridgeHttpError(
       409,
       'WRONG_WINDOW',
-      `The bridge speaks ${bridge === null ? 'an API before 1.22' : `API ${bridge}`}, and ` +
-        `expectedTarget needs API ${GUARD_API} or later: update the bridge. No key was sent`,
+      `The bridge speaks ${speaks}, and expectedTarget needs API ${needed} or later: update the ` +
+        'bridge. No key was sent',
     );
   }
 
@@ -603,6 +624,15 @@ function either(a: AbortSignal, b: AbortSignal): AbortSignal {
     else signal.addEventListener('abort', () => first.abort(signal.reason), { once: true });
   }
   return first.signal;
+}
+
+/** The 400 of a bridge that doesn't know the `session` parameter of the request. */
+function refusesParameter(error: BridgeHttpError): boolean {
+  return (
+    error.status === 400 &&
+    error.details?.['field'] === 'session' &&
+    error.message.includes('unknown query parameter')
+  );
 }
 
 /** The API version `error` shows to be missing, if the request says it can fail that way. */
