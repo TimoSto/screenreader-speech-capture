@@ -39,7 +39,8 @@ export const ErrorBodySchema = v.pipe(
   }),
   v.description(
     'Body of every error response. HTTP status per code: `INVALID_REQUEST` 400, `FORBIDDEN` ' +
-      '403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `NOT_FOUND` 404 (also for unknown endpoints), ' +
+      '403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `NOT_FOUND` 404 (also for unknown endpoints, ' +
+      'with `details.endpoint` since 1.28), ' +
       '`SERVICE_UNAVAILABLE` 503, `INTERNAL` 500.',
   ),
 );

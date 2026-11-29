@@ -36,10 +36,16 @@ describe('client errors', () => {
     expect(error.details).toEqual({ field: 'limit' });
   });
 
-  it('IncompatibleBridgeError says to install matching versions by default', () => {
+  it('BridgeHttpError appends a hint, and keeps the reason without it', () => {
+    const error = new BridgeHttpError(404, 'NOT_FOUND', 'Unknown', undefined, 'Update the bridge');
+    expect(error.message).toBe('Unknown (HTTP 404, NOT_FOUND). Update the bridge');
+    expect(error.reason).toBe('Unknown');
+  });
+
+  it('IncompatibleBridgeError says which of the two to update', () => {
     const error = new IncompatibleBridgeError('2.0', '1.3');
     expect(error.message).toBe(
-      'The bridge speaks API 2.0, this client needs API 1.3. Install the bridge and the client in the same version.',
+      'The bridge speaks API 2.0, this client API 1.3: the major versions must match. Update the older of the two (they are released separately).',
     );
     expect([error.bridgeApiVersion, error.clientApiVersion]).toEqual(['2.0', '1.3']);
   });

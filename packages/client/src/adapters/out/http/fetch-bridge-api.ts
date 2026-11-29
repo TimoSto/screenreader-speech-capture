@@ -38,7 +38,7 @@ import type {
   SpeechPage,
   StreamEvent,
 } from '../../../application/ports/out/bridge-api.js';
-import { checkApiVersion } from '../../../domain/api-version.js';
+import { checkApiVersion, isOlderApi } from '../../../domain/api-version.js';
 import {
   BridgeHttpError,
   BridgeUnreachableError,
@@ -83,7 +83,29 @@ interface RequestOptions {
   signal?: AbortSignal;
   /** Sends keys or a click: a failure without an answer may have sent them. */
   input?: boolean;
+  /** What the request needs from the bridge, to explain a failure of an older one. */
+  needs?: Needs;
 }
+
+/**
+ * The API versions a request needs, by the way an older bridge fails it
+ * (docs/usage/http-api.md#versioning).
+ */
+interface Needs {
+  /** The endpoint exists since: older answers `404 NOT_FOUND`. */
+  endpoint?: string;
+  /** A parameter or field is known since: older answers `400` naming it. */
+  fields?: Readonly<Record<string, string>>;
+  /** The answer has this shape since: an older one doesn't match the contract. */
+  answer?: string;
+}
+
+/** `session=active`, the one value of the parameter that came late. */
+const activeSession = (session: unknown): Readonly<Record<string, string>> =>
+  session === 'active' ? { session: '1.23' } : {};
+
+const INPUT_NEEDS: Needs = { endpoint: '1.14' };
+const CAPTURE_NEEDS: Needs = { endpoint: '1.14', fields: { capture: '1.19' }, answer: '1.19' };
 
 interface FetchBridgeApiOptions {
   /** Resolves the bridge URL (no trailing slash). Called once, on the first request. */
@@ -100,7 +122,7 @@ export class FetchBridgeApi implements BridgeApi {
   constructor(private readonly options: FetchBridgeApiOptions) {}
 
   async status(): Promise<BridgeStatus> {
-    return toStatus(await this.json(StatusSchema, 'GET', '/status'));
+    return toStatus(await this.json(StatusSchema, 'GET', '/status', { needs: { answer: '1.24' } }));
   }
 
   async listSpeech(query: {
@@ -111,7 +133,9 @@ export class FetchBridgeApi implements BridgeApi {
     const params = new URLSearchParams({ since: String(query.since) });
     if (query.limit !== undefined) params.set('limit', String(query.limit));
     if (query.session !== undefined) params.set('session', String(query.session));
-    const page = await this.json(SpeechListSchema, 'GET', `/speech?${params.toString()}`);
+    const page = await this.json(SpeechListSchema, 'GET', `/speech?${params.toString()}`, {
+      needs: { fields: activeSession(query.session) },
+    });
     return {
       entries: page.entries.map(toEntry),
       truncated: page.truncated,
@@ -121,7 +145,9 @@ export class FetchBridgeApi implements BridgeApi {
 
   async clear(session?: SessionRef | 'none'): Promise<void> {
     const query = session === undefined ? '' : `?session=${encodeURIComponent(String(session))}`;
-    await this.request('DELETE', `/speech${query}`);
+    await this.request('DELETE', `/speech${query}`, {
+      needs: { fields: activeSession(session) },
+    });
   }
 
   async mark(label: string): Promise<SpeechEntry> {
@@ -136,6 +162,7 @@ export class FetchBridgeApi implements BridgeApi {
       LatestMarkerSchema,
       'GET',
       `/markers/latest?${query.toString()}`,
+      { needs: { endpoint: '1.20', fields: activeSession(session) } },
     );
     return marker && toEntry(marker);
   }
@@ -145,7 +172,10 @@ export class FetchBridgeApi implements BridgeApi {
       name: request.name,
       ...(request.run === undefined ? {} : { run: request.run }),
     };
-    const started = await this.json(StartSessionResponseSchema, 'POST', '/sessions', { body });
+    const started = await this.json(StartSessionResponseSchema, 'POST', '/sessions', {
+      body,
+      needs: { endpoint: '1.3', answer: '1.10' },
+    });
     return { ...toSession(started), replaced: started.replaced && toSession(started.replaced) };
   }
 
@@ -163,7 +193,9 @@ export class FetchBridgeApi implements BridgeApi {
   }
 
   async deleteSession(id: number): Promise<void> {
-    await this.request('DELETE', `/sessions?session=${String(id)}`);
+    await this.request('DELETE', `/sessions?session=${String(id)}`, {
+      needs: { endpoint: '1.16' },
+    });
   }
 
   async click(request: ScreenPoint & { button?: MouseButton | undefined }): Promise<void> {
@@ -171,6 +203,7 @@ export class FetchBridgeApi implements BridgeApi {
       body: clickBody(request),
       timeoutMs: inputTimeout(),
       input: true,
+      needs: INPUT_NEEDS,
     });
   }
 
@@ -182,6 +215,7 @@ export class FetchBridgeApi implements BridgeApi {
       body: keysBody(request),
       timeoutMs: inputTimeout(sequenceMs(request)),
       input: true,
+      needs: INPUT_NEEDS,
     });
   }
 
@@ -197,6 +231,7 @@ export class FetchBridgeApi implements BridgeApi {
     return this.json(FocusedWindowSchema, 'POST', '/input/focus', {
       body,
       timeoutMs: inputTimeout(2000),
+      needs: { endpoint: '1.21' },
     });
   }
 
@@ -209,6 +244,7 @@ export class FetchBridgeApi implements BridgeApi {
         body,
         timeoutMs: inputTimeout(captureMs(request.capture)),
         input: true,
+        needs: CAPTURE_NEEDS,
       }),
     );
   }
@@ -224,12 +260,15 @@ export class FetchBridgeApi implements BridgeApi {
         body,
         timeoutMs: inputTimeout(sequenceMs(request) + captureMs(request.capture)),
         input: true,
+        needs: CAPTURE_NEEDS,
       }),
     );
   }
 
   async listSessions(): Promise<SessionList> {
-    const list = await this.json(SessionListSchema, 'GET', '/sessions');
+    const list = await this.json(SessionListSchema, 'GET', '/sessions', {
+      needs: { endpoint: '1.3', answer: '1.15' },
+    });
     return { sessions: list.sessions.map(toSession), currentId: list.currentId };
   }
 
@@ -295,7 +334,12 @@ export class FetchBridgeApi implements BridgeApi {
     options?: RequestOptions,
   ): Promise<DtoOf<S>> {
     const response = await this.request(method, path, options);
-    return this.body(schema, response, method, path, options);
+    try {
+      return await this.body(schema, response, method, path, options);
+    } catch (error) {
+      if (!(error instanceof BridgeHttpError)) throw error;
+      throw await this.explain(error, response, options);
+    }
   }
 
   /** The body of `response`, checked as {@link FetchBridgeApi.json} says. */
@@ -362,8 +406,51 @@ export class FetchBridgeApi implements BridgeApi {
     // the header, the bridge is older than 1.22 and so speaks major 1.
     const version = response.headers.get(API_VERSION_HEADER);
     if (version !== null) checkApiVersion(version, API_VERSION);
-    if (!response.ok) throw await toHttpError(response);
+    if (!response.ok) throw await this.explain(await toHttpError(response), response, options);
     return response;
+  }
+
+  /**
+   * `error`, saying to update the bridge if that is why the request failed: it failed the way an
+   * older bridge fails it, and the bridge is older than what it needs.
+   */
+  private async explain(
+    error: BridgeHttpError,
+    response: Response,
+    options?: RequestOptions,
+  ): Promise<BridgeHttpError> {
+    const needed = neededFor(error, options?.needs);
+    if (needed === undefined) return error;
+    const bridge = response.headers.get(API_VERSION_HEADER) ?? (await this.askVersion());
+    if (bridge === undefined || !isOlderApi(bridge, needed)) return error;
+    // A 2xx to input: the bridge did it, only its answer is no good.
+    const sent =
+      options?.input === true && response.ok
+        ? '. The input was sent: check what happened before sending it again'
+        : '';
+    return new BridgeHttpError(
+      error.status,
+      error.code,
+      error.reason,
+      error.details,
+      `The bridge speaks API ${bridge}, this client API ${API_VERSION}, and this call needs API ` +
+        `${needed} or later: update the bridge${sent}`,
+    );
+  }
+
+  /**
+   * The API version of a bridge that sends no header (before 1.22), `undefined` if it can't be
+   * read. Only the version is looked at: such a bridge's status doesn't match this contract.
+   */
+  private async askVersion(): Promise<string | undefined> {
+    try {
+      const response = await this.request('GET', '/status');
+      const status = (await response.json()) as { bridge?: { apiVersion?: unknown } } | null;
+      const version = status?.bridge?.apiVersion;
+      return typeof version === 'string' ? version : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   private base(): Promise<string> {
@@ -373,6 +460,16 @@ export class FetchBridgeApi implements BridgeApi {
     });
     return this.#baseUrl;
   }
+}
+
+/** The API version `error` shows to be missing, if the request says it can fail that way. */
+function neededFor(error: BridgeHttpError, needs: Needs | undefined): string | undefined {
+  if (error.code === INVALID_RESPONSE) return needs?.answer;
+  if (error.status === 404 && error.code === 'NOT_FOUND') return needs?.endpoint;
+  const field = error.details?.['field'];
+  if (error.status !== 400 || typeof field !== 'string') return undefined;
+  const fields = needs?.fields ?? {};
+  return Object.hasOwn(fields, field) ? fields[field] : undefined;
 }
 
 /**

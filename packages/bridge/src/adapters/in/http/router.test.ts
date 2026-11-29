@@ -17,7 +17,10 @@ describe('Router', () => {
     expect(handler).toHaveBeenCalledOnce();
     expect(() => router.find('POST', '/a')).toThrow('Unknown endpoint POST /a');
     expect(() => router.find('GET', '/a/')).toThrow(
-      expect.objectContaining({ code: 'NOT_FOUND' }) as Error,
+      expect.objectContaining({
+        code: 'NOT_FOUND',
+        details: { endpoint: 'GET /a/' },
+      }) as Error,
     );
   });
 

@@ -11,7 +11,7 @@ const service = {
 const DEFAULTS: StatusDto = {
   bridge: {
     version: '0.9.0',
-    apiVersion: '1.27',
+    apiVersion: '1.28',
     state: 'ready',
     startedAt: '2026-11-12T09:00:00.000Z',
   },

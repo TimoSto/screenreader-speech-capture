@@ -78,7 +78,8 @@ loop, exit codes and recovery are in [Agents](https://github.com/TimoSto/screenr
 ## Compatibility
 
 The client checks the bridge's API major version on every answer (`IncompatibleBridgeError` when it
-differs); the package versions don't have to match
+differs); the package versions don't have to match. Against a bridge with an older minor version, a
+call that needs more says to update the bridge
 ([Versioning](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/http-api.md#versioning)).
 
 ## Links

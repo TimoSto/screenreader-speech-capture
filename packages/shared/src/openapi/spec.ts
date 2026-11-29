@@ -48,7 +48,12 @@ that is now refused).
 1.26 stopped input nobody waits for (an exception too): when the client of \`POST /input/click\`,
 \`/input/keys\` or \`/input/focus\` closes the connection before the answer, what isn't sent yet is
 cancelled, and a shutdown stops a running sequence with \`503\`. 1.27 added the \`session\`
-parameter of \`POST /sessions/end\`.
+parameter of \`POST /sessions/end\`. 1.28 added \`details.endpoint\` to the \`404\` of an
+unknown endpoint.
+
+Bridge and clients are released separately. Within a major version, an enum in an answer never gets
+another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
+answer is missing from older bridges.
 
 Nothing in a request is ignored (since 1.25): a query parameter or body field the endpoint doesn't
 know, a query parameter without a value or given twice, and a body on an endpoint that takes none

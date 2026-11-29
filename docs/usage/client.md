@@ -18,7 +18,8 @@ not in the npm package.
 
 On every answer, the client checks the bridge's API version (a response header) and throws `IncompatibleBridgeError`
 if the major version differs (see [Versioning](http-api.md#versioning)). The client's package
-version doesn't have to match the bridge's.
+version doesn't have to match the bridge's. With an older minor version, calls work as far as the
+bridge has what they need; one that fails for that reason says to update the bridge.
 
 It only uses `fetch` (Node ≥ 20) and depends only on `packages/shared`. `@playwright/test` is an
 optional peer dependency, needed only for the fixture; `setFocus(page)` of the library takes any page with `evaluate()`.
@@ -286,7 +287,7 @@ that was partly sent.
 | `SpeechTimeoutError` | A wait ended without a match (the bridge [could be read](#before-a-wait-says-no)). From `recordKeys` / `recordClick` it also has `startSeq`. `entries` holds the speech seen while waiting; the message lists the last 20 of them (or says no speech arrived), so a test report shows what was said instead, and `reason` is the message without them. `truncated: true` if speech the wait should have looked at was dropped because the bridge's buffer was full: the match may have been among it. The message then says so and suggests raising `buffer.maxEntries`. |
 | `BridgeNotReadyError` | `waitForReady` timed out. |
 | `BridgeUnreachableError` | No connection to the bridge (wrong URL, bridge not running, network), or no answer, also one that was lost during a wait. `inputMayHaveBeenSent`: see [Input requests](#input-requests). |
-| `BridgeHttpError` | The bridge answered with an [error](http-api.md#errors): `status`, `code`, `details`. |
+| `BridgeHttpError` | The bridge answered with an [error](http-api.md#errors): `status`, `code`, `details`; `reason` is the bridge's message alone. If an [older bridge](http-api.md#versioning) caused it, the message says to update the bridge. |
 | `IncompatibleBridgeError` | The bridge has another major API version (see [Versioning](http-api.md#versioning)). |
 | `PlaywrightVersionError` | Playwright fixture only: another major or minor Playwright than the bridge's server (`serverVersion`, `localVersion`; see [Version](playwright-mcp.md#version)). |
 | `ClientConfigError` | Invalid bridge URL or client config file. |
@@ -398,8 +399,9 @@ The CLI command has the same name as the package, `screenreader-speech-capture-c
 Always pin an exact version. An unpinned `npx` looks the package up on every call and runs whatever
 is newest: while the package is at `0.x`, a minor release may change the CLI (`@0` doesn't prevent
 that), and a new major API version fails with `IncompatibleBridgeError` against an older bridge
-([Versioning](http-api.md#versioning)). Update a global install by installing again, and keep it
-in step with the bridge: `--version` prints the client's version, `status` the bridge's API version.
+([Versioning](http-api.md#versioning)). Update a global install by installing again. Its API major
+version must be the bridge's: `--version` prints the client's version, `status` the bridge's API
+version.
 `-y` skips npx's install prompt, which would block an agent. The examples below use the `npx`
 form, which also finds a global install.
 
@@ -515,8 +517,8 @@ its output (and `tail` ends with it as its last line). The message also goes to 
 | `UsageError` | `3` | Wrong command, arguments or options (also an unknown [key name](native-input.md#key-names) for `press`); the message names the problem or prints the usage. |
 | `ClientConfigError` | `3` | Invalid bridge URL or client config file. |
 | `BridgeUnreachableError` | `2` | No connection or no answer: wrong URL, bridge not running, network. Retrying (or `status --wait-ready`) may help, but not blindly for `press` and `click` with `"inputMayHaveBeenSent": true`: check what happened first ([Input requests](#input-requests)). From `wait` or `wait-silence` it says nothing about what was said, so it is neither a timeout nor silence ([Before a wait says no](#before-a-wait-says-no)). |
-| `BridgeHttpError` | `2` | The bridge refused the request. Also has `status`, `code` (for example `INPUT_DISABLED`, `NOT_FOUND`, `INVALID_REQUEST`) and, if sent, `details` (for example `field`) from the [error](http-api.md#errors). Retrying the same call won't help; for a `5xx` on `press` or `click`, part of the input may have been sent. |
-| `IncompatibleBridgeError` | `2` | Another major API version: install matching versions. |
+| `BridgeHttpError` | `2` | The bridge refused the request. Also has `status`, `code` (for example `INPUT_DISABLED`, `NOT_FOUND`, `INVALID_REQUEST`) and, if sent, `details` (for example `field`) from the [error](http-api.md#errors). Retrying the same call won't help (a message ending in "update the bridge" needs a [newer bridge](http-api.md#versioning)); for a `5xx` on `press` or `click`, part of the input may have been sent. |
+| `IncompatibleBridgeError` | `2` | Another major API version: update the older of bridge and client. |
 | `InternalError` | `4` | A bug in the client. |
 
 A timeout is never an error object but a [result](#results-and-errors). The schema is

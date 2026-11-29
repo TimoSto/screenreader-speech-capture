@@ -59,9 +59,9 @@ measure the bridge's RSS (`ps -o rss`) before and after any change.
   runtime `npm install`); (c) remove supervision and the proxy and document running
   `playwright run-server` yourself.
 - **S6** *(open)* **`tools/release`** (about 530 lines plus about 290 lines of workflows): independent per-package
-  versions from Conventional Commit PR titles. Bridge and client are usually installed from the
-  same release ([decision](decisions.md#the-client-checks-only-the-major-api-version)), so a single
-  version and `npm version` may be enough if releases are rare.
+  versions from Conventional Commit PR titles. Independent versions let one package release
+  without the other ([decision](decisions.md#the-client-checks-only-the-major-api-version)); if
+  they were always installed together, a single version and `npm version` would be enough.
 - **S7** *(open)* **DTO mapping layer** (`adapters/in/http/dto/*`): about 100-150 lines that map field by field.
   It is a deliberate rule in `CLAUDE.md`; only drop it for less ceremony.
 

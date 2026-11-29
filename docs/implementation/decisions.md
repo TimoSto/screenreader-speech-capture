@@ -18,6 +18,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The API contract is valibot schemas](#the-api-contract-is-valibot-schemas) ([#119](https://github.com/TimoSto/screenreader-speech-capture/pull/119))
 - [The client checks only the major API version](#the-client-checks-only-the-major-api-version) ([#103](https://github.com/TimoSto/screenreader-speech-capture/pull/103))
 - [The client checks the API version on every answer](#the-client-checks-the-api-version-on-every-answer) ([#224](https://github.com/TimoSto/screenreader-speech-capture/pull/224))
+- [The enums of API answers are frozen](#the-enums-of-api-answers-are-frozen) ([#328](https://github.com/TimoSto/screenreader-speech-capture/pull/328))
 - [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
 - [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
@@ -256,16 +257,18 @@ may shape it differently. A missing header means a bridge older than 1.22, which
 
 ## The client checks only the major API version
 
-The client only checks the bridge's **major** API version. The packages are versioned and
-published independently ([Releases](development.md#releases)), but users install bridge and client
-from the same release, so a client never meets an older minor version in practice. It used to also
-require a minimum minor version (`MIN_BRIDGE_API`) and planned per-function checks (`requireApiVersion`) for features an
-older bridge lacks. Bridge and client are installed from the same release, so those checks
-guarded a combination nobody runs, and they made every API addition a compatibility question.
-Settings and status fields of features that don't exist yet (`input.enabled`, `--no-input`,
-`tcp.format` with its single value) were removed for the same reason: they return with the feature.
-Native input (API 1.14) brought back only `INPUT_DISABLED`: the bridge has no switch for input, it is
-off exactly when robotjs can't be loaded, and the endpoints say so.
+The client only refuses a bridge with another **major** API version. The packages are
+[released separately](development.md#releases), so a client does meet older and newer bridges. A
+newer minor version only adds. For an older one, the client once required a minimum
+(`MIN_BRIDGE_API`) and planned a check per function; that blocked calls an older bridge serves well.
+Instead it explains a failure after the fact: each request says which minor version it needs for the
+ways an older bridge fails it (an unknown endpoint, a refused value, an answer without a field), and
+only then, and only for a bridge that is older, the error says to update it
+([Versioning](../usage/http-api.md#versioning)). A call that works costs nothing extra.
+
+What this can't catch: a bridge before 1.25 ignores what it doesn't know and answers success. A check
+before every such call would cost a request on every working setup, for releases from before the
+first major version.
 
 ## The speech log owns the buffer and session rules
 
@@ -634,3 +637,13 @@ That the two ends match is checked at run time ([Version](../usage/playwright-mc
 only to explain: Playwright's server refuses a mismatch anyway. So the fixture skips the check
 when it can't read the status (an older bridge it still works with would fail the schema), and never
 fails a connection that would have worked.
+
+## The enums of API answers are frozen
+
+The DTO schemas list the values an answer may hold, and the client refuses another one
+(`INVALID_RESPONSE`), which ends a live feed. That is already so in a published client. So within a
+major API version no such list grows, and a field an answer has stays required; a field added to an
+existing answer is optional in its schema, with a default in the client, because an older bridge
+doesn't send it. `packages/shared/src/openapi/freeze.test.ts` pins both. Error codes and event types
+stay open, because every client has handled unknown ones from the start. A more tolerant client was
+considered and not built: it wouldn't help the clients already published.

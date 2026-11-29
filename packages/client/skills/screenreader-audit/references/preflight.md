@@ -46,7 +46,9 @@ update the CLI; until then, `wait` for the expected text, or `wait-silence --qui
 `session end`.
 
 The client's version doesn't have to match the bridge's, but the API major does: on
-`IncompatibleBridgeError` (exit 2) show the user the message and agree on a matching version.
+`IncompatibleBridgeError` (exit 2) show the user the message and agree on a matching version. An
+error that ends in "update the bridge" (exit 2) means the bridge lacks what that command needs: show
+it to the user. If it says the input was sent, don't repeat the key.
 
 ## The bridge URL (check 2)
 

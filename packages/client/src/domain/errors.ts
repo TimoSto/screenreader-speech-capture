@@ -78,8 +78,8 @@ export class IncompatibleBridgeError extends Error {
     readonly clientApiVersion: string,
   ) {
     super(
-      `The bridge speaks API ${bridgeApiVersion}, this client needs API ${clientApiVersion}. ` +
-        'Install the bridge and the client in the same version.',
+      `The bridge speaks API ${bridgeApiVersion}, this client API ${clientApiVersion}: the major ` +
+        'versions must match. Update the older of the two (they are released separately).',
     );
   }
 }
@@ -143,6 +143,8 @@ export const INVALID_RESPONSE = 'INVALID_RESPONSE';
 /** The bridge answered with an error (docs/usage/http-api.md#errors). */
 export class BridgeHttpError extends Error {
   override name = 'BridgeHttpError';
+  /** The bridge's message, without the status, the code and the hint. */
+  readonly reason: string;
 
   constructor(
     readonly status: number,
@@ -150,8 +152,11 @@ export class BridgeHttpError extends Error {
     readonly code: string,
     message: string,
     readonly details?: Record<string, unknown>,
+    /** What to do about it, appended to the message: for example to update an older bridge. */
+    hint?: string,
   ) {
-    super(`${message} (HTTP ${status}, ${code})`);
+    super(`${message} (HTTP ${status}, ${code})${hint === undefined ? '' : `. ${hint}`}`);
+    this.reason = message;
   }
 }
 
