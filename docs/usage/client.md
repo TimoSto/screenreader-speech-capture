@@ -262,7 +262,8 @@ stop();
   entry: the bridge's `position` event gives the feed its first cursor. If no data, not even the bridge's
   15 s ping, arrives for 45 s, the connection counts as lost.
 - `onError(error, { retrying })`: `retrying: true` for a lost connection or an
-  exception thrown by a callback (the feed goes on); `retrying: false` when the feed has stopped for good
+  exception thrown by a callback (the feed goes on; an `async` callback's rejection counts too,
+  but the feed doesn't wait for its promise); `retrying: false` when the feed has stopped for good
   (`IncompatibleBridgeError`, an HTTP `4xx`, an invalid bridge URL).
 
 ### Waiting for speech that comes late
