@@ -147,9 +147,10 @@ e2e/                              listed in pnpm-workspace.yaml
   playwright.screenreader.config.ts
   .env.example                    SR_SPEECH_URL, E2E_UI_URL (copy to .env.local)
   support/
+    process.ts                    starts a built server, waits until it is ready, stops it
     bridge-process.ts             starts the built CLI: free ports, temp config and log
     voice.ts                      fake socket voice (header line, CRLF lines)
-    ui-server.ts                  starts packages/ui/build/index.js against a bridge URL
+    ui-server.ts                  starts the shipped dist/ui/index.js against a bridge URL
     stub-bridge.ts                HTTP + SSE server with scripted answers
   api/*.test.ts
   ui/
@@ -257,8 +258,10 @@ Steps:
           unless `--console-speech`
   - Not here: `/input/*` (see the rule above) and running Playwright and MCP services, which need
     downloads
-- [ ] UI tests against the real bridge, CI job `E2E UI` (build, install Chromium, upload the
-      Playwright report on failure)
+- [ ] UI tests against the real bridge (`e2e/ui/bridge/`)
+  - [x] CI job `E2E UI`, on the `dist` that the `Build` job uploads (Playwright report on failure)
+  - [x] Harness: the standalone UI server and the fixtures
+  - [x] The monitor shows what the voice speaks
 - [ ] UI tests against the stubbed bridge
 - [ ] Screen reader tests: landmarks and headings, page title on navigation, status bar, sessions
       list, settings form, the hidden-log warning

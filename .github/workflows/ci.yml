@@ -91,6 +91,34 @@ jobs:
           path: packages/bridge/dist
       - run: pnpm e2e:api
 
+  # The built web UI in Chromium, with the built bridge behind it.
+  e2e-ui:
+    name: E2E UI
+    needs: build
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: bridge-dist
+          path: packages/bridge/dist
+      - run: pnpm --filter @screenreader-speech-capture/e2e exec playwright install --with-deps chromium
+      - run: pnpm e2e:ui
+      # The HTML report with the traces of the failed tests.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-ui-report
+          path: e2e/playwright-report
+          retention-days: 7
+
   # The client accepts a range of Playwright versions: installs the packed client with the oldest
   # and the current one, as a test project would (docs/implementation/development.md#ci--releases).
   peer-range:
