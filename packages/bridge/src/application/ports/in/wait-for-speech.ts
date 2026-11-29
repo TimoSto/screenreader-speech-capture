@@ -12,7 +12,10 @@ export const WAIT_SEEN_LIMIT = API_LIMITS.wait.seen;
 export interface WaitOptions extends TextMatchOptions {
   /** Only entries with `seq > since` count, including ones already in the buffer. Default `0`. */
   since?: number | undefined;
-  /** Default and maximum: `WAIT_TIMEOUT_MS`. */
+  /**
+   * Counts from when the speech already buffered has been looked through, so `0` still finds a
+   * match there. Default and maximum: `WAIT_TIMEOUT_MS`.
+   */
   timeoutMs?: number | undefined;
   /**
    * Only this session's entries match (`none`: only those outside sessions). `current` is resolved when the wait starts, so speech of

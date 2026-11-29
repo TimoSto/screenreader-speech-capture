@@ -12,6 +12,12 @@ export interface FollowOptions {
    * the replay runs in one synchronous block.
    */
   pace?: (() => Promise<void> | undefined) | undefined;
+  /**
+   * Called once, when the listener has had everything that was buffered when the follow started
+   * (without `since`: after `position`). Speech that arrives during a paused replay doesn't put it
+   * off. It can come before `followLog` returns, and mustn't throw.
+   */
+  onCaughtUp?: (() => void) | undefined;
   /** A listener that throws after the replay paused ends the follow, and the error lands here. */
   onError?: ((error: unknown) => void) | undefined;
 }
@@ -41,7 +47,7 @@ export function followLog(
     staleSince?: 'wait' | 'replay';
   },
   listener: WatchListener,
-  { pace, onError }: FollowOptions = {},
+  { pace, onCaughtUp, onError }: FollowOptions = {},
 ): () => void {
   const { log, events } = deps;
   // Subscribed before the replay reads anything, so every entry is either in the log when the
@@ -70,8 +76,17 @@ export function followLog(
 
   if (since === null) {
     listener({ type: 'position', seq: log.headSeq });
+    onCaughtUp?.();
     return stop;
   }
+  /** The newest `seq` buffered at the start: the replay has caught up once it is past it. */
+  const head = log.headSeq;
+  let caughtUp = false;
+  const reportCaughtUp = () => {
+    if (caughtUp) return;
+    caughtUp = true;
+    onCaughtUp?.();
+  };
   /** Replays from the cursor until `pace` pauses it (its promise) or it has caught up. */
   const step = (): Promise<void> | undefined => {
     for (;;) {
@@ -81,11 +96,14 @@ export function followLog(
       for (const entry of entries) {
         if (!cursor.advance(entry)) continue;
         listener({ type: 'entry', entry });
+        if (cursor.position >= head) reportCaughtUp();
         const paused = pace?.();
         if (paused) return paused;
       }
       if (!hasMore) {
         replaying = false;
+        // For a replay that never got to `head`: another session's entry, or dropped meanwhile.
+        reportCaughtUp();
         return undefined;
       }
     }

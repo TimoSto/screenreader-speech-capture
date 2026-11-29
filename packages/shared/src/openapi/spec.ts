@@ -261,6 +261,8 @@ request).
         {
           name: 'timeoutMs',
           in: 'query',
+          description:
+            'How long to wait, counted from when the speech already buffered has been looked through, so even `0` finds a match there.',
           schema: {
             type: 'integer',
             minimum: 0,

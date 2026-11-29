@@ -127,17 +127,43 @@ describe('WaitForSpeechService', () => {
       expect(result.value).toMatchObject({ status: 'matched', entry: { text: 'four', seq: 4 } });
     });
 
-    it('stops looking when it times out while paused', async () => {
+    it('finds buffered speech even when the timeout is shorter than the look', async () => {
+      const { pace, resume } = pauser();
+      const { waits, say } = setup(100, pace);
+      say('one');
+      say('two');
+      const result = settle(waits.wait({ contains: 'two', since: 0, timeoutMs: 0 }));
+      await vi.advanceTimersByTimeAsync(50);
+      expect(result.done).toBe(false);
+      await resume();
+      expect(result.value).toMatchObject({ status: 'matched', entry: { text: 'two' } });
+    });
+
+    it('times out only after the whole buffer has been looked through', async () => {
+      const { pace, resume } = pauser();
+      const { waits, say } = setup(100, pace);
+      say('one');
+      say('two');
+      const result = settle(waits.wait({ contains: 'three', since: 0, timeoutMs: 50 }));
+      await vi.advanceTimersByTimeAsync(1000);
+      await resume();
+      await vi.advanceTimersByTimeAsync(49);
+      expect(result.done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const timeout = result.value;
+      if (timeout?.status !== 'timeout') throw new Error('expected a timeout');
+      expect(timeout.seen.map((e) => e.text)).toEqual(['one', 'two']);
+    });
+
+    it('can be ended by a shutdown while the look is paused', async () => {
       const { pace, resume } = pauser();
       const { waits, say } = setup(100, pace);
       say('one');
       say('two');
       const result = settle(waits.wait({ contains: 'two', since: 0, timeoutMs: 50 }));
-      await vi.advanceTimersByTimeAsync(50);
+      waits.shutdown();
       await resume();
-      const timeout = result.value;
-      if (timeout?.status !== 'timeout') throw new Error('expected a timeout');
-      expect(timeout.seen.map((e) => e.text)).toEqual(['one']);
+      expect((result.error as AppError).code).toBe('SERVICE_UNAVAILABLE');
     });
   });
 
