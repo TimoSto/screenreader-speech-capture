@@ -88,7 +88,8 @@ Env `SR_SPEECH_CLIENT_CONFIG` points the client at a different file.
 | `config list` | All settings with their source. |
 | `config path` | The path of the config file. |
 
-An invalid URL or a broken config file gives exit code `3` and an error that names the file.
+An invalid URL, a broken config file or one that can't be written gives exit code `3`
+(`ClientConfigError`) and an error that says what was wrong.
 
 ## Output format
 
@@ -338,7 +339,7 @@ that was partly sent.
 | `BridgeHttpError` | The bridge answered with an [error](http-api.md#errors): `status`, `code`, `details`; `reason` is the bridge's message alone. If an [older bridge](http-api.md#versioning) caused it, the message says to update the bridge. |
 | `IncompatibleBridgeError` | The bridge has another major API version (see [Versioning](http-api.md#versioning)). |
 | `PlaywrightVersionError` | Playwright fixture only: another major or minor Playwright than the bridge's server (`serverVersion`, `localVersion`; see [Version](playwright-mcp.md#version)). |
-| `ClientConfigError` | Invalid bridge URL or client config file. |
+| `ClientConfigError` | Invalid bridge URL or client config file, or a config file that can't be read or written. |
 
 ## Playwright fixture
 
@@ -534,7 +535,7 @@ Exit codes, so agents can branch on them without parsing output:
 | `0` | Success (for `wait`: match found) |
 | `1` | Timeout / no match (also `status --wait-ready`, `wait-silence`, and `--capture` when the speech didn't pause): a [result with a `status`](#results-and-errors), not an error |
 | `2` | Bridge not reachable, HTTP error, or incompatible bridge version |
-| `3` | Invalid usage or invalid client config |
+| `3` | Invalid usage or client config |
 | `4` | Internal error: a bug in the client (the stack goes to stderr; please report it) |
 
 A reader that closes stdout or stderr early (`speech --json | head -c 100`) is no error: the command
@@ -589,7 +590,7 @@ its output (and `tail` ends with it as its last line). The message also goes to 
 | `type` | Exit code | Meaning |
 |---|---|---|
 | `UsageError` | `3` | Wrong command, arguments or options (also an unknown [key name](native-input.md#key-names) for `press`); the message names the problem or prints the usage. |
-| `ClientConfigError` | `3` | Invalid bridge URL or client config file. |
+| `ClientConfigError` | `3` | Invalid bridge URL or client config file, or a config file that can't be read or written. |
 | `BridgeUnreachableError` | `2` | No connection or no answer: wrong URL, bridge not running, network. Retrying (or `status --wait-ready`) may help, but not blindly for `press` and `click` with `"inputMayHaveBeenSent": true`: check what happened first ([Input requests](#input-requests)). From `wait` or `wait-silence` it says nothing about what was said, so it is neither a timeout nor silence ([Before a wait says no](#before-a-wait-says-no)). |
 | `BridgeHttpError` | `2` | The bridge refused the request. Also has `status`, `code` (for example `INPUT_DISABLED`, `NOT_FOUND`, `INVALID_REQUEST`) and, if sent, `details` (for example `field`) from the [error](http-api.md#errors). Retrying the same call won't help (a message ending in "update the bridge" needs a [newer bridge](http-api.md#versioning)); for a `5xx` on `press` or `click`, part of the input may have been sent. |
 | `IncompatibleBridgeError` | `2` | Another major API version: update the older of bridge and client. |

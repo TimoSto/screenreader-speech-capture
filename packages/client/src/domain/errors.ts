@@ -173,7 +173,7 @@ function describeCause(cause: unknown): string | undefined {
   return inner instanceof Error ? inner.message : cause.message;
 }
 
-/** The config file or a configured value is invalid. */
+/** The config file or a configured value is invalid, or the file can't be read or written. */
 export class ClientConfigError extends Error {
   override name = 'ClientConfigError';
 }

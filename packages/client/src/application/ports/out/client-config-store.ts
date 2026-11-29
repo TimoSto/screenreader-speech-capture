@@ -6,6 +6,9 @@ export interface ClientConfigStore {
   readonly location: string;
   /** The stored settings, checked. Empty if nothing is stored yet. */
   load(): Promise<ClientConfig>;
-  /** Applies a patch: a value sets the key, `undefined` removes it. */
+  /**
+   * Applies a patch: a value sets the key, `undefined` removes it. Rejects with
+   * `ClientConfigError` if the stored settings can't be read or written.
+   */
   save(patch: ClientConfigPatch): Promise<void>;
 }

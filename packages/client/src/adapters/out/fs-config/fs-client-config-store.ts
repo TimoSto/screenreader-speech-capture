@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -19,11 +20,7 @@ export class FsClientConfigStore implements ClientConfigStore {
     return parseClientConfig(await this.readRaw(), this.location);
   }
 
-  /**
-   * Writes a temporary file, flushes it to disk and renames it, so a crash never leaves half a
-   * file. Values already
-   * in the file aren't checked, so `config set` can repair an invalid one.
-   */
+  /** Values already in the file aren't checked, so `config set` can repair an invalid one. */
   async save(patch: ClientConfigPatch): Promise<void> {
     const raw = await this.readRaw();
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
@@ -36,20 +33,13 @@ export class FsClientConfigStore implements ClientConfigStore {
       if (value === undefined) delete next[key];
       else next[key] = value;
     }
-    await fs.mkdir(path.dirname(this.location), { recursive: true });
-    const temporary = `${this.location}.${process.pid}.tmp`;
     try {
-      const handle = await fs.open(temporary, 'w');
-      try {
-        await handle.writeFile(`${JSON.stringify(next, null, 2)}\n`, 'utf8');
-        await handle.sync();
-      } finally {
-        await handle.close();
-      }
-      await fs.rename(temporary, this.location);
+      await replaceFile(this.location, `${JSON.stringify(next, null, 2)}\n`);
     } catch (error) {
-      await fs.rm(temporary, { force: true });
-      throw error;
+      throw new ClientConfigError(
+        `Cannot write the client config file ${this.location}: ${(error as Error).message}`,
+        { cause: error },
+      );
     }
   }
 
@@ -74,5 +64,28 @@ export class FsClientConfigStore implements ClientConfigStore {
         { cause: error },
       );
     }
+  }
+}
+
+/**
+ * Writes a temporary file, flushes it to disk and renames it, so a crash never leaves half a file.
+ * Each write has its own temporary file, so writes at the same time don't take each other's.
+ */
+async function replaceFile(file: string, content: string): Promise<void> {
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    const handle = await fs.open(temporary, 'w');
+    try {
+      await handle.writeFile(content, 'utf8');
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    await fs.rename(temporary, file);
+  } catch (error) {
+    // The first failure is the one to report.
+    await fs.rm(temporary, { force: true }).catch(() => {});
+    throw error;
   }
 }

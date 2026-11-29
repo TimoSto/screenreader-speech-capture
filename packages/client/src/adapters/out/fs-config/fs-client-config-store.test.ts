@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClientConfigError } from '../../../domain/errors.js';
 import { FsClientConfigStore } from './fs-client-config-store.js';
 
@@ -16,6 +16,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await fs.rm(dir, { recursive: true, force: true });
 });
 
@@ -67,6 +68,30 @@ describe('FsClientConfigStore', () => {
     await writeFile(content);
     await expect(store.save({ url: 'http://vm:1' })).rejects.toThrow(ClientConfigError);
     expect(await fs.readFile(file, 'utf8')).toBe(content);
+  });
+
+  it.each(['mkdir', 'open', 'rename'] as const)(
+    'reports a failed %s as a config error that names the file, and leaves no temporary file',
+    async (step) => {
+      await writeFile('{}');
+      const denied = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+      vi.spyOn(fs, step).mockRejectedValueOnce(denied);
+      const failed = store.save({ url: 'http://vm:1' });
+      await expect(failed).rejects.toThrow(ClientConfigError);
+      await expect(failed).rejects.toThrow(
+        `Cannot write the client config file ${file}: EACCES: permission denied`,
+      );
+      await expect(failed).rejects.toMatchObject({ cause: denied });
+      expect(await fs.readdir(path.dirname(file))).toEqual(['client.json']);
+      expect(await fs.readFile(file, 'utf8')).toBe('{}');
+    },
+  );
+
+  it('saves at the same time without one write failing another', async () => {
+    const saves = Array.from({ length: 10 }, (_, i) => store.save({ url: `http://vm:${i + 1}` }));
+    await Promise.all(saves);
+    expect((await store.load()).url).toMatch(/^http:\/\/vm:\d+$/);
+    expect(await fs.readdir(path.dirname(file))).toEqual(['client.json']);
   });
 
   it('reads a file with a byte order mark', async () => {
