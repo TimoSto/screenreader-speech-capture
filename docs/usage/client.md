@@ -116,6 +116,13 @@ const vm = new SpeechCaptureClient({ baseUrl: 'http://my-test-vm:5151' }); // or
 // `clientName` names this client to the bridge (see Client name).
 ```
 
+The client implements `SpeechCapture` and [`NativeInput`](native-input.md). `SpeechCapture` is made
+of smaller interfaces, so your own code, or a fake in its tests, can ask for just a part:
+`SpeechTranscript` (`getSpeech`, `getText`, `clear`, `onSpeech`), `SpeechWaits` (`waitForOutput`,
+`waitForSequence`, `waitForSilence`, `record`), `SpeechSessions` (`startSession`, `endSession`,
+`deleteSession`, `sessions`), `SpeechMarkers` (`mark`, `findMarker`), `SpeechCursorControl`
+(`cursor`, `setCursor`) and `BridgeHealth` (`status`, `waitForReady`).
+
 ### Client name
 
 A client names itself to the bridge, which warns when one client ends or replaces another one's

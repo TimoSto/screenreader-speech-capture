@@ -13,6 +13,7 @@ export type {
   SetResult,
 } from './application/ports/in/manage-client-config.js';
 export type {
+  BridgeHealth,
   ClearOptions,
   FindMarkerOptions,
   GetSpeechOptions,
@@ -24,6 +25,11 @@ export type {
   SilenceOptions,
   SilenceResult,
   SpeechCapture,
+  SpeechCursorControl,
+  SpeechMarkers,
+  SpeechSessions,
+  SpeechTranscript,
+  SpeechWaits,
   StartSessionOptions,
   EndSessionOptions,
   WaitOptions,

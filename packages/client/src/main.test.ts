@@ -3,10 +3,18 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest';
 import { FakePage } from '../test/fakes.js';
 import type { NativeInput } from './application/ports/in/native-input.js';
-import type { SpeechCapture } from './application/ports/in/speech-capture.js';
+import type {
+  BridgeHealth,
+  SpeechCapture,
+  SpeechCursorControl,
+  SpeechMarkers,
+  SpeechSessions,
+  SpeechTranscript,
+  SpeechWaits,
+} from './application/ports/in/speech-capture.js';
 import { SpeechCaptureService } from './application/services/speech-capture-service.js';
 import { createClientConfig, SpeechCaptureClient } from './main.js';
 
@@ -67,6 +75,21 @@ describe('SpeechCaptureClient', () => {
     expect(client.cursor()).toBe(0);
     client.setCursor(7);
     expect(client.cursor()).toBe(7);
+  });
+});
+
+describe('SpeechCapture', () => {
+  type Parts = BridgeHealth &
+    SpeechCursorControl &
+    SpeechMarkers &
+    SpeechSessions &
+    SpeechTranscript &
+    SpeechWaits;
+
+  it('is its parts and nothing more', () => {
+    expectTypeOf<keyof SpeechCapture>().toEqualTypeOf<keyof Parts>();
+    expectTypeOf<Parts>().toExtend<SpeechCapture>();
+    expectTypeOf<SpeechCaptureClient>().toExtend<SpeechWaits>();
   });
 });
 
