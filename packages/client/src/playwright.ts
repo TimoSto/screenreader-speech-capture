@@ -7,6 +7,8 @@ import { createClientConfig, SpeechCaptureClient } from './main.js';
 import { playwrightEndpoint } from './domain/playwright-endpoint.js';
 import { focusPage } from './adapters/in/playwright/focus.js';
 import { checkServerVersion } from './adapters/in/playwright/check-version.js';
+import { workersWarning } from './adapters/in/playwright/workers-warning.js';
+import { CLIENT_NAME_ENV, envClientName } from './domain/client-name.js';
 import type {
   ClickOptions,
   InputRecording,
@@ -79,7 +81,10 @@ export const test = base.extend<Fixtures, Workers>({
   speechCaptureFocus: [true, { option: true }],
 
   speechBridgeUrl: [
-    async ({ speechCaptureUrl }, use) => {
+    async ({ speechCaptureUrl }, use, workerInfo) => {
+      // Once per worker: this fixture is the first one every test needs.
+      const warning = workersWarning(workerInfo.config.workers);
+      if (warning !== undefined) console.warn(warning);
       const { value } = await createClientConfig().get('url', { url: speechCaptureUrl });
       await use(value);
     },
@@ -103,7 +108,14 @@ export const test = base.extend<Fixtures, Workers>({
 
   // One client per test, shared by `speech` and the native input fixtures.
   speechClient: async ({ speechBridgeUrl }, use) => {
-    await use(new SpeechCaptureClient({ baseUrl: speechBridgeUrl }));
+    // With a name from the environment, workers still tell each other apart.
+    const name = envClientName(process.env[CLIENT_NAME_ENV]);
+    await use(
+      new SpeechCaptureClient({
+        baseUrl: speechBridgeUrl,
+        clientName: name === undefined ? undefined : `${name} pid ${process.pid}`,
+      }),
+    );
   },
 
   speech: [

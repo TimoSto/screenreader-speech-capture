@@ -94,6 +94,21 @@ export const StartSessionResponseSchema = v.pipe(
 /** `POST /api/v1/sessions` answer: the new session, plus the session it ended (`replaced`). */
 export type StartSessionResponseDto = v.InferOutput<typeof StartSessionResponseSchema>;
 
+export const EndSessionResponseSchema = v.pipe(
+  v.object({
+    ended: v.pipe(
+      v.nullable(SessionSchema),
+      v.description(
+        'The session that was ended, `null` if the given one was not current: nothing was ended.',
+      ),
+    ),
+  }),
+  v.description('`POST /sessions/end?session=<id>` (API 1.27).'),
+);
+
+/** `POST /api/v1/sessions/end?session=<id>` answer. */
+export type EndSessionResponseDto = v.InferOutput<typeof EndSessionResponseSchema>;
+
 /**
  * Request header naming the client (for example `host pid 1234`), so the bridge can tell when
  * one client ends or replaces another one's session. Optional. API 1.10.

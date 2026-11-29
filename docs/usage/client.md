@@ -106,9 +106,24 @@ import { SpeechCaptureClient } from 'screenreader-speech-capture-client';
 
 const sr = new SpeechCaptureClient(); // URL from SR_SPEECH_URL or the config file, see Bridge URL
 const vm = new SpeechCaptureClient({ baseUrl: 'http://my-test-vm:5151' }); // or pass it explicitly
-// `clientName` (default `<host> pid <process id>`) names this client to the bridge, which warns
-// when one client ends or replaces another one's session (http-api.md#clients).
+// `clientName` names this client to the bridge (see Client name).
 ```
+
+### Client name
+
+A client names itself to the bridge, which warns when one client ends or replaces another one's
+session ([Clients](http-api.md#clients)). Two users of one screen reader are only told apart if
+their names differ:
+
+| Client | Name, first that is set |
+|---|---|
+| Library | the `clientName` option, `SR_SPEECH_CLIENT_NAME`, `<host> pid <process id>` |
+| CLI | `SR_SPEECH_CLIENT_NAME`, `<host> cli` |
+| [Playwright fixture](#playwright-fixture) | `SR_SPEECH_CLIENT_NAME` followed by `pid <process id>`, `<host> pid <process id>` |
+
+So give each agent on a shared machine its own `SR_SPEECH_CLIENT_NAME`, and the same one to all of
+its calls. It takes printable ASCII (at most 980 characters); anything else is a
+`ClientConfigError` (exit `3`).
 
 The client reads the config file once, on its first request, and only if no explicit URL or
 `SR_SPEECH_URL` is set.
@@ -149,7 +164,7 @@ with a `since` option uses the cursor as its default `since`, so it looks at ent
 | `getSpeech({ since?, limit?, includeMarkers?, session?, allowTruncated? })` | `SpeechEntry[]` | Recorded speech entries, oldest first. `since` defaults to the cursor, `includeMarkers` to `false`. `session` (an `id` or `'current'`) returns only that session's entries; `'active'` the current session's, or all entries when none is current (API 1.23); without it, all entries. If some of them were dropped because the bridge's buffer was full, it throws `SpeechTruncatedError` (with what is left in `entries`), so an assertion never runs on a transcript with a gap; `allowTruncated: true` returns what is left instead. |
 | `getText({ since?, separator?, session?, allowTruncated? })` | `string` | All speech since `since` (default: the cursor), joined into one string (`separator` default `'\n'`). Handy for snapshot assertions. Throws `SpeechTruncatedError` like `getSpeech`. |
 | `startSession(name, { run? })` | `Session` + `replaced` | Start a [session](speech-capture.md#sessions) (the previous one ends) and move the cursor to its start. `run` groups sessions, for example of one test run. `replaced` is the session of another client it ended (`null` if none): a sign that two clients share the screen reader. The CLI prints a warning for it. |
-| `endSession()` | `void` | End the current session. Speech after this belongs to no session. |
+| `endSession({ session? })` | `boolean` | End the current session. Speech after this belongs to no session. With `session` (an id), only if that is the current one: `false` if it isn't, and nothing is ended; without it `true`. The bridge checks the id since API 1.27. For an older one the client looks first, so a session started in that instant could still be ended. |
 | `deleteSession(id)` | `void` | Delete an ended session and its speech from the bridge (needs API 1.16). Rejects with `BridgeHttpError` for the current session (`INVALID_REQUEST`) or an id the bridge never gave out (`NOT_FOUND`). The cursor stays where it is. |
 | `sessions()` | `{ sessions, currentId }` | The sessions still in the buffer plus the current one, newest first. |
 | `clear({ session? })` | `void` | Wipe the whole buffer (all sessions) and reset the cursor. For manual use. With `session` (`'current'`, the current session's id, `'active'` (that, or everything when none is current), or `'none'` for the speech outside sessions; needs API 1.17) it clears only that scope: the session keeps running and the cursor stays. Rejects with `BridgeHttpError` for an ended session (`INVALID_REQUEST`) or `'current'` with none current (`NOT_FOUND`). |
@@ -337,7 +352,12 @@ The fixture:
   cut off by the bridge's full buffer starts with `[incomplete: …]` and holds what is left,
 - never fails a test over the transcript or the cleanup: only a session that can't be **started**
   fails it. If the transcript can't be read, the attachment says why; that, and a session that can't
-  be ended or an attachment the report refuses, is a warning in the test output.
+  be ended or an attachment the report refuses, is a warning in the test output,
+- reports trouble with the screen reader's one session in the test (an annotation and a warning):
+  `speech-session-replaced` when the test's session replaced another client's, and
+  `speech-session-lost` when its session was no longer current at the end (replaced, ended, or the
+  bridge restarted). It ends only its own session, or one the test started through the same client,
+  so another client's keeps running. With `workers` above 1 each worker warns once.
 
 > Tests that use the screen reader must run **serially** (`workers: 1`). There is only one screen
 > reader, and only one window can be in the foreground.
@@ -395,7 +415,8 @@ its `--json` output, plus the error object, exit codes and environment variables
 cursor. Instead, `speech`, `text` and `wait` read the **current
 [session](speech-capture.md#sessions)** (everything since `session start`) by default, or the whole
 buffer when no session is current (`session=active`, which the bridge resolves in the same request).
-`--session <id>` picks another one, `--session current` the
+`--session <id>` picks another one (as does `SR_SPEECH_SESSION`,
+[below](#pinning-a-session)), `--session current` the
 current one explicitly (with none current that is a `BridgeHttpError` `NOT_FOUND`, exit `2`), and
 `--all` ignores sessions. `clear` takes the same words.
 So `wait "button"` also matches what an *earlier* step said: use `mark` and `--since` to look at
@@ -413,7 +434,7 @@ set in another session, or dropped from the full buffer) is a usage error, exit 
 npx screenreader-speech-capture-client config set url http://my-test-vm:5151   # once, see Bridge URL
 npx screenreader-speech-capture-client status [--wait-ready] [--timeout 120000]
 npx screenreader-speech-capture-client session start "checkout flow" [--run <label>]   # prints the session id
-npx screenreader-speech-capture-client session end
+npx screenreader-speech-capture-client session end [<id>]   # with an id: only if that session is current
 npx screenreader-speech-capture-client session delete <id>   # an ended session and its speech
 npx screenreader-speech-capture-client session list
 npx screenreader-speech-capture-client clear --all           # wipes everything, all sessions (a bare clear is a usage error)
@@ -442,6 +463,20 @@ Exit codes, so agents can branch on them without parsing output:
 | `2` | Bridge not reachable, HTTP error, or incompatible bridge version |
 | `3` | Invalid usage or invalid client config |
 | `4` | Internal error: a bug in the client (the stack goes to stderr; please report it) |
+
+### Pinning a session
+
+One shared screen reader has one current session, and each CLI call starts afresh. To keep calls to
+your own session, pass its id, or set `SR_SPEECH_SESSION=<id>` where your shell keeps variables:
+
+- `speech`, `text` and `wait` read that session unless `--session` or `--all` says otherwise, and
+  `wait-silence` looks up its `--since mark:` there,
+- `session end` without an id ends only that session,
+- `clear`, `session delete`, `mark`, `press`, `click` and `tail` ignore it.
+
+An empty value is unset, which makes a bare `session end` end whatever session is current again.
+`session end <id>` for a session that isn't current ends nothing: a warning on stderr,
+`{ "ended": false }` with `--json`, and exit `0`.
 
 ### Results and errors
 

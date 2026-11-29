@@ -1,6 +1,6 @@
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import { SpeechTruncatedError, TRUNCATED_HINT } from '../../../domain/errors.js';
-import type { Session } from '../../../domain/session.js';
+import type { Session, SessionList } from '../../../domain/session.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 
 /** When the fixture attaches the speech transcript of a test to the Playwright report. */
@@ -11,6 +11,7 @@ export interface TestInfoLike {
   titlePath: string[];
   status?: string | undefined;
   expectedStatus: string;
+  annotations: { type: string; description?: string }[];
   attach(name: string, options: { body: string; contentType: string }): Promise<void>;
 }
 
@@ -24,31 +25,113 @@ export function sessionName(titlePath: readonly string[]): string {
  * One session per test (docs/usage/client.md#playwright-fixture): starts it, runs the test body
  * (`use`), ends it and attaches the transcript. The buffer is not cleared.
  *
+ * There is one screen reader, so a session that replaced another client's, or that is no longer
+ * current at the end, is reported in the test (an annotation and a warning). Only its own session
+ * is ended.
+ *
  * Only the start can fail the test. What comes after it reads a diagnostic and cleans up, so a
  * failure there is a warning: it must not fail a test that passed, nor hide why one failed.
  */
 export async function withTestSession(
-  speech: Pick<SpeechCapture, 'startSession' | 'getSpeech' | 'endSession'>,
+  speech: Pick<SpeechCapture, 'startSession' | 'getSpeech' | 'endSession' | 'sessions'>,
   testInfo: TestInfoLike,
   options: { run: string; attach: AttachMode },
   use: () => Promise<void>,
 ): Promise<void> {
   const session = await speech.startSession(sessionName(testInfo.titlePath), { run: options.run });
+  if (session.replaced) {
+    report(
+      testInfo,
+      'speech-session-replaced',
+      `This test's session replaced ${describe(session.replaced)}. Two clients share one screen ` +
+        'reader, or an earlier run left it open.',
+    );
+  }
   try {
     await use();
   } finally {
     const failed = testInfo.status !== undefined && testInfo.status !== testInfo.expectedStatus;
     const wantsTranscript =
       options.attach === 'always' || (options.attach === 'on-failure' && failed);
+    const own = await ownership(speech, session);
     // Read before ending: speech after the end belongs to no session.
-    const transcript = wantsTranscript ? await transcriptOf(speech, session) : undefined;
-    await attempt('end the speech session', () => speech.endSession());
+    let transcript: string | undefined;
+    if (wantsTranscript) {
+      transcript = own.restarted
+        ? '(speech transcript not available: the bridge restarted during the test)'
+        : await transcriptOf(speech, session);
+    }
+    let { lost } = own;
+    const { end } = own;
+    if (end !== undefined) {
+      await attempt('end the speech session', async () => {
+        if (!(await speech.endSession({ session: end }))) {
+          lost ??= `Session ${end} stopped being current while the test ended.`;
+        }
+      });
+    }
+    if (lost !== undefined) report(testInfo, 'speech-session-lost', lost);
     if (transcript !== undefined) {
       await attempt('attach the speech transcript', () =>
         testInfo.attach('speech-transcript', { body: transcript, contentType: 'text/plain' }),
       );
     }
   }
+}
+
+interface Ownership {
+  /** The session to end: the test's own, or one it started itself. */
+  end?: number;
+  /** Why the test's session was no longer the current one. */
+  lost?: string;
+  /** Its id now belongs to a session of a restarted bridge. */
+  restarted?: boolean;
+}
+
+/** Whose session is current as the test ends. */
+async function ownership(
+  speech: Pick<SpeechCapture, 'sessions'>,
+  session: Session,
+): Promise<Ownership> {
+  let list: SessionList;
+  try {
+    list = await speech.sessions();
+  } catch (error) {
+    warn('check whose session is current', error);
+    // Ending by id is safe either way.
+    return { end: session.id };
+  }
+  const current = list.sessions.find((s) => s.id === list.currentId);
+  const own = list.sessions.find((s) => s.id === session.id);
+  // Ids start again after a restart; `startSeq` tells the two apart.
+  if (own && own.startSeq !== session.startSeq) {
+    return {
+      restarted: true,
+      lost: 'The bridge restarted during the test: its session and speech are gone.',
+    };
+  }
+  if (current?.id === session.id) return { end: session.id };
+  // The test started another session through the same client.
+  if (current && session.client !== null && current.client === session.client) {
+    return { end: current.id };
+  }
+  const instead = current
+    ? `${describe(current)} is current`
+    : 'it was ended, or the bridge restarted';
+  return {
+    lost:
+      `Session ${session.id} was no longer current when the test ended: ${instead}. Speech since ` +
+      'then is not in this transcript.',
+  };
+}
+
+const describe = ({ id, name, client }: Session) =>
+  `session ${id} "${name}" of ${client ?? 'an unknown client'}`;
+
+/** Shows a problem with the session in the test's report and output. */
+function report(testInfo: TestInfoLike, type: string, description: string): void {
+  testInfo.annotations.push({ type, description });
+  console.warn(`screenreader-speech-capture: ${description}`);
 }
 
 /**

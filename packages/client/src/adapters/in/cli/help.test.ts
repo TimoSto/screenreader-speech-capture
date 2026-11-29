@@ -20,7 +20,9 @@ describe('helpText', () => {
   });
 
   it('puts a short usage and its description on one line', () => {
-    expect(lines).toContain('  session end            End the current session');
+    expect(lines).toContain(
+      '  session end [<id>]     End the current session; <id>: only if current',
+    );
   });
 
   it('puts the description of a long usage on the next line, indented', () => {

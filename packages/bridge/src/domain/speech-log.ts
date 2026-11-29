@@ -166,10 +166,17 @@ export class SpeechLog {
     return { ended, started: summarize(started, EMPTY_SESSION_STATS) };
   }
 
-  /** Ends the current session and returns it, `null` if none was current. */
-  endSession(endedAt: Date): SessionSummary | null {
+  /**
+   * Ends the current session and returns it, `null` if none was current. With `id`, only if that
+   * session is the current one, else nothing happens (`null`); `NOT_FOUND` for an id never given
+   * out.
+   */
+  endSession(endedAt: Date, id?: number): SessionSummary | null {
+    if (id !== undefined && id > this.#lastSessionId) {
+      throw new AppError('NOT_FOUND', `Session ${id} does not exist`, { session: id });
+    }
     const current = this.currentSession();
-    if (!current) return null;
+    if (!current || (id !== undefined && current.id !== id)) return null;
     const ended: Session = { ...current, endedAt };
     this.#currentId = null;
     const stats = this.#statsOf(ended.id);

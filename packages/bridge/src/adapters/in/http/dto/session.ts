@@ -1,4 +1,5 @@
 import type {
+  EndSessionResponseDto,
   SessionDto,
   SessionListDto,
   StartSessionResponseDto,
@@ -32,6 +33,10 @@ export function toStartSessionResponseDto({
   replaced,
 }: StartedSession): StartSessionResponseDto {
   return { ...toSessionDto(session), replaced: replaced && toSessionDto(replaced) };
+}
+
+export function toEndSessionResponseDto(ended: SessionSummary | null): EndSessionResponseDto {
+  return { ended: ended && toSessionDto(ended) };
 }
 
 export function toSessionListDto({

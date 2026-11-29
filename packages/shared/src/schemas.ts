@@ -19,6 +19,7 @@ import {
   KeysRequestSchema,
 } from './input.js';
 import {
+  EndSessionResponseSchema,
   SessionListSchema,
   SessionSchema,
   StartSessionRequestSchema,
@@ -50,6 +51,7 @@ export const API_SCHEMAS: Record<string, GenericSchema> = {
   FocusedWindow: FocusedWindowSchema,
   Session: SessionSchema,
   StartSessionResponse: StartSessionResponseSchema,
+  EndSessionResponse: EndSessionResponseSchema,
   SessionList: SessionListSchema,
   StartSessionRequest: StartSessionRequestSchema,
   Status: StatusSchema,

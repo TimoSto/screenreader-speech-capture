@@ -192,7 +192,9 @@ Rules:
 Speech entries and [sessions](speech-capture.md#sessions) live in memory, so a restart empties the
 buffer and the session list. `seq` keeps rising ([HTTP API](http-api.md#data-model)), so clients
 that kept a cursor or a live feed go on with the new run's speech. Session ids start again at 1:
-start a new session. A client wait fails if the bridge is down when it
+start a new session. An id kept from before the
+restart can name a new session, also for `session end <id>`
+([#307](https://github.com/TimoSto/screenreader-speech-capture/issues/307)). A client wait fails if the bridge is down when it
 [checks the buffer](client.md#before-a-wait-says-no); one that spans a whole restart can miss speech
 ([#307](https://github.com/TimoSto/screenreader-speech-capture/issues/307)). The socket voice reconnects by itself on its next
 `Speak` call (it retries a failed send once), so the screen reader doesn't need to be restarted.

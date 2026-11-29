@@ -22,6 +22,7 @@ import {
   expectArgs,
   intArg,
   optionalInt,
+  pinnedSession,
   resolveSince,
   scope,
   sessionOption,
@@ -70,7 +71,10 @@ const SESSION_START: HelpLine = {
   usage: 'session start <name> [--run <label>]',
   description: ['Start a session (the previous one ends) and print its id'],
 };
-const SESSION_END: HelpLine = { usage: 'session end', description: ['End the current session'] };
+const SESSION_END: HelpLine = {
+  usage: 'session end [<id>]',
+  description: ['End the current session; <id>: only if current'],
+};
 const SESSION_DELETE: HelpLine = {
   usage: 'session delete <id>',
   description: ['Delete an ended session and its speech'],
@@ -83,7 +87,7 @@ const SESSION_LIST: HelpLine = {
 export const session: Command = {
   options: ['run'],
   help: [SESSION_START, SESSION_END, SESSION_DELETE, SESSION_LIST],
-  async run(args, { values, speech, out, io }) {
+  async run(args, { values, speech, out, io, json }) {
     const [action, ...rest] = args;
     if (action !== 'start' && values.run !== undefined) {
       throw new UsageError('--run only goes with "session start".');
@@ -104,11 +108,25 @@ export const session: Command = {
         out('session start', started, String(started.id));
         return EXIT.ok;
       }
-      case 'end':
-        expectArgs(rest, 0, SESSION_END.usage);
-        await speech().endSession();
-        out('session end', { ended: true }, 'Session ended.');
+      case 'end': {
+        const [raw, ...extra] = rest;
+        if (extra.length > 0) throw new UsageError(`Usage: ${NAME} ${SESSION_END.usage}`);
+        const id =
+          raw === undefined
+            ? pinnedSession(io.pinnedSession)
+            : intArg(raw, 1, `The session id must be an integer >= 1, got "${raw}".`);
+        if (id === undefined) {
+          await speech().endSession();
+          out('session end', { ended: true }, 'Session ended.');
+        } else if (await speech().endSession({ session: id })) {
+          out('session end', { ended: true }, `Session ${id} ended.`);
+        } else {
+          // Nothing to do is a success, so cleaning up twice works.
+          io.stderr(`Warning: session ${id} is not current: nothing ended.\n`);
+          if (json) out('session end', { ended: false }, '');
+        }
         return EXIT.ok;
+      }
       case 'delete': {
         const [raw] = expectArgs(rest, 1, SESSION_DELETE.usage);
         const id = intArg(raw, 1, `The session id must be an integer >= 1, got "${raw}".`);
@@ -189,7 +207,7 @@ export const speech: Command = {
     // Options are checked before the bridge is asked for the current session.
     const since = sinceOption(values);
     const limit = optionalInt(values, 'limit', 1);
-    const session = scope(values);
+    const session = scope(values, io.pinnedSession);
     const options = {
       since: (await resolveSince(since, client, session)) ?? 0,
       limit,
@@ -217,7 +235,7 @@ export const text: Command = {
     expectArgs(args, 0, TEXT.usage);
     const client = speech();
     const since = sinceOption(values);
-    const session = scope(values);
+    const session = scope(values, io.pinnedSession);
     const options = { since: (await resolveSince(since, client, session)) ?? 0, session };
     // `getText` is `getSpeech` joined; reading the entries keeps what is left on truncation.
     const { entries, truncated } = await readAll(io, () => client.getSpeech(options));
@@ -257,7 +275,7 @@ export const wait: Command = {
     const client = speech();
     const since = sinceOption(values);
     const timeout = optionalInt(values, 'timeout', 0);
-    const session = scope(values);
+    const session = scope(values, io.pinnedSession);
     const options = {
       since: (await resolveSince(since, client, session)) ?? 0,
       timeout,
@@ -300,11 +318,14 @@ export const waitSilence: Command = {
     const firstWithin = optionalInt(values, 'first-within', 0);
     const quietFor = optionalInt(values, 'quiet-for', 1);
     const timeout = optionalInt(values, 'timeout', 0);
+    // Read only when a marker has to be found.
+    const markerScope =
+      typeof since === 'object' ? (pinnedSession(io.pinnedSession) ?? 'active') : 'active';
     const client = speech();
     try {
       const { status } = await client.waitForSilence({
         // A marker is looked for where `speech` would read it; silence is about all speech.
-        since: await resolveSince(since, client, 'active'),
+        since: await resolveSince(since, client, markerScope),
         firstWithin,
         quietFor,
         timeout,

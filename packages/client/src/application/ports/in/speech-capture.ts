@@ -97,6 +97,14 @@ export interface SilenceResult {
   status: 'silent' | 'no-speech';
 }
 
+export interface EndSessionOptions {
+  /**
+   * End the current session only if it has this `id`, for example the one `startSession` returned.
+   * Default (also `undefined`): whichever session is current.
+   */
+  session?: number | undefined;
+}
+
 export interface RecordOptions extends Pick<SilenceOptions, 'quietFor' | 'timeout'> {
   /**
    * Milliseconds the screen reader may take to start talking after `fn`; `quietFor` counts from
@@ -174,8 +182,14 @@ export interface SpeechCapture {
    * share the screen reader.
    */
   startSession(name: string, options?: StartSessionOptions): Promise<StartedSession>;
-  /** Ends the current session. Speech after this belongs to no session. */
-  endSession(): Promise<void>;
+  /**
+   * Ends the current session. Speech after this belongs to no session. With `session`, ends it only
+   * if it has that id, so another client's session keeps running: resolves `false` if it isn't
+   * current and nothing was ended. Without `session` it resolves `true`, whether or not a session
+   * was current. A bridge before API 1.27 can't check the id itself: the client looks first, which
+   * leaves a short moment in which another session can start.
+   */
+  endSession(options?: EndSessionOptions): Promise<boolean>;
   /**
    * Deletes an ended session and its speech from the bridge's buffer (needs bridge API 1.16).
    * Rejects with `BridgeHttpError` (`INVALID_REQUEST`) for the current session and `NOT_FOUND` for

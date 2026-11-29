@@ -123,8 +123,9 @@ sequenceDiagram
         end
         Note over A: judge what was announced
     end
-    A->>CLI: session end
-    CLI->>B: POST /api/v1/sessions/end
+    A->>CLI: session end 7
+    CLI->>B: GET /api/v1/sessions (still current?)
+    CLI->>B: POST /api/v1/sessions/end?session=7
 ```
 
 ## Recovering from a silent step

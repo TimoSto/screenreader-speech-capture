@@ -4,11 +4,12 @@
 import { toJsonSchema } from '@valibot/to-json-schema';
 import type * as v from 'valibot';
 import { URL_ENV } from '../../../domain/bridge-url.js';
+import { CLIENT_NAME_ENV } from '../../../domain/client-name.js';
 import { OUTPUT_ENV } from '../../../domain/output-format.js';
 import { EXIT, type Command } from './command.js';
 import { COMMANDS } from './commands/index.js';
 import { CLI_OUTPUT, CliErrorOutput, type CliCommand, type HelpOutput } from './output.js';
-import { GLOBAL_OPTIONS, NAME, OPTIONS } from './options.js';
+import { GLOBAL_OPTIONS, NAME, OPTIONS, SESSION_ENV } from './options.js';
 
 type Help = v.InferOutput<typeof HelpOutput>;
 
@@ -50,6 +51,10 @@ export function helpJson(version: string, only?: { name: string; command: Comman
       [OUTPUT_ENV]: 'json or text: the output without --json (above the config file).',
       // CONFIG_PATH_ENV in adapters/out/fs-config, which an in adapter may not import.
       SR_SPEECH_CLIENT_CONFIG: 'The client config file to use.',
+      [SESSION_ENV]:
+        'A session id: what speech, text and wait read without --session or --all, and what ' +
+        'session end ends without an id.',
+      [CLIENT_NAME_ENV]: `The name the bridge knows this client by, default "<host> cli".`,
     },
   };
 }

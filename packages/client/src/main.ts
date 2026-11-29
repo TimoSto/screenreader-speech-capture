@@ -8,6 +8,7 @@ import { FetchBridgeApi } from './adapters/out/http/fetch-bridge-api.js';
 import type { ManageClientConfig } from './application/ports/in/manage-client-config.js';
 import type {
   ClearOptions,
+  EndSessionOptions,
   FindMarkerOptions,
   GetSpeechOptions,
   GetTextOptions,
@@ -38,6 +39,7 @@ import { URL_ENV } from './domain/bridge-url.js';
 import { OUTPUT_ENV } from './domain/output-format.js';
 import type { BridgeStatus } from './domain/bridge-status.js';
 import type { SessionList, StartedSession } from './domain/session.js';
+import { CLIENT_NAME_ENV, envClientName } from './domain/client-name.js';
 import type { FocusedWindow, ScreenPoint } from './domain/native-input.js';
 import type { SpeechEntry } from './domain/speech-entry.js';
 import type { SpeechMatch } from './domain/text-match.js';
@@ -62,11 +64,15 @@ export interface SpeechCaptureClientOptions {
    * config file, then `http://localhost:5151` (docs/usage/client.md#bridge-url).
    */
   baseUrl?: string | undefined;
-  /** Where `SR_SPEECH_URL` and `SR_SPEECH_CLIENT_CONFIG` are read. Default `process.env`. */
+  /**
+   * Where `SR_SPEECH_URL`, `SR_SPEECH_CLIENT_CONFIG` and `SR_SPEECH_CLIENT_NAME` are read.
+   * Default `process.env`.
+   */
   env?: NodeJS.ProcessEnv;
   /**
    * Names this client to the bridge, which warns when one client ends or replaces another one's
-   * session (two clients sharing one screen reader). Default: `<host> pid <process id>`.
+   * session (two clients sharing one screen reader). Default: `SR_SPEECH_CLIENT_NAME`, then
+   * `<host> pid <process id>`.
    */
   clientName?: string | undefined;
 }
@@ -84,11 +90,15 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput {
   readonly #resolveUrl: () => Promise<string>;
 
   constructor(options: SpeechCaptureClientOptions = {}) {
-    const config = createClientConfig(options.env ?? process.env);
+    const env = options.env ?? process.env;
+    const config = createClientConfig(env);
     this.#resolveUrl = async () => (await config.get('url', { url: options.baseUrl })).value;
     const api = new FetchBridgeApi({
       baseUrl: this.#resolveUrl,
-      clientName: options.clientName ?? `${hostname()} pid ${process.pid}`,
+      clientName:
+        options.clientName ??
+        envClientName(env[CLIENT_NAME_ENV]) ??
+        `${hostname()} pid ${process.pid}`,
     });
     this.#service = new SpeechCaptureService({ api, clock: new SystemClock() });
     this.#input = new NativeInputService({ api });
@@ -149,8 +159,8 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput {
     return this.#service.startSession(name, options);
   }
 
-  endSession(): Promise<void> {
-    return this.#service.endSession();
+  endSession(options?: EndSessionOptions): Promise<boolean> {
+    return this.#service.endSession(options);
   }
 
   deleteSession(id: number): Promise<void> {

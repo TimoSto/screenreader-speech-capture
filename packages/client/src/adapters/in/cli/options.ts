@@ -98,17 +98,27 @@ export function sessionOption(values: Values): SessionRef | undefined {
   return intArg(raw, 1, `--session must be a session id (>= 1) or current, got "${raw}".`);
 }
 
+/** Pins the CLI to one session (docs/usage/client.md#cli-for-agents). */
+export const SESSION_ENV = 'SR_SPEECH_SESSION';
+
+/** The session id {@link SESSION_ENV} holds, `undefined` if it is empty or unset. */
+export function pinnedSession(raw: string | undefined): number | undefined {
+  if (raw === undefined || raw === '') return undefined;
+  return intArg(raw, 1, `${SESSION_ENV} must be a session id (>= 1), got "${raw}".`);
+}
+
 /**
  * The session `speech`, `text` and `wait` read: `--session <id|current>`, nothing with `--all`,
- * otherwise `active`: the current session, or the whole buffer when none is current, resolved by
- * the bridge in the same request (API 1.23). An explicit `--session current` stays `'current'`:
- * with none current that is the bridge's `NOT_FOUND`.
+ * otherwise the `pinned` one, otherwise `active`: the current session, or the whole buffer when
+ * none is current, resolved by the bridge in the same request (API 1.23). An explicit `--session
+ * current` stays `'current'`: with none current that is the bridge's `NOT_FOUND`. `pinned` is
+ * only checked when it is the one that counts.
  */
-export function scope(values: Values): SessionRef | undefined {
+export function scope(values: Values, pinned?: string): SessionRef | undefined {
   const session = sessionOption(values);
   if (values.all && session !== undefined) throw new UsageError('Use either --session or --all.');
   if (session !== undefined) return session;
-  return values.all ? undefined : 'active';
+  return values.all ? undefined : (pinnedSession(pinned) ?? 'active');
 }
 
 /** A required integer option, may be negative (a screen left of the primary one): `--x=-5`. */

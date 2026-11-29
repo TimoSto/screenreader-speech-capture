@@ -47,7 +47,8 @@ that is now refused).
 
 1.26 stopped input nobody waits for (an exception too): when the client of \`POST /input/click\`,
 \`/input/keys\` or \`/input/focus\` closes the connection before the answer, what isn't sent yet is
-cancelled, and a shutdown stops a running sequence with \`503\`.
+cancelled, and a shutdown stops a running sequence with \`503\`. 1.27 added the \`session\`
+parameter of \`POST /sessions/end\`.
 
 Nothing in a request is ignored (since 1.25): a query parameter or body field the endpoint doesn't
 know, a query parameter without a value or given twice, and a body on an endpoint that takes none
@@ -728,18 +729,42 @@ session in \`replaced\`.
       operationId: 'endSession',
       summary: 'End the current session',
       description:
-        "Entries after this have `sessionId` `null`. Does nothing if no session is current. Ending another client's session (by `X-SR-Speech-Client`) is logged as a warning.",
+        "Entries after this have `sessionId` `null`. Does nothing if no session is current. Ending another client's session (by `X-SR-Speech-Client`) is logged as a warning. With `session` (since API 1.27), ends only that session: if another one or none is current, nothing happens, and the answer says so. That is how a client ends only its own session. Session ids start again at 1 when the bridge restarts.",
       parameters: [
+        {
+          name: 'session',
+          in: 'query',
+          required: false,
+          description:
+            'End the current session only if it has this `id` (since API 1.27). A bridge before 1.25 ignores it and ends whatever is current; 1.25 and 1.26 answer `400`.',
+          schema: {
+            type: 'integer',
+            minimum: 1,
+          },
+        },
         {
           $ref: '#/components/parameters/Client',
         },
       ],
       responses: {
+        '200': {
+          description: 'With `session`: what was ended.',
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/EndSessionResponse',
+              },
+            },
+          },
+        },
         '204': {
-          description: 'Ended (or none was current).',
+          description: 'Without `session`: ended (or none was current).',
         },
         '400': {
           $ref: '#/components/responses/InvalidRequest',
+        },
+        '404': {
+          $ref: '#/components/responses/SessionNotFound',
         },
       },
     },

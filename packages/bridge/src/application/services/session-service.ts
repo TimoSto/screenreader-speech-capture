@@ -1,4 +1,4 @@
-import { sessionLabel } from '../../domain/session.js';
+import { sessionLabel, type SessionSummary } from '../../domain/session.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type {
   ManageSessions,
@@ -56,14 +56,15 @@ export class SessionService implements ManageSessions {
     return { session: started, replaced };
   }
 
-  end(client?: string | null): void {
+  end(client?: string | null, session?: number): SessionSummary | null {
     const owner = clientLabel(client);
-    const ended = this.deps.log.endSession(this.deps.clock.now());
-    if (!ended) return;
+    const ended = this.deps.log.endSession(this.deps.clock.now(), session);
+    if (!ended) return null;
     this.deps.events.publish({ type: 'session', session: ended });
     if (ended.client !== owner) {
       this.deps.logger.warn(`client ${owner ?? 'unknown'} ended ${describe(ended)}`);
     }
+    return ended;
   }
 
   delete(id: number): void {

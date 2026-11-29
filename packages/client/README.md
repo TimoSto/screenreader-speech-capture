@@ -56,6 +56,9 @@ console.log(entries.map((e) => e.text)); // [ 'Checkout - Google Chrome' ]
 await sr.endSession();
 ```
 
+Where others use the same screen reader, `startSession` returns the session and
+`endSession({ session: id })` ends only that one.
+
 All functions: [Functions](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client.md#functions).
 
 ## CLI for agents and scripts

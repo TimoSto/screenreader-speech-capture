@@ -247,7 +247,15 @@ export const CLI_OUTPUT = {
     ),
   ),
   'session start': StartedSessionOutput,
-  'session end': v.object({ ended: v.literal(true) }),
+  'session end': v.object({
+    ended: v.pipe(
+      v.boolean(),
+      v.description(
+        '`false` only with a session id (or SR_SPEECH_SESSION): that session is not current, ' +
+          'so nothing was ended. Exit code 0 either way.',
+      ),
+    ),
+  }),
   'session delete': v.object({ deleted: v.literal(true) }),
   'session list': SessionListOutput,
   clear: v.object({ cleared: v.literal(true) }),

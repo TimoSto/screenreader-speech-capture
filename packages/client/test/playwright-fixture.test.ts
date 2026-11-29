@@ -1,5 +1,5 @@
 // The fixture's per-test session handling against a real bridge (no browser needed).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { RecordingInputInjector } from '../../bridge/test/fakes.js';
 import { freePort, send, start } from '../../bridge/test/helpers.js';
 import { checkServerVersion } from '../src/adapters/in/playwright/check-version.js';
@@ -28,6 +28,7 @@ function testInfo(status: string, titlePath = ['a.spec.ts', 'suite', 'works']) {
     titlePath,
     status,
     expectedStatus: 'passed',
+    annotations: [],
     attach: (name, o) => {
       attachments.push({ name, body: o.body });
       return Promise.resolve();
@@ -86,6 +87,30 @@ describe('withTestSession', () => {
     expect(attachments[0]?.body).toBe(
       `[incomplete: ${TRUNCATED_HINT}]\n${lines.slice(-5).join('\n')}`,
     );
+  });
+
+  it("leaves another client's session running, and says that its own was replaced", async () => {
+    const b = await start();
+    const url = `http://127.0.0.1:${b.httpPort}`;
+    const [mine, other] = ['worker', 'agent'].map(
+      (clientName) => new SpeechCaptureClient({ baseUrl: url, env, clientName }),
+    );
+    const { info, attachments } = testInfo('passed');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+    await withTestSession(mine!, info, { run: 'r', attach: 'always' }, async () => {
+      await send(b.tcpPort, 'mine\r\n');
+      await mine!.waitForOutput('mine');
+      await other!.startSession('audit');
+    });
+    expect((await mine!.sessions()).currentId).toBe(2);
+    expect(attachments[0]?.body).toBe('mine');
+    expect(info.annotations).toEqual([
+      {
+        type: 'speech-session-lost',
+        description: expect.stringContaining('"audit" of agent') as string,
+      },
+    ]);
   });
 
   it('ends the session and attaches when the test body throws', async () => {

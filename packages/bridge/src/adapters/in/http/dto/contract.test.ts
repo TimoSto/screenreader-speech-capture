@@ -12,6 +12,7 @@ import {
   SessionSchema,
   SpeechEntrySchema,
   SpeechListSchema,
+  EndSessionResponseSchema,
   StartSessionResponseSchema,
   StatusSchema,
   WaitResultSchema,
@@ -21,7 +22,12 @@ import { entry, session, status } from '../../../../../test/dto-fixtures.js';
 import { DEFAULT_CONFIG } from '../../../../domain/config/index.js';
 import { toConfigDto, toConfigOverridesDto } from './config.js';
 import { toFocusedWindowDto, toInputCaptureDto } from './input.js';
-import { toSessionDto, toSessionListDto, toStartSessionResponseDto } from './session.js';
+import {
+  toEndSessionResponseDto,
+  toSessionDto,
+  toSessionListDto,
+  toStartSessionResponseDto,
+} from './session.js';
 import { toLatestMarkerDto, toSpeechEntryDto, toSpeechListDto, toWaitResultDto } from './speech.js';
 import { toStatusDto } from './status.js';
 
@@ -67,6 +73,8 @@ const cases: [string, DtoSchema, unknown][] = [
     StartSessionResponseSchema,
     toStartSessionResponseDto({ session: session(), replaced: session(new Date()) }),
   ],
+  ['ended session', EndSessionResponseSchema, toEndSessionResponseDto(session(new Date()))],
+  ['no ended session', EndSessionResponseSchema, toEndSessionResponseDto(null)],
   [
     'session list',
     SessionListSchema,

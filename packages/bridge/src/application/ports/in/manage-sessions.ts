@@ -33,10 +33,11 @@ export interface ManageSessions {
    */
   start(options: StartSessionOptions): StartedSession;
   /**
-   * Ends the current session. Does nothing if none is current. Ending another client's session
-   * is logged as a warning.
+   * Ends the current session and returns it, `null` if there was nothing to end: no session is
+   * current, or, with `session` (an id), another one is. `NOT_FOUND` for an id never given out.
+   * Ending another client's session is logged as a warning.
    */
-  end(client?: string | null): void;
+  end(client?: string | null, session?: number): SessionSummary | null;
   /**
    * Deletes an ended session and its speech. Rejects with `INVALID_REQUEST` for the current
    * session, `NOT_FOUND` for an id never given out. Publishes no event.

@@ -127,13 +127,13 @@ otherwise a wrong label becomes the expectation and passes.
 ## Step 4: Start the run and put the browser in the foreground
 
 1. `client status --json`: if `session.current` is set, ask the user before you touch the browser,
-   and on their yes `client session end`.
+   and on their yes `client session end <its id>`.
 2. If the flow needs a login and the browser isn't signed in, open the page with MCP
    `browser_navigate` and hand over ([logins](references/logins.md)).
 3. `client session start '<short task name>' --json` (prefer it over `clear`) and keep its `id`. If
    it warns that it **ended another client's session**, stop and tell the user: two clients can't
-   share the screen reader. Another CLI on your machine gets no warning, so every entry's
-   `sessionId` must be your `id`.
+   share the screen reader. Another CLI on your machine gets no warning unless it has its own
+   `SR_SPEECH_CLIENT_NAME`, so every entry's `sessionId` must be your `id`.
 4. Open the page in its start state with MCP `browser_navigate`. Skip this if the first step listens
    to the page load.
 5. [Focus the page](#focus-the-page). Its check must pass before the first step. A step that listens
@@ -250,8 +250,8 @@ key commands do nothing while plain keys work, say so rather than concluding the
 
 ## Step 6: Report
 
-If `client status --json` still shows your `id` as `session.current.id`, run `client session end`;
-otherwise leave the other session running. Then follow
+Run `client session end <your id> --json`. It ends only your session: on `"ended": false` someone
+else's is running or yours is already over, so leave it. Then follow
 [the report template](references/report-template.md) (read it first), keeping **page findings**
 apart from **environment doubts**. Say plainly what you could not verify, including rehearsal
 suspicions the run didn't confirm. Give the report in the chat; write a file only if the user asks
