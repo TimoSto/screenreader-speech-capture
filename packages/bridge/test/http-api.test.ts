@@ -401,6 +401,13 @@ describe('HTTP API', () => {
       (entries) => entries.length === 1,
     );
     expect(before!.seq).toBe(Date.parse(run.startedAt));
+    const session = await fetch(api(first, '/sessions'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'first run' }),
+    });
+    const { id } = await json<{ id: number }>(session);
+    expect(id).toBe(Date.parse(run.startedAt));
     await first.stop();
 
     const second = await start({}, { clock });
@@ -414,6 +421,22 @@ describe('HTTP API', () => {
     );
     expect(after.map((entry) => entry.text)).toEqual(['after']);
     expect(after[0]!.seq).toBeGreaterThan(before!.seq);
+
+    // It says that something is missing; a read from the start doesn't.
+    const truncated = async (query: string) =>
+      (await json<SpeechListDto>(await fetch(api(second, `/speech${query}`)))).truncated;
+    expect(await truncated(`?since=${before!.seq - 1}`)).toBe(true);
+    expect(await truncated('?since=0')).toBe(false);
+    // The first run's session doesn't exist in this one.
+    for (const [method, path] of [
+      ['GET', `/speech?session=${id}`],
+      ['GET', `/speech/wait?contains=x&session=${id}`],
+      ['GET', `/speech/stream?session=${id}`],
+      ['POST', `/sessions/end?session=${id}`],
+      ['DELETE', `/sessions?session=${id}`],
+    ] as const) {
+      expect((await fetch(api(second, path), { method })).status, path).toBe(404);
+    }
   });
 
   it('rejects a Last-Event-ID that is not a plain seq', async () => {

@@ -3,7 +3,7 @@
  * docs/usage/http-api.md#versioning. Within a major version the enums of the answers never grow
  * (`openapi/freeze.test.ts`).
  */
-export const API_VERSION = '1.28';
+export const API_VERSION = '1.29';
 
 /** Path prefix of every API route. */
 export const API_PREFIX = '/api/v1';

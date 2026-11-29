@@ -21,8 +21,8 @@ export interface ListOptions {
 
 /**
  * What a watcher gets: the speech events, plus `truncated` before a replay when entries after
- * `since` were already dropped because the buffer was full (or `since` is newer than anything the
- * bridge recorded), and `position` first when there is no `since`: the `seq` of the newest entry
+ * `since` were already dropped because the buffer was full (or `since` is from another run), and
+ * `position` first when there is no `since`: the `seq` of the newest entry
  * recorded so far, from where a reconnect can pick up. Every entry that follows has a higher `seq`.
  */
 export type WatchEvent = SpeechEvent | { type: 'truncated' } | { type: 'position'; seq: number };
@@ -56,9 +56,9 @@ export interface SpeechUseCases {
    * Calls `listener` with every new entry and clear, until the returned function is called.
    * With `since`, it first gets the buffered entries with `seq > since` (an SSE reconnect with
    * `Last-Event-ID`), with nothing missed or repeated in between. If some of them were already
-   * dropped, a `truncated` event comes first. A `since` above every `seq` the bridge has handed out
-   * (a cursor from another run, after the clock went back) is a gap too: `truncated`, then the
-   * whole buffer. Without `since`, the first event is `position`. Throws `NOT_FOUND` for an
+   * dropped, or `since` is from another run, a `truncated` event comes first. With a `since`
+   * above every `seq` the bridge has handed out (after the clock went back), the whole buffer
+   * follows it. Without `since`, the first event is `position`. Throws `NOT_FOUND` for an
    * unknown session, before calling `listener`.
    *
    * With `pace`, the replay may go on after `watch` returns. It reads the buffer until it has
@@ -71,7 +71,7 @@ export interface SpeechUseCases {
    * Without `session`, wipes the buffer and the ended sessions. With one, drops only the entries
    * and markers of the current session (`current` or its id) or of `none`, and the session stays
    * current: `INVALID_REQUEST` for an ended session, `NOT_FOUND` for `current` with none current
-   * or an id never given out. Publishes a `clear` event (with `sessionId` for a scope). `seq`
+   * or an id this run never gave out. Publishes a `clear` event (with `sessionId` for a scope). `seq`
    * keeps counting.
    */
   clear(session?: SessionFilter): void;

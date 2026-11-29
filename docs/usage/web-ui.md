@@ -61,8 +61,9 @@ status bar; it does not poll. It needs no endpoint of its own.
 Lists the [sessions](speech-capture.md#sessions) still in the buffer, so you can tell test runs
 and agent tasks apart.
 
-- Sessions are listed newest first (grouping by `run` is *(planned)*). Each shows its name, start
-  time, duration and number of entries. The current session has a "live" badge. A screen reader
+- Sessions are listed newest first (grouping by `run` is *(planned)*). Each shows its name, then
+  run, duration, number of entries and, last, its number (the `id`, which is long). The current
+  session has a "live" badge. A screen reader
   doesn't hear its duration and number of entries, nor the number of **Records outside sessions**
   while no session is running: they keep changing, and it would read the focused row again each time
   (and record that, too).
@@ -84,7 +85,7 @@ and agent tasks apart.
 
 The main area. It shows the entries of the selected session, oldest first, newest at the bottom.
 
-- The heading is `#<session id> <session name>`, or "Records outside sessions" for the speech
+- The heading is `<session name> #<session id>`, or "Records outside sessions" for the speech
   outside any session.
 - Each row shows when it arrived (`receivedAt`, `hh:mm:ss.mmm`), the text, and its `seq`. A marker
   entry (added through the API) is a row with a bookmark pill. A row that just arrived is tinted

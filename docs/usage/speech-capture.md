@@ -37,7 +37,8 @@ How the bridge listens, frames and decodes those lines is in
 The buffer is an in-memory list, oldest first, with at most `buffer.maxEntries` entries (default
 10 000). When it is full, the oldest entry is dropped for each new one. `GET /api/v1/status`
 reports `buffer.firstSeq` and `buffer.lastSeq`. If entries after a request's `since` were dropped
-this way, the response has `"truncated": true`, so a test can tell that it missed something.
+this way, the response has `"truncated": true`, so a test can tell that it missed something. So
+does a `since` from [before a restart](http-api.md#data-model).
 Entries removed by a clear don't count. The size can be set on the web UI's
 [Settings](web-ui.md#settings) page too.
 
@@ -53,7 +54,8 @@ and readers can tell them apart.
 - Every entry recorded while a session is current gets its `sessionId`, markers included.
   Entries outside any session (before the first one, or after `POST /api/v1/sessions/end`) have
   `sessionId: null`. Reads with `session=none` return only those ([HTTP API](http-api.md#data-model)).
-- Session `id`s increase and restart at 1 with the bridge (unlike `seq`, which keeps rising).
+- Session `id`s increase and, like `seq`, keep rising across restarts, so an id is never reused
+  ([data model](http-api.md#data-model)).
 - Two clients (for example two Playwright workers) can't share the screen reader: each new
   session ends the other one's. The bridge doesn't lock sessions, but it warns when a client
   ends or replaces another client's session ([Clients](http-api.md#clients)). A client that ends

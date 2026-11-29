@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: screenreader-speech-capture bridge API
-  version: '1.28'
+  version: '1.29'
   summary: Capture what a screen reader says and read it over HTTP.
   description: |
     REST + Server-Sent Events API of the bridge. `info.version` is the API version that
@@ -44,7 +44,8 @@ info:
     `/input/keys` or `/input/focus` closes the connection before the answer, what isn't sent yet is
     cancelled, and a shutdown stops a running sequence with `503`. 1.27 added the `session`
     parameter of `POST /sessions/end`. 1.28 added `details.endpoint` to the `404` of an
-    unknown endpoint.
+    unknown endpoint. 1.29 gave session ids the start of the run as their first value, like `seq`,
+    so an id of an earlier run is a `404`, and marks a `since` of an earlier run as `truncated`.
 
     Bridge and clients are released separately. Within a major version, an enum in an answer never gets
     another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -91,6 +92,10 @@ paths:
       description: |
         Entries with `seq > since`, oldest first. Page through the buffer by asking again with
         the last entry's `seq` as `since` while `hasMore` is `true`.
+
+        A `since` that isn't from this bridge run is `truncated` (since API 1.29): what that run
+        recorded is gone. That is a `since` before the one preceding the run's first entry, or above
+        every `seq` handed out (after the clock went back). `0` reads from the start and isn't.
       parameters:
         - $ref: '#/components/parameters/Since'
         - name: limit
@@ -160,7 +165,8 @@ paths:
       description: |
         Waits for the first speech entry with `seq > since` that matches, including one that is
         already in the buffer. Exactly one of `contains` and `regex` is required. Markers never
-        match. Closing the request stops the wait.
+        match. Closing the request stops the wait. A `since` of an earlier bridge run waits like any
+        other: the answer doesn't say that speech before the restart is gone.
 
         Answers `200` both on a match and on timeout; `matched` tells them apart. A timeout is an
         expected answer, not an error (a `408` would make browsers and proxies repeat the
@@ -261,12 +267,13 @@ paths:
         know the event ignore it.
 
         A reconnect with `Last-Event-ID` first gets the buffered entries after that `seq`, then
-        the live ones, with nothing missed or repeated in between. `seq` keeps rising across
-        bridge restarts, so this also works after a restart. If some of the missed entries
+        the live ones, with nothing missed or repeated in between. If some of the missed entries
         were already dropped because the buffer was full, a `truncated` event with `data: {}`
-        comes before them. The same goes for a `Last-Event-ID` above every `seq` the bridge has
-        handed out (a cursor from another run, after the clock went back): `truncated`, then the
-        whole buffer (since API 1.12). The replay follows the client's reading speed. If entries are dropped
+        comes before them. `seq` keeps rising across bridge restarts, so a reconnect goes on into the
+        new run, also with a `truncated` event first (since API 1.29): what the old run still recorded
+        is gone. A `Last-Event-ID` above every `seq` the bridge has handed out (after the clock went
+        back) gets `truncated`, then the whole buffer (since API 1.12). Until an entry of the new run
+        arrives, every reconnect says `truncated` again. The replay follows the client's reading speed. If entries are dropped
         while it runs, another `truncated` event comes at that point, and a `clear` or `session`
         event that happens meanwhile comes between the replayed entries.
 
@@ -532,7 +539,7 @@ paths:
         - sessions
       operationId: endSession
       summary: End the current session
-      description: "Entries after this have `sessionId` `null`. Does nothing if no session is current. Ending another client's session (by `X-SR-Speech-Client`) is logged as a warning. With `session` (since API 1.27), ends only that session: if another one or none is current, nothing happens, and the answer says so. That is how a client ends only its own session. Session ids start again at 1 when the bridge restarts."
+      description: "Entries after this have `sessionId` `null`. Does nothing if no session is current. Ending another client's session (by `X-SR-Speech-Client`) is logged as a warning. With `session` (since API 1.27), ends only that session: if another one or none is current, nothing happens, and the answer says so. That is how a client ends only its own session. Session ids are not given out again after a restart (since API 1.29): the id of an earlier run answers `404`."
       parameters:
         - name: session
           in: query
@@ -663,7 +670,7 @@ components:
     Since:
       name: since
       in: query
-      description: Only entries with `seq` greater than this.
+      description: Only entries with `seq` greater than this. One from an earlier bridge run reads the current run from its start.
       schema:
         type: integer
         minimum: 0
@@ -708,7 +715,7 @@ components:
         maxLength: 1000
   responses:
     SessionNotFound:
-      description: '`session=current` while no session is current, or a session id never given out.'
+      description: '`session=current` while no session is current, or a session id this bridge run never gave out.'
       content:
         application/json:
           schema:
@@ -826,7 +833,7 @@ components:
             $ref: '#/components/schemas/SpeechEntry'
         truncated:
           type: boolean
-          description: '`true` when entries after `since` were dropped because the buffer was full.'
+          description: '`true` when entries after `since` are missing: dropped because the buffer was full, or `since` is from another bridge run (since API 1.29).'
         hasMore:
           type: boolean
           description: "`true` when more entries follow: ask again with the last entry's `seq` as `since`."
@@ -1013,7 +1020,7 @@ components:
         id:
           type: integer
           minimum: 1
-          description: Increasing, restarts at 1 with the bridge.
+          description: "Increasing, also across restarts (since API 1.29): the first session of a bridge run gets the run's start time in milliseconds, so an id is never given out twice."
         name:
           type: string
         run:
@@ -1084,7 +1091,7 @@ components:
         id:
           type: integer
           minimum: 1
-          description: Increasing, restarts at 1 with the bridge.
+          description: "Increasing, also across restarts (since API 1.29): the first session of a bridge run gets the run's start time in milliseconds, so an id is never given out twice."
         name:
           type: string
         run:

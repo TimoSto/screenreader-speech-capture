@@ -80,7 +80,11 @@ const unreachable = () => new BridgeUnreachableError('http://vm:5151');
 /** An in-memory bridge: a seq counter that survives `clear`, sessions, live feeds and a call log. */
 export class FakeBridgeApi implements BridgeApi {
   entries: SpeechEntry[] = [];
+  /** The run's first `seq` and session id; its `startedAt` is this many ms after the epoch. */
+  private runStart = 1;
   private seq = 0;
+  /** Session ids start at 1 again after a restart, as before API 1.29. */
+  reusesSessionIds = false;
   /** Highest `seq` dropped as if the buffer were full, since the last clear. */
   private droppedUpToSeq = 0;
   /** The client name this fake bridge sees on requests (`X-SR-Speech-Client`). */
@@ -146,7 +150,7 @@ export class FakeBridgeApi implements BridgeApi {
     const size = Math.min(query.limit ?? 1000, this.pageSize);
     return Promise.resolve({
       entries: after.slice(0, size),
-      truncated: query.since < this.droppedUpToSeq,
+      truncated: this.foreign(query.since) || query.since < this.droppedUpToSeq,
       hasMore: after.length > size,
     });
   }
@@ -384,7 +388,7 @@ export class FakeBridgeApi implements BridgeApi {
     const stale = lastEventId !== null && lastEventId > this.seq;
     const since = stale ? 0 : lastEventId;
     if (lastEventId === null) stream.push({ type: 'position', seq: this.seq });
-    if (stale || (since !== null && since < this.droppedUpToSeq)) {
+    if (stale || (since !== null && (this.foreign(since) || since < this.droppedUpToSeq))) {
       stream.push({ type: 'truncated' });
     }
     if (since !== null && !this.stalled) {
@@ -447,17 +451,24 @@ export class FakeBridgeApi implements BridgeApi {
   }
 
   /**
-   * A new bridge run: `seq` goes on from 1001 (the real bridge starts it at its start time),
-   * session ids start again at 1, the buffer is empty, open feeds drop.
+   * A new bridge run, 1000 ms later: `seq` and session ids go on from its start (the real bridge
+   * takes the start time), the buffer is empty, open feeds drop.
    */
   restart(): void {
     this.down = false;
-    this.seq = 1000;
+    this.runStart += 1000;
+    this.seq = this.runStart - 1;
     this.entries = [];
+    this.droppedUpToSeq = 0;
     this.allSessions.length = 0;
-    this.lastSessionId = 0;
+    this.lastSessionId = this.reusesSessionIds ? 0 : this.runStart - 1;
     this.current = undefined;
     this.dropStreams(new Error('restarted'));
+  }
+
+  /** A `since` that isn't from this run, as the bridge sees it. */
+  private foreign(since: number): boolean {
+    return since > 0 && (since < this.runStart - 1 || since > this.seq);
   }
 
   private add(kind: SpeechEntry['kind'], text: string): SpeechEntry {
@@ -511,7 +522,7 @@ export class FakeBridgeApi implements BridgeApi {
         version: '0.0.0',
         apiVersion: this.apiVersion,
         state: this.state,
-        startedAt: new Date(0).toISOString(),
+        startedAt: new Date(this.runStart).toISOString(),
       },
       tcp: {
         listening: true,

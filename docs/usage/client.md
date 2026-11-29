@@ -156,23 +156,25 @@ with a `since` option uses the cursor as its default `since`, so it looks at ent
   that were already running. Pass `since` when a call must read a fixed range.
 - The cursor survives a bridge restart: `seq` keeps rising across runs
   ([data model](http-api.md#data-model)), so after a restart the next read or wait starts at the
-  new run's first entry. The speech of the old run is gone.
+  new run's first entry. The speech of the old run is gone, and the client says so (API 1.29):
+  `getSpeech` and `getText` throw `SpeechTruncatedError` until the cursor moves (a match,
+  `startSession`, `setCursor`, `clear`).
 
 ### Functions
 
 | Function | Returns | Description |
 |---|---|---|
-| `getSpeech({ since?, limit?, includeMarkers?, session?, allowTruncated? })` | `SpeechEntry[]` | Recorded speech entries, oldest first. `since` defaults to the cursor, `includeMarkers` to `false`. `session` (an `id` or `'current'`) returns only that session's entries; `'active'` the current session's, or all entries when none is current (API 1.23); without it, all entries. If some of them were dropped because the bridge's buffer was full, it throws `SpeechTruncatedError` (with what is left in `entries`), so an assertion never runs on a transcript with a gap; `allowTruncated: true` returns what is left instead. |
+| `getSpeech({ since?, limit?, includeMarkers?, session?, allowTruncated? })` | `SpeechEntry[]` | Recorded speech entries, oldest first. `since` defaults to the cursor, `includeMarkers` to `false`. `session` (an `id` or `'current'`) returns only that session's entries; `'active'` the current session's, or all entries when none is current (API 1.23); without it, all entries. If some of them are missing (dropped from the bridge's full buffer, or a restart since the cursor), it throws `SpeechTruncatedError` (with what is left in `entries`), so an assertion never runs on a transcript with a gap; `allowTruncated: true` returns what is left instead. |
 | `getText({ since?, separator?, session?, allowTruncated? })` | `string` | All speech since `since` (default: the cursor), joined into one string (`separator` default `'\n'`). Handy for snapshot assertions. Throws `SpeechTruncatedError` like `getSpeech`. |
 | `startSession(name, { run? })` | `Session` + `replaced` | Start a [session](speech-capture.md#sessions) (the previous one ends) and move the cursor to its start. `run` groups sessions, for example of one test run. `replaced` is the session of another client it ended (`null` if none): a sign that two clients share the screen reader. The CLI prints a warning for it. |
 | `endSession({ session? })` | `boolean` | End the current session. Speech after this belongs to no session. With `session` (an id), only if that is the current one: `false` if it isn't, and nothing is ended; without it `true`. The bridge checks the id since API 1.27. For an older one the client looks first, so a session started in that instant could still be ended. |
-| `deleteSession(id)` | `void` | Delete an ended session and its speech from the bridge (needs API 1.16). Rejects with `BridgeHttpError` for the current session (`INVALID_REQUEST`) or an id the bridge never gave out (`NOT_FOUND`). The cursor stays where it is. |
+| `deleteSession(id)` | `void` | Delete an ended session and its speech from the bridge (needs API 1.16). Rejects with `BridgeHttpError` for the current session (`INVALID_REQUEST`) or an id this bridge run never gave out (`NOT_FOUND`). The cursor stays where it is. |
 | `sessions()` | `{ sessions, currentId }` | The sessions still in the buffer plus the current one, newest first. |
 | `clear({ session? })` | `void` | Wipe the whole buffer (all sessions) and reset the cursor. For manual use. With `session` (`'current'`, the current session's id, `'active'` (that, or everything when none is current), or `'none'` for the speech outside sessions; needs API 1.17) it clears only that scope: the session keeps running and the cursor stays. Rejects with `BridgeHttpError` for an ended session (`INVALID_REQUEST`) or `'current'` with none current (`NOT_FOUND`). |
 | `waitForOutput(match, { timeout?, since?, normalize?, session? })` | `SpeechEntry` | Wait until a speech entry after the cursor (or `since`) matches, then move the cursor past it. `match` is a `string` (substring), a `RegExp` or a predicate `(u) => boolean`. `normalize: true` ignores case and extra whitespace. `session` (an `id` or `'current'`) only matches that session's entries; `'current'` is the session current when the wait starts, even if another one starts meanwhile. `'active'` is the same, or all entries when none is current. Markers never match. Waits read the buffer, then follow the [live feed](#live-feed) without polling, and read the buffer once more [before they say no](#before-a-wait-says-no). Throws `SpeechTimeoutError` (with the speech seen so far in `entries`) on timeout. Default `timeout`: 5000 ms. |
 | `waitForSequence(matches[], { timeout?, since?, normalize?, session? })` | `SpeechEntry[]` | Wait until the matches occur in this order (other entries may come in between). Moves the cursor past the last match. Throws `SpeechTimeoutError` like `waitForOutput`. |
 | `waitForSilence({ since?, firstWithin?, quietFor?, timeout? })` | `{ status }` | Wait until nothing new has been spoken for `quietFor` ms (default 500): `silent`. Without `since` and `firstWithin`, counted from the call. With either, [first wait for speech](#waiting-for-speech-that-comes-late): `no-speech` if none comes in `firstWithin` ms. Throws `SpeechTimeoutError` if speech goes on until `timeout` (default 10000 ms). Silence is [confirmed from the buffer](#before-a-wait-says-no). Doesn't move the cursor. Useful before asserting on "everything that was said". |
-| `record(fn, { firstWithin?, quietFor?, timeout? })` | `{ result, entries, truncated }` | Run `fn` and return everything spoken while it ran and after it: waits up to `firstWithin` ms (default 2000) for the first speech, then until nothing new was said for `quietFor` ms (default 500), and moves the cursor to the end. Empty `entries`: nothing was said within `firstWithin`. `truncated: true`: some of it was dropped because the bridge's buffer was full, so `entries` is incomplete (raise `buffer.maxEntries`). Throws `SpeechTimeoutError` if speech goes on until `timeout` (default 10000 ms); its `entries` are everything recorded until then. The end is [confirmed from the buffer](#before-a-wait-says-no). |
+| `record(fn, { firstWithin?, quietFor?, timeout? })` | `{ result, entries, truncated }` | Run `fn` and return everything spoken while it ran and after it: waits up to `firstWithin` ms (default 2000) for the first speech, then until nothing new was said for `quietFor` ms (default 500), and moves the cursor to the end. Empty `entries`: nothing was said within `firstWithin`. `truncated: true`: some of it is missing (the bridge restarted, or its buffer was full: raise `buffer.maxEntries`), so `entries` is incomplete. Throws `SpeechTimeoutError` if speech goes on until `timeout` (default 10000 ms); its `entries` are everything recorded until then. The end is [confirmed from the buffer](#before-a-wait-says-no). |
 | `mark(label)` | `SpeechEntry` | Insert a marker. Its `seq` can be used as `since`. |
 | `findMarker(label, { session? })` | `SpeechEntry \| undefined` | The newest marker with this label (API 1.20), in `session` (an id, `'current'` or `'active'`) or in all entries. For a step marked in another process. `undefined` if there is none, also when it was dropped or cleared. |
 | `setFocus(page, { target? })` | `void` | Make the page's browser window the OS foreground window. Without `target`, the bridge brings it forward if it started the browser (`bringToFront`), then the page's own `bringToFront()` (if it has one) moves the keyboard focus into it; otherwise, and with `target`, a native click (on the title bar, or the centre of the `target` locator). See [Native input](native-input.md). |
@@ -210,11 +212,12 @@ stop();
   entries after that `seq` (`since: 0`: the whole buffer).
 - Markers are left out unless `includeMarkers: true`. `onSession(session)` is called when a
   session starts or ends (`endedAt` is set once it ended), `onClear` after a clear,
-  `onTruncated` when entries of a replay were already dropped from the bridge's full buffer.
+  `onTruncated` when entries of a replay are gone: dropped from the bridge's full buffer, or from
+  before a restart.
 - It doesn't move the [cursor](#the-cursor): waits work the same with or without a feed.
 - A lost connection is reconnected by itself (after 250 ms, doubling up to 5 s), and the bridge
-  replays what was missed, so nothing is lost or repeated, also after a bridge restart: the feed goes
-  on from the new bridge's first entry. This also holds when the connection drops before the first
+  replays what was missed, so nothing is lost or repeated while the bridge runs. After a bridge
+  restart the feed goes on from the new bridge's first entry and calls `onTruncated`. This also holds when the connection drops before the first
   entry: the bridge's `position` event gives the feed its first cursor. If no data, not even the bridge's
   15 s ping, arrives for 45 s, the connection counts as lost.
 - `onError(error, { retrying })`: `retrying: true` for a lost connection or an
@@ -234,6 +237,8 @@ not have started talking when the next call runs, so quiet counted from that cal
 - Nothing in all of `firstWithin`: `no-speech`. It is only reported if the whole time passed. With
   a shorter `timeout`, or when speech after `since` was dropped from the bridge's full buffer and
   none is left, the call throws `SpeechTimeoutError` instead.
+- A [restart](operations.md#restarting-the-bridge) while it waits, or since `since`, gives no
+  verdict at all, with or without these options: `SpeechTimeoutError` with `truncated: true`.
 - The default `timeout` is 10000 ms, or `firstWithin + quietFor` if that is longer.
 
 **Any speech counts as the first**: the echo of typed text, or a button's name before its
@@ -253,8 +258,9 @@ they read the buffer once more:
   times out if there is no time left.
 
 So a call can take longer than `timeout` by that request, which gives up after 10 seconds. A bridge
-that restarted and is up again by then answers the read, so speech lost in the restart goes
-unnoticed ([Restarting the bridge](operations.md#restarting-the-bridge)).
+that restarted and is up again by then answers the read as `truncated`: `waitForSilence` then
+gives no verdict, and the other calls report it
+([Restarting the bridge](operations.md#restarting-the-bridge)).
 
 ### Input requests
 
@@ -283,8 +289,8 @@ that was partly sent.
 
 | Error | When |
 |---|---|
-| `SpeechTruncatedError` | `getSpeech` / `getText` without `allowTruncated`: some of the speech asked for was dropped because the bridge's buffer was full. `entries` holds what is left; the message suggests raising `buffer.maxEntries`. |
-| `SpeechTimeoutError` | A wait ended without a match (the bridge [could be read](#before-a-wait-says-no)). From `recordKeys` / `recordClick` it also has `startSeq`. `entries` holds the speech seen while waiting; the message lists the last 20 of them (or says no speech arrived), so a test report shows what was said instead, and `reason` is the message without them. `truncated: true` if speech the wait should have looked at was dropped because the bridge's buffer was full: the match may have been among it. The message then says so and suggests raising `buffer.maxEntries`. |
+| `SpeechTruncatedError` | `getSpeech` / `getText` without `allowTruncated`: some of the speech asked for is missing (the bridge's buffer was full, or it restarted). `entries` holds what is left; the message suggests raising `buffer.maxEntries`. |
+| `SpeechTimeoutError` | A wait ended without a match (the bridge [could be read](#before-a-wait-says-no)). From `recordKeys` / `recordClick` it also has `startSeq`. `entries` holds the speech seen while waiting; the message lists the last 20 of them (or says no speech arrived), so a test report shows what was said instead, and `reason` is the message without them. `truncated: true` if speech the wait should have looked at is missing (a full buffer, a restart): the match may have been among it. The message then says so and suggests raising `buffer.maxEntries`. |
 | `BridgeNotReadyError` | `waitForReady` timed out. |
 | `BridgeUnreachableError` | No connection to the bridge (wrong URL, bridge not running, network), or no answer, also one that was lost during a wait. `inputMayHaveBeenSent`: see [Input requests](#input-requests). |
 | `BridgeHttpError` | The bridge answered with an [error](http-api.md#errors): `status`, `code`, `details`; `reason` is the bridge's message alone. If an [older bridge](http-api.md#versioning) caused it, the message says to update the bridge. |
@@ -529,15 +535,15 @@ prints one line per session, newest first (`#7 checkout test (run nightly-42): c
 seq 340-342`), or `{ sessions, currentId }` with `--json`. Without a current session, `speech`, `text` and
 `wait` read the whole buffer.
 
-If some of the speech `speech` or `text` asks for was dropped because the bridge's buffer was full,
-they print what is left, warn on stderr and still exit `0`; with `--json` they add
+If some of the speech `speech` or `text` asks for is missing (the bridge's buffer was full, or it
+restarted since `--since`), they print what is left, warn on stderr and still exit `0`; with `--json` they add
 `"truncated": true`.
 When there is no speech to show, they print nothing on stdout (the empty result with `--json`),
 `no speech` on stderr, and exit `0`.
 
 With `--json`, `wait` prints `{ "status": "matched", "entry": {...} }`, or on timeout
 `{ "status": "timeout", "entries": [...], "truncated": false }` with the speech seen, and
-`truncated: true` if some of it was dropped because the bridge's buffer was full. `wait-silence`
+`truncated: true` if some of it is missing (a full buffer, a restart). `wait-silence`
 prints `{ "status": "silent" }`, with `--since` or `--first-within` also `{ "status": "no-speech" }`
 (exit `0`, so check `status`; [Waiting for speech that comes late](#waiting-for-speech-that-comes-late)),
 or on timeout the same `timeout` result. `wait-silence` covers all speech: it has no `--session`. On a timeout, stderr lists the speech seen, and if one of those entries
@@ -579,7 +585,8 @@ line is written. By default it shows only new speech; `--since
 `{"type":"entry","entry":{...}}`, `{"type":"session","session":{...}}` (a session started or
 ended), `{"type":"clear"}` and `{"type":"truncated"}`. If the bridge is
 not reachable at the start it exits with `2`; a connection lost later is reconnected (with a note
-on stderr) without losing entries. An error a reconnect can't fix (an HTTP `4xx`, an incompatible
+on stderr) without losing entries. After a bridge restart the feed goes on with the new run, after a
+`truncated` line (or note). An error a reconnect can't fix (an HTTP `4xx`, an incompatible
 bridge) ends it with exit code `2`, and with `--json` with the
 [error object](#errors-with---json) as the last line.
 

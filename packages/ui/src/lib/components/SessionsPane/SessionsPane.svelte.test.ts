@@ -109,7 +109,7 @@ describe('SessionsPane', () => {
   it('speaks the facts of a row and marks the selected one', async () => {
     await render(SessionsPane, props());
     const row = page.getByRole('option', {
-      name: 'agent: audit checkout form, Session 7, live, run agent-2026-11-12',
+      name: 'agent: audit checkout form, live, run agent-2026-11-12, Session 7',
     });
     await expect.element(row).toHaveAttribute('aria-selected', 'true');
     await expect

@@ -26,10 +26,11 @@ export interface SessionStart {
  * of their rules:
  *
  * - Every entry gets the next `seq` and the current session's id. `seq` keeps counting across
- *   clears and starts at `firstSeq` (the bridge passes its start time, so it rises across
- *   restarts).
+ *   clears. It starts at `runStart`, as do the session ids: the bridge passes its start time, so
+ *   both rise across restarts and a run never gives out another run's number.
  * - The entries are capped at `maxEntries`: the oldest are dropped, and reading from before a
- *   dropped one is `truncated` (per session for a session's reads).
+ *   dropped one is `truncated` (per session for a session's reads). So is a read from a `seq`
+ *   that isn't this run's: from an earlier one, or ahead of everything handed out.
  * - At most one session is current. The log keeps the current session and the ended ones with
  *   entries still in the buffer; an ended session is forgotten once its last entry is dropped or
  *   cleared, and `id`s are never given out twice.
@@ -41,6 +42,8 @@ export class SpeechLog {
   /** The same entries per session id (`null`: outside sessions), for session reads and stats. */
   readonly #bySession = new Map<number | null, SeqQueue<SpeechEntry>>();
   #maxEntries: number;
+  /** The run's first `seq` and first session id. */
+  readonly #runStart: number;
   #nextSeq: number;
   #lastSpeechAt: Date | undefined;
   /** Highest `seq` dropped because the buffer was full, since the last clear. */
@@ -51,15 +54,18 @@ export class SpeechLog {
   /** The current session and the ended ones with entries, oldest first. */
   readonly #sessions = new Map<number, Session>();
   #currentId: number | null = null;
-  #lastSessionId = 0;
+  /** The newest session id given out, `runStart - 1` before the first session. */
+  #lastSessionId: number;
 
-  constructor(maxEntries: number, firstSeq = 1) {
+  constructor(maxEntries: number, runStart = 1) {
     this.#maxEntries = maxEntries;
-    this.#nextSeq = firstSeq;
+    this.#runStart = runStart;
+    this.#nextSeq = runStart;
+    this.#lastSessionId = runStart - 1;
   }
 
   /**
-   * The highest `seq` handed out so far (`firstSeq - 1` before the first entry). Unlike the
+   * The highest `seq` handed out so far (`runStart - 1` before the first entry). Unlike the
    * buffer's `lastSeq` it counts entries that were dropped or cleared, so it is never `null`.
    */
   get headSeq(): number {
@@ -92,14 +98,17 @@ export class SpeechLog {
   /**
    * Entries with `seq > since`, oldest first, at most `limit` (all without it). With
    * `sessionId`, only that session's entries (`null`: the entries outside sessions), and
-   * `truncated` only when some of them were dropped.
+   * `truncated` only when some of them were dropped. A `since` of another run is `truncated` in
+   * every scope; 0 reads from the start and is not.
    */
   page(since: number, limit?: number, sessionId?: number | null): SpeechPage {
     const queue = sessionId === undefined ? this.#entries : this.#bySession.get(sessionId);
     const droppedUpToSeq =
       sessionId === undefined ? this.#droppedUpToSeq : (this.#droppedBySession.get(sessionId) ?? 0);
     const { items, hasMore } = queue?.after(since, limit) ?? { items: [], hasMore: false };
-    return { entries: items, truncated: since < droppedUpToSeq, hasMore };
+    // This run's positions are the one before its first entry up to the newest.
+    const foreign = since > 0 && (since < this.#runStart - 1 || since > this.headSeq);
+    return { entries: items, truncated: foreign || since < droppedUpToSeq, hasMore };
   }
 
   /**
@@ -168,13 +177,11 @@ export class SpeechLog {
 
   /**
    * Ends the current session and returns it, `null` if none was current. With `id`, only if that
-   * session is the current one, else nothing happens (`null`); `NOT_FOUND` for an id never given
-   * out.
+   * session is the current one, else nothing happens (`null`); `NOT_FOUND` for an id this run
+   * never gave out.
    */
   endSession(endedAt: Date, id?: number): SessionSummary | null {
-    if (id !== undefined && id > this.#lastSessionId) {
-      throw new AppError('NOT_FOUND', `Session ${id} does not exist`, { session: id });
-    }
+    if (id !== undefined) this.#requireIssued(id);
     const current = this.currentSession();
     if (!current || (id !== undefined && current.id !== id)) return null;
     const ended: Session = { ...current, endedAt };
@@ -194,9 +201,7 @@ export class SpeechLog {
     if (!Number.isSafeInteger(id) || id < 1) {
       throw invalidField('session', 'must be a session id');
     }
-    if (id > this.#lastSessionId) {
-      throw new AppError('NOT_FOUND', `Session ${id} does not exist`, { session: id });
-    }
+    this.#requireIssued(id);
     if (id === this.#currentId) {
       throw invalidField('session', 'the current session cannot be deleted, end it first');
     }
@@ -240,10 +245,15 @@ export class SpeechLog {
     if (!Number.isSafeInteger(filter) || filter < 1) {
       throw invalidField('session', 'must be a session id, current, active or none');
     }
-    if (filter > this.#lastSessionId) {
-      throw new AppError('NOT_FOUND', `Session ${filter} does not exist`, { session: filter });
-    }
+    this.#requireIssued(filter);
     return filter;
+  }
+
+  /** `NOT_FOUND` unless this run gave out the session id. */
+  #requireIssued(id: number): void {
+    if (id < this.#runStart || id > this.#lastSessionId) {
+      throw new AppError('NOT_FOUND', `Session ${id} does not exist`, { session: id });
+    }
   }
 
   #statsOf(sessionId: number): SessionStats {

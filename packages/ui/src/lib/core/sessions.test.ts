@@ -43,7 +43,8 @@ describe('describeSession', () => {
       duration: '12 s',
       entries: '3 entries',
     });
-    expect(meta.spoken).toBe('Session 7, live, run nightly-42');
+    // The id is long: it comes last, after what tells sessions apart.
+    expect(meta.spoken).toBe('live, run nightly-42, Session 7');
   });
 
   // A screen reader reads a focused row again when its name changes.
@@ -62,7 +63,7 @@ describe('describeSession', () => {
     );
     expect(meta.duration).toBe('3 min 12 s');
     expect(meta.entries).toBe('1 entry');
-    expect(meta.spoken).toBe('Session 7, 3 min 12 s, 1 entry');
+    expect(meta.spoken).toBe('3 min 12 s, 1 entry, Session 7');
   });
 });
 

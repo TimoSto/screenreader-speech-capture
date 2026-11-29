@@ -42,7 +42,7 @@ export const SpeechEntryOutput = v.pipe(
 );
 
 const sessionEntries = {
-  id: v.pipe(integer(1), v.description('Increasing, restarts at 1 with the bridge.')),
+  id: v.pipe(integer(1), v.description('Increasing, also across bridge restarts.')),
   name: v.string(),
   run: v.pipe(v.nullable(v.string()), v.description('Optional label that groups sessions.')),
   client: v.pipe(
@@ -153,8 +153,8 @@ export const BridgeStatusOutput = v.pipe(
 );
 
 const TRUNCATED_READ =
-  "Some of the speech was dropped because the bridge's buffer was full: this is what is left " +
-  '(a warning goes to stderr).';
+  'Some of the speech was dropped (the bridge restarted, or its buffer was full): this is what ' +
+  'is left (a warning goes to stderr).';
 
 /** Where `focus --geometry` clicked, in physical pixels. */
 const focusPoint = v.pipe(
@@ -221,7 +221,8 @@ const timedOut = {
   truncated: v.pipe(
     v.boolean(),
     v.description(
-      "Speech the wait should have looked at was dropped because the bridge's buffer was full.",
+      'Speech the wait should have looked at was dropped: the bridge restarted, or its buffer ' +
+        'was full.',
     ),
   ),
 };

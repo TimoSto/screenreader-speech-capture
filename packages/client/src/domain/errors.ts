@@ -5,8 +5,8 @@ export const SEEN_IN_MESSAGE = 20;
 
 /**
  * A wait ended without a match. `entries` holds the speech seen while waiting, oldest first.
- * `truncated`: some of the speech it should have looked at was dropped because the bridge's
- * buffer was full, so the match may have been among it. `reason` is the message without the
+ * `truncated`: some of the speech it should have looked at is gone (a full buffer, a restart), so
+ * the match may have been among it. `reason` is the message without the
  * speech; `message` lists the last {@link SEEN_IN_MESSAGE} entries too, so a test report shows
  * what was said instead.
  */
@@ -20,8 +20,10 @@ export class SpeechTimeoutError extends Error {
     readonly truncated = false,
     /** From `recordKeys` / `recordClick`: the last `seq` before the input. */
     readonly startSeq?: number,
+    /** What to add to the message when `truncated`; `null`: the message already says why. */
+    hint: string | null = TRUNCATED_HINT,
   ) {
-    const reason = truncated ? `${message}; ${TRUNCATED_HINT}` : message;
+    const reason = truncated && hint !== null ? `${message}; ${hint}` : message;
     super(`${reason}. ${seenSpeech(entries)}`);
     this.reason = reason;
   }
@@ -39,9 +41,8 @@ function seenSpeech(entries: SpeechEntry[]): string {
 }
 
 /**
- * `getSpeech` / `getText` without `allowTruncated`: some of the speech asked for was dropped
- * because the bridge's buffer was full, so the read would be incomplete. `entries` holds what is
- * left, oldest first.
+ * `getSpeech` / `getText` without `allowTruncated`: some of the speech asked for is gone (a full
+ * buffer, a restart), so the read would be incomplete. `entries` holds what is left, oldest first.
  */
 export class SpeechTruncatedError extends Error {
   override name = 'SpeechTruncatedError';
@@ -60,7 +61,7 @@ export class SpeechTruncatedError extends Error {
 
 /** Why a wait or recording may have missed speech, and what to do about it. */
 export const TRUNCATED_HINT =
-  "some speech was dropped because the bridge's buffer was full (raise buffer.maxEntries)";
+  'some speech was dropped (the bridge restarted, or its buffer was full: raise buffer.maxEntries)';
 
 /** `waitForReady` timed out: the bridge was not reachable or not `ready` in time. */
 export class BridgeNotReadyError extends Error {

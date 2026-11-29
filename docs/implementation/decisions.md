@@ -20,7 +20,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client checks the API version on every answer](#the-client-checks-the-api-version-on-every-answer) ([#224](https://github.com/TimoSto/screenreader-speech-capture/pull/224))
 - [The enums of API answers are frozen](#the-enums-of-api-answers-are-frozen) ([#328](https://github.com/TimoSto/screenreader-speech-capture/pull/328))
 - [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
-- [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101))
+- [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101), [#329](https://github.com/TimoSto/screenreader-speech-capture/pull/329))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
 - [The bridge refuses what it would ignore](#the-bridge-refuses-what-it-would-ignore) ([#318](https://github.com/TimoSto/screenreader-speech-capture/pull/318))
@@ -161,8 +161,8 @@ silence: after the quiet). Tracking the connection instead was rejected: respons
 that entries arrive, a half-open or proxy-buffered stream looks connected, and an idle stream sends
 nothing, so the bridge would have needed a new event. The read costs one request per timeout or
 silence, also finds speech a stalled feed held back, and raises no error after a lost connection
-that healed. It can't see a restart that is over before it
-([#307](https://github.com/TimoSto/screenreader-speech-capture/issues/307)).
+that healed. A restart that is over before it shows as `truncated`
+([`seq` keeps rising](#seq-keeps-rising-across-restarts)).
 
 **`no-speech` needs the whole window.** With `since` or `firstWithin`, `waitForSilence` waits for
 the first speech, so an action in another process isn't judged before the screen reader starts. It
@@ -179,8 +179,8 @@ session (`active` and `current` are resolved when the wait starts, so a session 
 doesn't take over), and the stream is open long before the
 screen reader speaks, so a match isn't reported any sooner. And it would be worse: one long request
 of up to 300 s (`timeoutMs` is capped) fails when the link drops, where the feed reconnects with
-`Last-Event-ID`; a `since` from an earlier bridge run waits until the timeout instead of getting
-`truncated` and the whole buffer; and its `omitted` would have to be mapped onto the CLI's
+`Last-Event-ID`; a `since` from an earlier bridge run waits until the timeout without saying
+`truncated`; and its `omitted` would have to be mapped onto the CLI's
 `truncated`, which means something else.
 
 ## Settings apply on the next start
@@ -204,16 +204,34 @@ that minor versions only add: no client existed yet, so it didn't need `/api/v2`
 ## `seq` keeps rising across restarts
 
 The first entry of a bridge run gets the run's start time in milliseconds as its `seq`, and every
-entry after it the next number. A `seq` from an earlier run is then always lower than the new
-run's, so a client cursor, `since` or `Last-Event-ID` from before a restart simply reads the new
-run from its start.
+entry after it the next number. Session ids start there too (API 1.29). A `seq` from an earlier
+run is then lower than the new run's, so a client cursor, `since` or `Last-Event-ID` from before a
+restart reads the new run from its start, and a session id from before names nothing.
 
 Before, `seq` started at 1 with every run, which made an old cursor point into the middle of the
 new run. Every run had a random `instanceId` (status, speech lists, an SSE `bridge` event), and the
 client compared it on every read and feed connection and threw `BridgeRestartedError`. That was a
-lot of code in both packages for a rare event in development, where the test that lost its speech
-fails anyway. It holds as long as a run records fewer entries than it runs milliseconds, far more
-than any screen reader says. Session ids still start at 1; tests start a new session anyway.
+lot of code in both packages for a rare event in development.
+
+Dropping that left restarts silent: a `record()` across one returned only the new speech, so
+"nothing else was said" passed, and a wait or `session end` with id 1 acted on whatever session got
+that id next. The start time already tells the runs apart, so no new field was needed
+([#329](https://github.com/TimoSto/screenreader-speech-capture/pull/329)):
+
+- A `since` that isn't from this run is `truncated`, which every client already treats as "don't
+  trust this". `0` stays a normal read of everything.
+- Session ids are seeded like `seq` and answer `404` outside this run. Keeping small ids and
+  checking the run in the client was rejected: every other caller would stay exposed. The cost is
+  long numbers, which the web UI therefore shows last.
+- `waitForSilence` asks `status` only after a `truncated` read, to tell a restart from the gap a
+  scoped clear leaves behind, and then gives no verdict. Calls where nothing is missing cost no
+  extra request.
+
+Not seen: a wait from cursor `0` on an empty buffer (fetching the run before every first wait would
+cost a request for a case where nothing was read yet), and a timed-out `GET /speech/wait`.
+
+It holds as long as a run records fewer entries, and starts fewer sessions, than it runs
+milliseconds, far more than any screen reader says.
 
 The start time is the wall clock, so this also assumes the clock doesn't go backwards between a
 client's cursor and the next run. That holds in the intended setup: VM snapshots are restored
@@ -221,9 +239,9 @@ between tests, never during one, and the client always restarts afterwards, so i
 from before. A bridge resumed from a memory snapshot keeps its counter and doesn't read the clock
 again; one that starts fresh after the restore takes the new time with a fresh client. Only a clock
 step backwards during a test, or a long-lived client that keeps its cursor across a bridge restart,
-could make a cursor higher than every new `seq` (the log then drops those entries as already
-delivered). That is accepted, not handled: persisting the last `seq` would not help after a
-restore, because the state folder rolls back with the VM.
+could make a cursor higher than every new `seq` (reported as `truncated` only while it is above
+them), or give out an old session id again. That is accepted, not handled: persisting the last
+`seq` would not help after a restore, because the state folder rolls back with the VM.
 
 ## A stream announces where it starts
 

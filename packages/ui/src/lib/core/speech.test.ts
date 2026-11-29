@@ -23,8 +23,8 @@ const session = (id: number, name: string): SessionDto => ({
 });
 
 describe('logHeading', () => {
-  it('shows the number and the name of a session', () => {
-    expect(logHeading(3, [session(3, 'Checkout flow')])).toBe('#3 Checkout flow');
+  it('shows the name of a session, then its number', () => {
+    expect(logHeading(3, [session(3, 'Checkout flow')])).toBe('Checkout flow #3');
   });
 
   it('names the speech outside any session', () => {

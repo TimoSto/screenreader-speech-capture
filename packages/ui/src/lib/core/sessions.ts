@@ -47,12 +47,13 @@ export function describeSession(session: SessionDto, now: number): SessionMeta {
   const live = session.endedAt === null;
   const entries = `${session.entries} ${session.entries === 1 ? 'entry' : 'entries'}`;
   const parts = [
-    `Session ${session.id}`,
     live ? 'live' : null,
     session.run === null ? null : `run ${session.run}`,
     // Both change while the session is live: reading them would add speech, and speech adds entries.
     live ? null : duration,
     live ? null : entries,
+    // Last: the number is long (it starts at the bridge's start time) and says the least.
+    `Session ${session.id}`,
   ];
   return {
     id: `#${session.id}`,

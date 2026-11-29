@@ -13,7 +13,13 @@ const label = (text: string) =>
   );
 
 const sessionEntries = {
-  id: v.pipe(integer(1), v.description('Increasing, restarts at 1 with the bridge.')),
+  id: v.pipe(
+    integer(1),
+    v.description(
+      'Increasing, also across restarts (since API 1.29): the first session of a bridge run gets ' +
+        "the run's start time in milliseconds, so an id is never given out twice.",
+    ),
+  ),
   name: v.string(),
   run: v.pipe(v.nullable(v.string()), v.description('Optional label that groups sessions.')),
   client: v.pipe(

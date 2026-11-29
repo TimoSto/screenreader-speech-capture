@@ -10,7 +10,7 @@ client side in [Test client → Live feed](../client.md#live-feed).
 2. [Reconnect without losing an entry](#reconnect-without-losing-an-entry)
 3. [Reconnect before the first entry](#reconnect-before-the-first-entry)
 4. [Reconnect across a bridge restart](#reconnect-across-a-bridge-restart)
-5. [A cursor from another run](#a-cursor-from-another-run)
+5. [A cursor ahead of the bridge](#a-cursor-ahead-of-the-bridge)
 6. [Session and clear events](#session-and-clear-events)
 7. [A slow reader is disconnected](#a-slow-reader-is-disconnected)
 8. [How the client waits](#how-the-client-waits)
@@ -94,8 +94,8 @@ sequenceDiagram
 
 `seq` keeps rising across restarts: the first entry of a run gets the run's start time in
 milliseconds. A `Last-Event-ID` from the old run is lower than every new entry, so the replay
-starts at the new run's first entry. The old run's entries are gone. Details:
-[Data model](../http-api.md#data-model).
+starts at the new run's first entry. The old run's entries are gone, so a `truncated` event comes
+first (API 1.29). Details: [Data model](../http-api.md#data-model).
 
 ```mermaid
 sequenceDiagram
@@ -108,14 +108,16 @@ sequenceDiagram
     Note over C: connection lost, retrying
     SR->>B: "Desktop" → seq 1794642100000 (new run's start time)
     C->>B: GET /api/v1/speech/stream<br/>Last-Event-ID: 1794641987742
+    B-->>C: event: truncated
+    Note over C: onTruncated()
     B-->>C: event: entry seq 1794642100000
     Note over C: the feed goes on from the new run's first entry
 ```
 
-## A cursor from another run
+## A cursor ahead of the bridge
 
-A `Last-Event-ID` above every `seq` the bridge has handed out comes from another run, for example
-after the clock went back before the restart. Filtering by it would silence the stream, so the
+A `Last-Event-ID` above every `seq` the bridge has handed out comes from another run whose clock
+was ahead, for example after the clock went back before the restart. Filtering by it would silence the stream, so the
 bridge treats it as a gap: `truncated`, then the whole buffer. Rules:
 [HTTP API](../http-api.md#endpoints) (`GET /speech/stream`).
 

@@ -396,7 +396,7 @@ export const tail: Command = {
           onTruncated: () => {
             if (json) out('tail', { type: 'truncated' }, '');
             io.stderr(
-              `${NAME}: some entries were dropped from the bridge's buffer before they could be shown.\n`,
+              `${NAME}: some entries are missing: the bridge restarted, or dropped them from its full buffer.\n`,
             );
           },
           onError: (error, { retrying }) => {

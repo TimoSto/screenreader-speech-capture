@@ -12,7 +12,7 @@ import type { SpeechEntry } from '../../../domain/speech-entry.js';
 /** One page of `GET /api/v1/speech`. */
 export interface SpeechPage {
   entries: SpeechEntry[];
-  /** Entries after `since` were dropped because the bridge's buffer was full. */
+  /** Entries after `since` are missing: a full buffer, or `since` is from another run. */
   truncated: boolean;
   /** More entries follow: ask again with the last entry's `seq` as `since`. */
   hasMore: boolean;
@@ -102,8 +102,8 @@ export interface BridgeApi {
   }): Promise<InputCapture>;
   /**
    * One connection to the live feed (`GET /api/v1/speech/stream`). With `lastEventId` the bridge
-   * first replays the buffered entries with `seq > lastEventId` (all of them, after a
-   * `truncated`, if `lastEventId` is above every `seq` the bridge handed out). With `session` (API 1.3), only
+   * first replays the buffered entries with `seq > lastEventId`, after a `truncated` if some
+   * are missing (all of them if `lastEventId` is above every `seq` the bridge handed out). With `session` (API 1.3), only
    * that session's entries. The iterable ends or throws when the connection drops; `signal`
    * closes it.
    */

@@ -24,9 +24,10 @@ export interface FollowOptions {
  *
  * Without `since` (`null`) no entry is replayed; the first event is `position`, the log's
  * `headSeq`, so a stream that drops before its first entry still has a cursor to reconnect with.
- * With `staleSince: 'replay'`, a `since` above `headSeq` (a cursor from another run) is a gap,
- * not a position to wait for: `truncated`, then the whole buffer. Without it, such a `since`
- * waits for entries above it (what the wait means by `since`).
+ * A `since` from another run is a gap: the log reads it as `truncated`. With
+ * `staleSince: 'replay'`, one above `headSeq` isn't a position to wait for either: the whole
+ * buffer follows. Without it, such a `since` waits for entries above it (what the wait means by
+ * `since`; it ignores `truncated`).
  */
 export function followLog(
   deps: { log: Pick<SpeechLog, 'page' | 'headSeq'>; events: SpeechEventBus },

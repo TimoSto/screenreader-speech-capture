@@ -1,5 +1,5 @@
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
-import { SpeechTruncatedError, TRUNCATED_HINT } from '../../../domain/errors.js';
+import { BridgeHttpError, SpeechTruncatedError, TRUNCATED_HINT } from '../../../domain/errors.js';
 import type { Session, SessionList } from '../../../domain/session.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 
@@ -57,9 +57,7 @@ export async function withTestSession(
     // Read before ending: speech after the end belongs to no session.
     let transcript: string | undefined;
     if (wantsTranscript) {
-      transcript = own.restarted
-        ? '(speech transcript not available: the bridge restarted during the test)'
-        : await transcriptOf(speech, session);
+      transcript = own.restarted ? RESTARTED : await transcriptOf(speech, session);
     }
     let { lost } = own;
     const { end } = own;
@@ -78,6 +76,8 @@ export async function withTestSession(
     }
   }
 }
+
+const RESTARTED = '(speech transcript not available: the bridge restarted during the test)';
 
 interface Ownership {
   /** The session to end: the test's own, or one it started itself. */
@@ -103,7 +103,7 @@ async function ownership(
   }
   const current = list.sessions.find((s) => s.id === list.currentId);
   const own = list.sessions.find((s) => s.id === session.id);
-  // Ids start again after a restart; `startSeq` tells the two apart.
+  // Before API 1.29 ids start again after a restart; `startSeq` tells the two apart.
   if (own && own.startSeq !== session.startSeq) {
     return {
       restarted: true,
@@ -156,6 +156,8 @@ async function transcriptOf(
     return `${note}${entries.map((e) => e.text).join('\n') || '(no speech)'}`;
   } catch (error) {
     warn('read the speech transcript', error);
+    // The bridge knows every id of its own run: one it doesn't know is from before a restart.
+    if (error instanceof BridgeHttpError && error.status === 404) return RESTARTED;
     return `(speech transcript not available: ${messageOf(error)})`;
   }
 }

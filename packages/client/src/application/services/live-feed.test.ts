@@ -84,7 +84,7 @@ describe('live feed', () => {
     expect(clock.sleeps).toEqual([250]);
   });
 
-  it('goes on into a restarted bridge without an error or a gap', async () => {
+  it('goes on into a restarted bridge, and reports the gap', async () => {
     const { api, deps } = setup();
     const { log, errors } = subscribe(deps);
     await vi.waitFor(() => expect(api.openStreams).toBe(1));
@@ -92,7 +92,7 @@ describe('live feed', () => {
     await vi.waitFor(() => expect(log).toEqual(['1 a', '2 b']));
     api.restart();
     api.speak('x', 'y');
-    await vi.waitFor(() => expect(log).toEqual(['1 a', '2 b', '1001 x', '1002 y']));
+    await vi.waitFor(() => expect(log).toEqual(['1 a', '2 b', 'truncated', '1001 x', '1002 y']));
     expect(api.calls.filter((c) => c.startsWith('stream'))).toEqual(['stream null', 'stream 2']);
     expect(errors.map((e) => e.retrying)).toEqual([true]);
   });

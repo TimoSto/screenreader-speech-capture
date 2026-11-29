@@ -6,8 +6,8 @@ import type { SpeechEntry } from '../../../domain/speech-entry.js';
 
 /** On stderr when a read or capture lost speech to the bridge's full buffer (`truncated`). */
 export const TRUNCATED_WARNING =
-  "some speech was dropped because the bridge's buffer was full " +
-  '(raise buffer.maxEntries); showing what is left.';
+  'some speech was dropped (the bridge restarted, or its buffer was full: raise ' +
+  'buffer.maxEntries); showing what is left.';
 
 /** The flag that sets each config key for one call. */
 const FLAG: Record<ConfigKey, string> = { url: '--url', output: '--json' };
