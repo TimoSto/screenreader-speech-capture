@@ -21,7 +21,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
-- [The bridge refuses what it would ignore](#the-bridge-refuses-what-it-would-ignore) ([#299](https://github.com/TimoSto/screenreader-speech-capture/issues/299))
+- [The bridge refuses what it would ignore](#the-bridge-refuses-what-it-would-ignore) ([#318](https://github.com/TimoSto/screenreader-speech-capture/pull/318))
 
 **Capture, buffer and live feed**
 
