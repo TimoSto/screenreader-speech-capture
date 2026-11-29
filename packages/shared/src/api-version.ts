@@ -1,8 +1,9 @@
 /**
  * `<major>.<minor>` of the HTTP API. Minor versions only add things, with the exceptions in
- * docs/usage/http-api.md#versioning.
+ * docs/usage/http-api.md#versioning. Within a major version the enums of the answers never grow
+ * (`openapi/freeze.test.ts`).
  */
-export const API_VERSION = '1.27';
+export const API_VERSION = '1.28';
 
 /** Path prefix of every API route. */
 export const API_PREFIX = '/api/v1';

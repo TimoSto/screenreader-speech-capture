@@ -102,7 +102,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 {
   "bridge": {
     "version": "0.3.0",
-    "apiVersion": "1.27",
+    "apiVersion": "1.28",
     "state": "ready",
     "startedAt": "2026-11-07T14:00:58.000Z"
   },
@@ -181,7 +181,7 @@ Every error response has the same body:
 |---|---|---|
 | `400` | `INVALID_REQUEST` | Bad query or body (unknown key name, invalid regex, invalid config value), also anything the endpoint wouldn't read ([Requests](#requests)). `details.field` names the field. |
 | `403` | `FORBIDDEN` | The `Host` header names a host the bridge doesn't answer to, or a `POST` / `PUT` / `DELETE` comes from another page's `Origin` ([Host and origin](security.md#host-and-origin)). Since API 1.5. |
-| `404` | `NOT_FOUND` | Unknown endpoint. |
+| `404` | `NOT_FOUND` | Unknown endpoint, with the method and path in `details.endpoint` (since API 1.28), or something a request names doesn't exist: a [session](#endpoints), a [browser window](native-input.md#bringing-the-browser-to-the-front). |
 | `409` | `INPUT_DISABLED` | Native input endpoint called, but the bridge couldn't load `@jitsi/robotjs` (for `/input/focus`: `koffi`), for example not on Windows. |
 | `409` | `FOCUS_FAILED` | `POST /input/focus` found the window, but Windows refused to bring it to the front (a locked desktop, an elevated window in front). Since API 1.21. |
 | `503` | `SERVICE_UNAVAILABLE` | The bridge is shutting down (for example a pending `wait`, or input, of which part [may have been sent](native-input.md#when-the-client-gives-up)). |
@@ -199,7 +199,25 @@ status.
   There are exceptions: 1.7, 1.8 and 1.13 removed things, 1.25 started to
   [refuse unknown input](#requests), and 1.26 to
   [cancel input whose client left](native-input.md#when-the-client-gives-up). So a bridge from 1.25 on answers `400` to a parameter or field
-  of a later minor version, instead of silently leaving it out.
+  of a later minor version, instead of silently leaving it out. A bridge before 1.25 does leave it
+  out: it answers success and does what it would without it (so a `DELETE /speech?session=` before
+  1.17 wipes the whole buffer).
+- **The enums of the answers are frozen** within a major version: a client can rely on the listed
+  values, and refuses others. A new state or kind needs a new major version.
+
+  | Field | Values |
+  |---|---|
+  | `SpeechEntry.kind` | `speech`, `marker` |
+  | `SpeechEntry.source` | `tcp`, `api` |
+  | `Status.bridge.state` | `starting`, `ready`, `stopping` |
+  | `ServiceStatus.state` (`playwright`, `mcp`) | `stopped`, `starting`, `running`, `crashed`, `failed` |
+  | `InputCapture.status` | `silent`, `no-speech`, `timeout` |
+  | `Config.log.level` | `error`, `warn`, `info`, `debug` |
+  | `WaitResult.matched` | `true`, `false` |
+
+  [Error codes](#errors) and the event types of the live feed may grow: handle an unknown code by
+  its HTTP status, and skip an unknown event. A field added to an answer is missing from older
+  bridges.
 - The bridge and client packages are **versioned independently**: a package is only released when
   it changes, and its semver covers its own surface (for the bridge also CLI flags and the config
   file). Whether a client works with a bridge depends only on `apiVersion`, not on the package
@@ -210,5 +228,9 @@ status.
   header comes from a bridge older than 1.22, which speaks major version 1.
 - The client checks the version of every answer:
   - **different major version:** error (`IncompatibleBridgeError`, CLI exit code `2`),
-  - **another minor version:** works, no warning. Install the bridge and the client from the same
-    release; the client doesn't check for features an older bridge lacks.
+  - **newer minor version:** works: minor versions only add.
+  - **older minor version:** every call the bridge has what it needs for works. A call that fails
+    because the bridge lacks something says so in its error, with both versions: `… this call needs
+    API 1.21 or later: update the bridge`. The error keeps its class, status and code. For a bridge
+    without the header, the client asks `GET /status` for the version after such a failure, never
+    otherwise.

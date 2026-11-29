@@ -523,8 +523,16 @@ describe('HTTP API', () => {
       expect(await errorOf(response)).toEqual({
         code: 'NOT_FOUND',
         message: `Unknown endpoint ${method} /api/v1${path}`,
+        // Tells it apart from a session or window that doesn't exist (API 1.28).
+        details: { endpoint: `${method} /api/v1${path}` },
       });
     }
+  });
+
+  it('names an unknown endpoint without its query', async () => {
+    const bridge = await start();
+    const response = await fetch(api(bridge, '/nope?contains=secret'));
+    expect((await errorOf(response)).details).toEqual({ endpoint: 'GET /api/v1/nope' });
   });
 
   it('ends a pending wait with 503 and open streams when the bridge stops', async () => {
