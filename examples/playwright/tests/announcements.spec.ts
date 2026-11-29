@@ -44,6 +44,7 @@ test('Tab moves to the next control and announces it', async ({ page, speech }) 
 });
 
 test('a live region announces its update', async ({ page, speech }) => {
+  await speech.waitForSilence();
   await page.getByRole('button', { name: 'Absenden' }).click();
   await speech.waitForOutput('Nachricht abgesendet');
 });
