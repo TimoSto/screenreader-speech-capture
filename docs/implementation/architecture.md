@@ -12,13 +12,13 @@ pnpm monorepo:
 packages/
   bridge/   Node/TS process: TCP listener, HTTP API, native input, process supervisor (hexagonal)
   ui/       SvelteKit BFF (adapter-node), mounted in the bridge process (hexagonal-lite)
-  client/   npm lib + CLI (`screenreader-speech-capture-client`) + Playwright fixture,
+  client/   npm lib + CLI (`@screenreader-speech-capture/client`) + Playwright fixture,
             for tests and agents; `skills/` holds the agent skill, not part of the npm package
   shared/   HTTP API contract (DTO types), used by bridge, UI and client
 ```
 
-Published packages: `screenreader-speech-capture` (the bridge, with the built UI in `dist/ui`) and
-`screenreader-speech-capture-client`. `shared` is bundled into both and isn't published on its own.
+Published packages: `@screenreader-speech-capture/bridge` (the bridge, with the built UI in `dist/ui`) and
+`@screenreader-speech-capture/client`. `shared` is bundled into both and isn't published on its own.
 The client never imports from the bridge, so test projects don't pull in the bridge's dependencies
 (such as robotjs).
 

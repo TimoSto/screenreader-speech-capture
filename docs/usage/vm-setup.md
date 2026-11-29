@@ -39,7 +39,7 @@ On the Windows machine or VM that runs the screen reader:
 | [`@jitsi/robotjs`](https://www.npmjs.com/package/@jitsi/robotjs) | Native keys and clicks. An **optional** dependency with prebuilt Windows binaries, installed with the bridge; no build tools needed. Without it the bridge still runs, and the input endpoints answer `INPUT_DISABLED`. |
 | [`koffi`](https://koffi.dev/) | Bringing a browser window to the front (`focus`, `setFocus`), naming the [window that received input](native-input.md#which-window-received-the-input) and the keys [numpad Enter and Divide](native-input.md#numpad-keys). Also **optional** and installed with the bridge, prebuilt. Without it clients fall back to a native click, and those two keys answer `INPUT_DISABLED`. |
 
-Whether the two optional packages loaded shows in `input` of `npx screenreader-speech-capture-client status`
+Whether the two optional packages loaded shows in `input` of `npx @screenreader-speech-capture/client status`
 (`native` and `focus`, each with the `reason` when it is off) and in the `[native-input]` line of the bridge log.
 
 **Administrator rights** are needed only for registering the voice, the firewall rule and installing
@@ -52,7 +52,7 @@ For development you also need [pnpm](https://pnpm.io/) (see [Development](../imp
 In a **normal** (non-elevated) prompt, install a pinned version globally and start it:
 
 ```powershell
-npm i -g screenreader-speech-capture@x.y.z    # the version you tested with; see the npm page for the newest
+npm i -g @screenreader-speech-capture/bridge@x.y.z    # the version you tested with; see the npm page for the newest
 screenreader-speech-capture
 ```
 
@@ -61,6 +61,16 @@ The first start installs Playwright and Chromium in the background (the bridge l
 the URLs it can be reached at. A global install, not `npx`: `npx` looks the package up on every
 start and picks up new versions without notice. The `npm warn install-scripts` line is expected
 ([below](#the-install-scripts-warning)). Update by installing the new version the same way.
+
+Up to version 0.11.3 the package was called `screenreader-speech-capture`, which gets no more
+releases. Stop that bridge and remove it before installing the new package, because npm refuses to
+overwrite its command:
+
+```powershell
+npm rm -g screenreader-speech-capture
+```
+
+The command, the options and the config file stay the same.
 
 ## Socket voice setup
 
@@ -213,11 +223,11 @@ what the bridge knows about the setup and tests that speech arrives. By hand:
 
 With the bridge running, press a key that makes the screen reader speak (for example
 `Insert+T` to read the window title). The text should appear within a few milliseconds in
-`npx screenreader-speech-capture-client tail`, or on the Monitor page of the [web UI](web-ui.md)
+`npx @screenreader-speech-capture/client tail`, or on the Monitor page of the [web UI](web-ui.md)
 (`http://localhost:5151/ui/`). Then, from the machine that runs the tests:
 
 ```bash
-npx screenreader-speech-capture-client status --url http://<vm-ip>:5151
+npx @screenreader-speech-capture/client status --url http://<vm-ip>:5151
 ```
 
 It should show at least one voice connection (`tcp.connections`), native input and focus as
@@ -225,7 +235,7 @@ available (`input`), and the Playwright server and MCP as `running` once their f
 done. A native key press through the bridge checks the whole chain, keyboard hook included:
 
 ```bash
-npx screenreader-speech-capture-client press Insert+T --capture --url http://<vm-ip>:5151
+npx @screenreader-speech-capture/client press Insert+T --capture --url http://<vm-ip>:5151
 ```
 
 The exact text depends on the screen reader, its version and its verbosity settings. Phrases like
@@ -243,7 +253,7 @@ screen reader on the user's desktop, and native input can't reach the desktop. R
   with *Run only when user is logged on* selected and *Run with highest privileges* **not** selected.
 - or a shortcut in the **Startup** folder (`shell:startup`).
 
-Install a **pinned version** globally (`npm i -g screenreader-speech-capture@x.y.z`) instead of
+Install a **pinned version** globally (`npm i -g @screenreader-speech-capture/bridge@x.y.z`) instead of
 using `npx` at log on. At log on the network may not be ready yet, and `npx` would pick up new
 versions without notice.
 
@@ -260,7 +270,7 @@ It is expected and harmless. `@jitsi/robotjs` is the only dependency with an ins
 (`node-gyp-build`); Playwright and `@playwright/mcp` have none, so they don't show up. npm only
 warns that a future version will block such scripts by default. The script still runs, and the
 package ships prebuilt Windows binaries that load either way, so native input works. To silence
-the warning, allow the script: `npm i -g --allow-scripts=@jitsi/robotjs screenreader-speech-capture@x.y.z`
+the warning, allow the script: `npm i -g --allow-scripts=@jitsi/robotjs @screenreader-speech-capture/bridge@x.y.z`
 (once) or `npm config set allow-scripts=@jitsi/robotjs --location=user` (for all global installs).
 The bridge's own Playwright install runs with `--ignore-scripts` and prints nothing.
 

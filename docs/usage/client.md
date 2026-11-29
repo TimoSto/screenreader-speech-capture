@@ -4,13 +4,13 @@ The npm package for test code and agents: library, Playwright fixture and CLI.
 
 Flows: [HTTP](flows/http.md), [live feed and waits](flows/sse.md), [truncation](flows/truncation.md), [agents](flows/agents.md).
 
-`screenreader-speech-capture-client` is a small npm package for **test code and agents**. It talks
+`@screenreader-speech-capture/client` is a small npm package for **test code and agents**. It talks
 to the bridge's HTTP API and contains:
 
 - a **TypeScript library** (`SpeechCaptureClient`) for Playwright or any other Node test runner.
   It ships its own type declarations; they refer to Node's types (`NodeJS.ProcessEnv`), so your
   project needs `@types/node`,
-- a **Playwright fixture** (`screenreader-speech-capture-client/playwright` subpath export, [example tests](../../examples/playwright)),
+- a **Playwright fixture** (`@screenreader-speech-capture/client/playwright` subpath export, [example tests](../../examples/playwright)),
 - a **CLI** (`screenreader-speech-capture-client`) with the same functions, for AI agents and shell scripts.
 
 The [agent skill](agents.md#agent-skill) that teaches an agent to test with the CLI is in the repo,
@@ -25,8 +25,13 @@ It only uses `fetch` (Node ≥ 20) and depends only on `packages/shared`. `@play
 optional peer dependency, needed only for the fixture; `setFocus(page)` of the library takes any page with `evaluate()`.
 
 ```bash
-pnpm add -D screenreader-speech-capture-client
+pnpm add -D @screenreader-speech-capture/client
 ```
+
+Up to version 1.0.1 the package was called `screenreader-speech-capture-client`, which gets no more
+releases. To move over, replace the dependency and the import paths. For a global install, run `npm
+rm -g screenreader-speech-capture-client` first: npm refuses to overwrite the old package's command.
+The command, its options and the stored settings are the same.
 
 ### Setting up a test project
 
@@ -34,17 +39,17 @@ For Playwright tests against a bridge on a VM ([VM setup](vm-setup.md#checklist)
 
 1. Node ≥ 20 on the machine that runs the tests.
 2. Install the client and its companions, pinned:
-   `pnpm add -D screenreader-speech-capture-client@x.y.z @playwright/test@<version> @types/node`.
+   `pnpm add -D @screenreader-speech-capture/client@x.y.z @playwright/test@<version> @types/node`.
    `<version>` must have the same major and minor as the bridge's Playwright, the version in
    `status` (`playwright.version`, set with `--playwright-version` on the bridge), and be 1.62.0 or
    later ([Version](playwright-mcp.md#version)).
 3. No browser install on the test machine necessary: the browser runs on the VM.
-4. Point the client at the bridge: `npx screenreader-speech-capture-client config set url http://<vm>:5151`,
-   or `SR_SPEECH_URL` in CI ([Bridge URL](#bridge-url)). `npx screenreader-speech-capture-client status`
+4. Point the client at the bridge: `npx @screenreader-speech-capture/client config set url http://<vm>:5151`,
+   or `SR_SPEECH_URL` in CI ([Bridge URL](#bridge-url)). `npx @screenreader-speech-capture/client status`
    checks it.
 5. `playwright.config.ts`: `workers: 1`, and `channel: 'chrome'` or `'msedge'` if those are installed on
    the VM ([Playwright fixture](#playwright-fixture)).
-6. Import `test` and `expect` from `screenreader-speech-capture-client/playwright` instead of
+6. Import `test` and `expect` from `@screenreader-speech-capture/client/playwright` instead of
    `@playwright/test`. The [example project](../../examples/playwright) has all of this.
 
 For CI, see [Running in CI](#running-in-ci).
@@ -54,7 +59,7 @@ For CI, see [Running in CI](#running-in-ci).
 Set the bridge URL once per user, and the CLI, the library and the fixture all use it:
 
 ```bash
-npx screenreader-speech-capture-client config set url http://my-test-vm:5151
+npx @screenreader-speech-capture/client config set url http://my-test-vm:5151
 ```
 
 The library, the fixture and the CLI use the first of these that is set:
@@ -91,7 +96,7 @@ What the CLI prints without `--json`: `text` (the default) or `json`. An agent s
 call that forgets `--json` doesn't get a different shape:
 
 ```bash
-npx screenreader-speech-capture-client config set output json
+npx @screenreader-speech-capture/client config set output json
 ```
 
 The CLI uses the first of these that is set: `--json`, env `SR_SPEECH_OUTPUT` (`json` or `text`),
@@ -103,7 +108,7 @@ The library and the fixture don't use it.
 ## Library
 
 ```ts
-import { SpeechCaptureClient } from 'screenreader-speech-capture-client';
+import { SpeechCaptureClient } from '@screenreader-speech-capture/client';
 
 const sr = new SpeechCaptureClient(); // URL from SR_SPEECH_URL or the config file, see Bridge URL
 const vm = new SpeechCaptureClient({ baseUrl: 'http://my-test-vm:5151' }); // or pass it explicitly
@@ -302,7 +307,7 @@ that was partly sent.
 
 ```ts
 // tests/form.spec.ts
-import { test, expect } from 'screenreader-speech-capture-client/playwright';
+import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
 test('submit button is announced', async ({ page, speech, recordKeys }) => {
   await page.goto('https://example.org/form');
@@ -390,7 +395,7 @@ A CI job that runs screen reader tests against a VM, in this order:
    ([Screen reader licensing](vm-setup.md#screen-reader-licensing)). The bridge runs in the
    logged-in, unlocked user session ([Running on the VM](vm-setup.md#running-on-the-vm)).
 2. Set `SR_SPEECH_URL=http://<vm>:5151` in the job's environment ([Bridge URL](#bridge-url)).
-3. Wait for the bridge: `npx screenreader-speech-capture-client status --wait-ready` (exit `1`: not
+3. Wait for the bridge: `npx @screenreader-speech-capture/client status --wait-ready` (exit `1`: not
    ready in time, `2`: not reachable). Its output shows whether the screen reader is connected
    (`tcp.connections`) and whether native input works (`input`).
 4. Run Playwright with `workers: 1` and a Playwright version that matches the bridge's
@@ -401,15 +406,15 @@ A CI job that runs screen reader tests against a VM, in this order:
 
 ## CLI for agents
 
-The CLI command has the same name as the package, `screenreader-speech-capture-client`.
+The package `@screenreader-speech-capture/client` installs the CLI command `screenreader-speech-capture-client`.
 
 ### Running the CLI
 
 | Where | Install | Call |
 |---|---|---|
-| An agent's machine (recommended for agents) | `npm i -g screenreader-speech-capture-client@<version>`, once | `screenreader-speech-capture-client …` |
-| A project that has the client already (tests) | `pnpm add -D screenreader-speech-capture-client` | `npx screenreader-speech-capture-client …` (runs the project's copy) |
-| One-off, nothing installed | none | `npx -y screenreader-speech-capture-client@<version> …` |
+| An agent's machine (recommended for agents) | `npm i -g @screenreader-speech-capture/client@<version>`, once | `screenreader-speech-capture-client …` |
+| A project that has the client already (tests) | `pnpm add -D @screenreader-speech-capture/client` | `npx @screenreader-speech-capture/client …` (runs the project's copy) |
+| One-off, nothing installed | none | `npx -y @screenreader-speech-capture/client@<version> …` |
 
 Always pin an exact version. An unpinned `npx` looks the package up on every call and runs whatever
 is newest: while the package is at `0.x`, a minor release may change the CLI (`@0` doesn't prevent
@@ -448,27 +453,27 @@ marker with that label in the scope the command reads (the bridge looks it up wi
 set in another session, or dropped from the full buffer) is a usage error, exit `3`.
 
 ```bash
-npx screenreader-speech-capture-client config set url http://my-test-vm:5151   # once, see Bridge URL
-npx screenreader-speech-capture-client status [--wait-ready] [--timeout 120000]
-npx screenreader-speech-capture-client session start "checkout flow" [--run <label>]   # prints the session id
-npx screenreader-speech-capture-client session end [<id>]   # with an id: only if that session is current
-npx screenreader-speech-capture-client session delete <id>   # an ended session and its speech
-npx screenreader-speech-capture-client session list
-npx screenreader-speech-capture-client clear --all           # wipes everything, all sessions (a bare clear is a usage error)
-npx screenreader-speech-capture-client clear --session current   # only the current session's speech; it keeps running
-npx screenreader-speech-capture-client clear --outside        # only the speech outside sessions
-npx screenreader-speech-capture-client speech [--since <seq>] [--limit <n>] [--include-markers] [--session <id|current> | --all]
-npx screenreader-speech-capture-client text [--since <seq>] [--separator <s>] [--session <id|current> | --all]
-npx screenreader-speech-capture-client wait "Submit, button" [--regex] [--normalize] [--timeout 5000] [--since <seq>] [--session <id|current> | --all]
-npx screenreader-speech-capture-client wait-silence [--since <seq>] [--first-within <ms>] [--quiet-for 500] [--timeout 10000]
-npx screenreader-speech-capture-client mark "before tab"   # prints "#<seq> [marker] before tab"; later: --since "mark:before tab"
-npx screenreader-speech-capture-client focus                # bring Playwright MCP's browser to the front
-npx screenreader-speech-capture-client focus --script       # fallback: the function to run with Playwright MCP's browser_evaluate
-npx screenreader-speech-capture-client focus --geometry '<its JSON result>' [--capture]   # … then click the browser's title bar
-npx screenreader-speech-capture-client click --x 640 --y 12  # native click (negative: --x=-5)
-npx screenreader-speech-capture-client press "Insert+T"      # native keys, several args = sequence (--delay <ms>)
-npx screenreader-speech-capture-client press h --capture [--first-within 2000] [--quiet-for 500] [--timeout 10000] [--settle 0]   # … and print the speech it caused (also click)
-npx screenreader-speech-capture-client tail [--since <seq>]  # live feed until Ctrl+C (NDJSON with --json)
+npx @screenreader-speech-capture/client config set url http://my-test-vm:5151   # once, see Bridge URL
+npx @screenreader-speech-capture/client status [--wait-ready] [--timeout 120000]
+npx @screenreader-speech-capture/client session start "checkout flow" [--run <label>]   # prints the session id
+npx @screenreader-speech-capture/client session end [<id>]   # with an id: only if that session is current
+npx @screenreader-speech-capture/client session delete <id>   # an ended session and its speech
+npx @screenreader-speech-capture/client session list
+npx @screenreader-speech-capture/client clear --all           # wipes everything, all sessions (a bare clear is a usage error)
+npx @screenreader-speech-capture/client clear --session current   # only the current session's speech; it keeps running
+npx @screenreader-speech-capture/client clear --outside        # only the speech outside sessions
+npx @screenreader-speech-capture/client speech [--since <seq>] [--limit <n>] [--include-markers] [--session <id|current> | --all]
+npx @screenreader-speech-capture/client text [--since <seq>] [--separator <s>] [--session <id|current> | --all]
+npx @screenreader-speech-capture/client wait "Submit, button" [--regex] [--normalize] [--timeout 5000] [--since <seq>] [--session <id|current> | --all]
+npx @screenreader-speech-capture/client wait-silence [--since <seq>] [--first-within <ms>] [--quiet-for 500] [--timeout 10000]
+npx @screenreader-speech-capture/client mark "before tab"   # prints "#<seq> [marker] before tab"; later: --since "mark:before tab"
+npx @screenreader-speech-capture/client focus                # bring Playwright MCP's browser to the front
+npx @screenreader-speech-capture/client focus --script       # fallback: the function to run with Playwright MCP's browser_evaluate
+npx @screenreader-speech-capture/client focus --geometry '<its JSON result>' [--capture]   # … then click the browser's title bar
+npx @screenreader-speech-capture/client click --x 640 --y 12  # native click (negative: --x=-5)
+npx @screenreader-speech-capture/client press "Insert+T"      # native keys, several args = sequence (--delay <ms>)
+npx @screenreader-speech-capture/client press h --capture [--first-within 2000] [--quiet-for 500] [--timeout 10000] [--settle 0]   # … and print the speech it caused (also click)
+npx @screenreader-speech-capture/client tail [--since <seq>]  # live feed until Ctrl+C (NDJSON with --json)
 ```
 
 Exit codes, so agents can branch on them without parsing output:

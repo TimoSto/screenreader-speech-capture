@@ -70,8 +70,8 @@ describe('listensOnLoopbackOnly', () => {
 describe('commands for the test machine', () => {
   it('stores the address and checks it', () => {
     expect(clientCommands('http://win-vm:5151')).toBe(
-      'npx screenreader-speech-capture-client config set url http://win-vm:5151\n' +
-        'npx screenreader-speech-capture-client status',
+      'npx @screenreader-speech-capture/client config set url http://win-vm:5151\n' +
+        'npx @screenreader-speech-capture/client status',
     );
   });
 

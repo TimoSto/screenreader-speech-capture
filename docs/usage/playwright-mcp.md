@@ -127,7 +127,7 @@ the version that runs. MCP can be turned on and off on the web UI's
 
 ### MCP install
 
-The package arrives with the bridge (`npm i -g screenreader-speech-capture`). Only **the Chromium
+The package arrives with the bridge (`npm i -g @screenreader-speech-capture/bridge`). Only **the Chromium
 of MCP's Playwright** is installed at runtime, on every start: `cli.js install-browser --no-shell
 chromium`. It downloads only when that build is missing (into `%LOCALAPPDATA%\ms-playwright`, like
 the [Playwright server's](#install)). It can be a different build than the Playwright server's, so

@@ -104,7 +104,7 @@ environment variable is derived from the flag), then
   console too). The log file is `screenreader-speech-capture/logs/bridge.log` under `%LOCALAPPDATA%`
   (Windows) or `$XDG_STATE_HOME` / `~/.local/state` ([Logging](../usage/operations.md#logging)).
 - **Feed speech by hand:** `pnpm fake-speech --port 4449`, or `nc` as above; watch it with
-  `npx screenreader-speech-capture-client tail` or `curl -N localhost:5151/api/v1/speech/stream`.
+  `npx @screenreader-speech-capture/client tail` or `curl -N localhost:5151/api/v1/speech/stream`.
 - **UI component tests fail to resolve `tslib`:** a stale Vite cache; delete
   `packages/ui/node_modules/.vite`.
 - **Against the VM:** run the bridge on the VM, point the client or `pnpm dev:ui` at it
@@ -130,7 +130,7 @@ environment variable is derived from the flag), then
 
 ## Releases
 
-The bridge (`screenreader-speech-capture`) and the client (`screenreader-speech-capture-client`)
+The bridge (`@screenreader-speech-capture/bridge`) and the client (`@screenreader-speech-capture/client`)
 are **versioned independently** (see [Versioning](../usage/http-api.md#versioning)). Their versions come
 from the commit titles. PRs are squash-merged, so the commit title is the **PR title**.
 
@@ -151,7 +151,7 @@ from the commit titles. PRs are squash-merged, so the commit title is the **PR t
 - The check fails if a named package has no changes (in its directory or in `packages/shared`).
   It warns if a package's `src` changed but the title doesn't name it.
 
-**Versions** live only in git tags (`<npm name>@<version>`, e.g. `screenreader-speech-capture@0.1.0`).
+**Versions** live only in git tags (`<npm name>@<version>`, e.g. `@screenreader-speech-capture/bridge@0.1.0`).
 Every package.json says `0.0.0-dev`. The `Determine versions` job runs in CI on every push and
 shows in its summary what publishing that branch would release.
 
@@ -181,7 +181,7 @@ What the Publish workflow stages:
   on the branch, or a patch if none releases anything) plus `-<branch>.<run number>`, e.g.
   `0.1.0-feat-markers-x.42` for branch `feat/Markers_X`. It stages with npm dist-tag
   `preview-<branch>` and creates no tag and no GitHub release. Once approved, the newest preview of
-  a branch installs with `pnpm add -D screenreader-speech-capture-client@preview-feat-markers-x`.
+  a branch installs with `pnpm add -D @screenreader-speech-capture/client@preview-feat-markers-x`.
 
 Each step skips work that is already done, so **Re-run failed jobs** finishes a publish that
 failed halfway. It keeps the versions the run has already determined: after a change that affects
@@ -192,15 +192,24 @@ titles grouped into breaking changes, features and fixes. There is no `CHANGELOG
 `pnpm release:determine-version` for a local dry run (it needs the tags), and
 `PR_TITLE='feat(bridge): …' pnpm release:check-title` to check a title.
 
-**One-time setup:** on npmjs.com, for each package, open **Settings → Trusted Publisher → GitHub
-Actions** and enter the repository and workflow `publish.yml`, without an environment. Allow only
-staged publishing (`npm stage`). Leave "Allow npm-publish" and "Allow npm-dist-tag" unchecked, so
-the workflow can't publish directly.
+**One-time setup** of a new package:
+
+1. Create the package, which a trusted publisher needs: stage any version by hand
+   (`npm stage publish --access public --tag bootstrap`, npm ≥ 11.15). npm then publishes a
+   placeholder version of its own, `0.0.0-stage`, which can't be published by hand. Leave your
+   version staged until the first release is approved, then reject it (`npm stage reject <stage-id>`):
+   rejecting a package's only staged version removes the package again.
+2. Allow the workflow to stage it, and nothing else, so it can't publish directly:
+   `npm trust github <package> --repo TimoSto/screenreader-speech-capture --file publish.yml --allow-stage-publish`
+   (npm ≥ 11.15; or on npmjs.com, **Settings → Trusted Publisher**, without an environment).
+   npm expects the first publish through it within 2 days.
+3. Tag the commit the first release notes should start after as `<package>@0.0.0` and push the tag.
+   `Determine versions` fails for a package without a tag.
 
 ### Unusable versions
 
 npm never accepts a version number again once it was published, even after it was removed
 (`E409 Cannot stage previously published version`). Such versions have no git tag, so they are
 listed per package as `unusableVersions` in `tools/release/release.config.json`, and a stable
-release that would get one takes the next free patch: the client's first major is `1.0.1`, the
-bridge's `1.0.2`. Add a version there when you remove it from npm.
+release that would get one takes the next free patch. No package has one now. Add a version there
+when you remove it from npm.

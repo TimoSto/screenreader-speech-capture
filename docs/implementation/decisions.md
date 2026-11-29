@@ -42,6 +42,10 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A client that gives up cancels its input](#a-client-that-gives-up-cancels-its-input) ([#321](https://github.com/TimoSto/screenreader-speech-capture/pull/321))
 - [Input answers name the front window, with a `200`](#input-answers-name-the-front-window-with-a-200) ([#332](https://github.com/TimoSto/screenreader-speech-capture/pull/332))
 
+**Releases**
+
+- [The packages are scoped, the commands are not renamed](#the-packages-are-scoped-the-commands-are-not-renamed) ([#333](https://github.com/TimoSto/screenreader-speech-capture/pull/333))
+
 **Code structure**
 
 - [Services stay where they hold a rule](#services-stay-where-they-hold-a-rule) ([#135](https://github.com/TimoSto/screenreader-speech-capture/pull/135))
@@ -73,7 +77,7 @@ The bridge is written in **TypeScript on Node.js**:
    and start exactly the Playwright version a client needs (`npx playwright@<version> run-server`).
 2. **One language end to end.** The bridge, the shared API contract, the client and the SvelteKit
    UI are all TypeScript in one pnpm monorepo.
-3. **Simple distribution.** `npm i -g screenreader-speech-capture` works on any machine that
+3. **Simple distribution.** `npm i -g @screenreader-speech-capture/bridge` works on any machine that
    already has Node for Playwright.
 
 Go's main strength here would be a single static binary. That counts for less when Node has to be
@@ -480,7 +484,7 @@ built handler in its own process and serves it on the same HTTP port as the API.
 2. **One port, one lifecycle.** No CORS, no extra port to configure or open in the firewall, and the UI
    starts and stops with the bridge (`startBridge`).
 3. **Shipped in the bridge package.** The build output is copied to `dist/ui` and has no runtime
-   dependencies, so `npm i -g screenreader-speech-capture` is the whole install.
+   dependencies, so `npm i -g @screenreader-speech-capture/bridge` is the whole install.
 
 Costs: the UI is a server, not static files, so it runs in the bridge's Node process (a crash in a
 load function is caught by SvelteKit, not the bridge); and the UI needs the bridge's API to be up,
@@ -694,3 +698,14 @@ window title doesn't fit one without an encoding of its own.
 
 The bridge only reports. Refusing input for another window than an expected one is a separate
 question: it needs rules for matching a window, and for sequences.
+
+## The packages are scoped, the commands are not renamed
+
+The bridge was published as `screenreader-speech-capture`, the name of the whole project, and the client as `screenreader-speech-capture-client`.
+They are now `@screenreader-speech-capture/bridge` and `@screenreader-speech-capture/client`: the names say which is which and that they belong together, and
+only the owner of the scope can publish under it. It was done before the bridge's 1.0, while few
+installs had to move; npm has no rename, so the old packages are deprecated and get no releases.
+
+The commands, the folders for config and logs, the plugin and the repository keep their names, so
+scripts and settings survive the move. The price is one manual step for a global install
+([VM setup](../usage/vm-setup.md#install-the-bridge)).

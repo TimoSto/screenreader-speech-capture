@@ -1,4 +1,4 @@
-# screenreader-speech-capture-client
+# @screenreader-speech-capture/client
 
 Test client for the screenreader-speech-capture bridge: library, Playwright fixture and CLI.
 
@@ -7,7 +7,7 @@ It talks to the bridge's HTTP API so your tests and agents can wait for and chec
 ## Install
 
 ```bash
-npm install --save-dev screenreader-speech-capture-client@<version>
+npm install --save-dev @screenreader-speech-capture/client@<version>
 ```
 
 Node.js ≥ 20. Your project needs `@types/node`. `@playwright/test` is an optional peer dependency, needed
@@ -18,8 +18,8 @@ Playwright. See
 ## Point it at the bridge
 
 ```bash
-npx screenreader-speech-capture-client config set url http://my-test-vm:5151   # once per user
-npx screenreader-speech-capture-client status                                   # checks the connection
+npx @screenreader-speech-capture/client config set url http://my-test-vm:5151   # once per user
+npx @screenreader-speech-capture/client status                                   # checks the connection
 ```
 
 `SR_SPEECH_URL` (handy in CI) or an explicit URL win over the stored one
@@ -28,7 +28,7 @@ npx screenreader-speech-capture-client status                                   
 ## Playwright fixture
 
 ```ts
-import { test, expect } from 'screenreader-speech-capture-client/playwright';
+import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
 test('submit button is announced', async ({ page, speech, recordKeys }) => {
   await page.goto('https://example.org/form');
@@ -47,7 +47,7 @@ test its own session with the transcript in the report. Run with `workers: 1`
 ## Library
 
 ```ts
-import { SpeechCaptureClient } from 'screenreader-speech-capture-client';
+import { SpeechCaptureClient } from '@screenreader-speech-capture/client';
 
 const sr = new SpeechCaptureClient(); // URL from SR_SPEECH_URL or the stored one
 await sr.startSession('checkout');
@@ -64,7 +64,7 @@ All functions: [Functions](https://github.com/TimoSto/screenreader-speech-captur
 ## CLI for agents and scripts
 
 ```bash
-npm i -g screenreader-speech-capture-client@<version>
+npm i -g @screenreader-speech-capture/client@<version>
 screenreader-speech-capture-client config set output json
 screenreader-speech-capture-client session start "audit checkout page"
 screenreader-speech-capture-client focus                    # the Playwright MCP browser to the front
@@ -87,7 +87,7 @@ call that needs more says to update the bridge
 - [Repository](https://github.com/TimoSto/screenreader-speech-capture)
 - [Client documentation](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client.md)
 - [All documentation](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/README.md)
-- [The bridge](https://www.npmjs.com/package/screenreader-speech-capture)
+- [The bridge](https://www.npmjs.com/package/@screenreader-speech-capture/bridge)
 
 ## License
 

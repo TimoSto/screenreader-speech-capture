@@ -1,4 +1,4 @@
-# screenreader-speech-capture
+# @screenreader-speech-capture/bridge
 
 Capture what a screen reader says (JAWS / NVDA via a SAPI 5 socket voice) and expose it over HTTP for automated tests.
 
@@ -9,7 +9,7 @@ The bridge runs on a Windows VM next to the screen reader. It receives the speec
 On the Windows machine, in a normal (non-elevated) prompt of the logged-in user:
 
 ```bash
-npm i -g screenreader-speech-capture@<version>
+npm i -g @screenreader-speech-capture/bridge@<version>
 screenreader-speech-capture
 ```
 
@@ -40,7 +40,7 @@ clicks to the desktop and drive a browser on the machine. Run it only on isolate
 - [All documentation](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/README.md)
 - [VM setup](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/vm-setup.md)
 - [HTTP API](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/http-api.md)
-- [Test client for your tests](https://www.npmjs.com/package/screenreader-speech-capture-client)
+- [Test client for your tests](https://www.npmjs.com/package/@screenreader-speech-capture/client)
 
 ## License
 

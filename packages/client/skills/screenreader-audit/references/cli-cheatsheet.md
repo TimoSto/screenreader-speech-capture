@@ -5,7 +5,7 @@ matches the installed version: `--help --json` describes every command and the J
 `--json` output, `<command> --help --json` only that command, and `--help` lists the key names.
 
 Run as `screenreader-speech-capture-client <cmd>` (global install, pinned) or
-`npx -y screenreader-speech-capture-client@<version> <cmd>`.
+`npx -y @screenreader-speech-capture/client@<version> <cmd>`.
 
 | Command | Does |
 |---|---|

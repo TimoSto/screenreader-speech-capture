@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 import type {
   SpeechCaptureOptions,
   SpeechCaptureWorkerOptions,
-} from 'screenreader-speech-capture-client/playwright';
+} from '@screenreader-speech-capture/client/playwright';
 
 export default defineConfig<SpeechCaptureOptions & SpeechCaptureWorkerOptions>({
   testDir: 'tests',

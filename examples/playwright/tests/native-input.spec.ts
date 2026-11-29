@@ -1,4 +1,4 @@
-import { test, expect } from 'screenreader-speech-capture-client/playwright';
+import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
 const html = `<!doctype html>
 <html lang="de">

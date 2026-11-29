@@ -5,7 +5,7 @@ import { planPreview, planRelease } from './plan.js';
 
 const bridge: ReleasePackage = {
   scope: 'bridge',
-  name: 'screenreader-speech-capture',
+  name: '@screenreader-speech-capture/bridge',
   dir: 'packages/bridge',
 };
 
@@ -98,7 +98,7 @@ describe('renderNotes', () => {
         '',
         '- keep the TCP socket open (9999999)',
         '',
-        'Previous release: `screenreader-speech-capture@0.1.0`',
+        'Previous release: `@screenreader-speech-capture/bridge@0.1.0`',
         '',
       ].join('\n'),
     );

@@ -79,7 +79,7 @@ npm install -g text-to-socket-engine
 text-to-socket-engine-register
 
 # 2. the bridge (normal, non-elevated user session), pinned
-npm i -g screenreader-speech-capture@<version>
+npm i -g @screenreader-speech-capture/bridge@<version>
 screenreader-speech-capture
 ```
 
@@ -89,7 +89,7 @@ The `npm warn install-scripts` line for `@jitsi/robotjs` is
 3. In NVDA or JAWS, select the voice **"Text To Socket 127.0.0.1:4449"**. A German JAWS lists it
    only once it is [marked as German](docs/usage/vm-setup.md#a-german-voice).
 4. Make the screen reader speak and watch the text arrive live in the web UI at
-   <http://localhost:5151>, or with `npx -y screenreader-speech-capture-client@<version> tail`.
+   <http://localhost:5151>, or with `npx -y @screenreader-speech-capture/client@<version> tail`.
 
 The full list (firewall, VM settings, checks) is the [setup checklist](docs/usage/vm-setup.md#checklist).
 
@@ -97,7 +97,7 @@ In your test project (see the [Playwright fixture](docs/usage/client.md#playwrig
 [example tests](examples/playwright)):
 
 ```ts
-import { test } from 'screenreader-speech-capture-client/playwright';
+import { test } from '@screenreader-speech-capture/client/playwright';
 
 test('submit button is announced', async ({ page, speech }) => {
   await page.goto('https://example.org/form');
@@ -111,7 +111,7 @@ version: [Setting up a test project](docs/usage/client.md#setting-up-a-test-proj
 [example project](examples/playwright) has all of it.
 
 For an **AI agent**: point its MCP client at `http://<vm>:5151/playwright-mcp` to drive the browser,
-and give it the CLI (`npm i -g screenreader-speech-capture-client@<version>`) to send screen reader
+and give it the CLI (`npm i -g @screenreader-speech-capture/client@<version>`) to send screen reader
 commands and read what was said: [Agents](docs/usage/agents.md).
 
 ## Documentation
