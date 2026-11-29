@@ -16,6 +16,7 @@ import type {
   Recording,
   RecordOptions,
   SilenceOptions,
+  SilenceResult,
   SpeechCapture,
   StartSessionOptions,
   WaitOptions,
@@ -184,7 +185,7 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput {
     return this.#service.waitForSequence(matches, options);
   }
 
-  waitForSilence(options?: SilenceOptions): Promise<void> {
+  waitForSilence(options?: SilenceOptions): Promise<SilenceResult> {
     return this.#service.waitForSilence(options);
   }
 

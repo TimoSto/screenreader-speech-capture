@@ -120,7 +120,7 @@ Speech often arrives **before** your code starts waiting for it: the screen read
 **cursor**: the `seq` of the last entry it consumed. `seq` is the ID of one entry
 ([data model](http-api.md#data-model)), and the cursor is the client's read position. Every function
 with a `since` option uses the cursor as its default `since`, so it looks at entries with
-`seq > cursor`.
+`seq > cursor` (the exceptions: `onSpeech` and `waitForSilence`, where no `since` means from now).
 
 - A new client starts at `0`. `startSession(name)` starts a [session](speech-capture.md#sessions)
   and moves the cursor to the session's start (its `startSeq`), so everything after it belongs to
@@ -155,7 +155,7 @@ with a `since` option uses the cursor as its default `since`, so it looks at ent
 | `clear({ session? })` | `void` | Wipe the whole buffer (all sessions) and reset the cursor. For manual use. With `session` (`'current'`, the current session's id, `'active'` (that, or everything when none is current), or `'none'` for the speech outside sessions; needs API 1.17) it clears only that scope: the session keeps running and the cursor stays. Rejects with `BridgeHttpError` for an ended session (`INVALID_REQUEST`) or `'current'` with none current (`NOT_FOUND`). |
 | `waitForOutput(match, { timeout?, since?, normalize?, session? })` | `SpeechEntry` | Wait until a speech entry after the cursor (or `since`) matches, then move the cursor past it. `match` is a `string` (substring), a `RegExp` or a predicate `(u) => boolean`. `normalize: true` ignores case and extra whitespace. `session` (an `id` or `'current'`) only matches that session's entries; `'current'` is the session current when the wait starts, even if another one starts meanwhile. `'active'` is the same, or all entries when none is current. Markers never match. Waits read the buffer, then follow the [live feed](#live-feed) without polling, and read the buffer once more [before they say no](#before-a-wait-says-no). Throws `SpeechTimeoutError` (with the speech seen so far in `entries`) on timeout. Default `timeout`: 5000 ms. |
 | `waitForSequence(matches[], { timeout?, since?, normalize?, session? })` | `SpeechEntry[]` | Wait until the matches occur in this order (other entries may come in between). Moves the cursor past the last match. Throws `SpeechTimeoutError` like `waitForOutput`. |
-| `waitForSilence({ quietFor?, timeout? })` | `void` | Wait until nothing new has been spoken for `quietFor` ms (default 500), counted from the call. Throws `SpeechTimeoutError` if speech goes on until `timeout` (default 10000 ms). Silence is [confirmed from the buffer](#before-a-wait-says-no). Useful before asserting on "everything that was said". |
+| `waitForSilence({ since?, firstWithin?, quietFor?, timeout? })` | `{ status }` | Wait until nothing new has been spoken for `quietFor` ms (default 500): `silent`. Without `since` and `firstWithin`, counted from the call. With either, [first wait for speech](#waiting-for-speech-that-comes-late): `no-speech` if none comes in `firstWithin` ms. Throws `SpeechTimeoutError` if speech goes on until `timeout` (default 10000 ms). Silence is [confirmed from the buffer](#before-a-wait-says-no). Doesn't move the cursor. Useful before asserting on "everything that was said". |
 | `record(fn, { firstWithin?, quietFor?, timeout? })` | `{ result, entries, truncated }` | Run `fn` and return everything spoken while it ran and after it: waits up to `firstWithin` ms (default 2000) for the first speech, then until nothing new was said for `quietFor` ms (default 500), and moves the cursor to the end. Empty `entries`: nothing was said within `firstWithin`. `truncated: true`: some of it was dropped because the bridge's buffer was full, so `entries` is incomplete (raise `buffer.maxEntries`). Throws `SpeechTimeoutError` if speech goes on until `timeout` (default 10000 ms); its `entries` are everything recorded until then. The end is [confirmed from the buffer](#before-a-wait-says-no). |
 | `mark(label)` | `SpeechEntry` | Insert a marker. Its `seq` can be used as `since`. |
 | `findMarker(label, { session? })` | `SpeechEntry \| undefined` | The newest marker with this label (API 1.20), in `session` (an id, `'current'` or `'active'`) or in all entries. For a step marked in another process. `undefined` if there is none, also when it was dropped or cleared. |
@@ -205,6 +205,25 @@ stop();
   exception thrown by a callback (the feed goes on); `retrying: false` when the feed has stopped for good
   (`IncompatibleBridgeError`, an HTTP `4xx`, an invalid bridge URL).
 
+### Waiting for speech that comes late
+
+After an action the library didn't send, for example through Playwright MCP, the screen reader may
+not have started talking when the next call runs, so quiet counted from that call proves nothing.
+`since` or `firstWithin` make `waitForSilence` wait for speech first:
+
+- `since` is a `seq`: speech after it counts, also if it was said before the call. Pass the `seq` of
+  a [marker](#functions) set before the action, or the `startSeq` of a capture.
+- The first speech may take up to `firstWithin` ms (default 2000), **counted from the call**. Then
+  the quiet time counts from it: `silent`.
+- Nothing in all of `firstWithin`: `no-speech`. It is only reported if the whole time passed. With
+  a shorter `timeout`, or when speech after `since` was dropped from the bridge's full buffer and
+  none is left, the call throws `SpeechTimeoutError` instead.
+- The default `timeout` is 10000 ms, or `firstWithin + quietFor` if that is longer.
+
+**Any speech counts as the first**: the echo of typed text, or a button's name before its
+"Saved". For an announcement you expect, wait for it (`waitForOutput`), then for silence;
+otherwise use a `quietFor` longer than the gap before the late speech.
+
 ### Before a wait says no
 
 The live feed is as quiet for a bridge that is gone as for a screen reader that says nothing. So
@@ -249,7 +268,7 @@ that was partly sent.
 | Error | When |
 |---|---|
 | `SpeechTruncatedError` | `getSpeech` / `getText` without `allowTruncated`: some of the speech asked for was dropped because the bridge's buffer was full. `entries` holds what is left; the message suggests raising `buffer.maxEntries`. |
-| `SpeechTimeoutError` | A wait ended without a match (the bridge [could be read](#before-a-wait-says-no)). `entries` holds the speech seen while waiting; the message lists the last 20 of them (or says no speech arrived), so a test report shows what was said instead, and `reason` is the message without them. `truncated: true` if speech the wait should have looked at was dropped because the bridge's buffer was full: the match may have been among it. The message then says so and suggests raising `buffer.maxEntries`. |
+| `SpeechTimeoutError` | A wait ended without a match (the bridge [could be read](#before-a-wait-says-no)). From `recordKeys` / `recordClick` it also has `startSeq`. `entries` holds the speech seen while waiting; the message lists the last 20 of them (or says no speech arrived), so a test report shows what was said instead, and `reason` is the message without them. `truncated: true` if speech the wait should have looked at was dropped because the bridge's buffer was full: the match may have been among it. The message then says so and suggests raising `buffer.maxEntries`. |
 | `BridgeNotReadyError` | `waitForReady` timed out. |
 | `BridgeUnreachableError` | No connection to the bridge (wrong URL, bridge not running, network), or no answer, also one that was lost during a wait. `inputMayHaveBeenSent`: see [Input requests](#input-requests). |
 | `BridgeHttpError` | The bridge answered with an [error](http-api.md#errors): `status`, `code`, `details`. |
@@ -376,10 +395,10 @@ So `wait "button"` also matches what an *earlier* step said: use `mark` and `--s
 a smaller range, or `--capture` on `press` / `click` (below) to get exactly the speech an action
 caused.
 
-`--since` (on `speech`, `text`, `wait` and `tail`) takes a `seq` (also as printed, `#4712`) or
+`--since` (on `speech`, `text`, `wait`, `wait-silence` and `tail`) takes a `seq` (also as printed, `#4712`) or
 `mark:<label>`: the newest
 marker with that label in the scope the command reads (the bridge looks it up with
-`GET /markers/latest`; `tail` looks in the whole buffer). `mark step-2` in one call and
+`GET /markers/latest`; `tail` looks in the whole buffer, `wait-silence` where `speech` would). `mark step-2` in one call and
 `text --since mark:step-2` in a later one need no number in between. No such marker (never set,
 set in another session, or dropped from the full buffer) is a usage error, exit `3`.
 
@@ -396,7 +415,7 @@ npx screenreader-speech-capture-client clear --outside        # only the speech 
 npx screenreader-speech-capture-client speech [--since <seq>] [--limit <n>] [--include-markers] [--session <id|current> | --all]
 npx screenreader-speech-capture-client text [--since <seq>] [--separator <s>] [--session <id|current> | --all]
 npx screenreader-speech-capture-client wait "Submit, button" [--regex] [--normalize] [--timeout 5000] [--since <seq>] [--session <id|current> | --all]
-npx screenreader-speech-capture-client wait-silence [--quiet-for 500] [--timeout 10000]
+npx screenreader-speech-capture-client wait-silence [--since <seq>] [--first-within <ms>] [--quiet-for 500] [--timeout 10000]
 npx screenreader-speech-capture-client mark "before tab"   # prints "#<seq> [marker] before tab"; later: --since "mark:before tab"
 npx screenreader-speech-capture-client focus                # bring Playwright MCP's browser to the front
 npx screenreader-speech-capture-client focus --script       # fallback: the function to run with Playwright MCP's browser_evaluate
@@ -432,7 +451,7 @@ The commands that wait put a `status` in their result:
 | Command | `status` with exit `0` | `status` with exit `1` |
 |---|---|---|
 | `wait` | `matched` (with `entry`) | `timeout` (with the `entries` seen and `truncated`) |
-| `wait-silence` | `silent` | `timeout` (with the `entries` seen and `truncated`) |
+| `wait-silence` | `silent`; with `--since` or `--first-within` also `no-speech` when nothing was said | `timeout` (with the `entries` seen and `truncated`; also when nothing could be ruled out in time) |
 | `press` / `click` / `focus --geometry` with `--capture` | `silent`, or `no-speech` when nothing was said | `timeout` (with what was said until then) |
 | `status --wait-ready` | `ready` (with the bridge status) | `not-ready` (with the `reason`) |
 
@@ -475,7 +494,9 @@ When there is no speech to show, they print nothing on stdout (the empty result 
 With `--json`, `wait` prints `{ "status": "matched", "entry": {...} }`, or on timeout
 `{ "status": "timeout", "entries": [...], "truncated": false }` with the speech seen, and
 `truncated: true` if some of it was dropped because the bridge's buffer was full. `wait-silence`
-prints `{ "status": "silent" }`, or on timeout the same `timeout` result. On a timeout, stderr lists the speech seen, and if one of those entries
+prints `{ "status": "silent" }`, with `--since` or `--first-within` also `{ "status": "no-speech" }`
+(exit `0`, so check `status`; [Waiting for speech that comes late](#waiting-for-speech-that-comes-late)),
+or on timeout the same `timeout` result. `wait-silence` covers all speech: it has no `--session`. On a timeout, stderr lists the speech seen, and if one of those entries
 matches when case and extra whitespace are ignored, a hint to use `--normalize`.
 `mark` prints the marker as `speech --include-markers` does (`#4712 [marker] step-2`), or the
 whole entry with `--json`.
@@ -497,7 +518,9 @@ request ([`recordKeys` / `recordClick`](#functions)): it notes where the buffer 
 the input, waits up to `--first-within` ms (default 2000) for the screen reader to start
 talking, then until nothing was spoken for `--quiet-for` ms (default 500, all at most `--timeout`,
 default 10000), and the command prints the speech from that point on, one line per entry, or
-`{ "pressed": true, "entries": [...], "truncated": false, "status": "silent" }` with `--json`. Speech
+`{ "pressed": true, "entries": [...], "truncated": false, "status": "silent", "startSeq": 4711 }`
+with `--json`. `startSeq` is the last `seq` before the action: speech that comes after the capture
+ended is read or waited for with `--since <startSeq>`. Speech
 from before the action can't get in; `--settle <ms>` also keeps out speech that is still trailing
 from the previous step, by waiting for that much silence before the input. Raise `--first-within` for actions the screen reader is slow
 to announce (a page load, a dialog). When nothing was said, stdout stays empty (`"status": "no-speech"`

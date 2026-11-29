@@ -18,6 +18,8 @@ export class SpeechTimeoutError extends Error {
     message: string,
     readonly entries: SpeechEntry[],
     readonly truncated = false,
+    /** From `recordKeys` / `recordClick`: the last `seq` before the input. */
+    readonly startSeq?: number,
   ) {
     const reason = truncated ? `${message}; ${TRUNCATED_HINT}` : message;
     super(`${reason}. ${seenSpeech(entries)}`);

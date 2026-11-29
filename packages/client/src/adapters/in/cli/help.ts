@@ -65,7 +65,7 @@ Typical use (one session per task, then per step):
                                    to the front (fallback: focus --script / --geometry)
   press h --capture --json         a screen reader command and the speech it caused
   mark step-2                      before an action in another tool (Playwright MCP)
-  wait-silence                     after that action: until the screen reader is quiet
+  wait-silence --since mark:step-2 after that action: its speech, then quiet
   text --since mark:step-2 --json  what was said after the marker
   session end
 
@@ -80,6 +80,7 @@ ${keyNames()}
 speech, text and wait read the current session (everything since "session start"), or the
 whole buffer when no session is current. --session <id> reads another session (<id> may be
 "current": an error if none is current), --all the whole buffer; clear takes the same words.
+wait-silence looks up its marker there too and listens to all speech.
 tail without --since prints only new speech.
 
 <command> --help shows one command; --help --json describes every command and its --json

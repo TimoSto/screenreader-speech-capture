@@ -181,6 +181,13 @@ const captured = {
         'every case.',
     ),
   ),
+  startSeq: v.pipe(
+    integer(0),
+    v.description(
+      'The last `seq` before the action: `--since <startSeq>` reads or waits for what came after ' +
+        'it, also speech said after the capture ended.',
+    ),
+  ),
 };
 
 const configKey = v.picklist(Object.keys(CONFIG_KEYS) as (keyof typeof CONFIG_KEYS)[]);
@@ -260,8 +267,16 @@ export const CLI_OUTPUT = {
     v.description('The match, or on timeout (exit code 1) the speech seen.'),
   ),
   'wait-silence': v.pipe(
-    v.variant('status', [v.object({ status: v.literal('silent') }), v.object(timedOut)]),
-    v.description('Silence, or on timeout (exit code 1) the speech seen.'),
+    v.variant('status', [
+      v.object({ status: v.literal('silent') }),
+      v.object({ status: v.literal('no-speech') }),
+      v.object(timedOut),
+    ]),
+    v.description(
+      '`silent`: nothing new for --quiet-for ms. `no-speech` (only with --since or ' +
+        '--first-within): nothing was said in all of --first-within. `timeout` (exit code 1): ' +
+        'speech went on, or nothing could be ruled out within --timeout.',
+    ),
   ),
   mark: SpeechEntryOutput,
   click: v.union([

@@ -458,6 +458,53 @@ describe('speech commands', () => {
     },
   );
 
+  it.each([['mark:save'], ['2']])(
+    'wait-silence --since %s waits for the speech that comes after it',
+    async (since) => {
+      const fake = fakeSpeech();
+      fake.api.speak('before');
+      await fake.api.mark('save');
+      fake.clock.at(1500, () => fake.api.speak('Saved'));
+      const result = await cli(['wait-silence', '--since', since, '--json'], fake);
+      expect(result).toMatchObject({ code: EXIT.ok, stdout: '{"status":"silent"}\n' });
+      expect(fake.clock.now()).toBe(2000);
+    },
+  );
+
+  it('wait-silence reports no-speech, as a success, when nothing comes', async () => {
+    const fake = fakeSpeech();
+    await fake.api.mark('save');
+    const args = ['wait-silence', '--since', 'mark:save', '--first-within', '300'];
+    expect(await cli(args, fake)).toMatchObject({ code: EXIT.ok, stdout: 'No speech.\n' });
+    expect(await cli([...args, '--json'], fake)).toMatchObject({
+      code: EXIT.ok,
+      stdout: '{"status":"no-speech"}\n',
+    });
+    expect((await cli(['wait-silence', '--first-within', '300'], fake)).stdout).toBe(
+      'No speech.\n',
+    );
+  });
+
+  it('wait-silence times out when --timeout ends before the first speech could come', async () => {
+    const fake = fakeSpeech();
+    const result = await cli(['wait-silence', '--since', '0', '--timeout', '100', '--json'], fake);
+    expect(result.code).toBe(EXIT.timeout);
+    expect(JSON.parse(result.stdout)).toEqual({ status: 'timeout', entries: [], truncated: false });
+    expect(result.stderr).toContain('No speech seen within 100 ms');
+  });
+
+  it('wait-silence --since mark: looks in the current session', async () => {
+    const fake = fakeSpeech();
+    await fake.api.mark('save');
+    await cli(['session', 'start', 'next'], fake);
+    for (const label of ['save', 'never']) {
+      const result = await cli(['wait-silence', '--since', `mark:${label}`], fake);
+      expect(result.code).toBe(EXIT.usage);
+      expect(result.stderr).toContain(`No marker "${label}"`);
+    }
+    expect(fake.api.calls.some((call) => call.startsWith('stream'))).toBe(false);
+  });
+
   it('session start warns when it ended the session of another client', async () => {
     const fake = fakeSpeech();
     fake.api.clientName = 'host pid 1';
@@ -576,6 +623,11 @@ describe('speech commands', () => {
     [['wait', '(', '--regex']],
     [['wait', 'x', '--quiet-for', '1']],
     [['wait-silence', '--timeout', '1.5']],
+    [['wait-silence', '--since', 'abc']],
+    [['wait-silence', '--since', 'mark:']],
+    [['wait-silence', '--first-within', '1.5']],
+    [['wait-silence', '--session', '1']],
+    [['wait-silence', '--all']],
     [['mark']],
     [['config', 'path', '--since', '1']],
     [['session']],
@@ -951,7 +1003,22 @@ describe('native input commands', () => {
       entries: [],
       truncated: false,
       status: 'no-speech',
+      startSeq: 0,
     });
+  });
+
+  it.each([
+    [['press', 'h'], ['--first-within', '100'], EXIT.ok],
+    [['click', '--x', '1', '--y', '1'], [], EXIT.ok],
+    [['focus', '--geometry', JSON.stringify(GEOMETRY)], [], EXIT.ok],
+    [['press', 'h'], ['--timeout', '0'], EXIT.timeout],
+  ])('%j --capture %j prints the seq before the action', async (command, options, code) => {
+    const fake = speaking('spoken');
+    fake.api.speak('one', 'two');
+    const result = await cli([...command, '--capture', ...options, '--json'], fake);
+    expect(result.code).toBe(code);
+    // Checked on its own: the output schema would also accept an answer without it.
+    expect(JSON.parse(result.stdout)).toMatchObject({ startSeq: 2 });
   });
 
   it('--quiet-for, --timeout and --settle only go with --capture', async () => {

@@ -50,7 +50,7 @@ One session per task, `focus` and a tab selection through MCP so native keys rea
 MCP browser, a check with `Insert+Tab` that they do, then per step one of three
 patterns: `press … --capture` (a keyboard operation or screen reader command: one call acts and
 prints the speech it caused), **mark → press → wait → wait-silence → speech --since** (a key that
-activates something, or speech that may come late), or **mark → act → wait-silence →
+activates something, or speech that may come late), or **mark → act → wait-silence --since →
 speech --since** (typing through Playwright MCP, which runs in another process). A CLI call has no
 memory, so the marker is the step's starting point: `--since mark:<label>` finds it again by its
 label, in the current session (`session=active`). The exit codes let the agent branch without
@@ -89,7 +89,7 @@ sequenceDiagram
             SR->>B: speech (TCP :4449)
             Note over B: until 500 ms quiet (by receivedAt)
             B-->>CLI: {"status": "silent", "startSeq": 119, "entries": […]}
-            CLI-->>A: {"pressed": true, "status": "silent", "entries": […], "truncated": false}, exit 0 (or 1: "timeout")
+            CLI-->>A: {"pressed": true, "status": "silent", "startSeq": 119, "entries": […], …}, exit 0 (or 1: "timeout")
         else activation, or speech that may come late
             A->>CLI: mark step-2
             CLI->>B: POST /api/v1/markers
@@ -112,8 +112,11 @@ sequenceDiagram
             A->>B: MCP: browser_type (/playwright-mcp)
             B->>MCP: passthrough
             SR->>B: speech, if any (TCP :4449)
-            A->>CLI: wait-silence
-            CLI->>B: follow the stream until 500 ms quiet,<br/>then read the buffer to confirm it
+            A->>CLI: wait-silence --since mark:step-3 --first-within 5000
+            CLI->>B: GET /api/v1/markers/latest?label=step-3&session=active
+            CLI->>B: follow the stream after the marker: first speech<br/>within 5000 ms, then 500 ms quiet
+            CLI->>B: read the buffer to confirm it
+            CLI-->>A: {"status": "silent"} or {"status": "no-speech"}, exit 0
             A->>CLI: speech --since mark:step-3 --json
             CLI->>B: GET /api/v1/speech?since=…&session=active
             CLI-->>A: {"entries": […], "truncated": false}

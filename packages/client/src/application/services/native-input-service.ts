@@ -127,6 +127,7 @@ function recording(capture: InputCapture, options: InputRecordOptions): InputRec
       ),
       capture.entries,
       truncated,
+      capture.startSeq,
     );
   }
   return { entries: capture.entries, truncated, startSeq: capture.startSeq };
