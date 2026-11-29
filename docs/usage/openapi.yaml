@@ -2,11 +2,12 @@
 openapi: 3.1.0
 info:
   title: screenreader-speech-capture bridge API
-  version: '1.24'
+  version: '1.25'
   summary: Capture what a screen reader says and read it over HTTP.
   description: |
     REST + Server-Sent Events API of the bridge. `info.version` is the API version that
-    `GET /status` reports as `bridge.apiVersion` (`<major>.<minor>`; minor versions only add things).
+    `GET /status` reports as `bridge.apiVersion` (`<major>.<minor>`; minor versions only add things,
+    with the exceptions named below).
     Every answer under `/api/v1`, errors and streams included, also carries it in the
     `X-SR-Speech-Api-Version` response header (since 1.22), so a client checks it on each answer
     instead of asking `GET /status` first.
@@ -35,7 +36,13 @@ info:
     (the bridge records the speech the input causes and answers `200` with `InputCapture`). 1.20
     added `GET /markers/latest` (the newest marker with a label, for a `since`). 1.21 added
     `POST /input/focus` and the `FOCUS_FAILED` error code. 1.22 added the `X-SR-Speech-Api-Version`
-    response header. 1.23 added `session=active`.
+    response header. 1.23 added `session=active`. 1.24 added `input` to `GET /status`. 1.25 made
+    requests strict (an exception to "minor versions only add", since no released client sends anything
+    that is now refused).
+
+    Nothing in a request is ignored (since 1.25): a query parameter or body field the endpoint doesn't
+    know, a query parameter without a value or given twice, and a body on an endpoint that takes none
+    answer `400 INVALID_REQUEST`, and nothing is done.
 
     Every error has the same body (`ErrorBody`). Clients must handle unknown error codes as errors
     of their HTTP status.
@@ -479,6 +486,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SessionList'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
     post:
       tags:
         - sessions
@@ -519,6 +528,8 @@ paths:
       responses:
         '204':
           description: Ended (or none was current).
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
   /status:
     get:
       tags:
@@ -532,6 +543,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Status'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
   /config/overrides:
     get:
       tags:
@@ -552,6 +565,8 @@ paths:
               example:
                 overrides:
                   tcp.port: --tcp-port
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
   /config:
     get:
       tags:
@@ -678,7 +693,7 @@ components:
               code: NOT_FOUND
               message: No session is current
     InvalidRequest:
-      description: Bad query or body. `error.details.field` names the field.
+      description: Bad query or body, also anything the endpoint would not read (since API 1.25). `error.details.field` names the parameter or field, or `body` or `query`.
       content:
         application/json:
           schema:
@@ -805,6 +820,7 @@ components:
             - step 3
       required:
         - label
+      additionalProperties: false
     LatestMarker:
       type: object
       properties:
@@ -845,6 +861,7 @@ components:
       required:
         - x
         - 'y'
+      additionalProperties: false
       description: '`POST /input/click`: a native mouse click at a screen point, to give a window the focus. Added in API 1.14.'
     KeysRequest:
       type: object
@@ -871,6 +888,7 @@ components:
           $ref: '#/components/schemas/CaptureOptions'
       required:
         - keys
+      additionalProperties: false
       description: '`POST /input/keys`: send key presses to the focused window. Added in API 1.14.'
     CaptureOptions:
       type: object
@@ -896,6 +914,7 @@ components:
           maximum: 60000
           description: Before the input, wait until nothing was spoken for this long (at most `timeoutMs`), so speech still trailing from an earlier step is not captured. The input is sent after `timeoutMs` even if the speech did not pause. 0 (no wait) if omitted.
       required: []
+      additionalProperties: false
       description: Records the speech the input causes and answers `200` with it (`InputCapture`) instead of `204`. Times are in milliseconds and measured on the bridge, from when it received the speech. Added in API 1.19.
     InputCapture:
       type: object
@@ -947,6 +966,7 @@ components:
           description: Only a window whose title contains this text, for example a marker the caller put into `document.title`. Without it, the front-most window of the target.
       required:
         - target
+      additionalProperties: false
       description: '`POST /input/focus`: bring a browser window the bridge started to the front. Added in API 1.21.'
     FocusedWindow:
       type: object
@@ -1137,6 +1157,7 @@ components:
             - nightly-42
       required:
         - name
+      additionalProperties: false
     Status:
       type: object
       properties:

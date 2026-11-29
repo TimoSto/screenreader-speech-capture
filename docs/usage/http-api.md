@@ -57,6 +57,24 @@ from an earlier run is lower than every entry of the new one, and `since` or `La
 it reads the new run from its start. The old run's entries are gone. Session ids start again at 1
 with every run.
 
+## Requests
+
+Nothing in a request is ignored (since API 1.25). A typo or an empty shell variable would otherwise
+change what the request does: `DELETE /speech?session=` would wipe everything. Under `/api/v1`, each
+of these answers `400 INVALID_REQUEST` ([Errors](#errors)), and nothing is done:
+
+| Refused | `details.field` |
+|---|---|
+| a query parameter the [endpoint](#endpoints) doesn't list | the parameter |
+| a query parameter without a value (`?session=`, `?session`) or given twice | the parameter (`query` if it has no name) |
+| a field the JSON body doesn't have, also inside an object | its path (`capture.quietFor`) |
+| a body that isn't a JSON object | `body` |
+| a body on an endpoint that takes none, such as `DELETE /speech` or `POST /sessions/end` | `body` |
+
+The `message` of an unknown parameter or field names the ones the endpoint takes. An unknown
+endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
+([Playwright server and MCP](#playwright-server-and-mcp), the web UI).
+
 ## Endpoints
 
 | Method & path | Description |
@@ -84,7 +102,7 @@ with every run.
 {
   "bridge": {
     "version": "0.3.0",
-    "apiVersion": "1.24",
+    "apiVersion": "1.25",
     "state": "ready",
     "startedAt": "2026-11-07T14:00:58.000Z"
   },
@@ -158,7 +176,7 @@ Every error response has the same body:
 
 | HTTP status | `code` | When |
 |---|---|---|
-| `400` | `INVALID_REQUEST` | Bad query or body (unknown key name, invalid regex, invalid config value). `details.field` names the field. |
+| `400` | `INVALID_REQUEST` | Bad query or body (unknown key name, invalid regex, invalid config value), also anything the endpoint wouldn't read ([Requests](#requests)). `details.field` names the field. |
 | `403` | `FORBIDDEN` | The `Host` header names a host the bridge doesn't answer to, or a `POST` / `PUT` / `DELETE` comes from another page's `Origin` ([Host and origin](security.md#host-and-origin)). Since API 1.5. |
 | `404` | `NOT_FOUND` | Unknown endpoint. |
 | `409` | `INPUT_DISABLED` | Native input endpoint called, but the bridge couldn't load `@jitsi/robotjs` (for `/input/focus`: `koffi`), for example not on Windows. |
@@ -175,6 +193,9 @@ status.
   For a while, the bridge serves both.
 - `GET /api/v1/status` returns `bridge.version` (the package version) and `bridge.apiVersion`
   (`<major>.<minor>` of the API). Minor versions only add things (endpoints, fields, error codes).
+  There are exceptions: 1.7, 1.8 and 1.13 removed things, and 1.25 started to
+  [refuse unknown input](#requests). So a bridge from 1.25 on answers `400` to a parameter or field
+  of a later minor version, instead of silently leaving it out.
 - The bridge and client packages are **versioned independently**: a package is only released when
   it changes, and its semver covers its own surface (for the bridge also CLI flags and the config
   file). Whether a client works with a bridge depends only on `apiVersion`, not on the package

@@ -51,8 +51,8 @@ the API answers to besides IP addresses, `localhost` and the machine's name, see
 curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":{"maxEntries":50000}}'
 ```
 
-- The whole patch is checked first. An invalid value changes nothing and answers `400` with
-  `details.field`.
+- The whole patch is checked first. An invalid value or an unknown setting changes nothing and
+  answers `400` with `details.field`.
 - The patch is saved to the config file and takes effect on the **next start** of the bridge: the
   running bridge keeps its settings, so `GET` shows the ones in use. The answer of `PUT` shows
   what the next start will use. The file keeps its own settings plus the patch, never values from

@@ -62,12 +62,16 @@ Checklists for the common changes. Each step links to where its rule lives.
 
 **A new endpoint, or a new field** (for example `GET /markers/latest`, #217):
 
-1. `packages/shared`: the DTO as a valibot schema (`XSchema`, list it in `schemas.ts`), limits in
-   `limits.ts`, the path and its prose in `openapi/spec.ts`; bump the minor `API_VERSION`
-   (`api-version.ts`). Run `pnpm openapi` ([contract](decisions.md#the-api-contract-is-valibot-schemas)).
+1. `packages/shared`: the DTO as a valibot schema (`XSchema`, list it in `schemas.ts`; a request
+   body is a `v.strictObject`), limits in `limits.ts`, the path and its prose in `openapi/spec.ts`;
+   bump the minor `API_VERSION` (`api-version.ts`). Run `pnpm openapi`
+   ([contract](decisions.md#the-api-contract-is-valibot-schemas)).
 2. Bridge, inside out: the rule in `domain/` (often `SpeechLog`), the method on an in-port in
    `application/ports/in/`, its service, then the route in `adapters/in/http/routes/` and the
-   mapper in `adapters/in/http/dto/` (covered by `contract.test.ts`). Expected failures throw an
+   mapper in `adapters/in/http/dto/` (covered by `contract.test.ts`). The route declares the query
+   parameters and body schema it reads, anything else is refused
+   ([decision](decisions.md#the-bridge-refuses-what-it-would-ignore)); `request-contract.test.ts`
+   compares them with `openapi/spec.ts`. Expected failures throw an
    `AppError` ([Errors](architecture.md#errors)). A new driven dependency is a new out-port, wired in
    `main.ts` / `composition/`.
 3. Client: `BridgeApi` (port) and `FetchBridgeApi` (checks the answer with the schema), the

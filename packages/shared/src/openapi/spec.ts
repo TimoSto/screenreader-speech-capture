@@ -11,7 +11,8 @@ export const INFO = {
   version: API_VERSION,
   summary: 'Capture what a screen reader says and read it over HTTP.',
   description: `REST + Server-Sent Events API of the bridge. \`info.version\` is the API version that
-\`GET /status\` reports as \`bridge.apiVersion\` (\`<major>.<minor>\`; minor versions only add things).
+\`GET /status\` reports as \`bridge.apiVersion\` (\`<major>.<minor>\`; minor versions only add things,
+with the exceptions named below).
 Every answer under \`/api/v1\`, errors and streams included, also carries it in the
 \`X-SR-Speech-Api-Version\` response header (since 1.22), so a client checks it on each answer
 instead of asking \`GET /status\` first.
@@ -40,7 +41,13 @@ and \`GET /config/overrides\`. 1.19 added \`capture\` to \`POST /input/click\` a
 (the bridge records the speech the input causes and answers \`200\` with \`InputCapture\`). 1.20
 added \`GET /markers/latest\` (the newest marker with a label, for a \`since\`). 1.21 added
 \`POST /input/focus\` and the \`FOCUS_FAILED\` error code. 1.22 added the \`X-SR-Speech-Api-Version\`
-response header. 1.23 added \`session=active\`.
+response header. 1.23 added \`session=active\`. 1.24 added \`input\` to \`GET /status\`. 1.25 made
+requests strict (an exception to "minor versions only add", since no released client sends anything
+that is now refused).
+
+Nothing in a request is ignored (since 1.25): a query parameter or body field the endpoint doesn't
+know, a query parameter without a value or given twice, and a body on an endpoint that takes none
+answer \`400 INVALID_REQUEST\`, and nothing is done.
 
 Every error has the same body (\`ErrorBody\`). Clients must handle unknown error codes as errors
 of their HTTP status.
@@ -664,6 +671,9 @@ dropped from the full buffer or cleared.
             },
           },
         },
+        '400': {
+          $ref: '#/components/responses/InvalidRequest',
+        },
       },
     },
     post: {
@@ -724,6 +734,9 @@ session in \`replaced\`.
         '204': {
           description: 'Ended (or none was current).',
         },
+        '400': {
+          $ref: '#/components/responses/InvalidRequest',
+        },
       },
     },
   },
@@ -742,6 +755,9 @@ session in \`replaced\`.
               },
             },
           },
+        },
+        '400': {
+          $ref: '#/components/responses/InvalidRequest',
         },
       },
     },
@@ -770,6 +786,9 @@ has no effect until the flag or variable is removed. A UI shows these fields as 
               },
             },
           },
+        },
+        '400': {
+          $ref: '#/components/responses/InvalidRequest',
         },
       },
     },
@@ -948,7 +967,8 @@ export const RESPONSES = {
     },
   },
   InvalidRequest: {
-    description: 'Bad query or body. `error.details.field` names the field.',
+    description:
+      'Bad query or body, also anything the endpoint would not read (since API 1.25). `error.details.field` names the parameter or field, or `body` or `query`.',
     content: {
       'application/json': {
         schema: {

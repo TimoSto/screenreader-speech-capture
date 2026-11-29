@@ -9,5 +9,5 @@ interface StatusRoutesDeps {
 
 /** `GET /status` (docs/usage/http-api.md#endpoints). */
 export function statusRoutes(router: Router, { status }: StatusRoutesDeps): void {
-  router.add('GET', '/status', ({ res }) => sendJson(res, 200, toStatusDto(status.status())));
+  router.add('GET', '/status', {}, ({ res }) => sendJson(res, 200, toStatusDto(status.status())));
 }

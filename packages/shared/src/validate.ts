@@ -12,8 +12,9 @@ export type DtoCheck<S extends DtoSchema> =
   | { readonly ok: false; readonly field: string; readonly message: string };
 
 /**
- * Checks `value` against `schema`. Unknown keys don't fail it and are left out of the result: a
- * newer bridge of the same major version may add fields.
+ * Checks `value` against `schema`. Unknown keys of an answer don't fail it and are left out of the
+ * result: a newer bridge of the same major version may add fields. The request schemas are strict
+ * and refuse them (docs/usage/http-api.md#requests).
  */
 export function checkDto<S extends DtoSchema>(schema: S, value: unknown): DtoCheck<S> {
   const result = v.safeParse(schema, value);
