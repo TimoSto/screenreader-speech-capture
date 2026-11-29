@@ -1,14 +1,14 @@
 import { PLAYWRIGHT_MCP_PATH, PLAYWRIGHT_PATH } from '@screenreader-speech-capture/shared';
 import { describeAddress, reachableUrls } from '../adapters/shared/net/reachable-urls.js';
+import type { BoundPorts } from '../application/ports/in/lifecycle.js';
 import type { ProcessSupervisor } from '../application/ports/out/process-supervisor.js';
 import { SERVICE_TITLES, type ServiceName } from '../domain/child-service.js';
 import type { Availability } from '../domain/availability.js';
 import type { Config } from '../domain/config/index.js';
-import type { Ports } from './lifecycle.js';
 
 interface SummaryInput {
   config: Config;
-  ports: Ports;
+  ports: BoundPorts;
   supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;
   /** Whether the web UI is served on the HTTP port. */
   webUi: boolean;

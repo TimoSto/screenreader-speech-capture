@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import type http from 'node:http';
-import type { UiHandler } from '../adapters/in/http/ui-handler.js';
-import { hostPort, isOwnAddress, isWildcard } from '../adapters/shared/net/reachable-urls.js';
-import type { Logger } from '../application/ports/out/logger.js';
-import { AppError } from '../domain/errors.js';
+import type { Logger } from '../../../application/ports/out/logger.js';
+import { AppError } from '../../../domain/errors.js';
+import { hostPort, isOwnAddress, isWildcard } from '../../shared/net/reachable-urls.js';
+import type { UiHandler } from './ui-handler.js';
 
 /** The environment variable the UI's BFF reads the bridge's address from. */
 export const BRIDGE_API_URL_ENV = 'SR_BRIDGE_API_URL';
@@ -99,11 +99,6 @@ export function createUiMount(dir: URL, logger: Logger): UiMount | undefined {
       }
     },
   };
-}
-
-/** The shipped UI: `ui/` next to the bundled `cli.mjs` (`dist/ui`). */
-export function shippedUiDir(): URL {
-  return new URL('./ui/', import.meta.url);
 }
 
 /**

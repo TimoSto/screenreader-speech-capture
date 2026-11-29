@@ -1,34 +1,48 @@
-import type { BridgeLifecycle } from '../ports/in/lifecycle.js';
+import type { BoundPorts, BridgeLifecycle } from '../ports/in/lifecycle.js';
+import type { ChildServices } from '../ports/in/child-services.js';
+import type { Listener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { Stoppable } from '../ports/out/stoppable.js';
 import type { BridgeStateControl, Shutdown } from '../shared/lifecycle.js';
 
 interface BridgeLifecycleDeps {
   state: BridgeStateControl;
+  /** Takes the captured speech. */
+  tcp: Listener;
+  /** The HTTP API's server. */
+  http: Listener;
+  /**
+   * Runs once HTTP listens, before the child services start: the web UI loads then, as it calls
+   * the API. Must not reject.
+   */
+  httpListening: (port: number) => Promise<void>;
+  services: Pick<ChildServices, 'startEnabled' | 'stopAll'>;
   /** Pending waits and input captures, which answer before the HTTP server closes their connections. */
   pending: readonly Shutdown[];
-  /** Starts the enabled child services; resolves once each is running or has failed. */
-  startServices: () => Promise<void>;
-  /** Stopped in this order (docs/usage/operations.md#shutdown). */
-  stopOrder: readonly Stoppable[];
   /** The message logged when the bridge is ready: a summary of what runs where. */
-  readyMessage: () => string;
+  readyMessage: (ports: BoundPorts) => string;
   /** `[bridge]` log. */
   logger: Logger;
 }
 
-/** The bridge's state from `starting` over `ready` to `stopping`, and the shutdown order. */
+/**
+ * The bridge's state from `starting` over `ready` to `stopping`, and the order of startup and
+ * shutdown.
+ */
 export class BridgeLifecycleService implements BridgeLifecycle {
   private stopping: Promise<void> | undefined;
 
   constructor(private readonly deps: BridgeLifecycleDeps) {}
 
-  start(): void {
-    void this.deps.startServices().then(() => {
+  async start(): Promise<BoundPorts> {
+    const ports = await this.listen();
+    await this.deps.httpListening(ports.http);
+    // Not awaited: an install takes a while, and the API answers meanwhile.
+    void this.deps.services.startEnabled().then(() => {
       if (this.stopping !== undefined) return;
       this.deps.state.setState('ready');
-      this.deps.logger.info(this.deps.readyMessage());
+      this.deps.logger.info(this.deps.readyMessage(ports));
     });
+    return ports;
   }
 
   stop(reason?: string): Promise<void> {
@@ -36,8 +50,20 @@ export class BridgeLifecycleService implements BridgeLifecycle {
     return this.stopping;
   }
 
+  /** TCP first, so no speech is lost while the rest starts. It stops again if HTTP fails. */
+  private async listen(): Promise<BoundPorts> {
+    const { tcp, http } = this.deps;
+    const tcpPort = await tcp.start();
+    try {
+      return { tcp: tcpPort, http: await http.start() };
+    } catch (error) {
+      await tcp.stop();
+      throw error;
+    }
+  }
+
   private async shutdown(reason: string | undefined): Promise<void> {
-    const { state, pending, stopOrder, logger } = this.deps;
+    const { state, pending, tcp, http, services, logger } = this.deps;
     state.setState('stopping');
     logger.info(reason === undefined ? 'stopping' : `stopping (${reason})`);
     // Pending waits and captures answer 503 before the HTTP server closes their connections.
@@ -45,9 +71,9 @@ export class BridgeLifecycleService implements BridgeLifecycle {
     // Each part stops even if the one before it failed. The child services go last; their whole
     // process tree is killed.
     const errors: unknown[] = [];
-    for (const part of stopOrder) {
+    for (const stop of [() => http.stop(), () => tcp.stop(), () => services.stopAll()]) {
       try {
-        await part.stop();
+        await stop();
       } catch (error) {
         logger.error(`shutdown failed: ${String(error)}`);
         errors.push(error);

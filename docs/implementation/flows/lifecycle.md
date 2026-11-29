@@ -30,16 +30,19 @@ sequenceDiagram
     alt invalid value
         Cfg-->>CLI: error naming flag / variable / file, exit code 2
     end
-    Main->>TCP: start(config.tcp)
+    Main->>LC: start()
+    LC->>TCP: start (config.tcp)
     alt port in use
-        TCP-->>Main: ListenError (no other port is tried)
+        TCP-->>LC: ListenError (no other port is tried)
+        LC-->>Main: rejects
         Main-->>CLI: logged, rejects: stderr, exit code 1
     end
-    Main->>HTTP: start(config.http)
-    Note over Main,HTTP: a failure here stops the TCP listener,<br/>then is reported the same way
+    LC->>HTTP: start (config.http)
+    Note over LC,HTTP: a failure here stops the TCP listener,<br/>then is reported the same way
     Note over HTTP: answers now, state "starting"
-    Main->>LC: start()
-    LC->>CS: startEnabled() (not awaited by main)
+    LC->>Main: httpListening(port): load the web UI
+    LC->>CS: startEnabled() (not awaited)
+    LC-->>Main: the bound ports
     CS->>CS: each supervisor: install if needed, spawn, wait for its port
     CS-->>LC: each one running or failed
     LC->>LC: state "ready", log "ready"

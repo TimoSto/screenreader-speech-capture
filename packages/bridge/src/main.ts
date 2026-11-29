@@ -2,13 +2,17 @@
 // adapters (docs/implementation/architecture.md).
 import { hostname } from 'node:os';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
+import { flushConsole } from './adapters/in/cli/lifecycle.js';
 import { HttpServer } from './adapters/in/http/http-server.js';
+import { bridgeApiUrl, createUiMount } from './adapters/in/http/ui-mount.js';
 import { TcpListener } from './adapters/in/tcp/tcp-listener.js';
 import { ListenError } from './adapters/shared/net/listen.js';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
 import { FsConfigStore } from './adapters/out/fs-config/fs-config-store.js';
+import { flushTerminal } from './adapters/out/log/async-console.js';
 import { InProcessEventBus } from './adapters/out/memory/in-process-event-bus.js';
 import { defaultConfigFile } from './adapters/out/platform/paths.js';
+import { killAllTreesNow } from './adapters/out/process/process-tree.js';
 import type { ManageSessions } from './application/ports/in/manage-sessions.js';
 import type { SpeechUseCases } from './application/ports/in/speech.js';
 import type { Logger } from './application/ports/out/logger.js';
@@ -23,7 +27,6 @@ import { SpeechService } from './application/services/speech-service.js';
 import { StatusService } from './application/services/status-service.js';
 import { TranscriptService } from './application/services/transcript-service.js';
 import { WaitForSpeechService } from './application/services/wait-for-speech-service.js';
-import { startListeners } from './composition/lifecycle.js';
 import { loadConfig } from './composition/load-config.js';
 import { readySummary } from './composition/summary.js';
 import { createInputInjector } from './composition/input.js';
@@ -32,7 +35,6 @@ import { createLogging } from './composition/logging.js';
 import { yieldEvery } from './composition/pace.js';
 import { proxyRoutes } from './composition/proxies.js';
 import { createSupervisors } from './composition/services.js';
-import { bridgeApiUrl, createUiMount, shippedUiDir } from './composition/ui.js';
 import type { TestSeams } from './composition/test-seams.js';
 import { CaptureState } from './domain/capture.js';
 import { configFields, overriddenFields, type ConfigField } from './domain/config/index.js';
@@ -65,6 +67,23 @@ export interface Bridge {
    * into the log. Calling it again returns the same shutdown.
    */
   stop(reason?: string): Promise<void>;
+}
+
+/** The web UI shipped with the package: `ui/` next to the bundled `cli.mjs` (`dist/ui`). */
+const SHIPPED_UI_DIR = new URL('./ui/', import.meta.url);
+
+/**
+ * For an exit that can't wait for `stop()`: ends the child services' process trees at once,
+ * synchronously (docs/usage/operations.md#shutdown).
+ */
+export function killChildProcessesNow(): void {
+  killAllTreesNow();
+}
+
+/** Writes out the console output that is still buffered, before the process exits. */
+export async function flushOutput(): Promise<void> {
+  await flushTerminal();
+  await flushConsole();
 }
 
 const show = (value: unknown) => JSON.stringify(value);
@@ -190,7 +209,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       injector,
       windows,
     });
-    const ui = createUiMount(seams.uiDir ?? shippedUiDir(), log.for('web-ui'));
+    const ui = createUiMount(seams.uiDir ?? SHIPPED_UI_DIR, log.for('web-ui'));
     const http = new HttpServer({
       speech,
       waits,
@@ -207,15 +226,15 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       ...(seams.ssePingMs === undefined ? {} : { pingMs: seams.ssePingMs }),
     });
 
-    const ports = await startListeners(tcp, http, config);
-    await ui?.mount(bridgeApiUrl(config.http.host, ports.http));
     const lifecycle = new BridgeLifecycleService({
       state: status,
+      tcp: { start: () => tcp.start(config.tcp), stop: () => tcp.stop() },
+      http: { start: () => http.start(config.http), stop: () => http.stop() },
+      httpListening: async (port) => ui?.mount(bridgeApiUrl(config.http.host, port)),
+      services: childServices,
       // Captures first: they end the input they send themselves.
       pending: [waits, captures, input],
-      startServices: () => childServices.startEnabled(),
-      stopOrder: [http, tcp, { stop: () => childServices.stopAll() }],
-      readyMessage: () =>
+      readyMessage: (ports) =>
         readySummary({
           config,
           ports,
@@ -226,7 +245,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
         }),
       logger: bridgeLogger,
     });
-    lifecycle.start();
+    const ports = await lifecycle.start();
 
     return {
       tcpPort: ports.tcp,
