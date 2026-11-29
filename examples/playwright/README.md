@@ -19,7 +19,7 @@ They need a VM with the bridge, a screen reader and the socket voice
 
    ```bash
    pnpm build
-   pnpm --filter screenreader-speech-capture-example-playwright test
+   pnpm --filter @screenreader-speech-capture/example-playwright test
    ```
 
 `@playwright/test` is pinned to `1.65.1`, the bridge's default Playwright version. A bridge started
