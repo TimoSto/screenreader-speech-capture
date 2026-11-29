@@ -37,6 +37,27 @@ describe('ConfigService', () => {
     expect(logger.lines).toEqual(['info mcp.port: 8931 → 9000 on the next start']);
   });
 
+  it('logs what the store warns about while saving', async () => {
+    const logger = new MemoryLogger();
+    const config = new ConfigService({
+      store: {
+        location: 'x',
+        load: () => Promise.resolve(undefined),
+        save: (_file, onWarning) => {
+          onWarning?.('kept the broken file');
+          return Promise.resolve();
+        },
+      },
+      logger,
+      active: DEFAULT_CONFIG,
+      file: {},
+    });
+
+    await config.update({ mcp: { port: 9000 } });
+
+    expect(logger.lines).toContain('warn kept the broken file');
+  });
+
   it('keeps the unknown settings of the file in every save', async () => {
     const store = new MemoryConfigStore();
     const config = new ConfigService({

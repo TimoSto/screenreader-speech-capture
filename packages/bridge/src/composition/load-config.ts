@@ -27,7 +27,8 @@ function checked(patch: unknown, origin: (field: string | undefined) => string):
 
 /**
  * Defaults, then the config file, then flags and environment variables. Settings of the file this
- * bridge doesn't know are left out of `config` and `file` and returned in `unknown`.
+ * bridge doesn't know are left out of `config` and `file` and returned in `unknown`. The store's
+ * `warnings` are returned too: there is no log yet, it is built from the result.
  */
 export async function loadConfig(
   store: ConfigStore,
@@ -35,8 +36,9 @@ export async function loadConfig(
   sourceOf: (field: ConfigField) => string,
 ) {
   let saved: unknown;
+  const warnings: string[] = [];
   try {
-    saved = await store.load();
+    saved = await store.load((message) => warnings.push(message));
   } catch (error) {
     throw new ConfigError((error as Error).message, { cause: error });
   }
@@ -51,5 +53,5 @@ export async function loadConfig(
   } catch (error) {
     throw new ConfigError(`Invalid setting: ${(error as Error).message}`, { cause: error });
   }
-  return { config, file, overrides, unknown, ignored };
+  return { config, file, overrides, unknown, ignored, warnings };
 }

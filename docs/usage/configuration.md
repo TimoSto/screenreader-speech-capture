@@ -14,8 +14,13 @@ Precedence: **CLI flags > environment variables > config file > defaults**.
   release before a downgrade) is ignored, with a warning in the bridge log:
   `[config] WARN tcp.prot: unknown setting in …\config.json, ignored`. Saving keeps it in the file.
   An invalid value of a known setting still stops the start.
-- The file may start with a UTF-8 byte order mark (Notepad and PowerShell add one). Each save is flushed to disk;
-  the previous file stays next to it as `config.json.bak`, and the bridge falls back on it when the file is empty or broken.
+- The file may start with a UTF-8 byte order mark (Notepad and PowerShell add one). Each save is
+  flushed to disk, and the previous file stays next to it as `config.json.bak`.
+- A file that isn't valid JSON (a trailing comma, say) stops the start with an error that names the
+  file, what is wrong and the `.bak`. Only a blank file (empty, or just white space or NUL bytes, as
+  a hard reset can leave it) is replaced by the `.bak`, with a `[config]` warning.
+- A save over a file that was broken while the bridge ran keeps it as `config.json.broken` (the one
+  before it is overwritten) and warns in the log.
 - Environment variables: `SR_SPEECH_` + the flag name in upper snake case, for example
   `SR_SPEECH_TCP_PORT=4449`, `SR_SPEECH_HTTP_PORT=5151`, `SR_SPEECH_NO_MCP=1`. Switches
   (`SR_SPEECH_NO_MCP`, `SR_SPEECH_CONSOLE_SPEECH`, …) are on with `1`, `true`, `yes` or `on`;

@@ -22,6 +22,18 @@ describe('loadConfig', () => {
     expect(config).toEqual(DEFAULT_CONFIG);
   });
 
+  it('returns what the store warns about', async () => {
+    const store: ConfigStore = {
+      location: 'x',
+      load: (onWarning) => {
+        onWarning?.('using the backup');
+        return Promise.resolve({});
+      },
+      save: () => Promise.resolve(),
+    };
+    expect((await loadConfig(store, {}, sourceOf)).warnings).toEqual(['using the backup']);
+  });
+
   it('leaves unknown settings of the file out and returns them', async () => {
     const store = new MemoryConfigStore({ tcp: { port: 1, keepAlive: true }, auth: {} });
     const { config, file, unknown, ignored } = await loadConfig(store, {}, sourceOf);
