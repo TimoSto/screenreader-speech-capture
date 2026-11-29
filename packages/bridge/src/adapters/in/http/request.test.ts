@@ -1,5 +1,12 @@
 import type http from 'node:http';
 import { PassThrough } from 'node:stream';
+import {
+  ClickRequestSchema,
+  FocusRequestSchema,
+  KeysRequestSchema,
+  MarkerRequestSchema,
+  StartSessionRequestSchema,
+} from '@screenreader-speech-capture/shared';
 import { describe, expect, it } from 'vitest';
 import { AppError } from '../../../domain/errors.js';
 import {
@@ -8,11 +15,10 @@ import {
   intParam,
   jsonBody,
   lastEventId,
-  nullableStringField,
   requireJson,
   requireNoBody,
   sessionParam,
-  stringField,
+  typedBody,
 } from './request.js';
 
 const url = (query: string) => new URL(`http://bridge/x?${query}`);
@@ -125,11 +131,16 @@ function incoming(headers: http.IncomingHttpHeaders) {
 
 describe('jsonBody', () => {
   // The shape of a valibot object schema with an optional nested one and a nullable field.
+  const string = { type: 'string' };
+  const optional = { type: 'optional', wrapped: string };
   const schema = {
     entries: {
-      name: {},
-      run: { wrapped: {} },
-      capture: { wrapped: { entries: { quietForMs: { wrapped: {} } } } },
+      name: string,
+      run: optional,
+      capture: {
+        type: 'optional',
+        wrapped: { type: 'strict_object', entries: { quietForMs: optional } },
+      },
     },
   };
 
@@ -207,21 +218,75 @@ describe('requireNoBody', () => {
   });
 });
 
-describe('body fields', () => {
-  const field = (name: string) => expect.objectContaining({ details: { field: name } }) as Error;
+describe('typedBody', () => {
+  const capture = { quietForMs: 100, firstWithinMs: 0, timeoutMs: 0, settleMs: 0 };
 
-  it('reads a required string, treating a non-object body as missing', () => {
-    expect(stringField({ label: 'x' }, 'label')).toBe('x');
-    for (const body of [{}, { label: 1 }, null, 'label', ['x']]) {
-      expect(() => stringField(body, 'label')).toThrow(field('label'));
+  // Every field set, so a field of a kind `typedBody` doesn't support fails here.
+  it.each([
+    ['focus', FocusRequestSchema, { target: 'mcp', title: 't' }],
+    ['click', ClickRequestSchema, { x: 1, y: 2, button: 'left', capture }],
+    ['keys', KeysRequestSchema, { keys: ['a'], delayMs: 0, expectedTarget: 'mcp', capture }],
+    ['session', StartSessionRequestSchema, { name: 'n', run: 'r' }],
+    ['marker', MarkerRequestSchema, { label: 'l' }],
+  ])('accepts a full %s request', (_name, schema, body) => {
+    expect(Object.keys(body)).toEqual(Object.keys(schema.entries));
+    expect(typedBody(schema, body)).toBe(body);
+  });
+
+  it('accepts optional fields left out and a nullable one set to null', () => {
+    expect(() => typedBody(KeysRequestSchema, { keys: 'a', capture: {} })).not.toThrow();
+    expect(() => typedBody(StartSessionRequestSchema, { name: 'n', run: null })).not.toThrow();
+  });
+
+  it('leaves ranges and lengths to the use case', () => {
+    expect(() => typedBody(KeysRequestSchema, { keys: [], delayMs: -1.5 })).not.toThrow();
+    expect(() => typedBody(MarkerRequestSchema, { label: '' })).not.toThrow();
+  });
+
+  const click = { x: 1, y: 2 };
+  it.each([
+    [MarkerRequestSchema, {}, 'label', 'must be a string'],
+    [StartSessionRequestSchema, { name: 'n', run: 1 }, 'run', 'must be a string or null'],
+    [ClickRequestSchema, { ...click, x: '1' }, 'x', 'must be a number'],
+    [ClickRequestSchema, { ...click, x: Infinity }, 'x', 'must be a number'],
+    [ClickRequestSchema, { ...click, button: 'up' }, 'button', 'must be left, right or middle'],
+    [ClickRequestSchema, { ...click, button: null }, 'button', 'must be a string'],
+    [FocusRequestSchema, { target: 'x' }, 'target', 'must be mcp or playwright'],
+    [KeysRequestSchema, { keys: ['a', 1] }, 'keys', 'must be a string or an array of strings'],
+    [ClickRequestSchema, { ...click, capture: [] }, 'capture', 'must be an object'],
+    [ClickRequestSchema, { ...click, capture: null }, 'capture', 'must be an object'],
+    [
+      ClickRequestSchema,
+      { ...click, capture: { settleMs: '1' } },
+      'capture.settleMs',
+      'must be a number',
+    ],
+  ])('names the field and its type (%#)', (schema, body, field, message) => {
+    expect(() => typedBody(schema, body)).toThrow(
+      expect.objectContaining({
+        message: expect.stringContaining(message) as string,
+        details: { field },
+      }) as Error,
+    );
+  });
+
+  it('names the first wrong field in the order of the schema', () => {
+    expect(() => typedBody(ClickRequestSchema, { button: 1, y: '2', x: '1' })).toThrow(
+      refused('x'),
+    );
+  });
+
+  it('refuses a body that is not an object', () => {
+    for (const body of [undefined, null, 'x', []]) {
+      expect(() => typedBody(MarkerRequestSchema, body)).toThrow(refused('body'));
     }
   });
 
-  it('reads an optional string that may be null', () => {
-    expect(nullableStringField({ run: 'r' }, 'run')).toBe('r');
-    expect(nullableStringField({ run: null }, 'run')).toBeNull();
-    expect(nullableStringField({}, 'run')).toBeUndefined();
-    expect(() => nullableStringField({ run: 1 }, 'run')).toThrow(field('run'));
+  it('does not pass a field of a kind it does not support', () => {
+    const schema = { entries: { flag: { type: 'boolean' } } } as unknown as Parameters<
+      typeof typedBody
+    >[0];
+    expect(() => typedBody(schema, { flag: true })).toThrow('boolean is not supported');
   });
 });
 

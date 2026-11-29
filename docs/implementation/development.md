@@ -74,7 +74,8 @@ Checklists for the common changes. Each step links to where its rule lives.
    mapper in `adapters/in/http/dto/` (covered by `contract.test.ts`). The route declares the query
    parameters and body schema it reads, anything else is refused
    ([decision](decisions.md#the-bridge-refuses-what-it-would-ignore)); `request-contract.test.ts`
-   compares them with `openapi/spec.ts`. Expected failures throw an
+   compares them with `openapi/spec.ts`. It takes the body's fields from `typedBody`, which checks
+   their types against the schema; ranges and formats are the service's. Expected failures throw an
    `AppError` ([Errors](architecture.md#errors)). A new driven dependency is a new out-port, wired in
    `main.ts` / `composition/`.
 3. Client: `BridgeApi` (port) and `FetchBridgeApi` (checks the answer with the schema; `needs`

@@ -1,6 +1,6 @@
 import type http from 'node:http';
 import { finished } from 'node:stream';
-import { CLIENT_HEADER } from '@screenreader-speech-capture/shared';
+import { CLIENT_HEADER, type DtoOf, type DtoSchema } from '@screenreader-speech-capture/shared';
 import { invalidField } from '../../../domain/errors.js';
 import type { SessionFilter } from '../../../domain/session.js';
 
@@ -101,22 +101,35 @@ async function readJson(req: http.IncomingMessage): Promise<unknown> {
   }
 }
 
+/** The parts of a field's valibot schema that the checks below read. */
+interface FieldSchema {
+  readonly type: string;
+  /** Of `optional` and `nullable`. */
+  readonly wrapped?: FieldSchema;
+  /** Of an object. */
+  readonly entries?: Readonly<Record<string, FieldSchema>>;
+  /** Of a `picklist` its values, of a `union` its schemas. */
+  readonly options?: readonly unknown[];
+  /** Of an `array`. */
+  readonly item?: FieldSchema;
+}
+
 /**
- * The field names a JSON body may have: the `entries` of its valibot request schema in the API
- * contract, so there is no second list. A nested object is checked the same way. Arrays and unions
- * of objects aren't looked into: no request has one.
+ * The fields a JSON body may have and their types: the `entries` of its valibot request schema in
+ * the API contract, so there is no second list. A nested object is checked the same way. Arrays
+ * and unions of objects aren't looked into: no request has one.
  */
 export interface BodySchema {
-  readonly entries: Readonly<Record<string, object>>;
+  readonly entries: Readonly<Record<string, FieldSchema>>;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The object schema of a field, behind `optional` or `nullable`; `undefined` for other types. */
-function nestedSchema(entry: object): BodySchema | undefined {
-  if ('entries' in entry) return entry as BodySchema;
-  return 'wrapped' in entry ? nestedSchema(entry.wrapped as object) : undefined;
+function nestedSchema(entry: FieldSchema): BodySchema | undefined {
+  if (entry.entries) return { entries: entry.entries };
+  return entry.wrapped && nestedSchema(entry.wrapped);
 }
 
 /** Rejects a field the schema doesn't have, naming it with its path (`capture.quietFor`). */
@@ -135,9 +148,82 @@ function checkFields(body: Record<string, unknown>, schema: BodySchema, path = '
   }
 }
 
+/** Whether `value` has the schema's type. An object's fields are not looked at. */
+function hasType(value: unknown, schema: FieldSchema): boolean {
+  switch (schema.type) {
+    case 'string':
+      return typeof value === 'string';
+    case 'number':
+      // `1e999` in JSON is `Infinity`.
+      return Number.isFinite(value);
+    case 'picklist':
+      return schema.options!.includes(value);
+    case 'array':
+      return Array.isArray(value) && value.every((item) => hasType(item, schema.item!));
+    case 'union':
+      return (schema.options as FieldSchema[]).some((option) => hasType(value, option));
+    case 'strict_object':
+      return isObject(value);
+    case 'optional':
+      return value === undefined || hasType(value, schema.wrapped!);
+    case 'nullable':
+      return value === null || hasType(value, schema.wrapped!);
+    default:
+      throw new Error(`request schema type ${schema.type} is not supported`);
+  }
+}
+
+/** What the error says `value` must be, for a schema `hasType` supports. */
+function typeName(schema: FieldSchema, value: unknown): string {
+  switch (schema.type) {
+    case 'optional':
+      return typeName(schema.wrapped!, value);
+    case 'nullable':
+      return `${typeName(schema.wrapped!, value)} or null`;
+    case 'union':
+      return (schema.options as FieldSchema[])
+        .map((option) => typeName(option, value))
+        .join(' or ');
+    case 'array':
+      return `an array of ${schema.item!.type}s`;
+    case 'strict_object':
+      return 'an object';
+    case 'picklist': {
+      if (typeof value !== 'string') return 'a string';
+      const names = schema.options!.map(String);
+      return `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
+    }
+    default:
+      return `a ${schema.type}`;
+  }
+}
+
+/** Rejects the first field, in the schema's order, that doesn't have its type. */
+function checkTypes(body: Record<string, unknown>, schema: BodySchema, path = ''): void {
+  for (const [name, entry] of Object.entries(schema.entries)) {
+    const value = body[name];
+    if (!hasType(value, entry)) {
+      throw invalidField(`${path}${name}`, `must be ${typeName(entry, value)}`);
+    }
+    const nested = nestedSchema(entry);
+    if (nested && isObject(value)) checkTypes(value, nested, `${path}${name}.`);
+  }
+}
+
+/**
+ * The body with its fields' types checked against `schema`. Only the types: ranges, lengths and
+ * formats are use-case rules, applied by the application.
+ */
+export function typedBody<S extends DtoSchema & BodySchema>(schema: S, body: unknown): DtoOf<S> {
+  if (!isObject(body)) throw invalidField('body', 'must be a JSON object');
+  checkTypes(body, schema);
+  return body;
+}
+
 /**
  * The JSON body of a POST/PUT: checks the content type, reads it, and rejects anything but an
- * object with fields of `schema`. The fields' types are checked by the caller.
+ * object with fields of `schema`. The fields' types are checked by the route (`typedBody`), those
+ * of `PUT /config` by the domain.
  */
 export async function jsonBody(
   req: http.IncomingMessage,
@@ -168,69 +254,6 @@ export function requireNoBody(req: http.IncomingMessage): Promise<void> {
       else resolve();
     });
   });
-}
-
-/** `body[name]`, or `undefined` when the body isn't a JSON object. */
-function field(body: unknown, name: string): unknown {
-  return isObject(body) ? body[name] : undefined;
-}
-
-/** A required string field of a JSON body. */
-export function stringField(body: unknown, name: string): string {
-  const value = field(body, name);
-  if (typeof value !== 'string') throw invalidField(name, 'must be a string');
-  return value;
-}
-
-/** An optional string field of a JSON body. */
-export function optionalStringField(body: unknown, name: string): string | undefined {
-  const value = field(body, name);
-  if (value !== undefined && typeof value !== 'string')
-    throw invalidField(name, 'must be a string');
-  return value;
-}
-
-/** A required number field of a JSON body. Ranges are checked by the use case. */
-export function numberField(body: unknown, name: string): number {
-  const value = field(body, name);
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw invalidField(name, 'must be a number');
-  }
-  return value;
-}
-
-/** An optional number field of a JSON body. */
-export function optionalNumberField(body: unknown, name: string): number | undefined {
-  return field(body, name) === undefined ? undefined : numberField(body, name);
-}
-
-/** An optional field of a JSON body that is a JSON object. */
-export function optionalObjectField(body: unknown, name: string): object | undefined {
-  const value = field(body, name);
-  if (value === undefined) return undefined;
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw invalidField(name, 'must be an object');
-  }
-  return value;
-}
-
-/** A required field that is a string or an array of strings. */
-export function keysField(body: unknown, name: string): string | string[] {
-  const value = field(body, name);
-  if (typeof value === 'string') return value;
-  if (Array.isArray(value) && value.every((item) => typeof item === 'string')) {
-    return value;
-  }
-  throw invalidField(name, 'must be a string or an array of strings');
-}
-
-/** An optional string field of a JSON body that may also be `null`. */
-export function nullableStringField(body: unknown, name: string): string | null | undefined {
-  const value = field(body, name);
-  if (value !== undefined && value !== null && typeof value !== 'string') {
-    throw invalidField(name, 'must be a string or null');
-  }
-  return value;
 }
 
 /** The `X-SR-Speech-Client` header (`CLIENT_HEADER`), `null` if missing or empty. */

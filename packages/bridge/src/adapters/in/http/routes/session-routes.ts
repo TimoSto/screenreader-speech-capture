@@ -6,7 +6,7 @@ import {
   toStartSessionResponseDto,
 } from '../dto/session.js';
 import { invalidField } from '../../../../domain/errors.js';
-import { clientHeader, nullableStringField, sessionParam, stringField } from '../request.js';
+import { clientHeader, sessionParam, typedBody } from '../request.js';
 import { sendJson, sendNoContent } from '../response.js';
 import type { Router } from '../router.js';
 
@@ -18,8 +18,7 @@ interface SessionRoutesDeps {
 export function sessionRoutes(router: Router, { sessions }: SessionRoutesDeps): void {
   router
     .add('POST', '/sessions', { body: StartSessionRequestSchema }, ({ req, res, body }) => {
-      const name = stringField(body, 'name');
-      const run = nullableStringField(body, 'run');
+      const { name, run } = typedBody(StartSessionRequestSchema, body);
       const client = clientHeader(req);
       sendJson(res, 201, toStartSessionResponseDto(sessions.start({ name, run, client })));
     })
