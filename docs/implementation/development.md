@@ -194,11 +194,14 @@ titles grouped into breaking changes, features and fixes. There is no `CHANGELOG
 
 **One-time setup** of a new package:
 
-1. Publish a placeholder by hand (`0.0.0-stage`, `npm publish --access public --tag stage`): npm
-   only stages and trusts packages that exist.
+1. Create the package, which a trusted publisher needs: stage any version by hand
+   (`npm stage publish --access public --tag bootstrap`, npm ≥ 11.15). npm then publishes a
+   placeholder version of its own, `0.0.0-stage`, which can't be published by hand. Reject the staged
+   version (`npm stage reject <stage-id>`).
 2. Allow the workflow to stage it, and nothing else, so it can't publish directly:
    `npm trust github <package> --repo TimoSto/screenreader-speech-capture --file publish.yml --allow-stage-publish`
    (npm ≥ 11.15; or on npmjs.com, **Settings → Trusted Publisher**, without an environment).
+   npm expects the first publish through it within 2 days.
 3. Tag the commit the first release notes should start after as `<package>@0.0.0` and push the tag.
    `Determine versions` fails for a package without a tag.
 

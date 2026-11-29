@@ -44,7 +44,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 
 **Releases**
 
-- [The packages are scoped, the commands are not renamed](#the-packages-are-scoped-the-commands-are-not-renamed)
+- [The packages are scoped, the commands are not renamed](#the-packages-are-scoped-the-commands-are-not-renamed) ([#333](https://github.com/TimoSto/screenreader-speech-capture/pull/333))
 
 **Code structure**
 
