@@ -194,7 +194,7 @@ Rules:
 Steps:
 
 - [ ] `e2e` package, `support/` harness, ESLint rule
-- [ ] API tests (`e2e/api/`)
+- [x] API tests (`e2e/api/`)
   - [x] CI job `E2E API`, on the `dist` that the `Build` job uploads
   - [x] Harness: extra flags and a prepared config file
   - [x] Harness: an SSE reader (`support/sse.ts`)
@@ -248,13 +248,13 @@ Steps:
           `--allowed-hosts` admits a name
     - [x] `/playwright` and `/playwright-mcp` answer `503` while disabled
   - `lifecycle.test.ts`: the process
-    - [ ] `SIGTERM` answers a pending wait with `503`, ends streams, closes both ports and exits
+    - [x] `SIGTERM` answers a pending wait with `503`, ends streams, closes both ports and exits
           with `0` (not on Windows)
-    - [ ] After a restart `seq` and session ids go on rising: an old `since` or `Last-Event-ID` is
+    - [x] After a restart `seq` and session ids go on rising: an old `since` or `Last-Event-ID` is
           `truncated`, an old session id `404`
-    - [ ] A port in use exits with `1`, an unknown flag with `2`, both saying why on stderr;
+    - [x] A port in use exits with `1`, an unknown flag with `2`, both saying why on stderr;
           `--help` and `--version`
-    - [ ] `--bridge-log` gets the log; at `debug` the speech is in the file and not on the console,
+    - [x] `--bridge-log` gets the log; at `debug` the speech is in the file and not on the console,
           unless `--console-speech`
   - Not here: `/input/*` (see the rule above) and running Playwright and MCP services, which need
     downloads

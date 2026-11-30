@@ -59,5 +59,10 @@ export async function startUiServer(bridgeUrl: string): Promise<UiServer> {
     },
     ready: (output) => (output.includes('Listening on') ? true : undefined),
   });
-  return { url, stop: () => server.stop() };
+  return {
+    url,
+    stop: async () => {
+      await server.stop();
+    },
+  };
 }

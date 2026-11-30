@@ -18,8 +18,11 @@ interface ServerOptions<T> {
 export interface ServerProcess<T> {
   /** What `ready` returned. */
   readonly ready: T;
-  /** Stops the process: `SIGTERM`, then `SIGKILL` if it doesn't end in time. */
-  stop(): Promise<void>;
+  /**
+   * Stops the process: `SIGTERM`, then `SIGKILL` if it doesn't end in time. Returns how it ended
+   * and everything it printed; a further call returns the same.
+   */
+  stop(): Promise<ProcessResult>;
 }
 
 /** Starts a server process and resolves once it is ready. A failed start leaves no process. */
@@ -35,14 +38,19 @@ export async function startProcess<T>({
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  let stdout = '';
+  let stderr = '';
   // `close`, not `exit`: the output has been read to its end by then.
-  const closed = new Promise<void>((resolve) => child.once('close', () => resolve()));
+  const closed = new Promise<ProcessResult>((resolve) =>
+    child.once('close', (code) => resolve({ code, stdout, stderr })),
+  );
 
   const stop = async () => {
     child.kill('SIGTERM');
     const kill = setTimeout(() => child.kill('SIGKILL'), STOP_TIMEOUT_MS);
-    await closed;
+    const result = await closed;
     clearTimeout(kill);
+    return result;
   };
 
   let output = '';
@@ -56,8 +64,14 @@ export async function startProcess<T>({
         const result = ready(output);
         if (result !== undefined) resolve(result);
       };
-      child.stdout.setEncoding('utf8').on('data', read);
-      child.stderr.setEncoding('utf8').on('data', read);
+      child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+        stdout += chunk;
+        read(chunk);
+      });
+      child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
+        stderr += chunk;
+        read(chunk);
+      });
       child.once('error', reject);
       void closed.then(() => fail('exited before it was ready'));
     });
