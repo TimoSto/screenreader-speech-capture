@@ -274,9 +274,9 @@ Steps:
     - [x] A session of another client appears and is followed; a selected session stays, also after
           a reload
   - `settings.spec.ts`: the Settings page
-    - [ ] Save writes the config file; what waits for a restart stays marked after a reload, also
+    - [x] Save writes the config file; what waits for a restart stays marked after a reload, also
           settings saved through the API, and is gone after the restart
-    - [ ] A setting a flag sets is text, not a field; the color theme stays after a reload
+    - [x] A setting a flag sets is text, not a field; the color theme stays after a reload
   - `setup.spec.ts`: the Setup page
     - [ ] The check shows the listener, the services that are off and a voice once it has spoken
     - [ ] **Listen** shows what the voice speaks
