@@ -28,9 +28,10 @@ export interface BridgeProcess {
   readonly logFile: string;
   /**
    * Stops the process and starts a new one with the same files, flags and variables. Its ports are
-   * new ones. Use the returned bridge from then on, and stop it.
+   * new ones, except with `keepHttpPort`, for a client that keeps the URL. Use the returned bridge
+   * from then on, and stop it.
    */
-  restart(): Promise<BridgeProcess>;
+  restart(options?: { keepHttpPort?: boolean }): Promise<BridgeProcess>;
   /**
    * Ends the process with `SIGTERM` and returns its exit code and output. Its files stay until
    * `stop`.
@@ -96,9 +97,11 @@ async function launch(files: Files, options: BridgeOptions): Promise<BridgeProce
     tcpPort: server.ready.tcp,
     configFile: files.configFile,
     logFile: files.logFile,
-    restart: async () => {
+    restart: async ({ keepHttpPort = false } = {}) => {
       await server.stop();
-      return launch(files, options);
+      // The last of two same flags wins over the harness's free port.
+      const port = keepHttpPort ? ['--http-port', String(server.ready.http)] : [];
+      return launch(files, { ...options, args: [...(options.args ?? []), ...port] });
     },
     terminate: () => server.stop(),
     stop: async () => {

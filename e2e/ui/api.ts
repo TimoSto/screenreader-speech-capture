@@ -1,10 +1,13 @@
 import {
   API_PREFIX,
   checkDto,
+  ConfigSchema,
   SessionListSchema,
   SpeechEntrySchema,
   SpeechListSchema,
   StartSessionResponseSchema,
+  type ConfigDto,
+  type ConfigPatchDto,
   type DtoOf,
   type DtoSchema,
   type MarkerRequestDto,
@@ -72,6 +75,16 @@ export async function listSessions(bridge: BridgeProcess): Promise<SessionListDt
 /** `DELETE /speech`: everything. */
 export async function clearSpeech(bridge: BridgeProcess): Promise<void> {
   await call(bridge, 'DELETE', '/speech', 204);
+}
+
+/** `GET /config`: the settings in use. */
+export async function getConfig(bridge: BridgeProcess): Promise<ConfigDto> {
+  return read(ConfigSchema, await call(bridge, 'GET', '/config', 200));
+}
+
+/** `PUT /config`: saves settings for the next start. */
+export async function updateConfig(bridge: BridgeProcess, patch: ConfigPatchDto): Promise<void> {
+  await call(bridge, 'PUT', '/config', 200, patch);
 }
 
 /** Capture is asynchronous: waits until the bridge has recorded `text`. */

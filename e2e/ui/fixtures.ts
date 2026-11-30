@@ -1,19 +1,31 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import { startBridge, type BridgeProcess } from '../support/bridge-process.js';
+import { startBridge, type BridgeOptions, type BridgeProcess } from '../support/bridge-process.js';
 import { startUiServer } from '../support/ui-server.js';
+
+interface Options {
+  /** How the test's bridge starts: more flags, a config file. Set it with `test.use`. */
+  bridgeOptions: BridgeOptions;
+}
 
 interface Fixtures {
   /** The built bridge the UI talks to. Never press what sends keys: it types on this machine. */
   bridge: BridgeProcess;
+  /** Restarts the bridge on its HTTP port, so the UI finds it again, and returns the new one. */
+  restartBridge: () => Promise<BridgeProcess>;
 }
 
 /** Tests against the real bridge: `page.goto('./')` opens the UI that talks to `bridge`. */
-export const test = base.extend<Fixtures>({
-  // eslint-disable-next-line no-empty-pattern -- Playwright needs the destructuring pattern.
-  bridge: async ({}, use) => {
-    const bridge = await startBridge();
+export const test = base.extend<Options & Fixtures>({
+  bridgeOptions: [{}, { option: true }],
+  bridge: async ({ bridgeOptions }, use) => {
+    const bridge = await startBridge(bridgeOptions);
     await use(bridge);
     await bridge.stop();
+  },
+  restartBridge: async ({ bridge }, use) => {
+    let latest = bridge;
+    await use(async () => (latest = await latest.restart({ keepHttpPort: true })));
+    if (latest !== bridge) await latest.stop();
   },
   baseURL: async ({ bridge }, use) => {
     const ui = await startUiServer(bridge.url);
