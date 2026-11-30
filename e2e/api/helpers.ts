@@ -1,7 +1,11 @@
 import {
+  AnyErrorBodySchema,
   API_PREFIX,
   checkDto,
+  CLIENT_HEADER,
+  EndSessionResponseSchema,
   LatestMarkerSchema,
+  SessionListSchema,
   SessionSchema,
   SpeechEntrySchema,
   SpeechListSchema,
@@ -9,8 +13,10 @@ import {
   WaitResultSchema,
   type DtoOf,
   type DtoSchema,
+  type EndSessionResponseDto,
   type LatestMarkerDto,
   type MarkerRequestDto,
+  type SessionListDto,
   type SpeechEntryDto,
   type SpeechListDto,
   type StartSessionRequestDto,
@@ -45,12 +51,26 @@ async function read<S extends DtoSchema>(
   return checked(schema, await response.json());
 }
 
-const post = (bridge: BridgeProcess, path: string, body: unknown) =>
+/** A `session=` value of a request. */
+export type SessionScope = number | 'current' | 'active' | 'none';
+
+/** The header that names a client, or none. */
+const clientHeaders = (client: string | undefined): Record<string, string> =>
+  client === undefined ? {} : { [CLIENT_HEADER]: client };
+
+const post = (bridge: BridgeProcess, path: string, body: unknown, client?: string) =>
   fetch(`${bridge.url}${API_PREFIX}${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...clientHeaders(client) },
     body: JSON.stringify(body),
   });
+
+/** An answer with `status` and the API's error body with `code`. Returns the error. */
+export async function expectError(response: Response, status: number, code: string) {
+  const { error } = await read(response, status, AnyErrorBodySchema);
+  expect(error.code).toBe(code);
+  return error;
+}
 
 /** `GET /speech`. `query` is without the `?`. */
 export async function getSpeech(bridge: BridgeProcess, query = ''): Promise<SpeechListDto> {
@@ -78,7 +98,7 @@ export async function addMarker(bridge: BridgeProcess, label: string): Promise<S
 export async function latestMarker(
   bridge: BridgeProcess,
   label: string,
-  session?: number | 'current' | 'active' | 'none',
+  session?: SessionScope,
 ): Promise<LatestMarkerDto['marker']> {
   const query = new URLSearchParams({ label });
   if (session !== undefined) query.set('session', String(session));
@@ -90,9 +110,10 @@ export async function latestMarker(
 export async function startSession(
   bridge: BridgeProcess,
   name: string,
+  { client }: { client?: string } = {},
 ): Promise<StartSessionResponseDto> {
   const body: StartSessionRequestDto = { name };
-  return read(await post(bridge, '/sessions', body), 201, StartSessionResponseSchema);
+  return read(await post(bridge, '/sessions', body, client), 201, StartSessionResponseSchema);
 }
 
 /** `POST /sessions/end`: ends the current session. */
@@ -101,11 +122,27 @@ export async function endSession(bridge: BridgeProcess): Promise<void> {
   expect((await fetch(url, { method: 'POST' })).status).toBe(204);
 }
 
-/** `DELETE /speech`: everything, or the speech of one `session` scope. */
-export async function clearSpeech(
+/** `POST /sessions/end?session=<id>`: ends that session only if it is the current one. */
+export async function endSessionById(
   bridge: BridgeProcess,
-  session?: number | 'current' | 'active' | 'none',
-): Promise<void> {
+  id: number,
+): Promise<EndSessionResponseDto['ended']> {
+  const url = `${bridge.url}${API_PREFIX}/sessions/end?session=${id}`;
+  return (await read(await fetch(url, { method: 'POST' }), 200, EndSessionResponseSchema)).ended;
+}
+
+/** `GET /sessions`. */
+export async function listSessions(bridge: BridgeProcess): Promise<SessionListDto> {
+  return read(await fetch(`${bridge.url}${API_PREFIX}/sessions`), 200, SessionListSchema);
+}
+
+/** `DELETE /sessions?session=<id>`: the answer, which is `204` for an ended session. */
+export function deleteSession(bridge: BridgeProcess, id: number): Promise<Response> {
+  return fetch(`${bridge.url}${API_PREFIX}/sessions?session=${id}`, { method: 'DELETE' });
+}
+
+/** `DELETE /speech`: everything, or the speech of one `session` scope. */
+export async function clearSpeech(bridge: BridgeProcess, session?: SessionScope): Promise<void> {
   const query = session === undefined ? '' : `?session=${session}`;
   const url = `${bridge.url}${API_PREFIX}/speech${query}`;
   expect((await fetch(url, { method: 'DELETE' })).status).toBe(204);
@@ -117,11 +154,12 @@ export async function clearSpeech(
  */
 export async function openSpeechStream(
   bridge: BridgeProcess,
-  options: { lastEventId?: number } = {},
+  options: { lastEventId?: number; session?: SessionScope } = {},
 ) {
-  const { lastEventId } = options;
+  const { lastEventId, session } = options;
+  const query = session === undefined ? '' : `?session=${session}`;
   const stream = await openSse(
-    `${bridge.url}${API_PREFIX}/speech/stream`,
+    `${bridge.url}${API_PREFIX}/speech/stream${query}`,
     lastEventId === undefined ? {} : { lastEventId: String(lastEventId) },
   );
   onTestFinished(() => stream.close());
