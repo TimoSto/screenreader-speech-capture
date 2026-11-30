@@ -1,0 +1,111 @@
+import type { Page } from '@playwright/test';
+import type { StubBridge } from '../../support/stub-bridge.js';
+import { expect, open, test } from './fixtures.js';
+
+/** The header's chip while the bridge can't be reached. */
+const unreachable = (page: Page) =>
+  page
+    .getByRole('list', { name: 'Bridge status' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Bridge unreachable' });
+// By its tooltip: the button has no accessible name, so a screen reader only says "button".
+const refresh = (page: Page) => page.getByTitle('Refresh status');
+
+/** Gives the stub's TCP listener another port, so a page shows whether it has read the status. */
+function listenOn(stub: StubBridge, port: number): void {
+  stub.status = { ...stub.status, tcp: { ...stub.status.tcp, port } };
+}
+
+test('the monitor says that the bridge is gone, and reads it again once it answers', async ({
+  page,
+  stub,
+}) => {
+  stub.down();
+  await open(page);
+  await expect(unreachable(page)).toBeVisible();
+  await expect(refresh(page)).toBeVisible();
+
+  stub.status = { ...stub.status, mcp: { ...stub.status.mcp, state: 'running' } };
+  stub.sessions = {
+    sessions: [
+      {
+        id: 7,
+        name: 'checkout',
+        run: null,
+        client: null,
+        startedAt: '2026-01-01T00:00:00.000Z',
+        endedAt: '2026-01-01T00:00:05.000Z',
+        startSeq: 0,
+        firstSeq: 1,
+        lastSeq: 2,
+        entries: 2,
+      },
+    ],
+    currentId: null,
+    outsideEntries: 0,
+  };
+  stub.up();
+  await refresh(page).click();
+
+  await expect(page.getByRole('list', { name: 'Bridge status' })).toContainText(
+    'MCP 0.0.86, running',
+  );
+  await expect(unreachable(page)).toHaveCount(0);
+  await expect(refresh(page)).toHaveCount(0);
+  // The sessions pane reads its list again by itself.
+  await expect(page.getByRole('option', { name: /^checkout,/ })).toBeVisible({ timeout: 10_000 });
+});
+
+test('the Settings page says that the bridge is gone and shows the settings after Try again', async ({
+  page,
+  stub,
+}) => {
+  stub.down();
+  await open(page, './settings');
+  const alert = page.getByRole('alert').filter({ hasText: "its settings can't be read" });
+  await expect(alert).toBeVisible();
+  await expect(unreachable(page)).toBeVisible();
+
+  stub.up();
+  await page.getByRole('button', { name: 'Try again' }).click();
+
+  await expect(page.getByRole('textbox', { name: 'Speech buffer size' })).toHaveValue('10000');
+  await expect(alert).toHaveCount(0);
+});
+
+test('the Setup check says that the bridge is gone and shows its rows after Try again', async ({
+  page,
+  stub,
+}) => {
+  stub.down();
+  await open(page, './setup');
+  const alert = page.getByRole('alert').filter({ hasText: 'The bridge is not reachable.' });
+  await expect(alert).toBeVisible();
+  await expect(unreachable(page)).toBeVisible();
+
+  stub.up();
+  await page.getByRole('button', { name: 'Try again' }).click();
+
+  await expect(page.getByRole('list', { name: 'Setup status' })).toContainText(
+    'Listening on port 4449',
+  );
+  await expect(alert).toHaveCount(0);
+  await expect(unreachable(page)).toHaveCount(0);
+});
+
+test("the instructions open with the defaults and take the bridge's values once it answers", async ({
+  page,
+  stub,
+}) => {
+  listenOn(stub, 5000);
+  stub.down();
+  await open(page, './setup/instructions');
+  await expect(unreachable(page)).toBeVisible();
+  await expect(page.getByText('Select the voice Text To Socket 127.0.0.1:4449.')).toBeVisible();
+
+  stub.up();
+  await refresh(page).click();
+
+  await expect(page.getByText('Select the voice Text To Socket 127.0.0.1:5000.')).toBeVisible();
+  await expect(unreachable(page)).toHaveCount(0);
+});
