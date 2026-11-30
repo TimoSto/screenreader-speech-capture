@@ -258,10 +258,10 @@ Steps:
           unless `--console-speech`
   - Not here: `/input/*` (see the rule above) and running Playwright and MCP services, which need
     downloads
-- [ ] UI tests against the real bridge (`e2e/ui/bridge/`)
+- [x] UI tests against the real bridge (`e2e/ui/bridge/`)
   - [x] CI job `E2E UI`, on the `dist` that the `Build` job uploads (Playwright report on failure)
   - [x] Harness: the standalone UI server and the fixtures
-  - [ ] Harness: bridge flags and a config file per test, a restart on the same port, the UI
+  - [x] Harness: bridge flags and a config file per test, a restart on the same port, the UI
         mounted by the bridge
   - `monitor.spec.ts`: the live log
     - [x] The monitor shows what the voice speaks
@@ -283,9 +283,9 @@ Steps:
     - [x] The instructions use the bridge's values: a voice for another TCP port, services that are
           off
   - `mounted.spec.ts`: what ships, the `/ui/` of the bridge's own port
-    - [ ] `/` leads there; the navigation reaches each page, with its title
-    - [ ] A change (start a session, save a setting) gets through to the bridge
-    - [ ] Opened on the bridge's machine, the log is hidden from the screen reader, with the warning
+    - [x] `/` leads there; the navigation reaches each page, with its title
+    - [x] A change (start a session, save a setting) gets through to the bridge
+    - [x] Opened on the bridge's machine, the log is hidden from the screen reader, with the warning
 - [ ] UI tests against the stubbed bridge (`e2e/ui/stubbed/`)
   - [ ] Harness: the stub bridge (`support/stub-bridge.ts`) and its fixtures
   - `status.spec.ts`: the status chips
