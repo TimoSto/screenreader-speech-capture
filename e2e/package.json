@@ -2,7 +2,7 @@
   "name": "@screenreader-speech-capture/e2e",
   "version": "0.0.0",
   "private": true,
-  "description": "E2E tests against the built artifacts (docs/implementation/development.md#testing).",
+  "description": "E2E tests against the built artifacts (e2e/README.md).",
   "type": "module",
   "scripts": {
     "api": "vitest run",
