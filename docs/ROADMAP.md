@@ -225,11 +225,12 @@ Steps:
     - [x] Opened on the bridge's machine, the log is hidden from the screen reader, with the warning
   - [x] Every spec runs against the UI the bridge mounts and against a UI server of its own
 - [ ] UI tests against the stubbed bridge (`e2e/ui/stubbed/`)
-  - [ ] Harness: the stub bridge (`support/stub-bridge.ts`) and its fixtures
+  - [x] Harness: the stub bridge (`support/stub-bridge.ts`) and its fixtures
   - `status.spec.ts`: the status chips
-    - [ ] Playwright and MCP starting, running, crashed and failed; the refresh button reads again
+    - [x] Playwright and MCP starting, running, crashed, failed and off
   - `unreachable.spec.ts`: no bridge
-    - [ ] Every page opens and says so, and recovers once the bridge answers
+    - [ ] Every page opens and says so, and recovers once the bridge answers; the refresh button
+          reads the status again
   - `stream.spec.ts`: the connection of the live log
     - [ ] A dropped stream shows "reconnecting" and resumes without a gap or a repeat; a refused
           one is reported

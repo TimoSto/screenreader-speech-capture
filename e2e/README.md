@@ -9,7 +9,7 @@ tests, by contrast, start it in-process from source, with test seams
 | ---------------------------------------------------- | ---------- | -------------------------------- | ----------------------- | ------- |
 | [API](#api-tests)                                    | Vitest     | `packages/bridge/dist/cli.mjs`   | fake voice over TCP     | CI      |
 | [UI, real bridge](#ui-real-bridge)                   | Playwright | the SvelteKit build and bridge   | fake voice over TCP     | CI      |
-| [UI, stubbed bridge](#ui-stubbed-bridge) *(planned)* | Playwright | the SvelteKit build              | the stub's answers      | CI      |
+| [UI, stubbed bridge](#ui-stubbed-bridge) | Playwright | the SvelteKit build              | the stub's answers      | CI      |
 | Screen reader *(planned)*                            | Playwright | the UI, heard by a screen reader | a screen reader on a VM | by hand |
 
 *(planned)* marks what is not built yet: [M9](../docs/ROADMAP.md#m9-e2e-tests-) lists the single
@@ -24,7 +24,7 @@ pnpm e2e:ui       # UI tests in Chromium
 
 pnpm e2e:api status      # the files whose path contains "status"
 pnpm e2e:ui sessions
-pnpm e2e:ui --project mounted    # or standalone: one of the two UI projects
+pnpm e2e:ui --project stubbed    # one UI project: mounted, standalone or stubbed
 
 # once, before the first UI run:
 pnpm --filter @screenreader-speech-capture/e2e exec playwright install chromium
@@ -88,7 +88,7 @@ flowchart LR
   test -. "sets up and checks: ui/api.ts, config file" .-> bridge
 ```
 
-Every spec runs **twice**, in two Playwright projects. Both use the same build of the UI:
+Every spec of `ui/bridge` runs **twice**, in two Playwright projects. Both use the same build of the UI:
 
 | Project      | The browser opens                                                       | Stands for                       |
 | ------------ | ----------------------------------------------------------------------- | -------------------------------- |
@@ -104,8 +104,6 @@ role locators skip it. The `speechLog` fixture finds it in both projects, and re
 mounted UI to show the log to a screen reader. `mounted.spec.ts` runs in `mounted` only.
 
 ### UI, stubbed bridge
-
-*(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*
 
 ```mermaid
 flowchart LR
@@ -178,8 +176,6 @@ holds afterwards. A component's states belong in its component test.
 
 ### UI, stubbed bridge
 
-*(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*
-
 The real bridge is the default. The stub is only for what a real one can't produce on demand, and
 for everything that sends keys.
 
@@ -207,14 +203,14 @@ For API and UI tests:
 - **No native input.** The built bridge has the real input injector, so `/input/*` would type on the
   machine that runs the tests. API and real-bridge tests never call it, and never press what does
   (**Send Insert+T** on the Setup page). That is tested against the stubbed bridge only.
-- **A bridge per test.** Nothing is shared between tests, and each stops what it started.
+- **A bridge or stub per test.** Nothing is shared between tests, and each stops what it started.
 
 For UI tests:
 
 - Call `open()` (`ui/fixtures.ts`) before clicking or typing: the server renders the page first, and
   what happens before the app has started is lost.
 - Find elements by role and accessible name, as a screen reader user would.
-- A test has to pass in both projects. Read the speech log through the `speechLog` fixture; other
+- A test of `ui/bridge` has to pass in both projects. Read the speech log through the `speechLog` fixture; other
   speech the mounted UI hides needs `includeHidden: mounted`.
 - Capture is asynchronous: after the voice speaks, wait for the line before building on it.
 
@@ -249,7 +245,7 @@ e2e/                              listed in pnpm-workspace.yaml
     voice.ts                      fake socket voice (wire format below the tree)
     sse.ts                        reads a Server-Sent Events stream
     ui-server.ts                  starts the shipped dist/ui/index.js against a bridge URL
-    stub-bridge.ts                planned: HTTP + SSE server with scripted answers
+    stub-bridge.ts                HTTP + SSE server with scripted answers
   api/
     helpers.ts                    requests of the API, checked against the schemas
     *.test.ts
@@ -257,7 +253,8 @@ e2e/                              listed in pnpm-workspace.yaml
     fixtures.ts                   the Playwright fixtures and open()
     api.ts                        what a UI test sets up and checks through the API
     bridge/*.spec.ts              real bridge, fake voice
-    stubbed/*.spec.ts             planned: stubbed bridge
+    stubbed/fixtures.ts           a stub and a UI server in front of it
+    stubbed/*.spec.ts             stubbed bridge
   screenreader/*.spec.ts          planned
 ```
 
@@ -275,3 +272,4 @@ The fake voice speaks the socket voice's
 | give that bridge flags or a config file     | `test.use({ bridgeOptions: { args, config } })`                             |
 | read the speech log                         | the `speechLog` fixture                                                     |
 | know which UI the test has                  | the `mounted` option, set by the project                                    |
+| script what the bridge answers              | the `stub` fixture (`ui/stubbed/fixtures.ts`)                               |
