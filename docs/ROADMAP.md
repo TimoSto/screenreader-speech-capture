@@ -237,9 +237,9 @@ Steps:
     - [x] A config file with an unknown setting starts and keeps it on a save; an invalid value
           stops the start with exit code `2`
   - `status.test.ts`: `GET /status`
-    - [ ] Versions (package and API), `ready`, listener, buffer, current session, `input` present;
+    - [x] Versions (package and API), `ready`, listener, buffer, current session, `input` present;
           Playwright and MCP `stopped`
-    - [ ] A connected voice appears in `tcp.connections`, with `lastSpeechAt`, and leaves it
+    - [x] A connected voice appears in `tcp.connections`, with `lastSpeechAt`, and leaves it
   - `http.test.ts`: rules of every request
     - [ ] The API version header on answers, errors and the stream
     - [ ] The error format: unknown endpoint (`404`), unknown query parameter or body field and a
