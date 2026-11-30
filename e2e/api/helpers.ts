@@ -12,6 +12,7 @@ import {
   SpeechEntrySchema,
   SpeechListSchema,
   StartSessionResponseSchema,
+  StatusSchema,
   WaitResultSchema,
   type ConfigDto,
   type ConfigOverridesDto,
@@ -26,6 +27,7 @@ import {
   type SpeechListDto,
   type StartSessionRequestDto,
   type StartSessionResponseDto,
+  type StatusDto,
   type WaitResultDto,
 } from '@screenreader-speech-capture/shared';
 import { expect, onTestFinished, vi } from 'vitest';
@@ -84,6 +86,11 @@ export async function expectError(response: Response, status: number, code: stri
   const { error } = await read(response, status, AnyErrorBodySchema);
   expect(error.code).toBe(code);
   return error;
+}
+
+/** `GET /status`. */
+export async function getStatus(bridge: BridgeProcess): Promise<StatusDto> {
+  return read(await fetch(`${bridge.url}${API_PREFIX}/status`), 200, StatusSchema);
 }
 
 /** `GET /config`: the settings in use, or the ones the next start will use (`saved`). */
