@@ -7,13 +7,19 @@ import {
   checkDto,
   ConfigOverridesSchema,
   ConfigSchema,
+  ERROR_STATUS,
   ErrorBodySchema,
   SessionListSchema,
+  SpeechEntrySchema,
+  SpeechListSchema,
   StatusSchema,
   type ConfigDto,
   type DtoSchema,
+  type ErrorBodyDto,
+  type ErrorCode,
   type ServiceStatusDto,
   type SessionListDto,
+  type SpeechEntryDto,
   type StatusDto,
 } from '@screenreader-speech-capture/shared';
 
@@ -77,6 +83,23 @@ function defaultConfig(): ConfigDto {
   };
 }
 
+/** A route of the API, without its prefix. */
+export type StubRoute =
+  | 'GET /status'
+  | 'GET /sessions'
+  | 'GET /speech'
+  | 'GET /speech/stream'
+  | 'GET /config'
+  | 'GET /config/overrides';
+
+export interface StubRequest {
+  /** `GET /status`: the method and the path without the API's prefix. */
+  readonly route: string;
+  readonly query: URLSearchParams;
+  /** The `Last-Event-ID` of a stream's reconnect. */
+  readonly lastEventId: string | undefined;
+}
+
 export interface StubBridge {
   /** Origin of the stubbed HTTP API. */
   readonly url: string;
@@ -84,6 +107,15 @@ export interface StubBridge {
   status: StatusDto;
   /** What `GET /sessions` answers. Starts without any. */
   sessions: SessionListDto;
+  /** The requests received, oldest first. */
+  readonly requests: readonly StubRequest[];
+  /** Records a line of speech outside any session and sends it to the open streams. */
+  say(text: string): void;
+  /** Ends the open speech streams. Later ones wait for an answer until `resumeStreams`. */
+  dropStreams(): void;
+  resumeStreams(): void;
+  /** Answers `route` with an error from now on. */
+  refuse(route: StubRoute, code: ErrorCode, message: string): void;
   /** Drops every connection and request from now on, as if the bridge were gone. */
   down(): void;
   /** Answers again. */
@@ -94,6 +126,10 @@ export interface StubBridge {
 function sendJson(res: http.ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(body));
+}
+
+function sendError(res: http.ServerResponse, error: ErrorBodyDto['error']): void {
+  sendJson(res, ERROR_STATUS[error.code], checked(ErrorBodySchema, { error }));
 }
 
 /** Starts a stubbed bridge on a free loopback port. */
@@ -107,13 +143,42 @@ export async function startStubBridge(): Promise<StubBridge> {
   // Both what runs and what is saved: nothing waits for a restart.
   const config = checked(ConfigSchema, defaultConfig());
   let gone = false;
+  const requests: StubRequest[] = [];
+  const refusals = new Map<string, ErrorBodyDto['error']>();
+  const entries: SpeechEntryDto[] = [];
+  /** The open speech streams, and the scope each one asked for. */
+  const streams = new Map<http.ServerResponse, string | null>();
+  /** Streams to start once they are resumed; `undefined` while they are answered at once. */
+  let waiting: (() => void)[] | undefined;
+
+  /** Whether `entry` belongs to the `session=` scope of a request. */
+  const inScope = (entry: SpeechEntryDto, session: string | null) =>
+    session === null || String(entry.sessionId ?? 'none') === session;
+  const frame = (entry: SpeechEntryDto) =>
+    `id: ${entry.seq}\nevent: entry\ndata: ${JSON.stringify(entry)}\n\n`;
+  /** The buffered entries of a scope after `since`. */
+  const after = (since: number, session: string | null) =>
+    entries.filter((entry) => entry.seq > since && inScope(entry, session));
+
+  const startStream = (res: http.ServerResponse, since: number, session: string | null) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' });
+    res.flushHeaders();
+    for (const entry of after(since, session)) res.write(frame(entry));
+    streams.set(res, session);
+    res.once('close', () => streams.delete(res));
+  };
 
   const server = http.createServer((req, res) => {
     if (gone) return req.socket.destroy();
-    const { pathname } = new URL(req.url ?? '/', 'http://stub');
+    const { pathname, searchParams } = new URL(req.url ?? '/', 'http://stub');
     const route = `${req.method} ${pathname.slice(API_PREFIX.length)}`;
+    const lastEventId = req.headers['last-event-id']?.toString();
+    requests.push({ route, query: searchParams, lastEventId });
     // The request's body is of no use yet.
     req.resume();
+    const refusal = refusals.get(route);
+    if (refusal) return sendError(res, refusal);
+    const session = searchParams.get('session');
     switch (route) {
       case 'GET /status':
         return sendJson(res, 200, status);
@@ -123,18 +188,21 @@ export async function startStubBridge(): Promise<StubBridge> {
         return sendJson(res, 200, config);
       case 'GET /config/overrides':
         return sendJson(res, 200, checked(ConfigOverridesSchema, { overrides: {} }));
-      case 'GET /speech/stream':
-        // Open, with nothing to say.
-        res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' });
-        return res.flushHeaders();
+      case 'GET /speech': {
+        const page = after(Number(searchParams.get('since') ?? 0), session);
+        const answer = { entries: page, truncated: false, hasMore: false };
+        return sendJson(res, 200, checked(SpeechListSchema, answer));
+      }
+      case 'GET /speech/stream': {
+        const since = Number(lastEventId ?? searchParams.get('since') ?? 0);
+        const start = () => startStream(res, since, session);
+        return waiting ? void waiting.push(start) : start();
+      }
       default:
-        return sendJson(
-          res,
-          404,
-          checked(ErrorBodySchema, {
-            error: { code: 'NOT_FOUND', message: `The stub has no answer for ${route}` },
-          }),
-        );
+        return sendError(res, {
+          code: 'NOT_FOUND',
+          message: `The stub has no answer for ${route}`,
+        });
     }
   });
   server.listen(0, '127.0.0.1');
@@ -154,6 +222,33 @@ export async function startStubBridge(): Promise<StubBridge> {
     },
     set sessions(next) {
       sessions = checked(SessionListSchema, next);
+    },
+    requests,
+    say: (text) => {
+      const entry = checked<SpeechEntryDto>(SpeechEntrySchema, {
+        seq: entries.length + 1,
+        kind: 'speech',
+        text,
+        receivedAt: new Date().toISOString(),
+        source: 'tcp',
+        voice: null,
+        connectionId: 1,
+        sessionId: null,
+      });
+      entries.push(entry);
+      for (const [res, session] of streams) if (inScope(entry, session)) res.write(frame(entry));
+    },
+    dropStreams: () => {
+      waiting = [];
+      for (const res of streams.keys()) res.end();
+    },
+    resumeStreams: () => {
+      const starts = waiting ?? [];
+      waiting = undefined;
+      for (const start of starts) start();
+    },
+    refuse: (route, code, message) => {
+      refusals.set(route, { code, message });
     },
     down: () => {
       gone = true;

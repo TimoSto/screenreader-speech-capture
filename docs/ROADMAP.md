@@ -232,8 +232,9 @@ Steps:
     - [x] Every page opens and says so, and recovers once the bridge answers; the refresh button
           reads the status again
   - `stream.spec.ts`: the connection of the live log
-    - [ ] A dropped stream shows "reconnecting" and resumes without a gap or a repeat; a refused
-          one is reported
+    - [x] A dropped stream shows "reconnecting" and resumes without a gap or a repeat; an ended
+          session and a speech test that are refused are reported
+    - [ ] A refused live stream is reported. Today the log says it reconnects, and never does
   - `errors.spec.ts`: error answers
     - [ ] The bridge's message for a refused session start or end, marker, clear and delete
     - [ ] A refused save shows it under the form and keeps what was typed
