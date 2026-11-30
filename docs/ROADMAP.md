@@ -265,9 +265,9 @@ Steps:
         mounted by the bridge
   - `monitor.spec.ts`: the live log
     - [x] The monitor shows what the voice speaks
-    - [ ] Speech and markers recorded before the page opened; an ended session longer than one
+    - [x] Speech and markers recorded before the page opened; an ended session longer than one
           page of the API
-    - [ ] Add a marker, clear the speech, delete an ended session; a clear through the API empties
+    - [x] Add a marker, clear the speech, delete an ended session; a clear through the API empties
           the log
   - `sessions.spec.ts`: the sessions pane
     - [ ] Start and end a session in the UI; the speech of each lands in its log

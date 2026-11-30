@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 import { startBridge, type BridgeProcess } from '../support/bridge-process.js';
 import { startUiServer } from '../support/ui-server.js';
 
@@ -21,5 +21,14 @@ export const test = base.extend<Fixtures>({
     await ui.stop();
   },
 });
+
+/**
+ * Opens a page of the UI and waits until it answers to input: the server renders it first, and what
+ * is clicked before the app has started is lost. The app marks `<html>` once it has.
+ */
+export async function open(page: Page, path = './'): Promise<void> {
+  await page.goto(path);
+  await expect(page.locator('html')).toHaveAttribute('data-icons-ready');
+}
 
 export { expect };
