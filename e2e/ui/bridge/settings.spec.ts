@@ -1,9 +1,29 @@
 import fs from 'node:fs/promises';
+import type { Page } from '@playwright/test';
 import { getConfig, updateConfig } from '../api.js';
 import { expect, open, test } from '../fixtures.js';
 
 const readJson = async (file: string): Promise<unknown> =>
   JSON.parse(await fs.readFile(file, 'utf8'));
+
+/**
+ * Chooses an option of the dropdown named `name`. Its menu unfolds for half a second, and a click
+ * on an option that is still moving can select nothing, so this waits for the menu's `opened` event.
+ */
+async function choose(page: Page, name: string, option: string): Promise<void> {
+  const dropdown = page.getByRole('combobox', { name });
+  // Listening before the click, so the event can't be missed. It doesn't bubble: capture it.
+  const opened = await page.evaluateHandle(() => ({
+    done: new Promise<void>((resolve) => {
+      const window = globalThis as unknown as EventTarget;
+      window.addEventListener('opened', () => resolve(), { capture: true, once: true });
+    }),
+  }));
+  await dropdown.click();
+  await opened.evaluate(({ done }) => done);
+  await page.getByRole('option', { name: option }).click();
+  await expect(dropdown).toContainText(option);
+}
 
 test('saved settings go to the config file, wait for a restart and apply with it', async ({
   page,
@@ -14,8 +34,7 @@ test('saved settings go to the config file, wait for a restart and apply with it
   const size = page.getByRole('textbox', { name: 'Speech buffer size' });
 
   await size.fill('500');
-  await page.getByRole('combobox', { name: 'Text encoding' }).click();
-  await page.getByRole('option', { name: 'utf-8 (Unicode)' }).click();
+  await choose(page, 'Text encoding', 'utf-8 (Unicode)');
   await page.getByRole('button', { name: 'Save speech capture settings' }).click();
 
   await expect(page.getByText('Saved. Restart the bridge to apply.')).toBeVisible();
