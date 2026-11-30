@@ -90,7 +90,14 @@ export type StubRoute =
   | 'GET /speech'
   | 'GET /speech/stream'
   | 'GET /config'
-  | 'GET /config/overrides';
+  | 'GET /config/overrides'
+  // Without an answer of their own: only for `refuse`.
+  | 'POST /sessions'
+  | 'POST /sessions/end'
+  | 'DELETE /sessions'
+  | 'POST /markers'
+  | 'DELETE /speech'
+  | 'PUT /config';
 
 export interface StubRequest {
   /** `GET /status`: the method and the path without the API's prefix. */
@@ -115,7 +122,12 @@ export interface StubBridge {
   dropStreams(): void;
   resumeStreams(): void;
   /** Answers `route` with an error from now on. */
-  refuse(route: StubRoute, code: ErrorCode, message: string): void;
+  refuse(
+    route: StubRoute,
+    code: ErrorCode,
+    message: string,
+    details?: Record<string, unknown>,
+  ): void;
   /** Drops every connection and request from now on, as if the bridge were gone. */
   down(): void;
   /** Answers again. */
@@ -247,8 +259,8 @@ export async function startStubBridge(): Promise<StubBridge> {
       waiting = undefined;
       for (const start of starts) start();
     },
-    refuse: (route, code, message) => {
-      refusals.set(route, { code, message });
+    refuse: (route, code, message, details) => {
+      refusals.set(route, { code, message, ...(details === undefined ? {} : { details }) });
     },
     down: () => {
       gone = true;

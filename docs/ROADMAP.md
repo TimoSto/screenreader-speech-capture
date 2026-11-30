@@ -236,8 +236,8 @@ Steps:
           session and a speech test that are refused are reported
     - [ ] A refused live stream is reported. Today the log says it reconnects, and never does
   - `errors.spec.ts`: error answers
-    - [ ] The bridge's message for a refused session start or end, marker, clear and delete
-    - [ ] A refused save shows it under the form and keeps what was typed
+    - [x] The bridge's message for a refused session start or end, marker, clear and delete
+    - [x] A refused save shows it under the form and keeps what was typed
   - `setup.spec.ts`: states of the Setup page
     - [ ] No listener, input or focus not available (with the reason), services running or failed
     - [ ] The instructions for the test machine with Playwright and MCP on
