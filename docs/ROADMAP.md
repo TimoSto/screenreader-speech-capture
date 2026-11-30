@@ -278,9 +278,9 @@ Steps:
           settings saved through the API, and is gone after the restart
     - [x] A setting a flag sets is text, not a field; the color theme stays after a reload
   - `setup.spec.ts`: the Setup page
-    - [ ] The check shows the listener, the services that are off and a voice once it has spoken
-    - [ ] **Listen** shows what the voice speaks
-    - [ ] The instructions use the bridge's values: a voice for another TCP port, services that are
+    - [x] The check shows the listener, the services that are off and a voice once it has spoken
+    - [x] **Listen** shows what the voice speaks
+    - [x] The instructions use the bridge's values: a voice for another TCP port, services that are
           off
   - `mounted.spec.ts`: what ships, the `/ui/` of the bridge's own port
     - [ ] `/` leads there; the navigation reaches each page, with its title
