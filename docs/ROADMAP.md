@@ -241,12 +241,12 @@ Steps:
           Playwright and MCP `stopped`
     - [x] A connected voice appears in `tcp.connections`, with `lastSpeechAt`, and leaves it
   - `http.test.ts`: rules of every request
-    - [ ] The API version header on answers, errors and the stream
-    - [ ] The error format: unknown endpoint (`404`), unknown query parameter or body field and a
+    - [x] The API version header on answers, errors and the stream
+    - [x] The error format: unknown endpoint (`404`), unknown query parameter or body field and a
           body that isn't JSON (`400` with the field)
-    - [ ] A foreign `Host` (sent with `node:http`, `fetch` can't) or `Origin` is `403`;
+    - [x] A foreign `Host` (sent with `node:http`, `fetch` can't) or `Origin` is `403`;
           `--allowed-hosts` admits a name
-    - [ ] `/playwright` and `/playwright-mcp` answer `503` while disabled
+    - [x] `/playwright` and `/playwright-mcp` answer `503` while disabled
   - `lifecycle.test.ts`: the process
     - [ ] `SIGTERM` answers a pending wait with `503`, ends streams, closes both ports and exits
           with `0` (not on Windows)
