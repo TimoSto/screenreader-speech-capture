@@ -24,11 +24,18 @@ export interface BridgeProcess {
   readonly tcpPort: number;
   /** The file the bridge reads and saves its settings in. */
   readonly configFile: string;
+  /** The file of the bridge's own log (`--bridge-log`). */
+  readonly logFile: string;
   /**
    * Stops the process and starts a new one with the same files, flags and variables. Its ports are
    * new ones. Use the returned bridge from then on, and stop it.
    */
   restart(): Promise<BridgeProcess>;
+  /**
+   * Ends the process with `SIGTERM` and returns its exit code and output. Its files stay until
+   * `stop`.
+   */
+  terminate(): Promise<ProcessResult>;
   /** Stops the process and removes its temporary files. */
   stop(): Promise<void>;
 }
@@ -88,10 +95,12 @@ async function launch(files: Files, options: BridgeOptions): Promise<BridgeProce
     url: `http://127.0.0.1:${server.ready.http}`,
     tcpPort: server.ready.tcp,
     configFile: files.configFile,
+    logFile: files.logFile,
     restart: async () => {
       await server.stop();
       return launch(files, options);
     },
+    terminate: () => server.stop(),
     stop: async () => {
       await server.stop();
       await files.remove();
