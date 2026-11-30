@@ -28,7 +28,7 @@ test('the check shows the listener, the services that are off and a voice once i
   await voice.close();
 });
 
-test('Listen shows what the voice speaks from then on', async ({ page, bridge }) => {
+test('Listen shows what the voice speaks from then on', async ({ page, bridge, mounted }) => {
   await speak(bridge.tcpPort, ['earlier speech']);
   await waitForSpeech(bridge, 'earlier speech');
   await open(page, './setup');
@@ -37,8 +37,10 @@ test('Listen shows what the voice speaks from then on', async ({ page, bridge })
   await expect(page.getByText('Listening. Make the screen reader speak')).toBeVisible();
   await speak(bridge.tcpPort, ['Window title']);
 
-  const heard = page.getByRole('list', { name: 'Speech that arrived' });
-  await expect(heard.getByRole('listitem')).toHaveText(['Window title']);
+  // The bridge's own UI hides what arrived from the screen reader, like the speech log.
+  const hidden = { includeHidden: mounted };
+  const heard = page.getByRole('list', { name: 'Speech that arrived', ...hidden });
+  await expect(heard.getByRole('listitem', hidden)).toHaveText(['Window title']);
   await expect(page.getByText('Speech arrived.')).toBeVisible();
 });
 
