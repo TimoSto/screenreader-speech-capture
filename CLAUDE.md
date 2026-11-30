@@ -151,8 +151,10 @@ flow file starts with a contents list linking to its diagrams, and each diagram 
 that is the fact's home (a diagram illustrates, it isn't a second home). When a flow changes, update
 its diagram with the prose. Source comments link to docs by repo path (`docs/usage/…md#anchor`).
 
-Each fact has one home in `docs/`; other docs link to it in one line. The README only introduces the
-project and links into `docs/`. Update `docs/ROADMAP.md` checkboxes when a milestone item lands, and
+Each fact has one home in `docs/`; other docs link to it in one line. The one exception: the e2e
+tests are documented in `e2e/README.md` (setups, scope, rules; update it with the tests), and
+`docs/ROADMAP.md` keeps only their checklist. The root README only introduces the project and links
+into `docs/`. Update `docs/ROADMAP.md` checkboxes when a milestone item lands, and
 keep `docs/usage/http-api.md` / `docs/usage/openapi.yaml` in sync with HTTP changes (change a schema in
 `packages/shared`, or edit `openapi/spec.ts` for paths and prose, then run `pnpm openapi`). The
 client CLI's `--json` output is a contract too: one valibot schema per command in

@@ -59,19 +59,9 @@ project and links into `docs/`.
   against the HTTP adapter on a real bridge and against the fake, so the fake can't drift from the
   bridge: a new promise of the port gets a test there.
 - **UI** *(partly done, [M5](../ROADMAP.md#m5-web-ui-))*: `lib/core` logic is unit-tested in node (`*.test.ts`). Components are tested in real Chromium with Vitest browser mode and `vitest-browser-svelte` (`*.svelte.test.ts` next to each component, in its own folder), because they use `@material/web` custom elements that jsdom does not run faithfully. They get plain props, no store or adapter. Install the browser once with `pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium`. The bridge's `test/web-ui.test.ts` checks that the built UI is mounted. End-to-end tests of the UI against a bridge
-  fed by a fake socket voice are the UI e2e tests below.
-- **API e2e**: `e2e/api/*.test.ts` start the built
-  `dist/cli.mjs` as a process (`e2e/support/bridge-process.ts`), speak to its TCP port like the socket
-  voice and read the HTTP API, checking answers against the schemas in `shared`. They never call
-  `/input/*`: the built bridge types on the machine it runs on. Not part of `pnpm test`.
-- **UI e2e** *(partly done, [M9](../ROADMAP.md#m9-e2e-tests-))*: Playwright Test specs in `e2e/ui/`,
-  for what the component tests don't reach: the real SvelteKit build with server rendering, the BFF
-  and its speech stream. Every test starts its own bridge and the standalone UI server that ships in
-  it (`dist/ui/index.js`), or opens the UI the bridge mounts (`mounted` in `e2e/ui/fixtures.ts`), so
-  tests run in parallel; a fake socket voice speaks. Keep them to user journeys (states and axe
-  checks belong in the component tests), find elements by role and accessible name, and never press
-  what sends keys. Install the browser once with
-  `pnpm --filter @screenreader-speech-capture/e2e exec playwright install chromium`.
+  fed by a fake socket voice are E2E tests (below).
+- **E2E** *(partly done, [M9](../ROADMAP.md#m9-e2e-tests-))*: the built bridge and UI, tested from
+  outside; not part of `pnpm test`. See [e2e/README.md](../../e2e/README.md).
 - **Smoke test on a real VM:** NVDA + socket voice + Chrome, checking one focus announcement and one
   native screen reader command (`Insert+T`).
 

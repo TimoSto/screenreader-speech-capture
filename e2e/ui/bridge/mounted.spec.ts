@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import { speak } from '../../support/voice.js';
-import { listSessions } from '../api.js';
+import { endSession, getEntries, listSessions, startSession, waitForSpeech } from '../api.js';
 import { expect, open, test } from '../fixtures.js';
 
 // What ships: the UI the bridge serves under /ui/ on its own port.
@@ -63,6 +63,36 @@ test('changes made in the UI reach the bridge', async ({ page, bridge }) => {
   expect(JSON.parse(await fs.readFile(bridge.configFile, 'utf8'))).toEqual({
     buffer: { maxEntries: 500 },
   });
+});
+
+// Clearing and deleting send `DELETE` requests without a body, which the UI's server refuses
+// unless the bridge tells it the right protocol for its origin check.
+test('speech cleared in the mounted UI is gone from the bridge', async ({ page, bridge }) => {
+  await speak(bridge.tcpPort, ['to be cleared']);
+  await waitForSpeech(bridge, 'to be cleared');
+  await open(page);
+  await expect(page.getByText('to be cleared')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Clear speech' }).click();
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+
+  await expect.poll(() => getEntries(bridge)).toEqual([]);
+  await expect(page.getByText('No speech yet')).toBeVisible();
+});
+
+test('a session deleted in the mounted UI is gone from the bridge', async ({ page, bridge }) => {
+  const { id } = await startSession(bridge, 'to be deleted');
+  await speak(bridge.tcpPort, ['in the session']);
+  await waitForSpeech(bridge, 'in the session');
+  await endSession(bridge);
+  await open(page, `./?session=${id}`);
+
+  await page.getByRole('button', { name: 'Delete session' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+
+  await expect.poll(async () => (await listSessions(bridge)).sessions).toEqual([]);
+  expect(await getEntries(bridge)).toEqual([]);
+  await expect(page.getByRole('heading', { name: 'Records outside sessions' })).toBeVisible();
 });
 
 test("opened on the bridge's machine, the log is hidden from the screen reader", async ({

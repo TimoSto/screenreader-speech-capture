@@ -125,71 +125,9 @@ own SAPI 5 voice written in Rust.
 
 ### M9 E2E tests 🚧
 
-Three kinds of tests against built artifacts, next to the unit, component and integration tests
-([testing](implementation/development.md)). The bridge's integration tests start it in-process
-from source with test seams; these run what ships and know it only from outside.
-
-| Kind          | Runner     | Under test                       | Speech comes from                  | Runs in |
-| ------------- | ---------- | -------------------------------- | ---------------------------------- | ------- |
-| API           | Vitest     | `packages/bridge/dist/cli.mjs`   | fake voice over TCP                | CI      |
-| UI            | Playwright | the SvelteKit build              | fake voice, or a stubbed bridge    | CI      |
-| Screen reader | Playwright | the UI, heard by a screen reader | real screen reader on a Windows VM | by hand |
-
-All three live in one private workspace package, so they share the harness and stay out of the
-hexagon packages:
-
-```
-e2e/                              listed in pnpm-workspace.yaml
-  package.json                    scripts api, ui, screenreader, typecheck
-  tsconfig.json
-  vitest.config.ts                API tests; not a project of the root vitest.config.ts
-  playwright.ui.config.ts
-  playwright.screenreader.config.ts
-  .env.example                    SR_SPEECH_URL, E2E_UI_URL (copy to .env.local)
-  support/
-    process.ts                    starts a built server, waits until it is ready, stops it
-    bridge-process.ts             starts the built CLI: free ports, temp config and log
-    voice.ts                      fake socket voice (header line, CRLF lines)
-    ui-server.ts                  starts the shipped dist/ui/index.js against a bridge URL
-    stub-bridge.ts                HTTP + SSE server with scripted answers
-  api/*.test.ts
-  ui/
-    fixtures.ts
-    bridge/*.spec.ts              real bridge, fake voice
-    stubbed/*.spec.ts             stubbed bridge
-  screenreader/*.spec.ts
-```
-
-Rules:
-
-- `pnpm e2e:api`, `pnpm e2e:ui` and `pnpm e2e:screenreader` at the root, each after `pnpm build`.
-  `pnpm test` stays fast and needs no build.
-- Black box: `e2e` imports `shared` (and the client, for the screen reader fixture), never bridge or
-  UI source (an ESLint rule).
-- Every test starts its own bridge, with `--no-playwright --no-mcp`, loopback hosts, free ports and
-  a temp `--config` and `--bridge-log`.
-- **No native input in the API and UI tests.** The built CLI has the real injector, so
-  `/input/*` would type on the machine that runs the tests. Whatever sends keys (the Setup page's
-  `Insert+T`) is tested against the stubbed bridge only.
-- API tests cover the shipped CLI in journeys (the list under Steps): every operation outside
-  `/input/*` is called at least once, and answers and stream events are checked against the schemas
-  in `shared`. The full set of error cases stays in `packages/bridge/test/`.
-- UI tests use the real bridge by default. The stub is for what it can't produce on demand: failed or
-  starting services, an unreachable bridge, error answers, input. Stub answers are typed and checked
-  with the schemas in `shared`, so they can't drift from the contract.
-- The UI hides its log from the screen reader when the page is opened from the bridge's own machine
-  ([accessibility](usage/web-ui.md#accessibility-of-the-ui-itself)), which is always so for a
-  bridge-mounted UI in CI. Tests of the log run the standalone UI server (with `ORIGIN` set to its
-  URL); a few specs open the mounted `/ui/` to cover what ships, including the hidden log.
-- Screen reader tests use the client's [fixture](usage/client.md#playwright-fixture) with
-  `workers: 1`; the browser runs on the VM. `E2E_UI_URL` defaults to `<SR_SPEECH_URL>/ui/`, the UI
-  installed on the VM. To test a branch without installing it, run the standalone UI on the test
-  machine against the VM's bridge and point `E2E_UI_URL` at an address the VM can reach (the log is
-  then not hidden).
-- Screen reader tests don't end, clear or delete sessions and don't save settings: the bridge behind
-  the UI is the one recording the test.
-- Assertions on speech check accessible names, not role words, which depend on the screen reader
-  and its language. NVDA first.
+API, UI and screen reader tests against built artifacts, next to the unit, component and
+integration tests. What they cover, how they are set up and their rules:
+[e2e/README.md](../e2e/README.md).
 
 Steps:
 
@@ -256,8 +194,8 @@ Steps:
           `--help` and `--version`
     - [x] `--bridge-log` gets the log; at `debug` the speech is in the file and not on the console,
           unless `--console-speech`
-  - Not here: `/input/*` (see the rule above) and running Playwright and MCP services, which need
-    downloads
+  - Not here: `/input/*` ([no native input](../e2e/README.md#rules)) and running Playwright and MCP
+    services, which need downloads
 - [x] UI tests against the real bridge (`e2e/ui/bridge/`)
   - [x] CI job `E2E UI`, on the `dist` that the `Build` job uploads (Playwright report on failure)
   - [x] Harness: the standalone UI server and the fixtures
@@ -284,7 +222,8 @@ Steps:
           off
   - `mounted.spec.ts`: what ships, the `/ui/` of the bridge's own port
     - [x] `/` leads there; the navigation reaches each page, with its title
-    - [x] A change (start a session, save a setting) gets through to the bridge
+    - [x] A change (start a session, save a setting, clear the speech, delete a session) gets
+          through to the bridge
     - [x] Opened on the bridge's machine, the log is hidden from the screen reader, with the warning
 - [ ] UI tests against the stubbed bridge (`e2e/ui/stubbed/`)
   - [ ] Harness: the stub bridge (`support/stub-bridge.ts`) and its fixtures
@@ -306,8 +245,7 @@ Steps:
     - [ ] It asks first while a session runs; off without native input; refused keys and silence
 - [ ] Screen reader tests: landmarks and headings, page title on navigation, status bar, sessions
       list, settings form, the hidden-log warning
-- [ ] Docs: how to run them in [development.md](implementation/development.md), the layout in
-      [architecture.md](implementation/architecture.md)
+- [x] Docs: running, setups, scope, layout and rules in [e2e/README.md](../e2e/README.md)
 
 ### Later
 
