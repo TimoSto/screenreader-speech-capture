@@ -13,13 +13,16 @@ async function say(bridge: BridgeProcess, line: string): Promise<void> {
   await waitForSpeech(bridge, line);
 }
 
-const logOf = (page: Page) => page.getByRole('region', { name: 'Speech log' });
 const heading = (page: Page, session: string) => page.getByRole('heading', { name: session });
 /** A session's row in the pane; its name is followed by what a screen reader hears of it. */
 const row = (page: Page, name: string) =>
   page.getByRole('option', { name: new RegExp(`^${name},`) });
 
-test('a session started and ended in the pane gets its own speech', async ({ page, bridge }) => {
+test('a session started and ended in the pane gets its own speech', async ({
+  page,
+  bridge,
+  speechLog,
+}) => {
   await open(page);
 
   await page.getByRole('button', { name: 'Start a session' }).click();
@@ -30,7 +33,7 @@ test('a session started and ended in the pane gets its own speech', async ({ pag
   const id = (await listSessions(bridge)).currentId;
   await expect(heading(page, `checkout #${id}`)).toBeVisible();
   await say(bridge, 'during the session');
-  await expect(logOf(page).getByRole('cell', { name: 'during the session' })).toBeVisible();
+  await expect(speechLog.cell('during the session')).toBeVisible();
 
   await page.getByRole('button', { name: `End session ${id}` }).click();
   await page.getByRole('button', { name: 'End session', exact: true }).click();
@@ -43,14 +46,15 @@ test('a session started and ended in the pane gets its own speech', async ({ pag
     { text: 'after the session', sessionId: null },
   ]);
   await row(page, 'Records outside sessions').click();
-  await expect(logOf(page).getByRole('row')).toHaveText([/Spoken text/, /after the session/]);
+  await expect(speechLog.rows).toHaveText([/Spoken text/, /after the session/]);
   await row(page, 'checkout').click();
-  await expect(logOf(page).getByRole('row')).toHaveText([/Spoken text/, /during the session/]);
+  await expect(speechLog.rows).toHaveText([/Spoken text/, /during the session/]);
 });
 
 test('a session of another client appears in the pane and is followed', async ({
   page,
   bridge,
+  speechLog,
 }) => {
   await open(page);
 
@@ -59,16 +63,14 @@ test('a session of another client appears in the pane and is followed', async ({
 
     await expect(heading(page, `${name} #${id}`)).toBeVisible({ timeout: LIST_TIMEOUT_MS });
     await say(bridge, `speech of ${name}`);
-    await expect(logOf(page).getByRole('row')).toHaveText([
-      /Spoken text/,
-      new RegExp(`speech of ${name}`),
-    ]);
+    await expect(speechLog.rows).toHaveText([/Spoken text/, new RegExp(`speech of ${name}`)]);
   }
 });
 
 test('a selected session stays selected when a new one starts, and after a reload', async ({
   page,
   bridge,
+  speechLog,
 }) => {
   const first = await startSession(bridge, 'first');
   await say(bridge, 'speech of first');
@@ -88,5 +90,5 @@ test('a selected session stays selected when a new one starts, and after a reloa
 
   await expect(heading(page, `first #${first.id}`)).toBeVisible();
   await expect(row(page, 'first')).toHaveAttribute('aria-selected', 'true');
-  await expect(logOf(page).getByRole('row')).toHaveText([/Spoken text/, /speech of first/]);
+  await expect(speechLog.rows).toHaveText([/Spoken text/, /speech of first/]);
 });

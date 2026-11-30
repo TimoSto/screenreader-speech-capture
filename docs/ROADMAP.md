@@ -220,11 +220,10 @@ Steps:
     - [x] **Listen** shows what the voice speaks
     - [x] The instructions use the bridge's values: a voice for another TCP port, services that are
           off
-  - `mounted.spec.ts`: what ships, the `/ui/` of the bridge's own port
+  - `mounted.spec.ts`: only the `/ui/` of the bridge's own port
     - [x] `/` leads there; the navigation reaches each page, with its title
-    - [x] A change (start a session, save a setting, clear the speech, delete a session) gets
-          through to the bridge
     - [x] Opened on the bridge's machine, the log is hidden from the screen reader, with the warning
+  - [x] Every spec runs against the UI the bridge mounts and against a UI server of its own
 - [ ] UI tests against the stubbed bridge (`e2e/ui/stubbed/`)
   - [ ] Harness: the stub bridge (`support/stub-bridge.ts`) and its fixtures
   - `status.spec.ts`: the status chips

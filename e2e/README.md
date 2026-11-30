@@ -24,6 +24,7 @@ pnpm e2e:ui       # UI tests in Chromium
 
 pnpm e2e:api status      # the files whose path contains "status"
 pnpm e2e:ui sessions
+pnpm e2e:ui --project mounted    # or standalone: one of the two UI projects
 
 # once, before the first UI run:
 pnpm --filter @screenreader-speech-capture/e2e exec playwright install chromium
@@ -76,38 +77,31 @@ flowchart LR
   end
   subgraph processes["child processes"]
     ui["UI server<br/>dist/ui/index.js"]
-    bridge["built bridge<br/>dist/cli.mjs"]
+    bridge["built bridge<br/>dist/cli.mjs<br/>serves /ui/ too"]
   end
 
   test -- "clicks and reads the page" --> browser
-  browser -- "pages, data and the speech stream" --> ui
+  browser -- "project mounted:<br/>the bridge's own /ui/" --> bridge
+  browser -- "project standalone:<br/>pages, data and the speech stream" --> ui
   ui -- "HTTP /api/v1 and SSE" --> bridge
   voice -- TCP --> bridge
   test -. "sets up and checks: ui/api.ts, config file" .-> bridge
-  browser -. "mounted: the bridge's own /ui/" .-> bridge
 ```
 
-By default the UI that ships in the bridge package runs as a **server of its own**
-(`support/ui-server.ts`, with `ORIGIN` set to its URL), which talks to the test's bridge. With
-`test.use({ mounted: true })` the browser opens the `/ui/` that **the bridge mounts** on its HTTP
-port instead (the dotted line), and no second server starts.
+Every spec runs **twice**, in two Playwright projects. Both use the same build of the UI:
 
-The difference matters for the speech log. The UI hides it from the screen reader when the page is
-opened from the bridge's own machine
-([accessibility](../docs/usage/web-ui.md#accessibility-of-the-ui-itself)), which in a test is always
-so for the mounted UI. So tests of the log use the standalone server, and `mounted.spec.ts` covers
-what ships, the hidden log included.
+| Project      | The browser opens                                                       | Stands for                       |
+| ------------ | ----------------------------------------------------------------------- | -------------------------------- |
+| `mounted`    | the `/ui/` that **the bridge mounts** on its HTTP port                  | what ships                       |
+| `standalone` | a **UI server of its own** (`support/ui-server.ts`, with `ORIGIN` set) | the UI seen from another machine |
 
-**Only `mounted.spec.ts` tests the UI the bridge serves.** Every other spec runs against the
-standalone server. Both run the same build, but the bridge loads it with code of its own
-(`ui-mount.ts`), which tells it the protocol and whether a page is opened on the bridge's machine.
-
-| Through the bridge's `/ui/`                                     | Only on the standalone server                     |
-| --------------------------------------------------------------- | ------------------------------------------------- |
-| opening every page, without a failed request                    | the log's history, long sessions, adding a marker |
-| starting and ending a session, saving a setting                 | sessions of other clients, and the selection      |
-| clearing the speech, deleting a session                         | the restart flow, flag-set values and the theme   |
-| speech arriving in the log, which is hidden from screen readers | the check, **Listen** and the instructions        |
+The bridge loads its UI with code of its own (`ui-mount.ts`), which tells it the protocol and
+whether a page is opened on the bridge's machine. In a test it always is, so the mounted UI hides the
+speech from the screen reader
+([accessibility](../docs/usage/web-ui.md#accessibility-of-the-ui-itself)): the log is no region and
+role locators skip it. The `speechLog` fixture finds it in both projects, and requires the region in
+`standalone`. That is why the second project is needed: from the same machine, no test gets the
+mounted UI to show the log to a screen reader. `mounted.spec.ts` runs in `mounted` only.
 
 ### UI, stubbed bridge
 
@@ -180,7 +174,7 @@ holds afterwards. A component's states belong in its component test.
 | `sessions.spec.ts` | the sessions pane: start, end, follow, selection          |
 | `settings.spec.ts` | saving, waiting for a restart, set by a flag, the theme   |
 | `setup.spec.ts`    | the check, **Listen**, the instructions                   |
-| `mounted.spec.ts`  | the `/ui/` of the bridge: navigation, changes, hidden log |
+| `mounted.spec.ts`  | `mounted` only: `/`, navigation, the hidden log          |
 
 ### UI, stubbed bridge
 
@@ -220,6 +214,8 @@ For UI tests:
 - Call `open()` (`ui/fixtures.ts`) before clicking or typing: the server renders the page first, and
   what happens before the app has started is lost.
 - Find elements by role and accessible name, as a screen reader user would.
+- A test has to pass in both projects. Read the speech log through the `speechLog` fixture; other
+  speech the mounted UI hides needs `includeHidden: mounted`.
 - Capture is asynchronous: after the voice speaks, wait for the line before building on it.
 
 For screen reader tests *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*:
@@ -277,4 +273,5 @@ The fake voice speaks the socket voice's
 | speak                                       | `speak`, or `connectVoice` to stay connected                                |
 | get a bridge and a UI in a UI test          | the `bridge` fixture; `page` opens the UI that talks to it                  |
 | give that bridge flags or a config file     | `test.use({ bridgeOptions: { args, config } })`                             |
-| open the UI the bridge mounts               | `test.use({ mounted: true })`                                               |
+| read the speech log                         | the `speechLog` fixture                                                     |
+| know which UI the test has                  | the `mounted` option, set by the project                                    |
