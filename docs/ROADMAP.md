@@ -270,8 +270,8 @@ Steps:
     - [x] Add a marker, clear the speech, delete an ended session; a clear through the API empties
           the log
   - `sessions.spec.ts`: the sessions pane
-    - [ ] Start and end a session in the UI; the speech of each lands in its log
-    - [ ] A session of another client appears and is followed; a selected session stays, also after
+    - [x] Start and end a session in the UI; the speech of each lands in its log
+    - [x] A session of another client appears and is followed; a selected session stays, also after
           a reload
   - `settings.spec.ts`: the Settings page
     - [ ] Save writes the config file; what waits for a restart stays marked after a reload, also
