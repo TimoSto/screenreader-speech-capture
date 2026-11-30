@@ -9,6 +9,8 @@ import {
   ConfigSchema,
   ERROR_STATUS,
   ErrorBodySchema,
+  KeysRequestSchema,
+  MarkerRequestSchema,
   SessionListSchema,
   SpeechEntrySchema,
   SpeechListSchema,
@@ -17,6 +19,7 @@ import {
   type DtoSchema,
   type ErrorBodyDto,
   type ErrorCode,
+  type MarkerRequestDto,
   type ServiceStatusDto,
   type SessionListDto,
   type SpeechEntryDto,
@@ -91,11 +94,12 @@ export type StubRoute =
   | 'GET /speech/stream'
   | 'GET /config'
   | 'GET /config/overrides'
+  | 'POST /markers'
+  | 'POST /input/keys'
   // Without an answer of their own: only for `refuse`.
   | 'POST /sessions'
   | 'POST /sessions/end'
   | 'DELETE /sessions'
-  | 'POST /markers'
   | 'DELETE /speech'
   | 'PUT /config';
 
@@ -105,6 +109,8 @@ export interface StubRequest {
   readonly query: URLSearchParams;
   /** The `Last-Event-ID` of a stream's reconnect. */
   readonly lastEventId: string | undefined;
+  /** The body, parsed from its JSON; `undefined` without one. */
+  readonly body: unknown;
 }
 
 export interface StubBridge {
@@ -121,6 +127,8 @@ export interface StubBridge {
   /** Ends the open speech streams. Later ones wait for an answer until `resumeStreams`. */
   dropStreams(): void;
   resumeStreams(): void;
+  /** Runs `run` whenever `route` is requested, before the stub answers. */
+  on(route: StubRoute, run: () => void): void;
   /** Answers `route` with an error from now on. */
   refuse(
     route: StubRoute,
@@ -157,6 +165,7 @@ export async function startStubBridge(): Promise<StubBridge> {
   let gone = false;
   const requests: StubRequest[] = [];
   const refusals = new Map<string, ErrorBodyDto['error']>();
+  const hooks = new Map<string, () => void>();
   const entries: SpeechEntryDto[] = [];
   /** The open speech streams, and the scope each one asked for. */
   const streams = new Map<http.ServerResponse, string | null>();
@@ -180,14 +189,28 @@ export async function startStubBridge(): Promise<StubBridge> {
     res.once('close', () => streams.delete(res));
   };
 
-  const server = http.createServer((req, res) => {
-    if (gone) return req.socket.destroy();
+  /** Records an entry outside any session and sends it to the open streams. */
+  const record = (
+    from: Pick<SpeechEntryDto, 'kind' | 'text' | 'source' | 'connectionId'>,
+  ): SpeechEntryDto => {
+    const entry = checked<SpeechEntryDto>(SpeechEntrySchema, {
+      ...from,
+      seq: entries.length + 1,
+      receivedAt: new Date().toISOString(),
+      voice: null,
+      sessionId: null,
+    });
+    entries.push(entry);
+    for (const [res, session] of streams) if (inScope(entry, session)) res.write(frame(entry));
+    return entry;
+  };
+
+  const answer = (req: http.IncomingMessage, res: http.ServerResponse, body: unknown) => {
     const { pathname, searchParams } = new URL(req.url ?? '/', 'http://stub');
     const route = `${req.method} ${pathname.slice(API_PREFIX.length)}`;
     const lastEventId = req.headers['last-event-id']?.toString();
-    requests.push({ route, query: searchParams, lastEventId });
-    // The request's body is of no use yet.
-    req.resume();
+    requests.push({ route, query: searchParams, lastEventId, body });
+    hooks.get(route)?.();
     const refusal = refusals.get(route);
     if (refusal) return sendError(res, refusal);
     const session = searchParams.get('session');
@@ -210,12 +233,31 @@ export async function startStubBridge(): Promise<StubBridge> {
         const start = () => startStream(res, since, session);
         return waiting ? void waiting.push(start) : start();
       }
+      case 'POST /markers': {
+        const { label } = checked(MarkerRequestSchema, body as MarkerRequestDto);
+        const marker = { kind: 'marker', text: label, source: 'api', connectionId: null } as const;
+        return sendJson(res, 201, record(marker));
+      }
+      case 'POST /input/keys':
+        checked(KeysRequestSchema, body);
+        res.writeHead(204);
+        return res.end();
       default:
         return sendError(res, {
           code: 'NOT_FOUND',
           message: `The stub has no answer for ${route}`,
         });
     }
+  };
+
+  const server = http.createServer((req, res) => {
+    if (gone) return req.socket.destroy();
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => {
+      const text = Buffer.concat(chunks).toString('utf8');
+      answer(req, res, text === '' ? undefined : (JSON.parse(text) as unknown));
+    });
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -237,18 +279,10 @@ export async function startStubBridge(): Promise<StubBridge> {
     },
     requests,
     say: (text) => {
-      const entry = checked<SpeechEntryDto>(SpeechEntrySchema, {
-        seq: entries.length + 1,
-        kind: 'speech',
-        text,
-        receivedAt: new Date().toISOString(),
-        source: 'tcp',
-        voice: null,
-        connectionId: 1,
-        sessionId: null,
-      });
-      entries.push(entry);
-      for (const [res, session] of streams) if (inScope(entry, session)) res.write(frame(entry));
+      record({ kind: 'speech', text, source: 'tcp', connectionId: 1 });
+    },
+    on: (route, run) => {
+      hooks.set(route, run);
     },
     dropStreams: () => {
       waiting = [];
