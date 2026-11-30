@@ -261,8 +261,49 @@ Steps:
 - [ ] UI tests against the real bridge (`e2e/ui/bridge/`)
   - [x] CI job `E2E UI`, on the `dist` that the `Build` job uploads (Playwright report on failure)
   - [x] Harness: the standalone UI server and the fixtures
-  - [x] The monitor shows what the voice speaks
-- [ ] UI tests against the stubbed bridge
+  - [ ] Harness: bridge flags and a config file per test, a restart on the same port, the UI
+        mounted by the bridge
+  - `monitor.spec.ts`: the live log
+    - [x] The monitor shows what the voice speaks
+    - [ ] Speech and markers recorded before the page opened; an ended session longer than one
+          page of the API
+    - [ ] Add a marker, clear the speech, delete an ended session; a clear through the API empties
+          the log
+  - `sessions.spec.ts`: the sessions pane
+    - [ ] Start and end a session in the UI; the speech of each lands in its log
+    - [ ] A session of another client appears and is followed; a selected session stays, also after
+          a reload
+  - `settings.spec.ts`: the Settings page
+    - [ ] Save writes the config file; what waits for a restart stays marked after a reload, also
+          settings saved through the API, and is gone after the restart
+    - [ ] A setting a flag sets is text, not a field; the color theme stays after a reload
+  - `setup.spec.ts`: the Setup page
+    - [ ] The check shows the listener, the services that are off and a voice once it has spoken
+    - [ ] **Listen** shows what the voice speaks
+    - [ ] The instructions use the bridge's values: a voice for another TCP port, services that are
+          off
+  - `mounted.spec.ts`: what ships, the `/ui/` of the bridge's own port
+    - [ ] `/` leads there; the navigation reaches each page, with its title
+    - [ ] A change (start a session, save a setting) gets through to the bridge
+    - [ ] Opened on the bridge's machine, the log is hidden from the screen reader, with the warning
+- [ ] UI tests against the stubbed bridge (`e2e/ui/stubbed/`)
+  - [ ] Harness: the stub bridge (`support/stub-bridge.ts`) and its fixtures
+  - `status.spec.ts`: the status chips
+    - [ ] Playwright and MCP starting, running, crashed and failed; the refresh button reads again
+  - `unreachable.spec.ts`: no bridge
+    - [ ] Every page opens and says so, and recovers once the bridge answers
+  - `stream.spec.ts`: the connection of the live log
+    - [ ] A dropped stream shows "reconnecting" and resumes without a gap or a repeat; a refused
+          one is reported
+  - `errors.spec.ts`: error answers
+    - [ ] The bridge's message for a refused session start or end, marker, clear and delete
+    - [ ] A refused save shows it under the form and keeps what was typed
+  - `setup.spec.ts`: states of the Setup page
+    - [ ] No listener, input or focus not available (with the reason), services running or failed
+    - [ ] The instructions for the test machine with Playwright and MCP on
+  - `speech-test.spec.ts`: **Send Insert+T**, only here
+    - [ ] A marker, then the keys; only speech after the marker counts
+    - [ ] It asks first while a session runs; off without native input; refused keys and silence
 - [ ] Screen reader tests: landmarks and headings, page title on navigation, status bar, sessions
       list, settings form, the hidden-log warning
 - [ ] Docs: how to run them in [development.md](implementation/development.md), the layout in
