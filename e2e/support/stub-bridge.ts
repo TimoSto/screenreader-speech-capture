@@ -5,11 +5,15 @@ import {
   API_PREFIX,
   API_VERSION,
   checkDto,
+  ConfigOverridesSchema,
+  ConfigSchema,
   ErrorBodySchema,
   SessionListSchema,
   StatusSchema,
+  type ConfigDto,
   type DtoSchema,
   type ServiceStatusDto,
+  type SessionListDto,
   type StatusDto,
 } from '@screenreader-speech-capture/shared';
 
@@ -61,11 +65,29 @@ function idleStatus(): StatusDto {
   };
 }
 
+/** A configuration with the defaults. */
+function defaultConfig(): ConfigDto {
+  return {
+    tcp: { host: '127.0.0.1', port: 4449, encoding: 'windows-1252', maxLineBytes: 65_536 },
+    http: { host: '0.0.0.0', port: 5151, allowedHosts: [] },
+    playwright: { enabled: false, port: 3000, version: null },
+    mcp: { enabled: false, port: 8931 },
+    buffer: { maxEntries: 10_000 },
+    log: { level: 'info', file: null, consoleSpeech: false },
+  };
+}
+
 export interface StubBridge {
   /** Origin of the stubbed HTTP API. */
   readonly url: string;
   /** What `GET /status` answers. Starts as an idle, healthy bridge. */
   status: StatusDto;
+  /** What `GET /sessions` answers. Starts without any. */
+  sessions: SessionListDto;
+  /** Drops every connection and request from now on, as if the bridge were gone. */
+  down(): void;
+  /** Answers again. */
+  up(): void;
   stop(): Promise<void>;
 }
 
@@ -77,8 +99,17 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown): void
 /** Starts a stubbed bridge on a free loopback port. */
 export async function startStubBridge(): Promise<StubBridge> {
   let status = checked(StatusSchema, idleStatus());
+  let sessions = checked<SessionListDto>(SessionListSchema, {
+    sessions: [],
+    currentId: null,
+    outsideEntries: 0,
+  });
+  // Both what runs and what is saved: nothing waits for a restart.
+  const config = checked(ConfigSchema, defaultConfig());
+  let gone = false;
 
   const server = http.createServer((req, res) => {
+    if (gone) return req.socket.destroy();
     const { pathname } = new URL(req.url ?? '/', 'http://stub');
     const route = `${req.method} ${pathname.slice(API_PREFIX.length)}`;
     // The request's body is of no use yet.
@@ -87,11 +118,11 @@ export async function startStubBridge(): Promise<StubBridge> {
       case 'GET /status':
         return sendJson(res, 200, status);
       case 'GET /sessions':
-        return sendJson(
-          res,
-          200,
-          checked(SessionListSchema, { sessions: [], currentId: null, outsideEntries: 0 }),
-        );
+        return sendJson(res, 200, sessions);
+      case 'GET /config':
+        return sendJson(res, 200, config);
+      case 'GET /config/overrides':
+        return sendJson(res, 200, checked(ConfigOverridesSchema, { overrides: {} }));
       case 'GET /speech/stream':
         // Open, with nothing to say.
         res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' });
@@ -117,6 +148,19 @@ export async function startStubBridge(): Promise<StubBridge> {
     },
     set status(next) {
       status = checked(StatusSchema, next);
+    },
+    get sessions() {
+      return sessions;
+    },
+    set sessions(next) {
+      sessions = checked(SessionListSchema, next);
+    },
+    down: () => {
+      gone = true;
+      server.closeAllConnections();
+    },
+    up: () => {
+      gone = false;
     },
     stop: async () => {
       server.close();

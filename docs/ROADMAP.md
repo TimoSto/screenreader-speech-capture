@@ -229,7 +229,7 @@ Steps:
   - `status.spec.ts`: the status chips
     - [x] Playwright and MCP starting, running, crashed, failed and off
   - `unreachable.spec.ts`: no bridge
-    - [ ] Every page opens and says so, and recovers once the bridge answers; the refresh button
+    - [x] Every page opens and says so, and recovers once the bridge answers; the refresh button
           reads the status again
   - `stream.spec.ts`: the connection of the live log
     - [ ] A dropped stream shows "reconnecting" and resumes without a gap or a repeat; a refused
