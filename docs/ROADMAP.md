@@ -242,8 +242,8 @@ Steps:
     - [x] No listener, input or focus not available (with the reason), services running or failed
     - [x] The instructions for the test machine with Playwright and MCP on
   - `speech-test.spec.ts`: **Send Insert+T**, only here
-    - [ ] A marker, then the keys; only speech after the marker counts
-    - [ ] It asks first while a session runs; off without native input; refused keys and silence
+    - [x] A marker, then the keys; only speech after the marker counts
+    - [x] It asks first while a session runs; off without native input; refused keys and silence
 - [ ] Screen reader tests: landmarks and headings, page title on navigation, status bar, sessions
       list, settings form, the hidden-log warning
 - [x] Docs: running, setups, scope, layout and rules in [e2e/README.md](../e2e/README.md)
