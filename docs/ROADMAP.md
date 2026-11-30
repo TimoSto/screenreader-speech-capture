@@ -239,8 +239,8 @@ Steps:
     - [x] The bridge's message for a refused session start or end, marker, clear and delete
     - [x] A refused save shows it under the form and keeps what was typed
   - `setup.spec.ts`: states of the Setup page
-    - [ ] No listener, input or focus not available (with the reason), services running or failed
-    - [ ] The instructions for the test machine with Playwright and MCP on
+    - [x] No listener, input or focus not available (with the reason), services running or failed
+    - [x] The instructions for the test machine with Playwright and MCP on
   - `speech-test.spec.ts`: **Send Insert+T**, only here
     - [ ] A marker, then the keys; only speech after the marker counts
     - [ ] It asks first while a session runs; off without native input; refused keys and silence
