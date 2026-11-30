@@ -222,7 +222,8 @@ Steps:
           off
   - `mounted.spec.ts`: what ships, the `/ui/` of the bridge's own port
     - [x] `/` leads there; the navigation reaches each page, with its title
-    - [x] A change (start a session, save a setting) gets through to the bridge
+    - [x] A change (start a session, save a setting, clear the speech, delete a session) gets
+          through to the bridge
     - [x] Opened on the bridge's machine, the log is hidden from the screen reader, with the warning
 - [ ] UI tests against the stubbed bridge (`e2e/ui/stubbed/`)
   - [ ] Harness: the stub bridge (`support/stub-bridge.ts`) and its fixtures

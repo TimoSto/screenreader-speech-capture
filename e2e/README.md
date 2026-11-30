@@ -98,6 +98,17 @@ opened from the bridge's own machine
 so for the mounted UI. So tests of the log use the standalone server, and `mounted.spec.ts` covers
 what ships, the hidden log included.
 
+**Only `mounted.spec.ts` tests the UI the bridge serves.** Every other spec runs against the
+standalone server. Both run the same build, but the bridge loads it with code of its own
+(`ui-mount.ts`), which tells it the protocol and whether a page is opened on the bridge's machine.
+
+| Through the bridge's `/ui/`                                     | Only on the standalone server                     |
+| --------------------------------------------------------------- | ------------------------------------------------- |
+| opening every page, without a failed request                    | the log's history, long sessions, adding a marker |
+| starting and ending a session, saving a setting                 | sessions of other clients, and the selection      |
+| clearing the speech, deleting a session                         | the restart flow, flag-set values and the theme   |
+| speech arriving in the log, which is hidden from screen readers | the check, **Listen** and the instructions        |
+
 ### UI, stubbed bridge
 
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*
