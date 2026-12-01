@@ -8,8 +8,7 @@ const unreachable = (page: Page) =>
     .getByRole('list', { name: 'Bridge status' })
     .getByRole('listitem')
     .filter({ hasText: 'Bridge unreachable' });
-// By its tooltip: the button has no accessible name, so a screen reader only says "button".
-const refresh = (page: Page) => page.getByTitle('Refresh status');
+const refresh = (page: Page) => page.getByRole('button', { name: 'Refresh status' });
 
 /** Gives the stub's TCP listener another port, so a page shows whether it has read the status. */
 function listenOn(stub: StubBridge, port: number): void {

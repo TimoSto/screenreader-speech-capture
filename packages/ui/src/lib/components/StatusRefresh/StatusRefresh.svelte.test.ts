@@ -7,7 +7,7 @@ describe('StatusRefresh', () => {
   it('calls onRetry once per click', async () => {
     const onRetry = vi.fn();
     await render(StatusRefresh, { loading: false, onRetry });
-    await page.getByTitle('Refresh status').click();
+    await page.getByRole('button', { name: 'Refresh status', exact: true }).click();
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 

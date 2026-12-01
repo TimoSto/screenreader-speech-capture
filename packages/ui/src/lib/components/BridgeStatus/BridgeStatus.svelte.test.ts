@@ -10,14 +10,16 @@ describe('BridgeStatus', () => {
   it('shows the bridge as unreachable, with a retry, when the status cannot be read', async () => {
     await render(BridgeStatus, withAppStores());
     await expect.element(view.getByRole('list', { name: 'Bridge status' })).toBeInTheDocument();
-    await expect.element(view.getByTitle('Refresh status')).toBeInTheDocument();
+    await expect
+      .element(view.getByRole('button', { name: 'Refresh status', exact: true }))
+      .toBeInTheDocument();
   });
 
   it('retries the store from the button', async () => {
     const stores = createAppStores();
     await render(BridgeStatus, withAppStores({}, stores));
     const retry = vi.spyOn(stores.status, 'retry');
-    await view.getByTitle('Refresh status').click();
+    await view.getByRole('button', { name: 'Refresh status', exact: true }).click();
     expect(retry).toHaveBeenCalledTimes(1);
     retry.mockRestore();
   });
