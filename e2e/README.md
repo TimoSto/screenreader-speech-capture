@@ -302,11 +302,12 @@ For screen reader tests:
 - Speech has no end sign: record each step (`recordKeys`, `speech.record`), and open pages with
   `openAndListen` (`screenreader/fixtures.ts`), which waits until the screen reader has read the
   page.
-- NVDA reads a whole page once it has loaded (its browse mode setting **Automatic Say All on page
-  load**, on by default), so the recording of a page holds its title and then everything on it. Leave
-  the setting on: the tests hear what a user with the defaults hears. An assertion therefore picks
-  the utterance it means, with a pattern the rest of the page doesn't match. A test of reading the
-  page sends `Insert+Down` (`nvda.sayAll`) itself, so it doesn't depend on the setting.
+- By default a screen reader reads a whole page once it has loaded: NVDA with its browse mode
+  setting **Automatic Say All on page load**, and JAWS does the same (not yet tried with these
+  tests). So the recording of a page holds its title and then everything on it. Leave this on: the
+  tests hear what a user with the defaults hears. An assertion therefore picks the utterance it
+  means, with a pattern the rest of the page doesn't match. A test of reading the page starts that
+  itself (NVDA: `Insert+Down`, `nvda.sayAll`), so it doesn't depend on the setting.
 - **A bridge under test or stub per test.** Everything that changes something happens there. On the
   recording bridge, apart from what the fixture does, tests don't start, end, clear or delete
   sessions, add no markers and save no settings.
