@@ -244,8 +244,137 @@ Steps:
   - `speech-test.spec.ts`: **Send Insert+T**, only here
     - [x] A marker, then the keys; only speech after the marker counts
     - [x] It asks first while a session runs; off without native input; refused keys and silence
-- [ ] Screen reader tests: landmarks and headings, page title on navigation, status bar, sessions
-      list, settings form, the hidden-log warning
+- [ ] Screen reader tests (`e2e/screenreader/`), NVDA first, then JAWS. Each use case is what a user
+      does and what they must hear, or must not hear. The UI under test talks to a second bridge or
+      the stub, except where the log has to be hidden ([setup](../e2e/README.md#screen-reader))
+  - [ ] Harness: config, `pnpm e2e:screenreader`, the client's fixture, screen reader commands
+        through native input
+  - [ ] Harness: a bridge under test with a fake voice, and the stub, behind a UI that shows its log
+        to the screen reader
+  - `pages.spec.ts`: every page (Monitor, Settings, Setup check and instructions)
+    - [ ] The title is announced on load and read with `Insert+T`
+    - [ ] Landmark keys reach the banner, "Pages", the main area and each page's own landmarks
+          ("Sessions", "Speech log", "Setup"), each named once
+    - [ ] Heading keys walk one level 1 heading and the sections below it, without skipped levels
+    - [ ] Reading the whole page in browse mode gives the visual order, with nothing twice, no icon
+          names and no empty items
+    - [ ] `Tab` and `Shift+Tab` reach every control and no hidden one; each says its name and state,
+          and the focus never gets trapped
+    - [ ] The elements list names every link and button so that it makes sense out of context
+    - [ ] An unknown address announces the error page's title and message
+    - [ ] A narrow or zoomed window says the same: status chips that are only a dot, a log without
+          the `seq` column
+  - `navigation.spec.ts`: the navigation rail and the Setup tabs
+    - [ ] The rail's links say their name and which one is current; arrow keys move between them
+    - [ ] `Enter` and `Space` open a page: the new title is announced, the focus stays on the link
+    - [ ] The link of the page already shown says "current page", every time, and stays
+    - [ ] The **Check** and **Instructions** tabs say which is current and announce the new page
+    - [ ] The browser's back and forward announce the page
+  - `status.spec.ts`: the status in the header
+    - [ ] Each chip is read once, with name, version and state
+    - [ ] While all is well, loading and changing pages say nothing about the status
+    - [ ] A crashed or failed service and an unreachable bridge are announced once, and not again on
+          the next page
+    - [ ] **Refresh status** says its name; a retry that fails is announced
+          ([#406](https://github.com/TimoSto/screenreader-speech-capture/issues/406))
+    - [ ] A retry that succeeds is announced, and the focus isn't lost
+          ([#407](https://github.com/TimoSto/screenreader-speech-capture/issues/407))
+  - `sessions-list.spec.ts`: choosing a session
+    - [ ] Without sessions, the empty text is read and "Records outside sessions" can be chosen
+    - [ ] The list is one tab stop on the selected option, which says "Session to show", its name,
+          run, state, number and position
+    - [ ] In browse mode the selected option is read; in focus mode the arrow keys reach all options
+          and wrap
+    - [ ] `Enter` and `Space` select: the selection is said, the focus stays, and the log's new
+          heading is found with the heading keys
+    - [ ] With the focus on the live session, or on "Records outside sessions" while no session
+          runs, the screen reader falls silent although entries keep arriving
+    - [ ] A session another client starts or ends doesn't move the focus or talk over the user
+    - [ ] The collapse button says its name and whether the pane is expanded, keeps the focus, and a
+          collapsed pane offers no hidden options
+  - `sessions-actions.spec.ts`: starting and ending a session
+    - [ ] **Start a session** opens a dialog that says its title and focuses a field; name
+          (required) and run are read with their help
+    - [ ] An empty name and a refusal of the bridge are heard
+    - [ ] After the start the focus is on the button, now named **End session** with the number, and
+          the new session is in the list
+    - [ ] Ending asks with title and consequence, also for a session without entries ("Drop");
+          afterwards the focus is on **Start a session**
+    - [ ] `Escape` and **Cancel** close each dialog, change nothing and return the focus; the page
+          behind an open dialog can't be read
+  - `speech-log.spec.ts`: reading the log, with the UI of another machine
+    - [ ] The table says its name and the `seq` explanation; table keys move through rows and
+          columns with the header names, "Seq" once
+    - [ ] A marker row is read as "Marker:" and its label
+    - [ ] New entries are not announced, with the focus in the log or elsewhere, and the reading
+          position stays
+    - [ ] The log is reached with `Tab` and scrolled with the keyboard; after scrolling up,
+          **Jump to latest** is found and the focus isn't lost when it goes away
+    - [ ] "No speech yet" and "No entries left" are read
+    - [ ] A dropped stream and a refused one are announced, on first load and later
+  - `log-actions.spec.ts`: marker, clear and delete
+    - [ ] The toolbar and its buttons say their names; **Clear speech** is unavailable on an empty
+          log; actions a scope doesn't have aren't there
+    - [ ] **Add marker**: title, required label and help are read; an empty label and a refusal are
+          heard; the focus returns to the button
+    - [ ] **Clear speech**: the dialog says which session and that it can't be undone; the focus
+          isn't lost when the button becomes unavailable
+    - [ ] **Delete session**: the same; afterwards the user can tell which log is shown, and the
+          focus isn't lost when the button goes away
+    - [ ] A refused clear or delete is heard in its dialog; **Cancel** changes nothing
+  - `hidden-log.spec.ts`: the UI opened on the screen reader's machine
+    - [ ] The warning that the log is hidden is read before the log
+    - [ ] Browse mode, table keys, `Tab`, the elements list and a click give no row of the log
+    - [ ] No feedback loop: with the Monitor open and idle the screen reader falls silent and the
+          log stops growing
+    - [ ] The toolbar and the sessions list still work
+  - `settings.spec.ts`: the Settings page
+    - [ ] Every field says its label, value and help, in browse and focus mode: text fields, lists
+          and checkboxes
+    - [ ] A list opens, reads its options and takes a choice with the keyboard; a checkbox says its
+          change
+    - [ ] **Save** and **Revert** say which section they belong to and that they are unavailable
+          until something changed
+    - [ ] A save (button or `Enter`) announces "Saved.", with the restart note when one is needed,
+          every time; the focus stays
+    - [ ] An invalid value moves the focus to its field, which says invalid and why; a refusal of
+          the bridge is heard
+    - [ ] A setting waiting for a restart says "Restart pending" and the value in use
+    - [ ] The box of pending changes is found by heading and lists each change; **Check again**
+          announces the result and keeps or moves the focus to it
+    - [ ] A setting set by a flag is read as label, value and what sets it
+    - [ ] The color theme is a group with a name; each choice is read once with its description,
+          changes with the arrow keys and says that it is selected
+    - [ ] Unreadable settings are announced, and **Try again** shows them
+  - `setup-check.spec.ts`: is the VM set up?
+    - [ ] Each status row is read with label and state, warnings as "Warning"; help and library
+          links say what they belong to
+    - [ ] **Check again** announces the number of warnings, every time, and keeps the focus
+    - [ ] A help link to the screen reader steps lands on that heading and reads it
+    - [ ] An unreachable bridge is announced; **Try again** recovers
+  - `speech-test.spec.ts`: the speech test
+    - [ ] **Listen**, **Send Insert+T** and **Stop** say whether they are available and keep the
+          focus; why keys can't be sent is read
+    - [ ] On another machine, progress and each outcome (arrived, nothing, failed, connection lost)
+          are announced, never the spoken text itself; the arrived list and the hints can be read
+          afterwards
+    - [ ] On the bridge's machine, progress isn't announced, only the outcome, and the arrived list
+          is hidden
+    - [ ] The question before sending keys during a session is read; **Cancel** returns the focus
+    - [ ] Leaving the tab stops a running test without a late announcement
+  - `instructions.spec.ts`: following the setup instructions
+    - [ ] Headings lead to each step, for NVDA and JAWS separately; steps are numbered lists
+    - [ ] Commands are read line by line, character by character if asked
+    - [ ] Each **Copy** button says what it copies; "Copied." or the failure is announced, also the
+          second time
+    - [ ] Warnings (loopback only, a service that is off) are read where they apply, with their link
+  - `workflows.spec.ts`: whole tasks by keyboard and speech alone
+    - [ ] First setup: find what is missing on the check, follow its help, run the speech test
+    - [ ] Explore a page by hand: start a session, add markers, read the log, end it, find it again
+          and delete it
+    - [ ] Change the TCP port and add the new voice's command: save, read what waits for a restart,
+          restart, check again
+    - [ ] Lose the bridge while reading the log, notice it, and carry on once it is back
 - [x] Docs: running, setups, scope, layout and rules in [e2e/README.md](../e2e/README.md)
 
 ### Later
@@ -270,8 +399,5 @@ Steps:
 - **JAWS in CI:** license the VM, or reset a snapshot before each run (demo mode stops after 40 minutes)?
 - **Own voice encoding:** should the Rust voice (M8) send UTF-8 instead of the ANSI code page, so
   `tcp.encoding` no longer depends on the VM? That needs a new `tcp.format` or a header flag.
-- **E2E of changing actions with a screen reader:** how to test the session dialogs, clear, delete
-  and settings (M9) without changing the bridge that records the test? Likely a second bridge as the
-  one under test.
 - **NVDA bitness:** newer NVDA versions may run as 64-bit. Check that the 64-bit voice registration
   covers it.

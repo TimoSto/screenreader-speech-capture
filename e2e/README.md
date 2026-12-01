@@ -5,12 +5,12 @@ them only by their ports, HTTP API, web pages, files and console output. The bri
 tests, by contrast, start it in-process from source, with test seams
 ([testing](../docs/implementation/development.md)).
 
-| Kind                                                 | Runner     | Under test                       | Speech comes from       | Runs in |
-| ---------------------------------------------------- | ---------- | -------------------------------- | ----------------------- | ------- |
-| [API](#api-tests)                                    | Vitest     | `packages/bridge/dist/cli.mjs`   | fake voice over TCP     | CI      |
-| [UI, real bridge](#ui-real-bridge)                   | Playwright | the SvelteKit build and bridge   | fake voice over TCP     | CI      |
-| [UI, stubbed bridge](#ui-stubbed-bridge) | Playwright | the SvelteKit build              | the stub's answers      | CI      |
-| Screen reader *(planned)*                            | Playwright | the UI, heard by a screen reader | a screen reader on a VM | by hand |
+| Kind                                        | Runner     | Under test                                           | Speech comes from       | Runs in |
+| ------------------------------------------- | ---------- | ---------------------------------------------------- | ----------------------- | ------- |
+| [API](#api-tests)                           | Vitest     | `packages/bridge/dist/cli.mjs`                       | fake voice over TCP     | CI      |
+| [UI, real bridge](#ui-real-bridge)          | Playwright | the SvelteKit build and bridge                       | fake voice over TCP     | CI      |
+| [UI, stubbed bridge](#ui-stubbed-bridge)    | Playwright | the SvelteKit build                                  | the stub's answers      | CI      |
+| [Screen reader](#screen-reader) *(planned)* | Playwright | the UI and a second bridge, heard by a screen reader | a screen reader on a VM | by hand |
 
 *(planned)* marks what is not built yet: [M9](../docs/ROADMAP.md#m9-e2e-tests-) lists the single
 tests and which of them exist.
@@ -38,8 +38,8 @@ the jobs `E2E API` and `E2E UI` run against the `dist` that the `Build` job uplo
 
 ## Test setups
 
-Every test has processes of its own, on free loopback ports with their own files, so tests run in
-parallel and leave nothing behind.
+Every API and UI test has processes of its own, on free loopback ports with their own files, so
+those tests run in parallel and leave nothing behind.
 
 ### API tests
 
@@ -125,6 +125,54 @@ flowchart LR
 The UI server is the same, but the bridge behind it is a small server in the test that answers what
 the test scripts. Its answers are typed and checked with the schemas in `packages/shared`, so they
 can't drift from the contract. No bridge process runs, so nothing can type on the machine.
+
+### Screen reader
+
+*(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*
+
+Two bridges take part. The **recording bridge** is the one installed on the VM: it runs the browser,
+takes the screen reader's keys and records what the screen reader says. The **bridge under test** is
+a second one, which the test starts on the test machine and feeds with a fake voice, with a
+standalone UI server in front of it. The [stub](#ui-stubbed-bridge) takes its place for what a real
+bridge can't produce on demand.
+
+The second bridge lets a test start and delete sessions, save settings or stop the bridge without
+touching the recording. Its UI also shows the log to the screen reader, and reading it adds nothing
+to that log.
+
+```mermaid
+flowchart LR
+  subgraph machine["test machine"]
+    test["Playwright:<br/>screenreader/*.spec.ts"]
+    voice["fake voice<br/>support/voice.ts"]
+    ui["UI under test<br/>standalone UI server"]
+    under["bridge under test<br/>dist/cli.mjs, or the stub"]
+  end
+  subgraph vm["VM"]
+    browser["browser"]
+    reader["screen reader"]
+    recording["recording bridge<br/>installed, serves its own /ui/"]
+  end
+
+  test -- "drives the browser, sends keys,<br/>reads the speech" --> recording
+  recording -- "runs" --> browser
+  reader -- "reads" --> browser
+  reader -- "TCP: socket voice" --> recording
+  browser -- "pages, data and the speech stream" --> ui
+  ui -- "HTTP /api/v1 and SSE" --> under
+  voice -- TCP --> under
+  test -. "sets up and checks" .-> under
+  browser -. "only for the hidden log:<br/>the recording bridge's /ui/" .-> recording
+```
+
+The browser on the VM has to reach the UI under test, so that server listens on the test machine's
+address as the VM sees it (`E2E_TEST_HOST`); the bridge under test stays on loopback. Whoever
+reaches the UI can use the bridge behind it, its native input included, so run these tests in a
+private network.
+
+A UI [hides its log](../docs/usage/web-ui.md#accessibility-of-the-ui-itself) only when it is opened
+on its bridge's own machine. The tests of that view open `<SR_SPEECH_URL>/ui/`, the UI installed on
+the VM, and only read it.
 
 ## What we test, and how deeply
 
@@ -218,13 +266,18 @@ For screen reader tests *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*:
 
 - `pnpm e2e:screenreader` runs them, after `pnpm build`.
 - They use the client's [fixture](../docs/usage/client.md#playwright-fixture) with `workers: 1`; the
-  browser runs on the VM. `E2E_UI_URL` defaults to `<SR_SPEECH_URL>/ui/`, the UI installed on the
-  VM. To test a branch without installing it, run the standalone UI on the test machine against the
-  VM's bridge and point `E2E_UI_URL` at an address the VM can reach (the log is then not hidden).
-- They don't end, clear or delete sessions and don't save settings: the bridge behind the UI is the
-  one recording the test.
+  browser runs on the VM.
+- **A bridge under test or stub per test.** Everything that changes something happens there. On the
+  recording bridge, apart from what the fixture does, tests don't start, end, clear or delete
+  sessions, add no markers and save no settings.
+- **Keys go to the VM only,** through the recording bridge. **Send Insert+T** of the UI under test
+  is pressed only in front of the stub: a real second bridge would type on the test machine.
 - Assertions on speech check accessible names, not role words, which depend on the screen reader and
   its language. NVDA first.
+- A test isn't limited to the speech, nor to locators by role and name. It may also use any other
+  Playwright locator and check, or other sources such as the API and config file of the bridge under
+  test or the stub's requests, for example for a state, the focus or what a change did. Such a check
+  shows that a state is set, not that the screen reader says it.
 
 ## Layout and harness
 
@@ -238,7 +291,7 @@ e2e/                              listed in pnpm-workspace.yaml
   vitest.config.ts                API tests; not a project of the root vitest.config.ts
   playwright.ui.config.ts
   playwright.screenreader.config.ts   planned
-  .env.example                    planned: SR_SPEECH_URL, E2E_UI_URL (copy to .env.local)
+  .env.example                    planned: SR_SPEECH_URL, E2E_TEST_HOST (copy to .env.local)
   support/                        used by every kind
     process.ts                    starts a built server, waits until it is ready, stops it
     bridge-process.ts             starts the built CLI: free ports, temp config and log
