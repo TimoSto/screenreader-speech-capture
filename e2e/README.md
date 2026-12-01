@@ -147,7 +147,8 @@ can't drift from the contract. No bridge process runs, so nothing can type on th
 
 ### Screen reader
 
-The harness and a smoke test (`screenreader/smoke.spec.ts`) exist; the use cases are
+The harness, a smoke test (`screenreader/smoke.spec.ts`) and the pages' titles
+(`screenreader/pages.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*.
 
 Two bridges take part. The **recording bridge** is the one installed on the VM: it runs the browser,

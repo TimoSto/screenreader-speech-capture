@@ -252,7 +252,7 @@ Steps:
   - [x] Harness: a bridge under test with a fake voice, and the stub, behind a UI that shows its log
         to the screen reader
   - `pages.spec.ts`: every page (Monitor, Settings, Setup check and instructions)
-    - [ ] The title is announced on load and read with `Insert+T`
+    - [x] The title is announced on load and read with `Insert+T`
     - [ ] Landmark keys reach the banner, "Pages", the main area and each page's own landmarks
           ("Sessions", "Speech log", "Setup"), each named once
     - [ ] Heading keys walk one level 1 heading and the sections below it, without skipped levels
