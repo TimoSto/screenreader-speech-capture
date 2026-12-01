@@ -253,8 +253,9 @@ Steps:
         to the screen reader
   - `pages.spec.ts`: every page (Monitor, Settings, Setup check and instructions)
     - [x] The title is announced on load and read with `Insert+T`
-    - [ ] Landmark keys reach the banner, "Pages", the main area and each page's own landmarks
-          ("Sessions", "Speech log", "Setup"), each named once
+    - [x] Landmark keys reach the banner, "Pages", the main area and each page's own landmarks
+          ("Sessions", "Speech log", "Setup", the sections of Settings and Setup), each once and with
+          its name
     - [ ] Heading keys walk one level 1 heading and the sections below it, without skipped levels
     - [ ] Reading the whole page in browse mode gives the visual order, with nothing twice, no icon
           names and no empty items

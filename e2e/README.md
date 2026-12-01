@@ -147,7 +147,7 @@ can't drift from the contract. No bridge process runs, so nothing can type on th
 
 ### Screen reader
 
-The harness, a smoke test (`screenreader/smoke.spec.ts`) and the pages' titles
+The harness, a smoke test (`screenreader/smoke.spec.ts`) and the pages' titles and landmarks
 (`screenreader/pages.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*.
 
