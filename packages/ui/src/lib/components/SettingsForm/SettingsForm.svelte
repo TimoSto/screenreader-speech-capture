@@ -105,8 +105,12 @@
   }
 </script>
 
+<!-- `none`: Chromium makes a landmark of a form even without a name, and the screen reader's
+     landmark keys stop at it without saying what it is. The section's heading names the fields, and
+     the form still submits on Enter. -->
 <form
   bind:this={form}
+  role="none"
   novalidate
   onsubmit={(event) => {
     event.preventDefault();

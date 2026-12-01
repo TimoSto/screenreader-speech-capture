@@ -44,6 +44,13 @@ describe('SettingsForm with the TCP port', () => {
   /** The real `<input>` is inside the text field's shadow root. */
   const field = () => page.getByRole('textbox', { name: 'TCP port' });
 
+  // Chromium makes a landmark of a form even without a name, and the screen reader's landmark keys
+  // stop at it. Only the attribute shows that here: Playwright counts such a form as none anyway.
+  it('is no landmark', async () => {
+    await render(SettingsForm, props());
+    expect(document.querySelector('form')?.getAttribute('role')).toBe('none');
+  });
+
   it('shows the saved port, with nothing to save and nothing pending', async () => {
     await render(SettingsForm, props());
     await expect.element(field()).toHaveValue('4449');
