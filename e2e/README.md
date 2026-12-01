@@ -147,7 +147,8 @@ can't drift from the contract. No bridge process runs, so nothing can type on th
 
 ### Screen reader
 
-The harness and a smoke test (`screenreader/smoke.spec.ts`) exist; the use cases are
+The harness, a smoke test (`screenreader/smoke.spec.ts`) and the pages' titles
+(`screenreader/pages.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*.
 
 Two bridges take part. The **recording bridge** is the one installed on the VM: it runs the browser,
@@ -301,6 +302,12 @@ For screen reader tests:
 - Speech has no end sign: record each step (`recordKeys`, `speech.record`), and open pages with
   `openAndListen` (`screenreader/fixtures.ts`), which waits until the screen reader has read the
   page.
+- By default a screen reader reads a whole page once it has loaded: NVDA with its browse mode
+  setting **Automatic Say All on page load**, and JAWS does the same (not yet tried with these
+  tests). So the recording of a page holds its title and then everything on it. Leave this on: the
+  tests hear what a user with the defaults hears. An assertion therefore picks the utterance it
+  means, with a pattern the rest of the page doesn't match. A test of reading the page starts that
+  itself (NVDA: `Insert+Down`, `nvda.sayAll`), so it doesn't depend on the setting.
 - **A bridge under test or stub per test.** Everything that changes something happens there. On the
   recording bridge, apart from what the fixture does, tests don't start, end, clear or delete
   sessions, add no markers and save no settings.
