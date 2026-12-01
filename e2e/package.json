@@ -7,10 +7,12 @@
   "scripts": {
     "api": "vitest run",
     "ui": "playwright test -c playwright.ui.config.ts",
+    "screenreader": "playwright test -c playwright.screenreader.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
+    "@screenreader-speech-capture/client": "workspace:*",
     "@screenreader-speech-capture/shared": "workspace:*",
     "vitest": "5.1.2"
   }

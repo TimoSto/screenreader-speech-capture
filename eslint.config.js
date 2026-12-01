@@ -457,6 +457,7 @@ export default tseslint.config(
             'eslint.architecture.js',
             'packages/*/test/fixtures/*.mjs',
             'packages/*/test/fixtures/*/*.js',
+            'e2e/support/*.mjs',
           ],
         },
         tsconfigRootDir: import.meta.dirname,

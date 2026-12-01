@@ -233,6 +233,9 @@ importers:
       '@playwright/test':
         specifier: 1.65.1
         version: 1.65.1
+      '@screenreader-speech-capture/client':
+        specifier: workspace:*
+        version: link:../packages/client
       '@screenreader-speech-capture/shared':
         specifier: workspace:*
         version: link:../packages/shared

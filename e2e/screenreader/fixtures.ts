@@ -1,0 +1,79 @@
+// The screen reader tests' `test` objects (e2e/README.md#screen-reader). Each is the client's
+// Playwright fixture, which drives a browser on the VM and records the screen reader; they differ in
+// the UI that `open(page)` opens.
+import { mergeTests, type Page } from '@playwright/test';
+import {
+  test as speechTest,
+  type SpeechCapture,
+} from '@screenreader-speech-capture/client/playwright';
+import { startBridge, type BridgeOptions } from '../support/bridge-process.js';
+import { startUiServer } from '../support/ui-server.js';
+import { open, test as bridgeTest } from '../ui/fixtures.js';
+import { test as stubTest } from '../ui/stubbed/fixtures.js';
+import { recordingBridgeUrl, testAddress } from './environment.js';
+
+const NO_NATIVE_INPUT = new URL('../support/no-native-input.mjs', import.meta.url).href;
+
+/** `options` for a bridge that can't type or move windows on this machine. */
+function withoutNativeInput(options: BridgeOptions): BridgeOptions {
+  const shell = options.env?.['NODE_OPTIONS'] ?? process.env['NODE_OPTIONS'] ?? '';
+  return {
+    ...options,
+    env: { ...options.env, NODE_OPTIONS: `${shell} --import=${NO_NATIVE_INPUT}`.trim() },
+  };
+}
+
+/** A UI server the VM reaches, in front of the bridge at `bridgeUrl`, for the time of `use`. */
+async function underTest(bridgeUrl: string, use: (baseUrl: string) => Promise<void>) {
+  const ui = await startUiServer(bridgeUrl, testAddress());
+  try {
+    await use(`${ui.url}/ui/`);
+  } finally {
+    await ui.stop();
+  }
+}
+
+/** The UI in front of a second bridge on this machine, `bridge`, which a fake voice speaks to. */
+export const test = mergeTests(speechTest, bridgeTest).extend({
+  bridge: async ({ bridgeOptions }, use) => {
+    const bridge = await startBridge(withoutNativeInput(bridgeOptions));
+    await use(bridge);
+    await bridge.stop();
+  },
+  baseURL: async ({ bridge }, use) => {
+    await underTest(bridge.url, use);
+  },
+});
+
+/** The UI in front of `stub`, for what a real bridge can't produce on demand. */
+export const stubbedTest = mergeTests(speechTest, stubTest).extend({
+  baseURL: async ({ stub }, use) => {
+    await underTest(stub.url, use);
+  },
+});
+
+/**
+ * The UI the bridge on the VM serves itself, which hides its log from the screen reader. That bridge
+ * records the test: only read it, don't change anything in this UI.
+ */
+export const installedTest = speechTest.extend({
+  // eslint-disable-next-line no-empty-pattern -- Playwright needs the destructuring pattern.
+  baseURL: async ({}, use) => {
+    await use(new URL('ui/', `${recordingBridgeUrl().replace(/\/*$/, '')}/`).href);
+  },
+});
+
+/**
+ * Opens a page of the UI and returns what the screen reader says about it. It reads the whole page
+ * after loading, with pauses of more than a second: waiting for them to end keeps that speech out of
+ * the next step.
+ */
+export async function openAndListen(page: Page, speech: SpeechCapture, path?: string) {
+  return speech.record(() => open(page, path), {
+    firstWithin: 5000,
+    quietFor: 3000,
+    timeout: 45_000,
+  });
+}
+
+export { expect, open } from '../ui/fixtures.js';

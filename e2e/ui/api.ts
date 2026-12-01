@@ -6,6 +6,7 @@ import {
   SpeechEntrySchema,
   SpeechListSchema,
   StartSessionResponseSchema,
+  StatusSchema,
   type ConfigDto,
   type ConfigPatchDto,
   type DtoOf,
@@ -15,6 +16,7 @@ import {
   type SpeechEntryDto,
   type StartSessionRequestDto,
   type StartSessionResponseDto,
+  type StatusDto,
 } from '@screenreader-speech-capture/shared';
 import type { BridgeProcess } from '../support/bridge-process.js';
 import { expect } from './fixtures.js';
@@ -75,6 +77,10 @@ export async function listSessions(bridge: BridgeProcess): Promise<SessionListDt
 /** `DELETE /speech`: everything. */
 export async function clearSpeech(bridge: BridgeProcess): Promise<void> {
   await call(bridge, 'DELETE', '/speech', 204);
+}
+
+export async function getStatus(bridge: BridgeProcess): Promise<StatusDto> {
+  return read(StatusSchema, await call(bridge, 'GET', '/status', 200));
 }
 
 /** `GET /config`: the settings in use. */
