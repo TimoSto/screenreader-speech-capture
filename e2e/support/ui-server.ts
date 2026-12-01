@@ -22,9 +22,16 @@ export interface UiServer {
   stop(): Promise<void>;
 }
 
-/** A loopback port that was free a moment ago. */
-async function freePort(): Promise<number> {
-  const server = net.createServer().listen(0, '127.0.0.1');
+export interface UiServerOptions {
+  /** The address the server listens on and the browser opens. Default: loopback. */
+  host?: string;
+  /** Default: a free one. */
+  port?: number;
+}
+
+/** A port of `host` that was free a moment ago. */
+async function freePort(host: string): Promise<number> {
+  const server = net.createServer().listen(0, host);
   await once(server, 'listening');
   const { port } = server.address() as net.AddressInfo;
   server.close();
@@ -37,11 +44,14 @@ async function freePort(): Promise<number> {
  * bridge mounts, it doesn't count a page opened on this machine as local, so the log is not hidden
  * from the accessibility tree (docs/usage/web-ui.md#accessibility-of-the-ui-itself).
  */
-export async function startUiServer(bridgeUrl: string): Promise<UiServer> {
+export async function startUiServer(
+  bridgeUrl: string,
+  { host = '127.0.0.1', port: wanted }: UiServerOptions = {},
+): Promise<UiServer> {
   // The port is chosen before the start: the server needs its own origin (`ORIGIN`) for
   // SvelteKit's CSRF check over plain HTTP.
-  const port = await freePort();
-  const url = `http://127.0.0.1:${port}`;
+  const port = wanted ?? (await freePort(host));
+  const url = `http://${net.isIPv6(host) ? `[${host}]` : host}:${port}`;
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !INHERITED.includes(name)),
   );
@@ -50,7 +60,7 @@ export async function startUiServer(bridgeUrl: string): Promise<UiServer> {
     script: SERVER,
     env: {
       ...env,
-      HOST: '127.0.0.1',
+      HOST: host,
       PORT: String(port),
       ORIGIN: url,
       SR_BRIDGE_API_URL: bridgeUrl,

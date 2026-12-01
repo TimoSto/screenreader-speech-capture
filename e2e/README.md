@@ -10,10 +10,9 @@ tests, by contrast, start it in-process from source, with test seams
 | [API](#api-tests)                           | Vitest     | `packages/bridge/dist/cli.mjs`                       | fake voice over TCP     | CI      |
 | [UI, real bridge](#ui-real-bridge)          | Playwright | the SvelteKit build and bridge                       | fake voice over TCP     | CI      |
 | [UI, stubbed bridge](#ui-stubbed-bridge)    | Playwright | the SvelteKit build                                  | the stub's answers      | CI      |
-| [Screen reader](#screen-reader) *(planned)* | Playwright | the UI and a second bridge, heard by a screen reader | a screen reader on a VM | by hand |
+| [Screen reader](#screen-reader)             | Playwright | the UI and a second bridge, heard by a screen reader | a screen reader on a VM | by hand |
 
-*(planned)* marks what is not built yet: [M9](../docs/ROADMAP.md#m9-e2e-tests-) lists the single
-tests and which of them exist.
+[M9](../docs/ROADMAP.md#m9-e2e-tests-) lists the single tests and which of them exist.
 
 ## Running
 
@@ -35,6 +34,26 @@ trace in `test-results/`, which
 `pnpm --filter @screenreader-speech-capture/e2e exec playwright show-trace <trace.zip>` opens. In CI
 the jobs `E2E API` and `E2E UI` run against the `dist` that the `Build` job uploads; a failed
 `E2E UI` job keeps the Playwright report as an artifact.
+
+### Screen reader tests
+
+They run by hand against a VM:
+
+1. On the VM: [set it up](../docs/usage/vm-setup.md#checklist) with the socket voice, start the
+   bridge with its Playwright server, and start NVDA. The browser is Chrome, or another one set with
+   `E2E_CHANNEL`.
+2. On the test machine: copy `.env.example` to `.env.local` (gitignored) and set the bridge's URL
+   (`SR_SPEECH_URL`) and this machine's address as the VM sees it (`E2E_TEST_HOST`). A variable set
+   in the shell wins.
+3. Let the VM reach the UI under test through this machine's firewall: TCP port `5190`, or
+   `E2E_TEST_PORT`.
+4. Run `pnpm build`, then `pnpm e2e:screenreader`, and leave the VM's desktop alone until it ends.
+
+Before the first test, `screenreader/preflight.ts` says what is missing: a variable, the test
+address, the bridge, its Playwright server or its native input. A page that doesn't load usually
+means the VM can't reach the test machine, and tests that hear nothing that the screen reader isn't
+running with the socket voice. The report in `playwright-report/screenreader/` holds
+what the screen reader said in each test.
 
 ## Test setups
 
@@ -128,7 +147,8 @@ can't drift from the contract. No bridge process runs, so nothing can type on th
 
 ### Screen reader
 
-*(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*
+The harness and a smoke test (`screenreader/smoke.spec.ts`) exist; the use cases are
+*(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*.
 
 Two bridges take part. The **recording bridge** is the one installed on the VM: it runs the browser,
 takes the screen reader's keys and records what the screen reader says. The **bridge under test** is
@@ -167,12 +187,22 @@ flowchart LR
 
 The browser on the VM has to reach the UI under test, so that server listens on the test machine's
 address as the VM sees it (`E2E_TEST_HOST`); the bridge under test stays on loopback. Whoever
-reaches the UI can use the bridge behind it, its native input included, so run these tests in a
-private network.
+reaches the UI can use the bridge behind it, so run these tests in a private network. That bridge
+can't type or move windows on the test machine: it is started with `support/no-native-input.mjs`,
+which keeps its native libraries from loading.
 
 A UI [hides its log](../docs/usage/web-ui.md#accessibility-of-the-ui-itself) only when it is opened
 on its bridge's own machine. The tests of that view open `<SR_SPEECH_URL>/ui/`, the UI installed on
 the VM, and only read it.
+
+`screenreader/fixtures.ts` has a `test` for each of the three, all with the client's fixture, so
+`open(page)` opens that UI:
+
+| `test`          | The UI in front of                   |
+| --------------- | ------------------------------------ |
+| `test`          | a bridge under test (`bridge`)       |
+| `stubbedTest`   | the stub (`stub`)                    |
+| `installedTest` | the recording bridge, its own `/ui/` |
 
 ## What we test, and how deeply
 
@@ -240,8 +270,8 @@ for everything that sends keys.
 
 For all tests:
 
-- **Black box.** `e2e` imports `shared` (and the client, for the screen reader fixture
-  *(planned)*), never bridge or UI source. An ESLint rule enforces it.
+- **Black box.** `e2e` imports `shared` (and the client, for the screen reader fixture), never
+  bridge or UI source. An ESLint rule enforces it.
 - **Wait for a sign, not for time:** until the bridge has recorded a line, or the page shows a
   state. A fixed pause is only for what gives no sign, such as a `wait` request that has to be
   pending.
@@ -262,16 +292,20 @@ For UI tests:
   speech the mounted UI hides needs `includeHidden: mounted`.
 - Capture is asynchronous: after the voice speaks, wait for the line before building on it.
 
-For screen reader tests *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*:
+For screen reader tests:
 
-- `pnpm e2e:screenreader` runs them, after `pnpm build`.
 - They use the client's [fixture](../docs/usage/client.md#playwright-fixture) with `workers: 1`; the
   browser runs on the VM.
+- Screen reader commands are native keys (`recordKeys` with a name of `screenreader/nvda.ts`):
+  Playwright's keyboard doesn't reach the screen reader.
+- Speech has no end sign: record each step (`recordKeys`, `speech.record`), and open pages with
+  `openAndListen` (`screenreader/fixtures.ts`), which waits until the screen reader has read the
+  page.
 - **A bridge under test or stub per test.** Everything that changes something happens there. On the
   recording bridge, apart from what the fixture does, tests don't start, end, clear or delete
   sessions, add no markers and save no settings.
-- **Keys go to the VM only,** through the recording bridge. **Send Insert+T** of the UI under test
-  is pressed only in front of the stub: a real second bridge would type on the test machine.
+- **Keys go to the VM only,** through the recording bridge. The bridge under test has no native
+  input, so what needs **Send Insert+T** to be available is tested in front of the stub.
 - Assertions on speech check accessible names, not role words, which depend on the screen reader and
   its language. NVDA first.
 - A test isn't limited to the speech, nor to locators by role and name. It may also use any other
@@ -286,12 +320,12 @@ out of the hexagon packages.
 
 ```
 e2e/                              listed in pnpm-workspace.yaml
-  package.json                    scripts api, ui, typecheck (screenreader: planned)
-  tsconfig.json
+  package.json                    scripts api, ui, screenreader, typecheck
+  tsconfig.json                   reads the client from source, so type checks need no build
   vitest.config.ts                API tests; not a project of the root vitest.config.ts
   playwright.ui.config.ts
-  playwright.screenreader.config.ts   planned
-  .env.example                    planned: SR_SPEECH_URL, E2E_TEST_HOST (copy to .env.local)
+  playwright.screenreader.config.ts
+  .env.example                    the screen reader tests' variables (copy to .env.local)
   support/                        used by every kind
     process.ts                    starts a built server, waits until it is ready, stops it
     bridge-process.ts             starts the built CLI: free ports, temp config and log
@@ -299,6 +333,7 @@ e2e/                              listed in pnpm-workspace.yaml
     sse.ts                        reads a Server-Sent Events stream
     ui-server.ts                  starts the shipped dist/ui/index.js against a bridge URL
     stub-bridge.ts                HTTP + SSE server with scripted answers
+    no-native-input.mjs           preload for a bridge that must not type on this machine
   api/
     helpers.ts                    requests of the API, checked against the schemas
     *.test.ts
@@ -308,7 +343,12 @@ e2e/                              listed in pnpm-workspace.yaml
     bridge/*.spec.ts              real bridge, fake voice
     stubbed/fixtures.ts           a stub and a UI server in front of it
     stubbed/*.spec.ts             stubbed bridge
-  screenreader/*.spec.ts          planned
+  screenreader/
+    fixtures.ts                   the three test objects and openAndListen()
+    environment.ts                reads the variables and .env.local
+    preflight.ts                  checks the setup before the first test
+    nvda.ts                       NVDA's keys by purpose, spoken()
+    *.spec.ts
 ```
 
 The fake voice speaks the socket voice's
@@ -326,3 +366,6 @@ The fake voice speaks the socket voice's
 | read the speech log                         | the `speechLog` fixture                                                     |
 | know which UI the test has                  | the `mounted` option, set by the project                                    |
 | script what the bridge answers              | the `stub` fixture (`ui/stubbed/fixtures.ts`)                               |
+| get the VM's browser on a UI                | `test`, `stubbedTest` or `installedTest` (`screenreader/fixtures.ts`)       |
+| send a screen reader command                | `recordKeys(nvda.readTitle)`, `spoken()` (`screenreader/nvda.ts`)           |
+| open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/fixtures.ts`)                  |

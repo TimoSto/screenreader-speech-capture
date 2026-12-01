@@ -247,9 +247,9 @@ Steps:
 - [ ] Screen reader tests (`e2e/screenreader/`), NVDA first, then JAWS. Each use case is what a user
       does and what they must hear, or must not hear. The UI under test talks to a second bridge or
       the stub, except where the log has to be hidden ([setup](../e2e/README.md#screen-reader))
-  - [ ] Harness: config, `pnpm e2e:screenreader`, the client's fixture, screen reader commands
+  - [x] Harness: config, `pnpm e2e:screenreader`, the client's fixture, screen reader commands
         through native input
-  - [ ] Harness: a bridge under test with a fake voice, and the stub, behind a UI that shows its log
+  - [x] Harness: a bridge under test with a fake voice, and the stub, behind a UI that shows its log
         to the screen reader
   - `pages.spec.ts`: every page (Monitor, Settings, Setup check and instructions)
     - [ ] The title is announced on load and read with `Insert+T`

@@ -9,6 +9,7 @@ pnpm dev:ui       # the web UI's Vite dev server; its BFF calls the bridge at ht
 pnpm test         # unit + integration tests
 pnpm e2e:api      # API e2e tests against the built bridge (run `pnpm build` first)
 pnpm e2e:ui       # Playwright tests of the built UI with the built bridge (run `pnpm build` first)
+pnpm e2e:screenreader # the UI heard by a screen reader on a VM, by hand (e2e/README.md)
 pnpm build        # builds the UI first, then the bridge (which copies the UI build into `dist/ui`) and the client; the client build also writes its .d.ts and fails if publint/attw find a broken package
 pnpm openapi      # regenerates docs/usage/openapi.yaml from packages/shared (schemas + openapi/spec.ts)
 ```
