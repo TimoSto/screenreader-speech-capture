@@ -95,7 +95,9 @@ The main area. It shows the entries of the selected session, oldest first, newes
 - **The current session and "Records outside sessions"** show what is in the buffer, then follow new
   speech over SSE (`GET /api/v1/speech/stream`, through the UI's own relay). A dropped connection
   shows "Connection lost, reconnecting…" and the browser resumes with `Last-Event-ID`, so nothing
-  is missed or shown twice.
+  is missed or shown twice. If the stream is refused with an error, the browser doesn't try again:
+  the log says "The speech could not be loaded." Reload the page, or select another session and
+  back.
 - **An ended session** can't get new entries, so it is read once with `GET /api/v1/speech?session=<id>`
   (in pages of 1000) and no stream is opened. If its entries all left the buffer, the log says so.
 - **Follow** scrolls to new entries automatically. Scrolling up pauses it, and a "Jump to latest"

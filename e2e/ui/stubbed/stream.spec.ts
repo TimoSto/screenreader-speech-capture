@@ -39,6 +39,31 @@ test('a dropped stream says that it reconnects, and resumes without a gap or a r
   expect(reconnect?.lastEventId).toBe('1');
 });
 
+test('a live stream that is refused is reported in the log', async ({ page, stub }) => {
+  stub.refuse('GET /speech/stream', 'SERVICE_UNAVAILABLE', 'The bridge is shutting down');
+
+  await open(page);
+
+  await expect(page.getByRole('alert')).toHaveText('The speech could not be loaded.');
+  await expect(page.getByText('Connection lost, reconnecting…')).toHaveCount(0);
+});
+
+test('a reconnect that is refused is reported, and the speech stays', async ({ page, stub }) => {
+  stub.say('before');
+  await open(page);
+  await expect(rows(page)).toHaveText([/Spoken text/, /before/]);
+  stub.refuse('GET /speech/stream', 'SERVICE_UNAVAILABLE', 'The bridge is shutting down');
+
+  stub.dropStreams();
+
+  // The browser tries again after a few seconds, and gives up on the refusal.
+  await expect(page.getByRole('alert')).toHaveText('The speech could not be loaded.', {
+    timeout: 10_000,
+  });
+  await expect(page.getByText('Connection lost, reconnecting…')).toHaveCount(0);
+  await expect(rows(page)).toHaveText([/Spoken text/, /before/]);
+});
+
 test('an ended session that is refused is reported in the log', async ({ page, stub }) => {
   stub.sessions = { sessions: [ENDED], currentId: null, outsideEntries: 0 };
   stub.refuse('GET /speech', 'SERVICE_UNAVAILABLE', 'The bridge is shutting down');

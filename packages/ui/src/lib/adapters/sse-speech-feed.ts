@@ -16,7 +16,8 @@ const PAGE_SIZE = 1000;
  * Reads the speech of a scope through the UI's own routes (`urls` include the base path):
  * - A live scope is followed on the stream relay with `?since=0`, so the bridge replays the
  *   buffer first. `EventSource` reconnects by itself and sends `Last-Event-ID`, so a drop only
- *   shows as `reconnecting` and the missed entries are replayed.
+ *   shows as `reconnecting` and the missed entries are replayed. A refused stream shows as
+ *   `failed`.
  * - An ended session never gets new entries: it is read page by page, once, without a stream.
  */
 export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
@@ -33,10 +34,7 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
   listen(since: number, handlers: SpeechProbeHandlers): () => void {
     // Without `session`, the stream carries the speech of every scope.
     const source = this.stream(`since=${since}`, (entry) => handlers.onEntry(entry));
-    source.onopen = () => handlers.onState('live');
-    // Closed: the route refused the stream, and `EventSource` won't try again.
-    source.onerror = () =>
-      handlers.onState(source.readyState === EventSource.CLOSED ? 'failed' : 'reconnecting');
+    this.report(source, (state) => handlers.onState(state));
     return () => source.close();
   }
 
@@ -44,10 +42,19 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
     const source = this.stream(`session=${encodeURIComponent(String(scope))}&since=0`, (entry) =>
       handlers.onEntry(entry),
     );
-    source.onopen = () => handlers.onState('live');
-    source.onerror = () => handlers.onState('reconnecting');
+    this.report(source, (state) => handlers.onState(state));
     source.addEventListener('clear', () => handlers.onClear());
     return () => source.close();
+  }
+
+  private report(
+    source: EventSource,
+    onState: (state: 'live' | 'reconnecting' | 'failed') => void,
+  ): void {
+    source.onopen = () => onState('live');
+    // Closed: the route refused the stream, and `EventSource` won't try again.
+    source.onerror = () =>
+      onState(source.readyState === EventSource.CLOSED ? 'failed' : 'reconnecting');
   }
 
   private stream(query: string, onEntry: (entry: SpeechEntryDto) => void): EventSource {
