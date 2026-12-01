@@ -224,7 +224,7 @@ Steps:
     - [x] `/` leads there; the navigation reaches each page, with its title
     - [x] Opened on the bridge's machine, the log is hidden from the screen reader, with the warning
   - [x] Every spec runs against the UI the bridge mounts and against a UI server of its own
-- [ ] UI tests against the stubbed bridge (`e2e/ui/stubbed/`)
+- [x] UI tests against the stubbed bridge (`e2e/ui/stubbed/`)
   - [x] Harness: the stub bridge (`support/stub-bridge.ts`) and its fixtures
   - `status.spec.ts`: the status chips
     - [x] Playwright and MCP starting, running, crashed, failed and off
@@ -234,7 +234,7 @@ Steps:
   - `stream.spec.ts`: the connection of the live log
     - [x] A dropped stream shows "reconnecting" and resumes without a gap or a repeat; an ended
           session and a speech test that are refused are reported
-    - [ ] A refused live stream is reported. Today the log says it reconnects, and never does
+    - [x] A refused live stream is reported, also on a reconnect, and the speech shown stays
   - `errors.spec.ts`: error answers
     - [x] The bridge's message for a refused session start or end, marker, clear and delete
     - [x] A refused save shows it under the form and keeps what was typed
