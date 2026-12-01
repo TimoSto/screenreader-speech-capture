@@ -45,8 +45,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The UI's component tests run in real Chromium (Vitest browser mode).
-      - run: pnpm --filter @screenreader-speech-capture/ui exec playwright install --with-deps chromium
+      # The UI's component tests run in real Chromium (Vitest browser mode), headless, so only the
+      # headless shell is needed. No `--with-deps`: the runner has every library it needs, and apt
+      # only added fonts, in minutes on a slow mirror. If a later runner image lacks a library, the
+      # browser doesn't start and Playwright names what is missing.
+      - run: pnpm --filter @screenreader-speech-capture/ui exec playwright install --only-shell chromium
       - run: pnpm test
 
   build:
@@ -109,7 +112,8 @@ jobs:
         with:
           name: bridge-dist
           path: packages/bridge/dist
-      - run: pnpm --filter @screenreader-speech-capture/e2e exec playwright install --with-deps chromium
+      # Headless only, without system packages, as in the `test` job.
+      - run: pnpm --filter @screenreader-speech-capture/e2e exec playwright install --only-shell chromium
       - run: pnpm e2e:ui
       # The HTML report with the traces of the failed tests.
       - uses: actions/upload-artifact@v7
