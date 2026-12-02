@@ -3,7 +3,7 @@
 What happens when speech a reader asks for is already gone: dropped from the bridge's full buffer,
 or lost in a [restart](#reading-across-a-restart). The buffer rules are in
 [Speech capture → Buffer](../speech-capture.md#buffer), the client's errors in
-[Test client → Errors](../client.md#errors). For a full buffer the fix is always the same: raise
+[Test client → Errors](../client-api.md#errors). For a full buffer the fix is always the same: raise
 `buffer.maxEntries` ([Configuration](../configuration.md)) or read more often.
 
 **Contents**

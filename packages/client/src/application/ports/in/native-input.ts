@@ -91,7 +91,7 @@ export interface SetFocusOptions extends CallOptions {
  * what Playwright can't do: screen reader commands and making a window the foreground window.
  * Rejects with `BridgeHttpError` code `INPUT_DISABLED` when the bridge can't send input. A
  * `BridgeUnreachableError` with `inputMayHaveBeenSent`, or a `5xx`, may follow input that was
- * partly or fully sent: check before sending it again (docs/usage/client.md#input-requests).
+ * partly or fully sent: check before sending it again (docs/usage/client-api.md#input-requests).
  */
 export interface NativeInput {
   /**

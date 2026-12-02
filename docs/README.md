@@ -11,7 +11,9 @@ For people who set up the VM, write tests or run agents against the bridge.
 | [VM setup](usage/vm-setup.md) | Setup checklist, requirements and what is verified, installing the bridge, socket voice, NVDA / JAWS setup, preparing and running the VM |
 | [Speech capture](usage/speech-capture.md) | What the socket voice sends, the buffer, sessions |
 | [HTTP API](usage/http-api.md) | Data model, endpoints, errors, versioning ([OpenAPI](usage/openapi.yaml)) |
-| [Test client](usage/client.md) | Library, cursor, Playwright fixture, CLI and exit codes |
+| [Test client](usage/client.md) | Guide: setting up a test project, the cursor, which call to use, Playwright fixture, CI |
+| [Library reference](usage/client-api.md) | Every function and its options, times, cancelling, errors |
+| [CLI reference](usage/client-cli.md) | Commands, exit codes, `--json` output |
 | [Example tests](../examples/playwright) | A runnable Playwright project with the fixture |
 | [Native input](usage/native-input.md) | Real clicks and key presses: when Playwright input isn't enough |
 | [Remote Playwright & MCP](usage/playwright-mcp.md) | The Playwright server and Playwright MCP run by the bridge |

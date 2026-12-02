@@ -1,5 +1,5 @@
 // How one client setting is resolved from its sources (docs/usage/client.md#bridge-url,
-// docs/usage/client.md#output-format).
+// docs/usage/client-cli.md#output-format).
 
 /** Where the effective value came from, highest precedence first. */
 export type ValueSource = 'explicit' | 'env' | 'config' | 'default';

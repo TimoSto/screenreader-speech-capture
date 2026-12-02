@@ -206,14 +206,14 @@ unnoticed. Older bridges send everything.
 
 So after a request without a successful answer, part of the input may have arrived: check what
 happened before sending it again. How long the client waits, and what it reports, is in
-[Input requests](client.md#input-requests).
+[Input requests](client-api.md#input-requests).
 
 ## Capturing the speech an input causes
 
 Both endpoints take an optional `capture` object (since API 1.19). With it, the bridge sends the
 input, records the speech the screen reader says about it, and answers with that speech (besides the
 [window](#which-window-received-the-input)). This is what the CLI's `--capture` and the library's `recordKeys` / `recordClick`
-use ([client](client.md#functions)):
+use ([client](client-api.md#functions)):
 
 ```bash
 curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' \

@@ -81,7 +81,7 @@ export interface SpeechCaptureClientOptions {
 }
 
 /**
- * Talks to the bridge (docs/usage/client.md#library): `new SpeechCaptureClient()` uses the stored
+ * Talks to the bridge (docs/usage/client-api.md#library): `new SpeechCaptureClient()` uses the stored
  * bridge URL. The URL is resolved on the first request.
  *
  * Wraps the service instead of extending it, so the service's internals stay out of the public

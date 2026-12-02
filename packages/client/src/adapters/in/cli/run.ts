@@ -76,7 +76,7 @@ async function dispatch(
 
 /**
  * The `output` setting (`SR_SPEECH_OUTPUT`, then the config file): an agent that forgets --json
- * still gets JSON (docs/usage/client.md#output-format). An invalid value is an error rather than text,
+ * still gets JSON (docs/usage/client-cli.md#output-format). An invalid value is an error rather than text,
  * which would quietly change the shape, except for `config` itself, so it can repair the file.
  */
 async function jsonByDefault(io: CliIo, command: string | undefined): Promise<boolean> {

@@ -1,5 +1,5 @@
 /**
- * A time in milliseconds from a caller (docs/usage/client.md#times): 0 or more, `Infinity` for no
+ * A time in milliseconds from a caller (docs/usage/client-api.md#times): 0 or more, `Infinity` for no
  * limit. Anything else throws a `RangeError`: `NaN` compares false with every deadline, so a wait
  * would end at once or never.
  */
