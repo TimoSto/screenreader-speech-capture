@@ -266,9 +266,10 @@ check before a run, read `input` in `GET /status` (since API 1.24; `screenreader
 `native` for keys and clicks, `focus` for bringing windows to the front, each with `available`,
 the `backend` and the `reason` when it is off.
 
-Not verified on a real VM yet ([M7](../ROADMAP.md#m7-distribution-)): whether `Insert` and `CapsLock`
-work as held modifiers through robotjs, the [numpad keys](#numpad-keys) (`numpadEnter` and
-`numpadDivide` above all), and the click point at other display scalings.
+With NVDA, `Insert` works as a held modifier through robotjs. Not verified on a real VM yet
+([M7](../ROADMAP.md#m7-distribution-)): `CapsLock` as a held modifier, the
+[numpad keys](#numpad-keys) (`numpadEnter` and `numpadDivide` above all) and the click point at
+other display scalings.
 
 Sending the same clicks and keys by hand from the [web UI](web-ui.md#actions) is
 *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
