@@ -9,10 +9,12 @@ import { pendingFields, type ConfigApi, type ConfigState } from '#lib/core/confi
 export function createConfigStore(api: ConfigApi) {
   let state = $state<ConfigState | null>(null);
   let reachable = $state(true);
+  let reading = $state(false);
   let inFlight: Promise<void> | null = null;
 
   function read(): Promise<void> {
     if (inFlight) return inFlight;
+    reading = true;
     inFlight = api
       .fetch()
       .then((next) => {
@@ -24,6 +26,7 @@ export function createConfigStore(api: ConfigApi) {
       })
       .finally(() => {
         inFlight = null;
+        reading = false;
       });
     return inFlight;
   }
@@ -35,6 +38,10 @@ export function createConfigStore(api: ConfigApi) {
     },
     get reachable() {
       return reachable;
+    },
+    /** Whether a read of the configuration is under way. */
+    get reading() {
+      return reading;
     },
     get active() {
       return state?.active ?? null;

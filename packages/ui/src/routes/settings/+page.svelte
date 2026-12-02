@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import '@material/web/button/filled-button.js';
+  import '@material/web/icon/icon.js';
+  import '@material/web/progress/linear-progress.js';
+  import { onMount, tick, untrack } from 'svelte';
   import type { ConfigPatchDto } from '@screenreader-speech-capture/shared';
   import {
     BUFFER_SIZE,
@@ -46,6 +49,15 @@
 
   async function checkAgain(): Promise<void> {
     await Promise.all([configStore.refresh(), statusStore.retry()]);
+  }
+
+  let retryButton = $state<HTMLElement>();
+
+  async function retry(): Promise<void> {
+    await configStore.refresh();
+    await tick();
+    // The button gave way to the progress and is only back if the read failed: so is the focus.
+    retryButton?.focus();
   }
 
   onMount(() => {
@@ -105,13 +117,22 @@
         onSave={(patch: ConfigPatchDto) => configStore.save(patch)}
       />
     </section>
-  {:else if !configStore.reachable}
-    <p class="scope" role="alert">
-      The bridge is not reachable, so its settings can't be read.
-      <button type="button" onclick={() => void configStore.refresh()}>Try again</button>
-    </p>
+  {:else if configStore.reading || configStore.reachable}
+    <div class="reading">
+      <!-- Hidden from screen readers: the bar's name says the same. -->
+      <p class="scope" aria-hidden="true">Reading the bridge settings…</p>
+      <md-linear-progress indeterminate aria-label="Reading the bridge settings"
+      ></md-linear-progress>
+    </div>
   {:else}
-    <p class="scope">Reading the bridge settings…</p>
+    <div class="unreachable">
+      <md-icon aria-hidden="true">cloud_off</md-icon>
+      <p class="scope" role="alert">The bridge is not reachable, so its settings can't be read.</p>
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <md-filled-button type="button" bind:this={retryButton} onclick={() => void retry()}>
+        Try again
+      </md-filled-button>
+    </div>
   {/if}
 
   <section class="part" aria-labelledby="appearance-heading">
@@ -119,3 +140,33 @@
     <ThemeSetting value={themeStore.current} onChange={(theme: Theme) => themeStore.set(theme)} />
   </section>
 </Pane>
+
+<style>
+  /* As wide as the sections, the label centred above the bar. */
+  .reading {
+    max-width: 720px;
+    margin-bottom: 12px;
+    padding-top: 24px;
+    padding-bottom: 12px;
+    text-align: center;
+  }
+
+  md-linear-progress {
+    display: block;
+  }
+
+  .unreachable {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 720px;
+    padding: 16px 0;
+    text-align: center;
+  }
+
+  .unreachable md-icon {
+    --md-icon-size: 48px;
+    margin-bottom: 8px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+</style>
