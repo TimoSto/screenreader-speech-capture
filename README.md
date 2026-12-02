@@ -101,9 +101,8 @@ It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor
    text-to-socket-engine-register
    ```
 
-3. In a **normal** (non-elevated) prompt, install a pinned version of the bridge and start it. The
-   newest version is on the
-   [npm page](https://www.npmjs.com/package/@screenreader-speech-capture/bridge).
+3. In a **normal** (non-elevated) prompt, install a pinned version of the bridge and start it.
+   `npm view @screenreader-speech-capture/bridge version` prints the newest one:
 
    ```powershell
    npm i -g @screenreader-speech-capture/bridge@<version>
@@ -111,7 +110,9 @@ It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor
    ```
 
    The `npm warn install-scripts` line for `@jitsi/robotjs` is
-   [expected](docs/usage/vm-setup.md#the-install-scripts-warning).
+   [expected](docs/usage/vm-setup.md#the-install-scripts-warning). The first start downloads
+   Playwright and Chromium in the background, which takes a few minutes; the bridge's API answers
+   meanwhile.
 
 4. [Open the firewall](docs/usage/vm-setup.md#firewall) for port 5151. Without this, other machines
    only get timeouts. The port has **no authentication**: open it to your test machine only
@@ -128,16 +129,25 @@ It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor
 
 ### On the machine that runs the tests
 
-In your test project, with the bridge's Playwright version (`1.65.1` unless you changed it) and the
-client version from its [npm page](https://www.npmjs.com/package/@screenreader-speech-capture/client):
+In your test project, install the client (`npm view @screenreader-speech-capture/client version`
+prints the newest version), point it at the VM and wait until the bridge is ready:
 
 ```bash
-npm i -D @screenreader-speech-capture/client@<version> @playwright/test@1.65.1 @types/node
+npm i -D @screenreader-speech-capture/client@<version> @types/node
 npx @screenreader-speech-capture/client config set url http://<vm-ip>:5151
+npx @screenreader-speech-capture/client status --wait-ready --timeout 600000
+```
+
+`status` waits until the first start has installed Playwright (up to 10 minutes here), then prints
+the bridge's state. Its `playwright` line starts with the Playwright version the bridge runs. Your
+`@playwright/test` must have the same major and minor version, so install that one:
+
+```bash
+npm i -D @playwright/test@<playwright-version>   # 1.65.1 unless the bridge's was changed
 npx @screenreader-speech-capture/client tail --since 0
 ```
 
-The last command prints what the screen reader has said so far and then follows it (Ctrl+C ends it):
+`tail` prints what the screen reader has said so far and then follows it (Ctrl+C ends it):
 
 ```text
 #1796235127159 Checkout, document

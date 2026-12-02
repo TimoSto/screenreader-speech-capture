@@ -55,11 +55,11 @@ npm i -g @screenreader-speech-capture/bridge@<version>
 screenreader-speech-capture-bridge
 ```
 
-The newest version is on the
-[npm page](https://www.npmjs.com/package/@screenreader-speech-capture/bridge). The first start
-installs Playwright and Chromium in the background (the bridge log shows `[playwright-server]` and
-`[playwright-mcp]` output; `status --wait-ready` waits for it), and prints the URLs it can be reached
-at. A global install, not `npx`: `npx` looks the package up on every start and picks up new versions
+`npm view @screenreader-speech-capture/bridge version` prints the newest version (also on the
+[npm page](https://www.npmjs.com/package/@screenreader-speech-capture/bridge)). The first start
+installs Playwright and Chromium in the background, which takes a few minutes (the bridge log shows
+`[playwright-server]` and `[playwright-mcp]` output; `status --wait-ready --timeout 600000` waits
+for it), and prints the URLs it can be reached at. A global install, not `npx`: `npx` looks the package up on every start and picks up new versions
 without notice. The `npm warn install-scripts` line is expected
 ([below](#the-install-scripts-warning)). Update by installing the new version the same way.
 
