@@ -25,6 +25,7 @@ For people who set up the VM, write tests or run agents against the bridge.
 | [Troubleshooting](usage/troubleshooting.md) | Common problems and fixes |
 | [Limitations](usage/limitations.md) | What this project can't do |
 | [Security](usage/security.md) | Risks of the open ports |
+| [Glossary](usage/glossary.md) | The terms these docs use: seq, cursor, session, marker, … |
 
 ### Usage flows
 
