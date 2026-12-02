@@ -38,15 +38,17 @@ The command, its options and the stored settings are the same.
 For Playwright tests against a bridge on a VM ([VM setup](vm-setup.md#checklist) done):
 
 1. Node ≥ 20 on the machine that runs the tests.
-2. Install the client and its companions, pinned:
-   `pnpm add -D @screenreader-speech-capture/client@<version> @playwright/test@<playwright-version> @types/node`.
-   `<playwright-version>` must have the same major and minor as the bridge's Playwright, the version in
-   `status` (`playwright.version`, set with `--playwright-version` on the bridge), and be 1.62.0 or
-   later ([Version](playwright-mcp.md#version)).
-3. No browser install on the test machine necessary: the browser runs on the VM.
-4. Point the client at the bridge: `npx @screenreader-speech-capture/client config set url http://<vm>:5151`,
-   or `SR_SPEECH_URL` in CI ([Bridge URL](#bridge-url)). `npx @screenreader-speech-capture/client status`
-   checks it.
+2. Install the client, pinned (`npm view @screenreader-speech-capture/client version` prints the
+   newest): `pnpm add -D @screenreader-speech-capture/client@<version> @types/node`.
+3. Point the client at the bridge: `npx @screenreader-speech-capture/client config set url http://<vm>:5151`,
+   or `SR_SPEECH_URL` in CI ([Bridge URL](#bridge-url)). Then
+   `npx @screenreader-speech-capture/client status --wait-ready --timeout 600000` checks it and waits
+   for the bridge's first start, which installs Playwright and Chromium.
+4. Install `@playwright/test` with the same major and minor version as the bridge's Playwright, the
+   version on the `playwright` line of `status` (`playwright.version` with `--json`, set with
+   `--playwright-version` on the bridge), 1.62.0 or later ([Version](playwright-mcp.md#version)):
+   `pnpm add -D @playwright/test@<playwright-version>`. No browser install on the test machine:
+   the browser runs on the VM.
 5. `playwright.config.ts`: `workers: 1`, and `channel: 'chrome'` or `'msedge'` if those are installed on
    the VM ([Playwright fixture](#playwright-fixture)).
 6. The browser runs on the VM, so `localhost` there is the VM. For an app on the test machine (a
