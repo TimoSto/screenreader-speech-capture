@@ -213,6 +213,39 @@ The client uses the bridge's layout and the same ESLint rules (see the dependenc
 CLI and the Playwright fixture are **driving adapters on the same in-ports as the library**, so they
 can't drift from it (see [Test client](../usage/client.md)).
 
+```mermaid
+flowchart LR
+    subgraph IN["Driving adapters"]
+        CLI["in/cli<br/>argv → stdout + exit code"]
+        PW["in/playwright<br/>test fixture"]
+    end
+
+    subgraph CORE["Application core"]
+        APP["application<br/>use cases + ports"]
+        DOM["domain<br/>speech entries, sessions, SpeechCursor, text matching, config, errors"]
+        APP --> DOM
+    end
+
+    subgraph OUT["Driven adapters"]
+        HTTP["out/http<br/>BridgeApi on fetch + SSE"]
+        CFG["out/fs-config<br/>client.json"]
+        CLK["out/clock<br/>system clock"]
+    end
+
+    Shell["shell / agent"] --> CLI
+    Tests["Playwright tests"] --> PW
+    Lib["library users"] --> APP
+
+    CLI --> APP
+    PW --> APP
+
+    HTTP -. implements port .-> APP
+    CFG -. implements port .-> APP
+    CLK -. implements port .-> APP
+
+    HTTP --> Bridge["bridge HTTP API"]
+```
+
 ```
 packages/client/src/
   domain/              bridge URL validation + precedence, config keys, output format, speech
