@@ -284,6 +284,34 @@ A CI job that runs screen reader tests against a VM, in this order:
 5. Keep the Playwright report as a job artifact: every test has its speech transcript attached
    (`speechCaptureAttach`).
 
+As a GitHub Actions job. The runner must reach the VM's port 5151, so it is usually a self-hosted
+runner in the VM's network; resetting the VM depends on your hypervisor and is left out:
+
+```yaml
+jobs:
+  screenreader:
+    runs-on: [self-hosted]
+    env:
+      SR_SPEECH_URL: ${{ vars.SR_SPEECH_URL }} # http://<vm-ip>:5151
+      SR_SPEECH_RUN: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx @screenreader-speech-capture/client status --wait-ready --timeout 600000
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+```
+
+The report folder needs the HTML reporter in `playwright.config.ts`
+(`reporter: [['html', { open: 'never' }]]`); it shows each test's `speech-transcript` attachment.
+
 ## CLI for agents
 
 The package `@screenreader-speech-capture/client` installs the CLI command `screenreader-speech-capture-client`.
