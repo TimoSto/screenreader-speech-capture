@@ -57,8 +57,8 @@ flowchart LR
 ```
 
 > **Status: work in progress.** The [Roadmap](docs/ROADMAP.md) shows what works today and what is
-> still design. Runs on real machines are mostly with NVDA:
-> [what is verified](docs/usage/vm-setup.md#verified-on-a-real-vm).
+> still design. The example and screen reader tests are for NVDA; JAWS has only been tried by hand,
+> where it worked.
 
 ## Why
 

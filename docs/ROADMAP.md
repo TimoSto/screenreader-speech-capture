@@ -3,14 +3,6 @@
 Where the project stands, what comes next, and what is still undecided. Small tasks are tracked as
 GitHub issues. This file only tracks milestones.
 
-**In short:**
-
-- **Works:** speech capture, HTTP API and live stream, test client with Playwright fixture and CLI,
-  Playwright server and MCP, native input.
-- **Partly:** the web UI (M5), the agent skill and plugin (M6), distribution (M7), E2E tests (M9).
-- **Planned:** own SAPI voice (M8), shared-secret token.
-- **Tried on real screen readers:** mostly NVDA ([what is verified](usage/vm-setup.md#verified-on-a-real-vm)).
-
 **Legend:** ✅ done (decided, verified or usable today) · 🚧 in progress · ⬜ todo
 
 ## Milestones
@@ -110,8 +102,9 @@ GitHub issues. This file only tracks milestones.
 - [x] Releases from PR titles (independent versions, tags as the source of truth), manual npm
       publish from CI (stable from main, previews from branches)
 - [ ] Smoke test on a real VM (NVDA + socket voice + Chrome). It also verifies
-      [VM setup](usage/vm-setup.md), whose steps haven't been followed on a fresh VM yet. It also checks that
-      `POST /input/focus` (koffi) brings the MCP and test browsers to the front with NVDA running
+      [VM setup](usage/vm-setup.md), whose steps haven't been followed on a fresh VM yet. It also
+      checks that `POST /input/focus` (koffi) brings the MCP and test browsers to the front with NVDA
+      running
 
 ### M8 Own SAPI voice (Rust) ⬜
 

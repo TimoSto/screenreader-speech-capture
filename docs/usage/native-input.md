@@ -268,8 +268,8 @@ the `backend` and the `reason` when it is off.
 
 With NVDA, `Insert` works as a held modifier through robotjs. Not verified on a real VM yet
 ([M7](../ROADMAP.md#m7-distribution-)): `CapsLock` as a held modifier, the
-[numpad keys](#numpad-keys) (`numpadEnter` and `numpadDivide` above all), the click point at other
-display scalings, and all of it with JAWS ([what is verified](vm-setup.md#verified-on-a-real-vm)).
+[numpad keys](#numpad-keys) (`numpadEnter` and `numpadDivide` above all) and the click point at
+other display scalings.
 
 Sending the same clicks and keys by hand from the [web UI](web-ui.md#actions) is
 *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.

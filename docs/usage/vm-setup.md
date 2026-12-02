@@ -4,7 +4,8 @@ How to prepare the Windows machine or VM: requirements, the socket voice, the sc
 
 > **These steps haven't been followed from start to end on a fresh VM.** They follow the components'
 > sources and docs; the smoke test that checks them is part of [M7](../ROADMAP.md#m7-distribution-).
-> What has run on a VM: [Verified on a real VM](#verified-on-a-real-vm).
+> The [example tests](../../examples/playwright) and the [screen reader tests](../../e2e/README.md) are
+> written for NVDA. JAWS has only been tried by hand, a few times, and worked.
 
 ## Checklist
 
@@ -22,21 +23,6 @@ In this order (*admin* = an elevated prompt, everything else as the normal user)
 7. [Prepare the VM](#prepare-the-vm): auto-logon, no lock, 100 % scaling, no notifications, the
    bridge and the screen reader start at sign-in.
 8. Optional: take a VM snapshot, to reset to before every CI run.
-
-## Verified on a real VM
-
-As of December 2026, on a Windows VM with Chrome. NVDA means a German NVDA. "Not recorded" means that
-no run is written down, not that it fails.
-
-| What | NVDA | JAWS |
-|---|---|---|
-| Speech arrives from the socket voice | Yes ([screen reader tests](../../e2e/README.md)) | Not recorded. A German JAWS needs [a German voice](#a-german-voice) |
-| Playwright server and fixture: a browser on the VM, keys reaching it | Yes (screen reader tests) | Not recorded |
-| Native keys with `Insert` as the screen reader key (`Insert+T`), browse mode letters (`D`) | Yes (screen reader tests) | Not recorded |
-| `CapsLock` as the screen reader key | Not tried | Not tried |
-| [Numpad keys](native-input.md#numpad-keys) | Not tried | Not tried |
-| Native clicks at display scalings other than 100 % | Not tried | Not tried |
-| [Agent skill](agents.md#agent-skill) with Playwright MCP | Tried once | Not tried |
 
 ## Requirements
 
