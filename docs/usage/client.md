@@ -25,7 +25,7 @@ It only uses `fetch` (Node ≥ 20) and depends only on `packages/shared`. `@play
 optional peer dependency, needed only for the fixture; `setFocus(page)` of the library takes any page with `evaluate()`.
 
 ```bash
-pnpm add -D @screenreader-speech-capture/client
+pnpm add -D @screenreader-speech-capture/client@<version>
 ```
 
 Up to version 1.0.1 the package was called `screenreader-speech-capture-client`, which gets no more
@@ -39,8 +39,8 @@ For Playwright tests against a bridge on a VM ([VM setup](vm-setup.md#checklist)
 
 1. Node ≥ 20 on the machine that runs the tests.
 2. Install the client and its companions, pinned:
-   `pnpm add -D @screenreader-speech-capture/client@x.y.z @playwright/test@<version> @types/node`.
-   `<version>` must have the same major and minor as the bridge's Playwright, the version in
+   `pnpm add -D @screenreader-speech-capture/client@<version> @playwright/test@<playwright-version> @types/node`.
+   `<playwright-version>` must have the same major and minor as the bridge's Playwright, the version in
    `status` (`playwright.version`, set with `--playwright-version` on the bridge), and be 1.62.0 or
    later ([Version](playwright-mcp.md#version)).
 3. No browser install on the test machine necessary: the browser runs on the VM.
@@ -498,7 +498,7 @@ The package `@screenreader-speech-capture/client` installs the CLI command `scre
 | Where | Install | Call |
 |---|---|---|
 | An agent's machine (recommended for agents) | `npm i -g @screenreader-speech-capture/client@<version>`, once | `screenreader-speech-capture-client …` |
-| A project that has the client already (tests) | `pnpm add -D @screenreader-speech-capture/client` | `npx @screenreader-speech-capture/client …` (runs the project's copy) |
+| A project that has the client already (tests) | `pnpm add -D @screenreader-speech-capture/client@<version>` | `npx @screenreader-speech-capture/client …` (runs the project's copy) |
 | One-off, nothing installed | none | `npx -y @screenreader-speech-capture/client@<version> …` |
 
 Always pin an exact version. An unpinned `npx` looks the package up on every call and runs whatever

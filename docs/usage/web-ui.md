@@ -2,48 +2,46 @@
 
 The web UI served by the bridge, for people watching, driving and configuring it.
 
-> **Partly implemented ([M5](../ROADMAP.md#m5-web-ui-)).** Working today: the status chips with a
-> refresh button, the [context pane](#context-pane) (sessions), the [live log](#live-log) with
+> **Partly implemented ([M5](../ROADMAP.md#m5-web-ui-)).** Working today: the status chips, the [context pane](#context-pane) (sessions), the [live log](#live-log) with
 > markers, clear and delete, on the [Settings](#settings) page the color theme, the TCP port, the
 > text encoding, the speech buffer size, the Playwright server and its version, Playwright MCP and the
 > log level, and the [Setup](#setup) page.
 > The rest of this page is design and marked *(planned)*: the status panel, the actions panel and the
 > service state on the Settings page.
 
-The UI is at `http://<vm>:5151/ui/` (`/` leads there): **Monitor** (`/ui/`), **Settings**
-(`/ui/settings`) and **Setup** (`/ui/setup`).
-
-The bridge serves a web UI at `http://<vm>:5151/`. It is for **people**: watching what the screen
-reader says while a test or an agent runs, exploring a page by hand, and setting up the VM. Tests
-and agents use the API, the client or the CLI instead. The UI uses only the public HTTP API (see
-[the web UI](../implementation/architecture.md#the-web-ui-a-sveltekit-bff)), so it can do nothing
-a client can't.
+The bridge serves the web UI at `http://<vm>:5151/ui/` (`/` leads there), with three pages:
+**Monitor** (`/ui/`), **Settings** (`/ui/settings`) and **Setup** (`/ui/setup`). It is for
+**people**: watching what the screen reader says while a test or an agent runs, exploring a page by
+hand, and setting up the VM. Tests and agents use the API, the client or the CLI instead. The UI uses
+only the public HTTP API (see [the web UI](../implementation/architecture.md#the-web-ui-a-sveltekit-bff)),
+so it can do nothing a client can't.
 
 ## Layout
 
+The **Monitor** page:
+
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ Status bar: voices · Playwright · MCP · input · session          │
-├───────────────┬──────────────────────────────────────────────────┤
-│ Context pane  │ Live log                                         │
-│  (sessions)   │                                                  │
-│               ├──────────────────────────────────────────────────┤
-│               │ Actions                                          │
-└───────────────┴──────────────────────────────────────────────────┘
+│ Header: Speech Capture, host                        status chips │
+├──────┬───────────────┬───────────────────────────────────────────┤
+│ Nav  │ Context pane  │ Live log                                  │
+│ rail │  (sessions)   │                                           │
+└──────┴───────────────┴───────────────────────────────────────────┘
 ```
 
-Settings and Setup are separate pages. The status bar, the context pane and the actions panel are
-on every page, and on narrow screens the context pane and the actions panel collapse into
-toggles.
+The header and the navigation rail are on every page. Settings and Setup are separate pages. An
+actions panel below the live log, and a context pane on every page that collapses into a toggle on
+narrow screens, are *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
 
 ## Status
 
-**Status bar** at the top of every page: the TCP state (number of voice connections, encoding),
-the Playwright server and MCP state with versions, whether native input is enabled, and the
-current session. It turns red when no voice has connected yet, and amber when a service is
-`crashed` or `failed`.
+**Status chips** in the header of every page show the Playwright server and Playwright MCP with
+their versions. A chip turns amber when its service is `crashed` or `failed`; a service that is
+disabled has no chip. When the bridge doesn't answer, a red **Bridge unreachable** chip and a
+refresh button take their place. The TCP state, native input and the current session in the header
+are *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
 
-Selecting the status bar opens the **status panel** *(planned)* with everything from
+Selecting the status chips opens the **status panel** *(planned, [M5](../ROADMAP.md#m5-web-ui-))* with everything from
 [`GET /api/v1/status`](http-api.md#endpoints):
 
 - bridge version, API version and state,
@@ -53,8 +51,8 @@ Selecting the status bar opens the **status panel** *(planned)* with everything 
 - native input: whether the last action was refused with `INPUT_DISABLED`,
 - the current session and the number of sessions.
 
-The UI reads `GET /api/v1/status` once on load and again when you click the refresh button in the
-status bar; it does not poll. It needs no endpoint of its own.
+The UI reads `GET /api/v1/status` once on load, and again when you click the refresh button shown
+while the bridge is unreachable; it does not poll. It needs no endpoint of its own.
 
 ## Context pane
 
@@ -189,7 +187,6 @@ the system's `prefers-color-scheme`.
 
 - **TCP port:** the port the [socket voice](vm-setup.md#socket-voice-setup) sends to (default 4449), a
   whole number from 1 to 65535. The voice on the VM has its port built in, so after a change add a
-  whole number from 1 to 65535. The voice on the VM has its port built in, so after a change add a
   voice for the new port (`text-to-socket-engine-add-voice`) and select it.
 - **Text encoding:** the code page the voice sends, the VM's ANSI code page
   ([Wire format](speech-capture.md#wire-format)): a list of the Windows code pages and UTF-8. Another
@@ -293,8 +290,8 @@ The short steps of [VM setup](vm-setup.md), filled with the bridge's values. Eac
 - The UI must itself be usable with a keyboard and a screen reader (landmarks, headings, labelled
   controls, visible focus). Each page's level 1 heading names it (on **Monitor** only for screen
   readers), followed by level 2 headings: on Monitor the context pane's and the live log's. The
-  context pane is a labelled region with a list of sessions, and the actions panel a labelled
-  region.
+  context pane is a labelled region with a list of sessions. The actions panel is to be a labelled
+  region too *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
 - Each page has a title of its own (`Monitor · Speech Capture`), so a screen reader announces the
   change to another page.
 - **No feedback loop:** if the UI is open *on the VM*, the screen reader would read new log rows,

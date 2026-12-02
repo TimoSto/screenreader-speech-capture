@@ -2,8 +2,8 @@
 
 Capture what a screen reader **says**, and make it available to automated tests.
 
-`screenreader-speech-capture` is a bridge that runs on a Windows (VM) next to **JAWS** or **NVDA**.
-A third-party SAPI 5 voice, [`text-to-socket-engine`](https://github.com/AmadeusITGroup/Assistive-Webdriver/tree/master/components/text-to-socket-engine)
+`screenreader-speech-capture` is a bridge that runs on a Windows machine (usually a VM) next to **JAWS** or **NVDA**.
+A third-party voice for SAPI 5, the Windows speech interface that screen readers can speak through, [`text-to-socket-engine`](https://github.com/AmadeusITGroup/Assistive-Webdriver/tree/master/components/text-to-socket-engine)
 (see [Credits](#credits)), sends the screen reader's speech output to a TCP port instead of an
 audio device. The bridge listens on that port, records everything it says with timestamps and
 exposes the recording through an **HTTP API** and a **web UI**.
@@ -110,8 +110,8 @@ test('submit button is announced', async ({ page, speech }) => {
 });
 ```
 
-Run the tests with `workers: 1`, and with `@playwright/test` at exactly the bridge's Playwright
-version: [Setting up a test project](docs/usage/client.md#setting-up-a-test-project). The
+Run the tests with `workers: 1`, and with a `@playwright/test` of the same major and minor version
+as the bridge's Playwright: [Setting up a test project](docs/usage/client.md#setting-up-a-test-project). The
 [example project](examples/playwright) has all of it.
 
 For an **AI agent**: point its MCP client at `http://<vm>:5151/playwright-mcp` to drive the browser,
