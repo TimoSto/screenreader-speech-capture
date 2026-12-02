@@ -75,13 +75,18 @@ describe('commands for the test machine', () => {
     );
   });
 
-  it("installs the bridge's Playwright version", () => {
+  it("installs the bridge's Playwright version, and saves exact versions", () => {
     expect(playwrightInstall('1.65.0')).toContain(' @playwright/test@1.65.0 ');
+    expect(playwrightInstall('1.65.0')).toContain(' --save-exact ');
+  });
+
+  it('opens the firewall for the test machine only', () => {
+    expect(firewallCommand(5151)).toMatch(/ -Profile Any `\n {2}-RemoteAddress <test-machine-ip>$/);
   });
 
   it('points an MCP client at the proxied path', () => {
     expect(JSON.parse(mcpClientConfig('http://win-vm:5151'))).toEqual({
-      mcpServers: { 'screenreader-vm': { url: 'http://win-vm:5151/playwright-mcp' } },
+      mcpServers: { 'screenreader-vm': { type: 'http', url: 'http://win-vm:5151/playwright-mcp' } },
     });
   });
 });

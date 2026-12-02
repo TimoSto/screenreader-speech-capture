@@ -52,6 +52,9 @@
       </ExternalLink>):
     </p>
     <CommandBlock label="the firewall command" text={firewallCommand(httpPort)} {onCopy} />
+    <p>
+      Replace <code>&lt;test-machine-ip&gt;</code> with the test machine's address, or its subnet.
+    </p>
   {:else}
     <p>This machine already reaches the bridge, so the firewall lets it through.</p>
   {/if}
@@ -69,7 +72,7 @@
   {#if playwright?.state === 'stopped'}
     <p>The Playwright server is off. <a href={resolve('/settings')}>Turn it on in Settings.</a></p>
   {:else if playwright !== null}
-    <p>The test project needs exactly the bridge's Playwright version:</p>
+    <p>In the test project, with the bridge's Playwright version:</p>
     <CommandBlock
       label="the test packages command"
       text={playwrightInstall(playwright.version)}

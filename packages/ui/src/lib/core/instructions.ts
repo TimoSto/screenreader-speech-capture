@@ -63,11 +63,15 @@ export function listensOnLoopbackOnly(httpHost: string): boolean {
   return isLoopback(httpHost);
 }
 
-/** Opens the bridge's HTTP port in the Windows firewall (administrator PowerShell). */
+/**
+ * Opens the bridge's HTTP port in the Windows firewall (administrator PowerShell), for the test
+ * machine only: the port has no authentication. Left unfilled, PowerShell refuses the command.
+ */
 export function firewallCommand(httpPort: number): string {
   return (
     'New-NetFirewallRule -DisplayName "screenreader-speech-capture" `\n' +
-    `  -Direction Inbound -Protocol TCP -LocalPort ${httpPort} -Action Allow -Profile Any`
+    `  -Direction Inbound -Protocol TCP -LocalPort ${httpPort} -Action Allow -Profile Any \`\n` +
+    '  -RemoteAddress <test-machine-ip>'
   );
 }
 
@@ -79,14 +83,14 @@ export function clientCommands(url: string): string {
   ].join('\n');
 }
 
-/** The test project's packages; Playwright must match the bridge's version exactly. */
+/** The test project's packages, saved as exact versions; Playwright's is the bridge's. */
 export function playwrightInstall(version: string): string {
-  return `npm i -D @screenreader-speech-capture/client @playwright/test@${version} @types/node`;
+  return `npm i -D --save-exact @screenreader-speech-capture/client @playwright/test@${version} @types/node`;
 }
 
 /** The entry of an MCP client's configuration for the bridge's Playwright MCP. */
 export function mcpClientConfig(url: string): string {
-  const server = { url: `${url}${PLAYWRIGHT_MCP_PATH}` };
+  const server = { type: 'http', url: `${url}${PLAYWRIGHT_MCP_PATH}` };
   return JSON.stringify({ mcpServers: { 'screenreader-vm': server } }, null, 2);
 }
 

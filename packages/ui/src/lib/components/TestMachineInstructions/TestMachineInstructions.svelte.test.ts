@@ -41,6 +41,7 @@ describe('TestMachineInstructions', () => {
     const copied = onCopy.mock.calls.map(([text]) => text);
     expect(copied[0]).toContain('config set url http://win-vm:5151');
     expect(copied[1]).toContain('@playwright/test@1.65.0');
+    expect(copied[2]).toContain('"type": "http"');
     expect(copied[2]).toContain('"http://win-vm:5151/playwright-mcp"');
   });
 
@@ -60,7 +61,8 @@ describe('TestMachineInstructions', () => {
     await render(TestMachineInstructions, given);
     await copy('the firewall command').click();
     expect(given.onCopy).toHaveBeenCalledWith(expect.stringContaining('-LocalPort 6000'));
-    await expect.element(page.getByText(/Replace/)).toBeVisible();
+    await expect.element(page.getByText(/Replace <vm-ip>/)).toBeVisible();
+    await expect.element(page.getByText(/Replace <test-machine-ip>/)).toBeVisible();
   });
 
   it('warns when other machines cannot connect', async () => {
