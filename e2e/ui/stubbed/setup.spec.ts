@@ -69,7 +69,7 @@ test('the instructions give the commands for Playwright and MCP while they are o
   // The tests need the version the bridge runs.
   await expect(
     page.getByText(
-      'npm i -D @screenreader-speech-capture/client @playwright/test@1.62.0 @types/node',
+      'npm i -D --save-exact @screenreader-speech-capture/client @playwright/test@1.62.0 @types/node',
     ),
   ).toBeVisible();
   // Opened over loopback, the address of the bridge's machine is left to fill in.

@@ -320,11 +320,11 @@ hypervisor's virtual network:
 ```powershell
 New-NetFirewallRule -DisplayName "screenreader-speech-capture" `
   -Direction Inbound -Protocol TCP -LocalPort 5151 -Action Allow -Profile Any `
-  -RemoteAddress 192.168.122.0/24   # your test machine's address, or its subnet
+  -RemoteAddress <test-machine-ip>
 ```
 
-The port has [no authentication](security.md): replace the example range with your own, and don't
-leave `-RemoteAddress` out.
+The port has [no authentication](security.md): replace `<test-machine-ip>` with the test machine's
+address or its subnet (such as `192.168.122.0/24`), and don't leave `-RemoteAddress` out.
 
 If someone answered the prompt with *Cancel*, Windows created **Block** rules for `node.exe`.
 Block wins over Allow, so remove them:

@@ -282,8 +282,8 @@ The short steps of [VM setup](vm-setup.md), filled with the bridge's values. Eac
   [MCP client entry](playwright-mcp.md#playwright-mcp). A service that is off points to
   [Settings](#playwright-and-mcp) instead. The URL is the page's own address. Opened as `localhost`
   or another loopback address, it holds `<vm-ip>` to fill in, with the bridge's HTTP port. Opened on
-  the VM, the page also shows the [firewall](vm-setup.md#firewall) command, and it warns when
-  `http.host` keeps other machines out.
+  the VM, the page also shows the [firewall](vm-setup.md#firewall) command, with the test machine's
+  address to fill in, and it warns when `http.host` keeps other machines out.
 
 ## Accessibility of the UI itself
 
