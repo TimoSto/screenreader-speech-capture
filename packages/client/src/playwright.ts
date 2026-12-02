@@ -5,7 +5,7 @@ import { hostname } from 'node:os';
 import { test as base, expect } from '@playwright/test';
 import { withTestSession, type AttachMode } from './adapters/in/playwright/test-session.js';
 import { createClientConfig, SpeechCaptureClient } from './main.js';
-import { playwrightEndpoint } from './domain/playwright-endpoint.js';
+import { playwrightConnectOptions } from './domain/playwright-endpoint.js';
 import { focusAndDrain } from './adapters/in/playwright/focus.js';
 import { keyGuard } from './adapters/in/playwright/key-guard.js';
 import { checkServerVersion } from './adapters/in/playwright/check-version.js';
@@ -25,6 +25,12 @@ import type { InputResult, ScreenPoint } from './domain/native-input.js';
 export interface SpeechCaptureWorkerOptions {
   /** Bridge URL. Default: `SR_SPEECH_URL`, the stored URL, then `http://localhost:5151`. */
   speechCaptureUrl: string | undefined;
+  /**
+   * Playwright's `exposeNetwork` for the connection to the bridge's Playwright server: hosts of
+   * the test machine the browser on the VM may reach, such as `'<loopback>'` for a dev server on
+   * `localhost` (docs/usage/playwright-mcp.md#reaching-the-app-under-test). Default: none.
+   */
+  speechCaptureExposeNetwork: string | undefined;
 }
 
 export interface SpeechCaptureOptions {
@@ -89,6 +95,7 @@ interface Fixtures extends NativeInputFixtures, SpeechCaptureOptions {
 
 export const test = base.extend<Fixtures, Workers>({
   speechCaptureUrl: [undefined, { option: true, scope: 'worker' }],
+  speechCaptureExposeNetwork: [undefined, { option: true, scope: 'worker' }],
   speechCaptureAttach: ['always', { option: true }],
   speechCaptureFocus: [true, { option: true }],
   speechCaptureGuard: [true, { option: true }],
@@ -108,12 +115,12 @@ export const test = base.extend<Fixtures, Workers>({
   // the screen reader runs. `headless` is forced to false below: the server gets it from here.
   // Only `browser` uses this, so the version is checked just before that connection.
   connectOptions: [
-    async ({ speechBridgeUrl }, use, workerInfo) => {
+    async ({ speechBridgeUrl, speechCaptureExposeNetwork }, use, workerInfo) => {
       await checkServerVersion(
         new SpeechCaptureClient({ baseUrl: speechBridgeUrl }),
         workerInfo.config.version,
       );
-      await use({ wsEndpoint: playwrightEndpoint(speechBridgeUrl) });
+      await use(playwrightConnectOptions(speechBridgeUrl, speechCaptureExposeNetwork));
     },
     { scope: 'worker' },
   ],
