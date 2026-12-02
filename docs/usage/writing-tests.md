@@ -1,0 +1,110 @@
+# Writing robust screen reader tests
+
+What makes a test that checks real screen reader speech pass for the right reason, and keep
+passing. The API is in the [Test client](client.md) guide and the [library reference](client-api.md);
+this page is about how to use it. The [example tests](../../examples/playwright) and the project's
+own [screen reader tests](../../e2e/README.md) follow these rules.
+
+## Record each step
+
+Speech has no end sign: the screen reader just stops talking. So don't wait a fixed time, and
+don't search the whole transcript for a phrase. Record each step and assert on what that step said:
+
+```ts
+const step = await speech.record(() => page.getByLabel('Email').focus());
+expect(spoken(step)).toMatch(/Email/);
+```
+
+`record` waits for the first speech, then until it pauses, and moves the [cursor](client.md#the-cursor)
+past it, so the next step can't match it. [Which call to use](client.md#which-call-to-use) lists
+the other cases: screen reader commands (`recordKeys`), announcements that come late (`mark` and
+`since`), and checking that nothing more is said.
+
+`spoken` here is a one-line helper that joins a recording's entries:
+
+```ts
+const spoken = (r: { entries: readonly { text: string }[] }) => r.entries.map((e) => e.text).join(' ');
+```
+
+## Let the page finish loading
+
+By default NVDA reads a page aloud once it has loaded (its browse mode setting *Automatic Say All on
+page load*), and JAWS does the same. That speech arrives after `page.goto` returns and can take
+several seconds. Record the load itself, with more time than the defaults give:
+
+```ts
+const load = await speech.record(() => page.goto(url), {
+  firstWithin: 5000, // the first words can take a while on a cold browser
+  quietFor: 3000, // say all pauses between elements
+  timeout: 45_000, // a long page takes long to read
+});
+```
+
+The recording then holds the title and everything on the page, so an assertion on it needs a
+pattern that the rest of the page doesn't match. Leave the setting on: your tests hear what a user
+with the defaults hears. A test about reading the page starts it itself (`Insert+Down`, say all), so
+it doesn't depend on the setting.
+
+## Know which mode the screen reader is in
+
+On web pages, NVDA and JAWS have two modes:
+
+- **Browse mode** (JAWS: virtual cursor): the screen reader reads the page with its own cursor.
+  Single letters are commands: `h` next heading, `d` (JAWS: `r`) next landmark, `f` next field.
+- **Focus mode** (JAWS: forms mode): keys go to the page. A letter is typed into the field or picks
+  an option.
+
+The screen reader switches by itself when focus reaches a field or a widget that handles keys, and
+often signals it with a sound only, which the bridge doesn't capture. So a test that presses `h`
+after focusing a text field types an "h" instead of moving to the next heading, and the recording
+shows no heading.
+
+- Send screen reader commands as [native keys](native-input.md) (`recordKeys`, `pressKeys`):
+  Playwright's keyboard input goes to the page and never reaches the screen reader.
+- Before a letter command, make sure focus isn't on a field. Start from a known place, for example
+  `recordKeys('Control+Home')` (top of the page) in browse mode, as the example tests do.
+- To leave focus mode in NVDA, `Escape` works when NVDA switched by itself; `Insert+Space` toggles.
+  The keys per screen reader and what is verified are in the agent skill's
+  [screen reader keys](../../packages/client/skills/screenreader-audit/references/screen-reader-keys.md).
+
+## Assert on what the page controls
+
+The wording around a name depends on the screen reader, its version, its language and its
+verbosity: NVDA and JAWS say a role differently, and for an empty text field a German NVDA says
+`Name Eingabefeld Leer` where these docs show `Name, edit, blank`
+([Limitations](limitations.md#screen-readers-and-platforms)). The phrases like
+`"Submit, button"` in these docs are examples, not verified output.
+
+- **Assert on the accessible names, states and texts your page sets**, such as `/Send order/` or
+  `/required/` in the right language, not on role words or punctuation. The same assertion then
+  holds across screen readers and settings, and it checks what you control.
+- Use a `RegExp` or `normalize: true` (ignores case and extra whitespace), not exact strings.
+- Where the exact wording matters (a role, the order of name and state), record the real output
+  once on your VM and assert on that. Keep one set of such expectations per screen reader and
+  language, and expect to update it after a screen reader update.
+- The [example tests](../../examples/playwright) are written for a German NVDA. With English NVDA or
+  JAWS, change the expected strings to what yours says.
+
+## Keep the screen reader's settings fixed
+
+Settings change what is said: verbosity, punctuation level, typing echo (*Speak typed characters*),
+and in JAWS the voice per language ([JAWS language detection](vm-setup.md#jaws-language-detection)).
+Set them once on the VM ([Screen reader setup](vm-setup.md#screen-reader-setup)), save them in a
+profile, and reset the VM to a snapshot before each CI run, so every run starts from the same
+settings and the same screen reader state.
+
+## Avoid flaky runs
+
+- **Run serially** (`workers: 1`): one screen reader, one foreground window.
+- **Keep other windows away.** A notification, an update dialog or a terminal in front gets the
+  focus and is read into the recording ([Prepare the VM](vm-setup.md#prepare-the-vm)). The fixture
+  only sends native keys while its browser is in front (`speechCaptureGuard`), so a stolen focus
+  fails the step with `WRONG_WINDOW` instead of typing somewhere else.
+- **Give slow announcements time.** A step that triggers a page load, a dialog or a server call
+  may take longer than 2 seconds to start talking: raise `firstWithin`, or `mark` before the step
+  and `waitForOutput` the announcement with `since`.
+- **Check the bridge first.** In CI, `status --wait-ready` before the run, and look at its
+  `playwright`, `mcp` and `input` lines ([Running in CI](client.md#running-in-ci)).
+- **Read the transcript of a failure.** The fixture attaches each test's speech to the report, and a
+  `SpeechTimeoutError` lists what was said instead, which usually shows whether the wording, the
+  focus or the mode was wrong.

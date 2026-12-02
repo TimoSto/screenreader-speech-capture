@@ -14,6 +14,7 @@ For people who set up the VM, write tests or run agents against the bridge.
 | [Test client](usage/client.md) | Guide: setting up a test project, the cursor, which call to use, Playwright fixture, CI |
 | [Library reference](usage/client-api.md) | Every function and its options, times, cancelling, errors |
 | [CLI reference](usage/client-cli.md) | Commands, exit codes, `--json` output |
+| [Writing robust tests](usage/writing-tests.md) | Recording steps, page load, browse and focus mode, assertions that survive wording changes, flaky runs |
 | [Example tests](../examples/playwright) | A runnable Playwright project with the fixture |
 | [Native input](usage/native-input.md) | Real clicks and key presses: when Playwright input isn't enough |
 | [Remote Playwright & MCP](usage/playwright-mcp.md) | The Playwright server and Playwright MCP run by the bridge |

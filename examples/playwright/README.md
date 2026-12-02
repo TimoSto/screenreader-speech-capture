@@ -7,7 +7,8 @@ They need a VM with the bridge, a screen reader and the socket voice
 ([VM setup](../../docs/usage/vm-setup.md#checklist)), so they do not run in CI.
 
 > These tests were written for **German NVDA**: the expected wording is German NVDA speech. With
-> JAWS or another language they fail, because the output differs.
+> JAWS or another language they fail, because the output differs
+> ([Assert on what the page controls](../../docs/usage/writing-tests.md#assert-on-what-the-page-controls)).
 
 ## Run them
 
