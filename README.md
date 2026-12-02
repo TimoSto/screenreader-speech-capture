@@ -2,6 +2,8 @@
 
 Capture what a screen reader **says**, and make it available to automated tests.
 
+No Windows at hand? [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).
+
 `screenreader-speech-capture` is a bridge that runs on a Windows machine (usually a VM) next to **JAWS** or **NVDA**.
 A third-party voice for SAPI 5, the Windows speech interface that screen readers can speak through, [`text-to-socket-engine`](https://github.com/AmadeusITGroup/Assistive-Webdriver/tree/master/components/text-to-socket-engine)
 (see [Credits](#credits)), sends the screen reader's speech output to a TCP port instead of an
@@ -57,6 +59,18 @@ flowchart LR
 > **Status: work in progress.** The [Roadmap](docs/ROADMAP.md) shows what works today and what is
 > still design.
 
+## Why
+
+Use it when a test has to know what **NVDA or JAWS really say**:
+
+- Rule checkers such as axe find violations in the DOM, and Playwright's accessibility snapshots show
+  the browser's accessibility tree. Neither tells you what a screen reader makes of it.
+- The screen reader runs on a Windows machine of its own. Your tests or agent can run anywhere that
+  reaches it, and drive the browser there.
+
+It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor Orca. Check the
+[limitations](docs/usage/limitations.md) first.
+
 ## What it does
 
 - **Records speech** from NVDA or JAWS, one entry per spoken phrase, with timestamps.
@@ -67,56 +81,107 @@ flowchart LR
 
 ## Requirements
 
-- **The screen reader's machine:** Windows 10 or 11 (usually a VM) with NVDA or JAWS, Node.js ≥ 22.12, an
-  interactive desktop session.
+- **The screen reader's machine:** Windows 10 or 11 (usually a VM) with
+  [NVDA](https://www.nvaccess.org/download/) (free) or JAWS, Node.js ≥ 22.12 and an interactive,
+  unlocked desktop session. You need administrator rights to register the voice and open the
+  firewall, and internet access on the first start, which downloads Playwright and Chromium (a few
+  hundred MB each). All of it: [VM setup](docs/usage/vm-setup.md#requirements).
 - **Where tests or agents run:** any OS with Node.js ≥ 20 that can reach the VM's port 5151.
 
 ## Quick start
 
-On the Windows VM:
+### On the Windows VM
 
-```powershell
-# 1. the socket voice (administrator prompt)
-npm install -g text-to-socket-engine
-text-to-socket-engine-register
+1. Install Node.js ≥ 22.12.
+2. In an **administrator** prompt, install and register the socket voice:
 
-# 2. the bridge (normal, non-elevated user session), pinned
-npm i -g @screenreader-speech-capture/bridge@<version>
-screenreader-speech-capture-bridge
+   ```powershell
+   npm install -g text-to-socket-engine
+   text-to-socket-engine-register
+   ```
+
+3. In a **normal** (non-elevated) prompt, install a pinned version of the bridge and start it. The
+   newest version is on the
+   [npm page](https://www.npmjs.com/package/@screenreader-speech-capture/bridge).
+
+   ```powershell
+   npm i -g @screenreader-speech-capture/bridge@<version>
+   screenreader-speech-capture-bridge
+   ```
+
+   The `npm warn install-scripts` line for `@jitsi/robotjs` is
+   [expected](docs/usage/vm-setup.md#the-install-scripts-warning).
+
+4. [Open the firewall](docs/usage/vm-setup.md#firewall) for port 5151. Without this, other machines
+   only get timeouts. The port has **no authentication**: open it to your test machine only
+   ([Security](#security)).
+5. In NVDA or JAWS, select the voice **"Text To Socket 127.0.0.1:4449"**
+   ([steps](docs/usage/vm-setup.md#screen-reader-setup)). **The screen reader goes silent**, because
+   this voice produces no audio. To get your audible voice back easily, create a separate profile for
+   the socket voice. A German JAWS lists it only once it is
+   [marked as German](docs/usage/vm-setup.md#a-german-voice).
+6. Make the screen reader speak and watch the text arrive in the web UI at
+   <http://localhost:5151>:
+
+   ![The web UI's Monitor page: a session with four captured phrases and their times](docs/usage/images/web-ui-monitor.png)
+
+### On the machine that runs the tests
+
+In your test project, with the bridge's Playwright version (`1.65.1` unless you changed it) and the
+client version from its [npm page](https://www.npmjs.com/package/@screenreader-speech-capture/client):
+
+```bash
+npm i -D @screenreader-speech-capture/client@<version> @playwright/test@1.65.1 @types/node
+npx @screenreader-speech-capture/client config set url http://<vm-ip>:5151
+npx @screenreader-speech-capture/client tail --since 0
 ```
 
-The `npm warn install-scripts` line for `@jitsi/robotjs` is
-[expected](docs/usage/vm-setup.md#the-install-scripts-warning).
+The last command prints what the screen reader has said so far and then follows it (Ctrl+C ends it):
 
-3. In NVDA or JAWS, select the voice **"Text To Socket 127.0.0.1:4449"**. A German JAWS lists it
-   only once it is [marked as German](docs/usage/vm-setup.md#a-german-voice).
-4. Make the screen reader speak and watch the text arrive live in the web UI at
-   <http://localhost:5151>, or with `npx -y @screenreader-speech-capture/client@<version> tail`.
+```text
+#1796235127159 Checkout, document
+#1796235127160 heading, level 1, Checkout
+#1796235127161 Name, edit, blank
+#1796235127162 Submit, button
+```
 
-The full list (firewall, VM settings, checks) is the [setup checklist](docs/usage/vm-setup.md#checklist).
-
-In your test project (see the [Playwright fixture](docs/usage/client.md#playwright-fixture) and the
-[example tests](examples/playwright)):
+Then add a config and a first test. It brings its own page, so only the VM is needed:
 
 ```ts
+// playwright.config.ts
+import { defineConfig } from '@playwright/test';
+
+// One screen reader, one foreground window: tests run one after the other.
+export default defineConfig({ testDir: 'tests', workers: 1 });
+```
+
+```ts
+// tests/speech.spec.ts
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
-test('submit button is announced', async ({ page, speech }) => {
-  await page.goto('https://example.org/form');
-  const { entries } = await speech.record(() =>
-    page.getByRole('button', { name: 'Submit' }).focus(),
-  );
-  expect(entries.map((e) => e.text)).toContain('Submit, button');
+const html = '<!doctype html><title>Demo</title><button>Send order</button>';
+
+test('the button is announced', async ({ page, speech }) => {
+  await page.goto(`data:text/html,${encodeURIComponent(html)}`);
+  const { entries } = await speech.record(() => page.getByRole('button').focus());
+  expect(entries.map((e) => e.text).join(' ')).toMatch(/Send order/);
 });
 ```
 
-Run the tests with `workers: 1`, and with a `@playwright/test` of the same major and minor version
-as the bridge's Playwright: [Setting up a test project](docs/usage/client.md#setting-up-a-test-project). The
-[example project](examples/playwright) has all of it.
+```bash
+npx playwright test
+```
+
+The browser opens on the VM. What the screen reader says around the button's name depends on the
+screen reader, its language and its settings, so match what yours says. More:
+[Setting up a test project](docs/usage/client.md#setting-up-a-test-project), the
+[Playwright fixture](docs/usage/client.md#playwright-fixture), the
+[example tests](examples/playwright) (German NVDA) and the
+[setup checklist](docs/usage/vm-setup.md#checklist) for the VM.
 
 For an **AI agent**: point its MCP client at `http://<vm>:5151/playwright-mcp` to drive the browser,
-and give it the CLI (`npm i -g @screenreader-speech-capture/client@<version>`) to send screen reader
-commands and read what was said: [Agents](docs/usage/agents.md).
+and give it the CLI to send screen reader commands and read what was said:
+[Agent setup](docs/usage/agents.md#setup).
 
 ## Documentation
 
@@ -129,6 +194,7 @@ with sequence diagrams of the main flows. Good places to start:
 - [HTTP API](docs/usage/http-api.md) and its [flows](docs/usage/flows/http.md)
 - [Agents](docs/usage/agents.md): the CLI loop with Playwright MCP
 - [Roadmap](docs/ROADMAP.md): what works today
+- [Troubleshooting](docs/usage/troubleshooting.md): common problems and fixes
 - [Development](docs/implementation/development.md): building and testing without Windows
 
 ## Contributing

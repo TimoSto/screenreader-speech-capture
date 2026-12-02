@@ -14,13 +14,18 @@ They need a VM with the bridge, a screen reader and the socket voice
 1. Point them at the bridge: copy `.env.example` to `.env.local` (gitignored) and set the VM's
    address. `playwright.config.ts` loads it; `SR_SPEECH_URL` set in the shell wins, and without
    either the client uses its [stored URL](../../docs/usage/client.md#bridge-url).
-2. From the repository root (the example uses the built client, so build it after every change to
-   it):
+2. With Git, Node.js ≥ 22.12 and [pnpm](https://pnpm.io/installation), from a clone of this
+   repository (the example uses the built client, so build it after every change to it):
 
    ```bash
+   git clone https://github.com/TimoSto/screenreader-speech-capture.git
+   cd screenreader-speech-capture
+   pnpm install
    pnpm build
    pnpm --filter @screenreader-speech-capture/example-playwright test
    ```
+
+   Create `.env.local` from step 1 in the clone's `examples/playwright` before the last command.
 
 `@playwright/test` is pinned to `1.65.1`, the bridge's default Playwright version. A bridge started
 with another `--playwright-version` needs the same major and minor here

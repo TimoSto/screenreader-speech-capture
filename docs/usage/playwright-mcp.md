@@ -98,12 +98,14 @@ node <bridge>/node_modules/@playwright/mcp/cli.js
 - `--isolated`: every MCP session gets a fresh browser profile in memory. Nothing (cookies,
   logins) carries over between sessions, and several clients don't fight over one profile on disk.
 
-Point an MCP client at the bridge's `/playwright-mcp` path:
+Point an MCP client at the bridge's `/playwright-mcp` path (streamable HTTP). In Claude Code's
+`.mcp.json` format ([the command for it](agents.md#setup)):
 
 ```json
 {
   "mcpServers": {
     "screenreader-vm": {
+      "type": "http",
       "url": "http://my-test-vm:5151/playwright-mcp"
     }
   }

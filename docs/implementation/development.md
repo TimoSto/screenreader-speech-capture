@@ -2,6 +2,34 @@
 
 How to build, run and test the project without (and with) a Windows VM.
 
+## Try it without Windows
+
+See speech arrive on any machine, with a fake voice instead of a screen reader. You need Git,
+Node.js ≥ 22.12 and [pnpm](https://pnpm.io/installation).
+
+```bash
+git clone https://github.com/TimoSto/screenreader-speech-capture.git
+cd screenreader-speech-capture
+pnpm install
+pnpm build
+node packages/bridge/dist/cli.mjs --http-host 127.0.0.1 --no-playwright --no-mcp
+```
+
+In a second terminal, in the same folder:
+
+```bash
+pnpm fake-speech --voice dev "heading, level 1, Checkout" "Submit, button"
+node packages/client/dist/cli.mjs tail --since 0     # Ctrl+C ends it
+```
+
+`tail` prints the two phrases, each after its `seq` number, and the web UI at
+<http://localhost:5151/ui/> shows them too. No screen reader is involved, and the flags leave out
+Playwright and MCP. `--http-host 127.0.0.1` keeps the unauthenticated API off your network. Where
+native input loads on your machine, the input endpoints and the CLI's `press` and `click` send
+**real keys and clicks to your desktop**.
+
+## Everyday commands
+
 ```bash
 pnpm install
 pnpm dev          # bridge (watch)
