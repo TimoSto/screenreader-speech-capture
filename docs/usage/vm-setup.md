@@ -2,8 +2,6 @@
 
 How to prepare the Windows machine or VM: requirements, the socket voice, the screen reader, and how to run the bridge there.
 
-> **These steps haven't been followed from start to end on a fresh VM.** They follow the components'
-> sources and docs; the smoke test that checks them is part of [M7](../ROADMAP.md#m7-distribution-).
 > The [example tests](../../examples/playwright) and the [screen reader tests](../../e2e/README.md) are
 > written for NVDA. JAWS has only been tried by hand, a few times, and worked.
 
