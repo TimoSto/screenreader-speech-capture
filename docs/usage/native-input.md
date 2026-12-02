@@ -270,4 +270,5 @@ Not verified on a real VM yet ([M7](../ROADMAP.md#m7-distribution-)): whether `I
 work as held modifiers through robotjs, the [numpad keys](#numpad-keys) (`numpadEnter` and
 `numpadDivide` above all), and the click point at other display scalings.
 
-People can send the same clicks and keys by hand from the [web UI](web-ui.md#actions).
+Sending the same clicks and keys by hand from the [web UI](web-ui.md#actions) is
+*(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
