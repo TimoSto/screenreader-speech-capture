@@ -1,7 +1,7 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { ClientConfigError } from './errors.js';
 
-/** Names the client to the bridge (docs/usage/client.md#client-name). */
+/** Names the client to the bridge (docs/usage/client-api.md#client-name). */
 export const CLIENT_NAME_ENV = 'SR_SPEECH_CLIENT_NAME';
 
 /** The bridge's limit, with room for the ` pid <process id>` the Playwright fixture adds. */
@@ -24,7 +24,7 @@ export function envClientName(raw: string | undefined): string | undefined {
   return name;
 }
 
-// The names a client goes by (docs/usage/client.md#client-name). Each throws like
+// The names a client goes by (docs/usage/client-api.md#client-name). Each throws like
 // {@link envClientName} when it reads an invalid value from the environment.
 
 /** The process a name stands for. */

@@ -46,7 +46,7 @@ Stop and report instead of auditing when the answer shows one of these:
 
 [`ready` only means that startup finished](operations.md#startup), so check these fields.
 `input.focus.available: false` alone is no reason to stop: use the click fallback
-(`focus --script` / `--geometry`, [Commands](client.md#commands)). Don't judge `tcp.connections`
+(`focus --script` / `--geometry`, [Commands](client-cli.md#commands)). Don't judge `tcp.connections`
 yet: the socket voice [connects with its first words](speech-capture.md#wire-format), so it can be
 empty on a healthy VM.
 
@@ -132,14 +132,14 @@ Missing speech right after an action doesn't prove silence. A capture ends at th
 bare `wait-silence` counts the quiet from its call, even if nothing was spoken yet. Wait for the
 expected text; without one, use `wait-silence --since` the step's marker, or a capture's `startSeq`,
 with a `--first-within` long enough for the page
-([Waiting for speech that comes late](client.md#waiting-for-speech-that-comes-late)). Any speech
+([Waiting for speech that comes late](client-api.md#waiting-for-speech-that-comes-late)). Any speech
 counts as the first, so for a late second announcement raise `--quiet-for` too. A wait
 that exits `2` observed nothing: it is never evidence of silence
-([Before a wait says no](client.md#before-a-wait-says-no)). A `press` or `click` that exits `2`
-may still have been sent: check before repeating it ([Input requests](client.md#input-requests)).
+([Before a wait says no](client-api.md#before-a-wait-says-no)). A `press` or `click` that exits `2`
+may still have been sent: check before repeating it ([Input requests](client-api.md#input-requests)).
 
 `--help --json` describes every command and the JSON Schema of its output
-([Commands](client.md#commands)); with [`output json`](client.md#output-format) a call that
+([Commands](client-cli.md#commands)); with [`output json`](client-cli.md#output-format) a call that
 forgets `--json` still prints JSON.
 
 `--since mark:step-3` starts after the newest marker labelled `step-3` in the session, so no
@@ -149,8 +149,8 @@ to check a step: it searches the whole session and can match what an earlier ste
 
 ## When a step fails
 
-Exit `1` is a result, exit `2` and `3` come with an [error object](client.md#errors-with---json)
-([Results and errors](client.md#results-and-errors)). What each failure likely means and what to do
+Exit `1` is a result, exit `2` and `3` come with an [error object](client-cli.md#errors-with---json)
+([Results and errors](client-cli.md#results-and-errors)). What each failure likely means and what to do
 next is in the skill's
 [failure table](../../packages/client/skills/screenreader-audit/references/when-a-step-fails.md)
 ([flow](flows/agents.md#recovering-from-a-silent-step)).

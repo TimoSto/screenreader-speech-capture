@@ -6,7 +6,7 @@ export const OUTPUT_ENV = 'SR_SPEECH_OUTPUT';
 
 export const OUTPUT_FORMATS = ['text', 'json'] as const;
 
-/** What the CLI prints without `--json` (docs/usage/client.md#output-format). */
+/** What the CLI prints without `--json` (docs/usage/client-cli.md#output-format). */
 export type OutputFormat = (typeof OUTPUT_FORMATS)[number];
 
 /** Checks an output format: `text` or `json`, in any case. */

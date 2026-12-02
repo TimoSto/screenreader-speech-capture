@@ -4,7 +4,7 @@ import { REQUEST_TIMEOUT_MS } from './bridge-transport.js';
 
 /**
  * How long input may wait in the bridge's queue behind other input, on top of the time it takes
- * itself. A client that gives up cancels what isn't sent (docs/usage/client.md#input-requests).
+ * itself. A client that gives up cancels what isn't sent (docs/usage/client-api.md#input-requests).
  */
 const INPUT_QUEUE_MS = 15_000;
 

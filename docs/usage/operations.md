@@ -217,7 +217,7 @@ something new:
 - A read from a cursor of the old run is [`truncated`](flows/truncation.md#reading-across-a-restart),
   and a live feed says so before it goes on with the new run's speech.
 - A client wait fails if the bridge is down when it
-  [checks the buffer](client.md#before-a-wait-says-no). A restart that is over by then is reported
+  [checks the buffer](client-api.md#before-a-wait-says-no). A restart that is over by then is reported
   by `waitForSilence` (no verdict), by `record` and by a timed-out wait (`truncated`).
 - Not noticed: a wait from cursor `0` on an empty buffer (a new library client, or `wait` without
   a session, before anything was said), a timed-out `GET /speech/wait`, and restarts of a bridge

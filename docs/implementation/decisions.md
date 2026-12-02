@@ -682,7 +682,7 @@ sent the keys again, and they arrived twice.
 Input is only right at the moment someone asks for it. So the bridge treats a closed connection as
 "don't send the rest" ([behaviour](../usage/native-input.md#when-the-client-gives-up)), and the
 client waits as long as the request can take, with a fixed allowance for the queue
-([Input requests](../usage/client.md#input-requests)). A queue deadline on the bridge wasn't needed:
+([Input requests](../usage/client-api.md#input-requests)). A queue deadline on the bridge wasn't needed:
 a client that gives up cancels its queued input. The bridge watches the socket, not the response,
 which never closes for a connection that closed earlier or for a pipelined request. Chords are
 never cut, so no modifier stays down.

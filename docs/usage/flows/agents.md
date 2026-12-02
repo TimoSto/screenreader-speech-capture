@@ -179,7 +179,7 @@ sequenceDiagram
 
 `tail` prints each entry as it arrives until Ctrl+C, `SIGTERM` or a closed pipe. A lost connection
 is reconnected without losing entries; a bridge that isn't reachable at the start is exit code `2`
-([errors with `--json`](../client.md#errors-with---json)). The first `GET /status` only checks that
+([errors with `--json`](../client-cli.md#errors-with---json)). The first `GET /status` only checks that
 the bridge answers; the API version comes with every answer, the stream's too
 ([Versioning](../http-api.md#versioning)).
 

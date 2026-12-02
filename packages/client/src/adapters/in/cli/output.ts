@@ -261,7 +261,7 @@ const timedOut = {
 /**
  * Every command's `--json` output, by the command as typed. An expected outcome that isn't
  * success (a wait that timed out) is a result with a `status` and exit code 1, never an error
- * object (docs/usage/client.md#results-and-errors).
+ * object (docs/usage/client-cli.md#results-and-errors).
  */
 export const CLI_OUTPUT = {
   status: v.pipe(

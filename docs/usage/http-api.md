@@ -141,7 +141,7 @@ through, with the access rules of the API plus a stricter `Origin` check, and an
 
 A client may name itself with the `X-SR-Speech-Client` request header (since API 1.10; the
 library sends `<host> pid <process id>`, the CLI `<host> cli`, or both what
-[`SR_SPEECH_CLIENT_NAME`](client.md#client-name) says). The bridge stores it as the
+[`SR_SPEECH_CLIENT_NAME`](client-api.md#client-name) says). The bridge stores it as the
 session's `client`. One screen reader means one current session, so when a client starts or ends
 a session another client started, the bridge doesn't refuse: it logs a `[bridge]` warning and
 `POST /sessions` returns the replaced session in `replaced`. Without the header the client is

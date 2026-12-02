@@ -120,12 +120,12 @@ Checklists for the common changes. Each step links to where its rule lives.
    `mappers.ts`), the service, the in-port (a part of `SpeechCapture`, or `NativeInput`),
    `SpeechCaptureClient` in `main.ts` (forwarding by hand) and `index.ts` for new public types.
 4. Docs: the row in [HTTP API](../usage/http-api.md#endpoints) with "since API 1.x", the client's
-   [functions table](../usage/client.md#functions), and a flow if the sequence is new.
+   [functions table](../usage/client-api.md#functions), and a flow if the sequence is new.
 
 **A new CLI command or option:** the command in `adapters/in/cli/commands/` (registered in
 `commands/index.ts`), its help lines, and a valibot schema for its `--json` output in `output.ts`
 (`out(command, json, text)` accepts only what it describes; `--help --json` derives from it). Test the
-output with `test/cli-output.ts`, then the [Commands](../usage/client.md#commands) section.
+output with `test/cli-output.ts`, then the [Commands](../usage/client-cli.md#commands) section.
 
 **A new bridge setting:** the field in `ConfigPatchSchema` (`shared/src/config.ts`), the type and
 default in `bridge/src/domain/config/`, a row in `SETTINGS` (`adapters/in/cli/options.ts`; the

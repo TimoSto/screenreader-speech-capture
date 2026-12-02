@@ -276,19 +276,19 @@ export interface BridgeHealth {
 }
 
 /**
- * The library's functions (docs/usage/client.md#library). The CLI and the Playwright fixture are
+ * The library's functions (docs/usage/client-api.md#library). The CLI and the Playwright fixture are
  * built on the same interface. It is made of smaller ones, one per concern, for code (and fakes in
  * your tests) that needs only a part.
  *
  * A wait reads the buffer once more before it reports a timeout or silence, and rejects with that
  * read's `BridgeUnreachableError` or `BridgeHttpError` if it fails
- * (docs/usage/client.md#before-a-wait-says-no).
+ * (docs/usage/client-api.md#before-a-wait-says-no).
  *
  * Times are in milliseconds, 0 or more, `Infinity` for no limit; `NaN` or a negative one rejects
- * with `RangeError` (docs/usage/client.md#times).
+ * with `RangeError` (docs/usage/client-api.md#times).
  *
  * A `timeout` is how long a wait waits for speech, not a limit on the whole call: a `signal`
- * gives up any call that talks to the bridge (docs/usage/client.md#cancelling).
+ * gives up any call that talks to the bridge (docs/usage/client-api.md#cancelling).
  *
  * Every client keeps a **cursor**: the `seq` of the last entry it consumed, used as the default
  * `since` (docs/usage/client.md#the-cursor). The first call checks the bridge's API version and

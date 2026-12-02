@@ -1,7 +1,7 @@
 # When a step fails
 
 Exit `1` is a result, exit `2` and `3` come with an
-[error object](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client.md#errors-with---json).
+[error object](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client-cli.md#errors-with---json).
 "Repeat" never means pressing `Enter` or `Space` again blindly: the first press may have worked.
 `client` is short for `screenreader-speech-capture-client`; the checks are in
 [preflight](preflight.md).

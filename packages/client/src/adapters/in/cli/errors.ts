@@ -9,7 +9,7 @@ import { NAME, UsageError } from './options.js';
 import type { CliError } from './output.js';
 
 // How a failed command ends: exit code, stderr message and, with --json, the error object on
-// stdout (docs/usage/client.md#errors-with---json).
+// stdout (docs/usage/client-cli.md#errors-with---json).
 
 type ErrorType = CliError['error']['type'];
 

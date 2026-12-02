@@ -2,7 +2,7 @@
 
 Sequence diagrams of the Server-Sent Events stream `GET /api/v1/speech/stream` and the client
 functions built on it. The stream's rules are in the [HTTP API](../http-api.md#endpoints), the
-client side in [Test client → Live feed](../client.md#live-feed).
+client side in [Test client → Live feed](../client-api.md#live-feed).
 
 **Contents**
 
@@ -183,7 +183,7 @@ sequenceDiagram
 `waitForOutput` / `waitForSequence` don't poll and don't use `GET /speech/wait`: they read the
 buffer after the cursor, and if nothing matches yet, follow the stream from the last entry read.
 Before they give up, they read the buffer once more. Details:
-[The cursor](../client.md#the-cursor), [Before a wait says no](../client.md#before-a-wait-says-no).
+[The cursor](../client.md#the-cursor), [Before a wait says no](../client-api.md#before-a-wait-says-no).
 
 ```mermaid
 sequenceDiagram
@@ -219,12 +219,12 @@ sequenceDiagram
 `waitForSilence` follows the stream until nothing has been spoken for `quietFor` ms, counted from
 the call; with `since` or `firstWithin` it first waits up to `firstWithin` ms for speech, and
 reports `no-speech` if none came
-([Waiting for speech that comes late](../client.md#waiting-for-speech-that-comes-late)).
+([Waiting for speech that comes late](../client-api.md#waiting-for-speech-that-comes-late)).
 `record(fn)` notes the newest `seq`, runs `fn`, follows the stream from the noted `seq`
 (up to `firstWithin` ms for the first speech, then `quietFor` ms of silence) and reads everything
 after it. Both end with a read of the buffer that confirms the silence: if it finds speech, they go
-on following; if it fails, they reject. Details: [Functions](../client.md#functions),
-[Before a wait says no](../client.md#before-a-wait-says-no).
+on following; if it fails, they reject. Details: [Functions](../client-api.md#functions),
+[Before a wait says no](../client-api.md#before-a-wait-says-no).
 
 ```mermaid
 sequenceDiagram
