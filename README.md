@@ -41,6 +41,7 @@ flowchart LR
         Lib["client lib<br/>+ Playwright fixture"]
         Agent["AI agent"]
         CLI["screenreader-speech-capture-client CLI"]
+        Viewer["person with a browser"]
 
         Tests --> Lib
         Agent -- "shell" --> CLI
@@ -48,6 +49,7 @@ flowchart LR
 
     Lib -- "HTTP / SSE" --> Bridge
     CLI -- "HTTP / SSE" --> Bridge
+    Viewer -- "web UI /ui (HTTP / SSE)" --> Bridge
     Lib -- "WebSocket /playwright" --> Bridge
     Agent -- "MCP over HTTP /playwright-mcp" --> Bridge
 ```
