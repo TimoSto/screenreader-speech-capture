@@ -163,7 +163,8 @@ A recording returns its speech and consumes it. To wait for it afterwards, pass 
 | Everything a test said | The transcript the fixture attaches to the report, or `getText()` |
 
 Avoid a bare `waitForOutput` right after an action: it may match speech from before the action
-that nothing consumed. The [library reference](client-api.md#functions) has every option.
+that nothing consumed. The [library reference](client-api.md#functions) has every option, and
+[Writing robust tests](writing-tests.md) covers page loads, screen reader modes and assertions.
 
 ## Playwright fixture
 

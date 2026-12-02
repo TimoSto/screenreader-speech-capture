@@ -202,6 +202,7 @@ with sequence diagrams of the main flows. Good places to start:
 
 - [VM setup](docs/usage/vm-setup.md): socket voice, NVDA / JAWS, running the bridge
 - [Test client](docs/usage/client.md): library, Playwright fixture, CLI
+- [Writing robust tests](docs/usage/writing-tests.md): page load, browse and focus mode, assertions
 - [HTTP API](docs/usage/http-api.md) and its [flows](docs/usage/flows/http.md)
 - [Agents](docs/usage/agents.md): the CLI loop with Playwright MCP
 - [Roadmap](docs/ROADMAP.md): what works today
