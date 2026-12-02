@@ -36,6 +36,22 @@ describe('createConfigStore', () => {
     expect(store.pending).toEqual([]);
   });
 
+  it('says that a read is under way until it succeeds or fails', async () => {
+    const api = fakeApi();
+    const store = createConfigStore(api);
+    expect(store.reading).toBe(false);
+    const succeeding = store.refresh();
+    expect(store.reading).toBe(true);
+    await succeeding;
+    expect(store.reading).toBe(false);
+
+    vi.mocked(api.fetch).mockRejectedValueOnce(new Error('gone'));
+    const failing = store.refresh();
+    expect(store.reading).toBe(true);
+    await failing;
+    expect(store.reading).toBe(false);
+  });
+
   it('shows the seeded configuration without a request, and the newest seed wins', () => {
     const api = fakeApi();
     const store = createConfigStore(api);
