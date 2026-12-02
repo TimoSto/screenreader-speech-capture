@@ -6,6 +6,28 @@ How AI agents use the bridge: the CLI, the agent skill and Playwright MCP.
 
 Flows: [Agents](flows/agents.md).
 
+## Setup
+
+On the agent's machine, with the [VM set up](vm-setup.md#checklist):
+
+1. Install the CLI, pinned, and store the bridge's URL ([Running the CLI](client.md#running-the-cli),
+   [Bridge URL](client.md#bridge-url)):
+
+   ```bash
+   npm i -g @screenreader-speech-capture/client@<version>
+   screenreader-speech-capture-client config set url http://<vm-ip>:5151
+   ```
+
+2. Register the bridge's [Playwright MCP](playwright-mcp.md#playwright-mcp) with the agent's MCP
+   client. In Claude Code (this project only; `--scope user` for all):
+
+   ```bash
+   claude mcp add --transport http screenreader-vm http://<vm-ip>:5151/playwright-mcp
+   ```
+
+3. Optional: install the [agent skill](#agent-skill).
+4. Restart the agent's session, then run the [preflight](#preflight).
+
 ## Preflight
 
 Before the first step, make sure the setup can work, so silence later means something about the
@@ -176,7 +198,7 @@ claude plugin install screenreader-speech-capture@screenreader-testing
 ```
 
 The skill is then `/screenreader-speech-capture:screenreader-audit`. The plugin installs
-neither the CLI nor the [MCP registration](#preflight).
+neither the CLI nor the [MCP registration](#setup).
 
 The plugin has no version of its own: it is versioned by commit. Claude Code doesn't update a
 third-party marketplace on its own by default, so either enable auto-update for it in `/plugin`,

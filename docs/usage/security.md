@@ -1,6 +1,6 @@
 # Security
 
-There is **no authentication** by default. The bridge's HTTP port (`5151`) is the only one
+There is **no authentication**. The bridge's HTTP port (`5151`) is the only one
 reached from other machines: the API and the [Playwright server and MCP](playwright-mcp.md),
 which the bridge passes through on `/playwright` and `/playwright-mcp`. Anyone who can reach it
 can:
@@ -15,7 +15,14 @@ installs and runs, older ones with known issues included. That adds nothing to t
 `/playwright` already gives. The package name is fixed, the version must be an exact version number, and
 npm install scripts are off, so no other package and no command line text gets in.
 
-Use it only on isolated test VMs or networks. An optional shared-secret token is on the roadmap.
+Use it only on isolated test VMs or networks, such as a host-only virtual network, and limit the
+[firewall rule](vm-setup.md#firewall) to the machines that need the port. The connection is plain
+HTTP. An optional shared-secret token is on the roadmap.
+
+**The recorded speech can contain secrets:** whatever the screen reader reads from a page, and typed
+text where typing echo is on. It stays in the bridge's buffer, and the Playwright fixture
+[attaches each test's transcript](client.md#playwright-fixture) to the report. Use test accounts and
+test data.
 
 ## Host and origin
 

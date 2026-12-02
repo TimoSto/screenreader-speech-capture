@@ -175,6 +175,9 @@ registration, a 32-bit one only the 32-bit one. `text-to-socket-engine-register`
 but a voice added later with `add-voice` or a registry change (as for the German voice) may need
 both views ([bitness](../implementation/text-to-socket-engine/quirks.md#bitness)).
 
+The socket voice produces no audio: the screen reader goes silent as soon as you select it. On a
+machine where you rely on it, create the separate profile first (NVDA step 5, JAWS step 2).
+
 ### NVDA
 
 1. Open the NVDA menu (`NVDA+N`) → **Preferences** → **Settings…** → **Speech**.
@@ -316,8 +319,12 @@ hypervisor's virtual network:
 
 ```powershell
 New-NetFirewallRule -DisplayName "screenreader-speech-capture" `
-  -Direction Inbound -Protocol TCP -LocalPort 5151 -Action Allow -Profile Any
+  -Direction Inbound -Protocol TCP -LocalPort 5151 -Action Allow -Profile Any `
+  -RemoteAddress 192.168.122.0/24   # your test machine's address, or its subnet
 ```
+
+The port has [no authentication](security.md): replace the example range with your own, and don't
+leave `-RemoteAddress` out.
 
 If someone answered the prompt with *Cancel*, Windows created **Block** rules for `node.exe`.
 Block wins over Allow, so remove them:
