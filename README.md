@@ -57,7 +57,8 @@ flowchart LR
 ```
 
 > **Status: work in progress.** The [Roadmap](docs/ROADMAP.md) shows what works today and what is
-> still design.
+> still design. Runs on real machines are mostly with NVDA:
+> [what is verified](docs/usage/vm-setup.md#verified-on-a-real-vm).
 
 ## Why
 

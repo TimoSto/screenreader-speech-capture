@@ -3,6 +3,14 @@
 Where the project stands, what comes next, and what is still undecided. Small tasks are tracked as
 GitHub issues. This file only tracks milestones.
 
+**In short:**
+
+- **Works:** speech capture, HTTP API and live stream, test client with Playwright fixture and CLI,
+  Playwright server and MCP, native input.
+- **Partly:** the web UI (M5), the agent skill and plugin (M6), distribution (M7), E2E tests (M9).
+- **Planned:** own SAPI voice (M8), shared-secret token.
+- **Tried on real screen readers:** mostly NVDA ([what is verified](usage/vm-setup.md#verified-on-a-real-vm)).
+
 **Legend:** ✅ done (decided, verified or usable today) · 🚧 in progress · ⬜ todo
 
 ## Milestones
@@ -102,7 +110,7 @@ GitHub issues. This file only tracks milestones.
 - [x] Releases from PR titles (independent versions, tags as the source of truth), manual npm
       publish from CI (stable from main, previews from branches)
 - [ ] Smoke test on a real VM (NVDA + socket voice + Chrome). It also verifies
-      [VM setup](usage/vm-setup.md), which is not yet checked on a real VM. It also checks that
+      [VM setup](usage/vm-setup.md), whose steps haven't been followed on a fresh VM yet. It also checks that
       `POST /input/focus` (koffi) brings the MCP and test browsers to the front with NVDA running
 
 ### M8 Own SAPI voice (Rust) ⬜
@@ -389,8 +397,8 @@ Steps:
 
 - **Delayed send:** does the UI's delayed send live in the UI, or in the API (`delayMs` on
   `/input/keys`, so a person can switch to the browser window first, also from the CLI)?
-- **Screen reader key:** do `Insert` and `CapsLock` work as held modifiers through robotjs, so NVDA
-  and JAWS see `Insert+T`? Check on a real VM in the M7 smoke test.
+- **Screen reader key:** `Insert` works as a held modifier through robotjs with NVDA. Does
+  `CapsLock`, and does JAWS see `Insert+T`? Check on a real VM in the M7 smoke test.
 - **Foreground lock:** does the Alt tap / `AttachThreadInput` sequence of `POST /input/focus` bring
   the browser forward reliably on Windows 10/11 with NVDA and JAWS running? Check on the VM (M7).
 - **Default versions:** `DEFAULT_PLAYWRIGHT_VERSION` (1.65.1) and the `@playwright/mcp`
