@@ -49,7 +49,10 @@ For Playwright tests against a bridge on a VM ([VM setup](vm-setup.md#checklist)
    checks it.
 5. `playwright.config.ts`: `workers: 1`, and `channel: 'chrome'` or `'msedge'` if those are installed on
    the VM ([Playwright fixture](#playwright-fixture)).
-6. Import `test` and `expect` from `@screenreader-speech-capture/client/playwright` instead of
+6. The browser runs on the VM, so `localhost` there is the VM. For an app on the test machine (a
+   dev server), set `speechCaptureExposeNetwork: '<loopback>'` or use an address the VM reaches
+   ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)).
+7. Import `test` and `expect` from `@screenreader-speech-capture/client/playwright` instead of
    `@playwright/test`. The [example project](../../examples/playwright) has all of this.
 
 For CI, see [Running in CI](#running-in-ci).
@@ -405,6 +408,7 @@ export default defineConfig({
   use: {
     speechCaptureUrl: 'http://my-test-vm:5151', // optional, see Bridge URL
     channel: 'chrome',                          // or 'msedge': the browsers real users run
+    speechCaptureExposeNetwork: '<loopback>',   // optional: the VM's browser reaches your localhost
   },
 });
 ```
@@ -413,7 +417,9 @@ The fixture:
 
 - sets Playwright's `connectOptions.wsEndpoint` to the bridge's Playwright server
   (`ws://<bridge>/playwright`, [Remote Playwright & MCP](playwright-mcp.md)) and forces
-  `headless: false`, so `page` opens visibly in the VM's desktop session where the screen reader runs,
+  `headless: false`, so `page` opens visibly in the VM's desktop session where the screen reader runs.
+  It adds `exposeNetwork` from `speechCaptureExposeNetwork`, so the browser can reach hosts of the
+  test machine ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)),
 - checks before it connects that this Playwright matches the bridge's, and fails with
   `PlaywrightVersionError` if not ([Version](playwright-mcp.md#version)),
 - gives the browser window OS-level focus before each test, so native keys reach the page: the

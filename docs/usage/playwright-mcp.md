@@ -42,6 +42,40 @@ can't read it. Always launch with `headless: false` (the [fixture](client.md#pla
 doesn't install Playwright's headless-only browser, so a headless launch fails with
 `Executable doesn't exist at …chrome-headless-shell` instead of running unseen.
 
+### Reaching the app under test
+
+The browser runs **on the VM**, so it resolves every address there: `http://localhost:3000` is the
+VM's port 3000, not the dev server on the machine that runs the tests. Two ways to reach an app on
+the test machine:
+
+- **Tunnel it through the connection** with Playwright's
+  [`exposeNetwork`](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-option-expose-network).
+  The browser's requests to the hosts you list go through the Playwright connection and are made
+  from the test machine. No firewall rule on the test machine is needed. With the fixture, set
+  `speechCaptureExposeNetwork`:
+
+  ```ts
+  // playwright.config.ts
+  use: {
+    speechCaptureExposeNetwork: '<loopback>', // localhost, *.localhost, 127.0.0.1, [::1]
+    baseURL: 'http://localhost:3000',          // the dev server on the test machine
+  }
+  ```
+
+  Without the fixture, pass `exposeNetwork` in `connectOptions` (or to `chromium.connect()`) next
+  to `wsEndpoint`. The value is a comma-separated list of rules: `<loopback>`, host names with
+  wildcards (`*.test.internal`), or IP addresses, each optionally with a port (`127.0.0.1:3000`).
+  The bridge passes the tunnel on like any other traffic of the connection.
+- **Make the app reachable from the VM**: let the dev server listen on all interfaces (for example
+  `vite --host`), open its port in the test machine's firewall, and use the test machine's address
+  as seen from the VM in `baseURL`. With libvirt / KVM that is the host's address on the VM's
+  network, such as `192.168.122.1` (`ipconfig` on the VM shows it as the default gateway).
+
+An app on the public internet or in a network the VM reaches needs neither.
+
+The [MCP browser](#playwright-mcp) has no tunnel: an agent opens the app at an address the VM
+reaches (the second way).
+
 ### Version
 
 Playwright's server only accepts a client with the same **major and minor** version
