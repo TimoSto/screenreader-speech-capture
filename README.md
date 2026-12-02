@@ -17,6 +17,16 @@ reader itself must see (its own commands), the bridge can send **native OS input
 
 ```mermaid
 flowchart LR
+    SR["NVDA / JAWS"] -- "speech" --> Voice["socket voice"]
+    Voice -- "text over TCP" --> Bridge["bridge<br/>(Windows VM)"]
+    Tests["your Playwright tests<br/>or AI agent"] -- "drive the VM's browser,<br/>read the speech" --> Bridge
+```
+
+<details>
+<summary>The full picture: every component and connection</summary>
+
+```mermaid
+flowchart LR
     subgraph VM["Windows VM (interactive user session)"]
         SR["JAWS / NVDA"]
         Voice["text-to-socket-engine<br/>(SAPI 5 voice)"]
@@ -56,6 +66,8 @@ flowchart LR
     Agent -- "MCP over HTTP /playwright-mcp" --> Bridge
 ```
 
+</details>
+
 > **Status: work in progress.** The [Roadmap](docs/ROADMAP.md) shows what works today and what is
 > still design. The example and screen reader tests are for NVDA; JAWS has only been tried by hand,
 > where it worked.
@@ -91,104 +103,112 @@ It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor
 
 ## Quick start
 
+You need two machines: the **Windows VM** with the screen reader, and the machine that **runs the
+tests** (any OS). No Windows VM yet? [Getting a Windows VM](docs/usage/vm-setup.md#getting-a-windows-vm).
+
 ### On the Windows VM
 
-1. Install Node.js ≥ 22.12.
-2. In an **administrator** prompt, install and register the socket voice:
+1. Install Node.js ≥ 22.12 (`winget install OpenJS.NodeJS.LTS`).
+2. In an **administrator** prompt, install and register the socket voice, and open port 5151 for
+   your test machine only, because the port has [no authentication](#security):
 
    ```powershell
    npm install -g text-to-socket-engine
    text-to-socket-engine-register
+   New-NetFirewallRule -DisplayName "screenreader-speech-capture" `
+     -Direction Inbound -Protocol TCP -LocalPort 5151 -Action Allow -Profile Any `
+     -RemoteAddress <test-machine-ip>
    ```
 
-3. In a **normal** (non-elevated) prompt, install a pinned version of the bridge and start it.
-   `npm view @screenreader-speech-capture/bridge version` prints the newest one:
+3. In a **normal** (non-elevated) prompt, install the bridge, pinned to a version
+   (`npm view @screenreader-speech-capture/bridge version` prints the newest), and start it:
 
    ```powershell
    npm i -g @screenreader-speech-capture/bridge@<version>
    screenreader-speech-capture-bridge
    ```
 
-   The `npm warn install-scripts` line for `@jitsi/robotjs` is
-   [expected](docs/usage/vm-setup.md#the-install-scripts-warning). The first start downloads
-   Playwright and Chromium in the background, which takes a few minutes; the bridge's API answers
-   meanwhile.
-
-4. [Open the firewall](docs/usage/vm-setup.md#firewall) for port 5151. Without this, other machines
-   only get timeouts. The port has **no authentication**: open it to your test machine only
-   ([Security](#security)).
-5. In NVDA or JAWS, select the voice **"Text To Socket 127.0.0.1:4449"**
-   ([steps](docs/usage/vm-setup.md#screen-reader-setup)). **The screen reader goes silent**, because
-   this voice produces no audio. To get your audible voice back easily, create a separate profile for
-   the socket voice. A German JAWS lists it only once it is
-   [marked as German](docs/usage/vm-setup.md#a-german-voice).
-6. Make the screen reader speak and watch the text arrive in the web UI at
-   <http://localhost:5151>:
+   The first start downloads Playwright and Chromium in the background, which takes a few minutes.
+4. In NVDA or JAWS, select the voice **"Text To Socket 127.0.0.1:4449"**
+   ([steps](docs/usage/vm-setup.md#screen-reader-setup)). **The screen reader goes silent**: this
+   voice produces no audio. Save it in a separate profile to get your audible voice back easily.
+5. Press `Insert+T` (the screen reader reads the window title) and watch the text arrive in the web
+   UI at <http://localhost:5151/ui/>:
 
    ![The web UI's Monitor page: a session with four captured phrases and their times](docs/usage/images/web-ui-monitor.png)
 
+Something different? The [VM setup](docs/usage/vm-setup.md) has the details (a German JAWS, the
+`npm warn install-scripts` line, the VM settings for unattended runs), and
+[Troubleshooting](docs/usage/troubleshooting.md) the common problems.
+
 ### On the machine that runs the tests
 
-In your test project, install the client (`npm view @screenreader-speech-capture/client version`
-prints the newest version), point it at the VM and wait until the bridge is ready:
+1. In your test project, install the client (`npm view @screenreader-speech-capture/client version`
+   prints the newest), point it at the VM and wait until the bridge is ready:
 
-```bash
-npm i -D @screenreader-speech-capture/client@<version> @types/node
-npx @screenreader-speech-capture/client config set url http://<vm-ip>:5151
-npx @screenreader-speech-capture/client status --wait-ready --timeout 600000
-```
+   ```bash
+   npm i -D @screenreader-speech-capture/client@<version> @types/node
+   npx @screenreader-speech-capture/client config set url http://<vm-ip>:5151
+   npx @screenreader-speech-capture/client status --wait-ready --timeout 600000  # up to 10 min (ms)
+   ```
 
-`status` waits until the first start has installed Playwright (up to 10 minutes here), then prints
-the bridge's state. Its `playwright` line starts with the Playwright version the bridge runs. Your
-`@playwright/test` must have the same major and minor version, so install that one:
+   It prints the bridge's state once its first start is done:
 
-```bash
-npm i -D @playwright/test@<playwright-version>   # 1.65.1 unless the bridge's was changed
-npx @screenreader-speech-capture/client tail --since 0
-```
+   ```text
+   bridge     0.1.0 (API 1.33), ready
+   tcp        127.0.0.1:4449 listening, 1 voice connection, windows-1252, last speech 2026-12-02T09:14:03.120Z
+   buffer     4 of 10000 entries (seq 1796235127159-1796235127162)
+   session    none current, 0 in the buffer
+   playwright 1.65.1 running, port 3000
+   mcp        0.0.86 running, port 8931
+   input      keys/clicks on (robotjs), focus on (koffi)
+   ```
 
-`tail` prints what the screen reader has said so far and then follows it (Ctrl+C ends it):
+   A timeout here is usually the [firewall](docs/usage/vm-setup.md#firewall). `0 voice connections`
+   means the screen reader hasn't spoken through the socket voice yet.
 
-```text
-#1796235127159 Checkout, document
-#1796235127160 heading, level 1, Checkout
-#1796235127161 Name, edit, blank
-#1796235127162 Submit, button
-```
+2. Install the `@playwright/test` version that has the same major and minor version as the
+   bridge's Playwright, the first number on the `playwright` line:
 
-Then add a config and a first test. It brings its own page, so only the VM is needed:
+   ```bash
+   npm i -D @playwright/test@1.65.1
+   ```
 
-```ts
-// playwright.config.ts
-import { defineConfig } from '@playwright/test';
+3. Add a config and a first test. It brings its own page, so only the VM is needed:
 
-// One screen reader, one foreground window: tests run one after the other.
-export default defineConfig({ testDir: 'tests', workers: 1 });
-```
+   ```ts
+   // playwright.config.ts
+   import { defineConfig } from '@playwright/test';
 
-```ts
-// tests/speech.spec.ts
-import { test, expect } from '@screenreader-speech-capture/client/playwright';
+   // One screen reader, one foreground window: tests run one after the other.
+   export default defineConfig({ testDir: 'tests', workers: 1 });
+   ```
 
-const html = '<!doctype html><title>Demo</title><button>Send order</button>';
+   ```ts
+   // tests/speech.spec.ts
+   import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
-test('the button is announced', async ({ page, speech }) => {
-  await page.goto(`data:text/html,${encodeURIComponent(html)}`);
-  const { entries } = await speech.record(() => page.getByRole('button').focus());
-  expect(entries.map((e) => e.text).join(' ')).toMatch(/Send order/);
-});
-```
+   const html = '<!doctype html><title>Demo</title><button>Send order</button>';
 
-```bash
-npx playwright test
-```
+   test('the button is announced', async ({ page, speech }) => {
+     await page.goto(`data:text/html,${encodeURIComponent(html)}`);
+     const { entries } = await speech.record(() => page.getByRole('button').focus());
+     expect(entries.map((e) => e.text).join(' ')).toMatch(/Send order/);
+   });
+   ```
 
-The browser opens on the VM. What the screen reader says around the button's name depends on the
-screen reader, its language and its settings, so match what yours says. More:
-[Setting up a test project](docs/usage/client.md#setting-up-a-test-project), the
-[Playwright fixture](docs/usage/client.md#playwright-fixture), the
-[example tests](examples/playwright) (German NVDA) and the
-[setup checklist](docs/usage/vm-setup.md#checklist) for the VM.
+4. Run it. The browser opens on the VM, and the report has each test's speech attached:
+
+   ```bash
+   npx playwright test
+   ```
+
+The test asserts on the button's name only: what the screen reader says around it depends on the
+screen reader, its language and its settings ([Writing robust tests](docs/usage/writing-tests.md)).
+Next: [Setting up a test project](docs/usage/client.md#setting-up-a-test-project), the
+[Playwright fixture](docs/usage/client.md#playwright-fixture) and the
+[example tests](examples/playwright). To watch the speech live in a terminal:
+`npx @screenreader-speech-capture/client tail --since 0`.
 
 For an **AI agent**: point its MCP client at `http://<vm>:5151/playwright-mcp` to drive the browser,
 and give it the CLI to send screen reader commands and read what was said:
@@ -198,15 +218,20 @@ and give it the CLI to send screen reader commands and read what was said:
 
 The [documentation index](docs/README.md) lists everything, split into **usage** (setup, API,
 client, Playwright, agents) and **implementation** (architecture, decisions, development), each
-with sequence diagrams of the main flows. Good places to start:
+with sequence diagrams of the main flows.
 
-- [VM setup](docs/usage/vm-setup.md): socket voice, NVDA / JAWS, running the bridge
-- [Test client](docs/usage/client.md): library, Playwright fixture, CLI
-- [Writing robust tests](docs/usage/writing-tests.md): page load, browse and focus mode, assertions
-- [HTTP API](docs/usage/http-api.md) and its [flows](docs/usage/flows/http.md)
+To write tests, read these in order:
+
+1. [VM setup](docs/usage/vm-setup.md): socket voice, NVDA / JAWS, running the bridge
+2. [Test client](docs/usage/client.md): setting up a test project, the cursor, the Playwright fixture
+3. [Writing robust tests](docs/usage/writing-tests.md): page load, browse and focus mode, assertions
+4. [Troubleshooting](docs/usage/troubleshooting.md): common problems and fixes
+
+The [Glossary](docs/usage/glossary.md) explains the terms (seq, cursor, session, marker, …). Also:
+
 - [Agents](docs/usage/agents.md): the CLI loop with Playwright MCP
+- [HTTP API](docs/usage/http-api.md) and its [flows](docs/usage/flows/http.md)
 - [Roadmap](docs/ROADMAP.md): what works today
-- [Troubleshooting](docs/usage/troubleshooting.md): common problems and fixes
 - [Development](docs/implementation/development.md): building and testing without Windows
 
 ## Contributing

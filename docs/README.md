@@ -4,11 +4,14 @@
 
 ## Usage
 
-For people who set up the VM, write tests or run agents against the bridge.
+For people who set up the VM, write tests or run agents against the bridge. New here? Read
+[VM setup](usage/vm-setup.md), [Test client](usage/client.md),
+[Writing robust tests](usage/writing-tests.md) and [Troubleshooting](usage/troubleshooting.md), in
+that order; the [Glossary](usage/glossary.md) explains the terms.
 
 | Doc | What it covers |
 |---|---|
-| [VM setup](usage/vm-setup.md) | Setup checklist, requirements and what is verified, installing the bridge, socket voice, NVDA / JAWS setup, preparing and running the VM |
+| [VM setup](usage/vm-setup.md) | Setup checklist, getting a Windows VM, requirements and what is verified, installing the bridge, socket voice, NVDA / JAWS setup, preparing and running the VM |
 | [Speech capture](usage/speech-capture.md) | What the socket voice sends, the buffer, sessions |
 | [HTTP API](usage/http-api.md) | Data model, endpoints, errors, versioning ([OpenAPI](usage/openapi.yaml)) |
 | [Test client](usage/client.md) | Guide: setting up a test project, the cursor, which call to use, Playwright fixture, CI |

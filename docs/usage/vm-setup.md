@@ -22,6 +22,29 @@ In this order (*admin* = an elevated prompt, everything else as the normal user)
    bridge and the screen reader start at sign-in.
 8. Optional: take a VM snapshot, to reset to before every CI run.
 
+No Windows machine yet? Start with [Getting a Windows VM](#getting-a-windows-vm).
+
+## Getting a Windows VM
+
+Any x64 Windows 10 or 11 works, physical or virtual. A VM is easier: you can reset it to a
+snapshot before every run, and the screen reader never talks over your own desktop.
+
+- **Windows image:** Microsoft's free
+  [Windows 11 Enterprise evaluation](https://www.microsoft.com/evalcenter/evaluate-windows-11-enterprise)
+  runs for 90 days, long enough to try the project. For lasting CI, use a licensed Windows.
+- **Hypervisor:** the project is developed with libvirt / KVM (virt-manager) on Linux. Hyper-V,
+  VirtualBox or VMware work the same way as far as the bridge is concerned: it needs a desktop
+  session, not a particular hypervisor.
+- **Resources:** about 4 GB of memory, 2 CPUs and 64 GB of disk are enough for Windows, a browser and
+  a screen reader.
+- **Network:** the test machine must reach the VM's port 5151. A NAT network with the host as the
+  test machine works (libvirt's `default` network, for example); for other machines, use a bridged
+  network. The [Firewall](#firewall) section shows how to find the VM's address.
+- **Console:** use the hypervisor's console (or VNC) to work on the VM, not RDP
+  ([why](#prepare-the-vm)).
+
+Then follow the [Checklist](#checklist) above.
+
 ## Requirements
 
 On the Windows machine or VM that runs the screen reader:
