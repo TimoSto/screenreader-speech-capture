@@ -219,6 +219,16 @@ reads off the status and code once. The application keeps the timeouts and the
 [read before a "no"](#client-waits-read-the-live-feed). `BridgeHttpError` stays the public class,
 with `status` and `code`, because people who use the library debug with them.
 
+## The client's model is data-shaped
+
+The client's domain types (status, session, speech entry) have the shape of the DTOs, and so do the
+public library API and the CLI's `--json`. The client has little behaviour of its own on them, and a
+second shape would be a second vocabulary for the same facts. What keeps the layers apart is the
+mapper: it maps field by field, so a field the contract gains reaches the model only on purpose,
+and it fills what an older bridge leaves out where `null` says the same (`sessionId`, `lastError`).
+`tcp.lastSpeechAt` and the input's `window` stay optional: there `null` is a fact ("no speech yet",
+"no window in front") that an older bridge can't state.
+
 ## Settings apply on the next start
 
 `PUT /api/v1/config` only saves; every setting takes effect on the next start of the bridge, and

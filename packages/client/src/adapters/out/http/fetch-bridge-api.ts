@@ -50,7 +50,9 @@ import {
   clickBody,
   keysBody,
   toEntry,
+  toFocusedWindow,
   toInputCapture,
+  toInputResult,
   toSession,
   toStatus,
 } from './mappers.js';
@@ -239,12 +241,14 @@ export class FetchBridgeApi implements BridgeApi {
         ...(request.title === undefined ? {} : { title: request.title }),
       };
       // Up to 2 s on the bridge while the browser sets its window title.
-      return this.#http.json(FocusedWindowSchema, 'POST', '/input/focus', {
-        body,
-        cancel,
-        timeoutMs: inputTimeout(2000),
-        needs: { endpoint: API_SINCE.focusWindow },
-      });
+      return this.#http
+        .json(FocusedWindowSchema, 'POST', '/input/focus', {
+          body,
+          cancel,
+          timeoutMs: inputTimeout(2000),
+          needs: { endpoint: API_SINCE.focusWindow },
+        })
+        .then(toFocusedWindow);
     });
   }
 
@@ -324,6 +328,6 @@ export class FetchBridgeApi implements BridgeApi {
     const response = await this.#http.request('POST', path, options);
     // A bridge before API 1.31 answers without a body.
     if (response.status === 204) return {};
-    return this.#http.body(InputResultSchema, response, 'POST', path, options);
+    return toInputResult(await this.#http.body(InputResultSchema, response, 'POST', path, options));
   }
 }
