@@ -1,6 +1,5 @@
 import type { PressKeysOptions } from '../../../application/ports/in/native-input.js';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
-import { canGuardKeys } from '../../../domain/api-features.js';
 
 /**
  * The options of the fixture's `pressKeys` and `recordKeys`
@@ -14,7 +13,7 @@ export function keyGuard(speech: Pick<SpeechCapture, 'status'>, enabled: boolean
   let supported: boolean | undefined;
   return async <O extends PressKeysOptions>(options?: O): Promise<O | PressKeysOptions> => {
     if (!enabled || options?.expectedTarget !== undefined) return options ?? {};
-    supported ??= canGuardKeys(await speech.status({ signal: options?.signal }));
+    supported ??= (await speech.status({ signal: options?.signal })).input.guardKeys;
     return supported ? { ...options, expectedTarget: 'playwright' } : (options ?? {});
   };
 }

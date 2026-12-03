@@ -1,7 +1,6 @@
 // What it takes to work with a bridge of an older API (docs/usage/http-api.md#versioning).
 import { API_VERSION, NUMPAD_KEYS, parseKeyChord } from '@screenreader-speech-capture/shared';
-import { API_SINCE } from '../../../domain/api-features.js';
-import { isOlderApi } from '../../../domain/api-version.js';
+import { API_SINCE, isOlderApi } from './api-features.js';
 import { BridgeHttpError, INVALID_RESPONSE } from '../../../domain/errors.js';
 
 /**

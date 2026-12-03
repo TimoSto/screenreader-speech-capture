@@ -12,6 +12,7 @@ export type {
   ManageClientConfig,
   SetResult,
 } from './application/ports/in/manage-client-config.js';
+export type { PlaywrightServer } from './application/ports/in/playwright-server.js';
 export type {
   BridgeHealth,
   ClearOptions,

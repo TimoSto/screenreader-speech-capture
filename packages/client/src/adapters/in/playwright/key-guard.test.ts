@@ -2,14 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import { keyGuard } from './key-guard.js';
 
-function speech(apiVersion = '1.32', available = true) {
+function speech(guardKeys = true) {
   const asked = { count: 0 };
   const status = () => {
     asked.count++;
-    return Promise.resolve({
-      bridge: { apiVersion },
-      input: { focus: { available } },
-    } as BridgeStatus);
+    return Promise.resolve({ input: { guardKeys } } as BridgeStatus);
   };
   return { status, asked };
 }
@@ -35,11 +32,8 @@ describe('keyGuard', () => {
     expect(bridge.asked.count).toBe(0);
   });
 
-  it.each([
-    ['is older than API 1.32', '1.31', true],
-    ['cannot read windows', '1.32', false],
-  ])('adds nothing when the bridge %s', async (_what, apiVersion, available) => {
-    expect(await keyGuard(speech(apiVersion, available), true)()).toEqual({});
+  it("adds nothing when the bridge can't guard keys", async () => {
+    expect(await keyGuard(speech(false), true)()).toEqual({});
   });
 
   it('asks again after a question that failed', async () => {

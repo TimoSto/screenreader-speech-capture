@@ -23,6 +23,7 @@ import type {
 import type { MouseButton, ScreenPoint } from '../../../domain/native-input.js';
 import type { Session } from '../../../domain/session.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
+import { canGuardKeys } from './api-features.js';
 
 export function clickBody(
   request: ScreenPoint & { button?: MouseButton | undefined },
@@ -134,5 +135,6 @@ export const toStatus = ({
   input: {
     native: toInputAvailability(input.native),
     focus: toInputAvailability(input.focus),
+    guardKeys: canGuardKeys(bridge.apiVersion, input.focus.available),
   },
 });

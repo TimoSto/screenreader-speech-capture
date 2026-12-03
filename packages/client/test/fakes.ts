@@ -553,6 +553,7 @@ export class FakeBridgeApi implements BridgeApi {
       input: {
         native: { available: true, backend: 'robotjs', reason: null },
         focus: { available: true, backend: 'koffi', reason: null },
+        guardKeys: true,
       },
     };
   }

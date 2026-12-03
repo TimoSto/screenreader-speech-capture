@@ -157,6 +157,13 @@ const bridgeStatusEntries = {
     v.object({
       native: v.pipe(InputAvailabilityOutput, v.description('`press`, `click`.')),
       focus: v.pipe(InputAvailabilityOutput, v.description('`focus` without options.')),
+      guardKeys: v.pipe(
+        v.boolean(),
+        v.description(
+          'Whether the bridge can send keys only while a browser it started is in front ' +
+            "(`expectedTarget: 'playwright'`).",
+        ),
+      ),
     }),
     v.description('Native input on the bridge. Off: those commands fail with `INPUT_DISABLED`.'),
   ),

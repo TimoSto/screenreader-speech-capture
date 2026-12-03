@@ -8,12 +8,13 @@ import {
   type DtoOf,
   type DtoSchema,
 } from '@screenreader-speech-capture/shared';
-import { checkApiVersion, isOlderApi } from '../../../domain/api-version.js';
+import { checkApiVersion } from '../../../domain/api-version.js';
 import {
   BridgeHttpError,
   BridgeUnreachableError,
   INVALID_RESPONSE,
 } from '../../../domain/errors.js';
+import { isOlderApi } from './api-features.js';
 import { parseBody } from './check-body.js';
 import { neededFor, updateNeeded, type Needs } from './older-bridges.js';
 import { either } from './signals.js';
