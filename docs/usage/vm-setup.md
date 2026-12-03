@@ -86,16 +86,8 @@ for it), and prints the URLs it can be reached at. A global install, not `npx`: 
 without notice. The `npm warn install-scripts` line is expected
 ([below](#the-install-scripts-warning)). Update by installing the new version the same way.
 
-Up to version 0.11.3 the package was called `screenreader-speech-capture`, which gets no more
-releases. Stop that bridge and remove it before installing the new package:
-
-```powershell
-npm rm -g screenreader-speech-capture
-```
-
-The command is now `screenreader-speech-capture-bridge`; up to version 0.0.1 of the new package it
-was `screenreader-speech-capture`. Change it in a scheduled task or startup shortcut
-([below](#run-in-the-user-session-not-as-a-service)). The options and the config file stay the same.
+Coming from `screenreader-speech-capture`? See
+[Migrating from older versions](#migrating-from-older-versions).
 
 ## Socket voice setup
 
@@ -372,3 +364,16 @@ curl http://<vm-ip>:5151/api/v1/status
 With libvirt / KVM, the VM's address is something like `192.168.122.177`. `192.168.122.1` is the
 **host's** address on that network (the VM's gateway), not the VM's. Run `ipconfig` on the VM or
 `virsh net-dhcp-leases default` on the host to find the VM's address.
+
+## Migrating from older versions
+
+Up to version 0.11.3 the package was called `screenreader-speech-capture`, which gets no more
+releases. Stop that bridge and remove it before installing the new package:
+
+```powershell
+npm rm -g screenreader-speech-capture
+```
+
+The command is now `screenreader-speech-capture-bridge`; up to version 0.0.1 of the new package it
+was `screenreader-speech-capture`. Change it in a scheduled task or startup shortcut
+([Run in the user session](#run-in-the-user-session-not-as-a-service)). The options and the config file stay the same.
