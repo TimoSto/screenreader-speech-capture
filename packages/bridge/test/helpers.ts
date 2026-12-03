@@ -61,11 +61,13 @@ afterEach(async () => {
  * Starts a bridge that is stopped after the test, with `patch` as flags and `store` (default:
  * an empty one) as the config file. Silent unless `sinks` are given. `seq` starts at 1 unless a
  * `clock` is given ({@link epochClock}). Input is recorded, never sent, unless an `inputInjector`
- * is given. The machine's windows can't be read, unless a `windowSystem` is given.
+ * is given. The machine's windows can't be read, unless a `windowSystem` is given. Nobody answers
+ * on the console unless a `prompt` is given. With `tcpPortFromStore`, no flag sets the TCP
+ * settings: `tcp.port` comes from the `store` (or is 4449).
  */
 export async function start(
   patch: unknown = {},
-  options: { store?: MemoryConfigStore } & Pick<
+  options: { store?: MemoryConfigStore; tcpPortFromStore?: boolean } & Pick<
     TestSeams,
     | 'sinks'
     | 'ssePingMs'
@@ -75,16 +77,19 @@ export async function start(
     | 'inputInjector'
     | 'windowSystem'
     | 'uiDir'
+    | 'prompt'
   > = {},
 ): Promise<Bridge> {
-  const { store, sinks, ...rest } = options;
+  const { store, sinks, tcpPortFromStore = false, ...rest } = options;
+  const { tcp, ...overrides } = testOverrides(patch);
   const bridge = await startBridge({
     version: '0.0.0-test',
-    overrides: testOverrides(patch),
+    overrides: tcpPortFromStore ? overrides : { tcp, ...overrides },
     testSeams: {
       configStore: store ?? new MemoryConfigStore(),
       sinks: sinks ?? [],
       clock: epochClock(),
+      prompt: null,
       ...rest,
       // Never the real injector: a test must not reach this machine's keyboard and mouse.
       inputInjector: rest.inputInjector ?? new RecordingInputInjector(),

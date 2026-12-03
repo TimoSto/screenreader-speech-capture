@@ -22,6 +22,7 @@ GitHub issues. This file only tracks milestones.
 - [x] HTTP API v1: `PUT /config` with the config file (applied on the next start)
 - [x] One error format, `bridge.version` / `apiVersion` in status
 - [x] Lifecycle: startup order, graceful shutdown, bridge log, CLI flags and env vars
+- [x] A TCP port that can't be used at startup is asked for on the console and saved
 - [x] `fake-speech` tool for development
 
 ### M2 Client ✅

@@ -73,6 +73,9 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
 - `GET /api/v1/config?view=saved` reads what the next start will use (the answer of `PUT`, also after a reload), and `GET /api/v1/config/overrides` lists the settings a flag or variable sets, which the file can't change. A setting that differs between `GET` and `GET ?view=saved` is waiting for a restart.
 - A flag or variable still wins on the next start. The log warns: `[config] WARN tcp.port: saved
   to …\config.json, but --tcp-port overrides it on the next start`.
+- The one setting that changes at once: a TCP port entered at startup because the configured one
+  can't be used is saved and used right away
+  ([TCP capture](../implementation/tcp-capture.md#listening-and-connections)).
 
 ## CLI flags
 

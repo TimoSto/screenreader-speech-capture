@@ -59,11 +59,12 @@ function describeError(error: unknown): string {
  * The exit code is 0 unless something failed. Console output is flushed before exiting.
  *
  * The signal handlers are installed before `start`, so a signal that arrives while the bridge
- * starts is not fatal: the bridge stops as soon as it has started. Resolves once started; rejects
- * like `start`.
+ * starts is not fatal: the bridge stops as soon as it has started. That signal also aborts the
+ * `cancel` signal `start` gets, which ends a question on the console the start waits for.
+ * Resolves once started; rejects like `start`.
  */
 export async function runUntilStopped(
-  start: () => Promise<StoppableBridge>,
+  start: (cancel: AbortSignal) => Promise<StoppableBridge>,
   proc: LifecycleProcess,
   options: LifecycleOptions = {},
 ): Promise<void> {
@@ -76,6 +77,7 @@ export async function runUntilStopped(
   let exiting = false;
   let exitCode = 0;
   let watchdog: NodeJS.Timeout | undefined;
+  const cancelStart = new AbortController();
 
   /** Ends the child processes the graceful stop didn't get to. */
   const killLeftovers = () => {
@@ -120,8 +122,10 @@ export async function runUntilStopped(
     proc.on(signal, () => {
       if (bridge === undefined) {
         // Still starting: stop once started, or give up at the second signal.
-        if (early === undefined) early = signal;
-        else {
+        if (early === undefined) {
+          early = signal;
+          cancelStart.abort();
+        } else {
           killLeftovers();
           exit(1);
         }
@@ -134,7 +138,7 @@ export async function runUntilStopped(
     });
   }
 
-  bridge = await start();
+  bridge = await start(cancelStart.signal);
   const running = bridge;
 
   const crash = (what: string) => (error: unknown) => {

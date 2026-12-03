@@ -47,6 +47,7 @@ flowchart LR
         OFF["out/input<br/>disabled fallbacks"]
         LOG["out/log<br/>bridge log"]
         CLK["out/clock"]
+        TERM["out/terminal<br/>OperatorPrompt (console)"]
     end
 
     Voice["socket voice"] --> TCP
@@ -65,6 +66,9 @@ flowchart LR
     WIN -. implements port .-> APP
     OFF -. implements port .-> APP
     CLK -. implements port .-> APP
+    TERM -. implements port .-> APP
+
+    TERM --> Operator["person at the console<br/>(a TCP port that can't be used)"]
 ```
 
 ```
@@ -85,16 +89,18 @@ packages/bridge/src/
                      ChildServices (start, stop, reachability), BridgeLifecycle
     ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessSupervisor, InputInjector,
                      WindowSystem, Listener (the servers startup opens and shutdown closes),
-                     Logger, Clock
+                     PortListener (the TCP listener, given its port), OperatorPrompt (asks
+                     on the console), Logger, Clock
     services/        use-case implementations (only depend on domain + ports): SpeechService,
                      SessionService, WaitForSpeechService, NativeInputService (the input queue),
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
-                     ChildServicesService, BridgeLifecycleService, TranscriptService (speech
-                     lines to the log at debug)
+                     ChildServicesService, BridgeLifecycleService, TcpStartupService (asks for
+                     another TCP port when the configured one can't be used), TranscriptService
+                     (speech lines to the log at debug)
     shared/          helpers several services use: option checks, abort helpers (linked and
                      shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
                      replay then live events, paced, no gap: watch, wait, capture); and the
-                     contracts between services: InputQueue, BridgeStateControl
+                     contracts between services: InputQueue, BridgeStateControl, StartupConfig
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture
@@ -105,7 +111,8 @@ packages/bridge/src/
       proxy/         passes /playwright and /playwright-mcp through to the child services
                      on loopback (HTTP streams and WebSocket tunnels)
       dto/           domain → API contract mappers, one file per resource
-    shared/net/      listen helper (ListenError), port probe, reachable URLs of a listener,
+    shared/net/      listen helper (PortUnavailableError for a port in use or not allowed,
+                     else ListenError), port probe, reachable URLs of a listener,
                      used by in and out adapters
     in/cli/          flags / env → startup overrides (win over the config file)
     out/memory/      in-process event bus
@@ -122,6 +129,7 @@ packages/bridge/src/
                      reason (no foreground window to tell); the ExtendedKeyboard interface
     out/log/         bridge log: console + file, prefixes, colours, rotation
     out/clock/       system clock
+    out/terminal/    OperatorPrompt on the console (readline)
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
   main.ts            composition root: startBridge, the only place adapters are wired to ports
   composition/       its helpers: config loading, logging, building the services, supervisors

@@ -11,7 +11,9 @@ driven by `BridgeLifecycleService`. The behaviour is described in
 
 ## Startup
 
-The TCP listener starts first, so no speech is lost while the rest starts. The child services
+The TCP listener starts first, so no speech is lost while the rest starts. If its port can't be
+used, it asks for another one on the console
+([TCP capture](../tcp-capture.md#listening-and-connections)). The child services
 start in the background: the API already answers while they install and start, and
 `bridge.state` turns `ready` once each enabled one is running or has failed.
 
@@ -20,7 +22,9 @@ sequenceDiagram
     participant CLI as cli.ts
     participant Main as startBridge (main.ts)
     participant Cfg as load-config
+    participant TS as TcpStartupService
     participant TCP as TcpListener
+    participant Op as TerminalPrompt
     participant HTTP as HttpServer
     participant LC as BridgeLifecycleService
     participant CS as ChildServicesService
@@ -31,11 +35,22 @@ sequenceDiagram
         Cfg-->>CLI: error naming flag / variable / file, exit code 2
     end
     Main->>LC: start()
-    LC->>TCP: start (config.tcp)
-    alt port in use
-        TCP-->>LC: ListenError (no other port is tried)
-        LC-->>Main: rejects
-        Main-->>CLI: logged, rejects: stderr, exit code 1
+    LC->>TS: start()
+    TS->>TCP: start (tcp.port)
+    alt port in use or not allowed
+        TCP-->>TS: PortUnavailableError
+        alt flag sets the port, no terminal, or port 0
+            TS-->>LC: rejects with a hint
+            LC-->>Main: rejects
+            Main-->>CLI: logged, rejects: stderr, exit code 1
+        else console
+            loop until a port listens, or the person quits (then as above)
+                TS->>Op: ask for a port
+                TS->>TS: check the value (ConfigService.check)
+                TS->>TCP: start (new port)
+            end
+            TS->>TS: ConfigService.adopt: save tcp.port, use it now
+        end
     end
     LC->>HTTP: start (config.http)
     Note over LC,HTTP: a failure here stops the TCP listener,<br/>then is reported the same way

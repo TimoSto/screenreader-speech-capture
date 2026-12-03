@@ -123,8 +123,14 @@ describe('runUntilStopped', () => {
     proc = new FakeProcess();
     bridge = new FakeBridge();
     let started!: (b: FakeBridge) => void;
+    let cancel: AbortSignal | undefined;
     const running = runUntilStopped(
-      () => new Promise<FakeBridge>((resolve) => (started = resolve)),
+      (signal) => {
+        // A start waiting for an answer on the console gives up at the signal.
+        cancel = signal;
+        expect(signal.aborted).toBe(false);
+        return new Promise<FakeBridge>((resolve) => (started = resolve));
+      },
       proc,
       { flush: () => Promise.resolve() },
     );
@@ -132,6 +138,7 @@ describe('runUntilStopped', () => {
     started(bridge);
     await running;
     expect(bridge.reasons).toEqual(['SIGTERM']);
+    expect(cancel?.aborted).toBe(true);
 
     bridge.stopped();
     await vi.advanceTimersByTimeAsync(0);

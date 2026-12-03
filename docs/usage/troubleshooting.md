@@ -64,7 +64,8 @@ Common problems, what causes them and how to fix them. Start with
 | Playwright or MCP stays `starting`, then `crashed`, and the log shows npm errors | The automatic install can't reach the npm registry or the browser download (offline, proxy). | Configure npm's proxy (`npm config set proxy …`) and `HTTPS_PROXY` for the browser download, or copy the cache folders from another machine ([Install](playwright-mcp.md#install)). |
 | `status` shows Playwright or MCP as `failed` | The service crashed 5 times in a row. | Look at the bridge log for its output, fix the cause, then restart the bridge ([Operations](operations.md#child-service-crashes)). |
 | MCP clients from other machines are rejected with `403 FORBIDDEN` | The bridge checks the host name for MCP as for the API ([Playwright MCP](playwright-mcp.md#playwright-mcp)). | As for `403 FORBIDDEN` under [Connection](#connection). |
-| The bridge exits right after start: port in use | Another bridge (or another program) already uses the port. | Stop the other process or change the port. For the TCP port, change the voice too. |
+| The bridge exits right after start: port in use | Another bridge (or another program) already uses the port. | Stop the other process or change the port. For the TCP port, the bridge asks for another one when it runs in a console ([TCP capture](../implementation/tcp-capture.md#listening-and-connections)); change the voice too. |
+| `listen EACCES: permission denied` or "the system does not allow this port" | On Windows, Hyper-V, WSL or Docker reserve port ranges, which may include the port. | List them with `netsh interface ipv4 show excludedportrange protocol=tcp` and choose a port outside them. For the TCP port the bridge asks for another one when it runs in a console; change the voice too. |
 
 ## Screen reader
 

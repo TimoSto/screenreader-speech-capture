@@ -4,6 +4,7 @@ import type { Clock } from '../application/ports/out/clock.js';
 import type { InputInjector } from '../application/ports/out/input-injector.js';
 import type { WindowSystem } from '../application/ports/out/window-system.js';
 import type { ConfigStore } from '../application/ports/out/config-store.js';
+import type { OperatorPrompt } from '../application/ports/out/operator-prompt.js';
 
 /** Replacements tests pass to `startBridge`. Production code leaves them out. */
 export interface TestSeams {
@@ -32,4 +33,9 @@ export interface TestSeams {
   uiDir?: URL;
   /** Replaces the MCP Chromium install and command. */
   mcpLaunch?: Prepare;
+  /**
+   * Replaces the console prompt that asks for another TCP port. `null`: nobody to ask. Default: the
+   * terminal, if stdin and stdout are one.
+   */
+  prompt?: OperatorPrompt | null;
 }

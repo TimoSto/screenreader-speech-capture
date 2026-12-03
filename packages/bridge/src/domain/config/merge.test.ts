@@ -163,6 +163,15 @@ describe('assertDistinctPorts', () => {
     expect(fieldOf(() => assertDistinctPorts(withBridge))).toBe('playwright.port');
   });
 
+  it('names the changed field, whichever comes first', () => {
+    const clash = mergeConfig(DEFAULT_CONFIG, { tcp: { port: 5151 } });
+    expect(fieldOf(() => assertDistinctPorts(clash))).toBe('http.port');
+    expect(fieldOf(() => assertDistinctPorts(clash, 'tcp.port'))).toBe('tcp.port');
+    expect(() => assertDistinctPorts(clash, 'tcp.port')).toThrow(
+      'tcp.port: port 5151 is already used by http.port',
+    );
+  });
+
   it('ignores a disabled service', () => {
     const config = mergeConfig(DEFAULT_CONFIG, { mcp: { port: 3000, enabled: false } });
     expect(() => assertDistinctPorts(config)).not.toThrow();

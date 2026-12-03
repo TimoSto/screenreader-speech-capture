@@ -13,8 +13,32 @@ Flows: [Capture flows](flows/capture.md).
 - Connections are listed in `GET /api/v1/status` (`tcp.connections`) while they are open, and
   connects and disconnects are logged. A connection that closes is normal: the engine opens a new one
   the next time it speaks.
-- If the port is already in use (for example by a second bridge), the bridge **exits with an error**.
-  It doesn't silently pick another port, because the voice only knows its configured port.
+- If the port can't be used at startup, because it is in use (for example by a second bridge) or the
+  system doesn't allow it (`EACCES`, on Windows a port in an
+  [excluded port range](../usage/troubleshooting.md#versions-and-services)), the bridge **asks for another port**
+  on the console:
+
+  ```text
+  [config] WARN  Cannot listen on 127.0.0.1:4449: the port is already in use (is another bridge running?)
+  TCP port 4449 can't be used. TCP port for the socket voice (Enter to quit): 4450
+  [config] INFO  tcp.port: 4449 → 4450, saved to …\config.json
+  [config] WARN  speech capture listens on port 4450 instead of 4449: point the socket voice to it (…)
+  ```
+
+  - An answer that is not a valid port (not a number, `0`, out of range, the port of another
+    listener of the bridge) or a port that can't be used either is refused, and it asks again.
+  - A port it can listen on is used at once and saved as `tcp.port` in the config file, so the next
+    start uses it too. `GET /api/v1/config` shows it. If the file can't be written, the bridge still
+    uses the port and warns.
+  - The voice only sends to the port it is set up with, so
+    [point it to the new port](../usage/vm-setup.md#more-voices--other-ports).
+  - An empty answer, `q`, Ctrl+C or a shutdown signal gives up: the bridge **exits with an error**
+    (exit code `1`).
+  - It doesn't ask, and exits with an error that says how to choose a port, if nobody can answer
+    (stdin or stdout is not a terminal: a service, a scheduled task, CI) or if `--tcp-port` or
+    `SR_SPEECH_TCP_PORT` sets the port (then change it there). Port `0` never asks.
+  - The bridge never picks a port by itself
+    ([decision](decisions.md#a-tcp-port-that-cant-be-used-is-asked-for-never-picked)).
 - `tcp.*` changed through `PUT /api/v1/config` takes effect on the next start of the bridge
   ([Changing settings](../usage/configuration.md#changing-settings)). The engine then reconnects
   on its next `Speak` call.

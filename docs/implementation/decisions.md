@@ -223,6 +223,29 @@ a list of exceptions.
 The API version went from 1.12 to 1.13 although `restartRequired` was removed, against the rule
 that minor versions only add: no client existed yet, so it didn't need `/api/v2`.
 
+## A TCP port that can't be used is asked for, never picked
+
+When the TCP port is in use or not allowed at startup (on Windows often an excluded port range,
+`EACCES`), the bridge asks on the console for another one, listens on it and saves it as `tcp.port`
+([TCP capture](tcp-capture.md#listening-and-connections)). Before, it exited, and the only way out
+was `--tcp-port` on every start.
+
+- **Never picked by itself.** The socket voice only sends to the port it is set up with. A port the
+  bridge chose silently would start fine and capture nothing. The person who types the port is told
+  to change the voice too.
+- **Listening is the check.** The answer is checked like a `PUT /config` value (no I/O), then the
+  real listener binds it; nothing is saved unless that worked. A separate probe first would leave a
+  gap before the real bind, and a connection probe can't see `EACCES`.
+- **Used at once, unlike every other setting** ([Settings apply on the next
+  start](#settings-apply-on-the-next-start)): TCP starts before HTTP, so nobody has read the
+  configuration yet, and `GET /config` shows the port really in use. Only `TcpStartupService` can do
+  this (`StartupConfig.adopt`); the HTTP API only gets `ManageConfig`.
+- **No question without someone to answer it.** A service, a scheduled task or CI would wait
+  forever, so without a terminal on stdin and stdout the start fails as before, with a hint. Nor
+  when `--tcp-port` or `SR_SPEECH_TCP_PORT` sets the port: the file couldn't change it.
+- Only for the TCP port: the HTTP port is the one clients are configured with, and changing it
+  needs no change in the voice.
+
 ## `seq` keeps rising across restarts
 
 The first entry of a bridge run gets the run's start time in milliseconds as its `seq`, and every
