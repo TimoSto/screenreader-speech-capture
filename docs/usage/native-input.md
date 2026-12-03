@@ -16,47 +16,73 @@ out:
 
 So the bridge has three native-input endpoints:
 
-- **`POST /api/v1/input/focus`** brings the window of a browser the bridge started (Playwright MCP's,
-  or one its Playwright server launched for a test) to the front, so the screen reader reads it. See
-  [Bringing the browser to the front](#bringing-the-browser-to-the-front).
-- **`POST /api/v1/input/click`** does a real mouse click at screen coordinates, built on
-  [`@jitsi/robotjs`](https://github.com/jitsi/robotjs) (a maintained robotjs fork with prebuilt
-  binaries). A click also makes a window the foreground window: the fallback for browsers the bridge
-  didn't start.
-- **`POST /api/v1/input/keys`** sends real key presses (robotjs), for screen reader commands.
+- **`POST /api/v1/input/focus`** brings a browser window to the front, so the screen reader reads
+  it. It works for browsers the bridge started: Playwright MCP's, and those its Playwright server
+  launched for tests. See [Bringing the browser to the front](#bringing-the-browser-to-the-front).
+- **`POST /api/v1/input/click`** does a real mouse click at screen coordinates. A click also makes a
+  window the foreground window: the fallback for browsers the bridge didn't start.
+- **`POST /api/v1/input/keys`** sends real key presses, for screen reader commands.
+
+Clicks and keys are built on [`@jitsi/robotjs`](https://github.com/jitsi/robotjs), a maintained
+robotjs fork with prebuilt binaries.
 
 For the click fallback the **client calculates the coordinates**, because the bridge doesn't know
-where that window is. `setFocus(page)` reads `window.screenX/Y`, the difference between the outer and
-inner window size, and `devicePixelRatio` through `page.evaluate`. From those it computes a click
-point: the window's title bar by default, the centre of a `target` element you pass, or, with
-`reload: true`, the top-left corner of the page content. Then it calls `/api/v1/input/click`, and
-with `reload` reloads the page.
+where that window is. `setFocus(page)` reads three things through `page.evaluate`:
+`window.screenX/Y`, the difference between the outer and inner window size, and
+`devicePixelRatio`. From those it computes a click point:
+
+- by default, the window's title bar,
+- with a `target` element, the centre of that element,
+- with `reload: true`, the top-left corner of the page content. The page is reloaded after the
+  click.
+
+Then it calls `/api/v1/input/click`.
 
 **Which keys to use:**
 
 | Goal | Use |
 |---|---|
 | Interact with the page (Tab, type, Enter on a button) | Playwright: `page.keyboard.press('Tab')` |
-| Give the screen reader a command (next heading, read title, elements list) | Native: `pressKeys('h')`, or `recordKeys('Insert+T')` to also get what it said (fixtures; the library has the same functions) |
-| Before either: make the browser the foreground window | `speech.setFocus(page)`: the bridge brings the window forward if it started the browser, otherwise a title-bar click. The [Playwright fixture](client.md#playwright-fixture) does it automatically with its own `setFocus()`, which is `setFocus(page, { reload: true })` (its fallback: a click on the top-left corner of the page content, then a reload). An agent (Playwright MCP) runs the CLI's [`focus`](client.md#cli-for-agents) without options; `focus --script` / `--geometry` is the click fallback |
+| Give the screen reader a command (next heading, read title, elements list) | Native: `pressKeys('h')`, or `recordKeys('Insert+T')` to also get what it said. These are fixtures; the library has the same functions. |
+| Before either: make the browser the foreground window | `speech.setFocus(page)`. The [Playwright fixture](client.md#playwright-fixture) does it before each test. An agent runs the CLI's `focus`. |
+
+How each of them focuses:
+
+- `speech.setFocus(page)`: the bridge brings the window forward if it started the browser.
+  Otherwise the client clicks the title bar.
+- The fixture's own `setFocus()` is `setFocus(page, { reload: true })`. Its fallback is a click on
+  the top-left corner of the page content, then a reload.
+- An agent (Playwright MCP) runs the CLI's [`focus`](client.md#cli-for-agents) without options.
+  `focus --script` / `--geometry` is the click fallback.
 
 ## Key names
 
-For `POST /api/v1/input/keys`, keys are joined with `+` for chords (`Insert+T`, `Control+Home`)
-and passed as an array for sequences (`["h", "h", "Insert+Down"]`). Names follow robotjs
-(`a`–`z`, `0`–`9`, `enter`, `tab`, `escape`, `up`, `down`, `left`, `right`, `home`, `end`,
-`pageup`, `pagedown`, `f1`–`f12`, `space`, `backspace`, `delete`, `insert`, `capslock` and the
-[numpad keys](#numpad-keys)), case-insensitive. `Ctrl`, `Esc`, `Return`, `Del`, `Ins`, `PgUp`, `PgDn`, `Windows` and `Meta` are accepted as aliases. A name the bridge doesn't know answers `400 INVALID_REQUEST` with `details.field` `keys`, before any key is sent. The rule is part of the contract (`packages/shared/src/rules/key-chord.ts`): the CLI's `press` checks the keys with it before sending (a usage error, exit `3`) and lists the names in `--help`. A request holds at most 100 chords; `delayMs` (default 50, at most 10000) pauses between them.
-Modifiers are `Control`, `Shift`, `Alt`, `Win`. `Insert` and `CapsLock` also work as modifiers,
-because NVDA and JAWS use them as their screen reader key: they are held down with `keyToggle`
-while the other keys are pressed.
+For `POST /api/v1/input/keys`:
+
+- **Chords** join keys with `+`: `Insert+T`, `Control+Home`.
+- **Sequences** are an array: `["h", "h", "Insert+Down"]`. A request holds at most 100 chords.
+  `delayMs` pauses between them (default 50, at most 10000).
+- **Names** follow robotjs and are case-insensitive: `a`–`z`, `0`–`9`, `enter`, `tab`, `escape`,
+  `up`, `down`, `left`, `right`, `home`, `end`, `pageup`, `pagedown`, `f1`–`f12`, `space`,
+  `backspace`, `delete`, `insert`, `capslock` and the [numpad keys](#numpad-keys).
+- **Aliases:** `Ctrl`, `Esc`, `Return`, `Del`, `Ins`, `PgUp`, `PgDn`, `Windows` and `Meta`.
+- **Modifiers** are `Control`, `Shift`, `Alt`, `Win`. `Insert` and `CapsLock` also work as
+  modifiers, because NVDA and JAWS use them as their screen reader key. They are held down with
+  `keyToggle` while the other keys are pressed.
+
+A name the bridge doesn't know answers `400 INVALID_REQUEST` with `details.field` `keys`, before any
+key is sent. The rule is part of the contract (`packages/shared/src/rules/key-chord.ts`). The CLI's
+`press` checks the keys with it before sending: an unknown name is a usage error, exit `3`.
+`press --help` lists the names.
 
 ### Numpad keys
 
-Since API 1.30: `numpad0`–`numpad9`, `numpadPlus`, `numpadMinus`, `numpadMultiply`, `numpadDivide`,
-`numpadDecimal` (or `numpadDelete`, NVDA's name) and `numpadEnter`. NVDA's desktop layout and JAWS
-read with them (`Insert+numpad8` and the like). They are sent like the physical keys, so NumLock
-decides what they do: **off** for the screen reader's commands, on and they type digits.
+`numpad0`–`numpad9`, `numpadPlus`, `numpadMinus`, `numpadMultiply`, `numpadDivide`,
+`numpadDecimal` (or `numpadDelete`, NVDA's name) and `numpadEnter`. Since API 1.30.
+
+NVDA's desktop layout and JAWS read with them, for example `Insert+numpad8`. They are sent like the
+physical keys, so NumLock decides what they do. With NumLock **off** they are the screen reader's
+commands; with it on, they type digits.
 
 `numpadEnter` and `numpadDivide` need the optional dependency [`koffi`](https://koffi.dev/), since
 robotjs can't send them. Without it a request that names one answers `409 INPUT_DISABLED` before
@@ -64,53 +90,63 @@ any key is sent, and the other keys keep working.
 
 ## Bringing the browser to the front
 
-`POST /api/v1/input/focus` `{ "target": "mcp" | "playwright", "title"?: "…" }` (since API 1.21)
-makes a window of a browser the bridge started the foreground window, without a click:
+`POST /api/v1/input/focus` makes a window of a browser the bridge started the foreground window,
+without a click. The body is `{ "target": "mcp" | "playwright", "title"?: "…" }`. Since API 1.21.
+
+How it works:
 
 1. The bridge supervises Playwright MCP and the Playwright server, so it knows their process ids.
    The browsers they launch are processes below them.
 2. It lists the visible top-level windows, front to back, and keeps those owned by a process of
    that tree that have a title. With `title`, only the ones whose title contains it.
 3. It restores the window if it is minimised and makes it the foreground window. Windows only lets
-   a background process do that in some cases, so the bridge first taps Alt (it is then the process
-   that sent the last input), and if the window still isn't in front, tries again attached to the
-   input thread of the window that is. A window that is already in front gets no input: the browser
-   would receive the Alt tap and move keyboard focus to its menu. It answers
-   `200 { "title", "pid" }` once the window is in front.
+   a background process do that in some cases. So the bridge first taps Alt, which makes it the
+   process that sent the last input. If the window still isn't in front, it tries again, attached
+   to the input thread of the window that is.
+4. It answers `200 { "title", "pid" }` once the window is in front. A window that is already in
+   front gets no input: the browser would receive the Alt tap and move keyboard focus to its menu.
 
 The screen reader follows the foreground window. Unlike a click, this doesn't depend on display
-scaling or where the title bar is. The browser restores the focus its window had, which can be its
-toolbar (a new blank tab focuses the address bar, and `page.goto` doesn't move it), so Tab and
-native keys would land there. `setFocus(page)` and the [fixture](client.md#playwright-fixture)
-therefore also call Playwright's `page.bringToFront()`, which moves the keyboard focus into the
-page. The CLI's `focus` (for agents) can't: it has no page. An agent selects the current tab with
-Playwright MCP's `browser_tabs` (`action: "select"`) afterwards, which calls
+scaling or where the title bar is.
+
+The browser restores the focus its window had, which can be its toolbar. A new blank tab focuses
+the address bar, and `page.goto` doesn't move it. Tab and native keys would then land in the
+toolbar. So `setFocus(page)` and the [fixture](client.md#playwright-fixture) also call Playwright's
+`page.bringToFront()`, which moves the keyboard focus into the page.
+
+The CLI's `focus` (for agents) can't do that: it has no page. Afterwards, an agent selects the
+current tab with Playwright MCP's `browser_tabs` (`action: "select"`), which calls
 `page.bringToFront()`.
 
 **Which window.** MCP usually has one browser window: without `title`, the front-most one of its
 tree. The Playwright server can run several browsers at once, each with several windows. So
 `setFocus(page)` and the fixture put a unique marker into `document.title` for a moment
 (`sr-focus-<random>`). The browser shows it in the window title, and the client sends it as
-`title`. The bridge waits up to 2 seconds for it to show up, then the client puts the page title
-back. A window that comes to the front while the marker is its title is announced by the screen
-reader: expect a line like `sr-focus-kgx42azq - Google Chrome` (with the screen reader's word for
-window) at the start of a fixture test's transcript (the fixture moves the cursor
-[past it](client.md#playwright-fixture)). Don't rely on it: a window that was already in
-front doesn't come to the front again. Restoring the title isn't announced.
+`title`. The bridge waits up to 2 seconds for it to show up. Then the client puts the page title
+back.
 
-**Answers.** `404 NOT_FOUND`: the service isn't running, MCP hasn't opened its browser yet (it does
-on its first browser tool call), or no window has `title` (a browser the bridge didn't start). The
-client then falls back to the click. `409 INPUT_DISABLED`: not on Windows, or the optional
-dependency [`koffi`](https://koffi.dev/) (which calls the Win32 functions) could not be loaded; the
-client falls back too. `409 FOCUS_FAILED`: Windows refused, for example on a locked desktop; that is
-an error, not a fallback. The request runs in the input queue, so a focus and a key press never
-interleave.
+The screen reader announces a window that comes to the front while the marker is its title. So a
+fixture test's transcript may start with a line like `sr-focus-kgx42azq - Google Chrome`, with the
+screen reader's word for window. The fixture moves the cursor past it. Don't rely on that line: a
+window that was already in front doesn't come to the front again. Restoring the title isn't
+announced.
+
+**Answers.**
+
+| Answer | When | The client |
+|---|---|---|
+| `404 NOT_FOUND` | The service isn't running. Or MCP hasn't opened its browser yet: it does on its first browser tool call. Or no window has `title`: a browser the bridge didn't start. | Falls back to the click. |
+| `409 INPUT_DISABLED` | Not on Windows, or the optional dependency [`koffi`](https://koffi.dev/) could not be loaded. It calls the Win32 functions. | Falls back to the click. |
+| `409 FOCUS_FAILED` | Windows refused, for example on a locked desktop. | Reports an error. |
+
+The request runs in the input queue, so a focus and a key press never interleave.
 
 ## Which window received the input
 
 Native input goes to whatever window is in the foreground, and a toast, a dialog or a new window can
 take that place. So the answers of `/input/click` and `/input/keys` name the window that was in
-front (since API 1.31), with and without [`capture`](#capturing-the-speech-an-input-causes):
+front. They do so with and without [`capture`](#capturing-the-speech-an-input-causes). Since API
+1.31.
 
 ```bash
 curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' -d '{"keys":"Enter"}'
@@ -131,19 +167,20 @@ chord of a sequence. It does not say what happened after that:
   is what was in front before; the next input's answer names the clicked window.
 
 To check that keys went to the browser, compare `pid` with the one
-[`focus`](#bringing-the-browser-to-the-front) answered, and look at the title: a browser's dialogs
-and other windows can have the same `pid`. Without an
-[expected target](#requiring-a-target-window) the bridge only reports: it sends the input whichever
-window is in front.
+[`focus`](#bringing-the-browser-to-the-front) answered. Look at the title too: a browser's dialogs
+and other windows can have the same `pid`.
 
-The CLI prints it ([CLI for agents](client.md#cli-for-agents)), the library returns it from
-`click`, `pressKeys`, `recordClick` and `recordKeys`.
+The bridge only reports the window. It sends the input whichever window is in front, unless you
+[require a target window](#requiring-a-target-window).
+
+The [CLI](client.md#cli-for-agents) prints it. The library returns it from `click`, `pressKeys`,
+`recordClick` and `recordKeys`.
 
 ## Requiring a target window
 
-`window` tells where keys went only after they are there. With `expectedTarget` (since API 1.32),
-`POST /input/keys`, with and without [`capture`](#capturing-the-speech-an-input-causes), sends them
-only while a window of a browser the bridge started is in front:
+`window` tells where keys went only after they are there. With `expectedTarget`, `POST /input/keys`
+sends them only while a window of a browser the bridge started is in front. This works with and
+without [`capture`](#capturing-the-speech-an-input-causes). Since API 1.32.
 
 ```bash
 curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' \
@@ -158,15 +195,15 @@ curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' \
 | `mcp` | the process tree of Playwright MCP (the browser agents drive) |
 | `playwright` | the process tree of the Playwright server (the browsers of tests) |
 
-The bridge supervises both services, so the caller needs no process id: it is the tree
-[`focus`](#bringing-the-browser-to-the-front) searches. The window's process may be any of that
-tree, so a browser's dialogs count, also one a child process of the browser owns.
+The bridge supervises both services, so the caller needs no process id. The tree is the one
+[`focus`](#bringing-the-browser-to-the-front) searches. The window's process may be any process of
+that tree, so a browser's dialogs count, even one a child process of the browser owns.
 
 - **Before every chord.** In the input queue, after `settleMs` and after each pause of a sequence.
   At the first chord that fails, nothing more is sent. `details.sentChords` of `totalChords` says
   how many were: those stay sent.
 - **When the bridge can't tell, it refuses**: the service isn't running, no window is in front, not
-  Windows, [`koffi`](https://koffi.dev/) not loaded, or reading the window or the processes failed.
+  Windows, `koffi` not loaded, or reading the window or the processes failed.
   `details.window` is the window it read, `null` if none was in front, and missing otherwise.
 - The answer's `window` is the one the first chord was checked against.
 
@@ -189,20 +226,24 @@ The library takes it as `expectedTarget`, the CLI as `press --expect`, and the
 
 ## When the client gives up
 
-Input requests run one after the other, and a sequence can take minutes. Since API 1.26 the bridge
-doesn't send input nobody waits for: if the client closes the connection before the answer (its
-timeout ran out, it was stopped, `curl --max-time`):
+Input requests run one after the other, and a sequence can take minutes. The bridge doesn't send
+input nobody waits for. Since API 1.26.
+
+The client may close the connection before the answer: its timeout ran out, it was stopped, or
+`curl --max-time` ended it. Then:
 
 - a request still **queued** is dropped,
 - a **sequence** stops before its next chord. The chord being sent is completed, so no modifier
   stays pressed,
 - a **focus** brings no window to the front.
 
-What was sent stays sent. The bridge logs what it left out
-(`[native-input] WARN  keys a b c: 1 of 3 chords sent (the client hung up)`). A shutdown stops
-input the same way and answers `503`. The bridge only knows what the connection tells it: a client
-that loses the network without closing the connection, or a proxy that keeps it open, goes
-unnoticed. Older bridges send everything.
+What was sent stays sent. The bridge logs what it left out:
+`[native-input] WARN  keys a b c: 1 of 3 chords sent (the client hung up)`. A shutdown stops input
+the same way and answers `503`.
+
+The bridge only knows what the connection tells it. It doesn't notice a client that loses the
+network without closing the connection, or a proxy that keeps it open. Older bridges send
+everything.
 
 So after a request without a successful answer, part of the input may have arrived: check what
 happened before sending it again. How long the client waits, and what it reports, is in
@@ -210,10 +251,12 @@ happened before sending it again. How long the client waits, and what it reports
 
 ## Capturing the speech an input causes
 
-Both endpoints take an optional `capture` object (since API 1.19). With it, the bridge sends the
-input, records the speech the screen reader says about it, and answers with that speech (besides the
-[window](#which-window-received-the-input)). This is what the CLI's `--capture` and the library's `recordKeys` / `recordClick`
-use ([client](client-api.md#functions)):
+`/input/click` and `/input/keys` take an optional `capture` object. With it, the bridge sends the
+input, records what the screen reader says about it, and answers with that speech and the
+[window](#which-window-received-the-input). Since API 1.19.
+
+The CLI's `--capture` and the library's [`recordKeys` / `recordClick`](client-api.md#functions) use
+it:
 
 ```bash
 curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' \
@@ -227,12 +270,16 @@ curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' \
 | `firstWithinMs` | 2000 (max 300000) | How long the first speech may take after the input. |
 | `quietForMs` | 500 (1 to 60000) | The capture ends when nothing was spoken for this long. |
 | `timeoutMs` | 10000 (max 300000) | Longest capture, counted from the input. |
-| `settleMs` | 0 (max 60000) | Before the input, wait until nothing was spoken for this long, so speech still trailing from the previous step isn't captured. Goes by when speech was received: a marker set or a [clear](http-api.md#endpoints) since then doesn't shorten the wait. Waits at most `timeoutMs`, then sends the input anyway. |
+| `settleMs` | 0 (max 60000) | Before the input, wait until nothing was spoken for this long, so speech still trailing from the previous step isn't captured. It goes by when speech was received, so a marker or a [clear](http-api.md#endpoints) doesn't shorten the wait. After `timeoutMs` the input is sent anyway. |
 
-The answer's `status` is `silent` (speech came and paused), `no-speech` (nothing within
-`firstWithinMs`) or `timeout` (speech went on until `timeoutMs`; `entries` holds what was said until
-then). All three are results: the input was sent. `entries` are the speech entries after `startSeq`
-(no markers, the first 10000; `omitted` counts the rest), `truncated` says that some were dropped
+The answer's `status` is one of:
+
+- `silent`: speech came and paused.
+- `no-speech`: nothing within `firstWithinMs`.
+- `timeout`: speech went on until `timeoutMs`. `entries` holds what was said until then.
+
+All three are results: the input was sent. `entries` are the speech entries after `startSeq`,
+without markers, at most 10000; `omitted` counts the rest. `truncated` says that some were dropped
 from the full buffer.
 
 Why on the bridge, not in the client:
@@ -252,24 +299,25 @@ ends the capture and cancels the input that isn't sent yet
 
 - The bridge must run **non-elevated in the logged-in user session**. Windows (UIPI) blocks input
   from or to elevated windows, and input can't reach a locked or disconnected desktop.
-- Use a fixed screen resolution and **100 % display scaling** on the VM. With other scaling
-  the client corrects for `devicePixelRatio`, but browser zoom and multi-monitor setups can still
-  move the click point.
-- Native input goes to whatever window is in the foreground. Call `setFocus` (or `focus` in the
-  CLI) again after anything that could steal focus (a new window, a dialog, the MCP browser), and
-  check [which window received the input](#which-window-received-the-input).
-
-**When input is not available** (not on Windows, or robotjs failed to load), the bridge still starts,
-logs why under `[native-input]`, and both endpoints answer `409 INPUT_DISABLED` with the reason in
-`error.message`. Clients throw a `BridgeHttpError` with that code, and the CLI exits with 2. To
-check before a run, read `input` in `GET /status` (since API 1.24; `screenreader-speech-capture-client status` prints it):
-`native` for keys and clicks, `focus` for bringing windows to the front, each with `available`,
-the `backend` and the `reason` when it is off.
-
-With NVDA, `Insert` works as a held modifier through robotjs. Not verified on a real VM yet
-([M7](../ROADMAP.md#m7-distribution-)): `CapsLock` as a held modifier, the
-[numpad keys](#numpad-keys) (`numpadEnter` and `numpadDivide` above all) and the click point at
-other display scalings.
+- Use a fixed screen resolution and **100 % display scaling** on the VM. With other scaling the
+  client corrects for `devicePixelRatio`. Browser zoom and multi-monitor setups can still move the
+  click point.
+- Native input goes to whatever window is in the foreground. After anything that could steal
+  focus, such as a new window, a dialog or the MCP browser, call `setFocus` (CLI: `focus`) again.
+  Check [which window received the input](#which-window-received-the-input).
+- With NVDA, `Insert` works as a held modifier through robotjs. Not verified on a real VM yet
+  ([M7](../ROADMAP.md#m7-distribution-)): `CapsLock` as a held modifier, the
+  [numpad keys](#numpad-keys) (`numpadEnter` and `numpadDivide` above all) and the click point at
+  other display scalings.
 
 Sending the same clicks and keys by hand from the [web UI](web-ui.md#actions) is
 *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
+
+## When input is not available
+
+When the bridge is not on Windows, or robotjs failed to load, it still starts. It logs why under
+`[native-input]`. `/input/click` and `/input/keys` answer `409 INPUT_DISABLED` with the reason in
+`error.message`. Clients throw a `BridgeHttpError` with that code, and the CLI exits with 2.
+
+To check before a run, read `input` in `GET /status`. The CLI's `status` prints it. It has `native` for keys and clicks and `focus` for bringing windows to the front. Each
+has `available`, the `backend`, and the `reason` when it is off. Since API 1.24.
