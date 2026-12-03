@@ -1,7 +1,8 @@
+import { httpError } from '../../out/http/http-error.js';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
 import { SpeechCaptureService } from '../../../application/services/speech-capture-service.js';
-import { BridgeHttpError, BridgeUnreachableError, TRUNCATED_HINT } from '../../../domain/errors.js';
+import { BridgeUnreachableError, TRUNCATED_HINT } from '../../../domain/errors.js';
 import { SpeechCursor } from '../../../domain/speech-cursor.js';
 import { withTestSession, type TestInfoLike } from './test-session.js';
 
@@ -47,7 +48,7 @@ describe('withTestSession teardown', () => {
   });
 
   it.each([
-    ['the bridge fails', new BridgeHttpError(500, 'INTERNAL', 'boom')],
+    ['the bridge fails', httpError(500, 'INTERNAL', 'boom')],
     ['the bridge is unreachable', new BridgeUnreachableError('http://vm:5151')],
   ])('passes the test and ends the session when %s for the read', async (_name, error) => {
     const { api, attachments, warnings, run, current } = setup();

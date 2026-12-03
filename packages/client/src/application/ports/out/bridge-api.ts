@@ -42,12 +42,16 @@ export interface InputCapture extends InputResult {
   truncated: boolean;
 }
 
-/**
- * What one connection to the live feed delivers: the feed events, plus `position` first on a
- * connection without `lastEventId` (API 1.12): the `seq` of the newest entry the bridge had
- * recorded, from where a reconnect picks up if no entry came before the connection dropped.
- */
-export type StreamEvent = SpeechFeedEvent | { type: 'position'; seq: number };
+export interface SpeechFeedOptions {
+  /** Replay the buffered entries with `seq > after` first. `null`: only new entries. */
+  after: number | null;
+  /** Only this session's entries (an `id`: `'current'` is resolved by the caller). */
+  session?: number | undefined;
+  /** Ends the feed. */
+  signal: AbortSignal;
+  /** The connection to the bridge was lost; the feed goes on once there is one again. */
+  onRetry?: ((error: Error) => void) | undefined;
+}
 
 /** Keys to send. */
 export interface KeyPress {
@@ -129,15 +133,13 @@ export interface BridgeApi {
     call?: CallOptions,
   ): Promise<InputCapture>;
   /**
-   * One connection to the live feed (`GET /api/v1/speech/stream`). With `lastEventId` the bridge
-   * first replays the buffered entries with `seq > lastEventId`, after a `truncated` if some
-   * are missing (all of them if `lastEventId` is above every `seq` the bridge handed out). With `session` (API 1.3), only
-   * that session's entries. The iterable ends or throws when the connection drops; `signal`
-   * closes it.
+   * The live feed: entries, clears and sessions as they happen, over as many connections as it
+   * takes. No entry is lost or repeated while the bridge runs. `truncated` comes first when some
+   * of what was asked for is gone: dropped from the bridge's buffer, from before a restart (it
+   * goes on into the new run, `seq` keeps rising), or an `after` above every `seq` handed out
+   * (everything buffered is replayed then). It ends only when `signal` aborts, and throws only
+   * what trying again can't fix: an incompatible bridge, an invalid bridge URL, a refused request
+   * or an answer that doesn't match the contract.
    */
-  streamSpeech(options: {
-    lastEventId: number | null;
-    session?: number | undefined;
-    signal: AbortSignal;
-  }): AsyncIterable<StreamEvent>;
+  speechFeed(options: SpeechFeedOptions): AsyncIterable<SpeechFeedEvent>;
 }

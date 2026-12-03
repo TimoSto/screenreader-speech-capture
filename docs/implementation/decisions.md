@@ -51,6 +51,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 
 - [Services stay where they hold a rule](#services-stay-where-they-hold-a-rule) ([#135](https://github.com/TimoSto/screenreader-speech-capture/pull/135))
 - [Layers are an allowlist of folders, checked on resolved paths](#layers-are-an-allowlist-of-folders-checked-on-resolved-paths) ([#447](https://github.com/TimoSto/screenreader-speech-capture/pull/447))
+- [The client's port knows no HTTP](#the-clients-port-knows-no-http) ([#451](https://github.com/TimoSto/screenreader-speech-capture/pull/451))
 
 **Agents**
 
@@ -205,6 +206,18 @@ of up to 300 s (`timeoutMs` is capped) fails when the link drops, where the feed
 `Last-Event-ID`; a `since` from an earlier bridge run waits until the timeout without saying
 `truncated`; and its `omitted` would have to be mapped onto the CLI's
 `truncated`, which means something else.
+
+## The client's port knows no HTTP
+
+`BridgeApi` used to mirror the transport: one SSE connection that ended when it dropped, with
+`Last-Event-ID` and a `position` event, so the reconnect loop and its backoff sat in the
+application, and services decided on status codes and wire codes.
+
+The port now promises what the application needs. `speechFeed` is one feed that stays connected and
+throws only what trying again can't fix, and a `BridgeHttpError` has a `kind` that the adapter
+reads off the status and code once. The application keeps the timeouts and the
+[read before a "no"](#client-waits-read-the-live-feed). `BridgeHttpError` stays the public class,
+with `status` and `code`, because people who use the library debug with them.
 
 ## Settings apply on the next start
 

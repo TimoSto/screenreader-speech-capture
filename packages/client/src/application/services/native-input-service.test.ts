@@ -1,3 +1,4 @@
+import { httpError } from '../../adapters/out/http/http-error.js';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeBridgeApi, FakeClock, FakePage } from '../../../test/fakes.js';
 import {
@@ -148,7 +149,7 @@ describe('NativeInputService', () => {
     });
     api.windows = [];
     expect(await service.bringToFront(page)).toBeNull();
-    api.failures = [new BridgeHttpError(409, 'INPUT_DISABLED', 'not on Windows')];
+    api.failures = [httpError(409, 'INPUT_DISABLED', 'not on Windows')];
     expect(await service.bringToFront(page)).toBeNull();
     expect(page.title).toBe('Checkout');
   });
@@ -157,7 +158,7 @@ describe('NativeInputService', () => {
     const { api, service } = setup();
     const page = new FakePage(geometry);
     await service.focusMcpBrowser().catch(() => undefined); // passes the version check
-    api.failures = [new BridgeHttpError(409, 'FOCUS_FAILED', 'refused')];
+    api.failures = [httpError(409, 'FOCUS_FAILED', 'refused')];
     await expect(service.setFocus(page)).rejects.toMatchObject({ code: 'FOCUS_FAILED' });
     expect(api.calls.filter((call) => call.startsWith('click'))).toEqual([]);
     expect(page.title).toBe('Checkout');
@@ -329,7 +330,7 @@ describe('setFocus with reload', () => {
   it('does not reload if the click fails', async () => {
     const { api, service } = setup();
     const page = new FakePage(geometry);
-    api.click = () => Promise.reject(new BridgeHttpError(409, 'INPUT_DISABLED', 'off'));
+    api.click = () => Promise.reject(httpError(409, 'INPUT_DISABLED', 'off'));
     await expect(service.setFocus(page, { reload: true })).rejects.toThrow(BridgeHttpError);
     expect(page.reloads).toBe(0);
   });

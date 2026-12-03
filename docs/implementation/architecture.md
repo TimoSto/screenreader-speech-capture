@@ -275,17 +275,15 @@ packages/client/src/
   domain/              bridge URL validation + precedence, config keys, output format, speech
                        entry and session model, positions in the speech and the restart rule,
                        session ownership, bridge status, feed events, text matching +
-                       normalize, API version compatibility and the version each feature came with
-                       (`api-features.ts`), window geometry → click point, errors
+                       normalize, API version compatibility, window geometry → click point, errors
   application/
     ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput
     ports/out/         ClientConfigStore, BridgeApi, Clock
     services/          ClientConfigService, SpeechCaptureService (transcript, sessions, markers,
                        cursor, readiness; forwards the waits), SpeechWaitService (waits and
                        recordings), NativeInputService (keys, clicks, captures, focus),
-                       SpeechReader (paged reads of the buffer), speech-events (the SSE follower
-                       with reconnect, backoff and Last-Event-ID), follow-speech (it with a timer,
-                       for the waits), live feed (onSpeech)
+                       SpeechReader (paged reads of the buffer), follow-speech (the live feed with
+                       a timer, for the waits), live feed (onSpeech)
   adapters/
     in/cli/            argv → in-ports → stdout + exit code; parsing and output only
     in/playwright/     the fixture (`./playwright` subpath): session per test, focus before it,
@@ -293,8 +291,11 @@ packages/client/src/
     out/fs-config/     client.json in %APPDATA% / ~/.config, atomic writes
     out/http/          BridgeApi on fetch: FetchBridgeApi (a method per use of an endpoint) on
                        bridge-transport (one request: time limit, cancelling, the API version
-                       header check, errors), speech-stream + sse-parser (the live feed),
-                       mappers (DTO ↔ domain), older-bridges (what it takes for an older bridge
+                       header check, errors), http-error (what an error answer means),
+                       speech-stream + sse-parser (one connection to the live feed),
+                       resilient-feed (the port's feed: reconnect, backoff, Last-Event-ID),
+                       mappers (DTO ↔ domain), api-features (the version each feature came with),
+                       older-bridges (what it takes for an older bridge
                        to keep the port's promises)
     out/clock/         system clock
   main.ts              composition root: createClientConfig(env) and SpeechCaptureClient, the only
@@ -500,7 +501,7 @@ One path from the bridge's domain to the agent's exit code:
 | Bridge domain (`domain/errors.ts`) | `AppError(code, message, details?)` for every expected failure. `code` is one of `ErrorCode`, the same set as `ERROR_CODES` in `shared` (a type-level test keeps them equal). Services and the domain throw it; `invalidField(field, …)` sets `details.field`. |
 | Bridge HTTP adapter (`adapters/in/http/errors.ts`) | `sendError` maps an `AppError` to `ERROR_STATUS[code]` (`shared/src/errors.ts`) and the [error body](../usage/http-api.md#errors). Anything else is `500 INTERNAL` with a generic message; the stack goes only to the bridge log. A stream that already sent its headers is destroyed instead. |
 | Driven adapters | Report facts; only the disabled fallbacks (`out/input`) throw an `AppError`: `INPUT_DISABLED` with the load error as the reason. `WindowSystem.bringToFront` returns `false` when Windows refused, and `WindowFocusService` turns that into `FOCUS_FAILED` (no such window: `NOT_FOUND`). The proxy answers `SERVICE_UNAVAILABLE` for a service that isn't running. Any other thrown error stays plain and becomes `INTERNAL`. |
-| Client (`domain/errors.ts`, `adapters/out/http`) | `BridgeTransport` turns an error body into `BridgeHttpError` (`status`, `code`, `details`), a failed `fetch` into `BridgeUnreachableError`, another major API version into `IncompatibleBridgeError`, a connection lost while a body arrives into `BridgeUnreachableError`, and an answer that isn't JSON or doesn't match its schema into `BridgeHttpError` `INVALID_RESPONSE`. Where an older bridge causes such an error, it adds to the message that the bridge needs an update ([decision](decisions.md#the-client-checks-only-the-major-api-version)). Waits throw `SpeechTimeoutError` / `SpeechTruncatedError` with the entries seen, or the error of the [read before a "no"](../usage/client-api.md#before-a-wait-says-no). |
+| Client (`domain/errors.ts`, `adapters/out/http`) | `BridgeTransport` turns an error body into `BridgeHttpError` (`status`, `code`, `details`, and a `kind`, read off both in `http-error.ts`; services decide on the `kind` only), a failed `fetch` into `BridgeUnreachableError`, another major API version into `IncompatibleBridgeError`, a connection lost while a body arrives into `BridgeUnreachableError`, and an answer that isn't JSON or doesn't match its schema into `BridgeHttpError` `INVALID_RESPONSE`. Where an older bridge causes such an error, it adds to the message that the bridge needs an update ([decision](decisions.md#the-client-checks-only-the-major-api-version)). Waits throw `SpeechTimeoutError` / `SpeechTruncatedError` with the entries seen, or the error of the [read before a "no"](../usage/client-api.md#before-a-wait-says-no). |
 | CLI (`adapters/in/cli/errors.ts`) | A table maps each error class to its JSON `type` and exit code (`UsageError`, `ClientConfigError` → 3; `BridgeUnreachableError`, `BridgeHttpError`, `IncompatibleBridgeError` → 2; anything else `InternalError` → 4). Timeouts are not errors there: commands catch them and print a result with `status` and exit 1 ([usage](../usage/client-cli.md#results-and-errors)). |
 
 A new error code is a minor API version: add it to `ERROR_CODES` and `ERROR_STATUS` in `shared`,

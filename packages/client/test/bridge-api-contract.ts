@@ -1,7 +1,8 @@
 // What the `BridgeApi` port promises, run against its adapter on a real bridge and against the fake
 // the other tests use, so the fake can't drift from the bridge.
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import type { BridgeApi, StreamEvent } from '../src/application/ports/out/bridge-api.js';
+import type { BridgeApi } from '../src/application/ports/out/bridge-api.js';
+import type { SpeechFeedEvent } from '../src/domain/feed-event.js';
 
 export interface Subject {
   /** The port, as the client of this name. Ask again for each call when two clients take turns. */
@@ -10,6 +11,8 @@ export interface Subject {
   speak(...texts: string[]): Promise<void>;
   /** Says `text` right after the next input is sent. */
   sayAfterInput(text: string): void;
+  /** Cuts the connections of the open live feeds, as a network would. */
+  dropFeeds(): void;
 }
 
 export interface SubjectOptions {
@@ -19,16 +22,16 @@ export interface SubjectOptions {
 
 const texts = (entries: { text: string }[]) => entries.map((e) => e.text);
 
-const notFound = { name: 'BridgeHttpError', status: 404, code: 'NOT_FOUND' };
-const invalid = { name: 'BridgeHttpError', status: 400, code: 'INVALID_REQUEST' };
+const notFound = { name: 'BridgeHttpError', status: 404, code: 'NOT_FOUND', kind: 'not-found' };
+const invalid = { name: 'BridgeHttpError', status: 400, code: 'INVALID_REQUEST', kind: 'rejected' };
 
 export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<Subject>): void {
-  /** One connection to the live feed, collecting what it delivers until the test ends. */
-  function follow(api: BridgeApi, options: { lastEventId: number | null; session?: number }) {
+  /** The live feed, collecting what it delivers until the test ends. */
+  function follow(api: BridgeApi, options: { after: number | null; session?: number }) {
     const controller = new AbortController();
-    const events: StreamEvent[] = [];
+    const events: SpeechFeedEvent[] = [];
     const ended = (async () => {
-      for await (const event of api.streamSpeech({ ...options, signal: controller.signal })) {
+      for await (const event of api.speechFeed({ ...options, signal: controller.signal })) {
         events.push(event);
       }
     })();
@@ -261,20 +264,31 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
     });
   });
 
-  describe('streamSpeech', () => {
-    it('first tells where it starts, then delivers what is new', async () => {
+  describe('speechFeed', () => {
+    /** A feed that has delivered the entry before it, so it is known to be connected. */
+    async function connected(subject: Subject, api: BridgeApi) {
+      await subject.speak('before');
+      const feed = follow(api, { after: 0 });
+      await vi.waitFor(() => expect(feed.heard()).toEqual(['before']));
+      return feed;
+    }
+
+    it('delivers only what is new without after', async () => {
       const subject = await setup();
       await subject.speak('before');
-      const feed = follow(subject.api(), { lastEventId: null });
-      await vi.waitFor(() => expect(feed.events).toEqual([{ type: 'position', seq: 1 }]));
-      await subject.speak('live');
-      await vi.waitFor(() => expect(feed.heard()).toEqual(['live']));
+      const feed = follow(subject.api(), { after: null });
+      // Nothing says when the feed is connected: speak until it hears something.
+      await vi.waitFor(async () => {
+        await subject.speak('live');
+        expect(feed.heard()).toContain('live');
+      });
+      expect(feed.heard()).not.toContain('before');
     });
 
-    it('replays what came after lastEventId, without a position', async () => {
+    it('replays what came after after', async () => {
       const subject = await setup();
       await subject.speak('one', 'two');
-      const feed = follow(subject.api(), { lastEventId: 1 });
+      const feed = follow(subject.api(), { after: 1 });
       await vi.waitFor(() => expect(feed.heard()).toEqual(['two']));
       expect(feed.events.map((e) => e.type)).toEqual(['entry']);
     });
@@ -282,19 +296,27 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
     it.each([
       ['dropped from the full buffer', { maxEntries: 2 }, 0, ['two', 'three']],
       ['never handed out', {}, 1000, ['one', 'two', 'three']],
-    ])('says truncated first for entries %s', async (_what, options, lastEventId, replay) => {
+    ])('says truncated first for entries %s', async (_what, options, after, replay) => {
       const subject = await setup(options);
       await subject.speak('one', 'two', 'three');
-      const feed = follow(subject.api(), { lastEventId });
+      const feed = follow(subject.api(), { after });
       await vi.waitFor(() => expect(feed.heard()).toEqual(replay));
       expect(feed.events[0]).toEqual({ type: 'truncated' });
+    });
+
+    it('resumes after a drop with no gap', async () => {
+      const subject = await setup();
+      const feed = await connected(subject, subject.api());
+      subject.dropFeeds();
+      await subject.speak('meanwhile');
+      await vi.waitFor(() => expect(feed.heard()).toEqual(['before', 'meanwhile']));
+      expect(feed.events.map((e) => e.type)).toEqual(['entry', 'entry']);
     });
 
     it('reports sessions and clears', async () => {
       const subject = await setup();
       const api = subject.api();
-      const feed = follow(api, { lastEventId: null });
-      await vi.waitFor(() => expect(feed.events).toHaveLength(1));
+      const feed = await connected(subject, api);
       await api.startSession({ name: 'one' });
       await api.startSession({ name: 'two' });
       await api.clear();
@@ -315,7 +337,7 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       const api = subject.api();
       const one = await api.startSession({ name: 'one' });
       await subject.speak('first');
-      const feed = follow(api, { lastEventId: 0, session: one.id });
+      const feed = follow(api, { after: 0, session: one.id });
       await vi.waitFor(() => expect(feed.heard()).toEqual(['first']));
       await subject.speak('more');
       await api.startSession({ name: 'two' });
@@ -323,10 +345,19 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       await vi.waitFor(() => expect(feed.heard()).toEqual(['first', 'more']));
     });
 
+    it('refuses the session of nobody instead of trying again', async () => {
+      const subject = await setup();
+      const feed = subject.api().speechFeed({
+        after: null,
+        session: 99,
+        signal: new AbortController().signal,
+      });
+      await expect(feed[Symbol.asyncIterator]().next()).rejects.toMatchObject(notFound);
+    });
+
     it('ends when its signal aborts', async () => {
       const subject = await setup();
-      const feed = follow(subject.api(), { lastEventId: null });
-      await vi.waitFor(() => expect(feed.events).toHaveLength(1));
+      const feed = await connected(subject, subject.api());
       await expect(feed.stop()).resolves.toBeUndefined();
     });
   });

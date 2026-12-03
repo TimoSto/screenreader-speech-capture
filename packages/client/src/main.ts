@@ -98,7 +98,9 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput, Playwrig
     const env = options.env ?? process.env;
     const config = createClientConfig(env);
     this.#resolveUrl = async () => (await config.get('url', { url: options.baseUrl })).value;
+    const clock = new SystemClock();
     const api = new FetchBridgeApi({
+      clock,
       baseUrl: this.#resolveUrl,
       clientName: libraryClientName(options.clientName, env[CLIENT_NAME_ENV], {
         host: hostname(),
@@ -106,7 +108,7 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput, Playwrig
       }),
     });
     const cursor = new SpeechCursor();
-    this.#service = new SpeechCaptureService({ api, clock: new SystemClock(), cursor });
+    this.#service = new SpeechCaptureService({ api, clock, cursor });
     this.#input = new NativeInputService({
       api,
       cursor,

@@ -1,15 +1,18 @@
 import type { SpeechFeedEvent } from '../../domain/feed-event.js';
+import { toError } from '../../domain/errors.js';
 import { isSpeech, type SpeechEntry } from '../../domain/speech-entry.js';
 import type { OnSpeechOptions } from '../ports/in/speech-capture.js';
-import { speechEvents, type SpeechEventsDeps } from './speech-events.js';
+import type { BridgeApi } from '../ports/out/bridge-api.js';
 
-export type LiveFeedDeps = SpeechEventsDeps;
+export interface LiveFeedDeps {
+  api: Pick<BridgeApi, 'speechFeed'>;
+}
 
 type Listener = (entry: SpeechEntry) => void;
 
 /**
- * Starts the live feed (`onSpeech`): it delivers the bridge's SSE events to `listener` and the
- * `options` callbacks, and reconnects with backoff until unsubscribed or a fatal error.
+ * Starts the live feed (`onSpeech`): it delivers the bridge's feed events to `listener` and the
+ * `options` callbacks until unsubscribed or an error the feed can't get over.
  * Returns the unsubscribe function.
  */
 export function startLiveFeed(
@@ -22,7 +25,7 @@ export function startLiveFeed(
   return () => controller.abort();
 }
 
-/** One subscription: dispatches the events of {@link speechEvents} to the listener and callbacks. */
+/** One subscription: dispatches the feed's events to the listener and callbacks. */
 class LiveFeed {
   constructor(
     private readonly deps: LiveFeedDeps,
@@ -35,8 +38,8 @@ class LiveFeed {
   async run(): Promise<void> {
     const { signal } = this;
     try {
-      const events = speechEvents(this.deps, {
-        since: this.options.since ?? null,
+      const events = this.deps.api.speechFeed({
+        after: this.options.since ?? null,
         signal,
         onRetry: (error) => this.#report(error, true),
       });
@@ -95,8 +98,4 @@ function guard(callback: () => unknown, failed: (error: unknown) => void): void 
   } catch (error) {
     failed(error);
   }
-}
-
-function toError(error: unknown): Error {
-  return error instanceof Error ? error : new Error(String(error));
 }

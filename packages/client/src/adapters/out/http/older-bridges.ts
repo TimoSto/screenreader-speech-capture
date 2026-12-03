@@ -1,7 +1,8 @@
 // What it takes to work with a bridge of an older API (docs/usage/http-api.md#versioning).
 import { API_VERSION, NUMPAD_KEYS, parseKeyChord } from '@screenreader-speech-capture/shared';
 import { API_SINCE, isOlderApi } from './api-features.js';
-import { BridgeHttpError, INVALID_RESPONSE } from '../../../domain/errors.js';
+import { INVALID_RESPONSE, type BridgeHttpError } from '../../../domain/errors.js';
+import { httpError } from './http-error.js';
 
 /**
  * The API versions a request needs, by the way an older bridge fails it
@@ -63,7 +64,7 @@ export function updateNeeded(
   /** Added to the hint. */
   then = '',
 ): BridgeHttpError {
-  return new BridgeHttpError(
+  return httpError(
     error.status,
     error.code,
     error.reason,
@@ -82,7 +83,7 @@ export function checkKeyGuard(bridge: string | null): void {
   const needed = API_SINCE.expectedTarget;
   if (bridge !== null && !isOlderApi(bridge, needed)) return;
   const speaks = bridge === null ? `an API before ${API_SINCE.versionHeader}` : `API ${bridge}`;
-  throw new BridgeHttpError(
+  throw httpError(
     409,
     'WRONG_WINDOW',
     `The bridge speaks ${speaks}, and expectedTarget needs API ${needed} or later: update the ` +

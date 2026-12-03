@@ -1,10 +1,11 @@
+import { httpError } from '../src/adapters/out/http/http-error.js';
 import type {
   BridgeApi,
   CaptureRequest,
   InputCapture,
   KeyPress,
+  SpeechFeedOptions,
   SpeechPage,
-  StreamEvent,
 } from '../src/application/ports/out/bridge-api.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
 import type { BridgeStatus } from '../src/domain/bridge-status.js';
@@ -17,9 +18,11 @@ import type {
 import type { SpeechFeedEvent } from '../src/domain/feed-event.js';
 import type { Session, SessionList, SessionRef, StartedSession } from '../src/domain/session.js';
 import type { SpeechEntry } from '../src/domain/speech-entry.js';
+import { resilientFeed } from '../src/adapters/out/http/resilient-feed.js';
+import type { ConnectionOptions, StreamEvent } from '../src/adapters/out/http/speech-stream.js';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { checkApiVersion } from '../src/domain/api-version.js';
-import { BridgeHttpError, BridgeUnreachableError } from '../src/domain/errors.js';
+import { BridgeUnreachableError } from '../src/domain/errors.js';
 
 /**
  * Virtual time: `sleep` advances `now` and runs the actions scheduled up to then, so tests can say
@@ -118,8 +121,8 @@ export class FakeBridgeApi implements BridgeApi {
   down = false;
   /** The live feeds connect but deliver no entries, as behind a proxy that holds them back. */
   stalled = false;
-  /** The virtual time captures (`captureKeys`, `captureClick`) run on. */
-  clock: FakeClock | undefined;
+  /** The time captures (`captureKeys`, `captureClick`) and the live feed's reconnects run on. */
+  clock: Clock | undefined;
   /** The `capture` of every capture request, oldest first. */
   readonly captures: CaptureRequest[] = [];
   /**
@@ -149,7 +152,7 @@ export class FakeBridgeApi implements BridgeApi {
     else if (session !== undefined) {
       sessionId = session === 'current' ? this.current?.id : session;
       if (sessionId === undefined || !this.allSessions.some((s) => s.id === sessionId)) {
-        return Promise.reject(new BridgeHttpError(404, 'NOT_FOUND', 'No such session'));
+        return Promise.reject(httpError(404, 'NOT_FOUND', 'No such session'));
       }
     }
     const after = this.entries.filter(
@@ -175,12 +178,10 @@ export class FakeBridgeApi implements BridgeApi {
             ? this.current?.id
             : session;
       if (id === undefined) {
-        return Promise.reject(new BridgeHttpError(404, 'NOT_FOUND', 'No session is current'));
+        return Promise.reject(httpError(404, 'NOT_FOUND', 'No session is current'));
       }
       if (id !== null && id !== this.current?.id) {
-        return Promise.reject(
-          new BridgeHttpError(400, 'INVALID_REQUEST', 'only the current session'),
-        );
+        return Promise.reject(httpError(400, 'INVALID_REQUEST', 'only the current session'));
       }
       this.entries = this.entries.filter((e) => e.sessionId !== id);
       this.emit({ type: 'clear' });
@@ -203,7 +204,7 @@ export class FakeBridgeApi implements BridgeApi {
     if (failure) return failure;
     const sessionId = session === 'current' || session === 'active' ? this.current?.id : session;
     if (session === 'current' && sessionId === undefined) {
-      return Promise.reject(new BridgeHttpError(404, 'NOT_FOUND', 'No session is current'));
+      return Promise.reject(httpError(404, 'NOT_FOUND', 'No session is current'));
     }
     const found = this.entries.findLast(
       (e) =>
@@ -254,11 +255,10 @@ export class FakeBridgeApi implements BridgeApi {
     const failure = this.fail();
     if (failure) return failure;
     const found = this.allSessions.find((s) => s.id === id);
-    if (!found)
-      return Promise.reject(new BridgeHttpError(404, 'NOT_FOUND', `Session ${id} does not exist`));
+    if (!found) return Promise.reject(httpError(404, 'NOT_FOUND', `Session ${id} does not exist`));
     if (found.id === this.current?.id) {
       return Promise.reject(
-        new BridgeHttpError(400, 'INVALID_REQUEST', 'the current session cannot be deleted'),
+        httpError(400, 'INVALID_REQUEST', 'the current session cannot be deleted'),
       );
     }
     this.allSessions.splice(this.allSessions.indexOf(found), 1);
@@ -326,7 +326,7 @@ export class FakeBridgeApi implements BridgeApi {
         w.target === request.target &&
         (request.title === undefined || w.titleOf().includes(request.title)),
     );
-    if (!found) return Promise.reject(new BridgeHttpError(404, 'NOT_FOUND', 'No such window'));
+    if (!found) return Promise.reject(httpError(404, 'NOT_FOUND', 'No such window'));
     return Promise.resolve({ title: found.titleOf(), pid: found.pid });
   }
 
@@ -378,11 +378,15 @@ export class FakeBridgeApi implements BridgeApi {
     return { ...sent, status, startSeq, entries: spoken(), omitted: 0, truncated: false };
   }
 
-  async *streamSpeech(options: {
-    lastEventId: number | null;
-    session?: number | undefined;
-    signal: AbortSignal;
-  }): AsyncGenerator<StreamEvent> {
+  /** The adapter's own reconnect loop over this fake's connections, so the two can't drift. */
+  speechFeed(options: SpeechFeedOptions): AsyncGenerator<SpeechFeedEvent> {
+    const { clock } = this;
+    if (!clock) throw new Error('FakeBridgeApi.clock is needed for the live feed');
+    return resilientFeed((connection) => this.connect(connection), clock, options);
+  }
+
+  /** One connection to the live feed. */
+  private async *connect(options: ConnectionOptions): AsyncGenerator<StreamEvent> {
     const { lastEventId, session, signal } = options;
     this.calls.push(`stream ${lastEventId}${session === undefined ? '' : ` session=${session}`}`);
     // A macrotask before a connection fails, as on a real socket: otherwise the reconnect loop runs
@@ -390,7 +394,7 @@ export class FakeBridgeApi implements BridgeApi {
     if (this.down) await new Promise((resolve) => setImmediate(resolve));
     await this.fail();
     if (session !== undefined && !this.allSessions.some((s) => s.id === session)) {
-      throw new BridgeHttpError(404, 'NOT_FOUND', 'No such session');
+      throw httpError(404, 'NOT_FOUND', 'No such session');
     }
     const stream = new FakeStream(session);
     // Like the bridge: a cursor above every seq handed out is a gap, replayed from the start.

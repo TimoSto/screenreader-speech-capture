@@ -1,5 +1,6 @@
 import { checkDto, type DtoOf, type DtoSchema } from '@screenreader-speech-capture/shared';
-import { BridgeHttpError, INVALID_RESPONSE } from '../../../domain/errors.js';
+import { INVALID_RESPONSE } from '../../../domain/errors.js';
+import { httpError } from './http-error.js';
 
 /**
  * `body` checked against the contract. A body that doesn't match fails here, at the boundary,
@@ -13,7 +14,7 @@ export function parseBody<S extends DtoSchema>(
 ): DtoOf<S> {
   const checked = checkDto(schema, body);
   if (checked.ok) return checked.value;
-  throw new BridgeHttpError(
+  throw httpError(
     status,
     INVALID_RESPONSE,
     `The bridge answered ${what} with an unexpected body: ${checked.field}: ${checked.message}`,

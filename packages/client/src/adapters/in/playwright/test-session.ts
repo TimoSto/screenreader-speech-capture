@@ -149,7 +149,7 @@ async function transcriptOf(
   } catch (error) {
     warn('read the speech transcript', error);
     // The bridge knows every id of its own run: one it doesn't know is from before a restart.
-    if (error instanceof BridgeHttpError && error.status === 404) return RESTARTED;
+    if (error instanceof BridgeHttpError && error.kind === 'not-found') return RESTARTED;
     return `(speech transcript not available: ${messageOf(error)})`;
   }
 }

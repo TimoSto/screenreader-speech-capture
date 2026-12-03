@@ -3,14 +3,15 @@ import {
   SpeechEntrySchema,
   type DtoSchema,
 } from '@screenreader-speech-capture/shared';
-import type { StreamEvent } from '../../../application/ports/out/bridge-api.js';
 import {
   BridgeHttpError,
   BridgeUnreachableError,
   INVALID_RESPONSE,
 } from '../../../domain/errors.js';
+import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
 import { REQUEST_TIMEOUT_MS, type BridgeTransport } from './bridge-transport.js';
 import { parseBody } from './check-body.js';
+import { httpError } from './http-error.js';
 import { toEntry, toSession } from './mappers.js';
 import { parseSse, type SseMessage } from './sse-parser.js';
 
@@ -20,14 +21,32 @@ import { parseSse, type SseMessage } from './sse-parser.js';
  */
 const STREAM_IDLE_MS = 45_000;
 
-/** One connection to the live feed, as the port's `streamSpeech` promises it. */
+/**
+ * What one connection to the live feed delivers: the feed events, plus `position` first on a
+ * connection without `lastEventId` (API 1.12): the `seq` of the newest entry the bridge had
+ * recorded, from where a reconnect picks up if no entry came before the connection dropped.
+ */
+export type StreamEvent = SpeechFeedEvent | { type: 'position'; seq: number };
+
+export interface ConnectionOptions {
+  lastEventId: number | null;
+  session?: number | undefined;
+  signal: AbortSignal;
+}
+
+/** One connection: ends or throws when it drops; `signal` closes it. */
+export type Connect = (options: ConnectionOptions) => AsyncIterable<StreamEvent>;
+
+/**
+ * One connection to the live feed (`GET /api/v1/speech/stream`). With `lastEventId` the bridge
+ * first replays the buffered entries with `seq > lastEventId`, after a `truncated` if some are
+ * missing (all of them if `lastEventId` is above every `seq` the bridge handed out). With
+ * `session` (API 1.3), only that session's entries. `resilient-feed.ts` makes the port's feed of
+ * these.
+ */
 export async function* streamSpeech(
   transport: BridgeTransport,
-  options: {
-    lastEventId: number | null;
-    session?: number | undefined;
-    signal: AbortSignal;
-  },
+  options: ConnectionOptions,
 ): AsyncGenerator<StreamEvent> {
   const { lastEventId, session, signal } = options;
   // Aborted by the caller, or by the watchdog when the bridge stays silent.
@@ -86,7 +105,7 @@ function toStreamEvent({ event, data, id }: SseMessage): StreamEvent | undefined
       // The `seq` is the event's `id`, so a plain `EventSource` follows it too.
       const seq = id !== undefined && /^\d+$/.test(id) ? Number(id) : NaN;
       if (!Number.isSafeInteger(seq)) {
-        throw new BridgeHttpError(
+        throw httpError(
           200,
           INVALID_RESPONSE,
           `the live feed's position event has no valid id (${JSON.stringify(id)})`,

@@ -172,7 +172,7 @@ export class SpeechCaptureService implements SpeechCapture {
         last = `state is ${status.bridge.state}`;
       } catch (error) {
         signal?.throwIfAborted();
-        const starting = error instanceof BridgeHttpError && error.status === 503;
+        const starting = error instanceof BridgeHttpError && error.kind === 'unavailable';
         if (!(error instanceof BridgeUnreachableError) && !starting) throw error;
         last = error.message;
       }
@@ -201,8 +201,7 @@ export class SpeechCaptureService implements SpeechCapture {
   }
 
   onSpeech(listener: (entry: SpeechEntry) => void, options: OnSpeechOptions = {}): () => void {
-    const { api, clock } = this.deps;
-    return startLiveFeed({ api, clock }, listener, options);
+    return startLiveFeed({ api: this.deps.api }, listener, options);
   }
 
   /** {@link Clock.sleep} that rejects with the signal's reason. */

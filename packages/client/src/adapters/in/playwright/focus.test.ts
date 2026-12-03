@@ -8,6 +8,7 @@ describe('focusAndDrain', () => {
   function bridge() {
     const api = new FakeBridgeApi();
     const clock = new FakeClock();
+    api.clock = clock;
     const speech = new SpeechCaptureService({ api, clock, cursor: new SpeechCursor() });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     onTestFinished(() => warn.mockRestore());

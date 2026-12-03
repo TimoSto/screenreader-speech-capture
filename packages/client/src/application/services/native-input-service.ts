@@ -11,7 +11,7 @@ import {
   type ScreenPoint,
 } from '../../domain/native-input.js';
 import type { CallOptions } from '../../domain/call-options.js';
-import { BridgeHttpError, SpeechTimeoutError } from '../../domain/errors.js';
+import { BridgeHttpError, SpeechTimeoutError, type BridgeErrorKind } from '../../domain/errors.js';
 import type { SpeechCursor } from '../../domain/speech-cursor.js';
 import { speechText } from '../../domain/speech-entry.js';
 import type {
@@ -37,8 +37,8 @@ interface NativeInputServiceDeps {
   random: () => string;
 }
 
-/** Codes that mean "the bridge can't bring this window forward": the click is the fallback. */
-const CANNOT_FOCUS = new Set(['NOT_FOUND', 'INPUT_DISABLED']);
+/** Failures that mean "the bridge can't bring this window forward": the click is the fallback. */
+const CANNOT_FOCUS: ReadonlySet<BridgeErrorKind> = new Set(['not-found', 'input-disabled']);
 
 /** {@link NativeInput} on the bridge's native input endpoints (docs/usage/native-input.md). */
 export class NativeInputService implements NativeInput {
@@ -109,7 +109,7 @@ export class NativeInputService implements NativeInput {
     try {
       return await this.deps.api.focusWindow({ target: 'playwright', title: marker }, options);
     } catch (error) {
-      if (error instanceof BridgeHttpError && CANNOT_FOCUS.has(error.code)) return null;
+      if (error instanceof BridgeHttpError && CANNOT_FOCUS.has(error.kind)) return null;
       throw error;
     } finally {
       await page.evaluate(

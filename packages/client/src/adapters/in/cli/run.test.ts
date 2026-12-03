@@ -1,3 +1,4 @@
+import { httpError } from '../../out/http/http-error.js';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +14,6 @@ import { NativeInputService } from '../../../application/services/native-input-s
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import { SpeechCaptureService } from '../../../application/services/speech-capture-service.js';
 import {
-  BridgeHttpError,
   BridgeUnreachableError,
   ClientConfigError,
   IncompatibleBridgeError,
@@ -689,7 +689,7 @@ describe('speech commands', () => {
 
   it.each([
     [new BridgeUnreachableError('http://vm:1'), 'not reachable'],
-    [new BridgeHttpError(500, 'INTERNAL', 'boom'), 'boom (HTTP 500, INTERNAL)'],
+    [httpError(500, 'INTERNAL', 'boom'), 'boom (HTTP 500, INTERNAL)'],
     [new IncompatibleBridgeError('2.0', '1.0'), 'speaks API 2.0'],
   ])('exits 2 for %s', async (error, message) => {
     const fake = fakeSpeech();
@@ -925,9 +925,7 @@ describe('native input commands', () => {
     expect((await cli(['press'])).code).toBe(EXIT.usage);
     const fake = fakeSpeech();
     await fake.api.status();
-    fake.api.failures.push(
-      new BridgeHttpError(409, 'INPUT_DISABLED', 'Native input is not available'),
-    );
+    fake.api.failures.push(httpError(409, 'INPUT_DISABLED', 'Native input is not available'));
     const result = await cli(['press', 'a'], fake);
     expect(result.code).toBe(EXIT.bridge);
   });
@@ -1313,7 +1311,7 @@ describe('tail', () => {
     await vi.waitFor(() => expect(t.api.openStreams).toBe(1));
     t.api.speak('one');
     await vi.waitFor(() => expect(t.output.stdout).not.toBe(''));
-    t.api.dropStreams(new BridgeHttpError(404, 'NOT_FOUND', 'Gone'));
+    t.api.dropStreams(httpError(404, 'NOT_FOUND', 'Gone'));
     expect(await t.done).toBe(EXIT.bridge);
     expectCliOutput(['tail', '--json'], t.output.stdout);
     const lines = t.output.stdout.trim().split('\n');
@@ -1355,7 +1353,7 @@ describe('errors', () => {
     const fake = fakeSpeech();
     await fake.api.status();
     fake.api.failures.push(
-      new BridgeHttpError(400, 'INVALID_REQUEST', 'keys: at most 100 chords', { field: 'keys' }),
+      httpError(400, 'INVALID_REQUEST', 'keys: at most 100 chords', { field: 'keys' }),
     );
     const result = await cli(['press', 'h', '--json'], fake);
     expect(result.code).toBe(EXIT.bridge);

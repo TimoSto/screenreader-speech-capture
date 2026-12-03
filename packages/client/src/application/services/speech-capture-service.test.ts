@@ -1,3 +1,4 @@
+import { httpError } from '../../adapters/out/http/http-error.js';
 import { API_LIMITS } from '@screenreader-speech-capture/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeBridgeApi, FakeClock } from '../../../test/fakes.js';
@@ -17,6 +18,7 @@ import { SpeechCaptureService } from './speech-capture-service.js';
 function setup() {
   const api = new FakeBridgeApi();
   const clock = new FakeClock();
+  api.clock = clock;
   const sr = new SpeechCaptureService({ api, clock, cursor: new SpeechCursor() });
   return { api, clock, sr };
 }
@@ -355,7 +357,8 @@ describe('cancelling', () => {
   function live() {
     const api = new FakeBridgeApi();
     const cursor = new SpeechCursor();
-    const sr = new SpeechCaptureService({ api, clock: new SystemClock(), cursor });
+    api.clock = new SystemClock();
+    const sr = new SpeechCaptureService({ api, clock: api.clock, cursor });
     return { api, sr, controller: new AbortController() };
   }
 
@@ -1191,7 +1194,7 @@ describe('waitForReady', () => {
     const { api, clock, sr } = setup();
     api.failures = [
       new BridgeUnreachableError('http://vm:5151'),
-      new BridgeHttpError(503, 'SERVICE_UNAVAILABLE', 'starting'),
+      httpError(503, 'SERVICE_UNAVAILABLE', 'starting'),
     ];
     api.state = 'starting';
     clock.at(1500, () => (api.state = 'ready'));
@@ -1204,7 +1207,7 @@ describe('waitForReady', () => {
     await expect(sr.waitForReady({ timeout: 1000 })).rejects.toThrow(
       new BridgeNotReadyError('The bridge was not ready within 1000 ms: state is starting'),
     );
-    api.failures = [new BridgeHttpError(500, 'INTERNAL', 'boom')];
+    api.failures = [httpError(500, 'INTERNAL', 'boom')];
     await expect(sr.waitForReady()).rejects.toThrow(BridgeHttpError);
   });
 });

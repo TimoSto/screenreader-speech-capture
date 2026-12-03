@@ -16,6 +16,7 @@ import {
 } from '../../../domain/errors.js';
 import { isOlderApi } from './api-features.js';
 import { parseBody } from './check-body.js';
+import { httpError } from './http-error.js';
 import { neededFor, updateNeeded, type Needs } from './older-bridges.js';
 import { either } from './signals.js';
 
@@ -97,7 +98,7 @@ export class BridgeTransport {
     try {
       body = JSON.parse(text);
     } catch {
-      throw new BridgeHttpError(
+      throw httpError(
         response.status,
         INVALID_RESPONSE,
         `The bridge answered ${what} with a body that is not JSON`,
@@ -224,8 +225,8 @@ async function toHttpError(response: Response): Promise<BridgeHttpError> {
   const parsed = checkDto(AnyErrorBodySchema, body);
   if (!parsed.ok) {
     // Not the bridge's error format, for example a proxy in between.
-    return new BridgeHttpError(response.status, 'HTTP_ERROR', response.statusText);
+    return httpError(response.status, 'HTTP_ERROR', response.statusText);
   }
   const { error } = parsed.value;
-  return new BridgeHttpError(response.status, error.code, error.message, error.details);
+  return httpError(response.status, error.code, error.message, error.details);
 }
