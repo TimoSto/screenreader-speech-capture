@@ -99,6 +99,19 @@ describe('HttpServer', () => {
       );
     });
 
+    it('refuses an API read another site makes the browser send, but not the UI', async () => {
+      const { http } = server(ui);
+      const port = await http.start(settings);
+      const headers = { 'sec-fetch-site': 'cross-site' };
+      const api = await fetch(`http://127.0.0.1:${port}/api/v1/status`, { headers });
+      expect(api.status).toBe(403);
+      expect(await api.json()).toMatchObject({
+        error: { code: 'FORBIDDEN', details: { fetchSite: 'cross-site' } },
+      });
+      const page = await fetch(`http://127.0.0.1:${port}/ui/`, { headers });
+      expect(await page.text()).toBe('ui /ui/');
+    });
+
     it('leaves the API to the router, so an unknown API path is still a 404 error body', async () => {
       const { http } = server(ui);
       const port = await http.start(settings);

@@ -414,6 +414,18 @@ in the VM's browser could still open a WebSocket to `127.0.0.1:3000` directly. A
 would hide that port only as long as nothing reveals it; the token is the real answer, and until
 then the bridge only claims to protect what goes through it.
 
+## Cross-site reads are refused, user regexes are not limited
+
+`GET /speech/wait?regex=` runs the caller's regular expression on the bridge's only thread, so a
+pattern with catastrophic backtracking stops the bridge. Reads skip the `Origin` check, and a page
+in any browser that reaches the bridge could send one with an `<img src>`. The bridge now refuses
+API and service requests whose `Sec-Fetch-Site` is `cross-site` or `same-site`
+([Host and origin](../usage/security.md#host-and-origin)). That closes every read a foreign page
+triggers, not only this one, and costs one header check.
+
+The regex itself gets no time limit. Whoever can still send one reaches `/playwright` too, which is
+remote command execution; a limit would need a worker or `vm` behind a new port for no real gain.
+
 ## The API contract is valibot schemas
 
 The DTOs in `packages/shared` are [valibot](https://valibot.dev) schemas, and their TS types are

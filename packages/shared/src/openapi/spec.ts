@@ -69,8 +69,9 @@ Every error has the same body (\`ErrorBody\`). Clients must handle unknown error
 of their HTTP status.
 
 Every endpoint answers \`403 FORBIDDEN\` (\`Forbidden\`) when the \`Host\` header names a host the
-bridge doesn't answer to, or a \`POST\` / \`PUT\` / \`DELETE\` carries a foreign \`Origin\`
-(\`docs/usage/security.md#host-and-origin\`).
+bridge doesn't answer to, a \`POST\` / \`PUT\` / \`DELETE\` carries a foreign \`Origin\`, or a
+browser sent the request for another site's page (\`Sec-Fetch-Site\` \`cross-site\` or
+\`same-site\`) (\`docs/usage/security.md#host-and-origin\`).
 `,
   license: {
     name: 'MIT',
@@ -1090,7 +1091,8 @@ export const RESPONSES = {
     },
   },
   Forbidden: {
-    description: 'Foreign `Host` header or `Origin` (DNS rebinding and cross-site protection).',
+    description:
+      'Foreign `Host` header, `Origin` or `Sec-Fetch-Site` (DNS rebinding and cross-site protection).',
     content: {
       'application/json': {
         schema: {

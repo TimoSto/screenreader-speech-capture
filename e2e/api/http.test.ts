@@ -126,6 +126,26 @@ it('refuses a change from a foreign Origin with 403, but not a read', async () =
   expect((await getStatus(bridge)).session.current).toBeNull();
 });
 
+it('refuses a read that another site makes the browser send (<img src>), on every path', async () => {
+  const bridge = await startTestBridge();
+  const headers = { 'sec-fetch-site': 'cross-site' };
+  // The slow pattern never runs: the check comes first.
+  const wait = `${bridge.url}${API_PREFIX}/speech/wait?regex=${encodeURIComponent('(.*)*!')}`;
+
+  for (const url of [
+    wait,
+    `${bridge.url}${PLAYWRIGHT_PATH}`,
+    `${bridge.url}${PLAYWRIGHT_MCP_PATH}`,
+  ]) {
+    const error = await expectError(await request(url, { headers }), 403, 'FORBIDDEN');
+    expect(error.details).toEqual({ fetchSite: 'cross-site' });
+  }
+  const own = await request(`${bridge.url}${API_PREFIX}/status`, {
+    headers: { 'sec-fetch-site': 'same-origin' },
+  });
+  expect(own.status).toBe(200);
+});
+
 it('refuses even a read from a foreign Origin on the paths of the services', async () => {
   const bridge = await startTestBridge();
 

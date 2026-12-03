@@ -5,7 +5,8 @@ import { AppError } from '../../../domain/errors.js';
 // Protection against DNS rebinding and cross-site requests
 // (docs/usage/security.md#host-and-origin). A page in the VM's browser can point a domain of its
 // own at the bridge and so become same-origin with it, or post a form to it. The `Host` header
-// shows the first, the `Origin` header the second.
+// shows the first, the `Origin` header the second. A page can also make the browser send a read
+// (`<img src>`, a navigation), which has no `Origin` but a `Sec-Fetch-Site` header.
 
 export interface AccessRules {
   /** `http.allowedHosts`: more accepted host names. `*` accepts any. */
@@ -17,15 +18,31 @@ export interface AccessRules {
 /** Methods that don't change anything. Other methods with a foreign `Origin` are refused. */
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+/** `Sec-Fetch-Site` values of a request the user made on the bridge's own page or address bar. */
+const OWN_FETCH_SITES = new Set(['same-origin', 'none']);
+
+export interface AccessOptions {
+  /**
+   * Refuse a foreign `Origin` for every method: for the proxied services, where a page could open
+   * a WebSocket or read an event stream (docs/usage/security.md#host-and-origin).
+   */
+  strictOrigin?: boolean;
+  /**
+   * `refuse`: a request a browser sends for another site's page (`Sec-Fetch-Site` other than
+   * `same-origin` or `none`) is refused, reads included: the API and the services. `allow`: the
+   * web UI, which a link on another site may open.
+   */
+  crossSite?: 'refuse' | 'allow';
+}
+
 /**
- * Throws `FORBIDDEN` if the request comes through a foreign host name or from a foreign page.
- * `strictOrigin` refuses a foreign `Origin` for every method: for the proxied services, where a
- * page could open a WebSocket or read an event stream (docs/usage/security.md#host-and-origin).
+ * Throws `FORBIDDEN` if the request comes through a foreign host name or from a foreign page
+ * (docs/usage/security.md#host-and-origin).
  */
 export function checkAccess(
   req: http.IncomingMessage,
   rules: AccessRules,
-  { strictOrigin = false }: { strictOrigin?: boolean } = {},
+  { strictOrigin = false, crossSite = 'allow' }: AccessOptions = {},
 ): void {
   const host = (req.headers.host ?? '').toLowerCase();
   const hostname = hostnameOf(host);
@@ -39,6 +56,11 @@ export function checkAccess(
         'http.allowedHosts (--allowed-hosts)',
       { host: hostname },
     );
+  }
+
+  const fetchSite = req.headers['sec-fetch-site'];
+  if (crossSite === 'refuse' && fetchSite !== undefined && !OWN_FETCH_SITES.has(fetchSite)) {
+    throw new AppError('FORBIDDEN', 'Requests from another site are not allowed', { fetchSite });
   }
 
   const origin = req.headers.origin;
