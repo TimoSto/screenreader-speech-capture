@@ -21,6 +21,10 @@ when the file says `json`. `--help` stays text unless `--json` is passed. An inv
 exit code `3` for every command except `config`, which still works so the file can be repaired.
 The library and the fixture don't use it.
 
+Text output has escape sequences and control characters other than tab and line feed removed:
+speech, markers, session names and window titles come from web pages, and a terminal would act on
+them. `--json` keeps the text as it is, with JSON's escapes.
+
 ## Commands
 
 Every command takes `--url` (overrides the [stored bridge URL](client.md#bridge-url)) and `--json` for

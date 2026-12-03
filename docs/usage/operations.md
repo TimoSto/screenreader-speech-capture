@@ -173,7 +173,10 @@ bridge uses), the Chromium check before each start, and every `connection … op
 first (a voice that reconnects for every phrase).
 
 After the prefix comes the timestamp (ISO 8601, UTC), the level (padded to 5 characters) and the
-message.
+message. Escape sequences and control characters other than tab are removed from the message,
+in the console and the file alike: speech, session names and the output of the child services
+come from outside, and a terminal would act on them (colours, a new window title, a line that
+overwrites another). Only the bridge's own colours remain.
 
 | Prefix | Colour (console) | Source |
 |---|---|---|

@@ -273,6 +273,17 @@ describe('speech commands', () => {
     expect(fake.api.calls.filter((call) => call.startsWith('clear'))).toEqual([]);
   });
 
+  it('prints text without control characters; --json keeps them, escaped', async () => {
+    const fake = fakeSpeech();
+    const said = 'Hello \u001b[2J\u001b]0;pwned\u0007world\rover\tend';
+    fake.api.speak(said);
+    const text = await cli(['text'], fake);
+    expect(text.stdout).toBe('Hello worldover\tend\n');
+    const json = await cli(['speech', '--json'], fake);
+    expect(json.stdout).not.toContain('\u001b');
+    expect(JSON.parse(json.stdout)).toMatchObject({ entries: [{ text: said }] });
+  });
+
   it('--since mark:<label> reads after the newest marker with that label', async () => {
     const fake = fakeSpeech();
     await cli(['mark', 'step-2'], fake);

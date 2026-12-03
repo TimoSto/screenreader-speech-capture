@@ -8,6 +8,7 @@ import { reportError } from './errors.js';
 import { commandHelp, helpText } from './help.js';
 import { helpJson } from './help-json.js';
 import { OPTIONS, UsageError, checkOptions } from './options.js';
+import { terminalSafe } from './terminal-text.js';
 
 export { EXIT, type CliIo } from './command.js';
 export { helpText } from './help.js';
@@ -16,7 +17,13 @@ export { helpText } from './help.js';
  * Runs one CLI invocation and returns its exit code. Never rejects: an error a command doesn't
  * expect is a bug and ends with exit code 4, not with Node's 1 ("no match").
  */
-export async function runCli(argv: readonly string[], io: CliIo): Promise<number> {
+export async function runCli(argv: readonly string[], terminal: CliIo): Promise<number> {
+  // Speech, names and titles come from outside; a terminal must not act on control characters.
+  const io: CliIo = {
+    ...terminal,
+    stdout: terminalSafe(terminal.stdout),
+    stderr: terminalSafe(terminal.stderr),
+  };
   // Known once the arguments parse; if they don't, a plain --json among them counts.
   const state = { json: argv.includes('--json') };
   try {
