@@ -28,6 +28,8 @@ interface PlaywrightMcpOptions {
   /** Replaces the Chromium install and the MCP command (tests). */
   launch?: Prepare;
   policy?: RestartPolicy;
+  /** Variables of the bridge's environment the service doesn't inherit. */
+  hiddenEnv?: readonly string[];
 }
 
 /**
@@ -59,5 +61,6 @@ export function playwrightMcp(options: PlaywrightMcpOptions): ChildProcessSuperv
     logger: options.logger,
     output,
     ...(options.policy ? { policy: options.policy } : {}),
+    ...(options.hiddenEnv ? { hiddenEnv: options.hiddenEnv } : {}),
   });
 }

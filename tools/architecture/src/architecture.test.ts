@@ -323,14 +323,17 @@ const cases: Record<string, Case[]> = {
 
 let eslint: ESLint;
 
-beforeAll(() => {
+beforeAll(async () => {
   eslint = new ESLint({
     cwd: root,
     // Only the architecture rules, and no type information: they need none, and it keeps the test fast.
     ruleFilter: ({ ruleId }) => RULES.has(ruleId),
     overrideConfig: { languageOptions: { parserOptions: { projectService: false } } },
   });
-});
+  // The first lint of each kind loads the config and the parsers: not one case's time limit.
+  await eslint.lintText('', { filePath: path.join(root, 'packages/bridge/src/main.ts') });
+  await eslint.lintText('', { filePath: path.join(root, 'packages/ui/src/routes/+page.svelte') });
+}, 60_000);
 
 describe.each(Object.entries(cases))('%s', (_, table) => {
   it.each(table)('$file: $code', async ({ file, code, rules }) => {

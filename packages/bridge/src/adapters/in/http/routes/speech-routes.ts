@@ -12,6 +12,7 @@ import {
   toSpeechListDto,
   toWaitResultDto,
 } from '../dto/speech.js';
+import { hangUpSignal } from '../hang-up.js';
 import {
   booleanParam,
   intParam,
@@ -60,12 +61,14 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
       if (label === undefined) throw invalidField('label', 'is required');
       sendJson(res, 200, toLatestMarkerDto(speech.latestMarker(label, sessionParam(url))));
     })
-    .add('GET', '/speech/wait', { query: WAIT_QUERY }, async ({ res, url }) => {
-      const controller = new AbortController();
+    .add('GET', '/speech/wait', { query: WAIT_QUERY }, async ({ req, res, url }) => {
       // The client went away before the answer: stop waiting.
-      res.on('close', () => {
-        if (!res.writableEnded) controller.abort();
-      });
+      const signal = hangUpSignal(req, res);
+      signal.addEventListener(
+        'abort',
+        () => logger.debug('speech wait: the client hung up before the answer'),
+        { once: true },
+      );
       let result: WaitResult;
       try {
         result = await waits.wait({
@@ -75,11 +78,11 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
           since: intParam(url, 'since'),
           timeoutMs: intParam(url, 'timeoutMs'),
           session: sessionParam(url),
-          signal: controller.signal,
+          signal,
         });
       } catch (error) {
         // Nobody left to answer, and a client hanging up is not an error.
-        if (controller.signal.aborted) return;
+        if (signal.aborted) return;
         throw error;
       }
       // A timeout is an expected answer, not an error: `408` would invite clients and proxies

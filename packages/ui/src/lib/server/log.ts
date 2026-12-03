@@ -1,36 +1,25 @@
-/** What the BFF logs through: the bridge's `Logger` port, as far as the UI uses it. */
-export interface ServerLog {
-  error(message: string): void;
-  warn(message: string): void;
-}
+import { UI_LOGGER_KEY, type UiServerLog } from '@screenreader-speech-capture/shared';
 
-/**
- * Where the bridge puts its `[web-ui]` logger before it loads the UI (`UI_LOGGER_KEY` in
- * `packages/bridge/src/adapters/in/http/ui-mount.ts`; the bridge and the UI don't import each
- * other).
- */
-const BRIDGE_LOGGER_KEY = Symbol.for('screenreader-speech-capture.ui-logger');
-
-function isServerLog(value: unknown): value is ServerLog {
+function isServerLog(value: unknown): value is UiServerLog {
   return (
     typeof value === 'object' &&
     value !== null &&
-    typeof (value as ServerLog).error === 'function' &&
-    typeof (value as ServerLog).warn === 'function'
+    typeof (value as UiServerLog).error === 'function' &&
+    typeof (value as UiServerLog).warn === 'function'
   );
 }
 
 /** `pnpm dev:ui` has no bridge in its process: the Vite dev server's console stands in. */
-const consoleLog: ServerLog = {
+const consoleLog: UiServerLog = {
   error: (message) => console.error(`[web-ui] ${message}`),
   warn: (message) => console.warn(`[web-ui] ${message}`),
 };
 
 /**
- * The bridge log inside the bridge, the console otherwise. Read per call, so it doesn't matter
- * whether this module loads before or after the bridge sets it.
+ * The bridge log the bridge puts on `globalThis` before it loads the UI, the console otherwise.
+ * Read per call, so it doesn't matter whether this module loads before or after the bridge sets it.
  */
-export function serverLog(): ServerLog {
-  const bridge = (globalThis as Record<symbol, unknown>)[BRIDGE_LOGGER_KEY];
+export function serverLog(): UiServerLog {
+  const bridge = (globalThis as Record<symbol, unknown>)[UI_LOGGER_KEY];
   return isServerLog(bridge) ? bridge : consoleLog;
 }

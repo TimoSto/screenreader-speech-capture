@@ -1,29 +1,23 @@
 import { existsSync } from 'node:fs';
 import type http from 'node:http';
+import {
+  BRIDGE_API_URL_ENV,
+  LOCAL_HEADER,
+  UI_LOGGER_KEY,
+} from '@screenreader-speech-capture/shared';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import { AppError } from '../../../domain/errors.js';
 import { hostPort, isOwnAddress, isWildcard } from '../../shared/net/reachable-urls.js';
 import type { UiHandler } from './ui-handler.js';
 
-/** The environment variable the UI's BFF reads the bridge's address from. */
-export const BRIDGE_API_URL_ENV = 'SR_BRIDGE_API_URL';
-
 /** The header adapter-node reads the request's protocol from (`PROTOCOL_HEADER`). */
 const PROTOCOL_HEADER = 'x-sr-bridge-protocol';
 
 /**
- * The header that tells the UI its page is opened from the bridge's own machine, where the screen
- * reader would read the live log and feed it back (docs/usage/web-ui.md#accessibility-of-the-ui-itself).
- * Set (`1`) or removed on every request, so a client can't send it.
+ * The variables {@link UiMount.mount} sets for the UI. Child services don't inherit them
+ * (`adapters/out/process`).
  */
-export const LOCAL_HEADER = 'x-sr-bridge-local';
-
-/**
- * Where the UI's server code finds the bridge log (`packages/ui/src/lib/server/log.ts` reads it):
- * a `Symbol.for` key on `globalThis`, because the bridge and the UI don't import each other. Its
- * lines then get the `[web-ui]` prefix, go to the log file and never block on the console.
- */
-export const UI_LOGGER_KEY = Symbol.for('screenreader-speech-capture.ui-logger');
+export const UI_ENV_NAMES = [BRIDGE_API_URL_ENV, 'PROTOCOL_HEADER'] as const;
 
 /** The `adapter-node` handler of the SvelteKit app (`packages/ui`, copied to `dist/ui`). */
 type NodeHandler = (req: http.IncomingMessage, res: http.ServerResponse, next: () => void) => void;

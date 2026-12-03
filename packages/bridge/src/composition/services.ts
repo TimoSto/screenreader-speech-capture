@@ -1,3 +1,4 @@
+import { UI_ENV_NAMES } from '../adapters/in/http/ui-mount.js';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import { playwrightMcp } from '../adapters/out/mcp/playwright-mcp.js';
 import { defaultPlaywrightDir } from '../adapters/out/platform/paths.js';
@@ -21,12 +22,14 @@ export function createSupervisors(
     cacheRoot: options.playwrightDir ?? defaultPlaywrightDir(),
     logger,
     output: log.for('playwright-server'),
+    hiddenEnv: UI_ENV_NAMES,
     ...(options.playwrightLaunch ? { launch: options.playwrightLaunch } : {}),
   });
   const mcp = playwrightMcp({
     settings: serviceSettings('mcp', config),
     logger,
     output: log.for('playwright-mcp'),
+    hiddenEnv: UI_ENV_NAMES,
     ...(options.mcpLaunch ? { launch: options.mcpLaunch } : {}),
   });
   return { playwright, mcp };
