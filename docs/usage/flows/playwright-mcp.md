@@ -7,10 +7,11 @@ Playwright MCP, both reached through the bridge's HTTP port. Details:
 **Contents**
 
 1. [A test connects to the Playwright server](#a-test-connects-to-the-playwright-server)
-2. [A test with the Playwright fixture](#a-test-with-the-playwright-fixture)
-3. [An agent drives the browser through MCP](#an-agent-drives-the-browser-through-mcp)
-4. [A service that isn't running](#a-service-that-isnt-running)
-5. [Host and origin on the passthrough](#host-and-origin-on-the-passthrough)
+2. [A test with the fixture, step by step](#a-test-with-the-fixture-step-by-step)
+3. [A test with the Playwright fixture](#a-test-with-the-playwright-fixture)
+4. [An agent drives the browser through MCP](#an-agent-drives-the-browser-through-mcp)
+5. [A service that isn't running](#a-service-that-isnt-running)
+6. [Host and origin on the passthrough](#host-and-origin-on-the-passthrough)
 
 ## A test connects to the Playwright server
 
@@ -37,6 +38,49 @@ sequenceDiagram
     B-->>T: matched: true
 ```
 
+## A test with the fixture, step by step
+
+One test as its writer sees it, and where the cursor stands after each step: everything before it
+is out of the test's reach, but stays in the transcript. Details:
+[What the fixture does for you](../client.md#what-the-fixture-does-for-you),
+[Asserting on what a step said](../client.md#asserting-on-what-a-step-said). The HTTP calls behind
+it are in the [next diagram](#a-test-with-the-playwright-fixture).
+
+```mermaid
+sequenceDiagram
+    participant T as Your test
+    participant F as Fixture
+    participant B as Bridge
+    participant SR as Browser +<br/>screen reader
+
+    F->>B: start a session (named after the test)
+    Note over F: cursor = session start
+    F->>B: bring the browser window to the front
+    B->>SR: window focus
+    SR->>B: what the focus change says
+    F->>B: wait until the speech pauses
+    Note over F: cursor = end of that speech:<br/>the test starts clean
+    T->>F: speech.record(() => focus "Name")
+    F->>SR: focus the field (Playwright)
+    SR->>B: "Name, edit"
+    F->>B: read until the speech pauses
+    B-->>F: entries
+    F-->>T: entries
+    Note over F: cursor = end of the step
+    Note over T: expect(spoken(r)).toMatch(/Name/)
+    T->>F: recordKeys("h")
+    F->>B: press h, record until the speech pauses
+    B->>SR: native key h
+    SR->>B: "Contact, heading, level 2"
+    B-->>F: entries
+    F-->>T: entries
+    Note over F: cursor = end of the step
+    Note over T: test ends
+    F->>B: read the session's transcript
+    F->>B: end the session
+    Note over F: attach the transcript to the report<br/>(speechCaptureAttach), trouble here<br/>is a warning, not a failed test
+```
+
 ## A test with the Playwright fixture
 
 The fixture checks that its Playwright matches the bridge's
@@ -52,7 +96,7 @@ sequenceDiagram
     participant B as Bridge :5151
     participant Br as Browser on the VM
 
-    R->>F: test "form › submit button is announced"
+    R->>F: test "form › form fields are announced"
     F->>B: GET /api/v1/status
     Note over F: playwright.version: another major or minor<br/>than here fails with PlaywrightVersionError
     F->>B: connect ws://vm:5151/playwright (headless false)
@@ -69,10 +113,11 @@ sequenceDiagram
     end
     F->>B: GET /speech + stream until the speech pauses
     Note over F: cursor = end: the test doesn't see what the focusing said
-    R->>Br: test body: page actions
-    R->>F: speech.waitForOutput("Submit, button")
-    F->>B: GET /speech + stream (see the SSE flows)
-    B-->>F: entry
+    R->>F: speech.record(() => page action)
+    F->>Br: the page action
+    F->>B: GET /speech + stream until the speech pauses (see the SSE flows)
+    B-->>F: entries
+    F-->>R: entries, cursor = end
     R->>F: test ends
     F->>B: GET /api/v1/sessions (still the current session?)
     Note over F: if not: annotation speech-session-lost,<br/>another client's session keeps running
