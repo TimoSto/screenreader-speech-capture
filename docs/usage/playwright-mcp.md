@@ -12,20 +12,24 @@ fixed paths:
 | Playwright server | `ws://my-test-vm:5151/playwright` |
 | Playwright MCP | `http://my-test-vm:5151/playwright-mcp` |
 
-The bridge passes the requests on unchanged, apart from the path and the `Host` header. It applies
-the same [Host and origin](security.md#host-and-origin) rules as for the API, so a name that isn't
-an IP address needs `http.allowedHosts`, and a request from a web page with a foreign `Origin` is
-refused, even a read. A service that is disabled or not running yet answers
-`503 SERVICE_UNAVAILABLE`, in the [error format](http-api.md#errors) of the API. If a service ends
-in the middle of an answer, the bridge closes the connection, so the client gets an error instead of
-waiting. The bridge log's startup lines list the URLs ([Line format](operations.md#line-format)).
-The paths are exported by the shared contract as `PLAYWRIGHT_PATH` and `PLAYWRIGHT_MCP_PATH`.
+The bridge passes the requests on unchanged, apart from the path and the `Host` header:
+
+- The same [Host and origin](security.md#host-and-origin) rules apply as for the API. A name that
+  isn't an IP address needs `http.allowedHosts`. A request from a web page with a foreign `Origin`
+  is refused, even a read.
+- A service that is disabled or not running yet answers `503 SERVICE_UNAVAILABLE`, in the API's
+  [error format](http-api.md#errors).
+- If a service ends in the middle of an answer, the bridge closes the connection. The client gets
+  an error instead of waiting.
+
+The bridge log's startup lines list the URLs ([Line format](operations.md#line-format)). The shared
+contract exports the paths as `PLAYWRIGHT_PATH` and `PLAYWRIGHT_MCP_PATH`.
 
 ## Playwright server
 
-The bridge runs `playwright run-server --port 3000 --host 127.0.0.1` as a supervised child process
-(restarts, process-tree kill: see [Operations](operations.md#child-service-crashes)). Connect from
-anywhere with the same Playwright version, through the bridge:
+The bridge runs `playwright run-server --port 3000 --host 127.0.0.1` as a supervised child process.
+[Operations](operations.md#child-service-crashes) covers its restarts and the process-tree kill.
+Connect from anywhere with the same Playwright version, through the bridge:
 
 ```ts
 // @playwright/test (playwright.config.ts): `headless` from `use` is sent to the server.
@@ -38,9 +42,9 @@ const browser = await chromium.connect('ws://my-test-vm:5151/playwright', {
 ```
 
 Remote launches are **headless by default**. A headless browser has no window, so the screen reader
-can't read it. Always launch with `headless: false` (the [fixture](client.md#playwright-fixture) does this for you). The bridge
-doesn't install Playwright's headless-only browser, so a headless launch fails with
-`Executable doesn't exist at …chrome-headless-shell` instead of running unseen.
+can't read it. Always launch with `headless: false`; the [fixture](client.md#playwright-fixture)
+does this for you. The bridge doesn't install Playwright's headless-only browser. So a headless
+launch fails with `Executable doesn't exist at …chrome-headless-shell` instead of running unseen.
 
 ### Reaching the app under test
 
@@ -62,14 +66,16 @@ the test machine:
   }
   ```
 
-  Without the fixture, pass `exposeNetwork` in `connectOptions` (or to `chromium.connect()`) next
-  to `wsEndpoint`. The value is a comma-separated list of rules: `<loopback>`, host names with
-  wildcards (`*.test.internal`), or IP addresses, each optionally with a port (`127.0.0.1:3000`).
-  The bridge passes the tunnel on like any other traffic of the connection.
-- **Make the app reachable from the VM**: let the dev server listen on all interfaces (for example
-  `vite --host`), open its port in the test machine's firewall, and use the test machine's address
-  as seen from the VM in `baseURL`. With libvirt / KVM that is the host's address on the VM's
-  network, such as `192.168.122.1` (`ipconfig` on the VM shows it as the default gateway).
+  Without the fixture, pass `exposeNetwork` next to `wsEndpoint` in `connectOptions`, or to
+  `chromium.connect()`. The value is a comma-separated list of rules: `<loopback>`, host names with
+  wildcards (`*.test.internal`), or IP addresses. Each may have a port (`127.0.0.1:3000`). The
+  bridge passes the tunnel on like any other traffic of the connection.
+- **Make the app reachable from the VM**:
+  1. Let the dev server listen on all interfaces, for example `vite --host`.
+  2. Open its port in the test machine's firewall.
+  3. Put the test machine's address, as the VM sees it, in `baseURL`. With libvirt / KVM that is
+     the host's address on the VM's network, such as `192.168.122.1`. `ipconfig` on the VM shows
+     it as the default gateway.
 
 An app on the public internet or in a network the VM reaches needs neither.
 
@@ -79,29 +85,34 @@ reaches (the second way).
 ### Version
 
 Playwright's server only accepts a client with the same **major and minor** version
-(`1.65.x` with `1.65.x`); the patch may differ. Set `--playwright-version` (or `playwright.version`
-in the config) to your test project's `@playwright/test` / `playwright` version. It must be an exact version like `1.65.1` (no ranges or tags). Without it, the bridge uses its bundled
-default (`DEFAULT_PLAYWRIGHT_VERSION`, currently `1.65.1`). `GET /api/v1/status` reports the
-version that runs. The web UI can set it too ([Settings](web-ui.md#playwright-and-mcp)), and
-turn the server on and off.
+(`1.65.x` with `1.65.x`); the patch may differ.
+
+- Set `--playwright-version` (or `playwright.version` in the config) to your test project's
+  `@playwright/test` / `playwright` version.
+- It must be an exact version like `1.65.1`, not a range or a tag.
+- Without it, the bridge uses its bundled default (`DEFAULT_PLAYWRIGHT_VERSION`, currently
+  `1.65.1`).
+- `GET /api/v1/status` reports the version that runs.
+- The web UI's [Settings](web-ui.md#playwright-and-mcp) page can set it too, and turn the server
+  on and off.
 
 The client package accepts `@playwright/test` **1.62.0 or later** (below 2) as its peer dependency,
 so use a version from there on at both ends. Pre-releases (`alpha`, `beta`, `next`) are outside
 that range: npm refuses them, pnpm warns. The bridge itself takes any exact version; older ones are
 not checked.
 
-The [Playwright fixture](client.md#playwright-fixture) compares both versions before it connects and
-fails with `PlaywrightVersionError`, which names them and both ways to fix it. It skips the check
-when it can't read the bridge's status or the server is disabled: the connection then reports the
-problem.
+The [Playwright fixture](client.md#playwright-fixture) compares both versions before it connects.
+If they don't match, it fails with `PlaywrightVersionError`, which names both versions and both
+ways to fix it. It skips the check when it can't read the bridge's status or the server is
+disabled: the connection then reports the problem.
 
 ### Install
 
 The bridge installs what it needs automatically. Nobody has to run an install step:
 
 1. **The package**, once per version: `npm install playwright@<version>` into
-   `%LOCALAPPDATA%\screenreader-speech-capture\playwright\<version>` (on Linux and macOS:
-   `$XDG_CACHE_HOME` or `~/.cache`, then `screenreader-speech-capture/playwright/<version>`). npm
+   `%LOCALAPPDATA%\screenreader-speech-capture\playwright\<version>`. On Linux and macOS the folder
+   is `$XDG_CACHE_HOME` or `~/.cache`, then `screenreader-speech-capture/playwright/<version>`. npm
    install scripts are off. The install happens in a temporary folder that is renamed when it is
    complete, so an interrupted install leaves nothing half-done. A folder that a killed bridge left
    behind (`<version>.tmp-<pid>-<time>`) is removed by the next install. An install step that
@@ -113,7 +124,7 @@ The bridge installs what it needs automatically. Nobody has to run an install st
 The first start of a new version takes a minute or two. The service is `starting` meanwhile, and
 the output appears under `[playwright-server]` in the bridge log. If the install fails (offline,
 proxy), the service counts it as a crash and retries. Branded Chrome / Edge are not installed
-automatically (their installers need administrator rights, see [VM setup](vm-setup.md#requirements)).
+automatically: their installers need administrator rights ([VM setup](vm-setup.md#requirements)).
 
 ## Playwright MCP
 
@@ -150,8 +161,9 @@ An agent can then drive the browser through MCP and read the screen reader outpu
 CLI or the HTTP API above.
 
 > The MCP browser and a browser started by a test through the Playwright server are **separate
-> windows**. The screen reader reads whichever is in the foreground, so use only one at a time and
-> bring the right one to the front after switching (CLI `focus`, [Native input](native-input.md#bringing-the-browser-to-the-front)).
+> windows**. The screen reader reads whichever is in the foreground, so use only one at a time.
+> After switching, bring the right one to the front with the CLI's `focus`
+> ([Bringing the browser to the front](native-input.md#bringing-the-browser-to-the-front)).
 
 ### MCP version
 
@@ -164,10 +176,10 @@ the version that runs. MCP can be turned on and off on the web UI's
 
 ### MCP install
 
-The package arrives with the bridge (`npm i -g @screenreader-speech-capture/bridge`). Only **the Chromium
-of MCP's Playwright** is installed at runtime, on every start: `cli.js install-browser --no-shell
-chromium`. It downloads only when that build is missing (into `%LOCALAPPDATA%\ms-playwright`, like
-the [Playwright server's](#install)). It can be a different build than the Playwright server's, so
-the first start may download a second Chromium.
+The package arrives with the bridge (`npm i -g @screenreader-speech-capture/bridge`). Only **the
+Chromium of MCP's Playwright** is installed at runtime, on every start:
+`cli.js install-browser --no-shell chromium`. It downloads only when that build is missing, into
+`%LOCALAPPDATA%\ms-playwright` like the [Playwright server's](#install). It can be a different
+build than the Playwright server's, so the first start may download a second Chromium.
 
 The output appears under `[playwright-mcp]` in the bridge log.

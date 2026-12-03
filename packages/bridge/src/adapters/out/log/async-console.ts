@@ -2,7 +2,7 @@ import { Worker } from 'node:worker_threads';
 
 // Writing to a Windows console is synchronous, and it blocks while the person has selected text
 // in the console window (QuickEdit). On the main thread that stops the whole bridge: HTTP, the
-// speech socket, the child services (docs/usage/troubleshooting.md#bridge-stops-answering).
+// speech socket, the child services (docs/usage/troubleshooting.md#connection).
 // So console lines are written by a worker thread, which is the only thing a stuck console blocks.
 
 /** What the console writer needs from its worker, so tests can pass a fake. */
