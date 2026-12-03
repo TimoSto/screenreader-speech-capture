@@ -40,7 +40,7 @@ Sequence diagrams of the use cases, each file with its own contents list.
 | [Live feed (SSE)](usage/flows/sse.md) | Subscribe, reconnect (also across restarts), session / clear events, how the client waits |
 | [Cursor](usage/flows/cursor.md) | Which speech a wait or recording sees: the trap of unconsumed speech, `mark` and `since`, concurrent calls |
 | [Truncation](usage/flows/truncation.md) | Speech dropped from the full buffer: errors, flags and events in the API, library and CLI |
-| [Playwright & MCP](usage/flows/playwright-mcp.md) | Tests through the Playwright server, the fixture, agents through MCP, `503` |
+| [Playwright & MCP](usage/flows/playwright-mcp.md) | Tests through the Playwright server, the fixture step by step, agents through MCP, `503` |
 | [Native input](usage/flows/native-input.md) | Foreground window, screen reader commands, input not available |
 | [Agents](usage/flows/agents.md) | Preflight, the CLI agent loop, recovering from a silent step, `tail` |
 

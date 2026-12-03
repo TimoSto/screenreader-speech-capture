@@ -222,6 +222,8 @@ export default defineConfig({
 It also provides the [native input](native-input.md) as fixtures: `click`, `pressKeys`,
 `recordKeys`, `recordClick` and `setFocus`.
 
+Diagram: [A test with the fixture, step by step](flows/playwright-mcp.md#a-test-with-the-fixture-step-by-step).
+
 ### Fixture options
 
 Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })`.
