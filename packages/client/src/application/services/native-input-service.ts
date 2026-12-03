@@ -33,14 +33,12 @@ interface NativeInputServiceDeps {
   >;
   /** The client's speech cursor: a recording moves it past the speech it returns. */
   cursor: SpeechCursor;
-  /** The unique part of a title marker. Default: random. */
-  random?: (() => string) | undefined;
+  /** The unique part of a title marker: random, passed in like the clock is. */
+  random: () => string;
 }
 
 /** Codes that mean "the bridge can't bring this window forward": the click is the fallback. */
 const CANNOT_FOCUS = new Set(['NOT_FOUND', 'INPUT_DISABLED']);
-
-const randomPart = () => Math.random().toString(36).slice(2, 10);
 
 /** {@link NativeInput} on the bridge's native input endpoints (docs/usage/native-input.md). */
 export class NativeInputService implements NativeInput {
@@ -105,7 +103,7 @@ export class NativeInputService implements NativeInput {
   async bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
     // Before the page's title changes.
     options?.signal?.throwIfAborted();
-    const marker = focusMarker((this.deps.random ?? randomPart)());
+    const marker = focusMarker(this.deps.random());
     const original: unknown = await page.evaluate('document.title');
     await page.evaluate(`document.title = ${JSON.stringify(marker)}`);
     try {

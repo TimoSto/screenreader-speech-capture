@@ -148,12 +148,28 @@ except the bridge's config check
 composition root (`main.ts` + `composition/` in the bridge, `main.ts` in the client) knows the
 concrete adapters (the client's other entry points, `playwright.ts` and `bin/cli.ts`, wire their
 [driving adapter](#client-hexagonal) to what `main.ts` exports). Adapters don't import the concrete services, the composition root or
-each other (`in` ↔ `out`); the executables in `bin/` sit outside the adapters and call `main.ts`. ESLint (`no-restricted-imports` in `eslint.config.js`) enforces all of this. In the domain and the
-application only relative imports and `shared/rules` are allowed (no Node built-in with or without the `node:` prefix,
-no npm package); it also forbids the timer globals, `Date.now()` / `new Date()` / `Date()`,
-`AbortSignal.timeout`, `process`, `fetch`, `performance`, `console` and `globalThis`: time and timers come through
-the `Clock` port, so tests can replace them. Ports don't import services, and the bridge and the client don't
-import each other. `shared` stays browser-safe (no Node built-ins) except `platform-paths` and `openapi/`.
+each other (`in` ↔ `out`); the executables in `bin/` sit outside the adapters and call `main.ts`.
+
+ESLint enforces all of this, in `eslint.config.js`, with two rules:
+
+- **`architecture/layers`** (`tools/architecture/src/layers-rule.js`) checks the imports of a
+  package's own files. It resolves every relative and `#lib` import to a path and allows only the
+  folders listed for the file's layer, so no spelling of a path gets around it. A path that leaves
+  the package is an error (other packages are imported by name). A file in a folder that no layer
+  names may import none of its package's files: a new folder must be given a layer first
+  ([decision](decisions.md#layers-are-an-allowlist-of-folders-checked-on-resolved-paths)).
+- **`no-restricted-imports`** checks package names. In the domain and the application only
+  `shared/rules` is allowed: no Node built-in with or without the `node:` prefix, no npm package.
+  The bridge and the client don't import each other.
+
+The domain and the application also may not use the timer globals, `Date.now()` / `new Date()` /
+`Date()`, `AbortSignal.timeout`, `Math.random`, `import()`, `import.meta`, or the I/O globals
+(`process`, `fetch`, `performance`, `console`, `crypto`, `Buffer`, `global`, `globalThis`, …).
+Time and timers come through the `Clock` port, and randomness is passed in by the composition root,
+so tests can replace them. `shared/rules` is held to the same rules, since both cores import it.
+`shared` stays browser-safe (no Node built-ins) except `platform-paths` and `openapi/`.
+`tools/architecture/src/architecture.test.ts` lints snippets as files of each layer and checks
+that every rule still fires: a rule that stops matching would otherwise look like one that holds.
 
 In the bridge, a type that both in-ports and out-ports need lives in the domain, so neither folder
 imports the other. A service may use another's in-port (`InputCaptureService` drives
@@ -355,17 +371,18 @@ would show one viewer's state to another. The adapters call the UI's own routes 
 checked every bridge answer, and only the UI calls `/ui/api/*`. The SSE entries are the exception,
 because the stream relay passes them on unchecked.
 
-ESLint enforces the layers (`uiLayers` in `eslint.config.js`; `*.test.ts` is exempt). Every UI file
+ESLint enforces the layers (`uiLayers` in `eslint.config.js`, with the same `architecture/layers`
+rule as bridge and client, see the dependency rule above; `*.test.ts` is exempt). Every UI file
 also keeps the rule that `packages/ui` never imports bridge or client code (and the bridge never
-imports the UI).
+imports the UI). `lib/core` takes the DTO types from `shared` and its values from `shared/rules`.
 
 | Layer                                                            | May import                            | Must not                                                                                                                         |
 | ---------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/core`                                                       | relative files, `#lib/core`, `shared` | packages, Svelte/SvelteKit, other layers; `fetch`, `EventSource`, browser globals, timers, `Date.now()`, `new Date()`, `console` |
+| `lib/core`                                                       | itself, `shared` (types), `shared/rules` | packages, Svelte/SvelteKit, other layers; `fetch`, `EventSource`, browser globals, timers, `Date.now()`, `new Date()`, `console` |
 | `lib/adapters`                                                   | core, packages                        | stores, components, routes, `lib/server`                                                                                         |
 | `lib/stores`                                                     | core, Svelte                          | adapters (injected), components, `lib/server`, `lib/remote`; `fetch`, `EventSource`, `WebSocket`, `XMLHttpRequest`                             |
 | `lib/components`, `routes/**/*.svelte`, `+page.ts`, `+layout.ts` | stores, core                          | adapters, `lib/server`, `lib/remote`; the same I/O globals                                                                                   |
-| `lib/server`, `*.server.ts` (the BFF)                            | core, `shared`, SvelteKit             | stores, components, adapters                                                                                                     |
+| `lib/server`, `lib/remote`, `*.server.ts`, `+server.ts`, `hooks.server.ts` (the BFF) | core, `shared`, SvelteKit | stores, components, adapters                                                                                                     |
 
 ### The speech table's data path
 

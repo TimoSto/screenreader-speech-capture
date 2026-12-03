@@ -105,7 +105,11 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput {
     });
     const cursor = new SpeechCursor();
     this.#service = new SpeechCaptureService({ api, clock: new SystemClock(), cursor });
-    this.#input = new NativeInputService({ api, cursor });
+    this.#input = new NativeInputService({
+      api,
+      cursor,
+      random: () => Math.random().toString(36).slice(2, 10),
+    });
   }
 
   click(point: ScreenPoint, options?: ClickOptions): Promise<InputResult> {

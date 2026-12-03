@@ -50,6 +50,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 **Code structure**
 
 - [Services stay where they hold a rule](#services-stay-where-they-hold-a-rule) ([#135](https://github.com/TimoSto/screenreader-speech-capture/pull/135))
+- [Layers are an allowlist of folders, checked on resolved paths](#layers-are-an-allowlist-of-folders-checked-on-resolved-paths) ([#447](https://github.com/TimoSto/screenreader-speech-capture/pull/447))
 
 **Agents**
 
@@ -816,3 +817,21 @@ The folders for config and logs, the plugin and the repository keep the project'
 survive the move. The price is paid on each installed machine: remove the old global package and
 change what starts the bridge ([VM setup](../usage/vm-setup.md#install-the-bridge)). No second
 command keeps the old name: it would bring back the confusion.
+
+## Layers are an allowlist of folders, checked on resolved paths
+
+The layer rules used to be a denylist of path patterns in `no-restricted-imports` (`**/adapters/**`,
+`**/main.js`, …). A pattern sees only how an import is written, so some paths got through:
+`../../../shared/src/platform-paths.js` took Node's `fs` into the domain, a domain file could
+import `../bin/cli.js` or the client's `../index.js` (and with them the adapters), and a new folder
+had no rule at all. `import()` was not checked either. Lint stayed clean, so nobody noticed.
+
+So a local rule, `architecture/layers`, resolves each relative and `#lib` import to a path and
+checks it against the folders the file's layer may import. Anything not listed is refused,
+including a folder no layer names yet. `no-restricted-imports` keeps what is about package names.
+A table test lints snippets as files of each layer, so a rule that stops firing fails a test.
+
+Not dependency-cruiser or eslint-plugin-boundaries: either would mean a second home for the layer
+rules or a resolver dependency that slows lint. The local rule is about 100 lines of path
+arithmetic, needs no dependency and reports in the editor like the other rules.
+

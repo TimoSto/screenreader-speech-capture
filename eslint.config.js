@@ -6,6 +6,7 @@ import globals from 'globals';
 import svelteParser from 'svelte-eslint-parser';
 import tseslint from 'typescript-eslint';
 import { builtinModules } from 'node:module';
+import architecturePlugin from './tools/architecture/src/layers-rule.js';
 
 // The architecture rules (see docs/implementation/architecture.md, dependency rule).
 
@@ -51,58 +52,19 @@ const nodeOnlySharedFiles = {
   regex: '(^|/)(platform-paths|openapi)(/|\\.js$|$)',
   message: 'platform-paths and openapi are Node-only. Keep them out of the browser-safe files.',
 };
-const adapters = {
-  group: ['**/adapters/**'],
-  message:
-    'Only the composition root (main.ts, composition/) may know the concrete adapters (adapters → application → domain).',
-};
-const application = {
-  group: ['**/application/**'],
-  message: 'The domain imports nothing from the outer layers.',
-};
-const services = {
-  group: ['**/application/services/**', '**/application/shared/**'],
-  message: 'Adapters talk to the application through ports, not the services or their helpers.',
-};
-// Ports are relative-imported from inside application, so the globs above don't see `../services/`.
-// Relative imports only: the package `shared/rules` is not the application's `shared` folder.
-const portsToServices = {
-  regex: '^\\.{1,2}/(.*/)?(services|shared)/',
-  message: 'Ports are the contract of the services. They must not import the services or helpers.',
-};
-const compositionRoot = {
-  group: ['**/main.js', '**/composition/**'],
-  message:
-    'Only the entry points in src/bin/ import the composition root; it wires the other layers, not the other way round.',
-};
-// Relative imports between adapters look like `../../out/...`, so match them with a regex.
-const outAdapters = {
-  regex: '(^|/)(\\.\\./out|adapters/out)/',
-  message: 'Driving adapters must not import driven adapters. Wire them in the composition root.',
-};
-const inAdapters = {
-  regex: '(^|/)(\\.\\./in|adapters/in)/',
-  message: 'Driven adapters must not import driving adapters. Wire them in the composition root.',
-};
 /** The bridge and the client are separate packages that only meet through shared (the HTTP API). */
 const otherPackage = {
   bridge: {
     group: [
-      '**/packages/client/**',
       '@screenreader-speech-capture/client',
       '@screenreader-speech-capture/client/*',
-      '**/packages/ui/**',
       '@screenreader-speech-capture/ui',
     ],
     message:
       'The bridge must not import the client or the UI. They share only the contract in shared (the bridge mounts the UI build at run time).',
   },
   client: {
-    group: [
-      '**/packages/bridge/**',
-      '@screenreader-speech-capture/bridge',
-      '@screenreader-speech-capture/bridge/*',
-    ],
+    group: ['@screenreader-speech-capture/bridge', '@screenreader-speech-capture/bridge/*'],
     message: 'The client must not import the bridge. They share only the contract in shared.',
   },
 };
@@ -126,15 +88,26 @@ const innerLayerGlobals = {
       name,
       message: 'Use the Clock port (sleep) instead of the timer globals.',
     })),
-    ...['process', 'fetch', 'performance', 'console'].map((name) => ({
+    ...[
+      'process',
+      'fetch',
+      'performance',
+      'console',
+      'navigator',
+      'crypto',
+      'WebSocket',
+      'require',
+      'Buffer',
+      '__dirname',
+      '__filename',
+    ].map((name) => ({
       name,
-      message: 'The domain and application layers do no I/O. Put this behind a port (Logger).',
+      message: 'The domain and application layers do no I/O. Put this behind a port.',
     })),
-    {
-      name: 'globalThis',
-      message:
-        'globalThis reaches the banned globals (timers, process, fetch, ...) by the back door.',
-    },
+    ...['globalThis', 'global'].map((name) => ({
+      name,
+      message: `${name} reaches the banned globals (timers, process, fetch, ...) by the back door.`,
+    })),
   ],
   'no-restricted-properties': [
     'error',
@@ -144,9 +117,23 @@ const innerLayerGlobals = {
       property: 'timeout',
       message: 'Use the Clock port (sleep) for deadlines.',
     },
+    {
+      object: 'Math',
+      property: 'random',
+      message: 'Randomness is ambient like time: let the composition root pass it in.',
+    },
   ],
   'no-restricted-syntax': [
     'error',
+    {
+      selector: 'ImportExpression',
+      message:
+        'import() loads code at run time, past the import rules. Import statically or load it in an adapter.',
+    },
+    {
+      selector: "MetaProperty[meta.name='import']",
+      message: 'import.meta is about the module file on disk. Put this in an adapter.',
+    },
     {
       selector: "NewExpression[callee.name='Date'][arguments.length=0]",
       message: 'Use the Clock port (now) for the current time.',
@@ -172,9 +159,6 @@ const sharedGlobals = {
 /**
  * `no-restricted-imports` of a later block replaces an earlier one, so every block states its
  * whole pattern list, including the other-package rule, one block per package.
- */
-/** One block per package, so each gets its own other-package pattern. */
-/**
  * @param {string} layer
  * @param {object[]} patterns
  * @param {Record<string, unknown>} [extra]
@@ -182,7 +166,7 @@ const sharedGlobals = {
  */
 const perPackage = (layer, patterns, extra = {}) =>
   /** @type {const} */ (['bridge', 'client']).map((pkg) => ({
-    files: [`packages/${pkg}/src/${layer}/**/*.ts`],
+    files: [`packages/${pkg}/src/${layer}/**/*.${TS}`],
     // Tests may wire real (in-memory) adapters; the rules are about production code.
     ignores: ['**/*.test.ts'],
     rules: {
@@ -191,14 +175,111 @@ const perPackage = (layer, patterns, extra = {}) =>
     },
   }));
 
+/** Every TypeScript source extension, so a `.mts` file is no way around the rules. */
+const TS = '{ts,mts,cts}';
+
+/**
+ * The layers as an allowlist: `architecture/layers` (tools/architecture/src/layers-rule.js)
+ * resolves every relative and `#lib` import and lets a file import only the folders listed for its
+ * layer (paths relative to the package folder). A later block replaces an earlier one, so the
+ * catch-all block comes first: a file in a folder no block names may import none of its package's
+ * files until it is given a layer.
+ * @param {string[]} files
+ * @param {string[]} allow
+ * @param {string} message
+ * @returns {import('eslint').Linter.Config}
+ */
+const layer = (files, allow, message) => ({
+  files,
+  ignores: ['**/*.test.ts'],
+  rules: { 'architecture/layers': ['error', { allow, message }] },
+});
+/**
+ * @param {string} folder a folder (or file) under src/ of bridge and client
+ * @param {string[]} allow folders (or files) under src/
+ * @param {string} message
+ */
+const hexagonLayer = (folder, allow, message) =>
+  layer(
+    ['bridge', 'client'].map((pkg) => `packages/${pkg}/src/${folder}`),
+    allow.map((entry) => `src/${entry}`),
+    message,
+  );
+
+/** The hexagons of bridge and client: domain ← application ← adapters ← composition root. */
+const hexagonLayers = [
+  hexagonLayer(
+    `**/*.${TS}`,
+    [],
+    'This file is in no layer. Put it in domain, application or adapters, or add its folder to the layers in eslint.config.js.',
+  ),
+  hexagonLayer(
+    `domain/**/*.${TS}`,
+    ['domain'],
+    'The domain imports nothing from the outer layers.',
+  ),
+  hexagonLayer(
+    `application/**/*.${TS}`,
+    ['domain', 'application'],
+    'The application imports only the domain and itself, never adapters or the composition root.',
+  ),
+  hexagonLayer(
+    `application/ports/**/*.${TS}`,
+    ['domain', 'application/ports'],
+    'Ports are the contract of the services. They must not import the services or their helpers.',
+  ),
+  hexagonLayer(
+    `adapters/in/**/*.${TS}`,
+    ['domain', 'application/ports', 'adapters/in', 'adapters/shared'],
+    'Driving adapters talk to the application through ports (not services) and never import driven adapters. Wire them in the composition root.',
+  ),
+  hexagonLayer(
+    `adapters/out/**/*.${TS}`,
+    ['domain', 'application/ports', 'adapters/out', 'adapters/shared'],
+    'Driven adapters implement ports; they import no services and no driving adapters. Wire them in the composition root.',
+  ),
+  hexagonLayer(
+    `adapters/shared/**/*.${TS}`,
+    ['domain', 'application/ports', 'adapters/shared'],
+    'Helpers both kinds of adapter use (listen, reachable URLs) import no adapter.',
+  ),
+  hexagonLayer(
+    `{main,composition/**/*}.${TS}`,
+    ['domain', 'application', 'adapters', 'composition', 'main.ts'],
+    'The composition root wires the layers; only the entry points import it.',
+  ),
+  layer(
+    [`packages/{bridge,client}/src/bin/**/*.${TS}`],
+    ['src/bin', 'src/main.ts', 'src/adapters/in', 'src/domain', 'package.json'],
+    'An entry point wires its driving adapter to what main.ts (the composition root) exports.',
+  ),
+  layer(
+    ['packages/client/src/playwright.ts'],
+    ['src/main.ts', 'src/adapters/in', 'src/application/ports', 'src/domain'],
+    'An entry point wires its driving adapter to what main.ts (the composition root) exports.',
+  ),
+  layer(
+    ['packages/client/src/index.ts'],
+    ['src/main.ts', 'src/application/ports', 'src/domain'],
+    'The public API goes index.ts → main.ts → adapters, so main.ts stays the one composition root.',
+  ),
+];
+
+/** shared: its own files only; shared/rules: only itself (it has no dependencies). */
+const sharedLayers = [
+  layer([`packages/shared/src/**/*.${TS}`], ['src'], 'shared imports only its own files.'),
+  layer(
+    [`packages/shared/src/rules/**/*.${TS}`],
+    ['src/rules'],
+    'shared/rules has no dependencies: import only files of this folder.',
+  ),
+];
+
 // The web UI (packages/ui): a BFF plus a hexagon-lite client layout
 // (docs/implementation/architecture.md#the-web-ui-a-sveltekit-bff).
-// Imports are written relative or as `#lib/...`; both forms match these globs.
 const uiBase = [
   {
     group: [
-      '**/packages/bridge/**',
-      '**/packages/client/**',
       '@screenreader-speech-capture/bridge',
       '@screenreader-speech-capture/bridge/*',
       '@screenreader-speech-capture/client',
@@ -211,36 +292,24 @@ const uiBase = [
     message: 'platform-paths is Node-only; the browser part of the UI must not import it.',
   },
 ];
-const uiCoreImports = {
-  regex: `^(?!\\.{1,2}/|#lib/core/|${SHARED}$)`,
+const uiCoreImports = [
+  {
+    // Relative and `#lib` imports are the layers' business (`architecture/layers`).
+    regex: `^(?!\\.{1,2}/|#|${SHARED}(/rules)?$)`,
+    message: 'lib/core is the UI model and its ports: no framework, no packages except shared.',
+  },
+  {
+    regex: `^${SHARED}$`,
+    allowTypeImports: true,
+    message:
+      'lib/core takes the DTO types from shared and its values (limits, patterns, vocabulary) from shared/rules, like the cores of bridge and client.',
+  },
+];
+// SvelteKit names files, not just folders: `+page.server.js` sits next to `+page.svelte`.
+const uiServerFiles = {
+  group: ['**/*.server.js', '**/*.server', '**/*.remote.js', '**/*.remote'],
   message:
-    'lib/core is the UI model and its ports: only relative files, #lib/core and shared. No framework, no packages.',
-};
-const uiAdapters = {
-  group: ['**/lib/adapters/**', '**/adapters/**'],
-  message:
-    'Only the composition file (lib/composition.ts) knows the concrete UI adapters. Depend on the ports in lib/core.',
-};
-const uiStores = {
-  group: ['**/lib/stores/**', '**/stores/**'],
-  message: 'lib/core and lib/adapters do not know the stores that sit on top of them.',
-};
-const uiComponents = {
-  group: ['**/lib/components/**', '**/components/**', '**/*.svelte', '**/routes/**'],
-  message: 'Components and routes sit on top of the stores. Lower layers must not import them.',
-};
-const uiServer = {
-  group: ['**/lib/server/**', '**/server/**', '**/*.server.js', '**/*.server'],
-  message: 'lib/server is the BFF and runs on the server only. Browser code reaches it over HTTP.',
-};
-const uiRemote = {
-  group: ['**/lib/remote/**', '**/*.remote.js', '**/*.remote'],
-  message:
-    'A remote function call is I/O: only an adapter (lib/adapters) and server code call one. Depend on the ports in lib/core.',
-};
-const uiServerOnly = {
-  group: ['**/lib/stores/**', '**/lib/components/**', '**/*.svelte', '**/lib/adapters/**'],
-  message: 'The BFF (server code) does not import the browser-side layers.',
+    'Server code and remote functions run on the server only. Browser code reaches them through an adapter (lib/adapters).',
 };
 const uiSvelteKit = {
   group: ['svelte', 'svelte/*', '@sveltejs/*', '$app/*', '$env/*'],
@@ -254,67 +323,125 @@ const uiIoGlobals = ['fetch', 'EventSource', 'WebSocket', 'XMLHttpRequest'].map(
 }));
 /** @type {Record<string, [string, ...unknown[]]>} */
 const uiNoIo = { 'no-restricted-globals': ['error', ...uiIoGlobals] };
+const uiBrowserGlobals = [
+  ...uiIoGlobals,
+  ...['window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage'].map(
+    (name) => ({
+      name,
+      message: 'lib/core is pure: browser APIs belong in an adapter behind a port.',
+    }),
+  ),
+];
 /** @type {Record<string, [string, ...unknown[]]>} */
 const uiCoreGlobals = {
   ...innerLayerGlobals,
   'no-restricted-globals': [
-    ...innerLayerGlobals['no-restricted-globals'],
-    ...uiIoGlobals,
-    ...['window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage'].map(
-      (name) => ({
-        name,
-        message: 'lib/core is pure: browser APIs belong in an adapter behind a port.',
-      }),
-    ),
+    'error',
+    // A name listed twice would be reported twice.
+    ...innerLayerGlobals['no-restricted-globals']
+      .slice(1)
+      .filter(
+        (entry) =>
+          !uiBrowserGlobals.some(
+            ({ name }) => name === /** @type {{ name: string }} */ (entry).name,
+          ),
+      ),
+    ...uiBrowserGlobals,
   ],
 };
 
 /**
- * One block per UI layer. `no-restricted-imports` of a later block replaces an earlier one, so every
- * block states `uiBase` plus its own patterns.
+ * One block per UI layer: the folders it may import (`architecture/layers`) and the packages and
+ * file kinds it may not (`no-restricted-imports`, which a later block replaces, so every block
+ * states `uiBase` plus its own patterns).
  * @param {string[]} files
- * @param {object[]} patterns
+ * @param {string[]} allow folders (or files) under packages/ui/src/
+ * @param {string} message
+ * @param {object[]} [patterns]
  * @param {Record<string, unknown>} [extra]
  * @returns {import('eslint').Linter.Config}
  */
-const uiLayer = (files, patterns, extra = {}) => ({
-  files,
+const uiLayer = (files, allow, message, patterns = [], extra = {}) => ({
+  files: files.map((file) => `packages/ui/src/${file}`),
   ignores: ['**/*.test.ts'],
-  rules: { 'no-restricted-imports': ['error', { patterns: [...uiBase, ...patterns] }], ...extra },
+  rules: {
+    'architecture/layers': [
+      'error',
+      // `./$types` is SvelteKit's generated route types, not a file of a layer.
+      { allow: allow.map((entry) => `src/${entry}`), message, ignore: '^\\./\\$types$' },
+    ],
+    'no-restricted-imports': ['error', { patterns: [...uiBase, ...patterns] }],
+    ...extra,
+  },
 });
 
+const UI_SRC = `{${TS.slice(1, -1)},svelte}`;
 /** @type {import('eslint').Linter.Config[]} */
 const uiLayers = [
-  // Anything else under the UI (hooks, composition.ts, ...): only the other-package rule.
-  uiLayer(['packages/ui/src/**/*.{ts,svelte}'], []),
   uiLayer(
-    ['packages/ui/src/lib/core/**/*.ts'],
-    [uiCoreImports, uiAdapters, uiStores, uiComponents, uiServer, uiRemote, uiSvelteKit],
+    [`**/*.${UI_SRC}`],
+    [],
+    'This file is in no layer. Put it in a lib/ folder or routes/, or add its folder to the UI layers in eslint.config.js.',
+  ),
+  // SvelteKit's own files at the top: app types, env and param matchers, the server hook.
+  uiLayer(['app.d.ts'], ['lib/server'], 'app.d.ts declares the types of the server locals.'),
+  uiLayer(
+    [`{env,params}.${TS}`],
+    [],
+    'env.ts and params.ts are read by SvelteKit before the app; they import nothing of it.',
+  ),
+  uiLayer(
+    [`lib/core/**/*.${TS}`],
+    ['lib/core'],
+    'lib/core is the UI model and its ports: it imports only itself.',
+    [...uiCoreImports, uiSvelteKit],
     uiCoreGlobals,
   ),
-  uiLayer(['packages/ui/src/lib/adapters/**/*.ts'], [uiStores, uiComponents, uiServer]),
   uiLayer(
-    ['packages/ui/src/lib/stores/**/*.ts'],
-    [uiAdapters, uiComponents, uiServer, uiRemote],
+    [`lib/adapters/**/*.${TS}`],
+    ['lib/core', 'lib/adapters', 'lib/remote'],
+    'Adapters implement the ports of lib/core; they do not know the stores, components or the BFF.',
+  ),
+  uiLayer(
+    [`lib/stores/**/*.${TS}`],
+    ['lib/core', 'lib/stores'],
+    'Stores sit on the ports of lib/core; only lib/composition.ts knows the adapters.',
+    [uiServerFiles],
+    uiNoIo,
+  ),
+  uiLayer(
+    [`lib/composition.${TS}`],
+    ['lib/core', 'lib/adapters', 'lib/stores'],
+    'lib/composition.ts wires adapters into stores.',
+  ),
+  uiLayer(
+    [`lib/components/**/*.${UI_SRC}`, 'routes/**/*.svelte', `routes/**/+{page,layout}.${TS}`],
+    [
+      'lib/core',
+      'lib/stores',
+      'lib/components',
+      'lib/composition.ts',
+      'lib/assets',
+      'lib/styles',
+      'routes',
+    ],
+    'Components and pages use stores; adapters, the BFF (lib/server) and remote functions are out of reach.',
+    [uiServerFiles],
     uiNoIo,
   ),
   uiLayer(
     [
-      'packages/ui/src/lib/components/**/*.{ts,svelte}',
-      'packages/ui/src/routes/**/*.svelte',
-      'packages/ui/src/routes/**/+{page,layout}.ts',
+      `lib/server/**/*.${TS}`,
+      `lib/remote/**/*.${TS}`,
+      `routes/**/*.server.${TS}`,
+      `routes/**/+server.${TS}`,
+      `hooks.server.${TS}`,
     ],
-    [uiAdapters, uiServer, uiRemote],
-    uiNoIo,
+    ['lib/server', 'lib/core', 'lib/remote'],
+    'The BFF (server code) does not import the browser-side layers.',
   ),
-  uiLayer(
-    [
-      'packages/ui/src/lib/server/**/*.ts',
-      'packages/ui/src/routes/**/*.server.ts',
-      'packages/ui/src/lib/remote/**/*.remote.ts',
-    ],
-    [uiServerOnly],
-  ),
+  // Test helpers (not *.test.ts) set up any layer.
+  uiLayer([`test/**/*.${TS}`], ['lib', 'test'], 'Test helpers import only the app and each other.'),
 ];
 
 /** The e2e tests know the bridge and the UI only from outside: their built artifacts. */
@@ -326,90 +453,34 @@ const e2eImports = {
 
 /** @type {import('eslint').Linter.Config[]} */
 const architecture = [
-  // Files outside the layers (main.ts, composition/, bin/): only the other-package rule.
+  // Files outside domain and application: only the other-package rule (the layers do the rest).
   ...['bridge', 'client'].map((pkg) => ({
-    files: [`packages/${pkg}/src/**/*.ts`],
+    files: [`packages/${pkg}/src/**/*.${TS}`],
     ignores: ['**/*.test.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [otherPackage[pkg]] }] },
   })),
+  ...hexagonLayers,
+  ...sharedLayers,
   ...uiLayers,
   {
     files: ['e2e/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [e2eImports] }] },
   },
-  ...perPackage(
-    'domain',
-    [innerLayerImports, adapters, application, compositionRoot],
-    innerLayerGlobals,
-  ),
-  ...perPackage('application', [innerLayerImports, adapters, compositionRoot], innerLayerGlobals),
-  ...perPackage(
-    'application/ports',
-    [innerLayerImports, adapters, compositionRoot, portsToServices],
-    innerLayerGlobals,
-  ),
+  ...perPackage('domain', [innerLayerImports], innerLayerGlobals),
+  ...perPackage('application', [innerLayerImports], innerLayerGlobals),
   {
     files: ['packages/bridge/src/domain/config/merge.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
-        {
-          patterns: [
-            ...configValidationImports,
-            adapters,
-            application,
-            compositionRoot,
-            otherPackage.bridge,
-          ],
-        },
+        { patterns: [...configValidationImports, otherPackage.bridge] },
       ],
     },
   },
-  {
-    // The client's other entry points wire their driving adapter to what main.ts exports.
-    files: ['packages/client/src/playwright.ts', 'packages/client/src/bin/**/*.ts'],
-    ignores: ['**/*.test.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: '(^|/)adapters/out/',
-              message: 'Only main.ts knows the driven adapters. Use what it exports.',
-            },
-            otherPackage.client,
-          ],
-        },
-      ],
-    },
-  },
-  {
-    // The public API goes index.ts → main.ts → adapters, so main.ts stays the one composition root.
-    files: ['packages/client/src/index.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/adapters/**'],
-              message: 'Export adapters through main.ts (the composition root).',
-            },
-            otherPackage.client,
-          ],
-        },
-      ],
-    },
-  },
-  ...perPackage('adapters/in', [services, compositionRoot, outAdapters]),
-  ...perPackage('adapters/out', [services, compositionRoot, inAdapters]),
-  // Helpers both sides may use (listen, reachable URLs). They import no other adapter.
-  ...perPackage('adapters/shared', [services, compositionRoot, inAdapters, outAdapters]),
   {
     // shared is consumed by the UI too, so it stays free of Node built-ins. Its Node-only entries
     // (platform-paths, the OpenAPI generator) are the exception.
-    files: ['packages/shared/src/**/*.ts'],
+    files: [`packages/shared/src/**/*.${TS}`],
     ignores: [
       '**/*.test.ts',
       'packages/shared/src/platform-paths.ts',
@@ -421,9 +492,14 @@ const architecture = [
     },
   },
   {
-    files: ['packages/shared/src/rules/**/*.ts'],
+    // shared/rules is what the cores of bridge and client import, so it is held to their rules:
+    // no dependencies, no I/O, no ambient time.
+    files: [`packages/shared/src/rules/**/*.${TS}`],
     ignores: ['**/*.test.ts'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [onlyOtherRules] }] },
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [onlyOtherRules] }],
+      ...innerLayerGlobals,
+    },
   },
 ];
 
@@ -454,7 +530,6 @@ export default tseslint.config(
         projectService: {
           allowDefaultProject: [
             'eslint.config.js',
-            'eslint.architecture.js',
             'packages/*/test/fixtures/*.mjs',
             'packages/*/test/fixtures/*/*.js',
             'e2e/support/*.mjs',
@@ -467,6 +542,7 @@ export default tseslint.config(
         extraFileExtensions: ['.svelte'],
       },
     },
+    plugins: { architecture: architecturePlugin },
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/consistent-type-imports': 'error',

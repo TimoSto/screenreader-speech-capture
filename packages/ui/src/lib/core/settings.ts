@@ -1,9 +1,5 @@
-import {
-  LOG_LEVELS,
-  type ConfigDto,
-  type ConfigPatchDto,
-  type LogLevel,
-} from '@screenreader-speech-capture/shared';
+import type { ConfigDto, ConfigPatchDto } from '@screenreader-speech-capture/shared';
+import { LOG_LEVELS, type LogLevel } from '@screenreader-speech-capture/shared/rules';
 import {
   parseMaxEntries,
   parsePlaywrightVersion,
