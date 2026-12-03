@@ -1,3 +1,4 @@
+import { firstSeqOfRun } from '@screenreader-speech-capture/shared/rules';
 import type { BridgeStatus } from './bridge-status.js';
 
 /** A place in the speech: a `seq`, and the bridge run (`startedAt`) it was read from, if known. */
@@ -6,8 +7,8 @@ export interface SpeechPosition {
   run?: string;
 }
 
-/** The `seq` right before a run's first: a run's `seq` starts at its start time in milliseconds. */
-const beforeRun = (startedAt: string) => Date.parse(startedAt) - 1;
+/** The `seq` right before the first of the run that started at `startedAt`. */
+const beforeRun = (startedAt: string) => firstSeqOfRun(Date.parse(startedAt)) - 1;
 
 /**
  * Where the speech ends now: the newest entry's `seq`, or, with an empty buffer, the one before
