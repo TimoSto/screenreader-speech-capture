@@ -37,7 +37,12 @@ function fake(...args: string[]): Prepare {
     });
 }
 
-async function setup(prepare: Prepare, port?: number, host = '0.0.0.0') {
+async function setup(
+  prepare: Prepare,
+  port?: number,
+  host = '0.0.0.0',
+  hiddenEnv?: readonly string[],
+) {
   const logger = new MemoryLogger();
   const output = new MemoryLogger();
   const supervisor = new ChildProcessSupervisor({
@@ -49,6 +54,7 @@ async function setup(prepare: Prepare, port?: number, host = '0.0.0.0') {
     output,
     policy: FAST,
     probeIntervalMs: 10,
+    ...(hiddenEnv ? { hiddenEnv } : {}),
   });
   supervisors.push(supervisor);
   return { supervisor, logger, output };
@@ -69,6 +75,25 @@ describe('ChildProcessSupervisor', () => {
     await supervisor.start();
     await supervisor.start();
     expect(supervisor.status().state).toBe('running');
+  });
+
+  it("keeps the hidden variables of the bridge's environment from the child", async () => {
+    process.env.SR_TEST_HIDDEN = 'secret';
+    process.env.SR_TEST_SHOWN = 'shown';
+    try {
+      const hidden = await setup(fake('--print-env', 'SR_TEST_HIDDEN'), undefined, '0.0.0.0', [
+        'SR_TEST_HIDDEN',
+      ]);
+      const shown = await setup(fake('--print-env', 'SR_TEST_SHOWN'), undefined, '0.0.0.0', [
+        'SR_TEST_HIDDEN',
+      ]);
+      await Promise.all([hidden.supervisor.start(), shown.supervisor.start()]);
+      expect(hidden.output.lines.join('\n')).toContain('SR_TEST_HIDDEN unset');
+      expect(shown.output.lines.join('\n')).toContain('SR_TEST_SHOWN=shown');
+    } finally {
+      delete process.env.SR_TEST_HIDDEN;
+      delete process.env.SR_TEST_SHOWN;
+    }
   });
 
   it('does not start a child while something else holds the port', async () => {

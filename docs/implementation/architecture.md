@@ -470,6 +470,8 @@ error there, so those lines reach the log file and never block on the console. W
 (`pnpm dev:ui`) it falls back to the console. The BFF reads the variable through `$app/env/private` (declared and checked in `src/env.ts`) and falls back to `http://127.0.0.1:5151`, so
 `pnpm dev:ui` (the Vite dev server) works next to `pnpm dev`. See the
 [flow](flows/web-ui.md).
+The variable's name, the local header and the logger key are in `packages/shared/src/ui-host.ts`,
+which both sides import. The child services don't inherit the variables the mount sets.
 
 ## Shared contract
 

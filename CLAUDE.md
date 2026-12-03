@@ -112,7 +112,7 @@ Relative imports use `.js` extensions (ESM), and type-only imports must use `imp
 ### Shared contract
 
 `packages/shared` holds only the HTTP API contract (exported from `src/index.ts`, consumed as TS
-source): the DTOs as **valibot schemas** (`XSchema`, with `XDto = InferOutput<…>`) and `checkDto`
+source; `src/ui-host.ts` adds the names the bridge hands the UI it hosts): the DTOs as **valibot schemas** (`XSchema`, with `XDto = InferOutput<…>`) and `checkDto`
 (`validate.ts`), which the client uses to check every answer. The rules the schemas build on are in
 `src/rules/` (no dependencies; also the entry `shared/rules`, the only one the cores of bridge and
 client import): the child services' paths, the protocol limits and patterns (`limits.ts`: `API_LIMITS`, `CONFIG_LIMITS`), the value

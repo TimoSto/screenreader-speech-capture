@@ -1,15 +1,10 @@
+import { LOCAL_HEADER } from '@screenreader-speech-capture/shared';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { bridgeApiFromEnv } from '#lib/server/bridge-from-env.js';
 import { serverLog } from '#lib/server/log.js';
 
-/**
- * Set by the bridge (`LOCAL_HEADER` in `packages/bridge/src/adapters/in/http/ui-mount.ts`) on a request that
- * comes from the bridge's own machine, and removed from every other one. The UI can't import it:
- * the bridge and the UI don't depend on each other.
- */
-const LOCAL_HEADER = 'x-sr-bridge-local';
-
 export const handle: Handle = ({ event, resolve }) => {
+  // Set by the bridge on a request from its own machine, and removed from every other one.
   event.locals.local = event.request.headers.get(LOCAL_HEADER) === '1';
   // Built once per request and with its `fetch`, so routes and loads share one way to the bridge.
   event.locals.bridge = bridgeApiFromEnv(event.fetch);

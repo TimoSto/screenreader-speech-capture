@@ -5,6 +5,7 @@
 //   upgrade with `101` (its `x-seen-*` headers show what arrived), then echoes every byte.
 // --exit: exit at once with that code (a crash before the port opens).
 // --pid: write its own PID to the file.
+// --print-env: print `<name>=<value>` of that variable (`<name> unset` without it).
 // --grandchild: start a child process that runs until killed and write its PID to the file.
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -19,12 +20,19 @@ const { values } = parseArgs({
     grandchild: { type: 'string' },
     pid: { type: 'string' },
     http: { type: 'boolean' },
+    'print-env': { type: 'string' },
   },
 });
 
 console.error('fake service warming up');
 if (values.exit !== undefined) process.exit(Number(values.exit));
 
+const shown = values['print-env'];
+if (shown !== undefined) {
+  console.log(
+    process.env[shown] === undefined ? `${shown} unset` : `${shown}=${process.env[shown]}`,
+  );
+}
 if (values.pid !== undefined) writeFileSync(values.pid, String(process.pid));
 if (values.grandchild !== undefined) {
   const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });

@@ -28,6 +28,8 @@ interface ChildProcessSupervisorOptions {
   policy?: RestartPolicy;
   /** Interval of the port check. Default 200 ms. */
   probeIntervalMs?: number;
+  /** Variables of the bridge's environment the child doesn't inherit. */
+  hiddenEnv?: readonly string[];
 }
 
 /** How long the port may take to open after the start, before it counts as a crash. */
@@ -163,8 +165,11 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
 
   private spawn(command: Command, settings: ResolvedSettings, generation: number): void {
     const current = () => generation === this.generation;
+    const env = { ...process.env };
+    for (const name of this.options.hiddenEnv ?? []) delete env[name];
     const child = spawn(command.command, [...command.args], {
       ...treeSpawnOptions,
+      env,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     this.child = child;

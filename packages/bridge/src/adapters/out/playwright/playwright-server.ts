@@ -24,6 +24,8 @@ interface PlaywrightServerOptions {
   /** Replaces the install and the `run-server` command (tests). */
   launch?: Prepare;
   policy?: RestartPolicy;
+  /** Variables of the bridge's environment the service doesn't inherit. */
+  hiddenEnv?: readonly string[];
 }
 
 /** Supervisor for `playwright run-server` in the configured version. */
@@ -51,5 +53,6 @@ export function playwrightServer(options: PlaywrightServerOptions): ChildProcess
     logger: options.logger,
     output,
     ...(options.policy ? { policy: options.policy } : {}),
+    ...(options.hiddenEnv ? { hiddenEnv: options.hiddenEnv } : {}),
   });
 }

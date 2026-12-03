@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UI_LOGGER_KEY as KEY } from '@screenreader-speech-capture/shared';
 import { serverLog } from './log';
 
-const KEY = Symbol.for('screenreader-speech-capture.ui-logger');
 const global = globalThis as Record<symbol, unknown>;
 
 afterEach(() => {

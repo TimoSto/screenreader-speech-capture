@@ -6,4 +6,5 @@ export * from './rules/index.js';
 export * from './session.js';
 export * from './speech.js';
 export * from './status.js';
+export * from './ui-host.js';
 export * from './validate.js';

@@ -267,6 +267,25 @@ describe('HTTP API', () => {
     expect(lines.filter((line) => line.includes('ERROR'))).toEqual([]);
   });
 
+  it('stops waits whose client hung up, also one pipelined behind another', async () => {
+    const lines: string[] = [];
+    const bridge = await start(
+      { log: { level: 'debug' } },
+      { sinks: [{ colour: false, speech: false, write: (line) => void lines.push(line) }] },
+    );
+    const wait =
+      `GET /api/v1/speech/wait?contains=never&timeoutMs=300000 HTTP/1.1\r\n` +
+      `host: 127.0.0.1:${bridge.httpPort}\r\n\r\n`;
+    const socket = net.connect(bridge.httpPort, '127.0.0.1');
+    socket.on('error', () => {});
+    socket.write(wait + wait);
+    // Time to arrive: a wait answers nothing until it ends.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    socket.destroy();
+    const hungUp = () => lines.filter((line) => line.includes('speech wait: the client hung up'));
+    expect(await eventually(hungUp, (found) => found.length === 2)).toHaveLength(2);
+  });
+
   it('rejects a wait without contains or regex', async () => {
     const bridge = await start();
     const response = await fetch(api(bridge, '/speech/wait'));
