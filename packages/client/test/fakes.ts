@@ -4,8 +4,8 @@ import type {
   CaptureRequest,
   InputCapture,
   KeyPress,
+  SpeechFeedOptions,
   SpeechPage,
-  StreamEvent,
 } from '../src/application/ports/out/bridge-api.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
 import type { BridgeStatus } from '../src/domain/bridge-status.js';
@@ -18,6 +18,8 @@ import type {
 import type { SpeechFeedEvent } from '../src/domain/feed-event.js';
 import type { Session, SessionList, SessionRef, StartedSession } from '../src/domain/session.js';
 import type { SpeechEntry } from '../src/domain/speech-entry.js';
+import { resilientFeed } from '../src/adapters/out/http/resilient-feed.js';
+import type { ConnectionOptions, StreamEvent } from '../src/adapters/out/http/speech-stream.js';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { checkApiVersion } from '../src/domain/api-version.js';
 import { BridgeUnreachableError } from '../src/domain/errors.js';
@@ -119,8 +121,8 @@ export class FakeBridgeApi implements BridgeApi {
   down = false;
   /** The live feeds connect but deliver no entries, as behind a proxy that holds them back. */
   stalled = false;
-  /** The virtual time captures (`captureKeys`, `captureClick`) run on. */
-  clock: FakeClock | undefined;
+  /** The time captures (`captureKeys`, `captureClick`) and the live feed's reconnects run on. */
+  clock: Clock | undefined;
   /** The `capture` of every capture request, oldest first. */
   readonly captures: CaptureRequest[] = [];
   /**
@@ -376,11 +378,15 @@ export class FakeBridgeApi implements BridgeApi {
     return { ...sent, status, startSeq, entries: spoken(), omitted: 0, truncated: false };
   }
 
-  async *streamSpeech(options: {
-    lastEventId: number | null;
-    session?: number | undefined;
-    signal: AbortSignal;
-  }): AsyncGenerator<StreamEvent> {
+  /** The adapter's own reconnect loop over this fake's connections, so the two can't drift. */
+  speechFeed(options: SpeechFeedOptions): AsyncGenerator<SpeechFeedEvent> {
+    const { clock } = this;
+    if (!clock) throw new Error('FakeBridgeApi.clock is needed for the live feed');
+    return resilientFeed((connection) => this.connect(connection), clock, options);
+  }
+
+  /** One connection to the live feed. */
+  private async *connect(options: ConnectionOptions): AsyncGenerator<StreamEvent> {
     const { lastEventId, session, signal } = options;
     this.calls.push(`stream ${lastEventId}${session === undefined ? '' : ` session=${session}`}`);
     // A macrotask before a connection fails, as on a real socket: otherwise the reconnect loop runs

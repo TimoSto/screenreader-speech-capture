@@ -21,9 +21,10 @@ import type {
   CaptureRequest,
   InputCapture,
   KeyPress,
+  SpeechFeedOptions,
   SpeechPage,
-  StreamEvent,
 } from '../../../application/ports/out/bridge-api.js';
+import type { Clock } from '../../../application/ports/out/clock.js';
 import type { CallOptions } from '../../../domain/call-options.js';
 import { BridgeHttpError } from '../../../domain/errors.js';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
@@ -35,6 +36,7 @@ import type {
   MouseButton,
   ScreenPoint,
 } from '../../../domain/native-input.js';
+import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import {
   BridgeTransport,
@@ -61,14 +63,17 @@ import {
   refusesParameter,
 } from './older-bridges.js';
 import { cancellable } from './signals.js';
+import { resilientFeed } from './resilient-feed.js';
 import { streamSpeech } from './speech-stream.js';
 
 /** {@link BridgeApi} over `fetch` (docs/usage/http-api.md): one method per use of an endpoint. */
 export class FetchBridgeApi implements BridgeApi {
   readonly #http: BridgeTransport;
+  readonly #clock: Clock;
 
-  constructor(options: BridgeTransportOptions) {
+  constructor(options: BridgeTransportOptions & { clock: Clock }) {
     this.#http = new BridgeTransport(options);
+    this.#clock = options.clock;
   }
 
   status(call?: CallOptions): Promise<BridgeStatus> {
@@ -293,12 +298,12 @@ export class FetchBridgeApi implements BridgeApi {
     });
   }
 
-  streamSpeech(options: {
-    lastEventId: number | null;
-    session?: number | undefined;
-    signal: AbortSignal;
-  }): AsyncGenerator<StreamEvent> {
-    return streamSpeech(this.#http, options);
+  speechFeed(options: SpeechFeedOptions): AsyncGenerator<SpeechFeedEvent> {
+    return resilientFeed(
+      (connection) => streamSpeech(this.#http, connection),
+      this.#clock,
+      options,
+    );
   }
 
   /** Rejects before keys with an `expectedTarget` reach a bridge that doesn't know it. */

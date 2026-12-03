@@ -201,8 +201,7 @@ export class SpeechCaptureService implements SpeechCapture {
   }
 
   onSpeech(listener: (entry: SpeechEntry) => void, options: OnSpeechOptions = {}): () => void {
-    const { api, clock } = this.deps;
-    return startLiveFeed({ api, clock }, listener, options);
+    return startLiveFeed({ api: this.deps.api }, listener, options);
   }
 
   /** {@link Clock.sleep} that rejects with the signal's reason. */

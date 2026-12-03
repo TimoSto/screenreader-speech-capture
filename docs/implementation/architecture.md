@@ -275,17 +275,15 @@ packages/client/src/
   domain/              bridge URL validation + precedence, config keys, output format, speech
                        entry and session model, positions in the speech and the restart rule,
                        session ownership, bridge status, feed events, text matching +
-                       normalize, API version compatibility and the version each feature came with
-                       (`api-features.ts`), window geometry → click point, errors
+                       normalize, API version compatibility, window geometry → click point, errors
   application/
     ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput
     ports/out/         ClientConfigStore, BridgeApi, Clock
     services/          ClientConfigService, SpeechCaptureService (transcript, sessions, markers,
                        cursor, readiness; forwards the waits), SpeechWaitService (waits and
                        recordings), NativeInputService (keys, clicks, captures, focus),
-                       SpeechReader (paged reads of the buffer), speech-events (the SSE follower
-                       with reconnect, backoff and Last-Event-ID), follow-speech (it with a timer,
-                       for the waits), live feed (onSpeech)
+                       SpeechReader (paged reads of the buffer), follow-speech (the live feed with
+                       a timer, for the waits), live feed (onSpeech)
   adapters/
     in/cli/            argv → in-ports → stdout + exit code; parsing and output only
     in/playwright/     the fixture (`./playwright` subpath): session per test, focus before it,
@@ -293,8 +291,11 @@ packages/client/src/
     out/fs-config/     client.json in %APPDATA% / ~/.config, atomic writes
     out/http/          BridgeApi on fetch: FetchBridgeApi (a method per use of an endpoint) on
                        bridge-transport (one request: time limit, cancelling, the API version
-                       header check, errors), speech-stream + sse-parser (the live feed),
-                       mappers (DTO ↔ domain), older-bridges (what it takes for an older bridge
+                       header check, errors), http-error (what an error answer means),
+                       speech-stream + sse-parser (one connection to the live feed),
+                       resilient-feed (the port's feed: reconnect, backoff, Last-Event-ID),
+                       mappers (DTO ↔ domain), api-features (the version each feature came with),
+                       older-bridges (what it takes for an older bridge
                        to keep the port's promises)
     out/clock/         system clock
   main.ts              composition root: createClientConfig(env) and SpeechCaptureClient, the only

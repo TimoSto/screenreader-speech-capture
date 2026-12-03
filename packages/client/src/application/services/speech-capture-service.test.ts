@@ -18,6 +18,7 @@ import { SpeechCaptureService } from './speech-capture-service.js';
 function setup() {
   const api = new FakeBridgeApi();
   const clock = new FakeClock();
+  api.clock = clock;
   const sr = new SpeechCaptureService({ api, clock, cursor: new SpeechCursor() });
   return { api, clock, sr };
 }
@@ -356,7 +357,8 @@ describe('cancelling', () => {
   function live() {
     const api = new FakeBridgeApi();
     const cursor = new SpeechCursor();
-    const sr = new SpeechCaptureService({ api, clock: new SystemClock(), cursor });
+    api.clock = new SystemClock();
+    const sr = new SpeechCaptureService({ api, clock: api.clock, cursor });
     return { api, sr, controller: new AbortController() };
   }
 

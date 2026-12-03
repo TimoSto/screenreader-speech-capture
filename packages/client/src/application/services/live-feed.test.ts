@@ -7,9 +7,9 @@ import { startLiveFeed, type LiveFeedDeps } from './live-feed.js';
 
 function setup() {
   const api = new FakeBridgeApi();
-  const clock = new FakeClock();
-  const deps: LiveFeedDeps = { api, clock };
-  return { api, clock, deps };
+  api.clock = new FakeClock();
+  const deps: LiveFeedDeps = { api };
+  return { api, deps };
 }
 
 /** Subscribes and logs everything the feed reports, as short strings. */
@@ -67,7 +67,7 @@ describe('live feed', () => {
   });
 
   it('reconnects after a lost connection from the last seq, losing and repeating nothing', async () => {
-    const { api, clock, deps } = setup();
+    const { api, deps } = setup();
     const { log, errors } = subscribe(deps);
     await vi.waitFor(() => expect(api.openStreams).toBe(1));
     api.speak('a', 'b');
@@ -78,7 +78,6 @@ describe('live feed', () => {
     await vi.waitFor(() => expect(log).toEqual(['1 a', '2 b', '3 c']));
     expect(api.calls).toContain('stream 2');
     expect(errors).toEqual([{ error: lost, retrying: true }]);
-    expect(clock.sleeps).toEqual([250]);
   });
 
   it('goes on into a restarted bridge, and reports the gap', async () => {
@@ -92,15 +91,6 @@ describe('live feed', () => {
     await vi.waitFor(() => expect(log).toEqual(['1 a', '2 b', 'truncated', '1001 x', '1002 y']));
     expect(api.calls.filter((c) => c.startsWith('stream'))).toEqual(['stream null', 'stream 2']);
     expect(errors.map((e) => e.retrying)).toEqual([true]);
-  });
-
-  it('backs off exponentially while the bridge is unreachable', async () => {
-    const { api, clock, deps } = setup();
-    api.failures = Array.from({ length: 6 }, () => new BridgeUnreachableError('http://vm:5151'));
-    const { errors } = subscribe(deps);
-    await vi.waitFor(() => expect(api.openStreams).toBe(1));
-    expect(clock.sleeps).toEqual([250, 500, 1000, 2000, 4000, 5000]);
-    expect(errors.every((e) => e.retrying)).toBe(true);
   });
 
   it('stops for good on an incompatible bridge', async () => {

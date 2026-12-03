@@ -1,7 +1,9 @@
 import { describe } from 'vitest';
 import { FakeWindowSystem, RecordingInputInjector } from '../../bridge/test/fakes.js';
 import { eventually, send, start } from '../../bridge/test/helpers.js';
+import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { FetchBridgeApi } from '../src/adapters/out/http/fetch-bridge-api.js';
+import { either } from '../src/adapters/out/http/signals.js';
 import { bridgeApiContract, type Subject, type SubjectOptions } from './bridge-api-contract.js';
 import { FakeBridgeApi, FakeClock } from './fakes.js';
 
@@ -12,8 +14,19 @@ async function realBridge({ maxEntries }: SubjectOptions = {}): Promise<Subject>
     inputInjector: input,
     windowSystem: new FakeWindowSystem(),
   });
+  // The live feed's requests can be cut, as a network would cut them.
+  let network = new AbortController();
+  const cuttable: typeof fetch = (url, init) =>
+    fetch(
+      url,
+      typeof url === 'string' && url.includes('/speech/stream') && init?.signal
+        ? { ...init, signal: either(init.signal, network.signal) }
+        : init,
+    );
   const api = (clientName = 'tester') =>
     new FetchBridgeApi({
+      clock: new SystemClock(),
+      fetch: cuttable,
       baseUrl: () => Promise.resolve(`http://127.0.0.1:${bridge.httpPort}`),
       clientName,
     });
@@ -25,6 +38,10 @@ async function realBridge({ maxEntries }: SubjectOptions = {}): Promise<Subject>
   return {
     api,
     speak,
+    dropFeeds: () => {
+      network.abort(new Error('the network dropped'));
+      network = new AbortController();
+    },
     sayAfterInput: (text) => {
       const sent = input.calls.length;
       void eventually(
@@ -46,6 +63,7 @@ function fakeBridge({ maxEntries = Infinity }: SubjectOptions = {}): Promise<Sub
       return fake;
     },
     speak: (...lines) => Promise.resolve(fake.speak(...lines)),
+    dropFeeds: () => fake.dropStreams(new Error('the network dropped')),
     sayAfterInput: (text) => clock.at(clock.now() + 10, () => fake.speak(text)),
   });
 }

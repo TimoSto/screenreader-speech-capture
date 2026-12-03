@@ -2,14 +2,16 @@ import { getEventListeners } from 'node:events';
 import type { SessionDto, SpeechEntryDto, StatusDto } from '@screenreader-speech-capture/shared';
 import { API_VERSION, API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import type { StreamEvent } from '../../../application/ports/out/bridge-api.js';
 import {
   BridgeHttpError,
   BridgeUnreachableError,
   IncompatibleBridgeError,
 } from '../../../domain/errors.js';
 import { NativeInputService } from '../../../application/services/native-input-service.js';
+import { SystemClock } from '../clock/system-clock.js';
+import { BridgeTransport } from './bridge-transport.js';
 import { FetchBridgeApi } from './fetch-bridge-api.js';
+import { streamSpeech, type ConnectionOptions, type StreamEvent } from './speech-stream.js';
 import { SpeechCursor } from '../../../domain/speech-cursor.js';
 
 interface Call {
@@ -39,7 +41,14 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 const api = (fetch: typeof globalThis.fetch, baseUrl = () => Promise.resolve('http://vm:5151')) =>
-  new FetchBridgeApi({ baseUrl, fetch });
+  new FetchBridgeApi({ baseUrl, fetch, clock: new SystemClock() });
+
+/** One connection to the live feed. */
+const connect = (fetch: typeof globalThis.fetch, options: ConnectionOptions) =>
+  streamSpeech(
+    new BridgeTransport({ baseUrl: () => Promise.resolve('http://vm:5151'), fetch }),
+    options,
+  );
 
 const entryDto: SpeechEntryDto = {
   seq: 1,
@@ -131,6 +140,7 @@ describe('FetchBridgeApi requests', () => {
         : json({ sessions: [], currentId: null, outsideEntries: 0 }),
     );
     const bridge = new FetchBridgeApi({
+      clock: new SystemClock(),
       baseUrl: () => Promise.resolve('http://vm:5151'),
       fetch,
       clientName: 'me pid 1',
@@ -918,7 +928,7 @@ function sse(frames: string[], signal: AbortSignal | null | undefined) {
   return Promise.resolve(new Response(body, { headers: { 'content-type': 'text/event-stream' } }));
 }
 
-describe('FetchBridgeApi.streamSpeech', () => {
+describe('streamSpeech', () => {
   it('yields the known events, skips unknown ones, and sends Last-Event-ID', async () => {
     let request: RequestInit | undefined;
     const fetch = ((_url: string, init: RequestInit) => {
@@ -937,7 +947,7 @@ describe('FetchBridgeApi.streamSpeech', () => {
     }) as unknown as typeof globalThis.fetch;
     const controller = new AbortController();
     const events: StreamEvent[] = [];
-    for await (const event of api(fetch).streamSpeech({
+    for await (const event of connect(fetch, {
       lastEventId: 7,
       signal: controller.signal,
     })) {
@@ -958,7 +968,7 @@ describe('FetchBridgeApi.streamSpeech', () => {
         ['id: 41\nevent: position\ndata: {}\n\n', 'event: position\ndata: {}\n\n'],
         init.signal,
       )) as unknown as typeof globalThis.fetch;
-    const events = api(fetch).streamSpeech({
+    const events = connect(fetch, {
       lastEventId: null,
       signal: new AbortController().signal,
     });
@@ -978,7 +988,7 @@ describe('FetchBridgeApi.streamSpeech', () => {
         [`id: 1\nevent: entry\ndata: ${JSON.stringify({ ...entryDto, kind: 'shout' })}\n\n`],
         init.signal,
       )) as unknown as typeof globalThis.fetch;
-    const events = api(fetch).streamSpeech({
+    const events = connect(fetch, {
       lastEventId: null,
       signal: new AbortController().signal,
     });
@@ -995,7 +1005,7 @@ describe('FetchBridgeApi.streamSpeech', () => {
       return sse(['event: clear\ndata: {}\n\n'], init.signal);
     }) as unknown as typeof globalThis.fetch;
     const controller = new AbortController();
-    const stream = api(fetch).streamSpeech({
+    const stream = connect(fetch, {
       lastEventId: null,
       session: 3,
       signal: controller.signal,
@@ -1009,7 +1019,7 @@ describe('FetchBridgeApi.streamSpeech', () => {
     const fetch = ((_url: string, init: RequestInit) =>
       sse([], init.signal)) as unknown as typeof globalThis.fetch;
     const controller = new AbortController();
-    const stream = api(fetch).streamSpeech({ lastEventId: null, signal: controller.signal });
+    const stream = connect(fetch, { lastEventId: null, signal: controller.signal });
     const next = stream.next();
     controller.abort();
     expect(await next).toEqual({ done: true, value: undefined });
@@ -1024,7 +1034,7 @@ describe('FetchBridgeApi.streamSpeech', () => {
           }),
         ),
       )) as unknown as typeof globalThis.fetch;
-    const stream = api(fetch).streamSpeech({
+    const stream = connect(fetch, {
       lastEventId: null,
       signal: new AbortController().signal,
     });
@@ -1033,7 +1043,7 @@ describe('FetchBridgeApi.streamSpeech', () => {
 
   it('passes an HTTP error on as it is', async () => {
     const { fetch } = fakeFetch(() => json({ error: { code: 'NOT_FOUND', message: 'nope' } }, 404));
-    const stream = api(fetch).streamSpeech({
+    const stream = connect(fetch, {
       lastEventId: null,
       signal: new AbortController().signal,
     });

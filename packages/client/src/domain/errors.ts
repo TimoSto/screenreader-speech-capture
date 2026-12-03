@@ -178,6 +178,11 @@ export class BridgeHttpError extends Error {
   }
 }
 
+/** `error` as an `Error`: what is thrown need not be one. */
+export function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error));
+}
+
 /** What the bridge answers a request for the current session when there is none. */
 export function noCurrentSession(): BridgeHttpError {
   return new BridgeHttpError(

@@ -1,6 +1,11 @@
 import type { SpeechEntry } from '../../domain/speech-entry.js';
+import type { BridgeApi } from '../ports/out/bridge-api.js';
 import type { Clock } from '../ports/out/clock.js';
-import { speechEvents, type SpeechEventsDeps } from './speech-events.js';
+
+export interface FollowSpeechDeps {
+  api: Pick<BridgeApi, 'speechFeed'>;
+  clock: Clock;
+}
 
 /**
  * Reads the live feed from `since` and hands each entry to `onEntry` until it returns a result,
@@ -9,7 +14,7 @@ import { speechEvents, type SpeechEventsDeps } from './speech-events.js';
  * Rejects with the reason when `from.signal` aborts.
  */
 export async function followSpeech<T>(
-  deps: SpeechEventsDeps,
+  deps: FollowSpeechDeps,
   from: { since: number; session?: number | undefined; signal?: AbortSignal | undefined },
   ms: number,
   onEntry: (entry: SpeechEntry, timer: Timer) => T | undefined,
@@ -24,8 +29,8 @@ export async function followSpeech<T>(
   const timer = new Timer(clock, () => feed.abort());
   timer.set(ms);
   try {
-    const events = speechEvents(deps, {
-      since: from.since,
+    const events = deps.api.speechFeed({
+      after: from.since,
       session: from.session,
       signal: feed.signal,
     });

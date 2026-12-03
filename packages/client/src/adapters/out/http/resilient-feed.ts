@@ -1,28 +1,14 @@
+import type { SpeechFeedOptions } from '../../../application/ports/out/bridge-api.js';
+import type { Clock } from '../../../application/ports/out/clock.js';
 import {
   BridgeHttpError,
   ClientConfigError,
   IncompatibleBridgeError,
-  INVALID_RESPONSE,
-} from '../../domain/errors.js';
-import type { SpeechFeedEvent } from '../../domain/feed-event.js';
-import type { BridgeApi } from '../ports/out/bridge-api.js';
-import type { Clock } from '../ports/out/clock.js';
-
-export interface SpeechEventsDeps {
-  api: BridgeApi;
-  clock: Clock;
-}
-
-export interface SpeechEventsOptions {
-  /** Replay the buffered entries with `seq > since` first. `null`: only new entries. */
-  since: number | null;
-  /** Only this session's entries (an `id`: `'current'` is resolved by the caller). */
-  session?: number | undefined;
-  /** Ends the events. */
-  signal: AbortSignal;
-  /** A connection was lost or ended; the events go on after a reconnect. */
-  onRetry?: ((error: Error) => void) | undefined;
-}
+  toError,
+  type BridgeErrorKind,
+} from '../../../domain/errors.js';
+import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
+import type { Connect } from './speech-stream.js';
 
 /** Reconnect delays: doubling from `MIN` up to `MAX`. */
 class Backoff {
@@ -43,32 +29,27 @@ class Backoff {
 }
 
 /**
- * The live feed (`GET /api/v1/speech/stream`) as one sequence of events across connections: the
- * code path behind both `onSpeech` and the waits. Reconnects with `Last-Event-ID` and backoff, so
- * no entry is lost or repeated while the bridge runs, also when the connection drops before the
- * first entry (the bridge's `position` event is the cursor then). Into a restarted bridge it goes
- * on too (`seq` keeps rising), with `truncated` first: what the old run still said is gone. Ends when
- * `signal` aborts; throws errors a reconnect can't fix (an incompatible bridge, an HTTP `4xx`, an
- * invalid bridge URL).
+ * The port's `speechFeed` over single connections: reconnects with `Last-Event-ID` and backoff, so
+ * nothing is lost, also when the connection drops before the first entry (the bridge's `position`
+ * event is the cursor then).
  */
-export async function* speechEvents(
-  deps: SpeechEventsDeps,
-  options: SpeechEventsOptions,
+export async function* resilientFeed(
+  connect: Connect,
+  clock: Clock,
+  { after, session, signal, onRetry }: SpeechFeedOptions,
 ): AsyncGenerator<SpeechFeedEvent> {
-  const { api, clock } = deps;
-  const { session, signal } = options;
   const backoff = new Backoff();
   /**
    * The `seq` of the last entry seen, or the stream's `position` before the first one: a
    * reconnect asks the bridge for what came after it.
    */
-  let lastEventId = options.since;
+  let lastEventId = after;
 
   while (!signal.aborted) {
     const connectedAt = clock.now();
     let lost: Error;
     try {
-      const events = api.streamSpeech({
+      const events = connect({
         lastEventId,
         signal,
         ...(session === undefined ? {} : { session }),
@@ -88,9 +69,9 @@ export async function* speechEvents(
     } catch (error) {
       if (signal.aborted) return;
       if (isFatal(error)) throw error;
-      lost = error instanceof Error ? error : new Error(String(error));
+      lost = toError(error);
     }
-    options.onRetry?.(lost);
+    onRetry?.(lost);
     // A connection that lasted a while was healthy: start over with the shortest delay.
     if (clock.now() - connectedAt >= Backoff.MAX) backoff.reset();
     try {
@@ -101,12 +82,19 @@ export async function* speechEvents(
   }
 }
 
+/** Kinds of a bridge's answer that the next connection would get again. */
+const FINAL: ReadonlySet<BridgeErrorKind> = new Set([
+  'rejected',
+  'not-found',
+  'input-disabled',
+  'invalid-response',
+]);
+
 /** Errors a reconnect can't fix. */
 function isFatal(error: unknown): boolean {
   return (
     error instanceof IncompatibleBridgeError ||
     error instanceof ClientConfigError ||
-    (error instanceof BridgeHttpError &&
-      ((error.status >= 400 && error.status < 500) || error.code === INVALID_RESPONSE))
+    (error instanceof BridgeHttpError && FINAL.has(error.kind))
   );
 }
