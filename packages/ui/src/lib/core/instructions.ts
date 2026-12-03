@@ -1,4 +1,4 @@
-import { HOST_NAME_PATTERN, PLAYWRIGHT_MCP_PATH } from '@screenreader-speech-capture/shared';
+import { HOST_NAME_PATTERN, PLAYWRIGHT_MCP_PATH } from '@screenreader-speech-capture/shared/rules';
 
 // The short setup steps of the Setup page, filled with the bridge's live values. Their home is
 // docs/usage/vm-setup.md (a test checks the commands against it).

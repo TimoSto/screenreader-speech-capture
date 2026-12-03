@@ -85,15 +85,23 @@ driving adapter, and `main.ts` also exporting the pre-wired public API (`index.t
 re-exports it). Only `main.ts` knows the client's driven adapters; `playwright.ts` and
 `bin/cli.ts` wire their driving adapter to it.
 
-`no-restricted-imports` in `eslint.config.js` (blocks built per layer and package) enforces: domain/application may import only relative files and `shared/rules`
-(except the bridge's `domain/config/merge.ts` for the config schema; no Node
-built-ins, bare or `node:*`, no npm packages), and not the adapters or the composition root; ports must not
-import services; adapters must not import concrete services; `in` adapters must not import `out` adapters
-and vice versa; bridge and client must not import each other; `shared` (except `platform-paths` and `openapi/`)
-stays free of Node built-ins. Domain/application also may not use the timer globals, `Date.now()` /
-`new Date()` / `Date()`, `AbortSignal.timeout`, `process`, `fetch`, `performance`, `console` or `globalThis`
-(`innerLayerGlobals`): time and timers come through the `Clock` port. Test files (`*.test.ts`)
-are exempt. When adding a feature, add a port and
+`eslint.config.js` enforces the layers with two rules. `architecture/layers` (a local rule in
+`tools/architecture/src/layers-rule.js`) resolves every relative and `#lib` import and allows only
+the folders listed for the file's layer: domain → domain; application → domain, application; ports →
+domain, ports; `in`/`out` adapters → domain, ports, their own side, `adapters/shared`; only the
+composition root and the entry points (`bin/`, the client's `index.ts`/`playwright.ts`) reach
+`main.ts`. A path leaving the package is an error, and a file in a folder no layer names may import
+nothing of its package: **a new folder needs an entry in the layers of `eslint.config.js`**.
+`no-restricted-imports` handles package names: domain/application may import only `shared/rules`
+(except the bridge's `domain/config/merge.ts` for the config schema; no Node built-ins, bare or
+`node:*`, no npm packages); bridge and client must not import each other; `shared` (except
+`platform-paths` and `openapi/`) stays free of Node built-ins. Domain/application (and
+`shared/rules`) also may not use the timer globals, `Date.now()` / `new Date()` / `Date()`,
+`AbortSignal.timeout`, `Math.random`, `import()`, `import.meta` or the I/O globals (`process`,
+`fetch`, `console`, `crypto`, `global`, `globalThis`, …; `innerLayerGlobals`): time and timers
+come through the `Clock` port, randomness from the composition root. Test files (`*.test.ts`) are
+exempt. `tools/architecture/src/architecture.test.ts` pins every rule with lint cases; extend it
+when a rule changes. When adding a feature, add a port and
 
 `packages/ui` has its own layer rules (`uiLayers`: `lib/core` pure, `lib/adapters` the only place for `fetch`/SSE, stores and components never do I/O, `lib/server` is the BFF); see `docs/implementation/architecture.md#the-web-ui-a-sveltekit-bff`.
 wire it in the composition root (`main.ts` + `composition/`) rather than reaching across layers.

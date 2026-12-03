@@ -1,0 +1,344 @@
+import { ESLint } from 'eslint';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+/**
+ * Pins the architecture rules of eslint.config.js (docs/implementation/architecture.md#bridge-hexagonal-ports--adapters):
+ * a rule that silently stops matching looks just like a rule that holds, since lint stays clean.
+ * Each case lints a snippet as if it were a file of a layer (the file need not exist) and expects
+ * the rules that must fire, or none.
+ */
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
+const LAYERS = 'architecture/layers';
+const IMPORTS = 'no-restricted-imports';
+const GLOBALS = 'no-restricted-globals';
+const PROPERTIES = 'no-restricted-properties';
+const SYNTAX = 'no-restricted-syntax';
+const RULES = new Set([LAYERS, IMPORTS, GLOBALS, PROPERTIES, SYNTAX]);
+
+interface Case {
+  file: string;
+  code: string;
+  /** The rules that must report, in any order; empty: the code must pass. */
+  rules: string[];
+}
+
+const SHARED = '@screenreader-speech-capture/shared';
+const bridge = (file: string) => `packages/bridge/src/${file}`;
+const client = (file: string) => `packages/client/src/${file}`;
+const ui = (file: string) => `packages/ui/src/${file}`;
+
+const cases: Record<string, Case[]> = {
+  'the hexagon layers (bridge and client)': [
+    { file: bridge('domain/session.ts'), code: "import './speech-log.js';", rules: [] },
+    {
+      file: bridge('domain/session.ts'),
+      code: `import { API_LIMITS } from '${SHARED}/rules';`,
+      rules: [],
+    },
+    {
+      file: bridge('domain/session.ts'),
+      code: "import '../application/ports/in/speech.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('domain/session.ts'),
+      code: "import '../adapters/out/clock/x.js';",
+      rules: [LAYERS],
+    },
+    { file: bridge('domain/session.ts'), code: "import '../main.js';", rules: [LAYERS] },
+    { file: bridge('domain/session.ts'), code: "import '../bin/cli.js';", rules: [LAYERS] },
+    {
+      file: bridge('domain/session.ts'),
+      code: "export * from '../composition/x.js';",
+      rules: [LAYERS],
+    },
+    { file: client('domain/run-label.ts'), code: "import '../index.js';", rules: [LAYERS] },
+    { file: client('domain/run-label.ts'), code: "import '../playwright.js';", rules: [LAYERS] },
+    { file: bridge('domain/x.mts'), code: "import '../adapters/x.js';", rules: [LAYERS] },
+    { file: bridge('domain/x.cts'), code: "import '../adapters/x.js';", rules: [LAYERS] },
+    { file: bridge('application/services/x.ts'), code: "import '../../domain/x.js';", rules: [] },
+    { file: bridge('application/services/x.ts'), code: "import '../shared/x.js';", rules: [] },
+    {
+      file: bridge('application/services/x.ts'),
+      code: "import '../../adapters/in/x.js';",
+      rules: [LAYERS],
+    },
+    { file: bridge('application/ports/in/x.ts'), code: "import '../out/x.js';", rules: [] },
+    {
+      file: bridge('application/ports/in/x.ts'),
+      code: "import '../../services/x.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: client('application/ports/in/x.ts'),
+      code: "import '../../shared/x.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('adapters/in/http/x.ts'),
+      code: "import '../../../application/ports/in/x.js';",
+      rules: [],
+    },
+    {
+      file: bridge('adapters/in/http/x.ts'),
+      code: "import '../../shared/net/listen.js';",
+      rules: [],
+    },
+    {
+      file: bridge('adapters/in/http/x.ts'),
+      code: "import '../../../application/services/x.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('adapters/in/http/x.ts'),
+      code: "import '../../out/clock/x.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: client('adapters/out/http/x.ts'),
+      code: "import '../../in/cli/x.js';",
+      rules: [LAYERS],
+    },
+    { file: bridge('adapters/shared/net/x.ts'), code: "import '../../out/x.js';", rules: [LAYERS] },
+    { file: bridge('composition/x.ts'), code: "import '../application/services/x.js';", rules: [] },
+    { file: bridge('composition/x.ts'), code: "import '../bin/cli.js';", rules: [LAYERS] },
+    { file: bridge('main.ts'), code: "import './adapters/out/clock/x.js';", rules: [] },
+    {
+      file: bridge('bin/cli.ts'),
+      code: "import '../main.js'; import '../adapters/in/cli/x.js';",
+      rules: [],
+    },
+    {
+      file: bridge('bin/cli.ts'),
+      code: "import p from '../../package.json' with { type: 'json' };",
+      rules: [],
+    },
+    { file: bridge('bin/cli.ts'), code: "import '../application/services/x.js';", rules: [LAYERS] },
+    { file: client('bin/cli.ts'), code: "import '../adapters/out/http/x.js';", rules: [LAYERS] },
+    { file: client('index.ts'), code: "export * from './main.js';", rules: [] },
+    {
+      file: client('index.ts'),
+      code: "export * from './adapters/out/http/x.js';",
+      rules: [LAYERS],
+    },
+    { file: client('playwright.ts'), code: "import './adapters/in/playwright/x.js';", rules: [] },
+    { file: client('playwright.ts'), code: "import './adapters/out/http/x.js';", rules: [LAYERS] },
+    // A folder no block names belongs to no layer: even its own files are out of reach.
+    { file: bridge('util/x.ts'), code: "import './y.js';", rules: [LAYERS] },
+  ],
+  'leaving the package by a relative path': [
+    {
+      file: bridge('domain/session.ts'),
+      code: "import { appDir } from '../../../shared/src/platform-paths.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('adapters/out/x/y.ts'),
+      code: "import '../../../../../client/src/index.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: client('domain/x.ts'),
+      code: "import type { X } from '../../../bridge/src/main.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: ui('lib/core/x.ts'),
+      code: "import '../../../../bridge/src/domain/session.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: 'packages/shared/src/x.ts',
+      code: "import '../../bridge/src/main.js';",
+      rules: [LAYERS],
+    },
+  ],
+  'packages by name': [
+    {
+      file: bridge('adapters/in/x.ts'),
+      code: "import '@screenreader-speech-capture/client';",
+      rules: [IMPORTS],
+    },
+    {
+      file: client('adapters/out/x.ts'),
+      code: "import '@screenreader-speech-capture/bridge';",
+      rules: [IMPORTS],
+    },
+    { file: bridge('domain/x.ts'), code: "import 'node:fs';", rules: [IMPORTS] },
+    { file: bridge('domain/x.ts'), code: "import 'valibot';", rules: [IMPORTS] },
+    {
+      file: client('application/x.ts'),
+      code: `import { checkDto } from '${SHARED}';`,
+      rules: [IMPORTS],
+    },
+    {
+      file: bridge('domain/config/merge.ts'),
+      code: `import { checkDto } from '${SHARED}';`,
+      rules: [],
+    },
+    {
+      file: bridge('domain/config/merge.ts'),
+      code: `import { StatusSchema } from '${SHARED}';`,
+      rules: [IMPORTS],
+    },
+    {
+      file: bridge('adapters/out/x.ts'),
+      code: `import { appDir } from '${SHARED}/platform-paths';`,
+      rules: [],
+    },
+  ],
+  'ambient I/O, time and randomness in the inner layers': [
+    {
+      file: bridge('domain/x.ts'),
+      code: "export const f = () => import('node:fs');",
+      rules: [SYNTAX],
+    },
+    {
+      file: client('application/x.ts'),
+      code: "export const f = () => import('./y.js');",
+      rules: [SYNTAX],
+    },
+    { file: bridge('domain/x.ts'), code: 'export const u = import.meta.url;', rules: [SYNTAX] },
+    { file: bridge('application/x.ts'), code: 'global.setTimeout(() => {}, 1);', rules: [GLOBALS] },
+    { file: bridge('application/x.ts'), code: 'globalThis.fetch("x");', rules: [GLOBALS] },
+    { file: bridge('application/x.ts'), code: 'setTimeout(() => {}, 1);', rules: [GLOBALS] },
+    {
+      file: client('domain/x.ts'),
+      code: 'export const id = crypto.randomUUID();',
+      rules: [GLOBALS],
+    },
+    { file: client('domain/x.ts'), code: "export const b = Buffer.from('x');", rules: [GLOBALS] },
+    {
+      file: client('application/x.ts'),
+      code: 'export const r = Math.random();',
+      rules: [PROPERTIES],
+    },
+    { file: bridge('domain/x.ts'), code: 'export const t = Date.now();', rules: [PROPERTIES] },
+    { file: bridge('domain/x.ts'), code: 'export const t = new Date();', rules: [SYNTAX] },
+    { file: bridge('domain/x.ts'), code: 'export const t = new Date(0);', rules: [] },
+    // Adapters do I/O: the globals are theirs.
+    { file: bridge('adapters/out/x.ts'), code: 'setTimeout(() => {}, Math.random());', rules: [] },
+  ],
+  shared: [
+    {
+      file: 'packages/shared/src/rules/limits.ts',
+      code: 'export const t = Date.now();',
+      rules: [PROPERTIES],
+    },
+    {
+      file: 'packages/shared/src/rules/limits.ts',
+      code: 'setTimeout(() => {}, 1);',
+      rules: [GLOBALS],
+    },
+    {
+      file: 'packages/shared/src/rules/limits.ts',
+      code: 'export const p = process.env;',
+      rules: [GLOBALS],
+    },
+    {
+      file: 'packages/shared/src/rules/limits.ts',
+      code: "import '../speech.js';",
+      rules: [IMPORTS, LAYERS],
+    },
+    { file: 'packages/shared/src/speech.ts', code: "import 'node:path';", rules: [IMPORTS] },
+    {
+      file: 'packages/shared/src/speech.ts',
+      code: "import './platform-paths.js';",
+      rules: [IMPORTS],
+    },
+    { file: 'packages/shared/src/speech.ts', code: "import './rules/index.js';", rules: [] },
+  ],
+  'the UI layers': [
+    { file: ui('lib/core/x.ts'), code: `import type { StatusDto } from '${SHARED}';`, rules: [] },
+    {
+      file: ui('lib/core/x.ts'),
+      code: `import { CONFIG_LIMITS } from '${SHARED}/rules';`,
+      rules: [],
+    },
+    {
+      file: ui('lib/core/x.ts'),
+      code: `import { CONFIG_LIMITS } from '${SHARED}';`,
+      rules: [IMPORTS],
+    },
+    { file: ui('lib/core/x.ts'), code: "import { mount } from 'svelte';", rules: [IMPORTS] },
+    { file: ui('lib/core/x.ts'), code: "import '#lib/adapters/x.js';", rules: [LAYERS] },
+    { file: ui('lib/core/x.ts'), code: "import '../stores/x.svelte.js';", rules: [LAYERS] },
+    { file: ui('lib/core/x.ts'), code: 'export const d = document.title;', rules: [GLOBALS] },
+    { file: ui('lib/adapters/x.ts'), code: "import '#lib/remote/sessions.remote.js';", rules: [] },
+    { file: ui('lib/adapters/x.ts'), code: "import '#lib/stores/x.svelte.js';", rules: [LAYERS] },
+    { file: ui('lib/stores/x.svelte.ts'), code: "import '#lib/adapters/x.js';", rules: [LAYERS] },
+    { file: ui('lib/stores/x.svelte.ts'), code: "fetch('/x');", rules: [GLOBALS] },
+    {
+      file: ui('lib/components/X/X.svelte'),
+      code: "import '#lib/server/bridge-api.js';",
+      rules: [LAYERS],
+    },
+    { file: ui('routes/+page.svelte'), code: "import '#lib/stores/x.svelte.js';", rules: [] },
+    { file: ui('routes/+page.svelte'), code: "import './+page.server.js';", rules: [IMPORTS] },
+    {
+      file: ui('routes/+page.svelte'),
+      code: "import '#lib/remote/sessions.remote.js';",
+      rules: [IMPORTS, LAYERS],
+    },
+    { file: ui('routes/+page.server.ts'), code: "import '#lib/server/scope.js';", rules: [] },
+    {
+      file: ui('routes/+page.server.ts'),
+      code: "import type { PageServerLoad } from './$types';",
+      rules: [],
+    },
+    {
+      file: ui('routes/api/status/+server.ts'),
+      code: "import '#lib/server/bridge-api.js';",
+      rules: [],
+    },
+    {
+      file: ui('routes/api/status/+server.ts'),
+      code: "import '#lib/stores/x.svelte.js';",
+      rules: [LAYERS],
+    },
+    { file: ui('hooks.server.ts'), code: "import '#lib/server/log.js';", rules: [] },
+    { file: ui('hooks.server.ts'), code: "import '#lib/components/X/X.svelte';", rules: [LAYERS] },
+    { file: ui('params.ts'), code: "import '#lib/core/x.js';", rules: [LAYERS] },
+    {
+      file: ui('lib/composition.ts'),
+      code: "import './adapters/x.js'; import './stores/x.svelte.js';",
+      rules: [],
+    },
+    {
+      file: ui('lib/server/x.ts'),
+      code: "import '@screenreader-speech-capture/bridge';",
+      rules: [IMPORTS],
+    },
+    { file: ui('newfolder/x.ts'), code: "import '#lib/core/x.js';", rules: [LAYERS] },
+  ],
+  e2e: [
+    { file: 'e2e/api/x.ts', code: "import '../../packages/bridge/src/main.js';", rules: [IMPORTS] },
+    { file: 'e2e/api/x.ts', code: "import '@screenreader-speech-capture/client';", rules: [] },
+  ],
+};
+
+let eslint: ESLint;
+
+beforeAll(() => {
+  eslint = new ESLint({
+    cwd: root,
+    // Only the architecture rules, and no type information: they need none, and it keeps the test fast.
+    ruleFilter: ({ ruleId }) => RULES.has(ruleId),
+    overrideConfig: { languageOptions: { parserOptions: { projectService: false } } },
+  });
+});
+
+describe.each(Object.entries(cases))('%s', (_, table) => {
+  it.each(table)('$file: $code', async ({ file, code, rules }) => {
+    // A component's imports are in its script.
+    const text = file.endsWith('.svelte') ? `<script lang="ts">\n${code}\n</script>\n` : code;
+    const [result] = await eslint.lintText(text, { filePath: path.join(root, file) });
+    const reported = result?.messages.map(({ ruleId, message }) => ({ ruleId, message })) ?? [];
+    expect(reported.filter(({ ruleId }) => ruleId === null)).toEqual([]);
+    expect([...new Set(reported.map(({ ruleId }) => ruleId))].sort()).toEqual([...rules].sort());
+  });
+});

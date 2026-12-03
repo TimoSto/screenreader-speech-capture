@@ -1,9 +1,5 @@
-import {
-  CONFIG_LIMITS,
-  EXACT_VERSION_PATTERN,
-  type ConfigDto,
-  type ConfigPatchDto,
-} from '@screenreader-speech-capture/shared';
+import type { ConfigDto, ConfigPatchDto } from '@screenreader-speech-capture/shared';
+import { CONFIG_LIMITS, EXACT_VERSION_PATTERN } from '@screenreader-speech-capture/shared/rules';
 
 /** What the settings page knows about the bridge's configuration. */
 export interface ConfigState {

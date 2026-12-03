@@ -70,7 +70,7 @@ function fakeSpeech() {
   };
   const input = (url: string | undefined): NativeInput => {
     urls.push(url);
-    return new NativeInputService({ api, cursor: new SpeechCursor() });
+    return new NativeInputService({ api, cursor: new SpeechCursor(), random: () => 'abc' });
   };
   return { api, clock, urls, speech, input };
 }
