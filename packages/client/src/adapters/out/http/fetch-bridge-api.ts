@@ -25,7 +25,6 @@ import type {
   StreamEvent,
 } from '../../../application/ports/out/bridge-api.js';
 import type { CallOptions } from '../../../domain/call-options.js';
-import { API_SINCE } from '../../../domain/api-features.js';
 import { BridgeHttpError } from '../../../domain/errors.js';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import type { SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
@@ -42,6 +41,7 @@ import {
   type BridgeTransportOptions,
   type RequestOptions,
 } from './bridge-transport.js';
+import { API_SINCE } from './api-features.js';
 import { captureMs, inputTimeout, sequenceMs } from './input-timeouts.js';
 import {
   captureBody,

@@ -408,6 +408,20 @@ describe('FetchBridgeApi requests', () => {
     await expect(api(fetch).status()).resolves.toBeTruthy();
   });
 
+  it.each([
+    ['1.32', true, true],
+    ['1.31', true, false],
+    ['1.32', false, false],
+  ])(
+    'says whether a bridge of API %s that reads windows (%s) guards keys: %s',
+    async (apiVersion, available, guardKeys) => {
+      const dto = statusDto(apiVersion);
+      dto.input.focus = { ...dto.input.focus, available };
+      const { fetch } = fakeFetch(() => json(dto));
+      expect((await api(fetch).status()).input.guardKeys).toBe(guardKeys);
+    },
+  );
+
   it('accepts a bridge with an older minor API version', async () => {
     const { fetch } = fakeFetch(() => json(statusDto('1.0')));
     expect((await api(fetch).status()).bridge.apiVersion).toBe('1.0');

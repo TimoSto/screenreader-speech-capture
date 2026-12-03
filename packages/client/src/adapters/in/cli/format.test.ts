@@ -62,6 +62,7 @@ function status(overrides: Partial<BridgeStatus> = {}): BridgeStatus {
     input: {
       native: { available: true, backend: 'robotjs', reason: null },
       focus: { available: false, backend: null, reason: 'only on Windows' },
+      guardKeys: false,
     },
     ...overrides,
   };

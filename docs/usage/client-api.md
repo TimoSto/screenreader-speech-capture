@@ -31,7 +31,8 @@ of smaller interfaces, so your own code, or a fake in its tests, can ask for jus
 `SpeechTranscript` (`getSpeech`, `getText`, `clear`, `onSpeech`), `SpeechWaits` (`waitForOutput`,
 `waitForSequence`, `waitForSilence`, `record`), `SpeechSessions` (`startSession`, `endSession`,
 `deleteSession`, `sessions`), `SpeechMarkers` (`mark`, `findMarker`), `SpeechCursorControl`
-(`cursor`, `setCursor`) and `BridgeHealth` (`status`, `waitForReady`).
+(`cursor`, `setCursor`) and `BridgeHealth` (`status`, `waitForReady`). `playwrightEndpoint` is
+in `PlaywrightServer`.
 
 ## Client name
 
@@ -110,7 +111,7 @@ await sr.waitForOutput('Saved', { timeout: 30_000, signal: AbortSignal.timeout(4
 | `recordKeys(keys, { delayMs?, expectedTarget?, firstWithin?, quietFor?, timeout?, settle? })` | `{ status, entries, text, truncated, startSeq, window? }` | `pressKeys` plus the speech it caused, recorded by the bridge ([Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes), API 1.19): like `record(() => pressKeys(keys))` with the same defaults, but the start is taken right before the keys and the silence is timed where the speech arrives. `settle` ms (default 0) first waits for that much silence. `status` is `silent` (speech came and paused) or `no-speech`. Throws `SpeechTimeoutError` like `record`. Moves the cursor to the end of the recording, like `record`. |
 | `recordClick({ x, y }, { button?, firstWithin?, quietFor?, timeout?, settle? })` | `{ status, entries, text, truncated, startSeq, window? }` | The same for a click. |
 | `onSpeech(cb, { since?, includeMarkers?, onSession?, onClear?, onTruncated?, onError? })` | `() => void` | Subscribe to the live feed (see [Live feed](#live-feed)). `cb` gets every new speech entry as the bridge receives it. Returns an unsubscribe function. |
-| `status()` | `BridgeStatus` | Bridge health (TCP connections, Playwright/MCP state, versions, whether native input and focus work). |
+| `status()` | `BridgeStatus` | Bridge health (TCP connections, Playwright/MCP state, versions, whether native input and focus work, and `input.guardKeys`: whether the bridge can send keys only while its browser is in front, `expectedTarget: 'playwright'`). |
 | `waitForReady({ timeout? })` | `BridgeStatus` | Wait until the bridge answers and is `ready` (default `timeout` 120000 ms). Throws `BridgeNotReadyError` on timeout. `ready` means [startup finished](operations.md#startup), not that every service works. |
 | `playwrightEndpoint()` | `Promise<string>` | WebSocket URL of the bridge's Playwright server, for `browserType.connect()`. |
 

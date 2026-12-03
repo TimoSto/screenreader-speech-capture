@@ -7,6 +7,7 @@ import { FsClientConfigStore } from './adapters/out/fs-config/fs-client-config-s
 import { clientConfigFile } from './adapters/out/fs-config/paths.js';
 import { FetchBridgeApi } from './adapters/out/http/fetch-bridge-api.js';
 import type { ManageClientConfig } from './application/ports/in/manage-client-config.js';
+import type { PlaywrightServer } from './application/ports/in/playwright-server.js';
 import type {
   ClearOptions,
   EndSessionOptions,
@@ -48,7 +49,8 @@ import type { SpeechEntry } from './domain/speech-entry.js';
 import type { SpeechMatch } from './domain/text-match.js';
 
 // The config file location is public too: tools and docs point users at it.
-export { CONFIG_PATH_ENV, clientConfigFile } from './adapters/out/fs-config/paths.js';
+export { clientConfigFile } from './adapters/out/fs-config/paths.js';
+export { CONFIG_PATH_ENV } from './domain/client-config.js';
 
 /**
  * The client's per-user settings, stored in the config file (docs/usage/client.md#bridge-url).
@@ -87,7 +89,7 @@ export interface SpeechCaptureClientOptions {
  * Wraps the service instead of extending it, so the service's internals stay out of the public
  * type surface (docs/implementation/architecture.md).
  */
-export class SpeechCaptureClient implements SpeechCapture, NativeInput {
+export class SpeechCaptureClient implements SpeechCapture, NativeInput, PlaywrightServer {
   readonly #service: SpeechCapture;
   readonly #input: NativeInput;
   readonly #resolveUrl: () => Promise<string>;
@@ -146,7 +148,6 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput {
     return this.#input.focusMcpBrowser(options);
   }
 
-  /** WebSocket URL of the bridge's Playwright server, for `browserType.connect()`. */
   async playwrightEndpoint(): Promise<string> {
     return playwrightEndpoint(await this.#resolveUrl());
   }

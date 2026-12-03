@@ -1,8 +1,6 @@
 import os from 'node:os';
 import { appDir } from '@screenreader-speech-capture/shared/platform-paths';
-
-/** Environment variable that points the client at a different config file. */
-export const CONFIG_PATH_ENV = 'SR_SPEECH_CLIENT_CONFIG';
+import { CONFIG_PATH_ENV } from '../../../domain/client-config.js';
 
 /**
  * The client's config file: `%APPDATA%\screenreader-speech-capture\client.json` on Windows,

@@ -1,5 +1,4 @@
-import { isOlderApi } from './api-version.js';
-import type { BridgeStatus } from './bridge-status.js';
+import { parseApiVersion } from '../../../domain/api-version.js';
 
 /**
  * The API version since which a bridge has what the client depends on
@@ -28,10 +27,22 @@ export const API_SINCE = {
 
 export type ApiFeature = keyof typeof API_SINCE;
 
+/** Whether the bridge has the major version of `needed` but an older minor one. */
+export function isOlderApi(bridgeApiVersion: string, needed: string): boolean {
+  const bridge = parseApiVersion(bridgeApiVersion);
+  const wanted = parseApiVersion(needed);
+  return (
+    bridge !== undefined &&
+    wanted !== undefined &&
+    bridge.major === wanted.major &&
+    bridge.minor < wanted.minor
+  );
+}
+
 /**
  * Whether the bridge can send keys only while a browser it started is in front: it knows
- * `expectedTarget` and can read the windows.
+ * `expectedTarget` and can read the windows (`BridgeStatus.input.guardKeys`).
  */
-export function canGuardKeys({ bridge, input }: BridgeStatus): boolean {
-  return !isOlderApi(bridge.apiVersion, API_SINCE.expectedTarget) && input.focus.available;
+export function canGuardKeys(apiVersion: string, focusAvailable: boolean): boolean {
+  return !isOlderApi(apiVersion, API_SINCE.expectedTarget) && focusAvailable;
 }

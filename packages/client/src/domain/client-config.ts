@@ -3,6 +3,9 @@ import type { Setting } from './config-value.js';
 import { ClientConfigError } from './errors.js';
 import { OUTPUT_SETTING, parseOutputFormat, type OutputFormat } from './output-format.js';
 
+/** Environment variable that points the client at a different config file. */
+export const CONFIG_PATH_ENV = 'SR_SPEECH_CLIENT_CONFIG';
+
 /** Settings stored in the client's config file. */
 export interface ClientConfig {
   url?: string;

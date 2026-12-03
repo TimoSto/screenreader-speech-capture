@@ -55,5 +55,13 @@ export interface BridgeStatus {
   /** The current session and the number of listed sessions. */
   session: { current: Session | null; count: number };
   /** `native`: `press` / `click`; `focus`: `focus` without options. */
-  input: { native: InputAvailability; focus: InputAvailability };
+  input: {
+    native: InputAvailability;
+    focus: InputAvailability;
+    /**
+     * Whether the bridge can send keys only while a browser it started is in front
+     * (`expectedTarget: 'playwright'`): it knows that option and can read the windows.
+     */
+    guardKeys: boolean;
+  };
 }
