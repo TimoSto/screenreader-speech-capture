@@ -388,11 +388,11 @@ describe('FetchBridgeApi requests', () => {
     expect(status.mcp.lastError).toBe('exited with code 1');
   });
 
-  it('takes a status of a bridge before 1.33, without those fields', async () => {
+  it('takes a status of a bridge before 1.33: no last error, speech time unknown', async () => {
     const { fetch } = fakeFetch(() => json(statusDto('1.32')));
     const status = await api(fetch).status();
     expect(status.tcp.lastSpeechAt).toBeUndefined();
-    expect(status.mcp.lastError).toBeUndefined();
+    expect(status.mcp.lastError).toBeNull();
   });
 
   it('checks the version header of every answer before its body, errors included', async () => {

@@ -2,8 +2,10 @@
 import type {
   CaptureOptionsDto,
   ClickRequestDto,
+  FocusedWindowDto,
   InputAvailabilityDto,
   InputCaptureDto,
+  InputResultDto,
   KeysRequestDto,
   ServiceStatusDto,
   SessionDto,
@@ -20,7 +22,12 @@ import type {
   InputAvailability,
   ServiceStatus,
 } from '../../../domain/bridge-status.js';
-import type { MouseButton, ScreenPoint } from '../../../domain/native-input.js';
+import type {
+  FocusedWindow,
+  InputResult,
+  MouseButton,
+  ScreenPoint,
+} from '../../../domain/native-input.js';
 import type { Session } from '../../../domain/session.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import { canGuardKeys } from './api-features.js';
@@ -53,9 +60,23 @@ export function captureBody(capture: CaptureRequest): CaptureOptionsDto {
   return body;
 }
 
-export function toInputCapture(dto: InputCaptureDto): InputCapture {
-  return { ...dto, entries: dto.entries.map(toEntry) };
-}
+export const toFocusedWindow = (dto: FocusedWindowDto): FocusedWindow => ({
+  title: dto.title,
+  pid: dto.pid,
+});
+
+/** Without `window` when the answer has none: missing and `null` mean different things. */
+export const toInputResult = ({ window }: InputResultDto): InputResult =>
+  window === undefined ? {} : { window: window && { title: window.title, pid: window.pid } };
+
+export const toInputCapture = (dto: InputCaptureDto): InputCapture => ({
+  ...toInputResult(dto),
+  status: dto.status,
+  startSeq: dto.startSeq,
+  entries: dto.entries.map(toEntry),
+  omitted: dto.omitted,
+  truncated: dto.truncated,
+});
 
 export const toEntry = (dto: SpeechEntryDto): SpeechEntry => ({
   seq: dto.seq,
@@ -88,7 +109,7 @@ const toServiceStatus = (dto: ServiceStatusDto): ServiceStatus => ({
   port: dto.port,
   restarts: dto.restarts,
   exitCode: dto.exitCode,
-  lastError: dto.lastError,
+  lastError: dto.lastError ?? null,
 });
 
 const toInputAvailability = (dto: InputAvailabilityDto): InputAvailability => ({

@@ -100,10 +100,10 @@ const ServiceStatusOutput = v.object({
     v.description('Exit code of the last unexpected exit, `null` if none or killed by a signal.'),
   ),
   lastError: v.pipe(
-    v.optional(v.nullable(v.string())),
+    v.nullable(v.string()),
     v.description(
       'Why the last start failed or the service exited unexpectedly (it stays after a ' +
-        'successful restart), `null` if none. Missing: a bridge older than API 1.33.',
+        'successful restart), `null` if none, or the bridge is older than API 1.33.',
     ),
   ),
 });

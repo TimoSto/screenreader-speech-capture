@@ -12,9 +12,10 @@ export interface ServiceStatus {
   exitCode: number | null;
   /**
    * Why the last start failed or the service exited unexpectedly, `null` if there was none since
-   * it was last started. Stays after a successful restart. Missing: a bridge older than API 1.33.
+   * it was last started, or the bridge doesn't report it (before API 1.33). Stays after a
+   * successful restart.
    */
-  lastError?: string | null | undefined;
+  lastError: string | null;
 }
 
 /** Whether a native input feature works on the bridge's machine. Fixed at the bridge start. */
