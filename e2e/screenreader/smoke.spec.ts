@@ -3,7 +3,7 @@
 import { speak } from '../support/voice.js';
 import { getStatus, waitForSpeech } from '../ui/api.js';
 import { expect, installedTest, openAndListen, stubbedTest, test } from './fixtures.js';
-import { nvda, spoken } from './nvda.js';
+import { nvda } from './nvda.js';
 
 const SILENT = 'What the screen reader said (nothing: is it running with the socket voice?)';
 
@@ -23,7 +23,7 @@ test('the screen reader reads the UI in front of a second bridge', async ({
 
   await openAndListen(page, speech);
   await expect(speechLog.cell('a line of the fake voice')).toBeVisible();
-  const said = spoken(await recordKeys(nvda.readTitle));
+  const said = (await recordKeys(nvda.readTitle)).text;
 
   expect(said, SILENT).toContain('Monitor');
   expect(said).toContain('Speech Capture');
@@ -36,7 +36,7 @@ stubbedTest(
 
     await openAndListen(page, speech);
     await expect(page.getByRole('cell', { name: 'a line of the stub' })).toBeVisible();
-    const said = spoken(await recordKeys(nvda.readTitle));
+    const said = (await recordKeys(nvda.readTitle)).text;
 
     expect(said, SILENT).toContain('Monitor');
     expect(said).toContain('Speech Capture');
@@ -51,7 +51,7 @@ installedTest(
     await expect(page.getByRole('note')).toContainText(
       'The speech log is hidden from the screen reader.',
     );
-    const said = spoken(await recordKeys(nvda.readTitle));
+    const said = (await recordKeys(nvda.readTitle)).text;
 
     expect(said, SILENT).toContain('Monitor');
     expect(said).toContain('Speech Capture');

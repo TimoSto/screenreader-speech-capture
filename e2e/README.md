@@ -354,7 +354,7 @@ e2e/                              listed in pnpm-workspace.yaml
     fixtures.ts                   the three test objects and openAndListen()
     environment.ts                reads the variables and .env.local
     preflight.ts                  checks the setup before the first test
-    nvda.ts                       NVDA's keys by purpose, spoken()
+    nvda.ts                       NVDA's keys by purpose
     *.spec.ts
 ```
 
@@ -374,5 +374,5 @@ The fake voice speaks the socket voice's
 | know which UI the test has                  | the `mounted` option, set by the project                                    |
 | script what the bridge answers              | the `stub` fixture (`ui/stubbed/fixtures.ts`)                               |
 | get the VM's browser on a UI                | `test`, `stubbedTest` or `installedTest` (`screenreader/fixtures.ts`)       |
-| send a screen reader command                | `recordKeys(nvda.readTitle)`, `spoken()` (`screenreader/nvda.ts`)           |
+| send a screen reader command                | `recordKeys(nvda.readTitle)` (`screenreader/nvda.ts`), its `.text`          |
 | open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/fixtures.ts`)                  |

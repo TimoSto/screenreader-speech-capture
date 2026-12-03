@@ -611,6 +611,17 @@ describe('record', () => {
     expect(sr.cursor()).toBe(3);
   });
 
+  it('gives the speech as one text, joined with a space and without markers', async () => {
+    const { api, sr } = setup();
+    const recording = await sr.record(async () => {
+      api.speak('Name, edit');
+      await sr.mark('between');
+      api.speak('blank');
+    });
+    expect(recording.text).toBe('Name, edit blank');
+    expect(recording.text).toMatch(/Name.*blank/);
+  });
+
   it('waits up to firstWithin for the first speech, then quietFor from it', async () => {
     const { api, clock, sr } = setup();
     clock.at(1500, () => api.speak('late'));
@@ -621,7 +632,8 @@ describe('record', () => {
 
   it('ends empty after firstWithin when nothing is said', async () => {
     const { clock, sr } = setup();
-    expect((await sr.record(() => undefined)).entries).toEqual([]);
+    const recording = await sr.record(() => undefined);
+    expect(recording).toMatchObject({ entries: [], text: '' });
     expect(clock.now()).toBe(2000);
     const start = clock.now();
     await sr.record(() => undefined, { firstWithin: 300 });

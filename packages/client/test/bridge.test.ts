@@ -148,7 +148,7 @@ describe('library', () => {
     expect(found.map((e) => e.text)).toEqual(['Dialog', 'Close, button']);
     await sr.waitForSilence({ quietFor: 100 });
 
-    const { result, entries } = await sr.record(
+    const { result, entries, text } = await sr.record(
       async () => {
         await say('Settings, heading level 2');
         return 'done';
@@ -156,6 +156,7 @@ describe('library', () => {
       { quietFor: 100 },
     );
     expect(result).toBe('done');
+    expect(text).toBe('Settings, heading level 2');
     expect(entries.map((e) => e.text)).toEqual(['Settings, heading level 2']);
   });
 
@@ -460,6 +461,7 @@ describe('native input', () => {
     const sr = client();
     const recording = await sr.recordKeys('h', { quietFor: 100 });
     expect(recording.entries.map((e) => e.text)).toEqual(['pressed h']);
+    expect(recording.text).toBe('pressed h');
     expect(recording.truncated).toBe(false);
     // The recording consumed its speech: a later wait of the same client can't match it.
     await expect(sr.waitForOutput('pressed h', { timeout: 100 })).rejects.toThrow(

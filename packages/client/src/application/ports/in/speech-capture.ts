@@ -147,6 +147,8 @@ export interface Recording<T> {
   result: T;
   /** Speech spoken while `fn` ran and until silence, oldest first. Empty: nothing was said. */
   entries: SpeechEntry[];
+  /** The texts of `entries` joined with a space, for assertions. Empty: nothing was said. */
+  text: string;
   /**
    * Some of that speech was lost before it could be read, because the bridge restarted or its
    * buffer was full (raise `buffer.maxEntries`): `entries` is incomplete.

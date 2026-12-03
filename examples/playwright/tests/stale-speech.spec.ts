@@ -33,7 +33,7 @@ test('the speech recordKeys returned does not satisfy a later wait', async ({
   // Browse mode: to the top of the page, then H to the heading.
   await recordKeys('Control+Home');
   const heading = await recordKeys('h');
-  expect(heading.entries.map((e) => e.text).join(' ')).toMatch(/Kontakt/);
+  expect(heading.text).toMatch(/Kontakt/);
 
   // Tab announces the button, not the heading.
   await page.keyboard.press('Tab');

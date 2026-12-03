@@ -13,6 +13,7 @@ import {
 import type { CallOptions } from '../../domain/call-options.js';
 import { BridgeHttpError, SpeechTimeoutError } from '../../domain/errors.js';
 import type { SpeechCursor } from '../../domain/speech-cursor.js';
+import { speechText } from '../../domain/speech-entry.js';
 import type {
   ClickOptions,
   FocusablePage,
@@ -182,5 +183,12 @@ function recording(capture: InputCapture, options: InputRecordOptions): InputRec
     );
   }
   const { status, entries, startSeq, window } = capture;
-  return { status, entries, truncated, startSeq, ...(window === undefined ? {} : { window }) };
+  return {
+    status,
+    entries,
+    text: speechText(entries),
+    truncated,
+    startSeq,
+    ...(window === undefined ? {} : { window }),
+  };
 }

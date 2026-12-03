@@ -3,7 +3,7 @@ import { duration } from '../../domain/duration.js';
 import { BridgeHttpError, SpeechTimeoutError } from '../../domain/errors.js';
 import type { SessionRef } from '../../domain/session.js';
 import type { SpeechCursor } from '../../domain/speech-cursor.js';
-import { isSpeech, type SpeechEntry } from '../../domain/speech-entry.js';
+import { isSpeech, speechText, type SpeechEntry } from '../../domain/speech-entry.js';
 import type { SpeechPosition } from '../../domain/speech-position.js';
 import { advanceSequence, toMatcher, type SpeechMatch } from '../../domain/text-match.js';
 import type {
@@ -169,7 +169,7 @@ export class SpeechWaitService implements SpeechWaits {
     if (!silent) throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), speech, truncated);
     // Nothing said: what was there before the recording is behind the cursor all the same.
     advance(entries.at(-1)?.seq ?? start);
-    return { result, entries: speech, truncated };
+    return { result, entries: speech, text: speechText(speech), truncated };
   }
 
   /**

@@ -67,7 +67,7 @@ sequenceDiagram
     B-->>F: entries
     F-->>T: entries
     Note over F: cursor = end of the step
-    Note over T: expect(spoken(r)).toMatch(/Name/)
+    Note over T: expect(r.text).toMatch(/Name/)
     T->>F: recordKeys("h")
     F->>B: press h, record until the speech pauses
     B->>SR: native key h

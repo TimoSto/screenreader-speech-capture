@@ -12,7 +12,7 @@ don't search the whole transcript for a phrase. Record each step and assert on w
 
 ```ts
 const step = await speech.record(() => page.getByLabel('Email').focus());
-expect(spoken(step)).toMatch(/Email/);
+expect(step.text).toMatch(/Email/);
 ```
 
 `record` waits for the first speech, then until it pauses, and moves the [cursor](client.md#the-cursor)
@@ -20,11 +20,7 @@ past it, so the next step can't match it. [Which call to use](client.md#which-ca
 the other cases: screen reader commands (`recordKeys`), announcements that come late (`mark` and
 `since`), and checking that nothing more is said.
 
-`spoken` here is a one-line helper that joins a recording's entries:
-
-```ts
-const spoken = (r: { entries: readonly { text: string }[] }) => r.entries.map((e) => e.text).join(' ');
-```
+A recording's `text` is its entries' texts joined with a space, so a pattern can span entries.
 
 ## Let the page finish loading
 
