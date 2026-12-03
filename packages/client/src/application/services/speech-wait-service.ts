@@ -1,4 +1,5 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
+import { CAPTURE_DEFAULTS } from '../../domain/capture-defaults.js';
 import { duration } from '../../domain/duration.js';
 import { noCurrentSession, SpeechTimeoutError } from '../../domain/errors.js';
 import type { SessionRef } from '../../domain/session.js';
@@ -35,13 +36,8 @@ function remember(seen: SpeechEntry[], entries: SpeechEntry[]): void {
   if (seen.length > MAX_SEEN) seen.splice(0, seen.length - MAX_SEEN);
 }
 
-const DEFAULTS = {
-  timeout: 5000,
-  // The same as a capture on the bridge (`NativeInput.recordKeys`).
-  quietFor: API_LIMITS.capture.quietForMs.default,
-  silenceTimeout: API_LIMITS.capture.timeoutMs.default,
-  firstWithin: API_LIMITS.capture.firstWithinMs.default,
-};
+/** How long a wait for a match takes unless told otherwise. */
+const MATCH_TIMEOUT_MS = 5000;
 
 /** The waits and recordings: they read the buffer, follow the live feed and move the cursor. */
 export class SpeechWaitService implements SpeechWaits {
@@ -95,14 +91,14 @@ export class SpeechWaitService implements SpeechWaits {
 
   async waitForSilence(options: SilenceOptions = {}): Promise<SilenceResult> {
     const { since } = options;
-    const quietFor = duration('quietFor', options.quietFor ?? DEFAULTS.quietFor);
+    const quietFor = duration('quietFor', options.quietFor ?? CAPTURE_DEFAULTS.quietFor);
     let firstWithin =
-      options.firstWithin ?? (since === undefined ? undefined : DEFAULTS.firstWithin);
+      options.firstWithin ?? (since === undefined ? undefined : CAPTURE_DEFAULTS.firstWithin);
     if (firstWithin !== undefined) firstWithin = duration('firstWithin', firstWithin);
     const timeout = duration(
       'timeout',
       options.timeout ??
-        Math.max(DEFAULTS.silenceTimeout, firstWithin === undefined ? 0 : firstWithin + quietFor),
+        Math.max(CAPTURE_DEFAULTS.timeout, firstWithin === undefined ? 0 : firstWithin + quietFor),
     );
     const { signal } = options;
     const from: SpeechPosition =
@@ -145,9 +141,12 @@ export class SpeechWaitService implements SpeechWaits {
 
   async record<T>(fn: () => T | Promise<T>, options: RecordOptions = {}): Promise<Recording<T>> {
     // Checked before `fn` runs: it may act on the page.
-    const quietFor = duration('quietFor', options.quietFor ?? DEFAULTS.quietFor);
-    const timeout = duration('timeout', options.timeout ?? DEFAULTS.silenceTimeout);
-    const firstWithin = duration('firstWithin', options.firstWithin ?? DEFAULTS.firstWithin);
+    const quietFor = duration('quietFor', options.quietFor ?? CAPTURE_DEFAULTS.quietFor);
+    const timeout = duration('timeout', options.timeout ?? CAPTURE_DEFAULTS.timeout);
+    const firstWithin = duration(
+      'firstWithin',
+      options.firstWithin ?? CAPTURE_DEFAULTS.firstWithin,
+    );
     const { signal } = options;
     signal?.throwIfAborted();
     const advance = this.deps.cursor.track();
@@ -264,7 +263,7 @@ export class SpeechWaitService implements SpeechWaits {
     failure: string | (() => string),
   ): Promise<T> {
     const { clock } = this.deps;
-    const timeout = duration('timeout', options.timeout ?? DEFAULTS.timeout);
+    const timeout = duration('timeout', options.timeout ?? MATCH_TIMEOUT_MS);
     const deadline = clock.now() + timeout;
     const since = options.since ?? this.deps.cursor.seq;
     const { signal } = options;

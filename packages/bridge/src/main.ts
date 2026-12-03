@@ -2,7 +2,7 @@
 // adapters (docs/implementation/architecture.md).
 import { setMaxListeners } from 'node:events';
 import { hostname } from 'node:os';
-import { API_VERSION } from '@screenreader-speech-capture/shared';
+import { API_VERSION, firstSeqOfRun } from '@screenreader-speech-capture/shared';
 import { flushConsole } from './adapters/in/cli/lifecycle.js';
 import { HttpServer } from './adapters/in/http/http-server.js';
 import { bridgeApiUrl, createUiMount } from './adapters/in/http/ui-mount.js';
@@ -142,7 +142,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     const clock = seams.clock ?? new SystemClock();
     const startedAt = clock.now();
     // `seq` starts at the start time, so it keeps rising across restarts (docs/usage/http-api.md).
-    const speechLog = new SpeechLog(config.buffer.maxEntries, startedAt.getTime());
+    const speechLog = new SpeechLog(config.buffer.maxEntries, firstSeqOfRun(startedAt.getTime()));
     const events = new InProcessEventBus((error) =>
       bridgeLogger.error(`event listener failed: ${String(error)}`),
     );

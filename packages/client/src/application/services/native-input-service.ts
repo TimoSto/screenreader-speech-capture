@@ -1,4 +1,4 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
+import { CAPTURE_DEFAULTS } from '../../domain/capture-defaults.js';
 import {
   clickPoint,
   contentCornerPoint,
@@ -170,8 +170,8 @@ function recording(capture: InputCapture, options: InputRecordOptions): InputRec
   if (capture.status === 'timeout') {
     throw new SpeechTimeoutError(
       silenceFailure(
-        options.quietFor ?? API_LIMITS.capture.quietForMs.default,
-        options.timeout ?? API_LIMITS.capture.timeoutMs.default,
+        options.quietFor ?? CAPTURE_DEFAULTS.quietFor,
+        options.timeout ?? CAPTURE_DEFAULTS.timeout,
       ),
       capture.entries,
       truncated,

@@ -275,7 +275,8 @@ packages/client/src/
   domain/              bridge URL validation + precedence, config keys, output format, speech
                        entry and session model, positions in the speech and the restart rule,
                        session ownership, bridge status, feed events, text matching +
-                       normalize, API version compatibility, window geometry → click point, errors
+                       normalize, API version compatibility, capture defaults, window geometry → click
+                       point, errors
   application/
     ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput
     ports/out/         ClientConfigStore, BridgeApi, Clock
@@ -481,11 +482,11 @@ and a check function ([decisions](decisions.md#the-api-contract-is-valibot-schem
 owns its own domain model and maps to and from the DTOs in its HTTP adapter. The rules the schemas
 build on are in `src/rules/`, without dependencies, and also their own entry,
 `@screenreader-speech-capture/shared/rules`, the only one the cores of bridge and client import
-([decision](decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format)). Its two pieces of
+([decision](decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format)). Its pieces of
 behaviour are part of the contract, so both sides use the same copy: the `normalize` text rule
-(`rules/text-match.ts`, the bridge's `GET /speech/wait` and the client's waits) and the key-chord
+(`rules/text-match.ts`, the bridge's `GET /speech/wait` and the client's waits), the key-chord
 rule (`rules/key-chord.ts`, the bridge's `POST /input/keys` and the CLI's `press` check and
-`--help`).
+`--help`) and where a run's `seq` starts (`rules/run-seq.ts`).
 
 It also has one Node-only entry, `@screenreader-speech-capture/shared/platform-paths`: `appDir`
 resolves the per-user config, state and cache folders (`%APPDATA%` / `%LOCALAPPDATA%` on Windows,
