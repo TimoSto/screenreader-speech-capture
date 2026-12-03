@@ -34,8 +34,3 @@ export const nvda = {
   left: 'Left',
   right: 'Right',
 } as const;
-
-/** Everything of a recording as one string, for assertions on what was said. */
-export function spoken(recording: { entries: readonly { text: string }[] }): string {
-  return recording.entries.map((entry) => entry.text).join(' ');
-}

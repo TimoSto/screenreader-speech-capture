@@ -45,6 +45,8 @@ export interface InputRecording extends InputResult {
   status: 'silent' | 'no-speech';
   /** Speech after the input, oldest first. Empty: nothing was said within `firstWithin`. */
   entries: SpeechEntry[];
+  /** The texts of `entries` joined with a space, for assertions. Empty: nothing was said. */
+  text: string;
   /**
    * Some of that speech is missing: dropped from the bridge's full buffer, or more than the
    * bridge sends in one answer (10000 entries).

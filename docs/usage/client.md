@@ -169,22 +169,20 @@ that nothing consumed. The [library reference](client-api.md#functions) has ever
 // tests/form.spec.ts
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
-const spoken = (r: { entries: readonly { text: string }[] }) => r.entries.map((e) => e.text).join(' ');
-
 test('form fields are announced', async ({ page, speech, recordKeys }) => {
   await page.goto('https://example.org/form');
 
   // Playwright input: focus changes are announced. Record each step and assert on the names the
   // page sets, not on the screen reader's exact wording.
   const name = await speech.record(() => page.getByRole('textbox', { name: 'Name' }).focus());
-  expect(spoken(name)).toMatch(/Name/);
+  expect(name.text).toMatch(/Name/);
 
   const submit = await speech.record(() => page.keyboard.press('Tab'));
-  expect(spoken(submit)).toMatch(/Submit/);
+  expect(submit.text).toMatch(/Submit/);
 
   // Native input: a screen reader command (NVDA browse mode, next heading), and what it said
   const heading = await recordKeys('h');
-  expect(spoken(heading)).toMatch(/heading/);
+  expect(heading.text).toMatch(/heading/);
 });
 ```
 

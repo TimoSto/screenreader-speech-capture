@@ -29,22 +29,21 @@ test('the page title and heading are announced', async ({ page, speech }) => {
   // Reloading makes the screen reader announce the page again. Recorded once the first load's
   // announcement is over, so that one can't satisfy the test.
   await speech.waitForSilence({ firstWithin: 2000 });
-  const { entries } = await speech.record(() => page.reload());
-  const said = entries.map((e) => e.text).join(' ');
-  expect(said).toMatch(/Beispiel Formular/);
-  expect(said).toMatch(/Kontakt/);
+  const { text } = await speech.record(() => page.reload());
+  expect(text).toMatch(/Beispiel Formular/);
+  expect(text).toMatch(/Kontakt/);
 });
 
 test('a focused input is announced with its name and role', async ({ page, speech }) => {
-  const { entries } = await speech.record(() => page.keyboard.press('Tab'));
+  const { text } = await speech.record(() => page.keyboard.press('Tab'));
   // Role wording depends on the screen reader's language.
-  expect(entries.map((e) => e.text).join(' ')).toMatch(/Name\s+Eingabefeld\s+Leer/i);
+  expect(text).toMatch(/Name\s+Eingabefeld\s+Leer/i);
 });
 
 test('Tab moves to the next control and announces it', async ({ page, speech }) => {
   await page.getByLabel('Name').focus();
-  const { entries } = await speech.record(() => page.keyboard.press('Tab'));
-  expect(entries.map((e) => e.text).join(' ')).toMatch(/Absenden/);
+  const { text } = await speech.record(() => page.keyboard.press('Tab'));
+  expect(text).toMatch(/Absenden/);
 });
 
 test('a live region announces its update', async ({ page, speech }) => {

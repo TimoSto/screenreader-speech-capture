@@ -21,3 +21,10 @@ export interface SpeechEntry {
 }
 
 export const isSpeech = (entry: SpeechEntry): boolean => entry.kind === 'speech';
+
+/**
+ * The texts of a recording's entries joined with a space, so an assertion's pattern can span
+ * entries (`.` doesn't match the `\n` that `getText` joins with). Empty: nothing was said.
+ */
+export const speechText = (entries: readonly SpeechEntry[]): string =>
+  entries.map((entry) => entry.text).join(' ');

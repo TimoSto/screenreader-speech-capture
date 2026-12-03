@@ -18,8 +18,8 @@ test('the screen reader jumps to the next heading', async ({ page: p, recordKeys
   await p.goto(pageUrl);
   // Browse mode: H moves to the next heading (NVDA / JAWS quick navigation). The bridge records
   // from right before the key until the speech pauses.
-  const { entries } = await recordKeys('h');
-  expect(entries.map((e) => e.text).join(' ')).toMatch(/Überschrift/i);
+  const { text } = await recordKeys('h');
+  expect(text).toMatch(/Überschrift/i);
 });
 
 test('Insert + T gives the page title', async ({ page: p, speech, recordKeys }) => {
@@ -27,6 +27,6 @@ test('Insert + T gives the page title', async ({ page: p, speech, recordKeys }) 
   // The screen reader announces the title on load too: let that finish, so it can't satisfy the
   // test. Then the native input Insert + T makes NVDA read the page title.
   await speech.waitForSilence({ firstWithin: 2000 });
-  const { entries } = await recordKeys('Insert+T');
-  expect(entries.map((e) => e.text).join(' ')).toMatch(/Überschriften/);
+  const { text } = await recordKeys('Insert+T');
+  expect(text).toMatch(/Überschriften/);
 });

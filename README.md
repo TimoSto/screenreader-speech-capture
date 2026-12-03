@@ -192,8 +192,8 @@ Something different? The [VM setup](docs/usage/vm-setup.md) has the details (a G
 
    test('the button is announced', async ({ page, speech }) => {
      await page.goto(`data:text/html,${encodeURIComponent(html)}`);
-     const { entries } = await speech.record(() => page.getByRole('button').focus());
-     expect(entries.map((e) => e.text).join(' ')).toMatch(/Send order/);
+     const { text } = await speech.record(() => page.getByRole('button').focus());
+     expect(text).toMatch(/Send order/);
    });
    ```
 

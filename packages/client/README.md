@@ -34,10 +34,10 @@ test('submit button is announced', async ({ page, speech, recordKeys }) => {
   await page.goto('https://example.org/form');
   // An action and what it said
   const focused = await speech.record(() => page.getByRole('button', { name: 'Submit' }).focus());
-  expect(focused.entries.map((e) => e.text)).toContain('Submit, button');
+  expect(focused.text).toMatch(/Submit/);
 
-  const { entries } = await recordKeys('h'); // a screen reader command and what it said
-  expect(entries.map((e) => e.text).join(' ')).toMatch(/heading/i);
+  const heading = await recordKeys('h'); // a screen reader command and what it said
+  expect(heading.text).toMatch(/heading/i);
 });
 ```
 
