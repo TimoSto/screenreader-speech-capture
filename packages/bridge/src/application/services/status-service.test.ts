@@ -3,13 +3,16 @@ import { SERVICE_NAMES } from '../../domain/child-service.js';
 import { DEFAULT_CONFIG } from '../../domain/config/index.js';
 import type { CaptureStatus } from '../../domain/capture.js';
 import { SpeechLog } from '../../domain/speech-log.js';
+import type { BridgeState } from '../ports/in/get-status.js';
 import { StatusService } from './status-service.js';
 
 const STARTED_AT = new Date('2026-11-07T13:00:00.000Z');
 
 function setup(capture: CaptureStatus) {
   const log = new SpeechLog(10);
+  const bridge = { state: 'starting' as BridgeState };
   const status = new StatusService({
+    state: () => bridge.state,
     capture: { captureStatus: () => capture },
     log,
     supervisors: {
@@ -41,7 +44,7 @@ function setup(capture: CaptureStatus) {
     injector: { availability: { available: true, backend: 'robotjs' } },
     windows: { availability: { available: false, reason: 'only on Windows' } },
   });
-  return { status, log };
+  return { status, log, bridge };
 }
 
 describe('StatusService', () => {
@@ -60,7 +63,7 @@ describe('StatusService', () => {
 
   it('reports the listener, connections, buffer and versions', () => {
     const connectedAt = new Date('2026-11-07T14:00:00.000Z');
-    const { status, log } = setup({
+    const { status, log, bridge } = setup({
       listener: { listening: true, host: '127.0.0.1', port: 5000, encoding: 'utf-8' },
       connections: [{ id: 2, voice: 'dev', connectedAt }],
     });
@@ -72,7 +75,7 @@ describe('StatusService', () => {
       voice: null,
       connectionId: null,
     });
-    status.setState('ready');
+    bridge.state = 'ready';
 
     expect(status.status()).toEqual({
       bridge: {

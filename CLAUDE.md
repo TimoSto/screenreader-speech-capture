@@ -71,7 +71,9 @@ details in `docs/implementation/architecture.md`). The bridge:
   clock, config store, logger, process supervisor), `application/services/` (use-case
   implementations depending only on domain + ports), `application/shared/` (helpers several
   services use and the contracts between services; adapters may not import it).
-- `adapters/in/` (tcp, http, cli, net) and `adapters/out/` (memory, fs-config, log, clock).
+- `adapters/in/` (tcp, http, cli), `adapters/out/` (memory, fs-config, log, clock, terminal,
+  process, npm, playwright, mcp, input, robotjs, win32, platform) and `adapters/shared/` (net:
+  addresses both sides use).
 - The composition root: `main.ts` (a thin `startBridge`) plus `composition/` (config loading,
   logging, building supervisors and proxy routes). It is
   the **only** place that knows concrete adapters and services, and it holds no rules: the

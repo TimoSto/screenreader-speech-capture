@@ -314,25 +314,23 @@ export function waitingForRestart(
   overrides: Readonly<Record<string, string>>,
   context: SettingContext,
 ): PendingChange[] {
-  return pendingFields(active, saved)
-    .filter((path) => overrides[path] === undefined)
-    .map((path) => {
-      const setting = SETTINGS.find((candidate) => candidate.path === path);
-      if (setting === undefined) {
-        const text = (config: ConfigDto) => JSON.stringify(valueAt(config, path));
-        return { path, label: path, from: text(active), to: text(saved), consequence: [] };
-      }
-      const from = readSetting(active, setting.path);
-      const to = readSetting(saved, setting.path);
-      return {
-        path,
-        label: setting.label,
-        from: setting.describe(from, context),
-        // What runs now says nothing about the next start.
-        to: setting.describe(to, { ...context, runningPlaywright: null }),
-        consequence: setting.consequence(to, from),
-      };
-    });
+  return pendingFields(active, saved, overrides).map((path) => {
+    const setting = SETTINGS.find((candidate) => candidate.path === path);
+    if (setting === undefined) {
+      const text = (config: ConfigDto) => JSON.stringify(valueAt(config, path));
+      return { path, label: path, from: text(active), to: text(saved), consequence: [] };
+    }
+    const from = readSetting(active, setting.path);
+    const to = readSetting(saved, setting.path);
+    return {
+      path,
+      label: setting.label,
+      from: setting.describe(from, context),
+      // What runs now says nothing about the next start.
+      to: setting.describe(to, { ...context, runningPlaywright: null }),
+      consequence: setting.consequence(to, from),
+    };
+  });
 }
 
 /** Why a save failed: on the field it is about, or for the form as a whole. */

@@ -1,5 +1,3 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
-import { invalidField } from '../../domain/errors.js';
 import type { SessionFilter } from '../../domain/session.js';
 import type { SpeechPage } from '../../domain/speech-buffer.js';
 import type { SpeechEntry } from '../../domain/speech-entry.js';
@@ -22,8 +20,6 @@ interface SpeechServiceDeps {
   events: SpeechEventBus;
   clock: Pick<Clock, 'now'>;
 }
-
-export const MAX_MARKER_LENGTH = API_LIMITS.markerLength;
 
 /**
  * Recording, reading, clearing and marking speech: every entry gets its `seq` and `sessionId`
@@ -70,15 +66,20 @@ export class SpeechService implements RecordSpeech, SpeechUseCases {
     this.deps.events.publish({ type: 'clear', sessionId: this.deps.log.clearScope(session) });
   }
 
+  /** The speech log trims the label and refuses an empty or too long one. */
   addMarker(label: string): SpeechEntry {
-    const text = markerLabel(label);
-    return this.add({ kind: 'marker', text, source: 'api', voice: null, connectionId: null });
+    return this.add({
+      kind: 'marker',
+      text: label,
+      source: 'api',
+      voice: null,
+      connectionId: null,
+    });
   }
 
   latestMarker(label: string, session?: SessionFilter): SpeechEntry | null {
-    const text = markerLabel(label);
     const sessionId = this.deps.log.resolveFilter(session);
-    return this.deps.log.latestMarker(text, sessionId) ?? null;
+    return this.deps.log.latestMarker(label, sessionId) ?? null;
   }
 
   private add(entry: Omit<SpeechDraft, 'receivedAt'>): SpeechEntry {
@@ -86,14 +87,4 @@ export class SpeechService implements RecordSpeech, SpeechUseCases {
     this.deps.events.publish({ type: 'entry', entry: stored });
     return stored;
   }
-}
-
-/** A marker label: trimmed, not empty, at most `MAX_MARKER_LENGTH` characters. */
-function markerLabel(label: string): string {
-  const text = label.trim();
-  if (text === '') throw invalidField('label', 'must not be empty');
-  if (text.length > MAX_MARKER_LENGTH) {
-    throw invalidField('label', `must be at most ${MAX_MARKER_LENGTH} characters`);
-  }
-  return text;
 }
