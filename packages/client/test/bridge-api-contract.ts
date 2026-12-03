@@ -19,8 +19,8 @@ export interface SubjectOptions {
 
 const texts = (entries: { text: string }[]) => entries.map((e) => e.text);
 
-const notFound = { name: 'BridgeHttpError', status: 404, code: 'NOT_FOUND' };
-const invalid = { name: 'BridgeHttpError', status: 400, code: 'INVALID_REQUEST' };
+const notFound = { name: 'BridgeHttpError', status: 404, code: 'NOT_FOUND', kind: 'not-found' };
+const invalid = { name: 'BridgeHttpError', status: 400, code: 'INVALID_REQUEST', kind: 'rejected' };
 
 export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<Subject>): void {
   /** One connection to the live feed, collecting what it delivers until the test ends. */

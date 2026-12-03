@@ -11,6 +11,7 @@ import {
 } from '../../../domain/errors.js';
 import { REQUEST_TIMEOUT_MS, type BridgeTransport } from './bridge-transport.js';
 import { parseBody } from './check-body.js';
+import { httpError } from './http-error.js';
 import { toEntry, toSession } from './mappers.js';
 import { parseSse, type SseMessage } from './sse-parser.js';
 
@@ -86,7 +87,7 @@ function toStreamEvent({ event, data, id }: SseMessage): StreamEvent | undefined
       // The `seq` is the event's `id`, so a plain `EventSource` follows it too.
       const seq = id !== undefined && /^\d+$/.test(id) ? Number(id) : NaN;
       if (!Number.isSafeInteger(seq)) {
-        throw new BridgeHttpError(
+        throw httpError(
           200,
           INVALID_RESPONSE,
           `the live feed's position event has no valid id (${JSON.stringify(id)})`,

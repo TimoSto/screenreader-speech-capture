@@ -1,6 +1,6 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { duration } from '../../domain/duration.js';
-import { BridgeHttpError, SpeechTimeoutError } from '../../domain/errors.js';
+import { noCurrentSession, SpeechTimeoutError } from '../../domain/errors.js';
 import type { SessionRef } from '../../domain/session.js';
 import type { SpeechCursor } from '../../domain/speech-cursor.js';
 import { isSpeech, speechText, type SpeechEntry } from '../../domain/speech-entry.js';
@@ -248,7 +248,7 @@ export class SpeechWaitService implements SpeechWaits {
     const { current } = (await this.deps.api.status({ signal })).session;
     if (ref === 'active') return current?.id;
     // The answer the bridge gives a read with `session=current`.
-    if (!current) throw new BridgeHttpError(404, 'NOT_FOUND', 'No session is current');
+    if (!current) throw noCurrentSession();
     return current.id;
   }
 

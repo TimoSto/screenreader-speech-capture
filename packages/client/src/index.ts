@@ -68,6 +68,7 @@ export {
   PlaywrightVersionError,
   SpeechTimeoutError,
   SpeechTruncatedError,
+  type BridgeErrorKind,
 } from './domain/errors.js';
 export type {
   BridgeState,

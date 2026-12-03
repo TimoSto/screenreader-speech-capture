@@ -144,6 +144,18 @@ export class BridgeUnreachableError extends Error {
  */
 export const INVALID_RESPONSE = 'INVALID_RESPONSE';
 
+/**
+ * What a {@link BridgeHttpError} means to the caller:
+ * - `rejected`: the bridge refused the request; the same one fails again.
+ * - `not-found`: what the request names doesn't exist (also an endpoint an older bridge lacks).
+ * - `input-disabled`: the bridge can't do native input.
+ * - `unavailable`: not ready for the request now, for example still starting.
+ * - `failed`: the bridge, or something in front of it, failed to answer the request.
+ * - `invalid-response`: the answer doesn't match the API contract; asking again won't help.
+ */
+export type BridgeErrorKind =
+  'rejected' | 'not-found' | 'input-disabled' | 'unavailable' | 'failed' | 'invalid-response';
+
 /** The bridge answered with an error (docs/usage/http-api.md#errors). */
 export class BridgeHttpError extends Error {
   override name = 'BridgeHttpError';
@@ -158,10 +170,24 @@ export class BridgeHttpError extends Error {
     readonly details?: Record<string, unknown>,
     /** What to do about it, appended to the message: for example to update an older bridge. */
     hint?: string,
+    /** What happened, independent of HTTP. */
+    readonly kind: BridgeErrorKind = 'rejected',
   ) {
     super(`${message} (HTTP ${status}, ${code})${hint === undefined ? '' : `. ${hint}`}`);
     this.reason = message;
   }
+}
+
+/** What the bridge answers a request for the current session when there is none. */
+export function noCurrentSession(): BridgeHttpError {
+  return new BridgeHttpError(
+    404,
+    'NOT_FOUND',
+    'No session is current',
+    undefined,
+    undefined,
+    'not-found',
+  );
 }
 
 function describeCause(cause: unknown): string | undefined {

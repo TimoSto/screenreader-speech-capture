@@ -1,3 +1,4 @@
+import { httpError } from '../src/adapters/out/http/http-error.js';
 import type {
   BridgeApi,
   CaptureRequest,
@@ -19,7 +20,7 @@ import type { Session, SessionList, SessionRef, StartedSession } from '../src/do
 import type { SpeechEntry } from '../src/domain/speech-entry.js';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { checkApiVersion } from '../src/domain/api-version.js';
-import { BridgeHttpError, BridgeUnreachableError } from '../src/domain/errors.js';
+import { BridgeUnreachableError } from '../src/domain/errors.js';
 
 /**
  * Virtual time: `sleep` advances `now` and runs the actions scheduled up to then, so tests can say
@@ -149,7 +150,7 @@ export class FakeBridgeApi implements BridgeApi {
     else if (session !== undefined) {
       sessionId = session === 'current' ? this.current?.id : session;
       if (sessionId === undefined || !this.allSessions.some((s) => s.id === sessionId)) {
-        return Promise.reject(new BridgeHttpError(404, 'NOT_FOUND', 'No such session'));
+        return Promise.reject(httpError(404, 'NOT_FOUND', 'No such session'));
       }
     }
     const after = this.entries.filter(
@@ -175,12 +176,10 @@ export class FakeBridgeApi implements BridgeApi {
             ? this.current?.id
             : session;
       if (id === undefined) {
-        return Promise.reject(new BridgeHttpError(404, 'NOT_FOUND', 'No session is current'));
+        return Promise.reject(httpError(404, 'NOT_FOUND', 'No session is current'));
       }
       if (id !== null && id !== this.current?.id) {
-        return Promise.reject(
-          new BridgeHttpError(400, 'INVALID_REQUEST', 'only the current session'),
-        );
+        return Promise.reject(httpError(400, 'INVALID_REQUEST', 'only the current session'));
       }
       this.entries = this.entries.filter((e) => e.sessionId !== id);
       this.emit({ type: 'clear' });
@@ -203,7 +202,7 @@ export class FakeBridgeApi implements BridgeApi {
     if (failure) return failure;
     const sessionId = session === 'current' || session === 'active' ? this.current?.id : session;
     if (session === 'current' && sessionId === undefined) {
-      return Promise.reject(new BridgeHttpError(404, 'NOT_FOUND', 'No session is current'));
+      return Promise.reject(httpError(404, 'NOT_FOUND', 'No session is current'));
     }
     const found = this.entries.findLast(
       (e) =>
@@ -254,11 +253,10 @@ export class FakeBridgeApi implements BridgeApi {
     const failure = this.fail();
     if (failure) return failure;
     const found = this.allSessions.find((s) => s.id === id);
-    if (!found)
-      return Promise.reject(new BridgeHttpError(404, 'NOT_FOUND', `Session ${id} does not exist`));
+    if (!found) return Promise.reject(httpError(404, 'NOT_FOUND', `Session ${id} does not exist`));
     if (found.id === this.current?.id) {
       return Promise.reject(
-        new BridgeHttpError(400, 'INVALID_REQUEST', 'the current session cannot be deleted'),
+        httpError(400, 'INVALID_REQUEST', 'the current session cannot be deleted'),
       );
     }
     this.allSessions.splice(this.allSessions.indexOf(found), 1);
@@ -326,7 +324,7 @@ export class FakeBridgeApi implements BridgeApi {
         w.target === request.target &&
         (request.title === undefined || w.titleOf().includes(request.title)),
     );
-    if (!found) return Promise.reject(new BridgeHttpError(404, 'NOT_FOUND', 'No such window'));
+    if (!found) return Promise.reject(httpError(404, 'NOT_FOUND', 'No such window'));
     return Promise.resolve({ title: found.titleOf(), pid: found.pid });
   }
 
@@ -390,7 +388,7 @@ export class FakeBridgeApi implements BridgeApi {
     if (this.down) await new Promise((resolve) => setImmediate(resolve));
     await this.fail();
     if (session !== undefined && !this.allSessions.some((s) => s.id === session)) {
-      throw new BridgeHttpError(404, 'NOT_FOUND', 'No such session');
+      throw httpError(404, 'NOT_FOUND', 'No such session');
     }
     const stream = new FakeStream(session);
     // Like the bridge: a cursor above every seq handed out is a gap, replayed from the start.

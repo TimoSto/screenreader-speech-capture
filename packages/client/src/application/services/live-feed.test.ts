@@ -1,10 +1,7 @@
+import { httpError } from '../../adapters/out/http/http-error.js';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeBridgeApi, FakeClock } from '../../../test/fakes.js';
-import {
-  BridgeHttpError,
-  BridgeUnreachableError,
-  IncompatibleBridgeError,
-} from '../../domain/errors.js';
+import { BridgeUnreachableError, IncompatibleBridgeError } from '../../domain/errors.js';
 import type { OnSpeechOptions } from '../ports/in/speech-capture.js';
 import { startLiveFeed, type LiveFeedDeps } from './live-feed.js';
 
@@ -117,7 +114,7 @@ describe('live feed', () => {
 
   it('stops for good when the stream answers with a 4xx', async () => {
     const { api, deps } = setup();
-    api.failures = [new BridgeHttpError(404, 'NOT_FOUND', 'nope')];
+    api.failures = [httpError(404, 'NOT_FOUND', 'nope')];
     const { errors } = subscribe(deps);
     await vi.waitFor(() => expect(errors).toHaveLength(1));
     expect(errors[0]).toMatchObject({ retrying: false });

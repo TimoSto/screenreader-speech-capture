@@ -172,7 +172,7 @@ export class SpeechCaptureService implements SpeechCapture {
         last = `state is ${status.bridge.state}`;
       } catch (error) {
         signal?.throwIfAborted();
-        const starting = error instanceof BridgeHttpError && error.status === 503;
+        const starting = error instanceof BridgeHttpError && error.kind === 'unavailable';
         if (!(error instanceof BridgeUnreachableError) && !starting) throw error;
         last = error.message;
       }

@@ -179,7 +179,7 @@ describe('library', () => {
 
     const failing = await stub(500, '{"error":{"code":"INTERNAL","message":"boom"}}');
     await expect(new SpeechCaptureClient({ baseUrl: failing, env }).status()).rejects.toThrow(
-      new BridgeHttpError(500, 'INTERNAL', 'boom'),
+      new BridgeHttpError(500, 'INTERNAL', 'boom', undefined, undefined, 'failed'),
     );
     const proxy = await stub(502, 'not json');
     await expect(new SpeechCaptureClient({ baseUrl: proxy, env }).status()).rejects.toMatchObject({

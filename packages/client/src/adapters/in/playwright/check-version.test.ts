@@ -1,7 +1,7 @@
+import { httpError } from '../../out/http/http-error.js';
 import { describe, expect, it } from 'vitest';
 import { FakeBridgeApi } from '../../../../test/fakes.js';
 import {
-  BridgeHttpError,
   BridgeUnreachableError,
   IncompatibleBridgeError,
   INVALID_RESPONSE,
@@ -39,7 +39,7 @@ describe('checkServerVersion', () => {
   // The check must never fail a setup that connects: other fixtures report these themselves.
   it.each([
     new BridgeUnreachableError('http://vm:5151'),
-    new BridgeHttpError(200, INVALID_RESPONSE, 'an older bridge'),
+    httpError(200, INVALID_RESPONSE, 'an older bridge'),
     new IncompatibleBridgeError('2.0', '1.26'),
   ])('skips when the status can not be read (%s)', async (error) => {
     const speech = { status: () => Promise.reject(error) };
