@@ -13,7 +13,7 @@ const config: ConfigDto = {
 
 describe('pendingFields', () => {
   it('is empty when nothing was saved', () => {
-    expect(pendingFields(config, structuredClone(config))).toEqual([]);
+    expect(pendingFields(config, structuredClone(config), {})).toEqual([]);
   });
 
   it('lists the dotted path of each setting that differs', () => {
@@ -21,7 +21,18 @@ describe('pendingFields', () => {
     saved.tcp.port = 4450;
     saved.log.level = 'debug';
     saved.http.allowedHosts = ['vm.local'];
-    expect(pendingFields(config, saved)).toEqual(['tcp.port', 'http.allowedHosts', 'log.level']);
+    expect(pendingFields(config, saved, {})).toEqual([
+      'tcp.port',
+      'http.allowedHosts',
+      'log.level',
+    ]);
+  });
+
+  it('leaves out a setting a flag or variable sets: that keeps winning', () => {
+    const saved = structuredClone(config);
+    saved.tcp.port = 4450;
+    saved.log.level = 'debug';
+    expect(pendingFields(config, saved, { 'tcp.port': '--tcp-port' })).toEqual(['log.level']);
   });
 });
 

@@ -1,5 +1,5 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
-import { invalidField } from './errors.js';
+import { trimmedLabel } from './label.js';
 
 /**
  * Groups the speech of one test or agent task (docs/usage/speech-capture.md#sessions). Only one
@@ -63,10 +63,5 @@ export function summarize(session: Session, stats: SessionStats): SessionSummary
 
 /** `name` (required) or `run` (optional), trimmed. `INVALID_REQUEST` if empty or too long. */
 export function sessionLabel(field: 'name' | 'run' | 'client', value: string): string {
-  const text = value.trim();
-  if (text === '') throw invalidField(field, 'must not be empty');
-  if (text.length > MAX_SESSION_NAME_LENGTH) {
-    throw invalidField(field, `must be at most ${MAX_SESSION_NAME_LENGTH} characters`);
-  }
-  return text;
+  return trimmedLabel(field, value, MAX_SESSION_NAME_LENGTH);
 }

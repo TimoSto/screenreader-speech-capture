@@ -1,10 +1,10 @@
 import type { ConfigPatchDto } from '@screenreader-speech-capture/shared';
-import { pendingFields, type ConfigApi, type ConfigState } from '#lib/core/config.js';
+import type { ConfigApi, ConfigState } from '#lib/core/config.js';
 
 /**
  * The bridge's configuration: seeded by the page's load, read again on `refresh` and after every
- * save. A saved setting takes effect on the next start of the bridge, so `pending` lists the ones
- * that differ from what runs.
+ * save. A saved setting takes effect on the next start of the bridge (`waitingForRestart` in
+ * `lib/core/settings.ts` lists the ones that differ from what runs).
  */
 export function createConfigStore(api: ConfigApi) {
   let state = $state<ConfigState | null>(null);
@@ -52,10 +52,6 @@ export function createConfigStore(api: ConfigApi) {
     /** Settings a flag or variable sets, by dotted path, with what sets them. */
     get overrides(): Readonly<Record<string, string>> {
       return state?.overrides ?? {};
-    },
-    /** Dotted paths of the saved settings that wait for a restart. */
-    get pending(): string[] {
-      return state === null ? [] : pendingFields(state.active, state.saved);
     },
     /**
      * Shows the configuration the page's load read, before any request of its own. Call it while

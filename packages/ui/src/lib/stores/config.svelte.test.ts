@@ -33,7 +33,6 @@ describe('createConfigStore', () => {
     const store = createConfigStore(fakeApi());
     expect(store.loaded).toBe(false);
     expect(store.active).toBeNull();
-    expect(store.pending).toEqual([]);
   });
 
   it('says that a read is under way until it succeeds or fails', async () => {
@@ -60,7 +59,7 @@ describe('createConfigStore', () => {
     const saved = { ...config, tcp: { ...config.tcp, port: 4450 } };
     store.seed({ active: config, saved, overrides: {} });
     store.seed(null);
-    expect(store.pending).toEqual(['tcp.port']);
+    expect(store.saved?.tcp.port).toBe(4450);
     expect(api.fetch).not.toHaveBeenCalled();
   });
 
@@ -70,10 +69,9 @@ describe('createConfigStore', () => {
     expect(store.loaded).toBe(true);
     expect(store.active?.tcp.port).toBe(4449);
     expect(store.overrides).toEqual({ 'tcp.port': '--tcp-port' });
-    expect(store.pending).toEqual([]);
   });
 
-  it('shows a saved setting as pending until the bridge restarts', async () => {
+  it('keeps the saved setting apart from the one in use until the bridge restarts', async () => {
     const api = fakeApi();
     const store = createConfigStore(api);
     await store.refresh();
@@ -81,7 +79,6 @@ describe('createConfigStore', () => {
     expect(api.update).toHaveBeenCalledWith({ tcp: { port: 4450 } });
     expect(store.active?.tcp.port).toBe(4449);
     expect(store.saved?.tcp.port).toBe(4450);
-    expect(store.pending).toEqual(['tcp.port']);
   });
 
   it('rejects with the bridge message and keeps what it knew', async () => {

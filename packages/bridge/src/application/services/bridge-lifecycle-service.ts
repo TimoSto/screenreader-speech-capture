@@ -1,12 +1,11 @@
+import type { BridgeState } from '../ports/in/get-status.js';
 import type { BoundPorts, BridgeLifecycle } from '../ports/in/lifecycle.js';
 import type { ChildServices } from '../ports/in/child-services.js';
 import type { Listener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
 import { shuttingDown } from '../shared/abort.js';
-import type { BridgeStateControl } from '../shared/lifecycle.js';
 
 interface BridgeLifecycleDeps {
-  state: BridgeStateControl;
   /** Takes the captured speech. */
   tcp: Listener;
   /** The HTTP API's server. */
@@ -30,12 +29,17 @@ interface BridgeLifecycleDeps {
 
 /**
  * The bridge's state from `starting` over `ready` to `stopping`, and the order of startup and
- * shutdown.
+ * shutdown. `GET /status` reads the state through {@link state}.
  */
 export class BridgeLifecycleService implements BridgeLifecycle {
   private stopping: Promise<void> | undefined;
+  #state: BridgeState = 'starting';
 
   constructor(private readonly deps: BridgeLifecycleDeps) {}
+
+  state(): BridgeState {
+    return this.#state;
+  }
 
   async start(): Promise<BoundPorts> {
     const ports = await this.listen();
@@ -43,7 +47,7 @@ export class BridgeLifecycleService implements BridgeLifecycle {
     // Not awaited: an install takes a while, and the API answers meanwhile.
     void this.deps.services.startEnabled().then(() => {
       if (this.stopping !== undefined) return;
-      this.deps.state.setState('ready');
+      this.#state = 'ready';
       this.deps.logger.info(this.deps.readyMessage(ports));
     });
     return ports;
@@ -67,8 +71,8 @@ export class BridgeLifecycleService implements BridgeLifecycle {
   }
 
   private async shutdown(reason: string | undefined): Promise<void> {
-    const { state, shutdown, tcp, http, services, logger } = this.deps;
-    state.setState('stopping');
+    const { shutdown, tcp, http, services, logger } = this.deps;
+    this.#state = 'stopping';
     logger.info(reason === undefined ? 'stopping' : `stopping (${reason})`);
     // Pending waits, captures and input answer 503 before the HTTP server closes their connections.
     shutdown.abort(shuttingDown());

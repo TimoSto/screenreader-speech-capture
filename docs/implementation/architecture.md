@@ -100,7 +100,7 @@ packages/bridge/src/
     shared/          helpers several services use: option checks, abort helpers (linked and
                      shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
                      replay then live events, paced, no gap: watch, wait, capture); and the
-                     contracts between services: InputQueue, BridgeStateControl, StartupConfig
+                     contracts between services: InputQueue, StartupConfig
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture

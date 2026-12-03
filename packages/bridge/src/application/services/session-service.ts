@@ -38,18 +38,16 @@ export class SessionService implements ManageSessions {
   constructor(private readonly deps: SessionServiceDeps) {}
 
   start({ name, run, client }: StartSessionOptions): StartedSession {
-    const label = sessionLabel('name', name);
-    const group = run === undefined || run === null ? null : sessionLabel('run', run);
-    const owner = clientLabel(client);
+    // The speech log checks and trims the labels.
     const { ended, started } = this.deps.log.startSession({
-      name: label,
-      run: group,
-      client: owner,
+      name,
+      run: run ?? null,
+      client: client ?? null,
       startedAt: this.deps.clock.now(),
     });
     if (ended) this.deps.events.publish({ type: 'session', session: ended });
     this.deps.events.publish({ type: 'session', session: started });
-    const replaced = ended && ended.client !== owner ? ended : null;
+    const replaced = ended && ended.client !== started.client ? ended : null;
     if (replaced) {
       this.deps.logger.warn(`${describe(started)} replaced ${describe(replaced)}`);
     }

@@ -1,7 +1,9 @@
 import { AppError, invalidField } from './errors.js';
+import { markerLabel } from './label.js';
 import { SeqQueue } from './seq-queue.js';
 import {
   EMPTY_SESSION_STATS,
+  sessionLabel,
   summarize,
   type NewSession,
   type Session,
@@ -80,9 +82,18 @@ export class SpeechLog {
     return this.#lastSpeechAt;
   }
 
-  /** Stores an entry in the current session (if any) and returns it with its `seq`. */
+  /**
+   * Stores an entry in the current session (if any) and returns it with its `seq`. A marker's text
+   * is a label (`markerLabel`): trimmed, `INVALID_REQUEST` if empty or too long.
+   */
   append(draft: SpeechDraft): SpeechEntry {
-    const entry: SpeechEntry = { ...draft, seq: this.#nextSeq++, sessionId: this.#currentId };
+    const text = draft.kind === 'marker' ? markerLabel(draft.text) : draft.text;
+    const entry: SpeechEntry = {
+      ...draft,
+      text,
+      seq: this.#nextSeq++,
+      sessionId: this.#currentId,
+    };
     this.#entries.push(entry);
     let own = this.#bySession.get(entry.sessionId);
     if (!own) {
@@ -116,8 +127,9 @@ export class SpeechLog {
    * session (`null`: outside sessions). `undefined` if there is none (also when it was dropped).
    */
   latestMarker(label: string, sessionId?: number | null): SpeechEntry | undefined {
+    const text = markerLabel(label);
     const queue = sessionId === undefined ? this.#entries : this.#bySession.get(sessionId);
-    return queue?.findLast((entry) => entry.kind === 'marker' && entry.text === label);
+    return queue?.findLast((entry) => entry.kind === 'marker' && entry.text === text);
   }
 
   /**
@@ -161,11 +173,20 @@ export class SpeechLog {
     };
   }
 
-  /** Ends the current session, if any, and starts a new current one. */
+  /**
+   * Ends the current session, if any, and starts a new current one. Its `name`, `run` and `client`
+   * are labels (`sessionLabel`): trimmed, `INVALID_REQUEST` if empty or too long.
+   */
   startSession(session: NewSession): SessionStart {
+    const name = sessionLabel('name', session.name);
+    const run = session.run === null ? null : sessionLabel('run', session.run);
+    const client = session.client === null ? null : sessionLabel('client', session.client);
     const ended = this.endSession(session.startedAt);
     const started: Session = {
       ...session,
+      name,
+      run,
+      client,
       id: ++this.#lastSessionId,
       endedAt: null,
       startSeq: this.headSeq,

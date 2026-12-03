@@ -1,3 +1,4 @@
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { describe, expect, it } from 'vitest';
 import { SpeechLog, type SpeechDraft } from './speech-log.js';
 
@@ -402,6 +403,52 @@ describe('SpeechLog', () => {
           details: { field: 'session' },
         }) as Error,
       );
+    });
+  });
+
+  describe('labels', () => {
+    const marker = (text: string): SpeechDraft => ({
+      ...draft(text),
+      kind: 'marker',
+      source: 'api',
+    });
+
+    it('trims a marker and finds it by a trimmed label', () => {
+      const log = new SpeechLog(10);
+      expect(log.append(marker('  step 1 ')).text).toBe('step 1');
+      expect(log.latestMarker(' step 1')?.text).toBe('step 1');
+    });
+
+    it.each([
+      ['', 'label: must not be empty'],
+      [
+        'x'.repeat(API_LIMITS.markerLength + 1),
+        `label: must be at most ${API_LIMITS.markerLength}`,
+      ],
+    ])('refuses the marker %j', (text, message) => {
+      const log = new SpeechLog(10);
+      expect(() => log.append(marker(text))).toThrow(message);
+      expect(() => log.latestMarker(text)).toThrow(message);
+      expect(log.stats().size).toBe(0);
+    });
+
+    it('leaves the text of speech as it came', () => {
+      expect(new SpeechLog(10).append(draft('  ')).text).toBe('  ');
+    });
+
+    it('trims the labels of a session, and refuses a bad one before ending the current', () => {
+      const log = new SpeechLog(10);
+      const first = log.startSession({
+        name: ' checkout ',
+        run: ' run 1',
+        client: 'ci ',
+        startedAt: at(0),
+      }).started;
+      expect(first).toMatchObject({ name: 'checkout', run: 'run 1', client: 'ci' });
+      expect(() =>
+        log.startSession({ name: 'next', run: ' ', client: null, startedAt: at(1) }),
+      ).toThrow('run: must not be empty');
+      expect(log.currentSession()?.id).toBe(first.id);
     });
   });
 

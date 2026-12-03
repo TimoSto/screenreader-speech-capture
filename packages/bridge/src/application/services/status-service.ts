@@ -6,9 +6,10 @@ import type { BridgeState, GetStatus, Status } from '../ports/in/get-status.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
 import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
-import type { BridgeStateControl } from '../shared/lifecycle.js';
 
 interface StatusServiceDeps {
+  /** The bridge's state (`BridgeLifecycleService` moves it). */
+  state: () => BridgeState;
   capture: Pick<CaptureState, 'captureStatus'>;
   log: Pick<SpeechLog, 'stats' | 'sessions' | 'currentSession' | 'lastSpeechAt'>;
   /** One supervisor per child service. */
@@ -27,22 +28,23 @@ interface StatusServiceDeps {
   windows: Pick<WindowSystem, 'availability'>;
 }
 
-/**
- * `GET /api/v1/status`. `BridgeLifecycleService` moves the state from `starting` to `ready` and
- * `stopping` through `BridgeStateControl`.
- */
-export class StatusService implements GetStatus, BridgeStateControl {
-  private state: BridgeState = 'starting';
-
+/** `GET /api/v1/status`. */
+export class StatusService implements GetStatus {
   constructor(private readonly deps: StatusServiceDeps) {}
 
-  setState(state: BridgeState): void {
-    this.state = state;
-  }
-
   status(): Status {
-    const { capture, log, supervisors, config, version, apiVersion, startedAt, injector, windows } =
-      this.deps;
+    const {
+      state,
+      capture,
+      log,
+      supervisors,
+      config,
+      version,
+      apiVersion,
+      startedAt,
+      injector,
+      windows,
+    } = this.deps;
     const { listener, connections } = capture.captureStatus();
     const { tcp } = config();
     const listed = log.sessions();
@@ -51,7 +53,7 @@ export class StatusService implements GetStatus, BridgeStateControl {
       bridge: {
         version,
         apiVersion,
-        state: this.state,
+        state: state(),
         startedAt,
       },
       tcp: {

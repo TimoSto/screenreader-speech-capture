@@ -45,12 +45,18 @@ function flatten(value: unknown, path: string, into: Map<string, string>): Map<s
 
 /**
  * The dotted paths of the settings whose saved value differs from the one in use: they wait for a
- * restart of the bridge.
+ * restart of the bridge. Not those a flag or variable sets (`overrides`): that keeps winning.
  */
-export function pendingFields(active: ConfigDto, saved: ConfigDto): string[] {
+export function pendingFields(
+  active: ConfigDto,
+  saved: ConfigDto,
+  overrides: Readonly<Record<string, string>>,
+): string[] {
   const running = flatten(active, '', new Map());
   const next = flatten(saved, '', new Map());
-  return [...next].filter(([path, value]) => running.get(path) !== value).map(([path]) => path);
+  return [...next]
+    .filter(([path, value]) => overrides[path] === undefined && running.get(path) !== value)
+    .map(([path]) => path);
 }
 
 export const PORT_MESSAGE = 'Enter a port from 1 to 65535.';

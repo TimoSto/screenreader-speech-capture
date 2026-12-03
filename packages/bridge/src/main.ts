@@ -25,6 +25,7 @@ import { WindowFocusService } from './application/services/window-focus-service.
 import { NativeInputService } from './application/services/native-input-service.js';
 import { SessionService } from './application/services/session-service.js';
 import { SpeechService } from './application/services/speech-service.js';
+import type { BridgeState } from './application/ports/in/get-status.js';
 import { StatusService } from './application/services/status-service.js';
 import { TcpStartupService } from './application/services/tcp-startup-service.js';
 import { TranscriptService } from './application/services/transcript-service.js';
@@ -225,6 +226,8 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       logger: configLogger,
     });
     const status = new StatusService({
+      // The lifecycle is built below; the state is read per request.
+      state: (): BridgeState => lifecycle.state(),
       capture: captureState,
       log: speechLog,
       supervisors,
@@ -253,7 +256,6 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     });
 
     const lifecycle = new BridgeLifecycleService({
-      state: status,
       tcp: tcpStartup,
       http: { start: () => http.start(config.http), stop: () => http.stop() },
       httpListening: async (port) => ui?.mount(bridgeApiUrl(config.http.host, port)),
