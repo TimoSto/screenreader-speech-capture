@@ -21,36 +21,33 @@ The [agent skill](agents.md#agent-skill) that teaches an agent to test with the 
 not in the npm package.
 
 ```bash
-pnpm add -D @screenreader-speech-capture/client@<version>
+npm i -D @screenreader-speech-capture/client@<version>
 ```
 
-Up to version 1.0.1 the package was called `screenreader-speech-capture-client`, which gets no more
-releases. To move over, replace the dependency and the import paths. For a global install, run `npm
-rm -g screenreader-speech-capture-client` first: npm refuses to overwrite the old package's command.
-The command, its options and the stored settings are the same.
+Coming from `screenreader-speech-capture-client`? See
+[Migrating from older versions](#migrating-from-older-versions).
 
 ## Setting up a test project
 
 For Playwright tests against a bridge on a VM ([VM setup](vm-setup.md#checklist) done):
 
 1. Node ≥ 20 on the machine that runs the tests.
-2. Install the client, pinned (`npm view @screenreader-speech-capture/client version` prints the
-   newest): `pnpm add -D @screenreader-speech-capture/client@<version> @types/node`.
-3. Point the client at the bridge: `npx @screenreader-speech-capture/client config set url http://<vm>:5151`,
-   or `SR_SPEECH_URL` in CI ([Bridge URL](#bridge-url)). Then
-   `npx @screenreader-speech-capture/client status --wait-ready --timeout 600000` checks it and waits
-   for the bridge's first start, which installs Playwright and Chromium.
-4. Install `@playwright/test` with the same major and minor version as the bridge's Playwright, the
-   version on the `playwright` line of `status` (`playwright.version` with `--json`, set with
-   `--playwright-version` on the bridge), 1.62.0 or later ([Version](playwright-mcp.md#version)):
-   `pnpm add -D @playwright/test@<playwright-version>`. No browser install on the test machine:
-   the browser runs on the VM.
-5. `playwright.config.ts`: `workers: 1`, and `channel: 'chrome'` or `'msedge'` if those are installed on
+2. Install the client, pinned: `npm i -D @screenreader-speech-capture/client@<version> @types/node`.
+   `npm view @screenreader-speech-capture/client version` prints the newest version.
+3. Point the client at the bridge: `npx @screenreader-speech-capture/client config set url http://<vm>:5151`.
+   In CI, set `SR_SPEECH_URL` instead ([Bridge URL](#bridge-url)).
+4. Wait until the bridge is ready: `npx @screenreader-speech-capture/client status --wait-ready --timeout 600000`.
+   Its first start installs Playwright and Chromium, which takes a few minutes.
+5. Install `@playwright/test` at the bridge's Playwright version: the `playwright` line of
+   `status`. Major and minor must match; the patch may differ
+   ([Version](playwright-mcp.md#version)): `npm i -D @playwright/test@<playwright-version>`.
+   Don't install browsers on the test machine: the browser runs on the VM.
+6. `playwright.config.ts`: `workers: 1`, and `channel: 'chrome'` or `'msedge'` if those are installed on
    the VM ([Playwright fixture](#playwright-fixture)).
-6. The browser runs on the VM, so `localhost` there is the VM. For an app on the test machine (a
-   dev server), set `speechCaptureExposeNetwork: '<loopback>'` or use an address the VM reaches
+7. `localhost` in the browser is the VM, not the test machine. For a dev server on the test
+   machine, set `speechCaptureExposeNetwork: '<loopback>'`
    ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)).
-7. Import `test` and `expect` from `@screenreader-speech-capture/client/playwright` instead of
+8. Import `test` and `expect` from `@screenreader-speech-capture/client/playwright` instead of
    `@playwright/test`. The [example project](../../examples/playwright) has all of this.
 
 For CI, see [Running in CI](#running-in-ci).
@@ -172,19 +169,22 @@ that nothing consumed. The [library reference](client-api.md#functions) has ever
 // tests/form.spec.ts
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
-test('submit button is announced', async ({ page, speech, recordKeys }) => {
+const spoken = (r: { entries: readonly { text: string }[] }) => r.entries.map((e) => e.text).join(' ');
+
+test('form fields are announced', async ({ page, speech, recordKeys }) => {
   await page.goto('https://example.org/form');
 
-  // Playwright input: focus changes are announced. Record each step and assert on its speech.
-  const focused = await speech.record(() => page.getByRole('button', { name: 'Submit' }).focus());
-  expect(focused.entries.map((e) => e.text)).toContain('Submit, button');
+  // Playwright input: focus changes are announced. Record each step and assert on the names the
+  // page sets, not on the screen reader's exact wording.
+  const name = await speech.record(() => page.getByRole('textbox', { name: 'Name' }).focus());
+  expect(spoken(name)).toMatch(/Name/);
 
-  const { entries } = await speech.record(() => page.keyboard.press('Tab'));
-  expect(entries.map((e) => e.text)).toContain('Name, edit, blank');
+  const submit = await speech.record(() => page.keyboard.press('Tab'));
+  expect(spoken(submit)).toMatch(/Submit/);
 
   // Native input: a screen reader command (NVDA browse mode, next heading), and what it said
   const heading = await recordKeys('h');
-  expect(heading.entries.map((e) => e.text).join(' ')).toMatch(/heading, level 2/);
+  expect(spoken(heading)).toMatch(/heading/);
 });
 ```
 
@@ -202,59 +202,99 @@ export default defineConfig({
 });
 ```
 
-The fixture:
-
-- sets Playwright's `connectOptions.wsEndpoint` to the bridge's Playwright server
-  (`ws://<bridge>/playwright`, [Remote Playwright & MCP](playwright-mcp.md)) and forces
-  `headless: false`, so `page` opens visibly in the VM's desktop session where the screen reader runs.
-  It adds `exposeNetwork` from `speechCaptureExposeNetwork`, so the browser can reach hosts of the
-  test machine ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)),
-- checks before it connects that this Playwright matches the bridge's, and fails with
-  `PlaywrightVersionError` if not ([Version](playwright-mcp.md#version)),
-- gives the browser window OS-level focus before each test, so native keys reach the page: the
-  bridge [brings it to the front](native-input.md#bringing-the-browser-to-the-front) (it started the
-  browser), then `page.bringToFront()` moves the keyboard focus from the browser's toolbar into the
-  page. Where it can't, the fixture reads where the page content starts, clicks its top-left
-  corner with a [native click](native-input.md), and reloads the page, so the click leaves no trace
-  in it (turn off with `speechCaptureFocus: false`, needed where the bridge has no native input).
-  Pages the test opens later need `setFocus()` again,
-- then waits until what the focusing said has paused (as `record`: first speech within 2 s, then
-  500 ms of quiet) and moves the cursor past it, so the test's waits and reads don't see it. It
-  stays in the transcript. If speech doesn't pause within 10 s, the test runs anyway, with a
-  warning. The `setFocus()` fixture doesn't do this: wrap it in `speech.record` to consume or
-  check its speech,
-- provides the [native input](native-input.md) as fixtures: `click(point, options?)` (screen
-  coordinates in physical pixels), `pressKeys(keys, options?)`, `recordKeys(keys, options?)` and
-  `recordClick(point, options?)` (the input plus the speech it causes, recorded on the bridge, like
-  [`recordKeys` / `recordClick`](client-api.md#functions) of the library) and `setFocus()` (the same, for the test's `page`),
-- sends the keys of `pressKeys` and `recordKeys` only while a browser of the bridge's Playwright
-  server is in front (`expectedTarget: 'playwright'`,
-  [Requiring a target window](native-input.md#requiring-a-target-window)), where the bridge can
-  check that (API 1.32, Windows); elsewhere they are sent unchecked. A test that types into another
-  window, such as the screen reader's elements list, passes `expectedTarget: 'any'` to that call, or
-  turns it off with `speechCaptureGuard: false`, as one that runs its own browser must. The
-  `speech` object's own methods require nothing,
-- starts a [session](speech-capture.md#sessions) per test before it runs (`startSession`, named
-  after the test's title path, with one [`run` label](#run-label) per Playwright run) and ends it
-  after the test.
-  It doesn't clear the buffer, so earlier tests stay visible in the [web UI](web-ui.md#context-pane),
-- attaches the speech transcript of the test (its session) to the Playwright report (always, or only on failure,
-  set with `speechCaptureAttach: 'always' | 'on-failure' | 'off'`, default `'always'`). A transcript
-  cut off by the bridge's full buffer starts with `[incomplete: …]` and holds what is left,
-- never fails a test over the transcript or the cleanup: only a session that can't be **started**
-  fails it. If the transcript can't be read, the attachment says why; that, and a session that can't
-  be ended or an attachment the report refuses, is a warning in the test output,
-- reports trouble with the screen reader's one session in the test (an annotation and a warning):
-  `speech-session-replaced` when the test's session replaced another client's, and
-  `speech-session-lost` when its session was no longer current at the end (replaced, ended, or the
-  bridge restarted). It ends only its own session, or one the test started through the same client,
-  so another client's keeps running. With `workers` above 1 each worker warns once.
-
 > Tests that use the screen reader must run **serially** (`workers: 1`). There is only one screen
 > reader, and only one window can be in the foreground.
 
 > Use **Chrome / Edge** (`channel`) or Playwright's Chromium. For Firefox and WebKit, see
 > [Limitations](limitations.md#browsers).
+
+### What the fixture does for you
+
+- **Connects** `page` to the bridge's Playwright server
+  ([Remote Playwright & MCP](playwright-mcp.md)) with `headless: false`, so the browser opens
+  visibly on the VM, where the screen reader runs. Before it connects, it checks that your
+  Playwright matches the bridge's, and fails with `PlaywrightVersionError` if not.
+- **Focuses the browser window** before each test, so native keys reach the page. Then it waits
+  until what the focusing said has paused and moves the cursor past it, so your test starts clean.
+- **Starts a [session](speech-capture.md#sessions) per test** and ends it afterwards.
+- **Attaches the transcript** of the test's session to the Playwright report.
+
+It also provides the [native input](native-input.md) as fixtures: `click`, `pressKeys`,
+`recordKeys`, `recordClick` and `setFocus`.
+
+### Fixture options
+
+Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })`.
+
+| Option | Default | What it does |
+|---|---|---|
+| `speechCaptureUrl` | Not set: the [Bridge URL](#bridge-url) order applies | The bridge's URL. |
+| `speechCaptureExposeNetwork` | Not set | Playwright's `exposeNetwork`: hosts of the test machine the VM's browser may reach, such as `'<loopback>'` ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)). |
+| `speechCaptureFocus` | `true` | Focus the browser window before each test. Set `false` where the bridge has no native input. |
+| `speechCaptureGuard` | `true` | Send the keys of `pressKeys` / `recordKeys` only while the bridge's browser is in front ([Keys and the target window](#keys-and-the-target-window)). |
+| `speechCaptureAttach` | `'always'` | When to attach the transcript: `'always'`, `'on-failure'` or `'off'`. |
+
+`speechCaptureUrl` and `speechCaptureExposeNetwork` are worker options: they apply to the whole
+run, not to single tests.
+
+### Details
+
+#### Focusing the browser
+
+The bridge started the browser, so it can
+[bring it to the front](native-input.md#bringing-the-browser-to-the-front). Then
+`page.bringToFront()` moves the keyboard focus from the browser's toolbar into the page. Where the
+bridge can't bring it to the front, the fixture reads where the page content starts and clicks its
+top-left corner with a [native click](native-input.md). Then it reloads the page, so the click
+leaves no trace in it.
+
+The fixture then waits as `record` does: first speech within 2 s, then 500 ms of quiet. It moves
+the cursor past that speech, so the test's waits and reads don't see it; the transcript keeps it.
+If the speech doesn't pause within 10 s, the test runs anyway, with a warning.
+
+Pages the test opens later need `setFocus()`. That fixture doesn't consume the speech: wrap it in
+`speech.record` to consume or check it.
+
+#### Native input fixtures
+
+- `click(point, options?)`: a native click at screen coordinates in physical pixels.
+- `pressKeys(keys, options?)`: one chord (`'Insert+T'`) or a sequence (`['h', 'h']`).
+- `recordKeys(keys, options?)` and `recordClick(point, options?)`: the input plus the speech it
+  causes, recorded on the bridge, like [`recordKeys` / `recordClick`](client-api.md#functions) of
+  the library.
+- `setFocus()`: gives the test's `page` OS-level focus, as before each test.
+
+#### Keys and the target window
+
+`pressKeys` and `recordKeys` send their keys only while a browser of the bridge's Playwright server
+is in front (`expectedTarget: 'playwright'`,
+[Requiring a target window](native-input.md#requiring-a-target-window)). The bridge can check that
+only on Windows with API 1.32 or later; elsewhere the keys are sent unchecked.
+
+A test that types into another window, such as the screen reader's elements list, passes
+`expectedTarget: 'any'` to that call. A test that runs its own browser sets
+`speechCaptureGuard: false`. The `speech` object's own methods require nothing.
+
+#### Sessions and the transcript
+
+The session is named after the test's title path and carries one [`run` label](#run-label) per
+Playwright run. The fixture doesn't clear the buffer, so earlier tests stay visible in the
+[web UI](web-ui.md#context-pane). A transcript cut off by the bridge's full buffer starts with
+`[incomplete: …]` and holds what is left.
+
+The fixture never fails a test over the transcript or the cleanup: only a session that can't be
+**started** fails it. If the transcript can't be read, the attachment says why. That, a session
+that can't be ended, and an attachment the report refuses are warnings in the test output.
+
+The screen reader has one session at a time. The fixture reports trouble with it as an annotation
+and a warning:
+
+- `speech-session-replaced`: the test's session replaced another client's.
+- `speech-session-lost`: at the end, the test's session was no longer current (replaced, ended, or
+  the bridge restarted).
+
+It ends only its own session, or one the test started through the same client, so another
+client's keeps running. With `workers` above 1 each worker warns once.
 
 ### Run label
 
@@ -321,7 +361,7 @@ The package `@screenreader-speech-capture/client` installs the CLI command `scre
 | Where | Install | Call |
 |---|---|---|
 | An agent's machine (recommended for agents) | `npm i -g @screenreader-speech-capture/client@<version>`, once | `screenreader-speech-capture-client …` |
-| A project that has the client already (tests) | `pnpm add -D @screenreader-speech-capture/client@<version>` | `npx @screenreader-speech-capture/client …` (runs the project's copy) |
+| A project that has the client already (tests) | `npm i -D @screenreader-speech-capture/client@<version>` | `npx @screenreader-speech-capture/client …` (runs the project's copy) |
 | One-off, nothing installed | none | `npx -y @screenreader-speech-capture/client@<version> …` |
 
 Always pin an exact version. An unpinned `npx` looks the package up on every call and runs whatever
@@ -335,3 +375,10 @@ version.
 
 The commands, their exit codes and their `--json` output are in the [CLI reference](client-cli.md).
 For the loop an agent runs with them, see [Agents](agents.md#agent-loop).
+
+## Migrating from older versions
+
+Up to version 1.0.1 the package was called `screenreader-speech-capture-client`, which gets no more
+releases. To move over, replace the dependency and the import paths. For a global install, run
+`npm rm -g screenreader-speech-capture-client` first: npm refuses to overwrite the old package's
+command. The command, its options and the stored settings are the same.

@@ -14,7 +14,7 @@ that order; the [Glossary](usage/glossary.md) explains the terms.
 | [VM setup](usage/vm-setup.md) | Setup checklist, getting a Windows VM, requirements and what is verified, installing the bridge, socket voice, NVDA / JAWS setup, preparing and running the VM |
 | [Speech capture](usage/speech-capture.md) | What the socket voice sends, the buffer, sessions |
 | [HTTP API](usage/http-api.md) | Data model, endpoints, errors, versioning ([OpenAPI](usage/openapi.yaml)) |
-| [Test client](usage/client.md) | Guide: setting up a test project, the cursor, which call to use, Playwright fixture, CI |
+| [Test client](usage/client.md) | Guide: setting up a test project, the cursor, which call to use, Playwright fixture and its options, CI, migrating |
 | [Library reference](usage/client-api.md) | Every function and its options, times, cancelling, errors |
 | [CLI reference](usage/client-cli.md) | Commands, exit codes, `--json` output |
 | [Writing robust tests](usage/writing-tests.md) | Recording steps, page load, browse and focus mode, assertions that survive wording changes, flaky runs |
