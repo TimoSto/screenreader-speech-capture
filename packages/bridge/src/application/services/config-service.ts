@@ -13,6 +13,7 @@ import {
 import type { ManageConfig } from '../ports/in/manage-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 import type { Logger } from '../ports/out/logger.js';
+import type { StartupConfig } from '../shared/startup-config.js';
 
 interface ConfigServiceDeps {
   store: ConfigStore;
@@ -36,10 +37,11 @@ const same = (a: unknown, b: unknown) => show(a) === show(b);
 /**
  * The configuration (`GET` / `PUT /api/v1/config`). The configuration in use never changes while
  * the bridge runs: an update is saved to the config file and takes effect on the next start
- * (docs/usage/configuration.md#changing-settings).
+ * (docs/usage/configuration.md#changing-settings). The one exception is a TCP port chosen at
+ * startup (`adopt`), before the API answers.
  */
-export class ConfigService implements ManageConfig {
-  private readonly active: Config;
+export class ConfigService implements ManageConfig, StartupConfig {
+  private active: Config;
   private file: ConfigPatch;
   /** The configuration in use with every update since the start on top: what is saved. */
   private saved: Config;
@@ -64,16 +66,54 @@ export class ConfigService implements ManageConfig {
   }
 
   update(patch: unknown): Promise<Config> {
-    // One at a time: a second update starts from the result of the first.
-    const result = this.queue.then(() => this.apply(patch));
+    return this.enqueue(async () => {
+      const changes = await this.save(patch);
+      this.log(configFields(changes));
+      return this.saved;
+    });
+  }
+
+  check(patch: unknown): void {
+    this.validate(patch);
+  }
+
+  adopt(patch: unknown): Promise<Config> {
+    return this.enqueue(async () => {
+      const changes = await this.save(patch);
+      const before = configFields(this.active);
+      this.active = mergeConfig(this.active, changes);
+      for (const [field, value] of configFields(changes)) {
+        if (same(value, before.get(field))) continue;
+        this.deps.logger.info(
+          `${field}: ${show(before.get(field))} → ${show(value)}, saved to ${this.deps.store.location}`,
+        );
+      }
+      return this.active;
+    });
+  }
+
+  /** One at a time: a second update starts from the result of the first. */
+  private enqueue<T>(run: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(run);
     this.queue = result.catch(() => undefined);
     return result;
   }
 
-  private async apply(patch: unknown): Promise<Config> {
+  /** The valid changes of `patch`, and the saved configuration with them. Throws `AppError`. */
+  private validate(patch: unknown): { changes: ConfigPatch; merged: Config } {
     const changes = validatePatch(patch);
     const merged = mergeConfig(this.saved, changes);
-    assertDistinctPorts(merged);
+    // A clash names the port the patch changes, not the one it collides with.
+    assertDistinctPorts(
+      merged,
+      [...configFields(changes).keys()].find((field) => field.endsWith('.port')),
+    );
+    return { changes, merged };
+  }
+
+  /** Validates `patch` and saves it. Resolves with its changes. */
+  private async save(patch: unknown): Promise<ConfigPatch> {
+    const { changes, merged } = this.validate(patch);
 
     // Saved first: if the file can't be written, nothing has changed.
     const saved = configFields(this.file);
@@ -87,9 +127,7 @@ export class ConfigService implements ManageConfig {
       this.file = file;
     }
     this.saved = merged;
-
-    this.log(patched);
-    return merged;
+    return changes;
   }
 
   private log(patched: Map<ConfigField, unknown>) {

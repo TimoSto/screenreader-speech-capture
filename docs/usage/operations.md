@@ -13,8 +13,9 @@ The bridge starts in this order:
    the start with an error that names the flag, variable or config file and the setting (exit code
    `2`). A setting that a flag or variable takes over from the config file is logged as a warning.
 2. **TCP listener** for the socket voice. It starts first so that no speech is lost while the rest
-   is still starting. If the port is in use, the bridge exits (see
-   [Speech capture](../implementation/tcp-capture.md#listening-and-connections)).
+   is still starting. If the port is in use or not allowed, the bridge asks on the console for
+   another one and saves it, or exits when nobody can answer (see
+   [TCP capture](../implementation/tcp-capture.md#listening-and-connections)).
 3. **HTTP server** (API + UI).
 4. **Child services**: Playwright server and Playwright MCP, if enabled. They start in the
    background, so the API already answers meanwhile. If the configured Playwright version or a

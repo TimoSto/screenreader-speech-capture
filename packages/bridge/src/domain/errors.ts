@@ -30,3 +30,23 @@ export class AppError extends Error {
 export function invalidField(field: string, message: string): AppError {
   return new AppError('INVALID_REQUEST', `${field}: ${message}`, { field });
 }
+
+/** Why a listener can't use its port. */
+export type PortUnavailableReason = 'in-use' | 'denied';
+
+/**
+ * A listener can't use its port: something else listens on it (`EADDRINUSE`), or the system
+ * doesn't allow it (`EACCES`, for example a port in a Windows excluded port range). Startup may
+ * ask for another TCP port then (docs/implementation/tcp-capture.md#listening-and-connections).
+ */
+export class PortUnavailableError extends Error {
+  override readonly name = 'PortUnavailableError';
+
+  constructor(
+    message: string,
+    readonly port: number,
+    readonly reason: PortUnavailableReason,
+  ) {
+    super(message);
+  }
+}

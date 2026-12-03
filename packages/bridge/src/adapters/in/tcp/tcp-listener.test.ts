@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import type { CapturedSpeech } from '../../../application/ports/in/record-speech.js';
 import { CaptureState } from '../../../domain/capture.js';
-import { ListenError } from '../../shared/net/listen.js';
+import { PortUnavailableError } from '../../../domain/errors.js';
 import { TcpListener, type TcpSettings } from './tcp-listener.js';
 
 const settings = (overrides: Partial<TcpSettings> = {}): TcpSettings => ({
@@ -74,5 +74,7 @@ it('decodes with the configured encoding', async () => {
 
 it('rejects a port that is in use', async () => {
   const { tcp } = listener();
-  await expect(tcp.start(settings({ port: await busyPort() }))).rejects.toBeInstanceOf(ListenError);
+  await expect(tcp.start(settings({ port: await busyPort() }))).rejects.toBeInstanceOf(
+    PortUnavailableError,
+  );
 });

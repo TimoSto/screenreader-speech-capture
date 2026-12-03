@@ -150,4 +150,43 @@ describe('ConfigService', () => {
       'warn mcp.port: saved to memory:config.json, but --mcp.port overrides it on the next start',
     ]);
   });
+
+  it('checks a patch against the saved settings without saving it', async () => {
+    const { config, store } = setup();
+    await config.update({ http: { port: 6000 } });
+    expect(() => config.check({ tcp: { port: 5151 } })).not.toThrow();
+    expect(() => config.check({ tcp: { port: 6000 } })).toThrow(
+      'tcp.port: port 6000 is already used by http.port',
+    );
+    expect(() => config.check({ tcp: { port: -1 } })).toThrow(AppError);
+    expect(store.saved).toEqual({ http: { port: 6000 } });
+  });
+
+  it('adopts a patch: saves it and uses it now', async () => {
+    const store = new MemoryConfigStore();
+    const logger = new MemoryLogger();
+    const config = new ConfigService({
+      store,
+      logger,
+      active: DEFAULT_CONFIG,
+      file: { log: { level: 'debug' } },
+      unknownSettings: { tcp: { keepAlive: true } },
+    });
+
+    const next = await config.adopt({ tcp: { port: 4450 } });
+
+    expect(next.tcp.port).toBe(4450);
+    expect(config.get().tcp.port).toBe(4450);
+    expect(config.getSaved().tcp.port).toBe(4450);
+    expect(store.saved).toEqual({ log: { level: 'debug' }, tcp: { port: 4450, keepAlive: true } });
+    expect(logger.lines).toEqual(['info tcp.port: 4449 → 4450, saved to memory:config.json']);
+  });
+
+  it('uses nothing of a patch it cannot save', async () => {
+    const { config, store } = setup();
+    store.failSave = true;
+    await expect(config.adopt({ tcp: { port: 4450 } })).rejects.toThrow('disk full');
+    expect(config.get().tcp.port).toBe(4449);
+    expect(config.getSaved().tcp.port).toBe(4449);
+  });
 });

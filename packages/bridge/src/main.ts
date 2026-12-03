@@ -26,6 +26,7 @@ import { NativeInputService } from './application/services/native-input-service.
 import { SessionService } from './application/services/session-service.js';
 import { SpeechService } from './application/services/speech-service.js';
 import { StatusService } from './application/services/status-service.js';
+import { TcpStartupService } from './application/services/tcp-startup-service.js';
 import { TranscriptService } from './application/services/transcript-service.js';
 import { WaitForSpeechService } from './application/services/wait-for-speech-service.js';
 import { loadConfig } from './composition/load-config.js';
@@ -33,12 +34,14 @@ import { readySummary } from './composition/summary.js';
 import { createInputInjector } from './composition/input.js';
 import { createWindowSystem } from './composition/window-system.js';
 import { createLogging } from './composition/logging.js';
+import { createOperatorPrompt } from './composition/prompt.js';
 import { yieldEvery } from './composition/pace.js';
 import { proxyRoutes } from './composition/proxies.js';
 import { createSupervisors } from './composition/services.js';
 import type { TestSeams } from './composition/test-seams.js';
 import { CaptureState } from './domain/capture.js';
 import { configFields, overriddenFields, type ConfigField } from './domain/config/index.js';
+import { PortUnavailableError } from './domain/errors.js';
 import { SpeechLog } from './domain/speech-log.js';
 
 export { ConfigError } from './composition/load-config.js';
@@ -51,6 +54,8 @@ interface BridgeOptions {
   overrideSources?: ReadonlyMap<ConfigField, string>;
   /** The config file. Default: the default location. */
   configFile?: string;
+  /** Aborted to give up a start that waits for an answer on the console (a shutdown signal). */
+  cancelStart?: AbortSignal;
   /** Replacements for tests. Production code leaves it out. */
   testSeams?: TestSeams;
 }
@@ -91,7 +96,7 @@ const show = (value: unknown) => JSON.stringify(value);
 
 /** A busy port needs no stack: the message says what to do. Anything else is unexpected. */
 function describeStartFailure(error: unknown): string {
-  if (error instanceof ListenError) return error.message;
+  if (error instanceof ListenError || error instanceof PortUnavailableError) return error.message;
   return error instanceof Error ? (error.stack ?? String(error)) : String(error);
 }
 
@@ -206,6 +211,19 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
 
     const captureState = new CaptureState(() => clock.now());
     const tcp = new TcpListener(speech, captureState, log.for('speech-capture'));
+    const prompt =
+      seams.prompt === undefined ? createOperatorPrompt(options.cancelStart) : seams.prompt;
+    const tcpStartup = new TcpStartupService({
+      listener: {
+        start: (port) => tcp.start({ ...config.tcp, port }),
+        stop: () => tcp.stop(),
+      },
+      config: configService,
+      ...(configFields(overrides).has('tcp.port') ? { pinnedBy: sourceOf('tcp.port') } : {}),
+      ...(prompt === null || prompt === undefined ? {} : { prompt }),
+      configLocation: store.location,
+      logger: configLogger,
+    });
     const status = new StatusService({
       capture: captureState,
       log: speechLog,
@@ -236,14 +254,14 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
 
     const lifecycle = new BridgeLifecycleService({
       state: status,
-      tcp: { start: () => tcp.start(config.tcp), stop: () => tcp.stop() },
+      tcp: tcpStartup,
       http: { start: () => http.start(config.http), stop: () => http.stop() },
       httpListening: async (port) => ui?.mount(bridgeApiUrl(config.http.host, port)),
       services: childServices,
       shutdown,
       readyMessage: (ports) =>
         readySummary({
-          config,
+          config: configService.get(),
           ports,
           supervisors,
           webUi: ui !== undefined,

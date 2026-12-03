@@ -2,7 +2,7 @@ import { API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { accepts } from '../../../../test/helpers.js';
-import { ListenError } from '../../shared/net/listen.js';
+import { PortUnavailableError } from '../../../domain/errors.js';
 import { HttpServer } from './http-server.js';
 import type { UiHandler } from './ui-handler.js';
 
@@ -55,7 +55,7 @@ describe('HttpServer', () => {
     const { http } = server();
     await expect(
       http.start({ host: '127.0.0.1', port: taken, allowedHosts: [] }),
-    ).rejects.toBeInstanceOf(ListenError);
+    ).rejects.toBeInstanceOf(PortUnavailableError);
   });
 
   it('stop() closes the port and can be called twice', async () => {
