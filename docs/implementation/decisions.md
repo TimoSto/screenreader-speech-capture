@@ -52,6 +52,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Services stay where they hold a rule](#services-stay-where-they-hold-a-rule) ([#135](https://github.com/TimoSto/screenreader-speech-capture/pull/135))
 - [Layers are an allowlist of folders, checked on resolved paths](#layers-are-an-allowlist-of-folders-checked-on-resolved-paths) ([#447](https://github.com/TimoSto/screenreader-speech-capture/pull/447))
 - [The client's port knows no HTTP](#the-clients-port-knows-no-http) ([#451](https://github.com/TimoSto/screenreader-speech-capture/pull/451))
+- [The client's model is data-shaped](#the-clients-model-is-data-shaped) ([#452](https://github.com/TimoSto/screenreader-speech-capture/pull/452))
 
 **Agents**
 
