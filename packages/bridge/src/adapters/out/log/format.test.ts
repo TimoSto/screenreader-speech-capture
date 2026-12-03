@@ -31,4 +31,16 @@ describe('formatLogLines', () => {
       formatLogLines('speech-capture', 'error', time, 'msg', false)[0],
     );
   });
+
+  it('removes escape sequences and control characters from the message, keeping tabs', () => {
+    const message =
+      'session "\u001b[31mred\u001b[0m" \u001b]0;title\u0007a\tb\rfake\u009b2Jc\u0000\u007f';
+    const [plain] = formatLogLines('bridge', 'warn', time, message, false);
+    expect(plain).toBe(
+      '[bridge]            2026-11-07T14:03:10.002Z WARN  session "red" a\tbfakec',
+    );
+    const [coloured] = formatLogLines('bridge', 'warn', time, message, true);
+    expect(coloured).toContain('\u001b[33mWARN\u001b[0m');
+    expect(coloured).toMatch(/session "red" a\tbfakec$/);
+  });
 });

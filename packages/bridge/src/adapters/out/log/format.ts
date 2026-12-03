@@ -1,4 +1,5 @@
 import type { LogLevel } from '../../../domain/config/index.js';
+import { stripControlChars } from './terminal-text.js';
 
 /** Parts of the bridge that write to the log (docs/usage/operations.md#line-format). */
 export type LogPrefix =
@@ -42,7 +43,8 @@ function paint(text: string, colour: string | null, enabled: boolean): string {
 /**
  * Formats one message as one or more log lines (without line breaks). Every line of a
  * multi-line message gets the full prefix, timestamp and level. Padding is counted without
- * colour codes.
+ * colour codes. Escape sequences and control characters in the message are removed: only the
+ * bridge's own colours reach the terminal.
  */
 export function formatLogLines(
   prefix: LogPrefix,
@@ -58,5 +60,5 @@ export function formatLogLines(
     `${time.toISOString()} ` +
     paint(level.toUpperCase(), LEVEL_COLOURS[level], colour) +
     ' '.repeat(6 - level.length);
-  return message.split(/\r?\n/).map((line) => head + line);
+  return message.split(/\r?\n/).map((line) => head + stripControlChars(line));
 }
