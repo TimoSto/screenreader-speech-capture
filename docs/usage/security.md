@@ -40,6 +40,15 @@ bridge, or send a form to it. The bridge refuses both with `403 FORBIDDEN`:
   page may open a WebSocket to any address, and MCP answers reads with an event stream. Clients
   outside a browser (the test client, Playwright, MCP clients, `curl`) send no `Origin` and are
   not affected.
+- **Fetch site:** a page can also make the browser send a read without any `Origin`, for example
+  `<img src="http://127.0.0.1:5151/api/v1/speech/wait?regex=…">`. The page never sees the answer,
+  but the bridge would still do the work: a regular expression such as `(.*)*!` blocks it for
+  minutes. So the API, `/playwright` and `/playwright-mcp` refuse every request whose
+  `Sec-Fetch-Site` header is `cross-site` or `same-site`. Browsers send that header on each
+  request and pages can't remove it. `same-site` counts too, because ports don't: a page on
+  `localhost:8080` is on the bridge's site. The web UI's own requests are `same-origin`, an
+  address typed into the browser is `none`, and clients outside a browser send no such header;
+  all of them pass. The web UI's pages themselves stay open to links from other sites.
 
 The Playwright server and MCP themselves listen on `127.0.0.1` (ports `3000` and `8931`), so other
 machines can only reach them through the bridge and its checks. A page in the VM's own browser

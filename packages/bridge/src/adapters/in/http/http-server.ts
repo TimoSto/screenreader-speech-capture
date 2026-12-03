@@ -12,7 +12,7 @@ import type { WaitForSpeech } from '../../../application/ports/in/wait-for-speec
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Config } from '../../../domain/config/index.js';
 import { AppError } from '../../../domain/errors.js';
-import { checkAccess } from './access.js';
+import { type AccessOptions, checkAccess } from './access.js';
 import { listen } from '../../shared/net/listen.js';
 import { describeListener } from '../../shared/net/reachable-urls.js';
 import { sendError, sendSocketError } from './errors.js';
@@ -157,7 +157,11 @@ export class HttpServer {
       // On every API answer, errors and streams included: the client checks it on each one.
       if (isApiPath(url.pathname)) res.setHeader(API_VERSION_HEADER, API_VERSION);
       const route = this.proxy.match(url.pathname);
-      this.checkAccess(req, route !== undefined);
+      const api = route !== undefined || isApiPath(url.pathname);
+      this.checkAccess(req, {
+        strictOrigin: route !== undefined,
+        crossSite: api ? 'refuse' : 'allow',
+      });
       if (route) this.proxy.forward(route, req, res, url);
       else if (this.deps.ui && !isApiPath(url.pathname)) await this.deps.ui(req, res);
       else await this.router.find(method, url.pathname)({ req, res, url });
@@ -181,7 +185,7 @@ export class HttpServer {
       if (route?.scheme !== 'ws') {
         throw new AppError('NOT_FOUND', `No WebSocket endpoint at ${url.pathname}`);
       }
-      this.checkAccess(req, true);
+      this.checkAccess(req, { strictOrigin: true, crossSite: 'refuse' });
       this.deps.logger.debug(`upgrade ${url.pathname} → ${route.name}`);
       this.proxy.upgrade(route, req, socket, head, url);
     } catch (error) {
@@ -191,13 +195,14 @@ export class HttpServer {
 
   /**
    * Host and origin rules (docs/usage/security.md#host-and-origin). The services refuse a foreign
-   * origin for every method: a page could open a WebSocket or read an event stream.
+   * origin for every method: a page could open a WebSocket or read an event stream. The API and
+   * the services refuse what a browser sends for another site's page; the web UI doesn't.
    */
-  private checkAccess(req: http.IncomingMessage, proxied: boolean): void {
+  private checkAccess(req: http.IncomingMessage, options: AccessOptions): void {
     checkAccess(
       req,
       { allowedHosts: this.allowedHosts, ownHostnames: this.deps.hostnames ?? [] },
-      { strictOrigin: proxied },
+      options,
     );
   }
 }

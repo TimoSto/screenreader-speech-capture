@@ -185,7 +185,7 @@ Every error response has the same body:
 | HTTP status | `code` | When |
 |---|---|---|
 | `400` | `INVALID_REQUEST` | Bad query or body (unknown key name, invalid regex, invalid config value), also anything the endpoint wouldn't read ([Requests](#requests)). `details.field` names the field. |
-| `403` | `FORBIDDEN` | The `Host` header names a host the bridge doesn't answer to, or a `POST` / `PUT` / `DELETE` comes from another page's `Origin` ([Host and origin](security.md#host-and-origin)). Since API 1.5. |
+| `403` | `FORBIDDEN` | The `Host` header names a host the bridge doesn't answer to, a `POST` / `PUT` / `DELETE` comes from another page's `Origin`, or a browser sent the request for another site's page (`Sec-Fetch-Site`) ([Host and origin](security.md#host-and-origin)). Since API 1.5. |
 | `404` | `NOT_FOUND` | Unknown endpoint, with the method and path in `details.endpoint` (since API 1.28), or something a request names doesn't exist: a [session](#endpoints), a [browser window](native-input.md#bringing-the-browser-to-the-front). |
 | `409` | `INPUT_DISABLED` | Native input endpoint called, but the bridge couldn't load `@jitsi/robotjs` (for `/input/focus` and the keys [numpad Enter and Divide](native-input.md#numpad-keys): `koffi`), for example not on Windows. |
 | `409` | `FOCUS_FAILED` | `POST /input/focus` found the window, but Windows refused to bring it to the front (a locked desktop, an elevated window in front). Since API 1.21. |

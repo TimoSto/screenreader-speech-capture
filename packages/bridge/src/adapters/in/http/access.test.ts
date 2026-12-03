@@ -90,4 +90,33 @@ describe('checkAccess', () => {
     expect(strict({ host: '127.0.0.1:5151' })).toBeUndefined();
     expect(strict({ host: 'evil.example' })).toBe('FORBIDDEN');
   });
+
+  describe('Sec-Fetch-Site', () => {
+    const fetchSite = (value: string | undefined, crossSite?: 'refuse' | 'allow') => {
+      const headers: http.IncomingHttpHeaders = { host: '127.0.0.1:5151' };
+      if (value !== undefined) headers['sec-fetch-site'] = value;
+      try {
+        checkAccess(request(headers), rules, crossSite ? { crossSite } : {});
+        return undefined;
+      } catch (error) {
+        return error as AppError;
+      }
+    };
+
+    // `same-site`: a page on localhost:8080 is the bridge's site, ports don't count.
+    it.each(['cross-site', 'same-site'])('refuses a read with %s when told to', (value) => {
+      const error = fetchSite(value, 'refuse');
+      expect(error?.code).toBe('FORBIDDEN');
+      expect(error?.details).toEqual({ fetchSite: value });
+    });
+
+    it.each(['same-origin', 'none', undefined])('accepts %s', (value) => {
+      expect(fetchSite(value, 'refuse')).toBeUndefined();
+    });
+
+    it('lets a cross-site request through by default (the web UI)', () => {
+      expect(fetchSite('cross-site')).toBeUndefined();
+      expect(fetchSite('cross-site', 'allow')).toBeUndefined();
+    });
+  });
 });
