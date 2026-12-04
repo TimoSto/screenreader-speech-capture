@@ -1,4 +1,4 @@
-import { AppError } from '../../domain/errors.js';
+import { AppError, errorMessage } from '../../domain/errors.js';
 import type { TcpStartup } from '../ports/in/tcp-startup.js';
 import { PortUnavailableError, type PortListener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
@@ -103,7 +103,7 @@ export class TcpStartupService implements TcpStartup {
     } catch (error) {
       logger.warn(
         `tcp.port ${port} could not be saved to ${configLocation} ` +
-          `(${error instanceof Error ? error.message : String(error)}): ${hints.keepPort(port)}`,
+          `(${errorMessage(error)}): ${hints.keepPort(port)}`,
       );
     }
   }

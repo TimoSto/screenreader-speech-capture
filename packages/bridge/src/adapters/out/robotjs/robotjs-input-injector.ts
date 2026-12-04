@@ -1,6 +1,6 @@
 import type { InputInjector } from '../../../application/ports/out/input-injector.js';
 import type { Availability } from '../../../domain/availability.js';
-import { AppError } from '../../../domain/errors.js';
+import { AppError, toError } from '../../../domain/errors.js';
 import type { KeyName } from '../../../domain/key-chord.js';
 import type { MouseButton } from '../../../domain/native-input.js';
 import { type ExtendedKeyboard, isExtendedKey } from '../input/extended-keyboard.js';
@@ -87,7 +87,7 @@ export class RobotjsInputInjector implements InputInjector {
       action();
       return Promise.resolve();
     } catch (error) {
-      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+      return Promise.reject(toError(error));
     }
   }
 }

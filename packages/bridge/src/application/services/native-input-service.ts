@@ -1,6 +1,6 @@
 import { API_LIMITS, MOUSE_BUTTONS } from '@screenreader-speech-capture/shared/rules';
 import type { ServiceName } from '../../domain/child-service.js';
-import { AppError, invalidField } from '../../domain/errors.js';
+import { AppError, invalidField, errorMessage, toError } from '../../domain/errors.js';
 import { type KeyChord, type KeyName, parseKeyChord } from '../../domain/key-chord.js';
 import {
   type FocusTarget,
@@ -19,7 +19,8 @@ import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ProcessSupervisor } from '../support/process-supervisor.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
-import { BROWSER_TARGETS } from '../support/browser-targets.js';
+import { BROWSER_TARGETS, parseTarget } from '../support/browser-targets.js';
+import { intOption } from '../support/int-option.js';
 import { addInputMarker } from '../support/input-marker.js';
 import type { InputQueue } from '../support/input-queue.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
@@ -100,16 +101,16 @@ export class NativeInputService implements SendNativeInput {
   }
 
   async pressKeys(
-    { keys, delayMs: delay = delayMs.default, expectedTarget, mark = true }: PressKeysRequest,
+    { keys, delayMs: requested, expectedTarget, mark = true }: PressKeysRequest,
     hooks: InputHooks = {},
   ): Promise<SentInput> {
     const chords = parseKeys(keys);
-    if (!Number.isInteger(delay) || delay < 0 || delay > delayMs.max) {
-      throw invalidField('delayMs', `must be an integer from 0 to ${delayMs.max}`);
-    }
-    if (expectedTarget !== undefined && !Object.hasOwn(BROWSER_TARGETS, expectedTarget)) {
-      throw invalidField('expectedTarget', 'must be mcp or playwright');
-    }
+    const delay = intOption('delayMs', requested, {
+      fallback: delayMs.default,
+      min: 0,
+      max: delayMs.max,
+    });
+    if (expectedTarget !== undefined) parseTarget('expectedTarget', expectedTarget);
     this.checkSupported(chords);
     const list = typeof keys === 'string' ? [keys] : keys;
     const text = `keys ${list.join(' ')}`;
@@ -165,7 +166,7 @@ export class NativeInputService implements SendNativeInput {
       const window = await this.deps.windows.foregroundWindow();
       return window === undefined ? {} : { window };
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = errorMessage(error);
       this.deps.logger.warn(`input: the foreground window could not be read (${reason})`);
       return {};
     }
@@ -203,7 +204,7 @@ export class NativeInputService implements SendNativeInput {
       tree = await windows.processTree(root);
     } catch (error) {
       if (error instanceof AppError && error.code === 'WRONG_WINDOW') throw error;
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = errorMessage(error);
       return refuse(`the window in front could not be checked (${reason})`);
     }
     if (!isWindowOfTarget(window, tree)) {
@@ -252,7 +253,7 @@ export class NativeInputService implements SendNativeInput {
       try {
         await this.deps.injector.keyUp(key);
       } catch (error) {
-        const failure = error instanceof Error ? error : new Error(String(error));
+        const failure = toError(error);
         this.deps.logger.error(
           `${key} could not be released, it may still be held down (${failure.message})`,
         );

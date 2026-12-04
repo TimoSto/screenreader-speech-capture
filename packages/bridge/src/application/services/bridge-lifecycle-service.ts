@@ -5,6 +5,7 @@ import type { TcpStartup } from '../ports/in/tcp-startup.js';
 import type { Listener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
 import { shuttingDown } from '../support/abort.js';
+import { errorDetail } from '../../domain/errors.js';
 
 interface BridgeLifecycleDeps {
   /** Speech capture: takes the captured speech. */
@@ -84,7 +85,7 @@ export class BridgeLifecycleService implements BridgeLifecycle {
       try {
         await stop();
       } catch (error) {
-        logger.error(`shutdown failed: ${String(error)}`);
+        logger.error(`shutdown failed: ${errorDetail(error)}`);
         errors.push(error);
       }
     }

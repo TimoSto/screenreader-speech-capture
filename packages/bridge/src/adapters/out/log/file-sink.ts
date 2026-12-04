@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { LogSink } from './bridge-log.js';
+import { errorMessage } from '../../../domain/errors.js';
 
 interface FileSinkOptions {
   /** Rotate when the file would grow past this size. Default 10 MB. */
@@ -36,9 +37,7 @@ export function fileSink(file: string, options: FileSinkOptions = {}): LogSink {
   let rotateFrom = 0;
 
   const report = (what: string, error: unknown) =>
-    onError(
-      new Error(`cannot ${what} the log file: ${(error as Error).message}`, { cause: error }),
-    );
+    onError(new Error(`cannot ${what} the log file: ${errorMessage(error)}`, { cause: error }));
 
   const failedWrite = (error: unknown) => {
     size = undefined;

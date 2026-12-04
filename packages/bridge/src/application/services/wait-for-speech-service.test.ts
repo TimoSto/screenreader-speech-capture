@@ -1,8 +1,8 @@
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { getEventListeners } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeClock, SyncEventBus, speechLog } from '../../../test/fakes.js';
+import { FakeClock, SyncEventBus, speechLog, settle } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
-import { WAIT_SEEN_LIMIT, WAIT_TIMEOUT_MS } from '../ports/in/wait-for-speech.js';
 import { shuttingDown } from '../support/abort.js';
 import type { FollowOptions } from '../support/follow-log.js';
 import { SpeechService } from './speech-service.js';
@@ -28,16 +28,6 @@ function setup(maxEntries = 100, pace?: () => FollowOptions['pace']) {
     log.startSession({ name, run: null, client: null, startedAt: new Date() });
   };
   return { speech, waits, say, events, startSession, shutdown };
-}
-
-/** The settled value of a promise, without letting a rejection go unhandled. */
-function settle<T>(promise: Promise<T>) {
-  const result: { value?: T; error?: unknown; done: boolean } = { done: false };
-  promise.then(
-    (value) => Object.assign(result, { value, done: true }),
-    (error: unknown) => Object.assign(result, { error, done: true }),
-  );
-  return result;
 }
 
 beforeEach(() => (clock = new FakeClock()));
@@ -94,17 +84,17 @@ describe('WaitForSpeechService', () => {
 
   it('answers a timeout with the last entries seen, and how many came before', async () => {
     const { waits, say } = setup(10_000);
-    const total = 2 * WAIT_SEEN_LIMIT + 5;
+    const total = 2 * API_LIMITS.wait.seen + 5;
     for (let i = 0; i < total; i++) say(`t${i}`);
     const result = settle(waits.wait({ contains: 'never', since: 0, timeoutMs: 100 }));
     say('late');
     await clock.advance(100);
     const timeout = result.value;
     if (timeout?.status !== 'timeout') throw new Error('expected a timeout');
-    expect(timeout.seen).toHaveLength(WAIT_SEEN_LIMIT);
+    expect(timeout.seen).toHaveLength(API_LIMITS.wait.seen);
     expect(timeout.seen.at(-1)?.text).toBe('late');
-    expect(timeout.seen[0]?.text).toBe(`t${total + 1 - WAIT_SEEN_LIMIT}`);
-    expect(timeout.omitted).toBe(total + 1 - WAIT_SEEN_LIMIT);
+    expect(timeout.seen[0]?.text).toBe(`t${total + 1 - API_LIMITS.wait.seen}`);
+    expect(timeout.omitted).toBe(total + 1 - API_LIMITS.wait.seen);
   });
 
   describe('with pace', () => {
@@ -246,10 +236,10 @@ describe('WaitForSpeechService', () => {
       entry: { seq: 1 },
     });
     const result = settle(waits.wait({ contains: 'never' }));
-    await clock.advance(WAIT_TIMEOUT_MS.default);
+    await clock.advance(API_LIMITS.wait.timeoutMs.default);
     expect(result.value).toMatchObject({ status: 'timeout' });
     await expect(
-      waits.wait({ contains: 'x', timeoutMs: WAIT_TIMEOUT_MS.max + 1 }),
+      waits.wait({ contains: 'x', timeoutMs: API_LIMITS.wait.timeoutMs.max + 1 }),
     ).rejects.toMatchObject({ details: { field: 'timeoutMs' } });
   });
 

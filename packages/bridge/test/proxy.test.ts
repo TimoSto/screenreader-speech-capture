@@ -9,14 +9,11 @@ import {
 import { once } from 'node:events';
 import http from 'node:http';
 import net from 'node:net';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Prepare } from '../src/adapters/out/process/types.js';
 import type { ResolvedSettings } from '../src/domain/child-service.js';
 import type { Bridge } from '../src/main.js';
-import { eventually, freePort, start } from './helpers.js';
-
-const FAKE_SERVICE = path.resolve(import.meta.dirname, 'fixtures/fake-service.mjs');
+import { eventually, freePort, start, api, json } from './helpers.js';
+import { fakeLaunch } from './processes.js';
 
 /** What arrived at the fake MCP. */
 interface Seen {
@@ -24,17 +21,6 @@ interface Seen {
   url: string;
   headers: Record<string, string>;
   body: string;
-}
-
-/** Runs the fake service in HTTP mode and records the settings it was started with. */
-function fakeLaunch(started: ResolvedSettings[]): Prepare {
-  return (settings) => {
-    started.push(settings);
-    return Promise.resolve({
-      command: process.execPath,
-      args: [FAKE_SERVICE, '--port', String(settings.port), '--http'],
-    });
-  };
 }
 
 /** A bridge with both services running as fakes. */
@@ -46,13 +32,13 @@ async function startWithServices() {
       playwright: { enabled: true, port: ports.playwright },
       mcp: { enabled: true, port: ports.mcp },
     },
-    { playwrightLaunch: fakeLaunch(started), mcpLaunch: fakeLaunch(started) },
+    {
+      playwrightLaunch: fakeLaunch({ args: ['--http'], started }),
+      mcpLaunch: fakeLaunch({ args: ['--http'], started }),
+    },
   );
   await eventually(
-    async () =>
-      (await (
-        await fetch(`http://127.0.0.1:${bridge.httpPort}/api/v1/status`)
-      ).json()) as StatusDto,
+    async () => json<StatusDto>(await fetch(api(bridge, '/status'))),
     (status) => status.bridge.state === 'ready',
   );
   return { bridge, ports, started };

@@ -5,6 +5,8 @@ import {
   IncompatibleBridgeError,
   SEEN_IN_MESSAGE,
   SpeechTimeoutError,
+  errorDetail,
+  errorMessage,
 } from './errors.js';
 import type { SpeechEntry } from './speech-entry.js';
 
@@ -107,5 +109,19 @@ describe('client errors', () => {
       'BridgeUnreachableError',
       'IncompatibleBridgeError',
     ]);
+  });
+});
+
+describe('error texts', () => {
+  it('takes the message of an error, and any other value as text', () => {
+    expect(errorMessage(new TypeError('boom'))).toBe('boom');
+    expect(errorMessage('plain')).toBe('plain');
+    expect(errorMessage(undefined)).toBe('undefined');
+  });
+
+  it('adds the stack in the detail, if there is one', () => {
+    expect(errorDetail(new TypeError('boom'))).toMatch(/^TypeError: boom\n +at /);
+    expect(errorDetail(Object.assign(new Error('boom'), { stack: undefined }))).toBe('Error: boom');
+    expect(errorDetail(42)).toBe('42');
   });
 });

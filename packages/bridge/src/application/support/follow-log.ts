@@ -4,6 +4,7 @@ import type { WatchEvent, WatchListener } from '../ports/in/speech.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason } from './abort.js';
+import { toError } from '../../domain/errors.js';
 
 /** Entries a replay reads from the log at a time. */
 export const REPLAY_PAGE = 500;
@@ -186,7 +187,7 @@ export function followUntil(
     const fail = (error: unknown) => {
       if (done) return;
       finish();
-      reject(error instanceof Error ? error : new Error(String(error)));
+      reject(toError(error));
     };
     const onAbort = () => fail(abortReason(signal));
     const arm = () => {

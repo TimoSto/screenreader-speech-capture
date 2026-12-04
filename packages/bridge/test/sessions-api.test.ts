@@ -1,4 +1,8 @@
-import { checkDto, EndSessionResponseSchema } from '@screenreader-speech-capture/shared';
+import {
+  checkDto,
+  EndSessionResponseSchema,
+  CLIENT_HEADER,
+} from '@screenreader-speech-capture/shared';
 import type {
   ErrorBodyDto,
   SessionDto,
@@ -10,23 +14,10 @@ import type {
 } from '@screenreader-speech-capture/shared';
 import { describe, expect, it } from 'vitest';
 import type { Bridge } from '../src/main.js';
-import { eventually, send, start } from './helpers.js';
+import { eventually, send, start, api, captureLog, json, post } from './helpers.js';
 
-const api = (bridge: Bridge, path: string) => `http://127.0.0.1:${bridge.httpPort}/api/v1${path}`;
-
-async function json<T>(response: Response): Promise<T> {
-  return (await response.json()) as T;
-}
-
-const post = (bridge: Bridge, path: string, body?: unknown, client?: string) =>
-  fetch(api(bridge, path), {
-    method: 'POST',
-    headers: {
-      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-      ...(client === undefined ? {} : { 'x-sr-speech-client': client }),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+/** The headers of a request by the client named `name`. */
+const from = (name: string) => ({ [CLIENT_HEADER]: name });
 
 const startSession = async (bridge: Bridge, body: unknown) =>
   json<SessionDto>(await post(bridge, '/sessions', body));
@@ -48,19 +39,18 @@ const texts = async (bridge: Bridge, query: string) =>
 
 describe('Sessions API', () => {
   it('names the client from the header and reports a session of another client it replaces', async () => {
-    const lines: string[] = [];
-    const sinks = [{ colour: false, speech: false, write: (l: string) => lines.push(l) }];
+    const { lines, sinks } = captureLog();
     const bridge = await start({}, { sinks });
 
     const first = await json<StartSessionResponseDto>(
-      await post(bridge, '/sessions', { name: 'a' }, 'worker 1'),
+      await post(bridge, '/sessions', { name: 'a' }, from('worker 1')),
     );
     expect(first).toMatchObject({ client: 'worker 1', replaced: null });
     const second = await json<StartSessionResponseDto>(
-      await post(bridge, '/sessions', { name: 'b' }, 'worker 2'),
+      await post(bridge, '/sessions', { name: 'b' }, from('worker 2')),
     );
     expect(second.replaced).toMatchObject({ id: first.id, client: 'worker 1' });
-    expect((await post(bridge, '/sessions/end', undefined, 'worker 1')).status).toBe(204);
+    expect((await post(bridge, '/sessions/end', undefined, from('worker 1'))).status).toBe(204);
 
     const warnings = lines.filter((line) => line.startsWith('[bridge]') && line.includes('WARN'));
     expect(warnings).toEqual([
@@ -71,8 +61,8 @@ describe('Sessions API', () => {
 
   it('ends a given session only while it is the current one', async () => {
     const bridge = await start();
-    await post(bridge, '/sessions', { name: 'a' }, 'worker 1');
-    await post(bridge, '/sessions', { name: 'b' }, 'worker 2');
+    await post(bridge, '/sessions', { name: 'a' }, from('worker 1'));
+    await post(bridge, '/sessions', { name: 'b' }, from('worker 2'));
     const end = async (id: number) => {
       const response = await post(bridge, `/sessions/end?session=${id}`);
       return { status: response.status, body: await response.json() };

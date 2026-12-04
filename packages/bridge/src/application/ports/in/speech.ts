@@ -1,16 +1,12 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type { SessionFilter } from '../../../domain/session.js';
 import type { SpeechPage } from '../../../domain/speech-buffer.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import type { SpeechEvent } from '../../../domain/speech-event.js';
 
-/** Page size of `list`: the default and the most a caller may ask for. */
-export const LIST_LIMIT = API_LIMITS.list;
-
 export interface ListOptions {
   /** Only entries with `seq > since`. Default `0`. */
   since?: number | undefined;
-  /** At most this many entries. Default and maximum: `LIST_LIMIT`. */
+  /** At most this many entries. Default and maximum: `API_LIMITS.list`. */
   limit?: number | undefined;
   /**
    * Only this session's entries, `none`: only those outside sessions. `current` is resolved when

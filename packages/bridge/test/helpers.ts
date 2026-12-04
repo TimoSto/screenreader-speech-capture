@@ -12,6 +12,7 @@ import type { TestSeams } from '../src/composition/test-seams.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
 import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { startBridge, type Bridge } from '../src/main.js';
+import type { LogSink } from '../src/adapters/out/log/bridge-log.js';
 import { DisabledWindowSystem } from '../src/adapters/out/input/disabled-window-system.js';
 import { MemoryConfigStore, RecordingInputInjector } from './fakes.js';
 
@@ -35,6 +36,7 @@ export function testConfig(patch: unknown = {}): Config {
 }
 
 const bridges: Bridge[] = [];
+const blockers: net.Server[] = [];
 
 /**
  * The system clock moved back so its first `now()` is 1 ms after the epoch. A bridge started with
@@ -55,6 +57,9 @@ export function epochClock(): Clock {
 
 afterEach(async () => {
   await Promise.all(bridges.splice(0).map((bridge) => bridge.stop()));
+  await Promise.all(
+    blockers.splice(0).map((server) => new Promise((resolve) => server.close(resolve))),
+  );
 });
 
 /**
@@ -143,4 +148,59 @@ export function accepts(port: number): Promise<boolean> {
     });
     socket.once('error', () => resolve(false));
   });
+}
+
+/** A loopback port something else listens on, until the end of the test. */
+export async function busyPort(): Promise<number> {
+  const server = net.createServer();
+  blockers.push(server);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return (server.address() as net.AddressInfo).port;
+}
+
+/** The URL of `route` in the bridge's API. */
+export const api = (bridge: Bridge, route: string) =>
+  `http://127.0.0.1:${bridge.httpPort}/api/v1${route}`;
+
+/** The body of an answer, taken to be a `T`. */
+export async function json<T>(response: Response): Promise<T> {
+  return (await response.json()) as T;
+}
+
+/** A request with `body` as JSON, if there is one. `headers` replace the ones that go with it. */
+function request(
+  method: string,
+  bridge: Bridge,
+  route: string,
+  body: unknown,
+  headers: Record<string, string>,
+): Promise<Response> {
+  return fetch(api(bridge, route), {
+    method,
+    headers: {
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      ...headers,
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+export const post = (
+  bridge: Bridge,
+  route: string,
+  body?: unknown,
+  headers: Record<string, string> = {},
+) => request('POST', bridge, route, body, headers);
+
+export const put = (
+  bridge: Bridge,
+  route: string,
+  body: unknown,
+  headers: Record<string, string> = {},
+) => request('PUT', bridge, route, body, headers);
+
+/** Sinks that keep the lines of the bridge log, without colours; with `speech` like the file. */
+export function captureLog({ speech = false } = {}): { lines: string[]; sinks: LogSink[] } {
+  const lines: string[] = [];
+  return { lines, sinks: [{ colour: false, speech, write: (line) => void lines.push(line) }] };
 }

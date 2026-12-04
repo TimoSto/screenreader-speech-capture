@@ -9,11 +9,7 @@ import { eventually, freePort } from '../../../../test/helpers.js';
 import type { RunningProcess } from '../../../application/ports/out/process-runner.js';
 import { childProcessRunner } from './child-process-runner.js';
 import type { Command } from './types.js';
-
-const FAKE_SERVICE = path.resolve(
-  import.meta.dirname,
-  '../../../../test/fixtures/fake-service.mjs',
-);
+import { FAKE_SERVICE, alive } from '../../../../test/processes.js';
 
 const processes: RunningProcess[] = [];
 const dirs: string[] = [];
@@ -49,15 +45,6 @@ const printed = (output: MemoryLogger, text: string) =>
     () => output.lines.join('\n'),
     (lines) => lines.includes(text),
   );
-
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 describe('childProcessRunner', () => {
   it("writes the child's output to the log", async () => {

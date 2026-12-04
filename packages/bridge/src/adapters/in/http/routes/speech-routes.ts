@@ -1,18 +1,15 @@
 import { MarkerRequestSchema } from '@screenreader-speech-capture/shared';
 import type { SpeechUseCases } from '../../../../application/ports/in/speech.js';
 import type { Logger } from '../../../../application/ports/out/logger.js';
-import { invalidField } from '../../../../domain/errors.js';
-import type {
-  WaitForSpeech,
-  WaitResult,
-} from '../../../../application/ports/in/wait-for-speech.js';
+import { invalidField, errorDetail } from '../../../../domain/errors.js';
+import type { WaitForSpeech } from '../../../../application/ports/in/wait-for-speech.js';
 import {
   toLatestMarkerDto,
   toSpeechEntryDto,
   toSpeechListDto,
   toWaitResultDto,
 } from '../dto/speech.js';
-import { hangUpSignal } from '../hang-up.js';
+import { whileConnected } from '../hang-up.js';
 import {
   booleanParam,
   intParam,
@@ -63,31 +60,23 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
     })
     .add('GET', '/speech/wait', { query: WAIT_QUERY }, async ({ req, res, url }) => {
       // The client went away before the answer: stop waiting.
-      const signal = hangUpSignal(req, res);
-      signal.addEventListener(
-        'abort',
-        () => logger.debug('speech wait: the client hung up before the answer'),
-        { once: true },
+      await whileConnected(
+        { req, res, logger },
+        'speech wait: the client hung up before the answer',
+        (signal) =>
+          waits.wait({
+            contains: stringParam(url, 'contains'),
+            regex: stringParam(url, 'regex'),
+            normalize: booleanParam(url, 'normalize'),
+            since: intParam(url, 'since'),
+            timeoutMs: intParam(url, 'timeoutMs'),
+            session: sessionParam(url),
+            signal,
+          }),
+        // A timeout is an expected answer, not an error: `408` would invite clients and proxies
+        // to repeat the request.
+        (result) => sendJson(res, 200, toWaitResultDto(result)),
       );
-      let result: WaitResult;
-      try {
-        result = await waits.wait({
-          contains: stringParam(url, 'contains'),
-          regex: stringParam(url, 'regex'),
-          normalize: booleanParam(url, 'normalize'),
-          since: intParam(url, 'since'),
-          timeoutMs: intParam(url, 'timeoutMs'),
-          session: sessionParam(url),
-          signal,
-        });
-      } catch (error) {
-        // Nobody left to answer, and a client hanging up is not an error.
-        if (signal.aborted) return;
-        throw error;
-      }
-      // A timeout is an expected answer, not an error: `408` would invite clients and proxies
-      // to repeat the request.
-      sendJson(res, 200, toWaitResultDto(result));
     })
     .add('GET', '/speech/stream', { query: ['session'] }, ({ req, res, url }) => {
       const since = lastEventId(req);
@@ -109,7 +98,7 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
           pace: () => stream().pace(),
           // The client reconnects with `Last-Event-ID` and gets the rest.
           onError: (error) => {
-            logger.error(`SSE replay failed: ${String(error)}`);
+            logger.error(`SSE replay failed: ${errorDetail(error)}`);
             res.destroy();
           },
         },

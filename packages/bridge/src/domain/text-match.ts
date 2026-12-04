@@ -1,5 +1,5 @@
 import { API_LIMITS, createTextTest } from '@screenreader-speech-capture/shared/rules';
-import { AppError, invalidField } from './errors.js';
+import { errorMessage, invalidField } from './errors.js';
 import type { SpeechEntry } from './speech-entry.js';
 
 export interface TextMatchOptions {
@@ -13,9 +13,6 @@ export interface TextMatchOptions {
 
 export type SpeechMatcher = (entry: SpeechEntry) => boolean;
 
-/** Longest `regex` a wait accepts. */
-export const MAX_REGEX_LENGTH = API_LIMITS.wait.regexLength;
-
 /**
  * Builds a matcher for `wait`. Exactly one of `contains` and `regex` is required.
  * Only `kind: "speech"` entries match, never markers.
@@ -23,14 +20,10 @@ export const MAX_REGEX_LENGTH = API_LIMITS.wait.regexLength;
 export function createSpeechMatcher(options: TextMatchOptions): SpeechMatcher {
   const { contains, regex, normalize = false } = options;
   if (contains === undefined && regex === undefined) {
-    throw new AppError('INVALID_REQUEST', 'One of "contains" and "regex" is required', {
-      field: 'contains',
-    });
+    throw invalidField('contains', 'one of "contains" and "regex" is required');
   }
   if (contains !== undefined && regex !== undefined) {
-    throw new AppError('INVALID_REQUEST', 'Use either "contains" or "regex", not both', {
-      field: 'regex',
-    });
+    throw invalidField('regex', 'use either "contains" or "regex", not both');
   }
 
   let pattern: RegExp | undefined;
@@ -40,7 +33,7 @@ export function createSpeechMatcher(options: TextMatchOptions): SpeechMatcher {
     try {
       pattern = new RegExp(regex, 'u');
     } catch (error) {
-      throw invalidField('regex', (error as Error).message);
+      throw invalidField('regex', errorMessage(error));
     }
   }
   const test = createTextTest(pattern ?? contains ?? '', normalize);
@@ -56,7 +49,8 @@ export function createSpeechMatcher(options: TextMatchOptions): SpeechMatcher {
  * is limited (docs/implementation/decisions.md).
  */
 function checkRegexLength(regex: string): void {
-  if (regex.length > MAX_REGEX_LENGTH) {
-    throw invalidField('regex', `must be at most ${MAX_REGEX_LENGTH} characters`);
+  const { regexLength } = API_LIMITS.wait;
+  if (regex.length > regexLength) {
+    throw invalidField('regex', `must be at most ${regexLength} characters`);
   }
 }

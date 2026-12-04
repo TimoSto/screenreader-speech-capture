@@ -8,6 +8,7 @@ import { bindExtendedKeyboard } from '../adapters/out/win32/win32-extended-keybo
 import type { InputInjector } from '../application/ports/out/input-injector.js';
 import type { Logger } from '../application/ports/out/logger.js';
 import { loadKoffi } from './koffi.js';
+import { errorMessage } from '../domain/errors.js';
 
 /**
  * Loads `@jitsi/robotjs`, an optional dependency. When it can't be loaded (no prebuilt binary for
@@ -23,7 +24,7 @@ export async function createInputInjector(logger: Logger): Promise<InputInjector
     logger.debug('native input is available (robotjs)');
     return new RobotjsInputInjector(robot, await createExtendedKeyboard(logger));
   } catch (error) {
-    const reason = `@jitsi/robotjs could not be loaded (${error instanceof Error ? error.message : String(error)})`;
+    const reason = `@jitsi/robotjs could not be loaded (${errorMessage(error)})`;
     logger.warn(`native input is off: ${reason}`);
     return new DisabledInputInjector(reason);
   }
@@ -38,7 +39,7 @@ async function createExtendedKeyboard(logger: Logger): Promise<ExtendedKeyboard 
   try {
     return bindExtendedKeyboard(await loadKoffi());
   } catch (error) {
-    const reason = `koffi could not be loaded (${error instanceof Error ? error.message : String(error)})`;
+    const reason = `koffi could not be loaded (${errorMessage(error)})`;
     logger.warn(`the keys numpadenter and numpaddivide are off: ${reason}`);
     return undefined;
   }

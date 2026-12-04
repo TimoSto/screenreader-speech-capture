@@ -1,7 +1,7 @@
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { CaptureWindow, SettleWindow } from '../../domain/capture-window.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import {
-  CAPTURE_LIMITS,
   type CaptureInput,
   type CaptureOptions,
   type CaptureRequest,
@@ -35,7 +35,7 @@ interface InputCaptureDeps {
 type Options = Required<{ [K in keyof CaptureOptions]: number }>;
 
 function parseOptions(options: CaptureOptions): Options {
-  const { quietForMs, firstWithinMs, timeoutMs, settleMs } = CAPTURE_LIMITS;
+  const { quietForMs, firstWithinMs, timeoutMs, settleMs } = API_LIMITS.capture;
   const ms = (
     field: keyof CaptureOptions,
     limits: { default: number; max: number; min?: number },
@@ -124,7 +124,7 @@ export class InputCaptureService implements CaptureInput {
     options: Options,
     signal: AbortSignal,
   ): Promise<InputCaptureResult> {
-    const window = new CaptureWindow(this.now(), options, CAPTURE_LIMITS.entries);
+    const window = new CaptureWindow(this.now(), options, API_LIMITS.capture.entries);
     let truncated = false;
     // Speech received while the input was sent is in the log already: the replay hands it over,
     // and it counts as the first speech.

@@ -1,7 +1,8 @@
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { describe, expect, it } from 'vitest';
 import { AppError } from './errors.js';
 import type { SpeechEntry } from './speech-entry.js';
-import { createSpeechMatcher, MAX_REGEX_LENGTH } from './text-match.js';
+import { createSpeechMatcher } from './text-match.js';
 
 function entry(text: string, kind: SpeechEntry['kind'] = 'speech'): SpeechEntry {
   return {
@@ -44,10 +45,21 @@ describe('createSpeechMatcher', () => {
 
   describe('regex length', () => {
     it('rejects a regex over the length limit', () => {
-      expect(() => createSpeechMatcher({ regex: 'a'.repeat(MAX_REGEX_LENGTH + 1) })).toThrow(
-        `at most ${MAX_REGEX_LENGTH} characters`,
-      );
-      expect(() => createSpeechMatcher({ regex: 'a'.repeat(MAX_REGEX_LENGTH) })).not.toThrow();
+      expect(() =>
+        createSpeechMatcher({ regex: 'a'.repeat(API_LIMITS.wait.regexLength + 1) }),
+      ).toThrow(`at most ${API_LIMITS.wait.regexLength} characters`);
+      expect(() =>
+        createSpeechMatcher({ regex: 'a'.repeat(API_LIMITS.wait.regexLength) }),
+      ).not.toThrow();
     });
+  });
+});
+
+describe('createSpeechMatcher messages', () => {
+  it.each([
+    [{}, 'contains: one of "contains" and "regex" is required'],
+    [{ contains: 'a', regex: 'a' }, 'regex: use either "contains" or "regex", not both'],
+  ])('names the field first for %j', (options, message) => {
+    expect(() => createSpeechMatcher(options)).toThrow(message);
   });
 });

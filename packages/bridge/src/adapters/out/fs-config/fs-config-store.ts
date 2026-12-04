@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { ConfigStore } from '../../../application/ports/out/config-store.js';
 import type { ConfigPatch } from '../../../domain/config/index.js';
+import { errorMessage } from '../../../domain/errors.js';
 
 /**
  * The config file (docs/usage/configuration.md): JSON with the settings saved so far. Only the
@@ -30,7 +31,7 @@ export class FsConfigStore implements ConfigStore {
           ? ''
           : `. Fix it, or copy the previous version, ${this.location}.bak, over it`;
       throw new Error(
-        `The config file ${this.location} is not valid JSON: ${(error as Error).message}${hint}`,
+        `The config file ${this.location} is not valid JSON: ${errorMessage(error)}${hint}`,
         { cause: error },
       );
     }
@@ -83,7 +84,7 @@ export class FsConfigStore implements ConfigStore {
       return await fs.readFile(file, 'utf8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-      throw new Error(`Cannot read the config file ${file}: ${(error as Error).message}`, {
+      throw new Error(`Cannot read the config file ${file}: ${errorMessage(error)}`, {
         cause: error,
       });
     }

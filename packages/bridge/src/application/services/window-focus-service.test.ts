@@ -4,6 +4,7 @@ import {
   FakeWindowSystem,
   MemoryLogger,
   RecordingInputInjector,
+  settle,
 } from '../../../test/fakes.js';
 import { SpeechLog } from '../../domain/speech-log.js';
 import { SerialInputQueue } from '../support/input-queue.js';
@@ -44,16 +45,6 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   });
   const marked = () => log.page(0).entries.map((e) => e.text);
   return { windows, service, input, injector, logger, marked };
-}
-
-/** The settled value of a promise, without letting a rejection go unhandled. */
-function settle<T>(promise: Promise<T>) {
-  const result: { value?: T; error?: unknown; done: boolean } = { done: false };
-  promise.then(
-    (value) => Object.assign(result, { value, done: true }),
-    (error: unknown) => Object.assign(result, { error, done: true }),
-  );
-  return result;
 }
 
 beforeEach(() => (clock = new FakeClock()));

@@ -9,7 +9,7 @@ import {
   type ConfigField,
   type ConfigPatch,
 } from '../../domain/config/index.js';
-import { AppError } from '../../domain/errors.js';
+import { AppError, errorMessage } from '../../domain/errors.js';
 import { ConfigError, type LoadedConfig } from '../ports/in/load-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 
@@ -21,7 +21,7 @@ function checked(patch: unknown, origin: (field: string | undefined) => string):
     return validatePatch(patch);
   } catch (error) {
     const field = error instanceof AppError ? (error.details?.field as string) : undefined;
-    throw new ConfigError(`${origin(field)}: ${(error as Error).message}`, { cause: error });
+    throw new ConfigError(`${origin(field)}: ${errorMessage(error)}`, { cause: error });
   }
 }
 
@@ -41,7 +41,7 @@ export async function loadConfig(
   try {
     loaded = await store.load((message) => warnings.push(message));
   } catch (error) {
-    throw new ConfigError((error as Error).message, { cause: error });
+    throw new ConfigError(errorMessage(error), { cause: error });
   }
   const { known, unknown, names } = splitUnknownSettings(loaded);
   const file = checked(known, () => `Invalid setting in the config file ${store.location}`);
@@ -52,7 +52,7 @@ export async function loadConfig(
   try {
     assertDistinctPorts(config);
   } catch (error) {
-    throw new ConfigError(`Invalid setting: ${(error as Error).message}`, { cause: error });
+    throw new ConfigError(`Invalid setting: ${errorMessage(error)}`, { cause: error });
   }
   for (const name of names) warnings.push(`${name}: unknown setting in ${store.location}, ignored`);
   for (const { field, file: saved, override } of overriddenFields(file, overrides)) {

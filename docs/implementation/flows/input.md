@@ -32,7 +32,7 @@ sequenceDiagram
     participant Clk as Clock
 
     R->>C: keys("h", capture)
-    C->>C: parse options (CAPTURE_LIMITS)
+    C->>C: parse options (API_LIMITS.capture)
     C->>N: keys("h", beforeInject, onSend)
     Note over N: waits for earlier input in the queue
     opt settleMs > 0

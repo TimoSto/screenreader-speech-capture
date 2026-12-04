@@ -3,6 +3,7 @@ import {
   BridgeNotReadyError,
   SpeechTimeoutError,
   SpeechTruncatedError,
+  errorMessage,
 } from '../../../../domain/errors.js';
 import type { SpeechEntry } from '../../../../domain/speech-entry.js';
 import type { CliIo } from '../command.js';
@@ -269,7 +270,7 @@ export const wait: Command = {
       try {
         match = new RegExp(needle, 'u');
       } catch (error) {
-        throw new UsageError(`Invalid --regex: ${(error as Error).message}`);
+        throw new UsageError(`Invalid --regex: ${errorMessage(error)}`);
       }
     }
     const client = speech();

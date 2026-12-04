@@ -3,37 +3,24 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Prepare } from '../src/adapters/out/process/types.js';
 import type { Bridge } from '../src/main.js';
-import { accepts, eventually, freePort, start } from './helpers.js';
-
-const FAKE_SERVICE = path.resolve(import.meta.dirname, 'fixtures/fake-service.mjs');
+import { accepts, eventually, freePort, start, api, json } from './helpers.js';
+import { alive, fakeLaunch } from './processes.js';
 
 const dirs: string[] = [];
 afterEach(async () => {
   await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
 
-/** Runs the fake service instead of installing Playwright. `--pid` goes to `pidFile`. */
-function fakeLaunch(pidFile?: string): Prepare {
-  return ({ port }) =>
-    Promise.resolve({
-      command: process.execPath,
-      args: [FAKE_SERVICE, '--port', String(port), ...(pidFile ? ['--pid', pidFile] : [])],
-    });
-}
-
-const api = (bridge: Bridge, route: string) => `http://127.0.0.1:${bridge.httpPort}/api/v1${route}`;
-
 async function status(bridge: Bridge): Promise<StatusDto> {
-  return (await (await fetch(api(bridge, '/status'))).json()) as StatusDto;
+  return json<StatusDto>(await fetch(api(bridge, '/status')));
 }
 
 async function startWithPlaywright(patch: object = {}, pidFile?: string) {
   const port = await freePort();
   const bridge = await start(
     { playwright: { enabled: true, port }, ...patch },
-    { playwrightLaunch: fakeLaunch(pidFile) },
+    { playwrightLaunch: fakeLaunch({ pidFile }) },
   );
   return { bridge, port };
 }
@@ -43,15 +30,6 @@ const ready = (bridge: Bridge) =>
     () => status(bridge),
     (s) => s.bridge.state === 'ready',
   );
-
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 describe('Playwright server service', () => {
   it('is ready once the Playwright server runs, and reports it in the status', async () => {

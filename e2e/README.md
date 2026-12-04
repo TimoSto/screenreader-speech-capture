@@ -341,12 +341,13 @@ e2e/                              listed in pnpm-workspace.yaml
     ui-server.ts                  starts the shipped dist/ui/index.js against a bridge URL
     stub-bridge.ts                HTTP + SSE server with scripted answers
     no-native-input.mjs           preload for a bridge that must not type on this machine
+    api.ts                        requests of the API, checked against the schemas
   api/
-    helpers.ts                    requests of the API, checked against the schemas
+    helpers.ts                    support/api.ts and what needs Vitest
     *.test.ts
   ui/
     fixtures.ts                   the Playwright fixtures and open()
-    api.ts                        what a UI test sets up and checks through the API
+    api.ts                        support/api.ts and what needs Playwright
     bridge/*.spec.ts              real bridge, fake voice
     stubbed/fixtures.ts           a stub and a UI server in front of it
     stubbed/*.spec.ts             stubbed bridge

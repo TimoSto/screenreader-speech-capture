@@ -24,7 +24,7 @@ import {
   toInputResultDto,
   toPressKeysRequest,
 } from '../dto/input.js';
-import { hangUpSignal } from '../hang-up.js';
+import { whileConnected } from '../hang-up.js';
 import { typedBody } from '../request.js';
 import { sendJson } from '../response.js';
 import type { Router } from '../router.js';
@@ -42,34 +42,14 @@ interface Exchange {
   logger: Logger;
 }
 
-/**
- * Runs `task` and answers with `reply`. A client that hangs up first cancels the input that isn't
- * sent yet (docs/usage/native-input.md#when-the-client-gives-up).
- */
-async function whileConnected<T>(
-  { req, res, logger }: Exchange,
-  task: (signal: AbortSignal) => Promise<T>,
-  reply: (result: T) => void,
-): Promise<void> {
-  const signal = hangUpSignal(req, res);
-  const noticed = () => logger.debug('input: the client hung up before the answer');
-  if (signal.aborted) noticed();
-  else signal.addEventListener('abort', noticed, { once: true });
-  let result: T;
-  try {
-    result = await task(signal);
-  } catch (error) {
-    // Nobody left to answer, and a client hanging up is not an error.
-    if (signal.aborted) return;
-    throw error;
-  }
-  reply(result);
-}
+const HUNG_UP = 'input: the client hung up before the answer';
 
 /**
  * Without `capture`: sends the input and answers with the window it went to
  * (docs/usage/native-input.md#which-window-received-the-input). With it: also records the speech
- * the input causes (docs/usage/native-input.md#capturing-the-speech-an-input-causes).
+ * the input causes (docs/usage/native-input.md#capturing-the-speech-an-input-causes). A client
+ * that hangs up first cancels the input that isn't sent yet
+ * (docs/usage/native-input.md#when-the-client-gives-up).
  */
 function answer(
   exchange: Exchange,
@@ -79,10 +59,13 @@ function answer(
 ): Promise<void> {
   const { res } = exchange;
   if (capture === undefined) {
-    return whileConnected(exchange, send, (sent) => sendJson(res, 200, toInputResultDto(sent)));
+    return whileConnected(exchange, HUNG_UP, send, (sent) =>
+      sendJson(res, 200, toInputResultDto(sent)),
+    );
   }
   return whileConnected(
     exchange,
+    HUNG_UP,
     (signal) => record(capture, signal),
     (result) => sendJson(res, 200, toInputCaptureDto(result)),
   );
@@ -96,6 +79,7 @@ export function inputRoutes(router: Router, deps: InputRoutesDeps): void {
       const request = toFocusRequest(typedBody(FocusRequestSchema, body));
       await whileConnected(
         { req, res, logger },
+        HUNG_UP,
         (signal) => focus.focus({ ...request, signal }),
         (focused) => sendJson(res, 200, toFocusedWindowDto(focused)),
       );

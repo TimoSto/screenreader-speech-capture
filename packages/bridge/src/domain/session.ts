@@ -50,8 +50,6 @@ export interface SessionSummary extends Session {
  */
 export type SessionFilter = number | 'current' | 'active' | 'none';
 
-export const MAX_SESSION_NAME_LENGTH = API_LIMITS.sessionLabelLength;
-
 export function summarize(session: Session, stats: SessionStats): SessionSummary {
   return {
     ...session,
@@ -63,5 +61,5 @@ export function summarize(session: Session, stats: SessionStats): SessionSummary
 
 /** `name` (required) or `run` (optional), trimmed. `INVALID_REQUEST` if empty or too long. */
 export function sessionLabel(field: 'name' | 'run' | 'client', value: string): string {
-  return trimmedLabel(field, value, MAX_SESSION_NAME_LENGTH);
+  return trimmedLabel(field, value, API_LIMITS.sessionLabelLength);
 }

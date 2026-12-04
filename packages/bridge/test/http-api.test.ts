@@ -14,13 +14,7 @@ import { DisabledWindowSystem } from '../src/adapters/out/input/disabled-window-
 import { bundledMcp } from '../src/adapters/out/mcp/playwright-mcp.js';
 import type { Bridge } from '../src/main.js';
 import { RecordingInputInjector } from './fakes.js';
-import { eventually, send, start, testConfig } from './helpers.js';
-
-const api = (bridge: Bridge, path: string) => `http://127.0.0.1:${bridge.httpPort}/api/v1${path}`;
-
-async function json<T>(response: Response): Promise<T> {
-  return (await response.json()) as T;
-}
+import { eventually, send, start, testConfig, api, captureLog, json } from './helpers.js';
 
 const postJson = (body: string): RequestInit => ({
   method: 'POST',
@@ -251,11 +245,8 @@ describe('HTTP API', () => {
   });
 
   it('drops a wait quietly when the client disconnects', async () => {
-    const lines: string[] = [];
-    const bridge = await start(
-      {},
-      { sinks: [{ colour: false, speech: false, write: (line) => lines.push(line) }] },
-    );
+    const { lines, sinks } = captureLog();
+    const bridge = await start({}, { sinks });
     const controller = new AbortController();
     const pending = fetch(api(bridge, '/speech/wait?contains=never&timeoutMs=60000'), {
       signal: controller.signal,
@@ -268,11 +259,8 @@ describe('HTTP API', () => {
   });
 
   it('stops waits whose client hung up, also one pipelined behind another', async () => {
-    const lines: string[] = [];
-    const bridge = await start(
-      { log: { level: 'debug' } },
-      { sinks: [{ colour: false, speech: false, write: (line) => void lines.push(line) }] },
-    );
+    const { lines, sinks } = captureLog();
+    const bridge = await start({ log: { level: 'debug' } }, { sinks });
     const wait =
       `GET /api/v1/speech/wait?contains=never&timeoutMs=300000 HTTP/1.1\r\n` +
       `host: 127.0.0.1:${bridge.httpPort}\r\n\r\n`;

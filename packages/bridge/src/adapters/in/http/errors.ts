@@ -2,7 +2,7 @@ import http from 'node:http';
 import type { Duplex } from 'node:stream';
 import { ERROR_STATUS, type ErrorBodyDto } from '@screenreader-speech-capture/shared';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { AppError } from '../../../domain/errors.js';
+import { AppError, errorDetail } from '../../../domain/errors.js';
 import { sendJson } from './response.js';
 
 /** The error codes only the HTTP API has: a request it refuses, and a failure nobody expected. */
@@ -31,9 +31,7 @@ function errorResponse(error: unknown, logger: Logger): { status: number; body: 
     body = { error: { code: error.code, message: error.message } };
     if (error.details !== undefined) body.error.details = error.details;
   } else {
-    logger.error(
-      `internal error: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
-    );
+    logger.error(`internal error: ${errorDetail(error)}`);
     body = { error: { code: 'INTERNAL', message: 'Internal error, see the bridge log' } };
   }
   return { status: ERROR_STATUS[body.error.code], body };
