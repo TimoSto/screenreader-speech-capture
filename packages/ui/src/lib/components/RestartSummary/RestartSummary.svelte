@@ -111,7 +111,7 @@
   }
 
   code {
-    font-family: var(--app-mono-font, monospace);
+    font-family: var(--app-font-mono);
     font-size: 0.95em;
   }
 </style>
