@@ -271,6 +271,9 @@ inserts a marker first…"). Segmented button with four tabs:
 
 Server validation errors show under the field (`details.field`).
 
+Every dialog is an `ActionDialog`: while its action runs, the confirm button is soft-disabled, so it
+keeps the focus. A failure shows in the dialog, which stays open.
+
 ### Snackbar
 
 Bottom center, `inverse-surface`, about 3.5 s. Confirms what happened and which endpoint was
