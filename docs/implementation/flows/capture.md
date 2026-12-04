@@ -62,7 +62,8 @@ sequenceDiagram
 ## From line to readers
 
 `RecordSpeech` gives the line its `seq` and `receivedAt` (from the `Clock` port), the `SpeechLog`
-stores it (dropping the oldest entry when full) and the event bus hands it to every reader.
+stores it (dropping the oldest entry when full) and reports it to the event bus, which hands it to
+every reader.
 
 ```mermaid
 sequenceDiagram
@@ -74,10 +75,10 @@ sequenceDiagram
     participant W as Waits (follow-log)
     participant T as TranscriptService
 
-    P->>S: record(text, voice, connectionId)
+    P->>S: record(text, voice, connectionId, source)
     S->>Log: append (next seq, clock.now(), current sessionId)
+    Log->>Bus: publish entry (wired in main.ts)
     Log-->>S: entry (oldest entry dropped if the buffer was full)
-    S->>Bus: publish entry
     Bus-->>SSE: event: entry
     Bus-->>W: check the match
     Bus-->>T: at debug: the line to the log file<br/>(console only with --console-speech)

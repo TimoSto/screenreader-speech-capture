@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import type { CapturedSpeech } from '../../../application/ports/in/record-speech.js';
 import { CaptureState } from '../../../domain/capture.js';
-import { PortUnavailableError } from '../../../domain/errors.js';
+import { PortUnavailableError } from '../../../application/ports/out/listener.js';
 import { TcpListener, type TcpSettings } from './tcp-listener.js';
 
 const settings = (overrides: Partial<TcpSettings> = {}): TcpSettings => ({

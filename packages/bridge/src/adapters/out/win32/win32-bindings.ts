@@ -67,9 +67,6 @@ export function bindWin32(koffi: KoffiApi): Win32 {
   const GetWindowTextW = user32.func(
     'int __stdcall GetWindowTextW(intptr_t hWnd, _Out_ void *lpString, int nMaxCount)',
   );
-  const GetClassNameW = user32.func(
-    'int __stdcall GetClassNameW(intptr_t hWnd, _Out_ void *lpClassName, int nMaxCount)',
-  );
   const IsIconic = user32.func('int __stdcall IsIconic(intptr_t hWnd)');
   const ShowWindow = user32.func('int __stdcall ShowWindow(intptr_t hWnd, int nCmdShow)');
   const keybd_event = user32.func(
@@ -125,7 +122,6 @@ export function bindWin32(koffi: KoffiApi): Win32 {
     isVisible: (hwnd) => IsWindowVisible(hwnd) !== 0,
     ownerWindow: (hwnd) => Number(GetWindow(hwnd, GW_OWNER)),
     title: (hwnd) => text(GetWindowTextW, hwnd),
-    className: (hwnd) => text(GetClassNameW, hwnd),
     isMinimized: (hwnd) => IsIconic(hwnd) !== 0,
     restore: (hwnd) => void ShowWindow(hwnd, SW_RESTORE),
     tapAlt() {

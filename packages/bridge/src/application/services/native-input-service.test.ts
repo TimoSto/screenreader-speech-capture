@@ -2,6 +2,7 @@ import { getEventListeners } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeWindowSystem, MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
 import { shuttingDown } from '../shared/abort.js';
+import { SerialInputQueue } from '../shared/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
 
 /** With `hang`, a sleep only ends when its signal aborts. */
@@ -35,7 +36,7 @@ function setup({ hang = false } = {}) {
     services,
     clock,
     logger,
-    shutdown: shutdown.signal,
+    queue: new SerialInputQueue({ shutdown: shutdown.signal, logger }),
   });
   return { injector, windows, pids, sleeps, logger, service, shutdown };
 }
@@ -203,7 +204,7 @@ describe('the window input goes to', () => {
   it('reads it in the queue, after beforeInject and before the first chord', async () => {
     const { service, windows, injector } = setup();
     windows.addWindow(1, 'First');
-    const popup = { handle: 2, pid: 2, title: 'Popup', className: 'x' };
+    const popup = { handle: 2, pid: 2, title: 'Popup' };
     // A window that comes up with the first chord doesn't show: the sequence started in front.
     const tap = injector.keyTap.bind(injector);
     injector.keyTap = (key) => {

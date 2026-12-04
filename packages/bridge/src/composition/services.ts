@@ -4,8 +4,9 @@ import { playwrightMcp } from '../adapters/out/mcp/playwright-mcp.js';
 import { defaultPlaywrightDir } from '../adapters/out/platform/paths.js';
 import { playwrightServer } from '../adapters/out/playwright/playwright-server.js';
 import type { ProcessSupervisor } from '../application/ports/out/process-supervisor.js';
-import { serviceSettings, type ServiceName } from '../domain/child-service.js';
+import type { ServiceName } from '../domain/child-service.js';
 import type { Config } from '../domain/config/index.js';
+import { serviceSettings } from './service-settings.js';
 import type { TestSeams } from './test-seams.js';
 
 type ServiceOptions = Pick<TestSeams, 'playwrightDir' | 'playwrightLaunch' | 'mcpLaunch'>;

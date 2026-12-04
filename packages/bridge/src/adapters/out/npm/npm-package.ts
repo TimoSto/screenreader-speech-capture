@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { isExactVersion } from '../../../domain/version.js';
+import { isExactVersion } from './exact-version.js';
 import type { RunCommand } from '../process/run-command.js';
 
 interface EnsureNpmPackageOptions {

@@ -8,6 +8,7 @@ function setup(options: { terminal?: boolean; signal?: AbortSignal } = {}) {
   let written = '';
   output.on('data', (chunk: Buffer) => (written += chunk.toString()));
   const events: string[] = [];
+  const warnings: string[] = [];
   const prompt = new TerminalPrompt({
     input,
     output,
@@ -15,10 +16,11 @@ function setup(options: { terminal?: boolean; signal?: AbortSignal } = {}) {
       events.push(`flush, written: ${JSON.stringify(written)}`);
       return Promise.resolve();
     },
+    warn: (message) => warnings.push(message),
     terminal: options.terminal ?? false,
     ...(options.signal === undefined ? {} : { signal: options.signal }),
   });
-  return { prompt, input, output, events, written: () => written };
+  return { prompt, input, output, events, warnings, written: () => written };
 }
 
 /** Lets the prompt write its question and start reading. */
@@ -84,5 +86,38 @@ describe('TerminalPrompt', () => {
     await answer;
     expect(input.isPaused()).toBe(true);
     expect(input.listenerCount('data')).toBe(0);
+  });
+});
+
+describe('TerminalPrompt.askForPort', () => {
+  it('names the failed port and asks until the answer is a number', async () => {
+    const { prompt, input, warnings, written } = setup();
+    const answer = prompt.askForPort(4449);
+    await tick();
+    input.write('abc\n');
+    await tick();
+    input.write(' 6002 \n');
+    await expect(answer).resolves.toBe(6002);
+    expect(written()).toContain(
+      "TCP port 4449 can't be used. TCP port for the socket voice (Enter to quit): ",
+    );
+    expect(warnings).toEqual(['"abc" is not a port number']);
+  });
+
+  it.each([[''], ['q'], ['QUIT'], ['exit']])('quits at %j', async (line) => {
+    const { prompt, input, warnings } = setup();
+    const answer = prompt.askForPort(4449);
+    await tick();
+    input.write(`${line}\n`);
+    await expect(answer).resolves.toBeUndefined();
+    expect(warnings).toEqual([]);
+  });
+
+  it('quits at the end of the input', async () => {
+    const { prompt, input } = setup();
+    const answer = prompt.askForPort(4449);
+    await tick();
+    input.end();
+    await expect(answer).resolves.toBeUndefined();
   });
 });

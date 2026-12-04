@@ -1,6 +1,6 @@
 import net from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PortUnavailableError } from '../../../domain/errors.js';
+import { PortUnavailableError } from '../../../application/ports/out/listener.js';
 import { listen, listenFailure, ListenError } from './listen.js';
 
 const servers: net.Server[] = [];

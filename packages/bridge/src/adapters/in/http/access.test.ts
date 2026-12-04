@@ -1,6 +1,6 @@
 import type http from 'node:http';
 import { describe, expect, it } from 'vitest';
-import { AppError } from '../../../domain/errors.js';
+import { AccessDeniedError } from './errors.js';
 import { type AccessRules, checkAccess } from './access.js';
 
 const rules: AccessRules = { allowedHosts: [], ownHostnames: ['WIN-VM.lab.example'] };
@@ -15,7 +15,7 @@ function refusal(req: http.IncomingMessage, with_: Partial<AccessRules> = {}) {
     checkAccess(req, { ...rules, ...with_ });
     return undefined;
   } catch (error) {
-    return error as AppError;
+    return error as AccessDeniedError;
   }
 }
 
@@ -38,7 +38,7 @@ describe('checkAccess', () => {
     'refuses Host %s with FORBIDDEN, naming the setting',
     (host) => {
       const error = refusal(request({ host }));
-      expect(error).toBeInstanceOf(AppError);
+      expect(error).toBeInstanceOf(AccessDeniedError);
       expect(error?.code).toBe('FORBIDDEN');
       expect(error?.message).toContain('http.allowedHosts');
     },
@@ -82,7 +82,7 @@ describe('checkAccess', () => {
         checkAccess(request(headers), rules, { strictOrigin: true });
         return undefined;
       } catch (error) {
-        return (error as AppError).code;
+        return (error as AccessDeniedError).code;
       }
     };
     expect(strict({ host: '127.0.0.1:5151', origin: 'http://evil.example' })).toBe('FORBIDDEN');
@@ -99,7 +99,7 @@ describe('checkAccess', () => {
         checkAccess(request(headers), rules, crossSite ? { crossSite } : {});
         return undefined;
       } catch (error) {
-        return error as AppError;
+        return error as AccessDeniedError;
       }
     };
 

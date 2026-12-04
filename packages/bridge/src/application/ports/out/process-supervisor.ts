@@ -1,6 +1,4 @@
-import type { ServiceSettings, ServiceStatus } from '../../../domain/child-service.js';
-
-export type { ServiceSettings };
+import type { ServiceStatus } from '../../../domain/child-service.js';
 
 /**
  * One supervised child service (docs/usage/operations.md#child-service-crashes): installs it if

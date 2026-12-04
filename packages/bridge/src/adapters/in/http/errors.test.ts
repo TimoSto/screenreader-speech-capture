@@ -7,7 +7,7 @@ import {
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { AppError, type ErrorCode } from '../../../domain/errors.js';
-import { sendError } from './errors.js';
+import { AccessDeniedError, type HttpErrorCode, sendError } from './errors.js';
 
 /** Just enough of a response for `sendJson`. */
 class FakeResponse {
@@ -36,13 +36,25 @@ function send(error: unknown, res = new FakeResponse()) {
 describe('error codes', () => {
   // The bridge raises every code of the API contract and no other one. A code missing on either
   // side fails `pnpm typecheck`.
-  it('are the same in the domain and in the API contract', () => {
-    expectTypeOf<ErrorCode>().toEqualTypeOf<ApiErrorCode>();
+  it('are, with those of the HTTP adapter, the ones of the API contract', () => {
+    expectTypeOf<ErrorCode | HttpErrorCode>().toEqualTypeOf<ApiErrorCode>();
   });
 });
 
 describe('sendError', () => {
-  it.each(ERROR_CODES)('sends %s with its status and message', (code) => {
+  const appCodes = ERROR_CODES.filter(
+    (code): code is ErrorCode => code !== 'FORBIDDEN' && code !== 'INTERNAL',
+  );
+
+  it('sends a refused request as FORBIDDEN', () => {
+    const { res } = send(new AccessDeniedError('nope', { host: 'x' }));
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({
+      error: { code: 'FORBIDDEN', message: 'nope', details: { host: 'x' } },
+    });
+  });
+
+  it.each(appCodes)('sends %s with its status and message', (code) => {
     const { res } = send(new AppError(code, 'nope'));
     expect(res.status).toBe(ERROR_STATUS[code]);
     expect(res.body).toEqual({ error: { code, message: 'nope' } });

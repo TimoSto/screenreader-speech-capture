@@ -1,28 +1,29 @@
 import { getEventListeners } from 'node:events';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SystemClock } from '../../adapters/out/clock/system-clock.js';
-import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeClock, SyncEventBus, speechLog } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
-import { SpeechLog } from '../../domain/speech-log.js';
 import { WAIT_SEEN_LIMIT, WAIT_TIMEOUT_MS } from '../ports/in/wait-for-speech.js';
 import { shuttingDown } from '../shared/abort.js';
 import type { FollowOptions } from '../shared/follow-log.js';
 import { SpeechService } from './speech-service.js';
 import { WaitForSpeechService } from './wait-for-speech-service.js';
 
+let clock: FakeClock;
+
 function setup(maxEntries = 100, pace?: () => FollowOptions['pace']) {
-  const log = new SpeechLog(maxEntries);
-  const events = new InProcessEventBus();
-  const speech = new SpeechService({ log, events, clock: new SystemClock() });
+  const events = new SyncEventBus();
+  const log = speechLog(events, maxEntries);
+  const speech = new SpeechService({ log, events, clock });
   const shutdown = new AbortController();
   const waits = new WaitForSpeechService({
     log,
     events,
-    clock: new SystemClock(),
+    clock,
     pace,
     shutdown: shutdown.signal,
   });
-  const say = (text: string) => speech.record({ text, voice: null, connectionId: 1 });
+  const say = (text: string) =>
+    speech.record({ text, voice: null, connectionId: 1, source: 'tcp' });
   const startSession = (name: string) => {
     log.startSession({ name, run: null, client: null, startedAt: new Date() });
   };
@@ -39,8 +40,7 @@ function settle<T>(promise: Promise<T>) {
   return result;
 }
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+beforeEach(() => (clock = new FakeClock()));
 
 describe('WaitForSpeechService', () => {
   it('returns a matching entry that is already in the buffer', async () => {
@@ -74,7 +74,7 @@ describe('WaitForSpeechService', () => {
     const { waits, speech } = setup();
     const result = settle(waits.wait({ contains: 'step', since: 0, timeoutMs: 1000 }));
     speech.addMarker('step 1');
-    await vi.advanceTimersByTimeAsync(1000);
+    await clock.advance(1000);
     expect(result.value).toMatchObject({ status: 'timeout' });
   });
 
@@ -83,9 +83,9 @@ describe('WaitForSpeechService', () => {
     say('one');
     const result = settle(waits.wait({ contains: 'three', since: 0, timeoutMs: 500 }));
     say('two');
-    await vi.advanceTimersByTimeAsync(499);
+    await clock.advance(499);
     expect(result.done).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
+    await clock.advance(1);
     const timeout = result.value;
     if (timeout?.status !== 'timeout') throw new Error('expected a timeout');
     expect(timeout.seen.map((e) => e.text)).toEqual(['one', 'two']);
@@ -98,7 +98,7 @@ describe('WaitForSpeechService', () => {
     for (let i = 0; i < total; i++) say(`t${i}`);
     const result = settle(waits.wait({ contains: 'never', since: 0, timeoutMs: 100 }));
     say('late');
-    await vi.advanceTimersByTimeAsync(100);
+    await clock.advance(100);
     const timeout = result.value;
     if (timeout?.status !== 'timeout') throw new Error('expected a timeout');
     expect(timeout.seen).toHaveLength(WAIT_SEEN_LIMIT);
@@ -118,7 +118,7 @@ describe('WaitForSpeechService', () => {
       };
       const resume = async () => {
         release?.();
-        await vi.advanceTimersByTimeAsync(0);
+        await clock.advance(0);
       };
       return { pace, resume };
     }
@@ -142,7 +142,7 @@ describe('WaitForSpeechService', () => {
       say('one');
       say('two');
       const result = settle(waits.wait({ contains: 'two', since: 0, timeoutMs: 0 }));
-      await vi.advanceTimersByTimeAsync(50);
+      await clock.advance(50);
       expect(result.done).toBe(false);
       await resume();
       expect(result.value).toMatchObject({ status: 'matched', entry: { text: 'two' } });
@@ -154,11 +154,11 @@ describe('WaitForSpeechService', () => {
       say('one');
       say('two');
       const result = settle(waits.wait({ contains: 'three', since: 0, timeoutMs: 50 }));
-      await vi.advanceTimersByTimeAsync(1000);
+      await clock.advance(1000);
       await resume();
-      await vi.advanceTimersByTimeAsync(49);
+      await clock.advance(49);
       expect(result.done).toBe(false);
-      await vi.advanceTimersByTimeAsync(1);
+      await clock.advance(1);
       const timeout = result.value;
       if (timeout?.status !== 'timeout') throw new Error('expected a timeout');
       expect(timeout.seen.map((e) => e.text)).toEqual(['one', 'two']);
@@ -203,7 +203,7 @@ describe('WaitForSpeechService', () => {
       waits.wait({ contains: 'x', since: 0, timeoutMs: 1000, signal: controller.signal }),
     );
     controller.abort(new Error('client went away'));
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     expect((result.error as Error).message).toBe('client went away');
     const unsubscribe = subscribe.mock.results[0]!.value as () => boolean;
     expect(unsubscribe()).toBe(false); // already removed
@@ -215,7 +215,7 @@ describe('WaitForSpeechService', () => {
       settle(waits.wait({ contains: 'x', since: 0, timeoutMs: 1000 })),
     );
     shutdown.abort(shuttingDown());
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     for (const { error } of pending) {
       expect((error as AppError).code).toBe('SERVICE_UNAVAILABLE');
     }
@@ -234,7 +234,7 @@ describe('WaitForSpeechService', () => {
     const cancelled = settle(waits.wait({ contains: 'never', signal: client.signal }));
     say('live');
     client.abort(new Error('client went away'));
-    await vi.advanceTimersByTimeAsync(100);
+    await clock.advance(100);
     expect([matched.done, timedOut.done, cancelled.done]).toEqual([true, true, true]);
     expect(getEventListeners(shutdown.signal, 'abort')).toHaveLength(0);
   });
@@ -246,7 +246,7 @@ describe('WaitForSpeechService', () => {
       entry: { seq: 1 },
     });
     const result = settle(waits.wait({ contains: 'never' }));
-    await vi.advanceTimersByTimeAsync(WAIT_TIMEOUT_MS.default);
+    await clock.advance(WAIT_TIMEOUT_MS.default);
     expect(result.value).toMatchObject({ status: 'timeout' });
     await expect(
       waits.wait({ contains: 'x', timeoutMs: WAIT_TIMEOUT_MS.max + 1 }),
@@ -274,7 +274,7 @@ describe('WaitForSpeechService', () => {
     const result = settle(waits.wait({ contains: 'Next', session: 'current', timeoutMs: 1000 }));
     startSession('b');
     say('Next in b');
-    await vi.advanceTimersByTimeAsync(1000);
+    await clock.advance(1000);
     // Only session a's entries were seen, not the one of the session started later.
     const timeout = result.value;
     if (timeout?.status !== 'timeout') throw new Error('expected a timeout');

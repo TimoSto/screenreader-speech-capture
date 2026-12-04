@@ -33,12 +33,13 @@ sequenceDiagram
     F->>Log: page(after 40, 500)
     Log-->>F: seq 41..43, hasMore false
     S->>Log: append seq 44
-    S->>Bus: publish entry 44
+    Log->>Bus: publish entry 44
     Bus-->>F: entry 44: replaying, ignored
     F-->>R: entry 41, 42, 43 (cursor 43)
     F->>Log: page(after 43): seq 44
     F-->>R: entry 44 (cursor 44), replaying = false
-    S->>Bus: publish entry 45
+    S->>Log: append seq 45
+    Log->>Bus: publish entry 45
     Bus-->>F: entry 45: cursor.advance → new
     F-->>R: entry 45 (live)
     Note over F: a late duplicate of 44 from the bus:<br/>cursor.advance → false, dropped

@@ -2,7 +2,13 @@ import type { MouseButton } from '../src/domain/native-input.js';
 import type { InputInjector } from '../src/application/ports/out/input-injector.js';
 import type { ConfigStore } from '../src/application/ports/out/config-store.js';
 import type { Logger } from '../src/application/ports/out/logger.js';
+import { PortUnavailableError, type PortListener } from '../src/application/ports/out/listener.js';
+import type { OperatorPrompt } from '../src/application/ports/out/operator-prompt.js';
 import type { SpeechEventBus } from '../src/application/ports/out/speech-event-bus.js';
+import type { Clock } from '../src/application/ports/out/clock.js';
+import type { ProcessSupervisor } from '../src/application/ports/out/process-supervisor.js';
+import type { ServiceState, ServiceStatus } from '../src/domain/child-service.js';
+import { SpeechLog } from '../src/domain/speech-log.js';
 import type { SpeechEvent, SpeechListener } from '../src/domain/speech-event.js';
 import type { ConfigPatch } from '../src/domain/config/index.js';
 import type { AppWindow, WindowSystem } from '../src/application/ports/out/window-system.js';
@@ -144,9 +150,183 @@ export class FakeWindowSystem implements WindowSystem {
   }
 
   /** Adds a window owned by `pid`, behind the others. */
-  addWindow(pid: number, title: string, className = 'Chrome_WidgetWin_1'): AppWindow {
-    const window = { handle: this.windows.length + 1, pid, title, className };
+  addWindow(pid: number, title: string): AppWindow {
+    const window = { handle: this.windows.length + 1, pid, title };
     this.windows.push(window);
     return window;
+  }
+}
+
+/** Lets everything that is due without time passing run: microtasks and `setImmediate`. */
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+/** Virtual time: a `sleep` ends only when the test moves the clock past it with `advance`. */
+export class FakeClock implements Clock {
+  #now: number;
+  /** Pending sleeps, in the order they were started. */
+  readonly #timers = new Set<{ at: number; fire: () => void }>();
+
+  constructor(start = new Date(0)) {
+    this.#now = start.getTime();
+  }
+
+  now(): Date {
+    return new Date(this.#now);
+  }
+
+  sleep(ms: number, signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(signal.reason as Error);
+        return;
+      }
+      const onAbort = () => {
+        this.#timers.delete(timer);
+        reject(signal!.reason as Error);
+      };
+      const timer = {
+        at: this.#now + ms,
+        fire: () => {
+          signal?.removeEventListener('abort', onAbort);
+          resolve();
+        },
+      };
+      this.#timers.add(timer);
+      signal?.addEventListener('abort', onAbort, { once: true });
+    });
+  }
+
+  /**
+   * Moves the time on by `ms`, ending the sleeps due by then in the order of their time, and lets
+   * what each one wakes run before the next.
+   */
+  async advance(ms: number): Promise<void> {
+    const target = this.#now + ms;
+    for (;;) {
+      await flush();
+      // A stable sort: sleeps due at the same time end in the order they were started.
+      const [due] = [...this.#timers].filter((t) => t.at <= target).sort((a, b) => a.at - b.at);
+      if (!due) break;
+      this.#timers.delete(due);
+      this.#now = Math.max(this.#now, due.at);
+      due.fire();
+    }
+    this.#now = target;
+  }
+}
+
+/** An event bus that delivers at once. A throwing listener doesn't stop the others. */
+export class SyncEventBus implements SpeechEventBus {
+  readonly #listeners = new Set<SpeechListener>();
+  /** What listeners threw. */
+  readonly errors: unknown[] = [];
+
+  publish(event: SpeechEvent): void {
+    for (const listener of [...this.#listeners]) {
+      try {
+        listener(event);
+      } catch (error) {
+        this.errors.push(error);
+      }
+    }
+  }
+
+  subscribe(listener: SpeechListener): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+}
+
+/** A speech log that publishes its changes on `events`, as the composition root wires it. */
+export function speechLog(events: SpeechEventBus, maxEntries = 100, runStart = 1): SpeechLog {
+  return new SpeechLog(maxEntries, runStart, (event) => events.publish(event));
+}
+
+/** A supervisor that records its calls; `start` settles when `settle()` is called. */
+export class FakeProcessSupervisor implements ProcessSupervisor {
+  readonly calls: string[] = [];
+  state: ServiceState = 'stopped';
+  processId: number | null = null;
+  failStop = false;
+  #settle: (() => void)[] = [];
+
+  start(): Promise<void> {
+    this.calls.push('start');
+    return new Promise((resolve) => this.#settle.push(resolve));
+  }
+
+  stop(): Promise<void> {
+    this.calls.push('stop');
+    return this.failStop ? Promise.reject(new Error('cannot stop')) : Promise.resolve();
+  }
+
+  status(): ServiceStatus {
+    return {
+      state: this.state,
+      version: '1',
+      port: 3000,
+      restarts: 0,
+      exitCode: null,
+      lastError: null,
+    };
+  }
+
+  pid(): number | null {
+    return this.processId;
+  }
+
+  settle(): void {
+    for (const resolve of this.#settle.splice(0)) resolve();
+  }
+}
+
+/** Listens on any port but the busy and the denied ones. `failure` makes the next starts fail. */
+export class FakePortListener implements PortListener {
+  readonly tried: number[] = [];
+  listening: number | undefined;
+  failure: Error | undefined;
+
+  constructor(
+    private readonly busy: number[] = [],
+    private readonly denied: number[] = [],
+  ) {}
+
+  start(port: number): Promise<number> {
+    this.tried.push(port);
+    if (this.failure) return Promise.reject(this.failure);
+    const reason = this.busy.includes(port)
+      ? 'in-use'
+      : this.denied.includes(port)
+        ? 'denied'
+        : undefined;
+    if (reason !== undefined) {
+      return Promise.reject(
+        new PortUnavailableError(
+          `Cannot listen on :${port}: ${reason === 'in-use' ? 'in use' : reason}`,
+          port,
+          reason,
+        ),
+      );
+    }
+    this.listening = port;
+    return Promise.resolve(port);
+  }
+
+  stop(): Promise<void> {
+    this.listening = undefined;
+    return Promise.resolve();
+  }
+}
+
+/** Answers with `answers` in turn, then quits. */
+export class ScriptedPrompt implements OperatorPrompt {
+  /** The port each question was about. */
+  readonly asked: number[] = [];
+
+  constructor(private readonly answers: (number | undefined)[]) {}
+
+  askForPort(failedPort: number): Promise<number | undefined> {
+    this.asked.push(failedPort);
+    return Promise.resolve(this.answers.shift());
   }
 }

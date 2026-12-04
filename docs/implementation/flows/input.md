@@ -23,10 +23,10 @@ too, if it comes before the silence.
 sequenceDiagram
     participant R as input route<br/>(adapters/in/http)
     participant C as InputCaptureService
-    participant N as NativeInputService<br/>(input queue)
+    participant N as NativeInputService<br/>(in the input queue)
     participant I as InputInjector<br/>(robotjs)
     participant Log as SpeechLog
-    participant F as followLog
+    participant F as followUntil
     participant Clk as Clock
 
     R->>C: keys("h", capture)
@@ -42,7 +42,7 @@ sequenceDiagram
     N-->>C: sent (queue free for the next input)
     C->>F: follow(after 4711)
     F-->>C: entries (replay, then live)
-    Note over C: deadline = first entry? last receivedAt + quietForMs<br/>: sentAt + firstWithinMs (capped at timeoutMs)
+    Note over C: CaptureWindow: deadline = first entry? last receivedAt + quietForMs<br/>: sentAt + firstWithinMs (capped at timeoutMs)
     C->>Clk: sleep until the deadline (re-armed on each entry)
     C->>C: status from the entries' receivedAt:<br/>no-speech / silent / timeout
     C-->>R: {status, startSeq, entries (first 10 000), omitted, truncated}
@@ -50,7 +50,7 @@ sequenceDiagram
 
 A client that disconnects aborts its request (`hangUpSignal`, which watches the socket): the route
 passes the `AbortSignal` to the capture or to the input queue, which drops queued input and stops a
-sequence between chords. The shutdown signal, which `InputCaptureService` and `NativeInputService`
+sequence between chords. The shutdown signal, which `InputCaptureService` and the input queue
 listen to, ends every pending request with `SERVICE_UNAVAILABLE`
 ([decisions](../decisions.md#a-client-that-gives-up-cancels-its-input),
 [one shutdown signal](../decisions.md#one-shutdown-signal)).
@@ -66,7 +66,7 @@ sequenceDiagram
     participant R as focus route
     participant W as WindowFocusService
     participant Sup as Supervisor<br/>(mcp / playwright)
-    participant N as InputQueue
+    participant N as SerialInputQueue
     participant WS as WindowSystem<br/>(win32 on koffi)
 
     R->>W: focus({target: "playwright", title: "sr-focus-k3x9"})

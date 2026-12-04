@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { CaptureWindow, SettleWindow } from './capture-window.js';
+import type { SpeechEntry } from './speech-entry.js';
+
+const spoken = (at: number): SpeechEntry => ({
+  seq: at,
+  kind: 'speech',
+  text: `at ${at}`,
+  receivedAt: new Date(at),
+  source: 'tcp',
+  voice: null,
+  connectionId: 1,
+  sessionId: null,
+});
+
+const timing = { quietForMs: 300, firstWithinMs: 500, timeoutMs: 1000 };
+
+describe('CaptureWindow', () => {
+  it('waits firstWithinMs for the first speech, then says no-speech', () => {
+    const window = new CaptureWindow(100, timing, 10);
+    expect(window.deadline()).toBe(600);
+    expect(window.result()).toEqual({ status: 'no-speech', entries: [], omitted: 0 });
+  });
+
+  it('is silent quietForMs after the last speech', () => {
+    const window = new CaptureWindow(0, timing, 10);
+    window.onSpeech(spoken(200));
+    expect(window.deadline()).toBe(500);
+    window.onSpeech(spoken(700));
+    expect(window.deadline()).toBe(1000);
+    expect(window.result().status).toBe('silent');
+  });
+
+  it('times out when the quiet would end after timeoutMs', () => {
+    const window = new CaptureWindow(0, timing, 10);
+    window.onSpeech(spoken(701));
+    expect(window.deadline()).toBe(1000);
+    expect(window.result().status).toBe('timeout');
+  });
+
+  it('never waits for the first speech longer than timeoutMs', () => {
+    expect(new CaptureWindow(0, { ...timing, firstWithinMs: 5000 }, 10).deadline()).toBe(1000);
+  });
+
+  it('keeps the first entries and counts the rest', () => {
+    const window = new CaptureWindow(0, timing, 2);
+    for (const at of [1, 2, 3, 4]) window.onSpeech(spoken(at));
+    const { entries, omitted } = window.result();
+    expect(entries.map((e) => e.seq)).toEqual([1, 2]);
+    expect(omitted).toBe(2);
+  });
+});
+
+describe('SettleWindow', () => {
+  const settle = { settleMs: 300, timeoutMs: 1000 };
+
+  it.each([
+    ['nothing was said', undefined],
+    ['the last speech is old enough', 700],
+  ])('is settled at the start when %s', (_name, last) => {
+    expect(new SettleWindow(1000, settle, last).settled).toBe(true);
+  });
+
+  it('ends settleMs after the newest speech', () => {
+    const window = new SettleWindow(1000, settle, 900);
+    expect(window.settled).toBe(false);
+    expect(window.deadline()).toBe(1200);
+    window.onSpeech(1100);
+    expect(window.deadline()).toBe(1400);
+  });
+
+  it('ends after timeoutMs when the speech goes on', () => {
+    const window = new SettleWindow(1000, settle, 900);
+    window.onSpeech(1900);
+    expect(window.deadline()).toBe(2000);
+  });
+});

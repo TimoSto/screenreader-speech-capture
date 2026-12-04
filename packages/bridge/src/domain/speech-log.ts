@@ -13,6 +13,7 @@ import {
 } from './session.js';
 import type { BufferStats, SpeechPage } from './speech-buffer.js';
 import type { SpeechEntry } from './speech-entry.js';
+import type { SpeechListener } from './speech-event.js';
 
 /** A speech entry before the log has given it a `seq` and a `sessionId`. */
 export type SpeechDraft = Omit<SpeechEntry, 'seq' | 'sessionId'>;
@@ -36,6 +37,9 @@ export interface SessionStart {
  * - At most one session is current. The log keeps the current session and the ended ones with
  *   entries still in the buffer; an ended session is forgotten once its last entry is dropped or
  *   cleared, and `id`s are never given out twice.
+ * - Every change is reported to `onEvent`, once the log is in its new state, so no caller can
+ *   forget it. Deleting a session reports nothing
+ *   (docs/implementation/decisions.md#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event).
  *
  * Adding, dropping and the session statistics are O(1), reading after a `seq` is O(log n).
  */
@@ -59,7 +63,11 @@ export class SpeechLog {
   /** The newest session id given out, `runStart - 1` before the first session. */
   #lastSessionId: number;
 
-  constructor(maxEntries: number, runStart = 1) {
+  readonly #onEvent: SpeechListener;
+
+  /** @param onEvent Gets every change (the composition root publishes it on the event bus). */
+  constructor(maxEntries: number, runStart = 1, onEvent: SpeechListener = () => {}) {
+    this.#onEvent = onEvent;
     this.#maxEntries = maxEntries;
     this.#runStart = runStart;
     this.#nextSeq = runStart;
@@ -103,6 +111,7 @@ export class SpeechLog {
     own.push(entry);
     if (entry.kind === 'speech') this.#lastSpeechAt = entry.receivedAt;
     this.#trim();
+    this.#onEvent({ type: 'entry', entry });
     return entry;
   }
 
@@ -150,6 +159,7 @@ export class SpeechLog {
     this.#entries.removeWhere((entry) => entry.sessionId === scope);
     this.#bySession.delete(scope);
     this.#droppedBySession.delete(scope);
+    this.#onEvent({ type: 'clear', sessionId: scope });
     return scope;
   }
 
@@ -162,6 +172,7 @@ export class SpeechLog {
     for (const session of this.#sessions.values()) {
       if (session.endedAt !== null) this.#sessions.delete(session.id);
     }
+    this.#onEvent({ type: 'clear' });
   }
 
   stats(): BufferStats {
@@ -181,7 +192,7 @@ export class SpeechLog {
     const name = sessionLabel('name', session.name);
     const run = session.run === null ? null : sessionLabel('run', session.run);
     const client = session.client === null ? null : sessionLabel('client', session.client);
-    const ended = this.endSession(session.startedAt);
+    const ended = this.#end(session.startedAt);
     const started: Session = {
       ...session,
       name,
@@ -193,7 +204,10 @@ export class SpeechLog {
     };
     this.#sessions.set(started.id, started);
     this.#currentId = started.id;
-    return { ended, started: summarize(started, EMPTY_SESSION_STATS) };
+    const summary = summarize(started, EMPTY_SESSION_STATS);
+    if (ended) this.#onEvent({ type: 'session', session: ended });
+    this.#onEvent({ type: 'session', session: summary });
+    return { ended, started: summary };
   }
 
   /**
@@ -202,6 +216,13 @@ export class SpeechLog {
    * never gave out.
    */
   endSession(endedAt: Date, id?: number): SessionSummary | null {
+    const ended = this.#end(endedAt, id);
+    if (ended) this.#onEvent({ type: 'session', session: ended });
+    return ended;
+  }
+
+  /** {@link endSession} without reporting it, for a change that isn't complete yet. */
+  #end(endedAt: Date, id?: number): SessionSummary | null {
     if (id !== undefined) this.#requireIssued(id);
     const current = this.currentSession();
     if (!current || (id !== undefined && current.id !== id)) return null;

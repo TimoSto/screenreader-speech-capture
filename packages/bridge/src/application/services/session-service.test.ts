@@ -1,32 +1,27 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryLogger } from '../../../test/fakes.js';
-import { SystemClock } from '../../adapters/out/clock/system-clock.js';
-import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { FakeClock, MemoryLogger, SyncEventBus, speechLog } from '../../../test/fakes.js';
 import type { SpeechEvent } from '../../domain/speech-event.js';
-import { SpeechLog } from '../../domain/speech-log.js';
 import { SessionService } from './session-service.js';
 import { SpeechService } from './speech-service.js';
 
+let clock: FakeClock;
+
 function setup(maxEntries = 100) {
-  const log = new SpeechLog(maxEntries);
-  const events = new InProcessEventBus();
-  const clock = new SystemClock();
+  const events = new SyncEventBus();
+  const log = speechLog(events, maxEntries);
   const published: SpeechEvent[] = [];
   events.subscribe((event) => published.push(event));
   const speech = new SpeechService({ log, events, clock });
   const logger = new MemoryLogger();
-  const sessions = new SessionService({ log, events, clock, logger });
-  const say = (text: string) => speech.record({ text, voice: null, connectionId: 1 });
+  const sessions = new SessionService({ log, clock, logger });
+  const say = (text: string) =>
+    speech.record({ text, voice: null, connectionId: 1, source: 'tcp' });
   return { speech, sessions, say, published, logger };
 }
 
 const notFound = expect.objectContaining({ code: 'NOT_FOUND' }) as Error;
 
-beforeEach(() => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-11-12T09:00:00.000Z'));
-});
-afterEach(() => vi.useRealTimers());
+beforeEach(() => (clock = new FakeClock(new Date('2026-11-12T09:00:00.000Z'))));
 
 describe('SessionService', () => {
   it('ends a given session only while it is current, and says what it ended', () => {
@@ -65,11 +60,11 @@ describe('SessionService', () => {
     expect(sessions.list()).toEqual({ sessions: [session], currentId: 1, outsideEntries: 0 });
   });
 
-  it('ends the previous session first, publishing both, with the ended one counted', () => {
+  it('ends the previous session first, publishing both, with the ended one counted', async () => {
     const { sessions, say, published } = setup();
     sessions.start({ name: 'a' });
     say('one');
-    vi.advanceTimersByTime(1000);
+    await clock.advance(1000);
     sessions.start({ name: 'b' });
     const [, , ended, started] = published;
     expect(ended).toMatchObject({
@@ -182,7 +177,7 @@ describe('SpeechService with sessions', () => {
     sessions.start({ name: 'b' });
     say('b1');
     resume();
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     say('b2');
     expect(seen).toEqual(['a1', 'session', 'session', 'a2']);
   });

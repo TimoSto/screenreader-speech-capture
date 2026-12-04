@@ -1,15 +1,13 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import type {
-  ProcessSupervisor,
-  ServiceSettings,
-} from '../../../application/ports/out/process-supervisor.js';
+import type { ProcessSupervisor } from '../../../application/ports/out/process-supervisor.js';
 import {
   nextAfterCrash,
   type RestartPolicy,
   type ServiceState,
   type ServiceStatus,
+  type ServiceSettings,
 } from '../../../domain/child-service.js';
 import { portOpen } from '../../shared/net/port-probe.js';
 import { killTree, pipeLines, trackTree, treeSpawnOptions } from './process-tree.js';

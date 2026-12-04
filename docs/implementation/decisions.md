@@ -363,7 +363,9 @@ first major version.
 `SpeechLog` in the bridge's domain holds the entries and the sessions together: it gives out `seq`
 and session ids, tags each entry with the current session, caps the buffer, tracks what was
 dropped (`truncated`, globally and per session), and forgets an ended session once its last entry
-is gone. The services only validate input and publish events.
+is gone. It also reports every change to the sink it is constructed with, which the composition root
+connects to the event bus. So no service publishes, and a new use case can't forget to, which would
+silently break SSE, waits and the transcript. The services only validate input.
 
 Before, these rules sat in two in-memory repository adapters plus helpers in
 `application/shared/`, and four services each kept a part of the session rules in step. The

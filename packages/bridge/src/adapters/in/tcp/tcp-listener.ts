@@ -70,7 +70,7 @@ export class TcpListener {
         this.track.voiceIdentified(id, header);
         this.logger[log](`connection ${id}: voice=${header}`);
       },
-      line: (text) => this.recordSpeech.record({ text, voice, connectionId: id }),
+      line: (text) => this.recordSpeech.record({ text, voice, connectionId: id, source: 'tcp' }),
       lineCut: (max) => this.logger.warn(`connection ${id}: line longer than ${max} bytes, cut it`),
     });
 

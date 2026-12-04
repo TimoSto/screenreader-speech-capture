@@ -1,4 +1,5 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
+import type { CaptureEnd } from '../../../domain/capture-window.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import type { ClickRequest, PressKeysRequest, SentInput } from './send-native-input.js';
 
@@ -29,7 +30,7 @@ export interface CaptureRequest {
  * went on until `timeoutMs`.
  */
 export interface InputCaptureResult extends SentInput {
-  status: 'silent' | 'no-speech' | 'timeout';
+  status: CaptureEnd;
   /** The newest `seq` right before the input: the capture holds the speech after it. */
   startSeq: number;
   /** Speech entries (no markers), oldest first, at most `CAPTURE_LIMITS.entries`. */

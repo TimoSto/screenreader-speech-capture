@@ -1,6 +1,6 @@
 import type http from 'node:http';
 import net from 'node:net';
-import { AppError } from '../../../domain/errors.js';
+import { AccessDeniedError } from './errors.js';
 
 // Protection against DNS rebinding and cross-site requests
 // (docs/usage/security.md#host-and-origin). A page in the VM's browser can point a domain of its
@@ -36,7 +36,7 @@ export interface AccessOptions {
 }
 
 /**
- * Throws `FORBIDDEN` if the request comes through a foreign host name or from a foreign page
+ * Throws an `AccessDeniedError` if the request comes through a foreign host name or from a foreign page
  * (docs/usage/security.md#host-and-origin).
  */
 export function checkAccess(
@@ -47,11 +47,10 @@ export function checkAccess(
   const host = (req.headers.host ?? '').toLowerCase();
   const hostname = hostnameOf(host);
   if (hostname === undefined) {
-    throw new AppError('FORBIDDEN', 'The request has no valid Host header');
+    throw new AccessDeniedError('The request has no valid Host header');
   }
   if (!hostAllowed(hostname, rules)) {
-    throw new AppError(
-      'FORBIDDEN',
+    throw new AccessDeniedError(
       `Host "${hostname}" is not allowed. Use the bridge's IP address, or add the name to ` +
         'http.allowedHosts (--allowed-hosts)',
       { host: hostname },
@@ -60,14 +59,14 @@ export function checkAccess(
 
   const fetchSite = req.headers['sec-fetch-site'];
   if (crossSite === 'refuse' && fetchSite !== undefined && !OWN_FETCH_SITES.has(fetchSite)) {
-    throw new AppError('FORBIDDEN', 'Requests from another site are not allowed', { fetchSite });
+    throw new AccessDeniedError('Requests from another site are not allowed', { fetchSite });
   }
 
   const origin = req.headers.origin;
   if (origin === undefined) return;
   if (!strictOrigin && SAFE_METHODS.has(req.method ?? 'GET')) return;
   if (origin.toLowerCase() !== `http://${host}`) {
-    throw new AppError('FORBIDDEN', `Requests from origin "${origin}" are not allowed`, {
+    throw new AccessDeniedError(`Requests from origin "${origin}" are not allowed`, {
       origin,
     });
   }

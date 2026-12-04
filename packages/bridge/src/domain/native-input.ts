@@ -14,3 +14,25 @@ export interface ForegroundWindow {
   /** Empty for a window without a title. */
   readonly title: string;
 }
+
+/** Whether the window belongs to the process tree of a target's browser. */
+export function isWindowOfTarget(window: { pid: number }, tree: ReadonlySet<number>): boolean {
+  return tree.has(window.pid);
+}
+
+/**
+ * The window to bring to the front: the first of `windows` (front to back) that belongs to the
+ * target's process tree and has a title, with `title` one that contains it.
+ */
+export function findTargetWindow<W extends { pid: number; title: string }>(
+  windows: readonly W[],
+  tree: ReadonlySet<number>,
+  title?: string,
+): W | undefined {
+  return windows.find(
+    (window) =>
+      isWindowOfTarget(window, tree) &&
+      window.title !== '' &&
+      (title === undefined || window.title.includes(title)),
+  );
+}

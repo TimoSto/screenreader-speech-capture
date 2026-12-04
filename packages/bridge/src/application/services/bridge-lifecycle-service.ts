@@ -1,13 +1,14 @@
 import type { BridgeState } from '../ports/in/get-status.js';
 import type { BoundPorts, BridgeLifecycle } from '../ports/in/lifecycle.js';
 import type { ChildServices } from '../ports/in/child-services.js';
+import type { TcpStartup } from '../ports/in/tcp-startup.js';
 import type { Listener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
 import { shuttingDown } from '../shared/abort.js';
 
 interface BridgeLifecycleDeps {
-  /** Takes the captured speech. */
-  tcp: Listener;
+  /** Speech capture: takes the captured speech. */
+  tcp: TcpStartup;
   /** The HTTP API's server. */
   http: Listener;
   /**
@@ -15,7 +16,7 @@ interface BridgeLifecycleDeps {
    * the API. Must not reject.
    */
   httpListening: (port: number) => Promise<void>;
-  services: Pick<ChildServices, 'startEnabled' | 'stopAll'>;
+  services: ChildServices;
   /**
    * Aborted when the shutdown begins: the services that listen to its signal end their pending
    * requests, which answer before the HTTP server closes their connections.

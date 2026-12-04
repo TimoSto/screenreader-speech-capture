@@ -2,7 +2,11 @@ import { API_LIMITS, MOUSE_BUTTONS } from '@screenreader-speech-capture/shared/r
 import type { ServiceName } from '../../domain/child-service.js';
 import { AppError, invalidField } from '../../domain/errors.js';
 import { type KeyChord, type KeyName, parseKeyChord } from '../../domain/key-chord.js';
-import type { FocusTarget, ForegroundWindow } from '../../domain/native-input.js';
+import {
+  type FocusTarget,
+  type ForegroundWindow,
+  isWindowOfTarget,
+} from '../../domain/native-input.js';
 import type {
   ClickRequest,
   InputHooks,
@@ -15,7 +19,6 @@ import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
-import { abortReason, linkSignals } from '../shared/abort.js';
 import { BROWSER_TARGETS } from '../shared/browser-targets.js';
 import type { InputQueue } from '../shared/input-queue.js';
 
@@ -27,8 +30,8 @@ interface NativeInputServiceDeps {
   services: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'pid'>>>;
   clock: Pick<Clock, 'sleep'>;
   logger: Logger;
-  /** Aborts when the bridge shuts down, with the error pending and later requests get. */
-  shutdown: AbortSignal;
+  /** The input queue, shared with the window focus. */
+  queue: InputQueue;
 }
 
 const { coordinate, delayMs, maxKeys } = API_LIMITS.input;
@@ -60,9 +63,7 @@ function parseKeys(keys: string | readonly string[]): KeyChord[] {
  * Keys with an `expectedTarget` are checked before every chord and stop at the first one whose
  * window in front isn't of that browser (docs/usage/native-input.md#requiring-a-target-window).
  */
-export class NativeInputService implements SendNativeInput, InputQueue {
-  private queue: Promise<unknown> = Promise.resolve();
-
+export class NativeInputService implements SendNativeInput {
   constructor(private readonly deps: NativeInputServiceDeps) {}
 
   async click({ x, y, button = 'left' }: ClickRequest, hooks: InputHooks = {}): Promise<SentInput> {
@@ -72,7 +73,7 @@ export class NativeInputService implements SendNativeInput, InputQueue {
       throw invalidField('button', 'must be left, right or middle');
     }
     let sent = false;
-    return this.enqueue(
+    return this.deps.queue.exclusive(
       async (signal) => {
         await hooks.beforeInject?.();
         const before = await this.sentTo();
@@ -101,7 +102,7 @@ export class NativeInputService implements SendNativeInput, InputQueue {
     this.checkSupported(chords);
     const text = `keys ${typeof keys === 'string' ? keys : keys.join(' ')}`;
     let sent = 0;
-    return this.enqueue(
+    return this.deps.queue.exclusive(
       async (signal) => {
         await hooks.beforeInject?.();
         // With a target, the window is the one the first chord was checked against.
@@ -180,7 +181,7 @@ export class NativeInputService implements SendNativeInput, InputQueue {
       const reason = error instanceof Error ? error.message : String(error);
       return refuse(`the window in front could not be checked (${reason})`);
     }
-    if (!tree.has(window.pid)) {
+    if (!isWindowOfTarget(window, tree)) {
       return refuse(
         `the window in front ("${window.title}", pid ${window.pid}) does not belong to the ` +
           `browser of ${name}`,
@@ -234,38 +235,5 @@ export class NativeInputService implements SendNativeInput, InputQueue {
       }
     }
     return first;
-  }
-
-  exclusive<T>(task: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
-    return this.enqueue(task, signal);
-  }
-
-  /**
-   * Runs `task` after the earlier ones; a failed task doesn't stop the later ones. `task` isn't
-   * run if `signal` aborted or the bridge shut down by its turn. `unsent` says what a stopped
-   * request leaves unsent, for the log.
-   */
-  private async enqueue<T>(
-    task: (signal: AbortSignal) => Promise<T>,
-    signal?: AbortSignal,
-    unsent: () => string | undefined = () => undefined,
-  ): Promise<T> {
-    const stop = linkSignals(this.deps.shutdown, signal);
-    const run = this.queue.then(() => {
-      stop.signal.throwIfAborted();
-      return task(stop.signal);
-    });
-    this.queue = run.catch(() => undefined);
-    try {
-      return await run;
-    } catch (error) {
-      const what = stop.signal.aborted ? unsent() : undefined;
-      if (what !== undefined) {
-        this.deps.logger.warn(`${what} (${abortReason(stop.signal).message})`);
-      }
-      throw error;
-    } finally {
-      stop.dispose();
-    }
   }
 }

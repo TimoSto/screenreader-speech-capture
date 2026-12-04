@@ -9,11 +9,16 @@ interface TerminalPromptOptions {
    * (`flushTerminal`: the log goes through a worker on the terminal).
    */
   flush: () => Promise<void>;
+  /** Says what is wrong with an answer, before asking again (the `[config]` log). */
+  warn: (message: string) => void;
   /** Whether `input` and `output` are a terminal: Ctrl+C then cancels. Default: `output.isTTY`. */
   terminal?: boolean;
   /** Aborted when the start is cancelled, for example by a shutdown signal: `ask` cancels too. */
   signal?: AbortSignal;
 }
+
+/** Answers that quit instead of naming a port. */
+const QUIT = new Set(['', 'q', 'quit', 'exit']);
 
 /**
  * Driven adapter: asks a question on the console and reads one line. Ctrl+C, end of input (Ctrl+D,
@@ -23,6 +28,21 @@ interface TerminalPromptOptions {
 export class TerminalPrompt implements OperatorPrompt {
   constructor(private readonly options: TerminalPromptOptions) {}
 
+  async askForPort(failedPort: number): Promise<number | undefined> {
+    for (;;) {
+      const answer = await this.ask(
+        `TCP port ${failedPort} can't be used. TCP port for the socket voice (Enter to quit): `,
+      );
+      if (answer === undefined || QUIT.has(answer.toLowerCase())) return undefined;
+      if (/^\d+$/.test(answer)) return Number(answer);
+      this.options.warn(`${JSON.stringify(answer)} is not a port number`);
+    }
+  }
+
+  /**
+   * Shows `question` and resolves with the trimmed answer, or with `undefined` if the person
+   * cancels (Ctrl+C, end of input) or the start is cancelled.
+   */
   async ask(question: string): Promise<string | undefined> {
     const { input, output, flush, terminal, signal } = this.options;
     if (signal?.aborted === true) return undefined;

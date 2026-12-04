@@ -1,3 +1,4 @@
+import type { SpeechEvent } from './speech-event.js';
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { describe, expect, it } from 'vitest';
 import { SpeechLog, type SpeechDraft } from './speech-log.js';
@@ -542,5 +543,71 @@ describe('SpeechLog of a run that started at 1000', () => {
     expect(log.page(999).truncated).toBe(false);
     log.clearScope('none');
     expect(log.page(1, 10, null).truncated).toBe(true);
+  });
+});
+
+describe('SpeechLog events', () => {
+  function setup() {
+    const events: SpeechEvent[] = [];
+    /** The current session's id when each event came: the log is in its new state by then. */
+    const current: (number | null)[] = [];
+    const log: SpeechLog = new SpeechLog(10, 1, (event) => {
+      events.push(event);
+      current.push(log.currentSession()?.id ?? null);
+    });
+    const start = (name: string) =>
+      log.startSession({ name, run: null, client: null, startedAt: new Date(0) });
+    return { log, events, current, start };
+  }
+
+  const entry = {
+    kind: 'speech',
+    text: 'one',
+    receivedAt: new Date(0),
+    source: 'tcp',
+    voice: null,
+    connectionId: 1,
+  } as const;
+
+  it('reports a stored entry', () => {
+    const { log, events } = setup();
+    const stored = log.append(entry);
+    expect(events).toEqual([{ type: 'entry', entry: stored }]);
+  });
+
+  it('reports a clear, and which scope was cleared', () => {
+    const { log, events, start } = setup();
+    start('a');
+    events.length = 0;
+    log.clearScope('current');
+    log.clearScope('none');
+    log.clear();
+    expect(events).toEqual([
+      { type: 'clear', sessionId: 1 },
+      { type: 'clear', sessionId: null },
+      { type: 'clear' },
+    ]);
+  });
+
+  it('reports the ended session and the new one, once both changes are made', () => {
+    const { events, current, start } = setup();
+    start('a');
+    const { ended, started } = start('b');
+    expect(events.slice(1)).toEqual([
+      { type: 'session', session: ended },
+      { type: 'session', session: started },
+    ]);
+    expect(current.slice(1)).toEqual([2, 2]);
+  });
+
+  it('reports the end of a session, and nothing when none ended or one is deleted', () => {
+    const { log, events, start } = setup();
+    start('a');
+    log.append(entry);
+    events.length = 0;
+    const ended = log.endSession(new Date(1));
+    log.endSession(new Date(2));
+    log.deleteSession(1);
+    expect(events).toEqual([{ type: 'session', session: ended }]);
   });
 });
