@@ -11,6 +11,7 @@ import type { SessionList, StartedSession } from '../../domain/session.js';
 import type { SpeechCursor } from '../../domain/speech-cursor.js';
 import { isSpeech, type SpeechEntry } from '../../domain/speech-entry.js';
 import type { SpeechMatch } from '../../domain/text-match.js';
+import { READY_TIMEOUT_MS } from '../../domain/wait-defaults.js';
 import type {
   ClearOptions,
   EndSessionOptions,
@@ -39,9 +40,6 @@ interface SpeechCaptureServiceDeps {
   /** Shared with the client's recordings of native input. */
   cursor: SpeechCursor;
 }
-
-/** How long `waitForReady` waits unless told otherwise. */
-const READY_TIMEOUT_MS = 120_000;
 
 /** How often `waitForReady` asks for the status. */
 const READY_POLL_MS = 500;

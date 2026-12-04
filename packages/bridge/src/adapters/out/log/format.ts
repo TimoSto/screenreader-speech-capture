@@ -1,5 +1,5 @@
+import { stripControlChars } from '@screenreader-speech-capture/shared/rules';
 import type { LogLevel } from '../../../domain/config/index.js';
-import { stripControlChars } from './terminal-text.js';
 
 /** Parts of the bridge that write to the log (docs/usage/operations.md#line-format). */
 export type LogPrefix =

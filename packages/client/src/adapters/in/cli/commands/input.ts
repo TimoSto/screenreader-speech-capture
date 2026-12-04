@@ -6,6 +6,7 @@ import {
   type InputResult,
   type WindowGeometry,
 } from '../../../../domain/native-input.js';
+import { CAPTURE_DEFAULTS } from '../../../../domain/capture-defaults.js';
 import { FocusError, SpeechTimeoutError } from '../../../../domain/errors.js';
 import type {
   InputRecording,
@@ -23,7 +24,7 @@ const CAPTURE_USAGE = '[--capture [--first-within|--quiet-for|--timeout|--settle
 const CAPTURE_HELP = [
   '--capture prints the speech it caused, timed on the bridge: waits up to',
   '--first-within ms for the first speech, then until nothing was spoken',
-  'for --quiet-for ms (default 2000, 500, 10000); exits 1 if speech goes',
+  `for --quiet-for ms (default ${CAPTURE_DEFAULTS.firstWithin}, ${CAPTURE_DEFAULTS.quietFor}, ${CAPTURE_DEFAULTS.timeout}); exits 1 if speech goes`,
   'on until --timeout ms; --settle <ms> first waits for that much silence.',
   'With --json, startSeq is the --since for speech that comes later',
 ];

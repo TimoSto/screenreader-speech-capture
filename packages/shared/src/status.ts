@@ -1,9 +1,7 @@
 import * as v from 'valibot';
 import { API_VERSION } from './api-version.js';
 import { SessionSchema } from './session.js';
-
-const integer = (min: number) => v.pipe(v.number(), v.integer(), v.minValue(min));
-const timestamp = v.pipe(v.string(), v.isoTimestamp());
+import { integer, timestamp } from './schema-helpers.js';
 
 export const BRIDGE_STATES = ['starting', 'ready', 'stopping'] as const;
 export type BridgeState = (typeof BRIDGE_STATES)[number];
