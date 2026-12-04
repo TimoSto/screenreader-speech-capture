@@ -191,15 +191,11 @@ describe('getSpeech with a limit', () => {
     expect(texts(await sr.getSpeech({ limit: 1, allowTruncated: true }))).toEqual(['kept']);
   });
 
-  it.each([
-    [0, []],
-    [-1, ['a', 'b']],
-  ])('reads everything for a limit of %s, as before', async (limit, expected) => {
+  it.each([0, -1, 1.5, NaN, Infinity])('rejects a limit of %s before reading', async (limit) => {
     const { api, sr } = setup();
     api.speak('a', 'b', 'c');
-    api.pageSize = 2;
-    expect(texts(await sr.getSpeech({ limit }))).toEqual(expected);
-    expect(reads(api.calls)).toHaveLength(2);
+    await expect(sr.getSpeech({ limit })).rejects.toThrow(RangeError);
+    expect(api.calls).toEqual([]);
   });
 });
 
