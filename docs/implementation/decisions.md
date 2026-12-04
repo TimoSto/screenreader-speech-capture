@@ -42,7 +42,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A client that gives up cancels its input](#a-client-that-gives-up-cancels-its-input) ([#321](https://github.com/TimoSto/screenreader-speech-capture/pull/321))
 - [Input answers name the front window, with a `200`](#input-answers-name-the-front-window-with-a-200) ([#332](https://github.com/TimoSto/screenreader-speech-capture/pull/332))
 - [Keys can require a browser, not a window](#keys-can-require-a-browser-not-a-window) ([#341](https://github.com/TimoSto/screenreader-speech-capture/pull/341))
-- [The bridge marks its input with ordinary markers](#the-bridge-marks-its-input-with-ordinary-markers) ([#463](https://github.com/TimoSto/screenreader-speech-capture/issues/463))
+- [The bridge marks its input with ordinary markers](#the-bridge-marks-its-input-with-ordinary-markers) ([#468](https://github.com/TimoSto/screenreader-speech-capture/pull/468))
 
 **Releases**
 
