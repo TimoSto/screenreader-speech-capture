@@ -16,7 +16,6 @@ export interface Win32 {
   /** `GetWindow(GW_OWNER)`: 0 for a window that no other window owns. */
   ownerWindow(hwnd: Hwnd): Hwnd;
   title(hwnd: Hwnd): string;
-  className(hwnd: Hwnd): string;
   isMinimized(hwnd: Hwnd): boolean;
   /** `ShowWindow(SW_RESTORE)`. */
   restore(hwnd: Hwnd): void;

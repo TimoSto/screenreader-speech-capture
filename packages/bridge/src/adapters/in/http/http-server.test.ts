@@ -2,7 +2,7 @@ import { API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { accepts } from '../../../../test/helpers.js';
-import { PortUnavailableError } from '../../../domain/errors.js';
+import { PortUnavailableError } from '../../../application/ports/out/listener.js';
 import { HttpServer } from './http-server.js';
 import type { UiHandler } from './ui-handler.js';
 

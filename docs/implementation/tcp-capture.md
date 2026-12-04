@@ -64,7 +64,7 @@ For each line, the TCP listener calls `RecordSpeech` with the text, the connecti
 `connectionId`. `RecordSpeech`:
 
 - assigns the next `seq` and takes `receivedAt` from the clock when the line is complete (the engine sends no timestamps of its own),
-- stores the entry in the buffer and publishes it on the event bus (SSE stream, waiting
+- stores the entry in the buffer, which reports it to the event bus (SSE stream, waiting
   `wait` requests, UI).
 
 Entries from different connections are ordered by when the bridge received them. The bridge

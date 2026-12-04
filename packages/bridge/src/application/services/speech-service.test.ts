@@ -1,39 +1,32 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
-import { SystemClock } from '../../adapters/out/clock/system-clock.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeClock, SyncEventBus, speechLog } from '../../../test/fakes.js';
 import type { SpeechEvent } from '../../domain/speech-event.js';
-import { SpeechLog } from '../../domain/speech-log.js';
 import type { WatchEvent } from '../ports/in/speech.js';
 import { LIST_LIMIT } from '../ports/in/speech.js';
 import { REPLAY_PAGE } from '../shared/follow-log.js';
 import { SpeechService } from './speech-service.js';
 
+let clock: FakeClock;
+
 function setup(maxEntries = 100) {
-  const events = new InProcessEventBus();
+  const events = new SyncEventBus();
   const published: SpeechEvent[] = [];
   events.subscribe((event) => published.push(event));
   const speech = new SpeechService({
-    log: new SpeechLog(maxEntries),
+    log: speechLog(events, maxEntries),
     events,
-    clock: new SystemClock(),
+    clock,
   });
   return { speech, published };
 }
 
-beforeEach(() => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-11-07T14:00:00.000Z'));
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+beforeEach(() => (clock = new FakeClock(new Date('2026-11-07T14:00:00.000Z'))));
 
 describe('SpeechService', () => {
-  it('records captured lines with voice, connection and timestamp, and publishes them', () => {
+  it('records captured lines with voice, connection and timestamp, and publishes them', async () => {
     const { speech, published } = setup();
-    vi.advanceTimersByTime(250);
-    speech.record({ text: 'Submit, button', voice: 'dev', connectionId: 3 });
+    await clock.advance(250);
+    speech.record({ text: 'Submit, button', voice: 'dev', connectionId: 3, source: 'tcp' });
 
     const [entry] = speech.list({ since: 0, limit: 10 }).entries;
     expect(entry).toEqual({
@@ -51,7 +44,7 @@ describe('SpeechService', () => {
 
   it('adds markers into the same timeline', () => {
     const { speech, published } = setup();
-    speech.record({ text: 'one', voice: null, connectionId: 1 });
+    speech.record({ text: 'one', voice: null, connectionId: 1, source: 'tcp' });
     const marker = speech.addMarker('  step 3 ');
     expect(marker).toMatchObject({ seq: 2, kind: 'marker', text: 'step 3', source: 'api' });
     expect(published.at(-1)).toEqual({ type: 'entry', entry: marker });
@@ -75,7 +68,8 @@ describe('SpeechService', () => {
 
   it('lists with default since and limit, and checks their range', () => {
     const { speech } = setup();
-    for (let i = 0; i < 3; i++) speech.record({ text: `l${i}`, voice: null, connectionId: 1 });
+    for (let i = 0; i < 3; i++)
+      speech.record({ text: `l${i}`, voice: null, connectionId: 1, source: 'tcp' });
     expect(speech.list().entries.map((e) => e.seq)).toEqual([1, 2, 3]);
     for (const options of [{ limit: 0 }, { limit: LIST_LIMIT.max + 1 }, { since: -1 }]) {
       expect(() => speech.list(options)).toThrow(
@@ -85,14 +79,14 @@ describe('SpeechService', () => {
   });
 
   it('clears one scope, keeps the session and publishes a scoped clear event', () => {
-    const log = new SpeechLog(100);
-    const events = new InProcessEventBus();
+    const events = new SyncEventBus();
+    const log = speechLog(events);
     const published: SpeechEvent[] = [];
     events.subscribe((event) => published.push(event));
-    const speech = new SpeechService({ log, events, clock: new SystemClock() });
-    speech.record({ text: 'outside', voice: null, connectionId: 1 });
+    const speech = new SpeechService({ log, events, clock });
+    speech.record({ text: 'outside', voice: null, connectionId: 1, source: 'tcp' });
     log.startSession({ name: 'a', run: null, client: null, startedAt: new Date() });
-    speech.record({ text: 'a1', voice: null, connectionId: 1 });
+    speech.record({ text: 'a1', voice: null, connectionId: 1, source: 'tcp' });
     speech.addMarker('mark');
     speech.clear('current');
     expect(published.at(-1)).toEqual({ type: 'clear', sessionId: 1 });
@@ -106,7 +100,7 @@ describe('SpeechService', () => {
 
   it('clears and publishes a clear event', () => {
     const { speech, published } = setup();
-    speech.record({ text: 'one', voice: null, connectionId: 1 });
+    speech.record({ text: 'one', voice: null, connectionId: 1, source: 'tcp' });
     speech.clear();
     expect(speech.list({ since: 0, limit: 10 }).entries).toEqual([]);
     expect(published.at(-1)).toEqual({ type: 'clear' });
@@ -116,23 +110,23 @@ describe('SpeechService', () => {
 describe('SpeechService.watch', () => {
   it('replays entries after since, then follows new events until stopped', () => {
     const { speech } = setup();
-    speech.record({ text: 'one', voice: null, connectionId: 1 });
-    speech.record({ text: 'two', voice: null, connectionId: 1 });
+    speech.record({ text: 'one', voice: null, connectionId: 1, source: 'tcp' });
+    speech.record({ text: 'two', voice: null, connectionId: 1, source: 'tcp' });
     const seen: string[] = [];
     const stop = speech.watch(1, (event) =>
       seen.push(event.type === 'entry' ? event.entry.text : 'clear'),
     );
-    speech.record({ text: 'three', voice: null, connectionId: 1 });
+    speech.record({ text: 'three', voice: null, connectionId: 1, source: 'tcp' });
     speech.clear();
     stop();
-    speech.record({ text: 'four', voice: null, connectionId: 1 });
+    speech.record({ text: 'four', voice: null, connectionId: 1, source: 'tcp' });
     expect(seen).toEqual(['two', 'three', 'clear']);
   });
 
   it('reports truncated before the replay when entries after since were dropped', () => {
     const { speech } = setup(2);
     for (const text of ['one', 'two', 'three'])
-      speech.record({ text, voice: null, connectionId: 1 });
+      speech.record({ text, voice: null, connectionId: 1, source: 'tcp' });
     const seen: string[] = [];
     speech.watch(0, (event) => seen.push(event.type === 'entry' ? event.entry.text : event.type));
     expect(seen).toEqual(['truncated', 'two', 'three']);
@@ -140,17 +134,17 @@ describe('SpeechService.watch', () => {
 
   it('only follows new events without since', () => {
     const { speech } = setup();
-    speech.record({ text: 'one', voice: null, connectionId: 1 });
+    speech.record({ text: 'one', voice: null, connectionId: 1, source: 'tcp' });
     const seen: number[] = [];
     speech.watch(null, (event) => event.type === 'entry' && seen.push(event.entry.seq));
-    speech.record({ text: 'two', voice: null, connectionId: 1 });
+    speech.record({ text: 'two', voice: null, connectionId: 1, source: 'tcp' });
     expect(seen).toEqual([2]);
   });
 });
 
 describe('SpeechService.watch with pace', () => {
   const say = (speech: SpeechService, ...texts: string[]) => {
-    for (const text of texts) speech.record({ text, voice: null, connectionId: 1 });
+    for (const text of texts) speech.record({ text, voice: null, connectionId: 1, source: 'tcp' });
   };
   const show = (event: WatchEvent) => (event.type === 'entry' ? event.entry.text : event.type);
 
@@ -167,7 +161,7 @@ describe('SpeechService.watch with pace', () => {
       resume: async () => {
         release?.();
         release = undefined;
-        await vi.advanceTimersByTimeAsync(0);
+        await clock.advance(0);
       },
     };
   }

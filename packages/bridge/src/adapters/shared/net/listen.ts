@@ -1,5 +1,8 @@
 import type net from 'node:net';
-import { PortUnavailableError, type PortUnavailableReason } from '../../../domain/errors.js';
+import {
+  PortUnavailableError,
+  type PortUnavailableReason,
+} from '../../../application/ports/out/listener.js';
 
 /**
  * Thrown when a listener can't start for another reason than its port being unavailable (for

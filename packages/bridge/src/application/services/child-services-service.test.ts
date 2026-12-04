@@ -1,59 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryLogger } from '../../../test/fakes.js';
-import type { ServiceName, ServiceState, ServiceStatus } from '../../domain/child-service.js';
+import { FakeProcessSupervisor } from '../../../test/fakes.js';
+import type { ServiceName } from '../../domain/child-service.js';
 import {
   DEFAULT_CONFIG,
   mergeConfig,
   type Config,
   type ConfigPatch,
 } from '../../domain/config/index.js';
-import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
 import { ChildServicesService } from './child-services-service.js';
-
-/** A supervisor that records its calls; `start` settles when `settle()` is called. */
-class FakeSupervisor implements ProcessSupervisor {
-  readonly calls: string[] = [];
-  state: ServiceState = 'stopped';
-  failStop = false;
-  #settle: (() => void)[] = [];
-
-  start(): Promise<void> {
-    this.calls.push('start');
-    return new Promise((resolve) => this.#settle.push(resolve));
-  }
-  stop(): Promise<void> {
-    this.calls.push('stop');
-    return this.failStop ? Promise.reject(new Error('cannot stop')) : Promise.resolve();
-  }
-  status(): ServiceStatus {
-    return {
-      state: this.state,
-      version: '1',
-      port: 3000,
-      restarts: 0,
-      exitCode: null,
-      lastError: null,
-    };
-  }
-  pid(): number | null {
-    return null;
-  }
-  settle(): void {
-    for (const resolve of this.#settle.splice(0)) resolve();
-  }
-}
 
 const config = (patch: ConfigPatch = {}) => mergeConfig(DEFAULT_CONFIG, patch);
 
 function setup(patch: ConfigPatch = {}) {
   let current: Config = config(patch);
-  const supervisors: Record<ServiceName, FakeSupervisor> = {
-    playwright: new FakeSupervisor(),
-    mcp: new FakeSupervisor(),
+  const supervisors: Record<ServiceName, FakeProcessSupervisor> = {
+    playwright: new FakeProcessSupervisor(),
+    mcp: new FakeProcessSupervisor(),
   };
-  const logger = new MemoryLogger();
-  const services = new ChildServicesService({ supervisors, config: () => current, logger });
-  return { services, supervisors, logger, use: (next: Config) => (current = next) };
+  const services = new ChildServicesService({ supervisors, config: () => current });
+  return { services, supervisors, use: (next: Config) => (current = next) };
 }
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));

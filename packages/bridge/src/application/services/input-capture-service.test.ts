@@ -1,13 +1,19 @@
 import { getEventListeners } from 'node:events';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeWindowSystem, MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
-import { SystemClock } from '../../adapters/out/clock/system-clock.js';
-import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  FakeClock,
+  FakeWindowSystem,
+  MemoryLogger,
+  RecordingInputInjector,
+  SyncEventBus,
+  speechLog,
+} from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
-import { SpeechLog } from '../../domain/speech-log.js';
+import type { Clock } from '../ports/out/clock.js';
 import type { InputCaptureResult } from '../ports/in/capture-input.js';
 import { shuttingDown } from '../shared/abort.js';
 import { InputCaptureService } from './input-capture-service.js';
+import { SerialInputQueue } from '../shared/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
 import { SpeechService } from './speech-service.js';
 
@@ -17,19 +23,24 @@ class SpeakingInjector extends RecordingInputInjector {
   /** How long a tap takes. */
   tapMs = 0;
 
+  constructor(private readonly clock: Clock) {
+    super();
+  }
+
   override async keyTap(key: string): Promise<void> {
     this.onTap?.(key);
-    if (this.tapMs > 0) await new Promise((resolve) => setTimeout(resolve, this.tapMs));
+    if (this.tapMs > 0) await this.clock.sleep(this.tapMs);
     return super.keyTap(key);
   }
 }
 
+let clock: FakeClock;
+
 function setup(maxEntries = 100) {
-  const clock = new SystemClock();
-  const log = new SpeechLog(maxEntries);
-  const events = new InProcessEventBus();
+  const events = new SyncEventBus();
+  const log = speechLog(events, maxEntries);
   const speech = new SpeechService({ log, events, clock });
-  const injector = new SpeakingInjector();
+  const injector = new SpeakingInjector(clock);
   const windows = new FakeWindowSystem();
   const logger = new MemoryLogger();
   const services = { mcp: { pid: () => 100 }, playwright: { pid: () => null } };
@@ -40,7 +51,7 @@ function setup(maxEntries = 100) {
     services,
     clock,
     logger,
-    shutdown: shutdown.signal,
+    queue: new SerialInputQueue({ shutdown: shutdown.signal, logger }),
   });
   const captures = new InputCaptureService({
     input,
@@ -49,7 +60,8 @@ function setup(maxEntries = 100) {
     clock,
     shutdown: shutdown.signal,
   });
-  const say = (text: string) => speech.record({ text, voice: null, connectionId: 1 });
+  const say = (text: string) =>
+    speech.record({ text, voice: null, connectionId: 1, source: 'tcp' });
   return { captures, input, injector, windows, say, speech, shutdown };
 }
 
@@ -65,8 +77,7 @@ function settle<T>(promise: Promise<T>) {
 
 const texts = (result: InputCaptureResult | undefined) => result?.entries.map((e) => e.text);
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+beforeEach(() => (clock = new FakeClock()));
 
 describe('InputCaptureService', () => {
   it.each([
@@ -90,9 +101,9 @@ describe('InputCaptureService', () => {
         signal: client.signal,
       }),
     );
-    await vi.advanceTimersByTimeAsync(100);
+    await clock.advance(100);
     stop(client, shutdown);
-    await vi.advanceTimersByTimeAsync(5000);
+    await clock.advance(5000);
     expect(result.error).toBeDefined();
     expect(injector.calls).toEqual(['tap a']);
   });
@@ -101,13 +112,13 @@ describe('InputCaptureService', () => {
     const { captures, say } = setup();
     say('before');
     const result = settle(captures.pressKeys({ keys: 'h', capture: { quietForMs: 500 } }));
-    await vi.advanceTimersByTimeAsync(100);
+    await clock.advance(100);
     say('Heading level 1');
-    await vi.advanceTimersByTimeAsync(300);
+    await clock.advance(300);
     say('Welcome');
-    await vi.advanceTimersByTimeAsync(499);
+    await clock.advance(499);
     expect(result.done).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
+    await clock.advance(1);
     expect(result.value).toMatchObject({ status: 'silent', startSeq: 1, omitted: 0 });
     expect(texts(result.value)).toEqual(['Heading level 1', 'Welcome']);
   });
@@ -121,7 +132,7 @@ describe('InputCaptureService', () => {
     };
     void input.pressKeys({ keys: 'a' });
     const result = settle(captures.pressKeys({ keys: 'h', capture: {} }));
-    await vi.advanceTimersByTimeAsync(500);
+    await clock.advance(500);
     expect(result.value).toMatchObject({ status: 'silent', startSeq: 1 });
     expect(texts(result.value)).toEqual(['from h']);
   });
@@ -133,9 +144,9 @@ describe('InputCaptureService', () => {
     const result = settle(
       captures.pressKeys({ keys: 'h', capture: { settleMs: 500, firstWithinMs: 100 } }),
     );
-    await vi.advanceTimersByTimeAsync(100);
-    windows.windows.unshift({ handle: 2, pid: 2, title: 'Dialog', className: 'x' });
-    await vi.advanceTimersByTimeAsync(500);
+    await clock.advance(100);
+    windows.windows.unshift({ handle: 2, pid: 2, title: 'Dialog' });
+    await clock.advance(500);
     expect(result.value).toMatchObject({
       status: 'no-speech',
       window: { pid: 2, title: 'Dialog' },
@@ -146,7 +157,7 @@ describe('InputCaptureService', () => {
     const { captures, injector, say } = setup();
     injector.onTap = () => say('at once');
     const result = settle(captures.pressKeys({ keys: 'h', capture: { quietForMs: 200 } }));
-    await vi.advanceTimersByTimeAsync(200);
+    await clock.advance(200);
     expect(result.value).toMatchObject({ status: 'silent' });
     expect(texts(result.value)).toEqual(['at once']);
   });
@@ -156,9 +167,9 @@ describe('InputCaptureService', () => {
     const result = settle(
       captures.click({ x: 1, y: 2, capture: { firstWithinMs: 1000, quietForMs: 100 } }),
     );
-    await vi.advanceTimersByTimeAsync(999);
+    await clock.advance(999);
     expect(result.done).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
+    await clock.advance(1);
     expect(result.value).toMatchObject({ status: 'no-speech', entries: [] });
     say('too late');
   });
@@ -168,10 +179,10 @@ describe('InputCaptureService', () => {
     const result = settle(
       captures.pressKeys({ keys: 'h', capture: { quietForMs: 300, timeoutMs: 1000 } }),
     );
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     for (let i = 0; i < 6; i++) {
       say(`line ${i}`);
-      await vi.advanceTimersByTimeAsync(200);
+      await clock.advance(200);
     }
     expect(result.value).toMatchObject({ status: 'timeout' });
     expect(texts(result.value)).toEqual(['line 0', 'line 1', 'line 2', 'line 3', 'line 4']);
@@ -183,19 +194,19 @@ describe('InputCaptureService', () => {
     injector.onTap = () => say('early');
     injector.tapMs = 400;
     const result = settle(captures.pressKeys({ keys: 'h', capture: { quietForMs: 500 } }));
-    await vi.advanceTimersByTimeAsync(499);
+    await clock.advance(499);
     expect(result.done).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
+    await clock.advance(1);
     expect(result.value).toMatchObject({ status: 'silent' });
   });
 
   it('leaves markers out', async () => {
     const { captures, speech, say } = setup();
     const result = settle(captures.pressKeys({ keys: 'h', capture: { quietForMs: 100 } }));
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     speech.addMarker('step');
     say('spoken');
-    await vi.advanceTimersByTimeAsync(100);
+    await clock.advance(100);
     expect(texts(result.value)).toEqual(['spoken']);
   });
 
@@ -205,14 +216,14 @@ describe('InputCaptureService', () => {
     const result = settle(
       captures.pressKeys({ keys: 'h', capture: { settleMs: 300, quietForMs: 100 } }),
     );
-    await vi.advanceTimersByTimeAsync(200);
+    await clock.advance(200);
     say('still trailing');
-    await vi.advanceTimersByTimeAsync(299);
+    await clock.advance(299);
     expect(injector.calls).toEqual([]);
-    await vi.advanceTimersByTimeAsync(1);
+    await clock.advance(1);
     expect(injector.calls).toEqual(['tap h']);
     say('after h');
-    await vi.advanceTimersByTimeAsync(100);
+    await clock.advance(100);
     expect(result.value).toMatchObject({ status: 'silent', startSeq: 2 });
     expect(texts(result.value)).toEqual(['after h']);
   });
@@ -233,9 +244,9 @@ describe('InputCaptureService', () => {
     say('trailing');
     after(speech);
     void captures.pressKeys({ keys: 'h', capture: { settleMs: 300 } });
-    await vi.advanceTimersByTimeAsync(299);
+    await clock.advance(299);
     expect(injector.calls).toEqual([]);
-    await vi.advanceTimersByTimeAsync(1);
+    await clock.advance(1);
     expect(injector.calls).toEqual(['tap h']);
   });
 
@@ -245,10 +256,10 @@ describe('InputCaptureService', () => {
   ])('does not settle on a marker when %s', async (_name, spoken) => {
     const { captures, injector, say, speech } = setup();
     if (spoken) say('long ago');
-    await vi.advanceTimersByTimeAsync(1000);
+    await clock.advance(1000);
     speech.addMarker('step 2');
     void captures.pressKeys({ keys: 'h', capture: { settleMs: 300 } });
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     expect(injector.calls).toEqual(['tap h']);
   });
 
@@ -257,7 +268,7 @@ describe('InputCaptureService', () => {
     say('busy');
     void captures.pressKeys({ keys: 'h', capture: { settleMs: 300, timeoutMs: 1000 } });
     for (let i = 0; i < 5; i++) {
-      await vi.advanceTimersByTimeAsync(200);
+      await clock.advance(200);
       say('busy');
     }
     expect(injector.calls).toEqual(['tap h']);
@@ -266,9 +277,9 @@ describe('InputCaptureService', () => {
   it('does not wait to settle when the last speech is old enough', async () => {
     const { captures, injector, say } = setup();
     say('long ago');
-    await vi.advanceTimersByTimeAsync(1000);
+    await clock.advance(1000);
     void captures.pressKeys({ keys: 'h', capture: { settleMs: 300 } });
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     expect(injector.calls).toEqual(['tap h']);
   });
 
@@ -278,7 +289,7 @@ describe('InputCaptureService', () => {
       for (let i = 0; i < 10_002; i++) say(`line ${i}`);
     };
     const result = settle(captures.pressKeys({ keys: 'h', capture: { quietForMs: 10 } }));
-    await vi.advanceTimersByTimeAsync(10);
+    await clock.advance(10);
     expect(result.value?.entries).toHaveLength(10_000);
     expect(result.value?.entries[0]?.text).toBe('line 0');
     expect(result.value?.omitted).toBe(2);
@@ -290,7 +301,7 @@ describe('InputCaptureService', () => {
       for (let i = 0; i < 3; i++) say(`line ${i}`);
     };
     const result = settle(captures.pressKeys({ keys: 'h', capture: { quietForMs: 10 } }));
-    await vi.advanceTimersByTimeAsync(10);
+    await clock.advance(10);
     expect(result.value).toMatchObject({ truncated: true });
     expect(texts(result.value)).toEqual(['line 1', 'line 2']);
   });
@@ -315,9 +326,9 @@ describe('InputCaptureService', () => {
     const result = settle(
       captures.pressKeys({ keys: 'h', capture: {}, signal: controller.signal }),
     );
-    await vi.advanceTimersByTimeAsync(100);
+    await clock.advance(100);
     controller.abort(new Error('client gone'));
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     expect((result.error as Error).message).toBe('client gone');
   });
 
@@ -332,9 +343,9 @@ describe('InputCaptureService', () => {
         signal: controller.signal,
       }),
     );
-    await vi.advanceTimersByTimeAsync(100);
+    await clock.advance(100);
     controller.abort(new Error('client gone'));
-    await vi.advanceTimersByTimeAsync(1000);
+    await clock.advance(1000);
     expect(result.done).toBe(true);
     expect(injector.calls).toEqual([]);
   });
@@ -342,9 +353,9 @@ describe('InputCaptureService', () => {
   it('answers SERVICE_UNAVAILABLE on shutdown, also for later captures', async () => {
     const { captures, shutdown } = setup();
     const result = settle(captures.pressKeys({ keys: 'h', capture: {} }));
-    await vi.advanceTimersByTimeAsync(100);
+    await clock.advance(100);
     shutdown.abort(shuttingDown());
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     expect((result.error as AppError).code).toBe('SERVICE_UNAVAILABLE');
     await expect(captures.click({ x: 1, y: 1, capture: {} })).rejects.toMatchObject({
       code: 'SERVICE_UNAVAILABLE',
@@ -355,12 +366,12 @@ describe('InputCaptureService', () => {
     const { captures, shutdown } = setup();
     const client = new AbortController();
     const done = settle(captures.pressKeys({ keys: 'h', capture: { firstWithinMs: 100 } }));
-    await vi.advanceTimersByTimeAsync(100);
+    await clock.advance(100);
     const failed = settle(captures.pressKeys({ keys: 'Nope', capture: {} }));
     const cancelled = settle(captures.pressKeys({ keys: 'h', capture: {}, signal: client.signal }));
-    await vi.advanceTimersByTimeAsync(100);
+    await clock.advance(100);
     client.abort(new Error('client gone'));
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     expect([done.done, failed.done, cancelled.done]).toEqual([true, true, true]);
     expect(getEventListeners(shutdown.signal, 'abort')).toHaveLength(0);
   });

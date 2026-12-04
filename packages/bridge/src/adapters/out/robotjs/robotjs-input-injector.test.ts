@@ -38,7 +38,7 @@ describe('RobotjsInputInjector', () => {
 
   it('spells the numpad keys like robotjs', async () => {
     const { calls, injector } = setup();
-    const keys = ['0', '7', '9', 'plus', 'minus', 'multiply', 'decimal'];
+    const keys = ['0', '7', '9', 'plus', 'minus', 'multiply', 'decimal'] as const;
     for (const key of keys) await injector.keyTap(`numpad${key}`);
     expect(calls).toEqual(['0', '7', '9', '+', '-', '*', '.'].map((key) => `tap numpad_${key}`));
   });

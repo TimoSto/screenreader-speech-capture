@@ -55,7 +55,6 @@ export class Win32WindowSystem implements WindowSystem {
         handle: hwnd,
         pid: win32.owner(hwnd).pid,
         title: win32.title(hwnd),
-        className: win32.className(hwnd),
       });
     }
     return Promise.resolve(windows);

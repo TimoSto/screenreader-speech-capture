@@ -4,6 +4,51 @@
  * so both use this one copy. Like `text-match.ts`, it belongs to the contract, not to either side.
  */
 
+const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
+const FUNCTION_KEYS = [
+  'f1',
+  'f2',
+  'f3',
+  'f4',
+  'f5',
+  'f6',
+  'f7',
+  'f8',
+  'f9',
+  'f10',
+  'f11',
+  'f12',
+] as const;
+
+type Letter =
+  | 'a'
+  | 'b'
+  | 'c'
+  | 'd'
+  | 'e'
+  | 'f'
+  | 'g'
+  | 'h'
+  | 'i'
+  | 'j'
+  | 'k'
+  | 'l'
+  | 'm'
+  | 'n'
+  | 'o'
+  | 'p'
+  | 'q'
+  | 'r'
+  | 's'
+  | 't'
+  | 'u'
+  | 'v'
+  | 'w'
+  | 'x'
+  | 'y'
+  | 'z';
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('') as Letter[];
+
 /** Keys that can be held down while another key is pressed. `Insert` and `CapsLock` are the screen reader keys. */
 export const MODIFIER_KEYS = ['control', 'shift', 'alt', 'win', 'insert', 'capslock'] as const;
 
@@ -12,7 +57,7 @@ export const MODIFIER_KEYS = ['control', 'shift', 'alt', 'win', 'insert', 'capsl
  * reading commands. With NumLock off they are those commands, with NumLock on they type.
  */
 export const NUMPAD_KEYS = [
-  ...Array.from({ length: 10 }, (_, digit) => `numpad${digit}`),
+  ...DIGITS.map((digit) => `numpad${digit}` as const),
   'numpadplus',
   'numpadminus',
   'numpadmultiply',
@@ -37,12 +82,12 @@ export const NAMED_KEYS = [
   'end',
   'pageup',
   'pagedown',
-  ...Array.from({ length: 12 }, (_, index) => `f${index + 1}`),
+  ...FUNCTION_KEYS,
   ...NUMPAD_KEYS,
 ] as const;
 
 /** Aliases accepted in a chord, by their lower-case spelling. */
-export const KEY_ALIASES: Readonly<Record<string, string>> = {
+export const KEY_ALIASES: Readonly<Record<string, KeyName>> = {
   ctrl: 'control',
   windows: 'win',
   meta: 'win',
@@ -55,16 +100,15 @@ export const KEY_ALIASES: Readonly<Record<string, string>> = {
   numpaddelete: 'numpaddecimal',
 };
 
-const KEYS: ReadonlySet<string> = new Set([
-  ...MODIFIER_KEYS,
-  ...NAMED_KEYS,
-  ...'abcdefghijklmnopqrstuvwxyz0123456789',
-]);
+const KEYS: ReadonlySet<string> = new Set([...MODIFIER_KEYS, ...NAMED_KEYS, ...LETTERS, ...DIGITS]);
+
+const isKeyName = (name: string): name is KeyName => KEYS.has(name);
 
 const MODIFIER_SET: ReadonlySet<string> = new Set(MODIFIER_KEYS);
 
 /** A key by its canonical lower-case name: `a`–`z`, `0`–`9` or one of the lists above. */
-export type KeyName = string;
+export type KeyName =
+  (typeof MODIFIER_KEYS)[number] | (typeof NAMED_KEYS)[number] | Letter | (typeof DIGITS)[number];
 
 /** One chord: the modifiers held down while `key` is pressed, for example `Insert+T`. */
 export interface KeyChord {
@@ -85,7 +129,7 @@ export function parseKeyChord(chord: string): KeyChordResult {
   for (const part of chord.split('+')) {
     const lower = part.trim().toLowerCase();
     const name = KEY_ALIASES[lower] ?? lower;
-    if (!KEYS.has(name))
+    if (!isKeyName(name))
       return { ok: false, message: `unknown key "${part.trim()}" in "${chord}"` };
     names.push(name);
   }

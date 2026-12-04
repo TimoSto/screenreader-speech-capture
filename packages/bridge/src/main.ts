@@ -27,6 +27,7 @@ import { SessionService } from './application/services/session-service.js';
 import { SpeechService } from './application/services/speech-service.js';
 import type { BridgeState } from './application/ports/in/get-status.js';
 import { StatusService } from './application/services/status-service.js';
+import { SerialInputQueue } from './application/shared/input-queue.js';
 import { TcpStartupService } from './application/services/tcp-startup-service.js';
 import { TranscriptService } from './application/services/transcript-service.js';
 import { WaitForSpeechService } from './application/services/wait-for-speech-service.js';
@@ -37,12 +38,13 @@ import { createWindowSystem } from './composition/window-system.js';
 import { createLogging } from './composition/logging.js';
 import { createOperatorPrompt } from './composition/prompt.js';
 import { yieldEvery } from './composition/pace.js';
+import { tcpStartupHints } from './composition/tcp-startup-hints.js';
 import { proxyRoutes } from './composition/proxies.js';
 import { createSupervisors } from './composition/services.js';
 import type { TestSeams } from './composition/test-seams.js';
 import { CaptureState } from './domain/capture.js';
 import { configFields, overriddenFields, type ConfigField } from './domain/config/index.js';
-import { PortUnavailableError } from './domain/errors.js';
+import { PortUnavailableError } from './application/ports/out/listener.js';
 import { SpeechLog } from './domain/speech-log.js';
 
 export { ConfigError } from './composition/load-config.js';
@@ -141,10 +143,14 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   try {
     const clock = seams.clock ?? new SystemClock();
     const startedAt = clock.now();
-    // `seq` starts at the start time, so it keeps rising across restarts (docs/usage/http-api.md).
-    const speechLog = new SpeechLog(config.buffer.maxEntries, firstSeqOfRun(startedAt.getTime()));
     const events = new InProcessEventBus((error) =>
       bridgeLogger.error(`event listener failed: ${String(error)}`),
+    );
+    // `seq` starts at the start time, so it keeps rising across restarts (docs/usage/http-api.md).
+    const speechLog = new SpeechLog(
+      config.buffer.maxEntries,
+      firstSeqOfRun(startedAt.getTime()),
+      (event) => events.publish(event),
     );
 
     new TranscriptService({
@@ -166,20 +172,23 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     });
     const sessions = new SessionService({
       log: speechLog,
-      events,
       clock,
       logger: log.for('bridge'),
     });
     const injector = seams.inputInjector ?? (await createInputInjector(log.for('native-input')));
     const windows = seams.windowSystem ?? (await createWindowSystem(log.for('native-input')));
     const supervisors = createSupervisors(config, seams, log);
+    const inputQueue = new SerialInputQueue({
+      shutdown: shutdown.signal,
+      logger: log.for('native-input'),
+    });
     const input = new NativeInputService({
+      queue: inputQueue,
       injector,
       windows,
       services: supervisors,
       clock,
       logger: log.for('native-input'),
-      shutdown: shutdown.signal,
     });
     const captures = new InputCaptureService({
       input,
@@ -199,7 +208,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     });
     const focus = new WindowFocusService({
       windows,
-      queue: input,
+      queue: inputQueue,
       services: supervisors,
       clock,
       logger: log.for('native-input'),
@@ -207,20 +216,24 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     const childServices = new ChildServicesService({
       supervisors,
       config: () => configService.get(),
-      logger: bridgeLogger,
     });
 
     const captureState = new CaptureState(() => clock.now());
     const tcp = new TcpListener(speech, captureState, log.for('speech-capture'));
     const prompt =
-      seams.prompt === undefined ? createOperatorPrompt(options.cancelStart) : seams.prompt;
+      seams.prompt === undefined
+        ? createOperatorPrompt((message) => configLogger.warn(message), options.cancelStart)
+        : seams.prompt;
     const tcpStartup = new TcpStartupService({
       listener: {
         start: (port) => tcp.start({ ...config.tcp, port }),
         stop: () => tcp.stop(),
       },
       config: configService,
-      ...(configFields(overrides).has('tcp.port') ? { pinnedBy: sourceOf('tcp.port') } : {}),
+      hints: tcpStartupHints(
+        store.location,
+        configFields(overrides).has('tcp.port') ? sourceOf('tcp.port') : undefined,
+      ),
       ...(prompt === null || prompt === undefined ? {} : { prompt }),
       configLocation: store.location,
       logger: configLogger,

@@ -8,7 +8,6 @@ import type {
 } from '../ports/in/manage-sessions.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 
 interface SessionServiceDeps {
   log: Pick<
@@ -20,7 +19,6 @@ interface SessionServiceDeps {
     | 'currentSession'
     | 'outsideEntries'
   >;
-  events: SpeechEventBus;
   clock: Pick<Clock, 'now'>;
   logger: Logger;
 }
@@ -29,8 +27,8 @@ const describe = (session: { id: number; name: string; client: string | null }) 
   `session ${session.id} "${session.name}" (client ${session.client ?? 'unknown'})`;
 
 /**
- * Starting, ending and listing sessions (docs/usage/speech-capture.md#sessions). Each start and end
- * is published as a `session` event. The speech log gives entries their `sessionId`. One screen
+ * Starting, ending and listing sessions (docs/usage/speech-capture.md#sessions). The speech log
+ * gives entries their `sessionId` and reports each start and end as a `session` event. One screen
  * reader means one current session: a client that ends or replaces another client's session is not
  * refused, but warned about (docs/implementation/decisions.md#sessions-warn-instead-of-locking).
  */
@@ -45,8 +43,6 @@ export class SessionService implements ManageSessions {
       client: client ?? null,
       startedAt: this.deps.clock.now(),
     });
-    if (ended) this.deps.events.publish({ type: 'session', session: ended });
-    this.deps.events.publish({ type: 'session', session: started });
     const replaced = ended && ended.client !== started.client ? ended : null;
     if (replaced) {
       this.deps.logger.warn(`${describe(started)} replaced ${describe(replaced)}`);
@@ -58,7 +54,6 @@ export class SessionService implements ManageSessions {
     const owner = clientLabel(client);
     const ended = this.deps.log.endSession(this.deps.clock.now(), session);
     if (!ended) return null;
-    this.deps.events.publish({ type: 'session', session: ended });
     if (ended.client !== owner) {
       this.deps.logger.warn(`client ${owner ?? 'unknown'} ended ${describe(ended)}`);
     }

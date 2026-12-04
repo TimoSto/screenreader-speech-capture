@@ -1,11 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeWindowSystem, MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
-import { SystemClock } from '../../adapters/out/clock/system-clock.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  FakeClock,
+  FakeWindowSystem,
+  MemoryLogger,
+  RecordingInputInjector,
+} from '../../../test/fakes.js';
+import { SerialInputQueue } from '../shared/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
 import { TITLE_WAIT, WindowFocusService } from './window-focus-service.js';
 
 const MCP = 100;
 const SERVER = 200;
+
+let clock: FakeClock;
 
 function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   const windows = new FakeWindowSystem();
@@ -16,7 +23,6 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
     [201, SERVER],
     [202, SERVER],
   ]);
-  const clock = new SystemClock();
   const logger = new MemoryLogger();
   const injector = new RecordingInputInjector();
   const services = {
@@ -24,10 +30,11 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
     playwright: { pid: () => (pids.playwright === undefined ? SERVER : pids.playwright) },
   };
   const { signal: shutdown } = new AbortController();
-  const input = new NativeInputService({ injector, windows, services, clock, logger, shutdown });
+  const queue = new SerialInputQueue({ shutdown, logger });
+  const input = new NativeInputService({ injector, windows, services, clock, logger, queue });
   const service = new WindowFocusService({
     windows,
-    queue: input,
+    queue,
     services,
     clock,
     logger,
@@ -45,8 +52,7 @@ function settle<T>(promise: Promise<T>) {
   return result;
 }
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+beforeEach(() => (clock = new FakeClock()));
 
 describe('WindowFocusService', () => {
   it('focuses nothing for a client that left while its request was queued', async () => {
@@ -60,7 +66,7 @@ describe('WindowFocusService', () => {
     client.abort(new Error('the client hung up'));
     open();
     await earlier;
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     expect(result.error).toMatchObject({ message: 'the client hung up' });
     expect(windows.focused).toEqual([]);
   });
@@ -69,12 +75,12 @@ describe('WindowFocusService', () => {
     const { windows, service } = setup();
     const client = new AbortController();
     const result = settle(service.focus({ target: 'mcp', title: 'marker', signal: client.signal }));
-    await vi.advanceTimersByTimeAsync(TITLE_WAIT.pollMs);
+    await clock.advance(TITLE_WAIT.pollMs);
     client.abort(new Error('the client hung up'));
-    await vi.advanceTimersByTimeAsync(0);
+    await clock.advance(0);
     expect(result.error).toBeDefined();
     windows.addWindow(101, 'marker - Chromium');
-    await vi.advanceTimersByTimeAsync(TITLE_WAIT.timeoutMs);
+    await clock.advance(TITLE_WAIT.timeoutMs);
     expect(windows.focused).toEqual([]);
   });
 
@@ -113,10 +119,10 @@ describe('WindowFocusService', () => {
     const { windows, service } = setup();
     const window = windows.addWindow(201, 'Loading - Chromium');
     const result = settle(service.focus({ target: 'playwright', title: 'sr-focus-x' }));
-    await vi.advanceTimersByTimeAsync(300);
+    await clock.advance(300);
     expect(result.done).toBe(false);
     windows.windows = [{ ...window, title: 'sr-focus-x - Chromium' }];
-    await vi.advanceTimersByTimeAsync(TITLE_WAIT.pollMs);
+    await clock.advance(TITLE_WAIT.pollMs);
     expect(result.value).toEqual({ title: 'sr-focus-x - Chromium', pid: 201 });
   });
 
@@ -124,7 +130,7 @@ describe('WindowFocusService', () => {
     const { windows, service } = setup();
     windows.addWindow(999, 'sr-focus-x - Chromium'); // not the server's
     const result = settle(service.focus({ target: 'playwright', title: 'sr-focus-x' }));
-    await vi.advanceTimersByTimeAsync(TITLE_WAIT.timeoutMs);
+    await clock.advance(TITLE_WAIT.timeoutMs);
     expect(result.error).toMatchObject({ code: 'NOT_FOUND' });
     expect(windows.focused).toEqual([]);
   });
@@ -172,7 +178,7 @@ describe('WindowFocusService', () => {
     };
     const keys = input.pressKeys({ keys: 'h' });
     const focused = service.focus({ target: 'mcp' }).then(() => order.push('focus'));
-    await vi.advanceTimersByTimeAsync(10);
+    await clock.advance(10);
     await Promise.all([keys, focused]);
     expect(order).toEqual(['key h', 'focus']);
   });

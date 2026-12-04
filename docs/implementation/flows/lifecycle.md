@@ -45,7 +45,7 @@ sequenceDiagram
             Main-->>CLI: logged, rejects: stderr, exit code 1
         else console
             loop until a port listens, or the person quits (then as above)
-                TS->>Op: ask for a port
+                TS->>Op: askForPort: asks until the answer is a number
                 TS->>TS: check the value (ConfigService.check)
                 TS->>TCP: start (new port)
             end

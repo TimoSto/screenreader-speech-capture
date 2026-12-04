@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import type { ServiceSettings } from '../../../application/ports/out/process-supervisor.js';
+import type { ServiceSettings } from '../../../domain/child-service.js';
 import type { RestartPolicy } from '../../../domain/child-service.js';
 import { ChildProcessSupervisor } from '../process/child-process-supervisor.js';
 import type { Prepare } from '../process/types.js';

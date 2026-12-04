@@ -8,7 +8,6 @@ export interface AppWindow {
   /** The process that owns it. */
   readonly pid: number;
   readonly title: string;
-  readonly className: string;
 }
 
 /**

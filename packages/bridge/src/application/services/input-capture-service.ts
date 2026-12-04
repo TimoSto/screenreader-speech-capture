@@ -1,4 +1,4 @@
-import type { SpeechEntry } from '../../domain/speech-entry.js';
+import { CaptureWindow, SettleWindow } from '../../domain/capture-window.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import {
   CAPTURE_LIMITS,
@@ -18,13 +18,13 @@ import type {
 import type { Clock } from '../ports/out/clock.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason, linkSignals } from '../shared/abort.js';
-import { followLog, type FollowOptions } from '../shared/follow-log.js';
+import { followUntil, type FollowOptions, type UntilStep } from '../shared/follow-log.js';
 import { intOption } from '../shared/int-option.js';
 
 interface InputCaptureDeps {
   input: SendNativeInput;
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'lastSpeechAt'>;
-  events: SpeechEventBus;
+  events: Pick<SpeechEventBus, 'subscribe'>;
   clock: Clock;
   /** A new `pace` for each look through the buffer (see `FollowOptions`), as for the wait. */
   pace?: (() => FollowOptions['pace']) | undefined;
@@ -52,8 +52,6 @@ function parseOptions(options: CaptureOptions): Options {
     settleMs: ms('settleMs', settleMs),
   };
 }
-
-const toError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
 
 /**
  * Native input that records the speech it causes (docs/usage/native-input.md#capturing-the-speech-an-input-causes).
@@ -98,115 +96,71 @@ export class InputCaptureService implements CaptureInput {
   }
 
   /**
-   * Waits until the newest speech is `settleMs` old, at most `timeoutMs`: after that the input
-   * is sent anyway, and the trailing speech shows in the capture. Markers and clears don't shorten
-   * the wait: it goes by when speech was received, not by what the buffer holds.
+   * Waits for the speech to settle ({@link SettleWindow}). Markers and clears don't shorten the
+   * wait: it goes by when speech was received, not by what the buffer holds.
    */
-  private async settle({ settleMs, timeoutMs }: Options, signal: AbortSignal): Promise<void> {
-    const start = this.now();
-    let last = this.deps.log.lastSpeechAt?.getTime();
-    if (last === undefined || last + settleMs <= start) return;
+  private async settle(options: Options, signal: AbortSignal): Promise<void> {
+    const window = new SettleWindow(this.now(), options, this.deps.log.lastSpeechAt?.getTime());
+    if (window.settled) return;
     await this.follow(
       null,
       signal,
-      () => Math.min(last! + settleMs, start + timeoutMs),
+      () => window.deadline(),
       (event) => {
-        if (event.type === 'entry' && event.entry.kind === 'speech') {
-          last = event.entry.receivedAt.getTime();
-        }
+        if (event.type !== 'entry' || event.entry.kind !== 'speech') return undefined;
+        window.onSpeech(event.entry.receivedAt.getTime());
+        return 'rearm';
       },
     );
   }
 
-  /** Follows the speech after `startSeq` until it paused, none came, or the time ran out. */
+  /** Follows the speech after `startSeq` until its {@link CaptureWindow} has passed. */
   private async record(
     startSeq: number,
-    { quietForMs, firstWithinMs, timeoutMs }: Options,
+    options: Options,
     signal: AbortSignal,
   ): Promise<InputCaptureResult> {
-    const sentAt = this.now();
-    const end = sentAt + timeoutMs;
-    const entries: SpeechEntry[] = [];
-    let omitted = 0;
+    const window = new CaptureWindow(this.now(), options, CAPTURE_LIMITS.entries);
     let truncated = false;
-    let last: number | undefined;
     // Speech received while the input was sent is in the log already: the replay hands it over,
     // and it counts as the first speech.
-    const deadline = () =>
-      Math.min(last === undefined ? sentAt + firstWithinMs : last + quietForMs, end);
-    await this.follow(startSeq, signal, deadline, (event) => {
-      if (event.type === 'truncated') truncated = true;
-      if (event.type !== 'entry' || event.entry.kind !== 'speech') return;
-      last = event.entry.receivedAt.getTime();
-      if (entries.length < CAPTURE_LIMITS.entries) entries.push(event.entry);
-      else omitted++;
-    });
-    // Timers may fire a little early, so the status comes from the entries' times, not `now()`.
-    const status =
-      last === undefined ? 'no-speech' : last + quietForMs <= end ? 'silent' : 'timeout';
+    await this.follow(
+      startSeq,
+      signal,
+      () => window.deadline(),
+      (event) => {
+        if (event.type === 'truncated') truncated = true;
+        if (event.type !== 'entry' || event.entry.kind !== 'speech') return undefined;
+        window.onSpeech(event.entry);
+        return 'rearm';
+      },
+    );
+    const { status, entries, omitted } = window.result();
     return { status, startSeq, entries, omitted, truncated };
   }
 
   /**
    * Hands `onEvent` the log's events after `since` (`null`: only new ones) until `deadline()`
-   * (ms, read again after each speech entry) has passed. Rejects when `signal` aborts.
+   * (ms, read again at each `rearm`) has passed. Rejects when `signal` aborts.
    */
-  private follow(
+  private async follow(
     since: number | null,
     signal: AbortSignal,
     deadline: () => number,
-    onEvent: (event: WatchEvent) => void,
+    onEvent: (event: WatchEvent) => UntilStep,
   ): Promise<void> {
-    if (signal.aborted) return Promise.reject(abortReason(signal));
-    return new Promise<void>((resolve, reject) => {
-      let done = false;
-      let timer: AbortController | undefined;
-      let stopFollow: (() => void) | undefined;
-      const finish = () => {
-        done = true;
-        stopFollow?.();
-        timer?.abort();
-        signal.removeEventListener('abort', onAbort);
-      };
-      const fail = (error: Error) => {
-        if (done) return;
-        finish();
-        reject(error);
-      };
-      const onAbort = () => fail(abortReason(signal));
-      const arm = () => {
-        timer?.abort();
-        const own = new AbortController();
-        timer = own;
-        this.deps.clock.sleep(Math.max(0, deadline() - this.now()), own.signal).then(
-          () => {
-            if (done || timer !== own) return;
-            finish();
-            resolve();
-          },
-          () => {
-            // Re-armed, or ended before the time ran out.
-          },
-        );
-      };
-      signal.addEventListener('abort', onAbort, { once: true });
-      arm();
-      try {
-        stopFollow = followLog(
-          this.deps,
-          { since, sessionId: undefined },
-          (event) => {
-            if (done) return;
-            onEvent(event);
-            if (event.type === 'entry' && event.entry.kind === 'speech') arm();
-          },
-          { pace: this.deps.pace?.(), onError: (error) => fail(toError(error)) },
-        );
-        if (done) stopFollow();
-      } catch (error) {
-        fail(toError(error));
-      }
-    });
+    await followUntil(
+      this.deps,
+      {
+        since,
+        sessionId: undefined,
+        signal,
+        pace: this.deps.pace?.(),
+        timeLeft: () => deadline() - this.now(),
+        startTimer: 'at once',
+      },
+      onEvent,
+    );
   }
 
   private now(): number {

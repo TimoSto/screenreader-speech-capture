@@ -74,33 +74,37 @@ flowchart LR
 ```
 packages/bridge/src/
   domain/            Pure, no I/O:
-                     SpeechLog (the buffer and the sessions, with their rules; speech-buffer and
-                     seq-queue are its data structures), SeqCursor (a follower's position: no
+                     SpeechLog (the buffer and the sessions, with their rules, reporting every
+                     change; speech-buffer and seq-queue are its data structures), SeqCursor (a follower's position: no
                      duplicate between replay and live), SpeechEntry, SpeechEvent, Session,
                      CaptureState (listener and connections for the status), Config (defaults,
                      merge = validation), child services (settings, reachability, crash policy),
-                     KeyChord (key-name parsing), text-match (wait matching), version (exact npm
-                     versions), availability (input / focus on or off and why), native input
-                     types (mouse button, focus target, foreground window), AppError + codes
+                     KeyChord (key-name parsing), text-match (wait matching), capture and settle
+                     windows (when a capture ends), LastSeen (what a timed-out wait answers
+                     with), availability (input / focus on or off and why), native input
+                     types (mouse button, focus target, foreground window) and which window is a
+                     target's, AppError + codes
   application/
     ports/in/        driving ports (use cases): RecordSpeech, TrackCapture, SpeechUseCases (list,
                      watch, clear, mark, latest marker), WaitForSpeech, ManageSessions,
                      SendNativeInput, CaptureInput, FocusWindow, ManageConfig, GetStatus,
-                     ChildServices (start, stop, reachability), BridgeLifecycle
+                     ChildServices (start, stop), ServiceReachability, TcpStartup,
+                     BridgeLifecycle
     ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessSupervisor, InputInjector,
                      WindowSystem, Listener (the servers startup opens and shutdown closes),
-                     PortListener (the TCP listener, given its port), OperatorPrompt (asks
-                     on the console), Logger, Clock
+                     PortListener (the TCP listener, given its port, and its
+                     PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock
     services/        use-case implementations (only depend on domain + ports): SpeechService,
-                     SessionService, WaitForSpeechService, NativeInputService (the input queue),
+                     SessionService, WaitForSpeechService, NativeInputService,
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
                      ChildServicesService, BridgeLifecycleService, TcpStartupService (asks for
                      another TCP port when the configured one can't be used), TranscriptService
                      (speech lines to the log at debug)
     shared/          helpers several services use: option checks, abort helpers (linked and
                      shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
-                     replay then live events, paced, no gap: watch, wait, capture); and the
-                     contracts between services: InputQueue, StartupConfig
+                     replay then live events, paced, no gap: watch; followUntil adds the end and
+                     the timer: wait, capture), SerialInputQueue (InputQueue); and the
+                     contract between services StartupConfig
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture
@@ -111,7 +115,7 @@ packages/bridge/src/
       proxy/         passes /playwright and /playwright-mcp through to the child services
                      on loopback (HTTP streams and WebSocket tunnels)
       dto/           domain → API contract mappers, one file per resource
-    shared/net/      listen helper (PortUnavailableError for a port in use or not allowed,
+    shared/net/      the child services' loopback host, listen helper (PortUnavailableError for a port in use or not allowed,
                      else ListenError), port probe, reachable URLs of a listener,
                      used by in and out adapters
     in/cli/          flags / env → startup overrides (win over the config file)
@@ -129,7 +133,7 @@ packages/bridge/src/
                      reason (no foreground window to tell); the ExtendedKeyboard interface
     out/log/         bridge log: console + file, prefixes, colours, rotation
     out/clock/       system clock
-    out/terminal/    OperatorPrompt on the console (readline)
+    out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
   main.ts            composition root: startBridge, the only place adapters are wired to ports
   composition/       its helpers: config loading, logging, building the services, supervisors
@@ -208,12 +212,13 @@ be required to build or start it:
   robotjs adapter hands these two to an `ExtendedKeyboard` (`out/win32`, `keybd_event` through
   koffi, only on Windows). Without one, `unsupportedReason` makes `NativeInputService` refuse such a
   request before any key is sent.
-- Input is serialized in one queue, so a click and a key chord from two requests can't interleave.
+- Input is serialized in one queue (`SerialInputQueue`, shared with the window focus), so a click and a key chord from two requests can't interleave.
 - `InputCaptureService` (the `CaptureInput` port, a request with `capture`) drives
   `NativeInputService` with a `beforeInject` hook that runs inside that queue: it waits for
   `settleMs` of silence if asked, then reads the start `seq`, so nothing gets between the two
   ([decision](decisions.md#captures-of-native-input-run-on-the-bridge)). After the input it follows
-  the log with `followLog` and times the silence from the entries' `receivedAt` on the `Clock`.
+  the log with `followUntil`, and the domain's `CaptureWindow` times the silence from the entries'
+  `receivedAt` on the `Clock`.
 - `NativeInputService` reads the foreground window from the `WindowSystem` out-port in that queue,
   after `beforeInject` and before the first chord, and answers with it. A failed read is logged and
   left out: it never fails the input
@@ -228,7 +233,7 @@ be required to build or start it:
   foreground window) and brings a window to the front. `Win32WindowSystem` builds the tree and does the Alt tap /
   `AttachThreadInput` sequence on a small `Win32` interface; `win32-bindings.ts` binds that to
   koffi (an optional dependency like robotjs, loaded in `composition/window-system.ts`, only on
-  Windows) and is the only part CI can't run. The focus runs in the input queue (`InputQueue`)
+  Windows) and is the only part CI can't run. The focus runs in the input queue (`SerialInputQueue`)
   ([decision](decisions.md#the-bridge-focuses-browser-windows-it-started)).
 
 ## Client: hexagonal
@@ -499,14 +504,14 @@ One path from the bridge's domain to the agent's exit code:
 
 | Where | What |
 |---|---|
-| Bridge domain (`domain/errors.ts`) | `AppError(code, message, details?)` for every expected failure. `code` is one of `ErrorCode`, the same set as `ERROR_CODES` in `shared` (a type-level test keeps them equal). Services and the domain throw it; `invalidField(field, …)` sets `details.field`. |
-| Bridge HTTP adapter (`adapters/in/http/errors.ts`) | `sendError` maps an `AppError` to `ERROR_STATUS[code]` (`shared/src/errors.ts`) and the [error body](../usage/http-api.md#errors). Anything else is `500 INTERNAL` with a generic message; the stack goes only to the bridge log. A stream that already sent its headers is destroyed instead. |
+| Bridge domain (`domain/errors.ts`) | `AppError(code, message, details?)` for every expected failure. `code` is one of `ErrorCode`: with the HTTP adapter's `HttpErrorCode` (`FORBIDDEN`, `INTERNAL`) the same set as `ERROR_CODES` in `shared` (a type-level test keeps them equal). Services and the domain throw it; `invalidField(field, …)` sets `details.field`. |
+| Bridge HTTP adapter (`adapters/in/http/errors.ts`) | `sendError` maps an `AppError`, or the adapter's own `AccessDeniedError` (`403 FORBIDDEN`), to `ERROR_STATUS[code]` (`shared/src/errors.ts`) and the [error body](../usage/http-api.md#errors). Anything else is `500 INTERNAL` with a generic message; the stack goes only to the bridge log. A stream that already sent its headers is destroyed instead. |
 | Driven adapters | Report facts; only the disabled fallbacks (`out/input`) throw an `AppError`: `INPUT_DISABLED` with the load error as the reason. `WindowSystem.bringToFront` returns `false` when Windows refused, and `WindowFocusService` turns that into `FOCUS_FAILED` (no such window: `NOT_FOUND`). The proxy answers `SERVICE_UNAVAILABLE` for a service that isn't running. Any other thrown error stays plain and becomes `INTERNAL`. |
 | Client (`domain/errors.ts`, `adapters/out/http`) | `BridgeTransport` turns an error body into `BridgeHttpError` (`status`, `code`, `details`, and a `kind`, read off both in `http-error.ts`; services decide on the `kind` only), a failed `fetch` into `BridgeUnreachableError`, another major API version into `IncompatibleBridgeError`, a connection lost while a body arrives into `BridgeUnreachableError`, and an answer that isn't JSON or doesn't match its schema into `BridgeHttpError` `INVALID_RESPONSE`. Where an older bridge causes such an error, it adds to the message that the bridge needs an update ([decision](decisions.md#the-client-checks-only-the-major-api-version)). Waits throw `SpeechTimeoutError` / `SpeechTruncatedError` with the entries seen, or the error of the [read before a "no"](../usage/client-api.md#before-a-wait-says-no). |
 | CLI (`adapters/in/cli/errors.ts`) | A table maps each error class to its JSON `type` and exit code (`UsageError`, `ClientConfigError` → 3; `BridgeUnreachableError`, `BridgeHttpError`, `IncompatibleBridgeError` → 2; anything else `InternalError` → 4). Timeouts are not errors there: commands catch them and print a result with `status` and exit 1 ([usage](../usage/client-cli.md#results-and-errors)). |
 
 A new error code is a minor API version: add it to `ERROR_CODES` and `ERROR_STATUS` in `shared`,
-to `ErrorCode` in the bridge, and to the table in [HTTP API → Errors](../usage/http-api.md#errors).
+to `ErrorCode` in the bridge (`HttpErrorCode` if only the HTTP adapter raises it), and to the table in [HTTP API → Errors](../usage/http-api.md#errors).
 Clients treat an unknown code as an error of its HTTP status.
 
 ## Runtime model
@@ -519,7 +524,7 @@ something else, so long work is cut into steps and a few things are serialised o
 
 | Queue | Where | Why |
 |---|---|---|
-| Input queue | `NativeInputService` (a promise chain, `InputQueue`) | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` holds the queue while it waits. A request whose client left, or any at shutdown, is dropped while queued and stops between chords ([decision](decisions.md#a-client-that-gives-up-cancels-its-input)). |
+| Input queue | `SerialInputQueue` (a promise chain, `InputQueue`) | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` holds the queue while it waits. A request whose client left, or any at shutdown, is dropped while queued and stops between chords ([decision](decisions.md#a-client-that-gives-up-cancels-its-input)). |
 | Config updates | `ConfigService` (a promise chain) | Each `PUT /config` starts from the `saved` result of the one before and writes the file once ([flow](flows/config.md)). |
 | One speech log | `SpeechLog` (synchronous) | `seq`, session ids and the cap are assigned in one synchronous call per entry, so the order of `seq` is the order of arrival. |
 

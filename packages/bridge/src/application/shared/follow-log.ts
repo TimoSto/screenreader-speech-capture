@@ -1,7 +1,9 @@
 import { SeqCursor } from '../../domain/seq-cursor.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
-import type { WatchListener } from '../ports/in/speech.js';
+import type { WatchEvent, WatchListener } from '../ports/in/speech.js';
+import type { Clock } from '../ports/out/clock.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
+import { abortReason } from './abort.js';
 
 /** Entries a replay reads from the log at a time. */
 export const REPLAY_PAGE = 500;
@@ -36,7 +38,7 @@ export interface FollowOptions {
  * `since`; it ignores `truncated`).
  */
 export function followLog(
-  deps: { log: Pick<SpeechLog, 'page' | 'headSeq'>; events: SpeechEventBus },
+  deps: { log: Pick<SpeechLog, 'page' | 'headSeq'>; events: Pick<SpeechEventBus, 'subscribe'> },
   {
     since: requested,
     sessionId,
@@ -132,4 +134,93 @@ export function followLog(
     });
   }
   return stop;
+}
+
+export interface Until {
+  since: number | null;
+  sessionId: number | null | undefined;
+  /** Ends the follow, which then rejects with the signal's reason. */
+  signal: AbortSignal;
+  pace?: FollowOptions['pace'];
+  /** The ms left from now, asked whenever the timer starts. */
+  timeLeft: () => number;
+  /**
+   * When the timer first starts: `at once`, or once the follow has `caught up` (see
+   * `FollowOptions.onCaughtUp`), so a short time can't cut a paced replay short.
+   */
+  startTimer: 'at once' | 'caught up';
+}
+
+/** `done` ends the follow, `rearm` starts the timer again with the time left then. */
+export type UntilStep = 'done' | 'rearm' | undefined;
+
+/**
+ * {@link followLog} until `onEvent` says `done`, the time runs out (`timeout`) or the signal
+ * aborts. Nothing is listening or running any more once it has settled.
+ */
+export function followUntil(
+  deps: {
+    log: Pick<SpeechLog, 'page' | 'headSeq'>;
+    events: Pick<SpeechEventBus, 'subscribe'>;
+    clock: Pick<Clock, 'sleep'>;
+  },
+  { since, sessionId, signal, pace, timeLeft, startTimer }: Until,
+  onEvent: (event: WatchEvent) => UntilStep,
+): Promise<'done' | 'timeout'> {
+  if (signal.aborted) return Promise.reject(abortReason(signal));
+  return new Promise((resolve, reject) => {
+    let done = false;
+    let timer: AbortController | undefined;
+    let stop: (() => void) | undefined;
+    const finish = () => {
+      done = true;
+      stop?.();
+      timer?.abort();
+      signal.removeEventListener('abort', onAbort);
+    };
+    const succeed = (how: 'done' | 'timeout') => {
+      if (done) return;
+      finish();
+      resolve(how);
+    };
+    const fail = (error: unknown) => {
+      if (done) return;
+      finish();
+      reject(error instanceof Error ? error : new Error(String(error)));
+    };
+    const onAbort = () => fail(abortReason(signal));
+    const arm = () => {
+      if (done) return;
+      timer?.abort();
+      const own = new AbortController();
+      timer = own;
+      deps.clock.sleep(Math.max(0, timeLeft()), own.signal).then(
+        () => {
+          if (timer === own) succeed('timeout');
+        },
+        () => {
+          // Re-armed, or ended before the time ran out.
+        },
+      );
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    if (startTimer === 'at once') arm();
+    try {
+      // `onEvent` can be done before `followLog` returns: `done` covers that.
+      stop = followLog(
+        deps,
+        { since, sessionId },
+        (event) => {
+          if (done) return;
+          const step = onEvent(event);
+          if (step === 'done') succeed('done');
+          else if (step === 'rearm') arm();
+        },
+        { pace, onCaughtUp: startTimer === 'caught up' ? arm : undefined, onError: fail },
+      );
+      if (done) stop();
+    } catch (error) {
+      fail(error);
+    }
+  });
 }

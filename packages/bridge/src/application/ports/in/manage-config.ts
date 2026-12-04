@@ -1,11 +1,8 @@
 import type { Config } from '../../../domain/config/index.js';
 
-export interface ReadConfig {
+export interface ManageConfig {
   /** The configuration in use. It doesn't change while the bridge runs. */
   get(): Config;
-}
-
-export interface ManageConfig extends ReadConfig {
   /**
    * The configuration the next start will use: the one in use with every update since the start
    * on top (flags and environment variables not applied, see `overrides`).

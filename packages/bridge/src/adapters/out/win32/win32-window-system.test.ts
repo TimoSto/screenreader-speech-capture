@@ -27,7 +27,6 @@ function fakeWin32(windows: FakeWindow[], processes: { pid: number; parentPid: n
     isVisible: (hwnd) => byHwnd(hwnd).visible ?? true,
     ownerWindow: (hwnd) => byHwnd(hwnd).owner ?? 0,
     title: (hwnd) => byHwnd(hwnd).title,
-    className: () => 'Chrome_WidgetWin_1',
     isMinimized: (hwnd) => byHwnd(hwnd).minimized ?? false,
     restore: (hwnd) => void calls.push(`restore ${hwnd}`),
     tapAlt: () => void calls.push('alt'),

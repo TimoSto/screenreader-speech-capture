@@ -1,6 +1,7 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type { ServiceName } from '../../domain/child-service.js';
 import { AppError, invalidField } from '../../domain/errors.js';
+import { findTargetWindow } from '../../domain/native-input.js';
 import type { FocusedWindow, FocusRequest, FocusWindow } from '../ports/in/focus-window.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
@@ -72,12 +73,7 @@ export class WindowFocusService implements FocusWindow {
     for (let attempt = 0; attempt < tries; attempt++) {
       if (attempt > 0) await clock.sleep(TITLE_WAIT.pollMs, signal);
       const tree = await windows.processTree(pid);
-      const found = (await windows.topLevelWindows()).find(
-        (window) =>
-          tree.has(window.pid) &&
-          window.title !== '' &&
-          (title === undefined || window.title.includes(title)),
-      );
+      const found = findTargetWindow(await windows.topLevelWindows(), tree, title);
       if (found) return found;
     }
     return undefined;

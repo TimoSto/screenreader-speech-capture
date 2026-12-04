@@ -1,64 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryConfigStore, MemoryLogger } from '../../../test/fakes.js';
+import {
+  FakePortListener,
+  MemoryConfigStore,
+  MemoryLogger,
+  ScriptedPrompt,
+} from '../../../test/fakes.js';
 import { DEFAULT_CONFIG, mergeConfig, type ConfigPatch } from '../../domain/config/index.js';
-import { PortUnavailableError } from '../../domain/errors.js';
-import type { PortListener } from '../ports/out/listener.js';
-import type { OperatorPrompt } from '../ports/out/operator-prompt.js';
+import { tcpStartupHints } from '../../composition/tcp-startup-hints.js';
+import { PortUnavailableError } from '../ports/out/listener.js';
 import { ConfigService } from './config-service.js';
 import { TcpStartupService } from './tcp-startup-service.js';
-
-/** Listens on any port but the busy and the denied ones. */
-class FakeListener implements PortListener {
-  readonly tried: number[] = [];
-  listening: number | undefined;
-  failure: Error | undefined;
-
-  constructor(
-    private readonly busy: number[] = [],
-    private readonly denied: number[] = [],
-  ) {}
-
-  start(port: number): Promise<number> {
-    this.tried.push(port);
-    if (this.failure) return Promise.reject(this.failure);
-    if (this.busy.includes(port)) {
-      return Promise.reject(
-        new PortUnavailableError(`Cannot listen on :${port}: in use`, port, 'in-use'),
-      );
-    }
-    if (this.denied.includes(port)) {
-      return Promise.reject(
-        new PortUnavailableError(`Cannot listen on :${port}: denied`, port, 'denied'),
-      );
-    }
-    this.listening = port;
-    return Promise.resolve(port);
-  }
-
-  stop(): Promise<void> {
-    this.listening = undefined;
-    return Promise.resolve();
-  }
-}
-
-/** Answers with `answers` in turn, then cancels. */
-class ScriptedPrompt implements OperatorPrompt {
-  readonly questions: string[] = [];
-
-  constructor(private readonly answers: (string | undefined)[]) {}
-
-  ask(question: string): Promise<string | undefined> {
-    this.questions.push(question);
-    return Promise.resolve(this.answers.shift());
-  }
-}
 
 function setup(
   options: {
     file?: ConfigPatch;
     busy?: number[];
     denied?: number[];
-    answers?: (string | undefined)[];
+    answers?: (number | undefined)[];
     noPrompt?: boolean;
     pinnedBy?: string;
   } = {},
@@ -72,13 +30,13 @@ function setup(
     active: mergeConfig(DEFAULT_CONFIG, file),
     file,
   });
-  const listener = new FakeListener(options.busy, options.denied);
+  const listener = new FakePortListener(options.busy, options.denied);
   const prompt = new ScriptedPrompt(options.answers ?? []);
   const service = new TcpStartupService({
     listener,
     config,
     ...(options.noPrompt === true ? {} : { prompt }),
-    ...(options.pinnedBy === undefined ? {} : { pinnedBy: options.pinnedBy }),
+    hints: tcpStartupHints(store.location, options.pinnedBy),
     configLocation: store.location,
     logger,
   });
@@ -90,7 +48,7 @@ describe('TcpStartupService', () => {
     const { service, listener, prompt, store } = setup({ file: { tcp: { port: 5000 } } });
     await expect(service.start()).resolves.toBe(5000);
     expect(listener.listening).toBe(5000);
-    expect(prompt.questions).toEqual([]);
+    expect(prompt.asked).toEqual([]);
     expect(store.saved).toBeUndefined();
 
     await service.stop();
@@ -101,13 +59,13 @@ describe('TcpStartupService', () => {
     const { service, listener, prompt } = setup();
     listener.failure = new Error('no such address');
     await expect(service.start()).rejects.toThrow('no such address');
-    expect(prompt.questions).toEqual([]);
+    expect(prompt.asked).toEqual([]);
   });
 
   it('asks nothing for port 0', async () => {
     const { service, prompt } = setup({ file: { tcp: { port: 0 } }, busy: [0] });
     await expect(service.start()).rejects.toBeInstanceOf(PortUnavailableError);
-    expect(prompt.questions).toEqual([]);
+    expect(prompt.asked).toEqual([]);
   });
 
   it('asks nothing when a flag sets the port, and says where to change it', async () => {
@@ -117,7 +75,7 @@ describe('TcpStartupService', () => {
     expect((error as Error).message).toBe(
       'Cannot listen on :4449: in use. --tcp-port sets this port: choose a free one there',
     );
-    expect(prompt.questions).toEqual([]);
+    expect(prompt.asked).toEqual([]);
   });
 
   it('says how to choose a port when nobody can answer', async () => {
@@ -134,23 +92,19 @@ describe('TcpStartupService', () => {
       file: { log: { level: 'debug' } },
       busy: [4449, 6000],
       denied: [6001],
-      answers: ['abc', '0', '70000', '5151', '6000', '6001', ' 6002 '],
+      answers: [0, 70000, 5151, 6000, 6001, 6002],
     });
 
     await expect(service.start()).resolves.toBe(6002);
 
     expect(listener.listening).toBe(6002);
     expect(listener.tried).toEqual([4449, 6000, 6001, 6002]);
-    expect(prompt.questions).toHaveLength(7);
-    expect(prompt.questions[0]).toBe(
-      "TCP port 4449 can't be used. TCP port for the socket voice (Enter to quit): ",
-    );
+    expect(prompt.asked).toEqual([4449, 4449, 4449, 4449, 4449, 4449]);
     expect(store.saved).toEqual({ log: { level: 'debug' }, tcp: { port: 6002 } });
     expect(config.get().tcp.port).toBe(6002);
     expect(config.getSaved().tcp.port).toBe(6002);
     expect(logger.lines).toEqual([
       'warn Cannot listen on :4449: in use',
-      'warn "abc" is not a port number',
       'warn port 0 picks another port on every start, but the voice needs a fixed one',
       expect.stringMatching(/^warn tcp\.port: /),
       'warn tcp.port: port 5151 is already used by http.port',
@@ -162,25 +116,22 @@ describe('TcpStartupService', () => {
   });
 
   it('refuses a port an enabled child service uses', async () => {
-    const { service, logger } = setup({ busy: [4449], answers: ['3000', '6002'] });
+    const { service, logger } = setup({ busy: [4449], answers: [3000, 6002] });
     await expect(service.start()).resolves.toBe(6002);
     expect(logger.lines).toContain('warn tcp.port: port 3000 is already used by playwright.port');
   });
 
-  it.each([[''], ['q'], ['QUIT'], [undefined]])(
-    'gives up at %j and saves nothing',
-    async (answer) => {
-      const { service, listener, store } = setup({ busy: [4449], answers: ['abc', answer] });
-      const error = await service.start().catch((e: unknown) => e);
-      expect(error).toBeInstanceOf(PortUnavailableError);
-      expect((error as Error).message).toContain('Start with --tcp-port <port>');
-      expect(listener.listening).toBeUndefined();
-      expect(store.saved).toBeUndefined();
-    },
-  );
+  it('gives up when the person quits and saves nothing', async () => {
+    const { service, listener, store } = setup({ busy: [4449], answers: [undefined] });
+    const error = await service.start().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(PortUnavailableError);
+    expect((error as Error).message).toContain('Start with --tcp-port <port>');
+    expect(listener.listening).toBeUndefined();
+    expect(store.saved).toBeUndefined();
+  });
 
   it('keeps the chosen port when it cannot be saved, and says how to use it next time', async () => {
-    const { service, store, logger } = setup({ busy: [4449], answers: ['6002'] });
+    const { service, store, logger } = setup({ busy: [4449], answers: [6002] });
     store.failSave = true;
     await expect(service.start()).resolves.toBe(6002);
     expect(logger.lines).toContain(
@@ -189,7 +140,7 @@ describe('TcpStartupService', () => {
   });
 
   it('passes on a failure that is not about the port while asking', async () => {
-    const { service, listener } = setup({ busy: [4449], answers: ['6002'] });
+    const { service, listener } = setup({ busy: [4449], answers: [6002] });
     const start = service.start();
     listener.failure = new Error('out of file handles');
     await expect(start).rejects.toThrow('out of file handles');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isExactVersion } from './version.js';
+import { isExactVersion } from './exact-version.js';
 
 describe('isExactVersion', () => {
   it.each(['1.56.1', '0.0.0', '1.57.0-beta-1', '1.0.0-rc.2'])('accepts %j', (version) => {

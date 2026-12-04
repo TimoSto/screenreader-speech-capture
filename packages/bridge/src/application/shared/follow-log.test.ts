@@ -1,19 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DeferredEventBus } from '../../../test/fakes.js';
-import { SystemClock } from '../../adapters/out/clock/system-clock.js';
-import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
-import { SpeechLog } from '../../domain/speech-log.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DeferredEventBus, FakeClock, SyncEventBus, speechLog } from '../../../test/fakes.js';
 import type { WatchEvent } from '../ports/in/speech.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { SpeechService } from '../services/speech-service.js';
 import { followLog } from './follow-log.js';
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+let clock: FakeClock;
+beforeEach(() => (clock = new FakeClock()));
 
 /** The buses the `SpeechEventBus` contract allows: one that delivers at once, one that delivers late. */
 const buses: [string, () => SpeechEventBus & { flush(): void }][] = [
-  ['a synchronous bus', () => Object.assign(new InProcessEventBus(), { flush: () => {} })],
+  ['a synchronous bus', () => Object.assign(new SyncEventBus(), { flush: () => {} })],
   ['a bus that delivers late', () => new DeferredEventBus()],
 ];
 
@@ -26,11 +23,12 @@ const show = (event: WatchEvent) =>
 
 describe.each(buses)('followLog on %s', (_, createBus) => {
   function setup(maxEntries = 100, runStart = 1) {
-    const log = new SpeechLog(maxEntries, runStart);
     const events = createBus();
-    const speech = new SpeechService({ log, events, clock: new SystemClock() });
+    const log = speechLog(events, maxEntries, runStart);
+    const speech = new SpeechService({ log, events, clock });
     const say = (...texts: string[]) => {
-      for (const text of texts) speech.record({ text, voice: null, connectionId: 1 });
+      for (const text of texts)
+        speech.record({ text, voice: null, connectionId: 1, source: 'tcp' });
     };
     const seen: string[] = [];
     const follow = (
@@ -66,7 +64,7 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
       pace: () => (++calls === 1 ? new Promise<void>((resolve) => (release = resolve)) : undefined),
       resume: async () => {
         release?.();
-        await vi.advanceTimersByTimeAsync(0);
+        await clock.advance(0);
       },
     };
   }
@@ -227,7 +225,7 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
     say('b1');
     speech.clear();
     events.flush();
-    expect(seen).toEqual(['a1', 'clear']);
+    expect(seen).toEqual(['a1', 'session', 'session', 'clear']);
   });
 
   it('passes a scoped clear only to feeds of that scope, and to unfiltered ones', () => {

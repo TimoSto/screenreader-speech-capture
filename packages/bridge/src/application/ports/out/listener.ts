@@ -20,3 +20,23 @@ export interface PortListener {
   start(port: number): Promise<number>;
   stop(): Promise<void>;
 }
+
+/** Why a listener can't use its port. */
+export type PortUnavailableReason = 'in-use' | 'denied';
+
+/**
+ * A listener can't use its port: something else listens on it (`EADDRINUSE`), or the system
+ * doesn't allow it (`EACCES`, for example a port in a Windows excluded port range). Startup may
+ * ask for another TCP port then (docs/implementation/tcp-capture.md#listening-and-connections).
+ */
+export class PortUnavailableError extends Error {
+  override readonly name = 'PortUnavailableError';
+
+  constructor(
+    message: string,
+    readonly port: number,
+    readonly reason: PortUnavailableReason,
+  ) {
+    super(message);
+  }
+}

@@ -17,20 +17,21 @@ import { intOption } from '../shared/int-option.js';
 
 interface SpeechServiceDeps {
   log: SpeechLog;
-  events: SpeechEventBus;
+  /** Only followed: the speech log reports its own changes. */
+  events: Pick<SpeechEventBus, 'subscribe'>;
   clock: Pick<Clock, 'now'>;
 }
 
 /**
  * Recording, reading, clearing and marking speech: every entry gets its `seq` and `sessionId`
- * from the speech log and `receivedAt` from the clock, and is published on the event bus
+ * from the speech log and `receivedAt` from the clock
  * (docs/implementation/tcp-capture.md#from-line-to-speech-entry).
  */
 export class SpeechService implements RecordSpeech, SpeechUseCases {
   constructor(private readonly deps: SpeechServiceDeps) {}
 
-  record({ text, voice, connectionId }: CapturedSpeech): void {
-    this.add({ kind: 'speech', text, source: 'tcp', voice, connectionId });
+  record({ text, voice, source, connectionId }: CapturedSpeech): void {
+    this.add({ kind: 'speech', text, source, voice, connectionId });
   }
 
   list(options: ListOptions = {}): SpeechPage {
@@ -58,12 +59,8 @@ export class SpeechService implements RecordSpeech, SpeechUseCases {
     // `active`: the current session's scope, or everything when none is current.
     const session =
       filter === 'active' ? (this.deps.log.resolveFilter(filter) ?? undefined) : filter;
-    if (session === undefined) {
-      this.deps.log.clear();
-      this.deps.events.publish({ type: 'clear' });
-      return;
-    }
-    this.deps.events.publish({ type: 'clear', sessionId: this.deps.log.clearScope(session) });
+    if (session === undefined) this.deps.log.clear();
+    else this.deps.log.clearScope(session);
   }
 
   /** The speech log trims the label and refuses an empty or too long one. */
@@ -83,8 +80,6 @@ export class SpeechService implements RecordSpeech, SpeechUseCases {
   }
 
   private add(entry: Omit<SpeechDraft, 'receivedAt'>): SpeechEntry {
-    const stored = this.deps.log.append({ ...entry, receivedAt: this.deps.clock.now() });
-    this.deps.events.publish({ type: 'entry', entry: stored });
-    return stored;
+    return this.deps.log.append({ ...entry, receivedAt: this.deps.clock.now() });
   }
 }

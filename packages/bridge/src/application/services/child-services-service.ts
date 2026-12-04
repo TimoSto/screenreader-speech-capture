@@ -5,8 +5,7 @@ import {
   type ServiceName,
 } from '../../domain/child-service.js';
 import type { Config } from '../../domain/config/index.js';
-import type { ChildServices } from '../ports/in/child-services.js';
-import type { Logger } from '../ports/out/logger.js';
+import type { ChildServices, ServiceReachability } from '../ports/in/child-services.js';
 import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
 
 interface ChildServicesDeps {
@@ -14,12 +13,10 @@ interface ChildServicesDeps {
   supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;
   /** The active configuration. A getter: the service only reads the value. */
   config: () => Config;
-  /** `[bridge]` log. */
-  logger: Logger;
 }
 
 /** Runs the Playwright server and Playwright MCP as the configuration says. */
-export class ChildServicesService implements ChildServices {
+export class ChildServicesService implements ChildServices, ServiceReachability {
   constructor(private readonly deps: ChildServicesDeps) {}
 
   async startEnabled(): Promise<void> {
