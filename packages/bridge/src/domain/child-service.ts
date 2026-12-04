@@ -18,6 +18,13 @@ export interface ServiceSettings {
   readonly version: string | null;
 }
 
+/** The settings with the version resolved (the configured one or the default). */
+export interface ResolvedSettings {
+  readonly host: string;
+  readonly port: number;
+  readonly version: string;
+}
+
 /** Where a client's request to a service goes: its port while it runs, otherwise why not. */
 export type Reachability = { readonly port: number } | { readonly unavailable: string };
 

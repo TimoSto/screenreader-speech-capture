@@ -41,7 +41,7 @@ flowchart LR
     subgraph OUT["Driven adapters"]
         MEM["out/memory<br/>event bus"]
         CFG["out/fs-config<br/>config.json"]
-        SUP["out/process, out/playwright, out/mcp, out/npm<br/>process supervisors + installs"]
+        SUP["out/process, out/playwright, out/mcp, out/npm<br/>child processes + installs"]
         ROBOT["out/robotjs<br/>InputInjector"]
         WIN["out/win32<br/>WindowSystem (koffi)"]
         OFF["out/input<br/>disabled fallbacks"]
@@ -90,7 +90,7 @@ packages/bridge/src/
                      SendNativeInput, CaptureInput, FocusWindow, ManageConfig, GetStatus,
                      ChildServices (start, stop), ServiceReachability, TcpStartup,
                      BridgeLifecycle
-    ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessSupervisor, InputInjector,
+    ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessRunner, InputInjector,
                      WindowSystem, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
                      PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock
@@ -99,12 +99,13 @@ packages/bridge/src/
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
                      ChildServicesService, BridgeLifecycleService, TcpStartupService (asks for
                      another TCP port when the configured one can't be used), TranscriptService
-                     (speech lines to the log at debug)
+                     (speech lines to the log at debug), SupervisedService (one child service:
+                     readiness, restarts with backoff)
     shared/          helpers several services use: option checks, abort helpers (linked and
                      shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
                      replay then live events, paced, no gap: watch; followUntil adds the end and
                      the timer: wait, capture), SerialInputQueue (InputQueue); and the
-                     contract between services StartupConfig
+                     contracts between services StartupConfig and ProcessSupervisor
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture
@@ -121,11 +122,11 @@ packages/bridge/src/
     in/cli/          flags / env → startup overrides (win over the config file)
     out/memory/      in-process event bus
     out/fs-config/   config.json in %APPDATA%
-    out/process/     generic supervisor (ProcessSupervisor): spawn, readiness, restarts
-                     with backoff, process-tree kill
+    out/process/     ProcessRunner on child processes: prepare, spawn, port check,
+                     process-tree kill (SupervisedService holds the readiness and restart rules)
     out/npm/         per-version npm install into a temp folder, renamed when complete
-    out/playwright/  the Playwright server on that supervisor (installs the configured version)
-    out/mcp/         supervisor for Playwright MCP
+    out/playwright/  the Playwright server as such a program (installs the configured version)
+    out/mcp/         Playwright MCP as such a program
     out/robotjs/     InputInjector on @jitsi/robotjs (mouse click, key chords)
     out/win32/       WindowSystem on koffi + user32 (process tree, top-level windows, foreground),
                      the numpad keys robotjs can't send

@@ -11,8 +11,8 @@ The docs in `docs/` describe the full planned design (UI, client, Playwright/MCP
 input); much of it is **not implemented yet**. Check `docs/ROADMAP.md` for what exists — currently
 `packages/bridge`, `packages/shared` and `tools/fake-speech` are real (M1 capture core), and
 `packages/client` has the M2 library, version check, CLI and SSE live feed (`onSpeech` / `tail`).
-The bridge also supervises the Playwright server and Playwright MCP (M3: `adapters/out/process` is
-the generic supervisor, `adapters/out/npm` the per-version npm install, `adapters/out/playwright`
+The bridge also supervises the Playwright server and Playwright MCP (M3: `SupervisedService` in the
+application supervises, on the processes of `adapters/out/process`, `adapters/out/npm` the per-version npm install, `adapters/out/playwright`
 installs and runs the configured Playwright version, `adapters/out/mcp` runs the `@playwright/mcp`
 dependency). Native input (M4) is real too: `NativeInputService` + `InputInjector` port in the
 bridge (robotjs adapter, optional dependency, `DisabledInputInjector` fallback), `NativeInput` in
@@ -68,7 +68,7 @@ details in `docs/implementation/architecture.md`). The bridge:
 - `domain/` — pure model (`SpeechLog`: the buffer and the sessions with their rules; speech
   entries, config, text matching, errors). No I/O, imports nothing from outer layers.
 - `application/ports/in/` (use cases), `application/ports/out/` (driven ports: event bus,
-  clock, config store, logger, process supervisor), `application/services/` (use-case
+  clock, config store, logger, process runner), `application/services/` (use-case
   implementations depending only on domain + ports), `application/shared/` (helpers several
   services use and the contracts between services; adapters may not import it).
 - `adapters/in/` (tcp, http, cli), `adapters/out/` (memory, fs-config, log, clock, terminal,

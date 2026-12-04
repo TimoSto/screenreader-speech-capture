@@ -52,12 +52,6 @@ measure the bridge's RSS (`ps -o rss`) before and after any change.
 
 ## Needs a decision (largest payoff, highest risk)
 
-- **S5** *(open)* **Playwright / MCP supervision stack** (about 1,300 lines, over 20% of the bridge, M3 is marked
-  done): process supervisor, per-version npm installer, Playwright server and MCP runners, HTTP and
-  WebSocket proxy. It does not capture or serve speech. Options: (a) keep, off by default; (b) drop
-  only the per-version installer and the `playwright.version` setting (about 300 lines, removes the
-  runtime `npm install`); (c) remove supervision and the proxy and document running
-  `playwright run-server` yourself.
 - **S6** *(open)* **`tools/release`** (about 530 lines plus about 290 lines of workflows): independent per-package
   versions from Conventional Commit PR titles. Independent versions let one package release
   without the other ([decision](decisions.md#the-client-checks-only-the-major-api-version)); if

@@ -1,45 +1,39 @@
-import { spawn, type ChildProcess } from 'node:child_process';
-import { setTimeout as delay } from 'node:timers/promises';
-import type { Logger } from '../../../application/ports/out/logger.js';
-import type { ProcessSupervisor } from '../../../application/ports/out/process-supervisor.js';
 import {
   nextAfterCrash,
+  type ResolvedSettings,
   type RestartPolicy,
+  type ServiceSettings,
   type ServiceState,
   type ServiceStatus,
-  type ServiceSettings,
-} from '../../../domain/child-service.js';
-import { portOpen } from '../../shared/net/port-probe.js';
-import { killTree, pipeLines, trackTree, treeSpawnOptions } from './process-tree.js';
-import type { Command, Prepare, ResolvedSettings } from './types.js';
+} from '../../domain/child-service.js';
+import type { Clock } from '../ports/out/clock.js';
+import type { Logger } from '../ports/out/logger.js';
+import type { ProcessExit, ProcessRunner, RunningProcess } from '../ports/out/process-runner.js';
+import type { ProcessSupervisor } from '../shared/process-supervisor.js';
 
-interface ChildProcessSupervisorOptions {
+interface SupervisedServiceDeps {
   /** Service name for the `[bridge]` log and hints, for example `playwright`. */
   name: string;
   settings: ServiceSettings;
   defaultVersion: string;
-  prepare: Prepare;
+  runner: ProcessRunner;
+  clock: Clock;
   /** `[bridge]` log: starts, crashes, restarts. */
   logger: Logger;
-  /** Log for the service's own output, under its prefix. */
-  output: Logger;
   policy?: RestartPolicy;
   /** Interval of the port check. Default 200 ms. */
   probeIntervalMs?: number;
-  /** Variables of the bridge's environment the child doesn't inherit. */
-  hiddenEnv?: readonly string[];
 }
 
 /** How long the port may take to open after the start, before it counts as a crash. */
-const READY_TIMEOUT_MS = 60_000;
+export const READY_TIMEOUT_MS = 60_000;
 
 /**
  * Runs one child service (docs/usage/operations.md#child-service-crashes): prepare, spawn, wait for
  * its port, restart after a crash with a growing delay, give up after too many crashes in a row,
- * and kill the whole process tree on stop.
+ * and end the whole process tree on stop.
  */
-export class ChildProcessSupervisor implements ProcessSupervisor {
-  private readonly settings: ServiceSettings;
+export class SupervisedService implements ProcessSupervisor {
   /** Settings of the current run, until it is stopped. `status()` reports these. */
   private active: ResolvedSettings | null = null;
   private state: ServiceState = 'stopped';
@@ -47,19 +41,17 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
   private exitCode: number | null = null;
   private lastError: string | null = null;
   private crashesInRow = 0;
-  private child: ChildProcess | null = null;
+  private child: RunningProcess | null = null;
   private runningSince: number | null = null;
   /** When the current launch began, for the time to `running` in the log. */
   private launchedAt = 0;
-  private restartTimer: NodeJS.Timeout | undefined;
+  /** Of the current launch: aborting it ends its preparation and its waits. */
   private abort: AbortController | null = null;
   /** Bumped by every launch and stop, so callbacks of an older run do nothing. */
   private generation = 0;
   private waiters: (() => void)[] = [];
 
-  constructor(private readonly options: ChildProcessSupervisorOptions) {
-    this.settings = options.settings;
-  }
+  constructor(private readonly deps: SupervisedServiceDeps) {}
 
   pid(): number | null {
     return this.state === 'running' ? (this.child?.pid ?? null) : null;
@@ -93,7 +85,6 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
 
   async stop(): Promise<void> {
     this.generation++;
-    clearTimeout(this.restartTimer);
     this.abort?.abort();
     this.abort = null;
     const child = this.child;
@@ -102,13 +93,13 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
     this.active = null;
     const wasStopped = this.state === 'stopped';
     this.setState('stopped');
-    if (!wasStopped) this.options.logger.info(`${this.options.name} stopped`);
-    if (child) await killTree(child);
+    if (!wasStopped) this.deps.logger.info(`${this.deps.name} stopped`);
+    if (child) await child.kill();
   }
 
   private resolved(): ResolvedSettings {
-    const { host, port, version } = this.settings;
-    return { host, port, version: version ?? this.options.defaultVersion };
+    const { host, port, version } = this.deps.settings;
+    return { host, port, version: version ?? this.deps.defaultVersion };
   }
 
   private setState(state: ServiceState): void {
@@ -121,39 +112,40 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
   private launch(): void {
     const generation = ++this.generation;
     const current = () => generation === this.generation;
+    const { name, runner, logger } = this.deps;
     const settings = this.resolved();
     this.active = settings;
     const abort = new AbortController();
     this.abort = abort;
     this.setState('starting');
-    this.launchedAt = Date.now();
-    this.options.logger.info(`starting ${this.options.name} ${settings.version}`);
+    this.launchedAt = this.now();
+    logger.info(`starting ${name} ${settings.version}`);
 
     const failed = (how: string, error: unknown) => {
       if (!current()) return;
       const message = error instanceof Error ? error.message : String(error);
       const cause = `${how}: ${message}`;
-      this.options.logger.error(`${this.options.name} ${cause}`);
+      logger.error(`${name} ${cause}`);
       this.crashed(null, 'failed to start', cause);
     };
 
-    this.options
+    runner
       .prepare(settings, abort.signal)
       .then(
-        async (command) => {
+        async (spawn) => {
           if (!current()) return;
           // Something on the port already (an orphan of an earlier run, another program) would
           // pass for our child's readiness, which then dies of EADDRINUSE: refuse to start.
-          if (await portOpen(settings.host, settings.port)) {
+          if (await runner.portOpen(settings.host, settings.port)) {
             if (!current()) return;
             const cause =
               `port ${settings.port} is already in use ` +
               '(a leftover process of an earlier run, or another program)';
-            this.options.logger.error(`${this.options.name}: ${cause}`);
+            logger.error(`${name}: ${cause}`);
             this.crashed(null, 'could not start', cause);
             return;
           }
-          if (current()) this.spawn(command, settings, generation);
+          if (current()) this.watch(spawn(), settings, generation, abort.signal);
         },
         (error: unknown) => failed('could not be prepared', error),
       )
@@ -161,29 +153,30 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
       .catch((error: unknown) => failed('could not be started', error));
   }
 
-  private spawn(command: Command, settings: ResolvedSettings, generation: number): void {
+  /** Follows a spawned child: until its port opens, and until it ends. */
+  private watch(
+    child: RunningProcess,
+    settings: ResolvedSettings,
+    generation: number,
+    signal: AbortSignal,
+  ): void {
     const current = () => generation === this.generation;
-    const env = { ...process.env };
-    for (const name of this.options.hiddenEnv ?? []) delete env[name];
-    const child = spawn(command.command, [...command.args], {
-      ...treeSpawnOptions,
-      env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const { name, logger } = this.deps;
     this.child = child;
-    trackTree(child);
-    pipeLines(child, this.options.output);
 
     let exited = false;
     // Why it ends, when the exit itself doesn't say (we killed it, or it never started).
     let cause: string | undefined;
-    const onExit = (code: number | null, signal: NodeJS.Signals | null) => {
-      if (exited) return;
+    void child.exited.then(({ code, signal, failure }: ProcessExit) => {
       exited = true;
       if (!current()) return;
       this.child = null;
       // A child that dies leaves its own children behind: end them too.
-      void killTree(child);
+      void child.kill();
+      if (failure !== undefined) {
+        cause = `could not be started: ${failure}`;
+        logger.error(`${name} ${cause}`);
+      }
       const what =
         code !== null
           ? `exited with code ${code}`
@@ -191,53 +184,46 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
             ? `was killed (${signal})`
             : 'failed to start';
       this.crashed(code, what, cause);
-    };
-    child.once('exit', onExit);
-    child.once('error', (error) => {
-      const failure = `could not be started: ${error.message}`;
-      this.options.logger.error(`${this.options.name} ${failure}`);
-      if (child.pid === undefined) {
-        cause = failure;
-        onExit(null, null);
-      }
     });
 
-    void this.waitForPort(settings, generation, () => exited).then((open) => {
+    void this.waitForPort(settings, signal, () => exited).then((open) => {
       if (!current() || exited) return;
       if (open) {
-        this.runningSince = Date.now();
+        this.runningSince = this.now();
         this.setState('running');
-        const seconds = ((Date.now() - this.launchedAt) / 1000).toFixed(1);
-        this.options.logger.info(`${this.options.name} running (${seconds}s)`);
+        const seconds = ((this.now() - this.launchedAt) / 1000).toFixed(1);
+        logger.info(`${name} running (${seconds}s)`);
       } else {
         cause = `did not open port ${settings.port} in time`;
-        this.options.logger.error(`${this.options.name} ${cause}, killing it`);
-        void killTree(child);
+        logger.error(`${name} ${cause}, killing it`);
+        void child.kill();
       }
     });
   }
 
   private async waitForPort(
     settings: ResolvedSettings,
-    generation: number,
+    signal: AbortSignal,
     exited: () => boolean,
   ): Promise<boolean> {
-    const deadline = Date.now() + READY_TIMEOUT_MS;
-    while (generation === this.generation && !exited() && Date.now() < deadline) {
-      if (await portOpen(settings.host, settings.port)) return true;
-      await delay(this.options.probeIntervalMs ?? 200);
+    const { runner, clock, probeIntervalMs = 200 } = this.deps;
+    const deadline = this.now() + READY_TIMEOUT_MS;
+    while (!signal.aborted && !exited() && this.now() < deadline) {
+      if (await runner.portOpen(settings.host, settings.port)) return true;
+      // Rejects only when the service is stopped, which the loop sees.
+      await clock.sleep(probeIntervalMs, signal).catch(() => undefined);
     }
     return false;
   }
 
   /** `what` goes to the log, `cause` to the status. */
   private crashed(code: number | null, what: string, cause = what): void {
-    const { name, logger } = this.options;
-    const ranForMs = this.runningSince === null ? 0 : Date.now() - this.runningSince;
+    const { name, logger, clock, policy } = this.deps;
+    const ranForMs = this.runningSince === null ? 0 : this.now() - this.runningSince;
     this.runningSince = null;
     this.exitCode = code;
     this.lastError = cause;
-    const decision = nextAfterCrash(this.crashesInRow, ranForMs, this.options.policy);
+    const decision = nextAfterCrash(this.crashesInRow, ranForMs, policy);
     this.crashesInRow = decision.crashesInRow;
 
     if (decision.action === 'fail') {
@@ -252,10 +238,18 @@ export class ChildProcessSupervisor implements ProcessSupervisor {
       `${name} ${what}, restart ${this.restarts + 1} in ${formatDelay(decision.delayMs)}`,
     );
     this.setState('crashed');
-    this.restartTimer = setTimeout(() => {
-      this.restarts++;
-      this.launch();
-    }, decision.delayMs);
+    void clock.sleep(decision.delayMs, this.abort?.signal).then(
+      () => {
+        this.restarts++;
+        this.launch();
+      },
+      // Stopped meanwhile.
+      () => undefined,
+    );
+  }
+
+  private now(): number {
+    return this.deps.clock.now().getTime();
   }
 }
 

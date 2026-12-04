@@ -1,6 +1,7 @@
-import type { ServiceStatus } from '../../../domain/child-service.js';
+import type { ServiceStatus } from '../../domain/child-service.js';
 
 /**
+ * The contract between services for child services (`SupervisedService` implements it).
  * One supervised child service (docs/usage/operations.md#child-service-crashes): installs it if
  * needed, runs it, restarts it after crashes and kills its whole process tree on stop.
  */
