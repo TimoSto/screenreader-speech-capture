@@ -8,8 +8,9 @@ Precedence: **CLI flags > environment variables > config file > defaults**.
 
 - Config file: `%APPDATA%\screenreader-speech-capture\config.json` (on Linux and macOS, for
   development: `$XDG_CONFIG_HOME` or `~/.config`, then `screenreader-speech-capture/config.json`).
-  `--config <path>` / `SR_SPEECH_CONFIG` selects another file. It holds only the settings saved so
-  far; everything else comes from the defaults.
+  `--config <path>` / `SR_SPEECH_CONFIG` selects another file; an empty `SR_SPEECH_CONFIG` counts as
+  not set, an empty `--config` is an error. The file holds only the settings saved so far;
+  everything else comes from the defaults.
 - A section or setting in the file that the bridge doesn't know (a typo, or a file saved by a later
   release before a downgrade) is ignored, with a warning in the bridge log:
   `[config] WARN tcp.prot: unknown setting in …\config.json, ignored`. Saving keeps it in the file.

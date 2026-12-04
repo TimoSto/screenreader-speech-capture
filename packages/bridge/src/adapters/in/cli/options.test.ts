@@ -73,6 +73,18 @@ describe('parseCli', () => {
     expect(options.sources.size).toBe(0);
   });
 
+  it('treats an empty SR_SPEECH_CONFIG as not set', () => {
+    expect(parseCli([], { SR_SPEECH_CONFIG: '' }).configFile).toBeUndefined();
+  });
+
+  it.each([
+    [['--config='], {}],
+    [['--config', ''], { SR_SPEECH_CONFIG: '/etc/sr.json' }],
+  ])('rejects an empty --config in %j %j', (argv, env) => {
+    expect(() => parseCli(argv, env)).toThrow(UsageError);
+    expect(() => parseCli(argv, env)).toThrow('--config: needs a path');
+  });
+
   it('leaves everything unset without flags and variables', () => {
     expect(parseCli([], {})).toEqual({
       overrides: {},
