@@ -2,7 +2,7 @@ import type { SpeechCapture } from '../../../application/ports/in/speech-capture
 import { BridgeHttpError, SpeechTruncatedError, TRUNCATED_HINT } from '../../../domain/errors.js';
 import { sessionOwnership, type SessionOwnership } from '../../../domain/session-ownership.js';
 import type { Session, SessionList } from '../../../domain/session.js';
-import type { SpeechEntry } from '../../../domain/speech-entry.js';
+import { isSpeech, type SpeechEntry } from '../../../domain/speech-entry.js';
 
 /** When the fixture attaches the speech transcript of a test to the Playwright report. */
 export type AttachMode = 'always' | 'on-failure' | 'off';
@@ -127,7 +127,8 @@ function report(testInfo: TestInfoLike, type: string, description: string): void
 }
 
 /**
- * The session's speech as the attachment shows it. Never rejects: if the speech can't be read, the
+ * The session's speech and markers (the bridge's for native input among them) as the attachment
+ * shows them. Never rejects: if the speech can't be read, the
  * text says why.
  */
 async function transcriptOf(
@@ -139,13 +140,19 @@ async function transcriptOf(
     // Ahead of the speech: what is missing is its start.
     let note = '';
     try {
-      entries = await speech.getSpeech({ session: session.id, since: session.startSeq });
+      entries = await speech.getSpeech({
+        session: session.id,
+        since: session.startSeq,
+        includeMarkers: true,
+      });
     } catch (error) {
       if (!(error instanceof SpeechTruncatedError)) throw error;
       entries = error.entries;
       note = `[incomplete: ${TRUNCATED_HINT}]\n`;
     }
-    return `${note}${entries.map((e) => e.text).join('\n') || '(no speech)'}`;
+    const lines = entries.map((e) => (isSpeech(e) ? e.text : `[marker] ${e.text}`));
+    if (!entries.some(isSpeech)) lines.push('(no speech)');
+    return `${note}${lines.join('\n')}`;
   } catch (error) {
     warn('read the speech transcript', error);
     // The bridge knows every id of its own run: one it doesn't know is from before a restart.

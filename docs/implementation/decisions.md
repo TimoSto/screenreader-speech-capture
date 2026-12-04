@@ -42,6 +42,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A client that gives up cancels its input](#a-client-that-gives-up-cancels-its-input) ([#321](https://github.com/TimoSto/screenreader-speech-capture/pull/321))
 - [Input answers name the front window, with a `200`](#input-answers-name-the-front-window-with-a-200) ([#332](https://github.com/TimoSto/screenreader-speech-capture/pull/332))
 - [Keys can require a browser, not a window](#keys-can-require-a-browser-not-a-window) ([#341](https://github.com/TimoSto/screenreader-speech-capture/pull/341))
+- [The bridge marks its input with ordinary markers](#the-bridge-marks-its-input-with-ordinary-markers) ([#463](https://github.com/TimoSto/screenreader-speech-capture/issues/463))
 
 **Releases**
 
@@ -877,3 +878,15 @@ Not dependency-cruiser or eslint-plugin-boundaries: either would mean a second h
 rules or a resolver dependency that slows lint. The local rule is about 100 lines of path
 arithmetic, needs no dependency and reports in the editor like the other rules.
 
+
+## The bridge marks its input with ordinary markers
+
+Speech without its cause is hard to read, and only a caller who remembered to call `POST /markers`
+saw one. The [bridge marks input itself](../usage/native-input.md#markers-in-the-speech-log): that
+covers every caller, and only the input queue can put the marker right before the input.
+
+They are plain `kind: "marker"` entries. A new `kind` would break released clients
+([frozen enums](#the-enums-of-api-answers-are-frozen)), and an extra field that tells them apart
+wasn't worth its place in the contract: the `keys:`, `click:` and `focus:` prefixes keep them clear
+of a caller's labels. Marking is on by default, since the log is read after the fact, with
+`mark: false` per request for tests that send many keys.

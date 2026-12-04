@@ -156,6 +156,8 @@ function hasType(value: unknown, schema: FieldSchema): boolean {
     case 'number':
       // `1e999` in JSON is `Infinity`.
       return Number.isFinite(value);
+    case 'boolean':
+      return typeof value === 'boolean';
     case 'picklist':
       return schema.options!.includes(value);
     case 'array':

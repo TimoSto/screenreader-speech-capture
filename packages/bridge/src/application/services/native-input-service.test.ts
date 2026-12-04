@@ -1,5 +1,6 @@
 import { getEventListeners } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
+import { SpeechLog } from '../../domain/speech-log.js';
 import { FakeWindowSystem, MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
 import { shuttingDown } from '../support/abort.js';
 import { SerialInputQueue } from '../support/input-queue.js';
@@ -10,7 +11,9 @@ function setup({ hang = false } = {}) {
   const injector = new RecordingInputInjector();
   const sleeps: number[] = [];
   const logger = new MemoryLogger();
+  const log = new SpeechLog(100);
   const clock = {
+    now: () => new Date(0),
     sleep: (ms: number, signal?: AbortSignal) => {
       sleeps.push(ms);
       injector.calls.push(`sleep ${ms}`);
@@ -35,10 +38,12 @@ function setup({ hang = false } = {}) {
     windows,
     services,
     clock,
+    log,
     logger,
     queue: new SerialInputQueue({ shutdown: shutdown.signal, logger }),
   });
-  return { injector, windows, pids, sleeps, logger, service, shutdown };
+  const marked = () => log.page(0).entries.map((e) => `${e.kind} ${e.text}`);
+  return { injector, windows, pids, sleeps, logger, service, shutdown, log, marked };
 }
 
 describe('NativeInputService', () => {
@@ -477,5 +482,65 @@ describe('NativeInputService with an expected target', () => {
       service.pressKeys({ keys: 'a', expectedTarget: 'editor' as 'mcp' }),
     ).rejects.toMatchObject({ details: { field: 'expectedTarget' } });
     expect(injector.calls).toEqual([]);
+  });
+});
+
+describe('the marker of an input', () => {
+  it('puts one marker per request into the speech log, before the first input', async () => {
+    const { service, injector, log, marked } = setup();
+    const markersAtFirstInput: number[] = [];
+    const tap = injector.keyTap.bind(injector);
+    injector.keyTap = (key) => {
+      markersAtFirstInput.push(log.page(0).entries.length);
+      return tap(key);
+    };
+    await service.pressKeys({ keys: ['h', 'Insert + Down'] });
+    await service.click({ x: 120, y: -4 });
+    expect(marked()).toEqual(['marker keys: h Insert+Down', 'marker click: left 120,-4']);
+    expect(markersAtFirstInput).toEqual([1, 1]);
+  });
+
+  it('adds none with mark: false', async () => {
+    const { service, injector, marked } = setup();
+    await service.pressKeys({ keys: 'h', mark: false });
+    await service.click({ x: 1, y: 2, mark: false });
+    expect(injector.calls).toEqual(['tap h', 'click left 1,2']);
+    expect(marked()).toEqual([]);
+  });
+
+  it('runs onSend after the marker', async () => {
+    const { service, log } = setup();
+    let head: number | undefined;
+    await service.pressKeys({ keys: 'h' }, { onSend: () => (head = log.headSeq) });
+    expect(head).toBe(log.page(0).entries[0]?.seq);
+  });
+
+  it('adds none when nothing is sent', async () => {
+    const { service, injector, marked } = setup();
+    await expect(service.pressKeys({ keys: 'Nope' })).rejects.toThrow();
+    injector.unsupported.add('numpadenter');
+    await expect(service.pressKeys({ keys: 'numpadEnter' })).rejects.toThrow();
+    await expect(service.pressKeys({ keys: 'h', expectedTarget: 'mcp' })).rejects.toMatchObject({
+      code: 'WRONG_WINDOW',
+    });
+    await expect(
+      service.click({ x: 1, y: 2 }, { signal: AbortSignal.abort(new Error('gone')) }),
+    ).rejects.toThrow('gone');
+    injector.availability = { available: false, reason: 'no robotjs' };
+    await service.pressKeys({ keys: 'h' });
+    expect(marked()).toEqual([]);
+  });
+
+  it('keeps it when a later chord fails', async () => {
+    const { service, injector, marked } = setup();
+    injector.failOn = 't';
+    await expect(service.pressKeys({ keys: ['h', 't'] })).rejects.toThrow('cannot tap t');
+    expect(marked()).toEqual(['marker keys: h t']);
+  });
+
+  it('cuts a label that is too long for a marker', async () => {
+    const { service, log } = setup();
+    await service.pressKeys({ keys: Array<string>(100).fill('Control+Shift+Alt+numpadEnter') });
+    expect(log.page(0).entries[0]?.text.length).toBeLessThanOrEqual(1000);
   });
 });

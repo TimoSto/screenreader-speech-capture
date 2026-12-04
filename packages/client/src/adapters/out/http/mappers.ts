@@ -14,6 +14,7 @@ import type {
 } from '@screenreader-speech-capture/shared';
 import type {
   CaptureRequest,
+  ClickInput,
   InputCapture,
   KeyPress,
 } from '../../../application/ports/out/bridge-api.js';
@@ -22,23 +23,17 @@ import type {
   InputAvailability,
   ServiceStatus,
 } from '../../../domain/bridge-status.js';
-import type {
-  FocusedWindow,
-  InputResult,
-  MouseButton,
-  ScreenPoint,
-} from '../../../domain/native-input.js';
+import type { FocusedWindow, InputResult } from '../../../domain/native-input.js';
 import type { Session } from '../../../domain/session.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import { canGuardKeys } from './api-features.js';
 
-export function clickBody(
-  request: ScreenPoint & { button?: MouseButton | undefined },
-): ClickRequestDto {
+export function clickBody(request: ClickInput): ClickRequestDto {
   return {
     x: request.x,
     y: request.y,
     ...(request.button === undefined ? {} : { button: request.button }),
+    ...markField(request),
   };
 }
 
@@ -48,8 +43,12 @@ export function keysBody(request: KeyPress): KeysRequestDto {
     keys: typeof request.keys === 'string' ? request.keys : [...request.keys],
     ...(request.delayMs === undefined ? {} : { delayMs: request.delayMs }),
     ...(expectedTarget === undefined ? {} : { expectedTarget }),
+    ...markField(request),
   };
 }
+
+/** `true` is the bridge's default, so only `false` is sent. */
+const markField = ({ mark }: { mark?: boolean | undefined }) => (mark === false ? { mark } : {});
 
 export function captureBody(capture: CaptureRequest): CaptureOptionsDto {
   const body: CaptureOptionsDto = {};

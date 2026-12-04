@@ -58,6 +58,8 @@ GitHub issues. This file only tracks milestones.
 - [x] Client `NativeInput` in-port in screen coordinates
       ([client ports](implementation/architecture.md#native-input-in-the-client)), `setFocus(page)` (coordinate
       calculation), `click`, `pressKeys`. CLI `click`, `press`
+- [x] Markers in the speech log for native input and window focus, `mark: false` / `--no-mark`
+      ([markers](usage/native-input.md#markers-in-the-speech-log))
 
 ### M5 Web UI 🚧
 

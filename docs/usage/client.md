@@ -280,7 +280,9 @@ A test that types into another window, such as the screen reader's elements list
 
 The session is named after the test's title path and carries one [`run` label](#run-label) per
 Playwright run. The fixture doesn't clear the buffer, so earlier tests stay visible in the
-[web UI](web-ui.md#context-pane). A transcript cut off by the bridge's full buffer starts with
+[web UI](web-ui.md#context-pane). The transcript holds the session's speech and its markers
+(`[marker] keys: Tab`), among them [those of native input](native-input.md#markers-in-the-speech-log).
+A transcript cut off by the bridge's full buffer starts with
 `[incomplete: …]` and holds what is left.
 
 The fixture never fails a test over the transcript or the cleanup: only a session that can't be

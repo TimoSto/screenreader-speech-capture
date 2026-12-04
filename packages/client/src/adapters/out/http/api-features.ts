@@ -23,6 +23,8 @@ export const API_SINCE = {
   numpadKeys: '1.30',
   /** `expectedTarget` of a key request. */
   expectedTarget: '1.32',
+  /** `mark` of a click or key request. */
+  inputMark: '1.34',
 } as const;
 
 export type ApiFeature = keyof typeof API_SINCE;

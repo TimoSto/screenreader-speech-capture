@@ -181,6 +181,9 @@ pass its result to `focus --geometry '<json>'`, which clicks the middle of the w
 like `setFocus(page)`, and prints `{ "focused": true, "point": { "x": …, "y": … } }`. A value that
 isn't that object is a usage error (exit `3`).
 
+The bridge [marks the input of `press` and `click`](native-input.md#markers-in-the-speech-log) in
+the speech log; `--no-mark` turns that off for the call.
+
 `press --expect mcp` (or `playwright`) sends a key only while that browser's window is in front
 ([Requiring a target window](native-input.md#requiring-a-target-window)). Otherwise it exits with
 `2`, code `WRONG_WINDOW`, and the message says how many keys of the sequence were sent.

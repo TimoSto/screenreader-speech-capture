@@ -278,7 +278,9 @@ The answer's `status` is one of:
 - `no-speech`: nothing within `firstWithinMs`.
 - `timeout`: speech went on until `timeoutMs`. `entries` holds what was said until then.
 
-All three are results: the input was sent. `entries` are the speech entries after `startSeq`,
+All three are results: the input was sent. `startSeq` is the newest `seq` right before the input,
+since API 1.34 that of the input's [marker](#markers-in-the-speech-log) (unless `mark` is
+`false`). `entries` are the speech entries after `startSeq`,
 without markers, at most 10000; `omitted` counts the rest. `truncated` says that some were dropped
 from the full buffer.
 
@@ -312,6 +314,34 @@ ends the capture and cancels the input that isn't sent yet
 
 Sending the same clicks and keys by hand from the [web UI](web-ui.md#actions) is
 *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
+
+## Markers in the speech log
+
+So the log shows which input caused which speech, the bridge puts a [marker](http-api.md#endpoints)
+into it for the input it sends and the windows it focuses (since API 1.34):
+
+| Request | Marker |
+|---|---|
+| `POST /input/keys` | `keys: Tab`, one per request: `keys: h h Insert+Down` |
+| `POST /input/click` | `click: left 640,12` |
+| `POST /input/focus` | `focus: mcp` or `focus: playwright`, never the window title |
+
+- **Before the input.** The marker is added in the input queue right before the first chord or the
+  click, after `settleMs` and every check. A focus is marked once it worked, ahead of the speech it
+  causes.
+- **Only for input that goes out.** A refused request (an unknown key, `INPUT_DISABLED`,
+  `WRONG_WINDOW` before the first chord), a request the client gave up while it was queued, and a
+  failed focus add none. A sequence that stops later keeps its marker.
+- **Opting out.** `"mark": false` in the body of `/input/keys` or `/input/click` (library:
+  `mark: false`, CLI: `--no-mark`) adds none, for example for many keys in a loop. A focus is
+  always marked.
+- **Ordinary markers.** They take a place in the buffer, count as entries of the current session,
+  and `GET /markers/latest` finds them by their label like your own. Waits, captures and reads
+  without `includeMarkers` skip them. A long sequence's label is cut at 1000 characters.
+- The typed keys are readable in the log, the [web UI](web-ui.md) and test transcripts.
+
+Input that doesn't go through the bridge, such as Playwright's `page.keyboard` or the browser tools
+of Playwright MCP, isn't marked.
 
 ## When input is not available
 

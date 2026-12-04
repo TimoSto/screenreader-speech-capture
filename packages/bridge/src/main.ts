@@ -175,6 +175,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       windows,
       services: supervisors,
       clock,
+      log: speechLog,
       logger: log.for('native-input'),
     });
     const captures = new InputCaptureService({
@@ -198,6 +199,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       queue: inputQueue,
       services: supervisors,
       clock,
+      log: speechLog,
       logger: log.for('native-input'),
     });
     const childServices = new ChildServicesService({

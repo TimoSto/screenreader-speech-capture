@@ -483,8 +483,9 @@ describe('native input', () => {
       pressed: true,
       status: 'silent',
       entries: [{ text: 'pressed k' }],
-      // After `before` and `pressed h`: a `--since` for whatever comes late.
-      startSeq: 2,
+      // The marker of `k`, after `before`, the marker of `h` and `pressed h`: a `--since` for
+      // whatever comes late.
+      startSeq: 4,
     });
   });
 

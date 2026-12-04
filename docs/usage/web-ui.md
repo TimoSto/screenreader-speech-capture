@@ -143,7 +143,8 @@ The actions panel sends [native input](native-input.md) through the bridge, the 
   This makes a window the foreground window. The UI can't find the browser window under test by
   itself; tests use the client's `setFocus(page)` for that.
 - **Send after n seconds** (0–10 s, default 0): sends the input later, with a countdown.
-- Every action adds a marker (`ui: Insert+T`) first, so the log shows where its speech starts.
+- The bridge [marks every input](native-input.md#markers-in-the-speech-log), so the log shows where
+  its speech starts.
 - The last few actions are listed and can be sent again.
 
 > Native input goes to the **foreground window** of the VM. If the UI is open in a browser *on the

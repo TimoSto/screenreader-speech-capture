@@ -8,7 +8,9 @@ import type { Logger } from '../ports/out/logger.js';
 import type { ProcessSupervisor } from '../support/process-supervisor.js';
 import type { AppWindow, WindowSystem } from '../ports/out/window-system.js';
 import { BROWSER_TARGETS } from '../support/browser-targets.js';
+import { addInputMarker } from '../support/input-marker.js';
 import type { InputQueue } from '../support/input-queue.js';
+import type { SpeechLog } from '../../domain/speech-log.js';
 
 interface WindowFocusDeps {
   windows: WindowSystem;
@@ -16,7 +18,9 @@ interface WindowFocusDeps {
   queue: InputQueue;
   /** The supervisors of the services whose browsers can be focused. */
   services: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'pid'>>>;
-  clock: Pick<Clock, 'sleep'>;
+  clock: Pick<Clock, 'now' | 'sleep'>;
+  /** Gets a marker for every focus that worked. */
+  log: Pick<SpeechLog, 'append'>;
   logger: Logger;
 }
 
@@ -53,6 +57,8 @@ export class WindowFocusService implements FocusWindow {
             'does an elevated window have the focus?)',
         );
       }
+      // Without the title: a caller's may be a random one it set to find the window.
+      addInputMarker(this.deps.log, this.deps.clock, `focus: ${target}`);
       this.deps.logger.debug(`focus ${target}: "${window.title}" (pid ${window.pid})`);
       return { title: window.title, pid: window.pid };
     }, signal);

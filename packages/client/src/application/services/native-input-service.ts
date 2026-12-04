@@ -45,8 +45,8 @@ export class NativeInputService implements NativeInput {
   constructor(private readonly deps: NativeInputServiceDeps) {}
 
   async click(point: ScreenPoint, options: ClickOptions = {}): Promise<InputResult> {
-    const { button, signal } = options;
-    return this.deps.api.click({ x: point.x, y: point.y, button }, { signal });
+    const { button, mark, signal } = options;
+    return this.deps.api.click({ x: point.x, y: point.y, button, mark }, { signal });
   }
 
   async pressKeys(
@@ -60,10 +60,10 @@ export class NativeInputService implements NativeInput {
     point: ScreenPoint,
     options: ClickOptions & InputRecordOptions = {},
   ): Promise<InputRecording> {
-    const { button, signal } = options;
+    const { button, mark, signal } = options;
     return this.record(options, () =>
       this.deps.api.captureClick(
-        { x: point.x, y: point.y, button, capture: captureRequest(options) },
+        { x: point.x, y: point.y, button, mark, capture: captureRequest(options) },
         { signal },
       ),
     );
@@ -146,11 +146,12 @@ export class NativeInputService implements NativeInput {
 
 function keyPress(
   keys: string | readonly string[],
-  { delayMs, expectedTarget }: PressKeysOptions,
+  { delayMs, expectedTarget, mark }: PressKeysOptions,
 ): KeyPress {
   return {
     keys,
     delayMs,
+    mark,
     ...(expectedTarget === undefined || expectedTarget === 'any' ? {} : { expectedTarget }),
   };
 }

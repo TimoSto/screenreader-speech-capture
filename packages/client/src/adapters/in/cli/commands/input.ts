@@ -33,6 +33,11 @@ const CAPTURE_OPTIONS = ['capture', 'first-within', 'quiet-for', 'timeout', 'set
 // What `press` and `click` say about the window, in their help.
 const WINDOW_HELP = 'names the window that was in front (API 1.31, Windows);';
 
+const NO_MARK_HELP = [
+  '--no-mark keeps the bridge from putting a marker (click: …, keys: …)',
+  'into the speech log (API 1.34)',
+];
+
 const CLICK: HelpLine = {
   usage: `click --x <px> --y <px> [--button <b>] ${CAPTURE_USAGE}`,
   description: [
@@ -44,9 +49,11 @@ const CLICK: HelpLine = {
   ],
 };
 
+const CLICK_NO_MARK: HelpLine = { usage: 'click … --no-mark', description: NO_MARK_HELP };
+
 export const click: Command = {
-  options: ['x', 'y', 'button', ...CAPTURE_OPTIONS],
-  help: [CLICK],
+  options: ['x', 'y', 'button', 'no-mark', ...CAPTURE_OPTIONS],
+  help: [CLICK, CLICK_NO_MARK],
   async run(args, ctx) {
     const { values, input, out } = ctx;
     expectArgs(args, 0, CLICK.usage);
@@ -56,10 +63,11 @@ export const click: Command = {
     if (button !== undefined && button !== 'left' && button !== 'right' && button !== 'middle') {
       throw new UsageError(`--button must be left, right or middle, got "${button}".`);
     }
+    const mark = markOf(values);
     const { exit, sent } = await act(
       ctx,
-      () => input().click({ x, y }, { button }),
-      (options) => input().recordClick({ x, y }, { button, ...options }),
+      () => input().click({ x, y }, { button, mark }),
+      (options) => input().recordClick({ x, y }, { button, mark, ...options }),
       (captured, sent) =>
         out('click', { clicked: true, ...captured, ...sent }, joinText(captured.entries)),
     );
@@ -92,9 +100,11 @@ const PRESS_EXPECT: HelpLine = {
   ],
 };
 
+const PRESS_NO_MARK: HelpLine = { usage: 'press <keys...> --no-mark', description: NO_MARK_HELP };
+
 export const press: Command = {
-  options: ['delay', 'expect', ...CAPTURE_OPTIONS],
-  help: [PRESS, PRESS_EXPECT],
+  options: ['delay', 'expect', 'no-mark', ...CAPTURE_OPTIONS],
+  help: [PRESS, PRESS_EXPECT, PRESS_NO_MARK],
   async run(args, ctx) {
     const { values, input, out } = ctx;
     // One or more keys: more than expectArgs checks.
@@ -114,10 +124,11 @@ export const press: Command = {
       if (!parsed.ok) throw new UsageError(`Invalid key: ${parsed.message} (key names: --help).`);
     }
     const keys = args.length === 1 ? args[0]! : args;
+    const mark = markOf(values);
     const { exit, sent } = await act(
       ctx,
-      () => input().pressKeys(keys, { delayMs, expectedTarget }),
-      (options) => input().recordKeys(keys, { delayMs, expectedTarget, ...options }),
+      () => input().pressKeys(keys, { delayMs, expectedTarget, mark }),
+      (options) => input().recordKeys(keys, { delayMs, expectedTarget, mark, ...options }),
       (captured, sent) =>
         out('press', { pressed: true, ...captured, ...sent }, joinText(captured.entries)),
     );
@@ -191,6 +202,9 @@ export const focus: Command = {
     return exit ?? EXIT.ok;
   },
 };
+
+/** `--no-mark`; without it, nothing, so the bridge's default applies. */
+const markOf = (values: Context['values']) => (values['no-mark'] ? false : undefined);
 
 /** `--geometry`: what the `--script` function returned, as JSON. */
 function geometryOf(raw: string): WindowGeometry {
