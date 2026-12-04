@@ -4,7 +4,6 @@ import {
   contentCornerPoint,
   focusMarker,
   type FocusedWindow,
-  FocusError,
   type InputResult,
   parseWindowGeometry,
   READ_GEOMETRY_SCRIPT,
@@ -12,7 +11,12 @@ import {
 } from '../../domain/native-input.js';
 import type { CallOptions } from '../../domain/call-options.js';
 import { finiteDuration } from '../../domain/duration.js';
-import { BridgeHttpError, SpeechTimeoutError, type BridgeErrorKind } from '../../domain/errors.js';
+import {
+  BridgeHttpError,
+  FocusError,
+  SpeechTimeoutError,
+  type BridgeErrorKind,
+} from '../../domain/errors.js';
 import type { SpeechCursor } from '../../domain/speech-cursor.js';
 import { speechText } from '../../domain/speech-entry.js';
 import type {

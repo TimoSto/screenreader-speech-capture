@@ -1,6 +1,5 @@
 import { parseKeyChord } from '@screenreader-speech-capture/shared';
 import {
-  FocusError,
   READ_GEOMETRY_SCRIPT,
   clickPoint,
   parseWindowGeometry,
@@ -8,7 +7,7 @@ import {
   type WindowGeometry,
 } from '../../../../domain/native-input.js';
 import { CAPTURE_DEFAULTS } from '../../../../domain/capture-defaults.js';
-import { SpeechTimeoutError } from '../../../../domain/errors.js';
+import { FocusError, SpeechTimeoutError } from '../../../../domain/errors.js';
 import type {
   InputRecording,
   InputRecordOptions,

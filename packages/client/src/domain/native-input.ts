@@ -1,4 +1,5 @@
 import type { FOCUS_TARGETS, MOUSE_BUTTONS } from '@screenreader-speech-capture/shared/rules';
+import { FocusError } from './errors.js';
 
 /** A point on the screen in physical pixels (what the bridge's native click takes). */
 export interface ScreenPoint {
@@ -102,11 +103,6 @@ export function clickPoint(geometry: WindowGeometry, target?: ElementBox): Scree
  */
 export function contentCornerPoint(geometry: WindowGeometry): ScreenPoint {
   return clickPoint(geometry, { x: 1, y: 1, width: 0, height: 0 });
-}
-
-/** The page's window geometry could not be read, or the target element isn't on screen. */
-export class FocusError extends Error {
-  override name = 'FocusError';
 }
 
 /** Script a page evaluates to report its window geometry. */

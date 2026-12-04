@@ -1,6 +1,5 @@
 // The Playwright fixture (docs/usage/client.md#playwright-fixture), a driving adapter:
 // `playwright.ts` wires it to what main.ts builds.
-import { hostname } from 'node:os';
 import {
   test as base,
   type PlaywrightTestArgs,
@@ -31,6 +30,13 @@ import { workersWarning } from './workers-warning.js';
 
 /** What the fixture takes from the composition root. */
 export interface FixtureDeps {
+  /** The environment: the client name and the run label. */
+  env: Readonly<Record<string, string | undefined>>;
+  /** The machine and the worker process, for the client name. */
+  host: string;
+  pid: number;
+  /** The runner's process, for the run label: workers are its children. */
+  ppid: number;
   /** The stored client configuration, read once per worker for the bridge URL. */
   clientConfig(): ManageClientConfig;
   createClient(options: {
@@ -152,16 +158,16 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
 
     // One client per test, shared by `speech` and the native input fixtures.
     speechClient: async ({ speechBridgeUrl }, use) => {
-      const clientName = fixtureClientName(process.env[CLIENT_NAME_ENV], {
-        host: hostname(),
-        pid: process.pid,
+      const clientName = fixtureClientName(deps.env[CLIENT_NAME_ENV], {
+        host: deps.host,
+        pid: deps.pid,
       });
       await use(deps.createClient({ baseUrl: speechBridgeUrl, clientName }));
     },
 
     speech: [
       async ({ speechClient, speechCaptureAttach }, use, testInfo) => {
-        const run = runLabel(process.env[RUN_ENV], process.ppid);
+        const run = runLabel(deps.env[RUN_ENV], deps.ppid);
         await withTestSession(speechClient, testInfo, { run, attach: speechCaptureAttach }, () =>
           use(speechClient),
         );

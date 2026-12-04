@@ -46,7 +46,6 @@ export type {
   SetFocusOptions,
 } from './application/ports/in/native-input.js';
 export {
-  FocusError,
   type ElementBox,
   type ExpectedTarget,
   type FocusedWindow,
@@ -64,6 +63,7 @@ export {
   BridgeNotReadyError,
   BridgeUnreachableError,
   ClientConfigError,
+  FocusError,
   IncompatibleBridgeError,
   PlaywrightVersionError,
   SpeechTimeoutError,
