@@ -21,6 +21,8 @@ client side in [Test client → Live feed](../client-api.md#live-feed).
 One long-lived HTTP response that the bridge keeps writing to. `onSpeech` and the CLI's `tail`
 wrap it, so nobody parses the stream by hand.
 
+Details: [Live feed](../client-api.md#live-feed).
+
 ```mermaid
 sequenceDiagram
     participant SR as NVDA / JAWS<br/>+ socket voice
@@ -43,6 +45,8 @@ sequenceDiagram
 The client remembers the last `seq` it saw and reconnects with it as `Last-Event-ID` (after 250 ms,
 doubling up to 5 s). No data for 45 s, not even a ping, also counts as a lost connection. The
 replay follows the reader's speed, then the stream goes on live.
+
+Details: [Live feed](../client-api.md#live-feed).
 
 ```mermaid
 sequenceDiagram
@@ -160,6 +164,8 @@ sequenceDiagram
 
 A client that stops reading live events is cut off once about 1 MiB waits for it, so it can't
 hold the bridge's memory. It reconnects with `Last-Event-ID` and catches up at its own speed.
+
+Details: [Runtime model](../../implementation/architecture.md#runtime-model).
 
 ```mermaid
 sequenceDiagram

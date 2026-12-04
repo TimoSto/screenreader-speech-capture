@@ -64,6 +64,8 @@ listen to, ends every pending request with `SERVICE_UNAVAILABLE`
 title marker); `WindowSystem` only reports facts and does the Win32 calls. The focus runs in the same
 input queue, so it never interleaves with a key press.
 
+Details: [Bringing the browser to the front](../../usage/native-input.md#bringing-the-browser-to-the-front).
+
 ```mermaid
 sequenceDiagram
     participant R as focus route

@@ -42,7 +42,7 @@ API over loopback; core / adapters / stores / components layers.
 
 | Role | Used for |
 |---|---|
-| `primary` | Main actions: + new session, press keys, run browser action, logo tile |
+| `primary` | Main actions: new session, press keys, run browser action, logo tile |
 | `primary-container` | Session-start separator rows in the log |
 | `secondary-container` | Selection: session row, nav-rail indicator, on-state of chips, segments and the Actions toggle |
 | `tertiary-container` / `tertiary` | Marker pills in the log / gaps longer than 3 s |
@@ -59,9 +59,9 @@ API over loopback; core / adapters / stores / components layers.
 ├──────┴─────────────────────────────────────────────────────────────────────────┤
 │        [No-voice banner, only when no voice is connected]                     │
 ├──────┬────────────┬──────────────────────────────────────┬────────────────────┤
-│ rail │ Sessions + │ Session title          ⌨ │ 🔖 ⧉ ⤓ 🗑 │ Actions          ✕ │
+│ rail │ Sessions ▶ │ Session title          ⌨ │ 🔖 ⧉ ⤓ 🗑 │ Actions          ✕ │
 │      │ ─────────  │ [filter…] [.* Regex] [Hide markers]  │ [Keys|Presets|…]   │
-│ Mon. │ ● live   ■ │ RECEIVED  GAP  SPOKEN TEXT       SEQ │ tab content        │
+│ Mon. │ ● live     │ RECEIVED  GAP  SPOKEN TEXT       SEQ │ tab content        │
 │ Sett.│ session    │ … log rows …                         │ (pending send)     │
 │ Setup│ session    │                                      │ Recent actions     │
 │      │ …          │ SSE ● · Announce ◯       [Following] │                    │
@@ -161,7 +161,8 @@ this browser and applies at once, and the rest applies after a restart.
 
 Just a list:
 
-- Header: "Sessions" (title-medium) + **+** icon button (`primary`) → "Start a session" dialog.
+- Header: "Sessions" (title-medium) and one icon button: **play** (`primary`) → "Start a session"
+  dialog; while a session is current, **stop** (`error`) → "End session #n?" dialog.
 - Rows, newest first, no grouping: name (label-large, ellipsis) over one mono meta line
   `run · duration · entries · #id` (the id is long, so it gives way first). Row height 60 px, radius 28. The selected row has a full-row
   `secondary-container` and a leading eye icon (`visibility`), so it doesn't rely on color.
@@ -172,9 +173,7 @@ Just a list:
   Enter, Space or a click select. The listbox scrolls, with "Records outside sessions" sticking to
   its bottom, and has [no group around the
   rows](../decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list).
-- The current session has a pulsing `success` dot in the meta line and an `error`-colored **stop**
-  icon button at the end of the row → "End session #n?" dialog. The stop button is a sibling of
-  the row's select button, not inside it.
+- The current session has a pulsing `success` dot in the meta line.
 - The selection is in the URL (`?session=7`).
 - **Collapsing:** a **left_panel_close** icon button left of the "Sessions" title (`aria-expanded`,
   label "Collapse sessions" / "Expand sessions") shrinks the pane to a 72 px strip. The strip keeps
@@ -183,16 +182,16 @@ Just a list:
   for screen readers (visually hidden) and the list is removed. The choice is remembered in
   `localStorage` (`sr-sessions-collapsed`) and applied after hydration. No per-session items in
   the strip: a session has no short identifier worth showing.
-- Following: selecting the live session keeps following, so a new session is selected when it
-  starts. Selecting an ended session stops following. There is no switch for it.
+- Following: without `?session=` the pane follows the current session, so a new one is selected
+  when it starts. Selecting a row, the current session's too, keeps it. There is no switch for it.
 - **Records outside sessions:** one row pinned below the list (not part of the newest-first order,
   no radius change): title "Records outside sessions", mono meta line with the entry count
   (`outsideEntries` of `GET /sessions`). It selects the entries with `sessionId: null`
-  (`?session=none`, always spelled out in the URL). It is hidden while the count is 0, unless it is
-  the selected scope. With no current session and no `?session=`, the pane falls back to it, so the
+  (`?session=none`, always spelled out in the URL). It is always shown while the pane is expanded. With no current
+  session and no `?session=`, the pane falls back to it, so the
   log is never empty because nothing is selected. There is no "All" row.
 - A session disappears once its entries leave the buffer. Empty list: "No sessions in the buffer.
-  Start one with +."
+  Start one with the play button."
 
 ### Log pane
 
@@ -287,10 +286,10 @@ sessions started from the UI are attributed.
 | UI | Bridge API (called by the BFF) |
 |---|---|
 | Status bar, status sheet | `GET /api/v1/status` once on load, then on the refresh button |
-| Sessions list | `GET /api/v1/sessions` on load; then SSE `session` events add / update rows (start, end) |
+| Sessions list | `GET /api/v1/sessions` on load, then every 3 s and after a start, end or delete |
 | Records outside sessions row | `outsideEntries` of the same `GET /api/v1/sessions` (since API 1.15) |
-| + / Start | `POST /api/v1/sessions` `{ name, run? }`. If the answer has `replaced`, snackbar "Replaced session #n (`client`)" |
-| Stop / End session | `POST /api/v1/sessions/end` |
+| Play / Start | `POST /api/v1/sessions` `{ name, run? }`. If the answer has `replaced`, snackbar "Replaced session #n (`client`)" |
+| Stop / End session | `POST /api/v1/sessions/end?session=<id>` |
 | Log of a session | `GET /api/v1/speech?session=<id>&since=<startSeq - 1>` (page with `hasMore`), then `GET /api/v1/speech/stream?session=<id>`, relayed to the browser by a BFF streaming route |
 | Log outside sessions | The same with `session=none` and `since=0` (no `startSeq`) |
 | Reconnect | SSE `Last-Event-ID`; the stream's first `position` event tells where it starts; `truncated` event or `truncated: true` → gap row |
@@ -302,8 +301,7 @@ sessions started from the UI are attributed.
 | Click | `POST /api/v1/input/click` `{ x, y, button }` (marker `ui: click x,y button` first) |
 | Playwright | Playwright MCP through the bridge proxy `http://127.0.0.1:<port>/playwright-mcp`, `tools/call` `browser_navigate` / `browser_click` / `browser_type` / `browser_press_key` / `browser_snapshot` (marker `mcp: <tool> …` first). `503` while MCP isn't running. |
 
-- "Live" means: the session's `endedAt` is `null`. It is kept current by the SSE `session` events;
-  the status refresh button (`session.current`) is the fallback when the stream is down.
+- "Live" means: the session's `endedAt` is `null`. Reading the list again keeps it current.
 - Copy / export work on the visible (filtered) rows; export names the file
   `session-<id>.<json|jsonl|txt>`.
 

@@ -39,6 +39,6 @@ whole buffer when none is current; `SR_SPEECH_SESSION=<id>` makes that session t
 current). `SR_SPEECH_CLIENT_NAME` names you to the bridge, so it warns when someone else's session is
 replaced.
 
-Full reference: <https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client.md#cli-for-agents>,
+Full reference: <https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client-cli.md>,
 <https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/native-input.md>,
 <https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/agents.md>.

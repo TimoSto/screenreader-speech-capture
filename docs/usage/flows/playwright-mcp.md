@@ -18,6 +18,8 @@ Playwright MCP, both reached through the bridge's HTTP port. Details:
 The bridge passes `/playwright` through to the Playwright server on `127.0.0.1:3000`. The browser
 must be headed, or the screen reader has no window to read.
 
+Details: [Playwright server](../playwright-mcp.md#playwright-server).
+
 ```mermaid
 sequenceDiagram
     participant T as Playwright test<br/>(remote / CI)

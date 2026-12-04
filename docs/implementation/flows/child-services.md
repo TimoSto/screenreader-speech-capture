@@ -18,6 +18,8 @@ spawn, wait for the port, restart after a crash. The behaviour is described in
 start, a download only when missing). The service is `running` once its port accepts connections,
 at most 60 s after the spawn.
 
+Details: [Install](../../usage/playwright-mcp.md#install).
+
 ```mermaid
 sequenceDiagram
     participant S as SupervisedService
@@ -47,6 +49,8 @@ sequenceDiagram
 A crash kills what is left of the process tree and restarts after a growing delay (1 s, 2 s, 4 s,
 … up to 30 s). 60 s of stable running resets the count (`nextAfterCrash` in the domain).
 
+Details: [Child service crashes](../../usage/operations.md#child-service-crashes).
+
 ```mermaid
 sequenceDiagram
     participant P as Child process
@@ -69,6 +73,8 @@ sequenceDiagram
 
 After 5 crashes without 60 s of stable running in between, the supervisor gives up: `failed` until
 the bridge restarts.
+
+Details: [Child service crashes](../../usage/operations.md#child-service-crashes).
 
 ```mermaid
 sequenceDiagram

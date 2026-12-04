@@ -378,8 +378,7 @@ packages/ui/src/
 ```
 
 The pages use a hexagon-lite layout ([M5](../ROADMAP.md#m5-web-ui-)): `lib/core` (client-side use
-cases and the ports `SpeechFeed`, `SpeechApi`, `SessionsApi`, `StatusApi`; `InputApi` and `ConfigApi` are
-planned), `lib/adapters` (their HTTP/SSE implementations), `lib/stores`, `lib/components` and one
+cases and the ports `SpeechFeed`, `SpeechApi`, `SessionsApi`, `StatusApi`, `ConfigApi`, `KeysApi`), `lib/adapters` (their HTTP/SSE implementations), `lib/stores`, `lib/components` and one
 composition file (`lib/composition.ts`) that wires adapters into stores, so components never call
 `fetch` and can be tested against fake adapters. The root layout creates the stores
 (`provideAppStores`) and components read them from the Svelte context (`appStores()` in

@@ -123,7 +123,7 @@ await sr.waitForOutput('Saved', { timeout: 30_000, signal: AbortSignal.timeout(4
 The bridge pushes every entry the moment it arrives, over
 [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events)
 (SSE): one long-lived HTTP response that the bridge keeps writing to. `onSpeech` and the CLI's
-[`tail`](client.md#cli-for-agents) wrap it, so you never parse the stream yourself, and they reconnect
+[`tail`](client-cli.md#commands) wrap it, so you never parse the stream yourself, and they reconnect
 without losing an entry ([sequence diagrams](flows/sse.md)).
 
 `onSpeech` keeps a connection to [`GET /speech/stream`](http-api.md#endpoints) (Server-Sent

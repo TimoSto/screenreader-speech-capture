@@ -16,6 +16,8 @@ The engine is the TCP client and connects lazily, on the first text it has to sp
 process opens its own connection. A `tcpHeader` arrives as the first line; nothing marks it as a
 header except the `voice=<id>` form the parser looks for.
 
+Details: [Listening and connections](../tcp-capture.md#listening-and-connections).
+
 ```mermaid
 sequenceDiagram
     participant SR as NVDA / JAWS
@@ -39,6 +41,8 @@ sequenceDiagram
 
 Per connection, `text-to-socket-parser` cuts the bytes at `\n` before decoding, so a multi-byte
 character split across TCP packets still decodes correctly.
+
+Details: [Framing and decoding](../tcp-capture.md#framing-and-decoding).
 
 ```mermaid
 sequenceDiagram
@@ -64,6 +68,8 @@ sequenceDiagram
 `RecordSpeech` gives the line its `seq` and `receivedAt` (from the `Clock` port), the `SpeechLog`
 stores it (dropping the oldest entry when full) and reports it to the event bus, which hands it to
 every reader.
+
+Details: [From line to speech entry](../tcp-capture.md#from-line-to-speech-entry).
 
 ```mermaid
 sequenceDiagram

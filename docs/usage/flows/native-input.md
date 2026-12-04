@@ -18,6 +18,8 @@ Sequence diagrams of real OS clicks and key presses, for what Playwright input c
 Playwright sends keys into the browser through its protocol (CDP for Chromium). The screen reader
 catches its commands with an OS keyboard hook *before* the browser, so it never sees them.
 
+Details: [Native input](../native-input.md).
+
 ```mermaid
 sequenceDiagram
     participant T as Test
@@ -184,6 +186,8 @@ sequenceDiagram
 
 Not on Windows, or when robotjs failed to load: the bridge starts anyway, and both endpoints refuse
 with the reason.
+
+Details: [When input is not available](../native-input.md#when-input-is-not-available).
 
 ```mermaid
 sequenceDiagram

@@ -69,15 +69,15 @@ and agent tasks apart.
   buffer) is *(planned)*.
 - **Selecting** a session shows only its entries in the live log, and the URL keeps the selection
   (`?session=7`), so it can be shared or bookmarked.
-- **Follow current session** (on by default) switches the selection when a new session starts.
-  The UI learns about it from the `session` event of the SSE stream. Selecting another session by
-  hand turns following off.
+- **Following:** while nothing is selected, the pane follows the current session, also one another
+  client starts (it reads the list every 3 s), and shows **Records outside sessions** while none is
+  current. Selecting a row, the current session's too, keeps it, as does starting a session here.
+  The **Monitor** link of the navigation rail follows again.
 - **New session** starts a session with a name you enter (`POST /api/v1/sessions`), for exploring
   a page by hand. **End session** ends the current one.
 - The **collapse** button shrinks the pane to a narrow strip with only the start/end button, and
   gives the room to the log. The browser remembers the choice.
-- A session whose entries all left the capped buffer disappears from the list. A gap row in the
-  log shows when the selected session lost its oldest entries.
+- A session whose entries all left the capped buffer disappears from the list.
 - While the list can't be read, the pane says "The bridge is not reachable." and keeps the last
   list it read.
 

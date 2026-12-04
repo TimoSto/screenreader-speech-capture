@@ -3,6 +3,7 @@
 // `$ref`s point at `#/components/...`; a test checks that each one resolves.
 
 import { API_VERSION } from '../api-version.js';
+import { API_LIMITS } from '../rules/limits.js';
 
 export const OPENAPI_VERSION = '3.1.0';
 
@@ -55,8 +56,8 @@ so an id of an earlier run is a \`404\`, and marks a \`since\` of an earlier run
 the foreground window the input went to, to the answers of \`POST /input/click\` and
 \`POST /input/keys\`: without \`capture\` they answer \`200\` with \`InputResult\` instead of \`204\`
 (an exception). 1.32 added \`expectedTarget\` to \`POST /input/keys\` and the \`WRONG_WINDOW\` error
-code. 1.34 made \`/input/click\`, \`/input/keys\` and \`/input/focus\` put a marker into the
-speech log, added \`mark\` to the first two, and moved the \`startSeq\` of their captures to that
+code. 1.33 added \`tcp.lastSpeechAt\` and the services' \`lastError\` to \`GET /status\`. 1.34 made
+\`/input/click\`, \`/input/keys\` and \`/input/focus\` put a marker into the speech log, added \`mark\` to the first two, and moved the \`startSeq\` of their captures to that
 marker.
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
@@ -142,8 +143,8 @@ every \`seq\` handed out (after the clock went back). \`0\` reads from the start
           schema: {
             type: 'integer',
             minimum: 1,
-            maximum: 10000,
-            default: 1000,
+            maximum: API_LIMITS.list.max,
+            default: API_LIMITS.list.default,
           },
         },
         {
@@ -241,12 +242,11 @@ request).
         {
           name: 'regex',
           in: 'query',
-          description:
-            'Regular expression (JavaScript syntax, `u` flag) to look for, instead of `contains`. At most 500 characters. It runs on every new entry, so a pattern that backtracks badly (`(a+)+$`) is slow and holds up the capture while it runs.',
+          description: `Regular expression (JavaScript syntax, \`u\` flag) to look for, instead of \`contains\`. At most ${API_LIMITS.wait.regexLength} characters. It runs on every new entry, so a pattern that backtracks badly (\`(a+)+$\`) is slow and holds up the capture while it runs.`,
           schema: {
             type: 'string',
             minLength: 1,
-            maxLength: 500,
+            maxLength: API_LIMITS.wait.regexLength,
           },
           example: '^Submit',
         },
@@ -270,8 +270,8 @@ request).
           schema: {
             type: 'integer',
             minimum: 0,
-            maximum: 300000,
-            default: 5000,
+            maximum: API_LIMITS.wait.timeoutMs.max,
+            default: API_LIMITS.wait.timeoutMs.default,
           },
         },
         {
@@ -280,8 +280,7 @@ request).
       ],
       responses: {
         '200': {
-          description:
-            'The matching entry, or on timeout the last 1000 entries seen after `since` and how many earlier ones were left out.',
+          description: `The matching entry, or on timeout the last ${API_LIMITS.wait.seen} entries seen after \`since\` and how many earlier ones were left out.`,
           content: {
             'application/json': {
               schema: {
@@ -473,11 +472,11 @@ dropped from the full buffer or cleared.
           name: 'label',
           in: 'query',
           required: true,
-          description: 'The marker text to look for: not empty, at most 1000 characters (trimmed).',
+          description: `The marker text to look for: not empty, at most ${API_LIMITS.markerLength} characters (trimmed).`,
           schema: {
             type: 'string',
             minLength: 1,
-            maxLength: 1000,
+            maxLength: API_LIMITS.markerLength,
           },
         },
         {
@@ -1003,11 +1002,10 @@ will use (since 1.18).
     name: 'X-SR-Speech-Client',
     in: 'header',
     required: false,
-    description:
-      "Names the client (the library sends `<host> pid <process id>`, the CLI `<host> cli`), so the bridge can warn when one client ends or replaces another one's session. Trimmed, at most 1000 characters. Added in API 1.10.",
+    description: `Names the client (the library sends \`<host> pid <process id>\`, the CLI \`<host> cli\`), so the bridge can warn when one client ends or replaces another one's session. Trimmed, at most ${API_LIMITS.sessionLabelLength} characters. Added in API 1.10.`,
     schema: {
       type: 'string',
-      maxLength: 1000,
+      maxLength: API_LIMITS.sessionLabelLength,
     },
   },
 };
@@ -1041,7 +1039,7 @@ export const RESPONSES = {
         example: {
           error: {
             code: 'INVALID_REQUEST',
-            message: 'limit: must be an integer from 1 to 10000',
+            message: `limit: must be an integer from 1 to ${API_LIMITS.list.max}`,
             details: {
               field: 'limit',
             },

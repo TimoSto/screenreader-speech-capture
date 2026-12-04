@@ -151,9 +151,12 @@ environment variable is derived from the flag), then
 
 ## CI & releases
 
-- **CI** runs on every PR (`main` is protected and only changes through PRs):
-  - Linux: lint, type check, unit and integration tests, UI build, client tests against a bridge
-    fed by `fake-speech`,
+- **CI** (`.github/workflows/ci.yml`) runs on every push, and on the pull requests of forks
+  (`main` is protected and only changes through PRs), on Linux:
+  - `Lint`: `pnpm lint`, `format:check` and `typecheck`,
+  - `Test`: `pnpm test`, the UI's component tests in Chromium and the client's tests against a real
+    bridge included,
+  - `Build`: `pnpm build`,
   - `E2E API`: the API e2e tests against the bridge that the `Build` job built (its `dist`, passed
     on as an artifact),
   - `E2E UI`: the UI e2e tests in Chromium against the same artifact; the Playwright report is
@@ -169,6 +172,8 @@ environment variable is derived from the flag), then
     `engines` floor on, and its library and CLI run against a real bridge
     (`packages/client/test/consumer/smoke.mjs`). A new floor changes `engines`, the tsdown `target`
     and the job's versions,
+  - `Determine versions` (not for forks): shows what [publishing](#releases) the branch would
+    release,
   - Windows runner *(planned, [M7](../ROADMAP.md#m7-distribution-))*: the Windows-only adapter (robotjs input) and a
     bridge start with the Playwright server.
 - The **smoke test on a real VM** (NVDA + socket voice + Chrome) runs by hand before a release

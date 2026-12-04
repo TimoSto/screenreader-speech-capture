@@ -1,4 +1,4 @@
-// The CLI's `--json` output, one schema per command (docs/usage/client.md#cli-for-agents). Scripts
+// The CLI's `--json` output, one schema per command (docs/usage/client-cli.md#command-output). Scripts
 // and agents parse it, so it is a contract like the HTTP API: the commands can only print what these schemas describe.
 import * as v from 'valibot';
 import { CONFIG_KEYS } from '../../../domain/client-config.js';

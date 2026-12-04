@@ -100,7 +100,7 @@ export function sessionOption(values: Values): SessionRef | undefined {
   return intArg(raw, 1, `--session must be a session id (>= 1) or current, got "${raw}".`);
 }
 
-/** Pins the CLI to one session (docs/usage/client.md#cli-for-agents). */
+/** Pins the CLI to one session (docs/usage/client-cli.md#pinning-a-session). */
 export const SESSION_ENV = 'SR_SPEECH_SESSION';
 
 /** The session id {@link SESSION_ENV} holds, `undefined` if it is empty or unset. */

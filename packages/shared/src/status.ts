@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { API_VERSION } from './api-version.js';
 import { SessionSchema } from './session.js';
 
 const integer = (min: number) => v.pipe(v.number(), v.integer(), v.minValue(min));
@@ -89,7 +90,7 @@ export const StatusSchema = v.pipe(
       apiVersion: v.pipe(
         v.string(),
         v.description('`<major>.<minor>` of this API.'),
-        v.examples(['1.13']),
+        v.examples([API_VERSION]),
       ),
       state: v.pipe(
         v.picklist(BRIDGE_STATES),
