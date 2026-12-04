@@ -158,6 +158,8 @@ composition root (`main.ts` + `composition/` in the bridge, `main.ts` in the cli
 concrete adapters (the client's other entry points, `playwright.ts` and `bin/cli.ts`, wire their
 [driving adapter](#client-hexagonal) to what `main.ts` exports). Adapters don't import the concrete services, the composition root or
 each other (`in` ↔ `out`); the executables in `bin/` sit outside the adapters and call `main.ts`.
+A driven adapter imports its own folder and, of the other driven adapters, only `process`, `npm`,
+`input` and `platform`.
 
 ESLint enforces all of this, in `eslint.config.js`, with two rules:
 
