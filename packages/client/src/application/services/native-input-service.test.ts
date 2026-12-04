@@ -264,6 +264,41 @@ describe('NativeInputService', () => {
   });
 });
 
+describe('the times of native input', () => {
+  const invalid = [-1, NaN, Infinity];
+  const captureTimes = ['quietFor', 'firstWithin', 'timeout', 'settle', 'delayMs'] as const;
+
+  async function refused(
+    option: string,
+    send: (service: NativeInputService) => Promise<unknown>,
+  ): Promise<void> {
+    const { api, cursor, service } = setup();
+    api.speak('before');
+    const call = send(service);
+    await expect(call).rejects.toThrow(RangeError);
+    await expect(call).rejects.toThrow(new RegExp(`^${option} `));
+    expect(api.calls).toEqual([]);
+    expect(cursor.seq).toBe(0);
+  }
+
+  describe.each(invalid)('of %s', (ms) => {
+    it.each(captureTimes)('recordKeys refuses it as %s', async (option) => {
+      await refused(option, (service) => service.recordKeys('h', { [option]: ms }));
+    });
+
+    it.each(captureTimes.filter((option) => option !== 'delayMs'))(
+      'recordClick refuses it as %s',
+      async (option) => {
+        await refused(option, (service) => service.recordClick({ x: 1, y: 2 }, { [option]: ms }));
+      },
+    );
+
+    it('pressKeys refuses it as delayMs', async () => {
+      await refused('delayMs', (service) => service.pressKeys('h', { delayMs: ms }));
+    });
+  });
+});
+
 describe('cancelling setFocus', () => {
   const reason = new Error('the caller gave up');
 

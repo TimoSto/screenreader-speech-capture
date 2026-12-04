@@ -23,7 +23,10 @@ export interface ClickOptions extends CallOptions {
 export interface PressKeysOptions extends CallOptions {
   /** As for a click: one marker for the whole call. Default `true`. */
   mark?: boolean | undefined;
-  /** Pause between the chords of a sequence in milliseconds. Default: the bridge's (50). */
+  /**
+   * Pause between the chords of a sequence in milliseconds. Default: the bridge's (50). `NaN`, a
+   * negative number or `Infinity` rejects with `RangeError`.
+   */
   delayMs?: number | undefined;
   /**
    * Only send a chord while a window of this browser the bridge started is in front (API 1.32,
@@ -35,6 +38,10 @@ export interface PressKeysOptions extends CallOptions {
   expectedTarget?: ExpectedTarget | 'any' | undefined;
 }
 
+/**
+ * The times of a recording the bridge makes. As for `record()`, `NaN` or a negative one rejects
+ * with `RangeError`, and here `Infinity` does too: the bridge limits them.
+ */
 export interface InputRecordOptions extends RecordOptions {
   /**
    * Milliseconds without speech to wait for before the input, so speech still trailing from an
