@@ -1,8 +1,8 @@
-import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import ActionDialog from './ActionDialog.svelte';
 
 const props = (overrides: Partial<Parameters<typeof render<typeof ActionDialog>>[1]> = {}) => ({
@@ -75,7 +75,6 @@ describe('ActionDialog', () => {
   it('has no axe violations', async () => {
     const { container } = await render(ActionDialog, props());
     await expect.element(page.getByText('This cannot be undone.')).toBeVisible();
-    const results = await axe.run(container);
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 });

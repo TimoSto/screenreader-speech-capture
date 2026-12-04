@@ -1,12 +1,10 @@
-import axe from 'axe-core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import type { ComponentProps } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
-import { THEMES } from '#lib/core/theme.js';
-import '#lib/styles/tokens.css';
 import '#lib/styles/global.css';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import SpeechTest from './SpeechTest.svelte';
 
 const entry: SpeechEntryDto = {
@@ -47,10 +45,6 @@ const softDisabled = (label: string): boolean =>
     .hasAttribute('soft-disabled');
 
 describe('SpeechTest', () => {
-  afterEach(() => {
-    delete document.documentElement.dataset.theme;
-  });
-
   it('listens and sends the keys', async () => {
     const given = props();
     await render(SpeechTest, given);
@@ -141,18 +135,11 @@ describe('SpeechTest', () => {
       .toHaveTextContent('Connection lost, reconnecting…');
   });
 
-  it.each(THEMES.map(({ value }) => value))(
-    'has no axe violations in the %s theme',
-    async (theme) => {
-      document.documentElement.dataset.theme = theme;
-      for (const patch of [{ phase: 'heard', entries: [entry] }, { phase: 'silent' }] as const) {
-        const { container, unmount } = await render(SpeechTest, props(patch));
-        const results = await axe.run(container, {
-          rules: { 'label-content-name-mismatch': { enabled: false } },
-        });
-        expect(results.violations.map((violation) => violation.id)).toEqual([]);
-        await unmount();
-      }
-    },
-  );
+  it('has no axe violations', async () => {
+    for (const patch of [{ phase: 'heard', entries: [entry] }, { phase: 'silent' }] as const) {
+      const { container, unmount } = await render(SpeechTest, props(patch));
+      await expectNoAxeViolations(container);
+      await unmount();
+    }
+  });
 });

@@ -208,13 +208,6 @@
     gap: 8px;
   }
 
-  .note {
-    margin: 0;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: 13px;
-    line-height: 18px;
-  }
-
   /* Empty, it takes no room (nor a gap), so the form ends at its buttons. */
   .note:empty {
     position: absolute;
@@ -223,7 +216,7 @@
   .failure {
     margin: 0;
     color: var(--md-sys-color-error);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
   }
 </style>

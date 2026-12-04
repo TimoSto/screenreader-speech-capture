@@ -1,25 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createBridgeApi } from './bridge-api';
+import { createBridgeApi } from './bridge-api.js';
+import { configWith } from '../../test/config.js';
+import { sessionWith } from '../../test/session.js';
+import { statusWith } from '../../test/status.js';
 
-const service = { state: 'running', version: '1.0.0', port: 3000, restarts: 0, exitCode: null };
-
-const status = {
-  bridge: {
-    version: '1.2.3',
-    apiVersion: '1.4',
-    state: 'ready',
-    startedAt: '2026-01-01T00:00:00.000Z',
-  },
-  tcp: { listening: true, host: '127.0.0.1', port: 4449, encoding: 'utf-8', connections: [] },
-  buffer: { size: 0, maxEntries: 1000, firstSeq: null, lastSeq: null },
-  playwright: service,
-  mcp: { ...service, port: 8931 },
-  session: { current: null, count: 0 },
-  input: {
-    native: { available: true, backend: 'robotjs', reason: null },
-    focus: { available: true, backend: 'koffi', reason: null },
-  },
-};
+const status = statusWith();
 
 function fakeFetch(respond: (url: string) => Response | Promise<Response>): typeof fetch {
   return (input) => Promise.resolve(respond(input instanceof Request ? input.url : String(input)));
@@ -43,7 +28,7 @@ describe('createBridgeApi', () => {
     );
     const result = await api.status();
     expect(requested).toBe('http://127.0.0.1:5151/api/v1/status');
-    expect(result.bridge.version).toBe('1.2.3');
+    expect(result.bridge.version).toBe(status.bridge.version);
   });
 
   it('maps an API error to its status and message', async () => {
@@ -68,18 +53,7 @@ describe('createBridgeApi', () => {
   });
 
   describe('sessions', () => {
-    const session = {
-      id: 7,
-      name: 'checkout test',
-      run: null,
-      client: 'web-ui',
-      startedAt: '2026-01-01T00:00:00.000Z',
-      endedAt: null,
-      startSeq: 0,
-      firstSeq: null,
-      lastSeq: null,
-      entries: 0,
-    };
+    const session = sessionWith({ id: 7, name: 'checkout test', client: 'web-ui' });
 
     it('lists the sessions', async () => {
       const api = createBridgeApi(
@@ -121,14 +95,7 @@ describe('createBridgeApi', () => {
   });
 
   describe('config', () => {
-    const config = {
-      tcp: { host: '127.0.0.1', port: 4449, encoding: 'windows-1252', maxLineBytes: 65536 },
-      http: { host: '127.0.0.1', port: 5151, allowedHosts: [] },
-      playwright: { enabled: true, port: 3000, version: null },
-      mcp: { enabled: true, port: 8931 },
-      buffer: { maxEntries: 10000 },
-      log: { level: 'info', file: null, consoleSpeech: false },
-    };
+    const config = configWith({ http: { host: '127.0.0.1' } });
 
     it('reads the active and the saved view and the overrides', async () => {
       const requested: string[] = [];

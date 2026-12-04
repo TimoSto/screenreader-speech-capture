@@ -12,10 +12,10 @@
     /** Whether the last read of the status worked. */
     reachable: boolean;
     /** Reads the status again. */
-    onCheck: () => Promise<void>;
+    onRefresh: () => Promise<void>;
   };
 
-  let { rows, reachable, onCheck }: Props = $props();
+  let { rows, reachable, onRefresh }: Props = $props();
 
   const ICONS: Record<CheckTone, string> = {
     ok: 'check_circle',
@@ -28,7 +28,7 @@
 
   async function check(): Promise<void> {
     result = '';
-    await onCheck();
+    await onRefresh();
     await tick();
     if (!reachable) return; // The alert says it.
     const warnings = rows?.filter((row) => row.tone === 'warning').length ?? 0;
@@ -104,7 +104,7 @@
     align-items: start;
     padding: 8px 0;
     color: var(--md-sys-color-on-surface);
-    font-size: 14px;
+    font-size: var(--md-sys-typescale-body-medium-size);
     line-height: 24px;
   }
 
@@ -146,18 +146,15 @@
     }
   }
 
-  .note,
-  .unreachable {
+  .note {
     margin: 0 0 12px;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: 13px;
-    line-height: 18px;
   }
 
   .unreachable {
+    margin: 0 0 12px;
     color: var(--md-sys-color-error);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
   }
 
   p[role='status'] {

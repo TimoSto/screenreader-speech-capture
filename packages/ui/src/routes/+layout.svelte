@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import favicon from '#lib/assets/favicon.svg';
   import iconFont from '@fontsource/material-symbols-outlined/files/material-symbols-outlined-latin-400-normal.woff2?url';
   import AppHeader from '#lib/components/AppHeader/AppHeader.svelte';
+  import BridgeStatus from '#lib/components/BridgeStatus/BridgeStatus.svelte';
   import NavRail from '#lib/components/NavRail/NavRail.svelte';
   import { markIconFontReady, provideAppStores } from '#lib/composition.js';
   import type { NavItem } from '#lib/core/navigation.js';
@@ -13,10 +14,14 @@
   import '#lib/styles/global.css';
   import type { LayoutProps } from './$types';
 
-  let { children }: LayoutProps = $props();
+  let { data, children }: LayoutProps = $props();
 
   // One set of stores per app: per request on the server, once in the browser.
-  const { theme: themeStore } = provideAppStores();
+  const { theme: themeStore, status: statusStore } = provideAppStores();
+
+  // The status the load read (`+layout.server.ts`), already while rendering, so the header and the
+  // pages show it in the server's HTML too.
+  untrack(() => statusStore.seed(data.status));
 
   const navItems: NavItem[] = [
     { href: resolve('/'), label: 'Monitor', icon: 'monitor', exact: true },
@@ -26,6 +31,7 @@
 
   onMount(() => {
     themeStore.init();
+    statusStore.init();
     void markIconFontReady();
   });
 </script>
@@ -37,7 +43,14 @@
 </svelte:head>
 
 <div class="app">
-  <AppHeader host={page.url.host} />
+  <AppHeader host={page.url.host}>
+    <BridgeStatus
+      status={statusStore.status}
+      reachable={statusStore.reachable}
+      reading={statusStore.reading}
+      onRefresh={() => void statusStore.refresh()}
+    />
+  </AppHeader>
 
   <div class="body">
     <NavRail items={navItems} currentPath={page.url.pathname} />

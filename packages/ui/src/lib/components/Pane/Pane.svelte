@@ -38,7 +38,7 @@
     padding: 16px 24px 24px;
     border: 1px solid var(--md-sys-color-outline-variant);
     border-width: max(1px, var(--app-border-width));
-    border-radius: 16px;
+    border-radius: var(--md-sys-shape-corner-large);
     background: var(--md-sys-color-surface-container-lowest);
   }
 
@@ -56,17 +56,9 @@
   .pane > :global(section.part > h2) {
     margin: 0 0 8px;
     color: var(--md-sys-color-on-surface);
-    font-size: 22px;
+    font-size: var(--md-sys-typescale-title-large-size);
     font-weight: 500;
-    line-height: 28px;
-  }
-
-  /* A paragraph about the page or a section. */
-  .pane :global(.scope) {
-    margin: 0 0 12px;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: 13px;
-    line-height: 18px;
+    line-height: var(--md-sys-typescale-title-large-line-height);
   }
 
   @media (max-width: 600px) {

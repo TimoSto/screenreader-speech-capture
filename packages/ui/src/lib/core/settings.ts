@@ -68,7 +68,7 @@ export const TCP_PORT: Setting<number> = {
   path: 'tcp.port',
   label: 'TCP port',
   control: { kind: 'text', inputmode: 'numeric' },
-  help: () => "The port the screen reader's speech voice sends to. Default 4449.",
+  help: () => "The port the screen reader's socket voice sends to. Default 4449.",
   format: String,
   parse(text) {
     const parsed = parsePort(text);
@@ -76,13 +76,13 @@ export const TCP_PORT: Setting<number> = {
   },
   describe: String,
   consequence: (saved) => [
-    `The speech voice on the VM sends to a fixed port, so also add a voice for ${saved} (`,
+    `The socket voice on the VM sends to a fixed port, so also add a voice for ${saved} (`,
     { code: 'text-to-socket-engine-add-voice' },
     ') and select it in the screen reader.',
   ],
 };
 
-/** The ANSI code pages Windows has, plus UTF-8: what a speech voice on the VM can send. */
+/** The ANSI code pages Windows has, plus UTF-8: what a socket voice on the VM can send. */
 const ENCODINGS: readonly Option[] = (
   [
     ['windows-874', 'Thai'],
@@ -118,7 +118,7 @@ export const TEXT_ENCODING: Setting<string> = {
   label: 'Text encoding',
   control: { kind: 'select', options: ENCODINGS },
   help: () =>
-    "The code page the speech voice sends: the VM's ANSI code page. Default windows-1252.",
+    "The code page the socket voice sends: the VM's ANSI code page. Default windows-1252.",
   format: (encoding) => encoding,
   parse: (text) => ({ ok: true, value: text }),
   describe: (encoding) => encoding,

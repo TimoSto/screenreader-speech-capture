@@ -160,6 +160,22 @@ environment variable is derived from the flag), then
   (`SR_SPEECH_URL`, `SR_BRIDGE_API_URL`), and keep the console of the VM visible: native input needs an
   unlocked desktop ([VM setup](../usage/vm-setup.md#running-on-the-vm)).
 
+## Conventions
+
+Web UI (`packages/ui`):
+
+- Server data is seeded into its store while rendering, from the `load` that read it (the status in
+  the root layout). Components below get it as props; pages read the stores.
+- A re-read of a store is `refresh()`, `reading` says that one is under way, and a component's
+  callback for it is `onRefresh`.
+- A page owns its `<section class="part">`s and their `<h2>`s; components fill them.
+- Every dialog is an `ActionDialog`.
+- Font sizes and corner radii with a token use it (`lib/styles/token-usage.test.ts` checks); a muted
+  note has the global class `note`.
+- A component test checks accessibility with `expectNoAxeViolations` (`src/test/axe.ts`), which
+  goes through every theme. Test data comes from the factories in `src/test/`.
+- Relative imports end in `.js`, in tests too (SvelteKit's `./$types` excepted).
+
 ## CI & releases
 
 - **CI** (`.github/workflows/ci.yml`) runs on every push, and on the pull requests of forks

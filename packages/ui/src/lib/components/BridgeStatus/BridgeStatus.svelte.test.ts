@@ -1,26 +1,41 @@
 import { describe, expect, it, vi } from 'vitest';
 import { page as view } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { createAppStores } from '#lib/composition.js';
-import { withAppStores } from '../../../test/app-stores.js';
-import '#lib/styles/global.css';
+import { expectNoAxeViolations } from '../../../test/axe.js';
+import { statusWith } from '../../../test/status.js';
 import BridgeStatus from './BridgeStatus.svelte';
 
+const props = (reachable = false) => ({
+  status: reachable ? statusWith() : null,
+  reachable,
+  reading: false,
+  onRefresh: vi.fn(),
+});
+
+const refresh = () => view.getByRole('button', { name: 'Refresh status', exact: true });
+
 describe('BridgeStatus', () => {
-  it('shows the bridge as unreachable, with a retry, when the status cannot be read', async () => {
-    await render(BridgeStatus, withAppStores());
+  it('shows the bridge as unreachable, with a refresh button', async () => {
+    await render(BridgeStatus, props());
     await expect.element(view.getByRole('list', { name: 'Bridge status' })).toBeInTheDocument();
-    await expect
-      .element(view.getByRole('button', { name: 'Refresh status', exact: true }))
-      .toBeInTheDocument();
+    await expect.element(refresh()).toBeInTheDocument();
   });
 
-  it('retries the store from the button', async () => {
-    const stores = createAppStores();
-    await render(BridgeStatus, withAppStores({}, stores));
-    const retry = vi.spyOn(stores.status, 'retry');
-    await view.getByRole('button', { name: 'Refresh status', exact: true }).click();
-    expect(retry).toHaveBeenCalledTimes(1);
-    retry.mockRestore();
+  it('has no refresh button while the bridge answers', async () => {
+    await render(BridgeStatus, props(true));
+    await expect.element(view.getByRole('list', { name: 'Bridge status' })).toBeInTheDocument();
+    expect(refresh().elements()).toHaveLength(0);
+  });
+
+  it('refreshes from the button', async () => {
+    const given = props();
+    await render(BridgeStatus, given);
+    await refresh().click();
+    expect(given.onRefresh).toHaveBeenCalledOnce();
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = await render(BridgeStatus, props());
+    await expectNoAxeViolations(container);
   });
 });

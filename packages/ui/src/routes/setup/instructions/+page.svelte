@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
+  import ScreenReaderSteps from '#lib/components/ScreenReaderSteps/ScreenReaderSteps.svelte';
   import TestMachineInstructions from '#lib/components/TestMachineInstructions/TestMachineInstructions.svelte';
   import VoiceInstructions from '#lib/components/VoiceInstructions/VoiceInstructions.svelte';
   import { appStores } from '#lib/app-context.js';
@@ -9,38 +10,50 @@
     DEFAULT_HTTP_PORT,
     listensOnLoopbackOnly,
   } from '#lib/core/instructions.js';
+  import { SCREEN_READER_ID } from '#lib/core/setup.js';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
 
   const { status: statusStore, clipboard } = appStores();
 
-  // On the server the status store is still empty, the layout's load has the status.
-  const status = $derived(statusStore.status ?? data.status);
+  const status = $derived(statusStore.status);
   const httpPort = $derived(data.http?.port ?? DEFAULT_HTTP_PORT);
   const copy = (text: string) => clipboard.copy(text);
 
   // The layout's status is as old as the app's first page; the steps use the current values.
-  onMount(() => void statusStore.retry());
+  onMount(() => void statusStore.refresh());
 </script>
 
 <svelte:head>
   <title>Setup instructions · Speech Capture</title>
 </svelte:head>
 
-<VoiceInstructions
-  tcp={status?.tcp ?? null}
-  version={status?.bridge.version ?? null}
-  onCopy={copy}
-/>
+<section class="part" aria-labelledby="voice-heading">
+  <h2 id="voice-heading">Socket voice</h2>
+  <VoiceInstructions
+    tcp={status?.tcp ?? null}
+    version={status?.bridge.version ?? null}
+    onCopy={copy}
+  />
+</section>
 
-<TestMachineInstructions
-  address={bridgeAddress(page.url, httpPort)}
-  local={data.local}
-  loopbackOnly={data.http !== null && listensOnLoopbackOnly(data.http.host)}
-  {httpPort}
-  playwright={status?.playwright ?? null}
-  mcp={status?.mcp ?? null}
-  version={status?.bridge.version ?? null}
-  onCopy={copy}
-/>
+<section class="part" aria-labelledby={SCREEN_READER_ID}>
+  <!-- Focusable: the check's links jump here. -->
+  <h2 id={SCREEN_READER_ID} tabindex="-1">Screen reader</h2>
+  <ScreenReaderSteps tcp={status?.tcp ?? null} version={status?.bridge.version ?? null} />
+</section>
+
+<section class="part" aria-labelledby="machine-heading">
+  <h2 id="machine-heading">Test machine</h2>
+  <TestMachineInstructions
+    address={bridgeAddress(page.url, httpPort)}
+    local={data.local}
+    loopbackOnly={data.http !== null && listensOnLoopbackOnly(data.http.host)}
+    {httpPort}
+    playwright={status?.playwright ?? null}
+    mcp={status?.mcp ?? null}
+    version={status?.bridge.version ?? null}
+    onCopy={copy}
+  />
+</section>

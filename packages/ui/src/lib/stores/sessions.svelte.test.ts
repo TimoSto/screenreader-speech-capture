@@ -1,21 +1,12 @@
 /* eslint-disable @typescript-eslint/unbound-method -- `vi.fn` spies on the fake API are asserted on directly */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SessionDto, SessionListDto } from '@screenreader-speech-capture/shared';
+import type { SessionListDto } from '@screenreader-speech-capture/shared';
 import type { SessionsApi } from '#lib/core/sessions.js';
 import { createSessionsStore } from './sessions.svelte.js';
+import { sessionWith } from '../../test/session.js';
 
-const session = (id: number, endedAt: string | null = null): SessionDto => ({
-  id,
-  name: `session ${id}`,
-  run: null,
-  client: null,
-  startedAt: '2026-11-12T09:00:00.000Z',
-  endedAt,
-  startSeq: 0,
-  firstSeq: null,
-  lastSeq: null,
-  entries: 0,
-});
+const session = (id: number, endedAt: string | null = null) =>
+  sessionWith({ id, name: `session ${id}`, endedAt });
 
 function fakeApi(initial: Omit<SessionListDto, 'outsideEntries'> & { outsideEntries?: number }) {
   let state: SessionListDto = { outsideEntries: 0, ...initial };

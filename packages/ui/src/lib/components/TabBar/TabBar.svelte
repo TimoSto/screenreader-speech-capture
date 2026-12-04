@@ -48,9 +48,9 @@
     /* Always there, so the label doesn't move when the tab becomes the current one. */
     border-bottom: 3px solid transparent;
     color: var(--md-sys-color-on-surface-variant);
-    font-size: 14px;
+    font-size: var(--md-sys-typescale-body-medium-size);
     font-weight: 500;
-    line-height: 20px;
+    line-height: var(--md-sys-typescale-body-medium-line-height);
     text-decoration: none;
   }
 

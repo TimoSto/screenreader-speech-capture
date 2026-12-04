@@ -1,11 +1,9 @@
-import axe from 'axe-core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { THEMES } from '#lib/core/theme.js';
 import { waitingForRestart } from '#lib/core/settings.js';
-import '#lib/styles/tokens.css';
 import { configWith } from '../../../test/config.js';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import RestartSummary from './RestartSummary.svelte';
 
 const changes = waitingForRestart(
@@ -18,17 +16,13 @@ const changes = waitingForRestart(
 const props = (patch: Record<string, unknown> = {}) => ({
   changes,
   reachable: true,
-  onCheck: () => Promise.resolve(),
+  onRefresh: () => Promise.resolve(),
   ...patch,
 });
 
 const check = () => page.getByRole('button', { name: 'Check again' });
 
 describe('RestartSummary', () => {
-  afterEach(() => {
-    delete document.documentElement.dataset.theme;
-  });
-
   it('shows nothing while nothing waits', async () => {
     await render(RestartSummary, props({ changes: [] }));
     expect(page.getByRole('heading').elements()).toHaveLength(0);
@@ -51,10 +45,10 @@ describe('RestartSummary', () => {
   });
 
   it('checks again and says what still waits', async () => {
-    const onCheck = vi.fn(() => Promise.resolve());
-    await render(RestartSummary, props({ onCheck }));
+    const onRefresh = vi.fn(() => Promise.resolve());
+    await render(RestartSummary, props({ onRefresh }));
     await check().click();
-    expect(onCheck).toHaveBeenCalled();
+    expect(onRefresh).toHaveBeenCalled();
     await expect
       .element(page.getByRole('status'))
       .toHaveTextContent('Checked: 2 changes wait for a restart.');
@@ -72,7 +66,7 @@ describe('RestartSummary', () => {
     let done: () => void = () => {};
     const screen = await render(
       RestartSummary,
-      props({ onCheck: () => new Promise<void>((resolve) => (done = resolve)) }),
+      props({ onRefresh: () => new Promise<void>((resolve) => (done = resolve)) }),
     );
     await check().click();
     await screen.rerender({ changes: [] });
@@ -83,13 +77,8 @@ describe('RestartSummary', () => {
     await expect.element(page.getByRole('status')).toHaveFocus();
   });
 
-  it.each(THEMES.map((theme) => theme.value))(
-    'has no axe violations in the %s theme',
-    async (theme) => {
-      document.documentElement.dataset.theme = theme;
-      const { container } = await render(RestartSummary, props());
-      const results = await axe.run(container);
-      expect(results.violations.map((violation) => violation.id)).toEqual([]);
-    },
-  );
+  it('has no axe violations', async () => {
+    const { container } = await render(RestartSummary, props());
+    await expectNoAxeViolations(container);
+  });
 });

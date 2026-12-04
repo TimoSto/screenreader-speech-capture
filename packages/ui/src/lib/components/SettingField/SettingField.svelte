@@ -113,11 +113,10 @@
     margin: 0;
   }
 
-  dt,
-  .note {
+  dt {
     color: var(--md-sys-color-on-surface-variant);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: var(--app-note-size);
+    line-height: var(--app-note-line-height);
   }
 
   dd {
@@ -127,8 +126,8 @@
   .value {
     margin: 2px 0;
     color: var(--md-sys-color-on-surface);
-    font-size: 16px;
-    line-height: 24px;
+    font-size: var(--md-sys-typescale-body-large-size);
+    line-height: var(--md-sys-typescale-body-large-line-height);
   }
 
   code {

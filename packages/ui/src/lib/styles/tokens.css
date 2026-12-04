@@ -287,6 +287,8 @@
   --app-log-text-line-height: 22px;
   --app-mono-size: 12px;
   --app-mono-line-height: 16px;
+  --app-note-size: 13px; /* muted notes, help and descriptions */
+  --app-note-line-height: 18px;
 
   /* Shape */
   --md-sys-shape-corner-none: 0;

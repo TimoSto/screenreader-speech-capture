@@ -8,10 +8,10 @@
     /** Whether the last read of the configuration worked. */
     reachable: boolean;
     /** Reads the configuration and the status again, after a restart. */
-    onCheck: () => Promise<void>;
+    onRefresh: () => Promise<void>;
   };
 
-  let { changes, reachable, onCheck }: Props = $props();
+  let { changes, reachable, onRefresh }: Props = $props();
 
   /** What the last check found; empty until someone checks. */
   let result = $state('');
@@ -22,7 +22,7 @@
 
   async function check(): Promise<void> {
     result = '';
-    await onCheck();
+    await onRefresh();
     result = !reachable
       ? 'The bridge is not reachable.'
       : changes.length === 0
@@ -55,26 +55,26 @@
   </section>
 {/if}
 
-<p role="status" tabindex="-1" class="result" bind:this={message}>{result}</p>
+<p role="status" tabindex="-1" class="note result" bind:this={message}>{result}</p>
 
 <style>
   section {
     box-sizing: border-box;
     max-width: 720px;
     padding: 16px;
-    border-radius: 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
     background: var(--app-warning-container);
     color: var(--app-on-warning-container);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
     overflow-wrap: anywhere;
   }
 
   h2 {
     margin: 0 0 8px;
-    font-size: 16px;
+    font-size: var(--md-sys-typescale-title-medium-size);
     font-weight: 500;
-    line-height: 24px;
+    line-height: var(--md-sys-typescale-title-medium-line-height);
   }
 
   ul {
@@ -101,9 +101,6 @@
 
   .result {
     margin: 8px 0 0;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: 13px;
-    line-height: 18px;
   }
 
   .result:empty {

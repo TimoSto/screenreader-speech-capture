@@ -32,9 +32,7 @@
   const docs = (path: string) => docsUrl(version, path);
 </script>
 
-<section class="part" aria-labelledby="machine-heading">
-  <h2 id="machine-heading">Test machine</h2>
-
+<div class="prose">
   {#if loopbackOnly}
     <p class="warning">
       The bridge only listens on its own machine, so other machines can't connect. Start it without
@@ -95,30 +93,14 @@
   <p>
     <ExternalLink href={docs('usage/agents.md')}>How agents use the bridge</ExternalLink>
   </p>
-</section>
+</div>
 
 <style>
-  p {
-    margin: 0 0 8px;
-    color: var(--md-sys-color-on-surface);
-    font-size: 14px;
-    line-height: 20px;
-    overflow-wrap: anywhere;
-  }
-
   .warning {
     padding: 12px 16px;
-    border-radius: 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
     background: var(--app-warning-container);
     color: var(--app-on-warning-container);
-  }
-
-  h3 {
-    margin: 16px 0 4px;
-    color: var(--md-sys-color-on-surface);
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 24px;
   }
 
   code {

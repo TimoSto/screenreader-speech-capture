@@ -30,9 +30,8 @@
   // the settings.
   untrack(() => configStore.seed(data.config));
 
-  // On the server the header's status store is still empty, the layout's load has the status.
   const settingContext = $derived({
-    runningPlaywright: (statusStore.status ?? data.status)?.playwright.version ?? null,
+    runningPlaywright: statusStore.status?.playwright.version ?? null,
     playwrightOff: configStore.saved?.playwright.enabled === false,
   });
 
@@ -48,7 +47,7 @@
   );
 
   async function checkAgain(): Promise<void> {
-    await Promise.all([configStore.refresh(), statusStore.retry()]);
+    await Promise.all([configStore.refresh(), statusStore.refresh()]);
   }
 
   let retryButton = $state<HTMLElement>();
@@ -71,13 +70,13 @@
 </svelte:head>
 
 <Pane heading="Settings">
-  <p class="scope intro">
+  <p class="note intro">
     Bridge settings apply when the bridge is restarted. Appearance applies at once and is kept in
     this browser.
   </p>
 
   {#if configStore.active !== null && configStore.saved !== null}
-    <RestartSummary changes={waiting} reachable={configStore.reachable} onCheck={checkAgain} />
+    <RestartSummary changes={waiting} reachable={configStore.reachable} onRefresh={checkAgain} />
 
     <section class="part" aria-labelledby="capture-heading">
       <h2 id="capture-heading">Speech capture</h2>
@@ -120,14 +119,14 @@
   {:else if configStore.reading || configStore.reachable}
     <div class="reading">
       <!-- Hidden from screen readers: the bar's name says the same. -->
-      <p class="scope" aria-hidden="true">Reading the bridge settings…</p>
+      <p class="note" aria-hidden="true">Reading the bridge settings…</p>
       <md-linear-progress indeterminate aria-label="Reading the bridge settings"
       ></md-linear-progress>
     </div>
   {:else}
     <div class="unreachable">
       <md-icon aria-hidden="true">cloud_off</md-icon>
-      <p class="scope" role="alert">The bridge is not reachable, so its settings can't be read.</p>
+      <p class="note" role="alert">The bridge is not reachable, so its settings can't be read.</p>
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <md-filled-button type="button" bind:this={retryButton} onclick={() => void retry()}>
         Try again
@@ -142,6 +141,11 @@
 </Pane>
 
 <style>
+  /* A paragraph about the page or a section. */
+  .note {
+    margin: 0 0 12px;
+  }
+
   /* As wide as the sections, the label centred above the bar. */
   .reading {
     max-width: 720px;

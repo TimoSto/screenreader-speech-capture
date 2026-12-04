@@ -61,7 +61,9 @@
   /** The height of the row pinned over the bottom of the list. */
   let pinnedHeight = $state(0);
 
-  const toggleLabel = $derived(currentId === null ? 'Start a session' : `End session ${currentId}`);
+  const toggleLabel = $derived(
+    currentId === null ? 'Start a session' : `End session #${currentId}`,
+  );
 
   const collapseLabel = $derived(collapsed ? 'Expand sessions' : 'Collapse sessions');
 
@@ -178,7 +180,7 @@
     min-height: 0;
     padding: 16px 12px;
     border: var(--app-border-width) solid var(--md-sys-color-outline);
-    border-radius: 28px;
+    border-radius: var(--md-sys-shape-corner-extra-large);
     background: var(--md-sys-color-surface-container-low);
   }
 

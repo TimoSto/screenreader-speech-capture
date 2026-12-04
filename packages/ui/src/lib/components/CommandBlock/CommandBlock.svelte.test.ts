@@ -1,10 +1,8 @@
-import axe from 'axe-core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { THEMES } from '#lib/core/theme.js';
-import '#lib/styles/tokens.css';
 import '#lib/styles/global.css';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import CommandBlock from './CommandBlock.svelte';
 
 const props = (onCopy = vi.fn(() => Promise.resolve(true))) => ({
@@ -15,10 +13,6 @@ const props = (onCopy = vi.fn(() => Promise.resolve(true))) => ({
 const copy = () => page.getByRole('button', { name: 'Copy the install commands' });
 
 describe('CommandBlock', () => {
-  afterEach(() => {
-    delete document.documentElement.dataset.theme;
-  });
-
   it('copies its text and says so', async () => {
     const given = props();
     await render(CommandBlock, given);
@@ -43,15 +37,8 @@ describe('CommandBlock', () => {
     await expect.element(page.getByRole('status')).toHaveTextContent('');
   });
 
-  it.each(THEMES.map(({ value }) => value))(
-    'has no axe violations in the %s theme',
-    async (theme) => {
-      document.documentElement.dataset.theme = theme;
-      const { container } = await render(CommandBlock, props());
-      const results = await axe.run(container, {
-        rules: { 'label-content-name-mismatch': { enabled: false } },
-      });
-      expect(results.violations.map((violation) => violation.id)).toEqual([]);
-    },
-  );
+  it('has no axe violations', async () => {
+    const { container } = await render(CommandBlock, props());
+    await expectNoAxeViolations(container);
+  });
 });

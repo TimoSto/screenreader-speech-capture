@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scopeParam } from './scope';
+import { scopeParam } from './scope.js';
 
 const url = (query: string) => new URL(`http://ui/api/speech${query}`);
 

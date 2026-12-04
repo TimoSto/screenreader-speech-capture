@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Chip } from '#lib/core/status.js';
 import '#lib/styles/global.css';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import StatusChips from './StatusChips.svelte';
 
 const chips: Chip[] = [
@@ -64,5 +65,12 @@ describe('StatusChips', () => {
   it('renders no list without chips', async () => {
     await render(StatusChips, { chips: [], announcement: '' });
     await expect.element(page.getByRole('list')).not.toBeInTheDocument();
+  });
+});
+
+describe('StatusChips accessibility', () => {
+  it('has no axe violations', async () => {
+    const { container } = await render(StatusChips, { chips, announcement: '' });
+    await expectNoAxeViolations(container);
   });
 });

@@ -38,8 +38,8 @@
     </span>
     <span>{label}</span>
   </label>
-  <p class="help" id="{id}-help">{help}</p>
-  {#if error !== ''}<p class="error" id="{id}-error" role="alert">{error}</p>{/if}
+  <p class="note help" id="{id}-help">{help}</p>
+  {#if error !== ''}<p class="note error" id="{id}-error" role="alert">{error}</p>{/if}
 </div>
 
 <style>
@@ -51,8 +51,8 @@
     gap: 12px;
     min-height: 26px;
     color: var(--md-sys-color-on-surface);
-    font-size: 16px;
-    line-height: 24px;
+    font-size: var(--md-sys-typescale-body-large-size);
+    line-height: var(--md-sys-typescale-body-large-line-height);
     cursor: pointer;
   }
 
@@ -157,11 +157,7 @@
   /* Indented like a text field's supporting text. */
   .help,
   .error {
-    margin: 0;
     padding: 0 16px;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: 13px;
-    line-height: 18px;
   }
 
   .error {

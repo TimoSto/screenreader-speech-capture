@@ -40,7 +40,7 @@
     height: 32px;
     border: 1px solid var(--md-sys-color-outline-variant);
     border-width: max(1px, var(--app-border-width));
-    border-radius: 8px;
+    border-radius: var(--md-sys-shape-corner-small);
     background: var(--md-sys-color-surface-container-lowest, transparent);
     color: var(--md-sys-color-on-surface);
     font-family: var(--app-font-mono);

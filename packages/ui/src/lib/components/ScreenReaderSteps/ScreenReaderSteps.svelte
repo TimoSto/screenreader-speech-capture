@@ -1,0 +1,59 @@
+<script lang="ts">
+  import ExternalLink from '#lib/components/ExternalLink/ExternalLink.svelte';
+  import { DEFAULT_TCP_PORT, voiceSetup } from '#lib/core/instructions.js';
+  import { docsUrl } from '#lib/core/setup.js';
+
+  type Props = {
+    /** Where the bridge listens for speech; `null` until known (the default voice is named). */
+    tcp: { host: string; port: number } | null;
+    version: string | null;
+  };
+
+  let { tcp, version }: Props = $props();
+
+  const voice = $derived(voiceSetup(tcp ?? { host: '127.0.0.1', port: DEFAULT_TCP_PORT }));
+  const docs = (path: string) => docsUrl(version, path);
+</script>
+
+<div class="prose">
+  <p>Select the voice <strong>{voice.name}</strong>.</p>
+
+  <h3>NVDA</h3>
+  <ol>
+    <li>Open the NVDA menu (NVDA+N) → Preferences → Settings… → Speech.</li>
+    <li>Under Synthesizer, choose Change… → Microsoft Speech API version 5 → OK.</li>
+    <li>Under Voice, select {voice.name}.</li>
+  </ol>
+
+  <h3>JAWS</h3>
+  <ol>
+    <li>Open JAWS → Options → Voices → Voice Adjustment….</li>
+    <li>
+      Create or select a voice profile and set its Synthesizer to SAPI 5 (the label can differ
+      between JAWS versions).
+    </li>
+    <li>Select {voice.name} as the Voice, apply it to all contexts and save the profile.</li>
+    <li>
+      In Settings Center (Insert+F2), turn off <em>Detect Language Changes</em> (German:
+      <em lang="de">Sprachwechsel erkennen</em>), or web pages are read by another voice.
+    </li>
+  </ol>
+
+  <ul class="more">
+    <li>
+      <ExternalLink href={docs('usage/vm-setup.md#a-german-voice')}>
+        JAWS in German or another language doesn't list the voice
+      </ExternalLink>
+    </li>
+    <li>
+      <ExternalLink href={docs('usage/vm-setup.md#prepare-the-vm')}>
+        Prepare the VM for CI
+      </ExternalLink>
+    </li>
+    <li>
+      <ExternalLink href={docs('usage/vm-setup.md#screen-reader-licensing')}>
+        Screen reader licensing
+      </ExternalLink>
+    </li>
+  </ul>
+</div>

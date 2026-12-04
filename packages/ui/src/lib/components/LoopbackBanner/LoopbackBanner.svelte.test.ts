@@ -1,7 +1,7 @@
-import axe from 'axe-core';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import LoopbackBanner from './LoopbackBanner.svelte';
 
 describe('LoopbackBanner', () => {
@@ -24,7 +24,6 @@ describe('LoopbackBanner', () => {
 
   it('has no axe violations', async () => {
     const { container } = await render(LoopbackBanner);
-    const results = await axe.run(container);
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 });

@@ -8,7 +8,7 @@
 
 <fieldset>
   <legend>Color theme</legend>
-  <p class="hint">Stored in this browser only. Applied immediately.</p>
+  <p class="note hint">Stored in this browser only. Applied immediately.</p>
   <div class="options">
     {#each THEMES as theme (theme.value)}
       <label class="option">
@@ -61,16 +61,13 @@
   legend {
     padding: 0;
     color: var(--md-sys-color-on-surface);
-    font-size: 14px;
+    font-size: var(--md-sys-typescale-body-medium-size);
     font-weight: 500;
-    line-height: 20px;
+    line-height: var(--md-sys-typescale-body-medium-line-height);
   }
 
   .hint {
     margin: 2px 0 12px;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: 13px;
-    line-height: 18px;
   }
 
   .options {
@@ -87,7 +84,7 @@
     min-height: 64px;
     padding: 8px 16px 8px 12px;
     border: 1px solid var(--md-sys-color-outline);
-    border-radius: 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
     box-sizing: border-box;
     background: var(--md-sys-color-surface);
     color: var(--md-sys-color-on-surface);
@@ -150,14 +147,14 @@
   }
 
   .label {
-    font-size: 16px;
+    font-size: var(--md-sys-typescale-title-medium-size);
     font-weight: 500;
-    line-height: 24px;
+    line-height: var(--md-sys-typescale-title-medium-line-height);
   }
 
   .description {
-    font-size: 13px;
-    line-height: 18px;
+    font-size: var(--app-note-size);
+    line-height: var(--app-note-line-height);
   }
 
   .option:not(:has(input:checked)) .description {
@@ -169,7 +166,7 @@
     align-items: center;
     gap: 4px;
     color: var(--md-sys-color-on-primary-container);
-    font-size: 12px;
+    font-size: var(--md-sys-typescale-body-small-size);
     font-weight: 600;
   }
 
@@ -185,7 +182,7 @@
     width: 72px;
     height: 44px;
     border: 2px solid var(--md-sys-color-outline);
-    border-radius: 8px;
+    border-radius: var(--md-sys-shape-corner-small);
     box-sizing: border-box;
     overflow: hidden;
     background: var(--md-sys-color-surface);

@@ -19,11 +19,11 @@
     align-items: flex-start;
     gap: 12px;
     padding: 12px 16px;
-    border-radius: 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
     background: var(--app-warning-container);
     color: var(--app-on-warning-container);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
   }
 
   p {

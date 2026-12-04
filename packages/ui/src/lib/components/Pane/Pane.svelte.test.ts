@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/global.css';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import Pane from './Pane.svelte';
 
 const children = createRawSnippet(() => ({
@@ -37,5 +38,12 @@ describe('Pane', () => {
     const root = document.documentElement;
     expect(root.scrollHeight).toBe(root.clientHeight);
     target.remove();
+  });
+});
+
+describe('Pane accessibility', () => {
+  it('has no axe violations', async () => {
+    const { container } = await render(Pane, { heading: 'Setup', children });
+    await expectNoAxeViolations(container);
   });
 });

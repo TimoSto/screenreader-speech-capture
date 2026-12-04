@@ -35,7 +35,7 @@ test('a session started and ended in the pane gets its own speech', async ({
   await say(bridge, 'during the session');
   await expect(speechLog.cell('during the session')).toBeVisible();
 
-  await page.getByRole('button', { name: `End session ${id}` }).click();
+  await page.getByRole('button', { name: `End session #${id}` }).click();
   await page.getByRole('button', { name: 'End session', exact: true }).click();
 
   await expect(page.getByRole('button', { name: 'Start a session' })).toBeVisible();

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { handle, handleError } from './hooks.server';
+import { handle, handleError } from './hooks.server.js';
 
 type Event = Parameters<typeof handle>[0]['event'];
 
