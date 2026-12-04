@@ -118,6 +118,9 @@ The main area. It shows the entries of the selected session, oldest first, newes
   see [Sessions](speech-capture.md#sessions)) and selects the next older session, or the next newer
   one. With none left, the pane follows the current session, or shows "Records outside sessions".
   The current session and "Records outside sessions" have no delete button.
+- An open dialog closes without doing anything when its button disappears from the log. **Clear
+  speech** and **Delete session** also close when the log switches to another scope, for example
+  while following the current session, so a confirmation never hits another one.
 
 Planned, not implemented yet *(planned, [M5](../ROADMAP.md#m5-web-ui-))*:
 

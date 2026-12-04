@@ -3,6 +3,7 @@
   import '@material/web/icon/icon.js';
   import '@material/web/iconbutton/icon-button.js';
   import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
+  import type { SessionScope } from '#lib/core/sessions.js';
   import type { FeedState } from '#lib/core/speech.js';
   import ClearSpeechDialog from './ClearSpeechDialog.svelte';
   import DeleteSessionDialog from './DeleteSessionDialog.svelte';
@@ -10,6 +11,8 @@
   import SpeechTable from './SpeechTable.svelte';
 
   type Props = {
+    /** What the log shows. It changes by itself when the page follows the current session. */
+    scope: SessionScope;
     /** `#3 Checkout flow`, or `Records outside sessions`. */
     heading: string;
     /**
@@ -35,6 +38,7 @@
   };
 
   let {
+    scope,
     heading,
     local = false,
     entries,
@@ -50,6 +54,23 @@
   let markerOpen = $state(false);
   let deleteOpen = $state(false);
   let clearOpen = $state(false);
+
+  // "Clear" and "Delete" act on the scope shown when confirmed: a question asked about another one
+  // is withdrawn. Before the DOM update, so it never shows the new heading. Through a `$derived`,
+  // so only a scope of another value counts.
+  const shownScope = $derived(scope);
+  $effect.pre(() => {
+    void shownScope;
+    clearOpen = false;
+    deleteOpen = false;
+  });
+
+  // A dialog whose action is no longer offered closes, and doesn't come back with the next offer.
+  $effect.pre(() => {
+    if (!canMark) markerOpen = false;
+    if (!canClear) clearOpen = false;
+    if (!canDelete) deleteOpen = false;
+  });
 
   /** Scrolled up further than this from the end, the log stops following new rows. */
   const FOLLOW_SLACK_PX = 48;
@@ -173,22 +194,10 @@
   {/if}
 </section>
 
-{#if canMark}
-  <MarkerDialog open={markerOpen} onAdd={onAddMarker} onClose={() => (markerOpen = false)} />
-{/if}
-
-{#if canClear}
-  <ClearSpeechDialog open={clearOpen} {heading} {onClear} onClose={() => (clearOpen = false)} />
-{/if}
-
-{#if canDelete}
-  <DeleteSessionDialog
-    open={deleteOpen}
-    {heading}
-    {onDelete}
-    onClose={() => (deleteOpen = false)}
-  />
-{/if}
+<!-- Always there, so a dialog that closes does so properly and gives the focus back. -->
+<MarkerDialog open={markerOpen} onAdd={onAddMarker} onClose={() => (markerOpen = false)} />
+<ClearSpeechDialog open={clearOpen} {heading} {onClear} onClose={() => (clearOpen = false)} />
+<DeleteSessionDialog open={deleteOpen} {heading} {onDelete} onClose={() => (deleteOpen = false)} />
 
 <style>
   .log {

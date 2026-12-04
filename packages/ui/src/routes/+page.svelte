@@ -103,6 +103,7 @@
     {/if}
     <div class="log-body">
       <SpeechLog
+        scope={selectedId}
         {heading}
         local={data.local}
         entries={speechStore.entries}
