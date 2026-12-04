@@ -27,6 +27,23 @@ describe('createClientConfig (default wiring)', () => {
     });
   });
 
+  it('warns once about a setting it does not know', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sr-client-main-'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(async () => {
+      warn.mockRestore();
+      await fs.rm(dir, { recursive: true, force: true });
+    });
+    const file = path.join(dir, 'client.json');
+    await fs.writeFile(file, '{"url":"http://vm:5151","outptu":"json"}');
+    const env = { SR_SPEECH_CLIENT_CONFIG: file };
+    expect((await createClientConfig(env).get('url')).value).toBe('http://vm:5151');
+    await createClientConfig(env).list();
+    expect(warn.mock.calls).toEqual([
+      [`screenreader-speech-capture: Unknown setting "outptu" in ${file}, ignored`],
+    ]);
+  });
+
   it('stores in the file named by SR_SPEECH_CLIENT_CONFIG', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sr-client-main-'));
     try {

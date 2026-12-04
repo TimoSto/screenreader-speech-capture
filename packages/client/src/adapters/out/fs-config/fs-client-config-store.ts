@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
-import path from 'node:path';
+import { parseJson, replaceFile } from '@screenreader-speech-capture/shared/config-file';
 import {
   parseClientConfig,
+  unknownClientConfigKeys,
   type ClientConfig,
   type ClientConfigPatch,
 } from '../../../domain/client-config.js';
@@ -16,8 +16,13 @@ import type { ClientConfigStore } from '../../../application/ports/out/client-co
 export class FsClientConfigStore implements ClientConfigStore {
   constructor(readonly location: string) {}
 
-  async load(): Promise<ClientConfig> {
-    return parseClientConfig(await this.readRaw(), this.location);
+  async load(onWarning?: (message: string) => void): Promise<ClientConfig> {
+    const raw = await this.readRaw();
+    const config = parseClientConfig(raw, this.location);
+    for (const key of unknownClientConfigKeys(raw)) {
+      onWarning?.(`Unknown setting ${JSON.stringify(key)} in ${this.location}, ignored`);
+    }
+    return config;
   }
 
   /** Values already in the file aren't checked, so `config set` can repair an invalid one. */
@@ -56,36 +61,12 @@ export class FsClientConfigStore implements ClientConfigStore {
       );
     }
     try {
-      // A leading byte order mark (Notepad and PowerShell write one) isn't valid JSON.
-      return JSON.parse(text.replace(/^\uFEFF/, '')) as unknown;
+      return parseJson(text);
     } catch (error) {
       throw new ClientConfigError(
         `The client config file ${this.location} is not valid JSON: ${errorMessage(error)}`,
         { cause: error },
       );
     }
-  }
-}
-
-/**
- * Writes a temporary file, flushes it to disk and renames it, so a crash never leaves half a file.
- * Each write has its own temporary file, so writes at the same time don't take each other's.
- */
-async function replaceFile(file: string, content: string): Promise<void> {
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
-  try {
-    const handle = await fs.open(temporary, 'w');
-    try {
-      await handle.writeFile(content, 'utf8');
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
-    await fs.rename(temporary, file);
-  } catch (error) {
-    // The first failure is the one to report.
-    await fs.rm(temporary, { force: true }).catch(() => {});
-    throw error;
   }
 }

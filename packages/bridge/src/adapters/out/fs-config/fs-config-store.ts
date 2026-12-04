@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import path from 'node:path';
+import { parseJson, replaceFile } from '@screenreader-speech-capture/shared/config-file';
 import type { ConfigStore } from '../../../application/ports/out/config-store.js';
 import type { ConfigPatch } from '../../../domain/config/index.js';
 import { errorMessage } from '../../../domain/errors.js';
@@ -42,22 +42,9 @@ export class FsConfigStore implements ConfigStore {
    * file. The previous file is kept (`keepPrevious`).
    */
   async save(file: ConfigPatch, onWarning?: (message: string) => void): Promise<void> {
-    await fs.mkdir(path.dirname(this.location), { recursive: true });
-    const temporary = `${this.location}.${process.pid}.tmp`;
-    try {
-      const handle = await fs.open(temporary, 'w');
-      try {
-        await handle.writeFile(`${JSON.stringify(file, null, 2)}\n`, 'utf8');
-        await handle.sync();
-      } finally {
-        await handle.close();
-      }
-      await this.keepPrevious(onWarning);
-      await fs.rename(temporary, this.location);
-    } catch (error) {
-      await fs.rm(temporary, { force: true });
-      throw error;
-    }
+    await replaceFile(this.location, `${JSON.stringify(file, null, 2)}\n`, {
+      beforeRename: () => this.keepPrevious(onWarning),
+    });
   }
 
   /**
@@ -98,11 +85,6 @@ export class FsConfigStore implements ConfigStore {
       return undefined;
     }
   }
-}
-
-/** `JSON.parse` that accepts a leading byte order mark (Notepad and PowerShell write one). */
-function parseJson(text: string): unknown {
-  return JSON.parse(text.replace(/^\uFEFF/, '')) as unknown;
 }
 
 function isJson(text: string): boolean {

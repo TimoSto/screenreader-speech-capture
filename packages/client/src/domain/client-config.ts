@@ -38,6 +38,12 @@ export function parseClientConfig(raw: unknown, origin: string): ClientConfig {
   return config;
 }
 
+/** The keys of a config file's parsed content that this version doesn't know. */
+export function unknownClientConfigKeys(raw: unknown): string[] {
+  if (typeof raw !== 'object' || raw === null) return [];
+  return Object.keys(raw).filter((key) => !Object.hasOwn(CONFIG_KEYS, key));
+}
+
 /** Keys the client config stores: each one's env variable, default and check. */
 export const CONFIG_KEYS = {
   url: URL_SETTING,
