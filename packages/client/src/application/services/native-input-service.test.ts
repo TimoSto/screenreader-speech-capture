@@ -6,7 +6,7 @@ import {
   IncompatibleBridgeError,
   SpeechTimeoutError,
 } from '../../domain/errors.js';
-import { FocusError } from '../../domain/native-input.js';
+import { FocusError } from '../../domain/errors.js';
 import { SpeechCursor } from '../../domain/speech-cursor.js';
 import { NativeInputService } from './native-input-service.js';
 

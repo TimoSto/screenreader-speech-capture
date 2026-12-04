@@ -66,6 +66,11 @@ export class SpeechTruncatedError extends Error {
 export const TRUNCATED_HINT =
   'some speech was dropped (the bridge restarted, or its buffer was full: raise buffer.maxEntries)';
 
+/** The page's window geometry could not be read, or the target element isn't on screen. */
+export class FocusError extends Error {
+  override name = 'FocusError';
+}
+
 /** `waitForReady` timed out: the bridge was not reachable or not `ready` in time. */
 export class BridgeNotReadyError extends Error {
   override name = 'BridgeNotReadyError';

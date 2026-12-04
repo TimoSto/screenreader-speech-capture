@@ -229,5 +229,6 @@ that was partly sent.
 | `BridgeUnreachableError` | No connection to the bridge (wrong URL, bridge not running, network), or no answer, also one that was lost during a wait. `inputMayHaveBeenSent`: see [Input requests](#input-requests). |
 | `BridgeHttpError` | The bridge answered with an [error](http-api.md#errors): `status`, `code`, `details`; `reason` is the bridge's message alone. `kind` says what it means without the status: `rejected` (the request was refused), `not-found`, `input-disabled`, `unavailable` (not ready yet, a `503`), `failed` (any other failure to answer) or `invalid-response` (not the API's contract). New kinds may appear. If an [older bridge](http-api.md#versioning) caused it, the message says to update the bridge. |
 | `IncompatibleBridgeError` | The bridge has another major API version (see [Versioning](http-api.md#versioning)). |
+| `FocusError` | `setFocus`: the page didn't report its window geometry, or the `target` element has no bounding box (not visible). |
 | `PlaywrightVersionError` | Playwright fixture only: another major or minor Playwright than the bridge's server (`serverVersion`, `localVersion`; see [Version](playwright-mcp.md#version)). |
 | `ClientConfigError` | Invalid bridge URL or client config file, or a config file that can't be read or written. |
