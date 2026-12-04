@@ -21,11 +21,17 @@ describe('SystemClock', () => {
     expect(clock.now() - start).toBeGreaterThanOrEqual(19);
   });
 
-  it('stops sleeping when the signal aborts', async () => {
+  it('stops sleeping when the signal aborts, with its reason', async () => {
     const controller = new AbortController();
     const sleeping = new SystemClock().sleep(60_000, controller.signal);
-    controller.abort();
-    await expect(sleeping).rejects.toMatchObject({ name: 'AbortError' });
+    const reason = new Error('gave up');
+    controller.abort(reason);
+    await expect(sleeping).rejects.toBe(reason);
+  });
+
+  it('does not sleep for a signal that has aborted', async () => {
+    const reason = new Error('gave up before');
+    await expect(new SystemClock().sleep(60_000, AbortSignal.abort(reason))).rejects.toBe(reason);
   });
 
   it.each([3_000_000_000, Infinity])(
@@ -36,8 +42,9 @@ describe('SystemClock', () => {
       const sleeping = new SystemClock().sleep(ms, controller.signal).then(() => (done = true));
       await wait(20);
       expect(done).toBe(false);
-      controller.abort();
-      await expect(sleeping).rejects.toMatchObject({ name: 'AbortError' });
+      const reason = new Error('gave up');
+      controller.abort(reason);
+      await expect(sleeping).rejects.toBe(reason);
     },
   );
 
