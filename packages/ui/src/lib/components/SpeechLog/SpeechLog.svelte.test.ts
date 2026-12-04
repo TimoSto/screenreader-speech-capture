@@ -1,9 +1,9 @@
-import axe from 'axe-core';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
 import '#lib/styles/global.css';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import SpeechLog from './SpeechLog.svelte';
 
 const entry = (seq: number, patch: Partial<SpeechEntryDto> = {}): SpeechEntryDto => ({
@@ -20,7 +20,7 @@ const entry = (seq: number, patch: Partial<SpeechEntryDto> = {}): SpeechEntryDto
 
 const props = (patch: Record<string, unknown> = {}) => ({
   scope: 3,
-  heading: '#3 Checkout flow',
+  heading: 'Checkout flow #3',
   entries: [entry(1), entry(2, { kind: 'marker', text: 'step 3', source: 'api' }), entry(3)],
   connection: 'live' as const,
   canMark: true,
@@ -41,7 +41,7 @@ describe('SpeechLog', () => {
   it('shows the heading and one row per entry with received, text and seq', async () => {
     await render(SpeechLog, props());
     await expect
-      .element(page.getByRole('heading', { level: 2, name: '#3 Checkout flow' }))
+      .element(page.getByRole('heading', { level: 2, name: 'Checkout flow #3' }))
       .toBeInTheDocument();
     const table = page.getByRole('table', { name: 'Speech' });
     expect(table.getByRole('row').elements()).toHaveLength(4); // header + 3
@@ -62,7 +62,7 @@ describe('SpeechLog', () => {
     expect(document.querySelector('.scroll')?.getAttribute('aria-hidden')).toBe('true');
     // The heading is still there to read.
     await expect
-      .element(page.getByRole('heading', { level: 2, name: '#3 Checkout flow' }))
+      .element(page.getByRole('heading', { level: 2, name: 'Checkout flow #3' }))
       .toBeInTheDocument();
   });
 
@@ -115,7 +115,7 @@ describe('SpeechLog', () => {
   it('has the heading below the page heading, and no landmark that repeats its name', async () => {
     await render(SpeechLog, props());
     expect(document.querySelector('h1')).toBeNull();
-    expect(page.getByRole('region', { name: '#3 Checkout flow' }).elements()).toHaveLength(0);
+    expect(page.getByRole('region', { name: 'Checkout flow #3' }).elements()).toHaveLength(0);
   });
 
   it('has no gap column', async () => {
@@ -270,10 +270,7 @@ describe('SpeechLog', () => {
 
   it('has no axe violations', async () => {
     const { container } = await render(SpeechLog, props());
-    const results = await axe.run(container, {
-      rules: { 'label-content-name-mismatch': { enabled: false } },
-    });
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 });
 
@@ -310,7 +307,7 @@ describe('SpeechLog dialogs when the log changes under them', () => {
       const screen = await render(SpeechLog, props({ ...only(can), onClear, onDelete }));
       await page.getByRole('button', { name: button }).click();
       await expect.poll(openDialogs).toBe(1);
-      await screen.rerender({ scope: 4, heading: '#4 Another run' });
+      await screen.rerender({ scope: 4, heading: 'Another run #4' });
       await expect.poll(openDialogs).toBe(0);
       expect(onClear).not.toHaveBeenCalled();
       expect(onDelete).not.toHaveBeenCalled();
@@ -321,7 +318,7 @@ describe('SpeechLog dialogs when the log changes under them', () => {
     const screen = await render(SpeechLog, props());
     await page.getByRole('button', { name: 'Add marker' }).click();
     await page.getByLabelText('Label').fill('step 4');
-    await screen.rerender({ scope: 4, heading: '#4 Another run' });
+    await screen.rerender({ scope: 4, heading: 'Another run #4' });
     expect(openDialogs()).toBe(1);
     await expect.element(page.getByLabelText('Label')).toHaveValue('step 4');
   });

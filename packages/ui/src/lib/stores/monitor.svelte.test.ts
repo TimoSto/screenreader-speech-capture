@@ -1,20 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { SessionDto } from '@screenreader-speech-capture/shared';
 import type { SessionScope } from '#lib/core/sessions.js';
 import { createMonitor } from './monitor.svelte.js';
+import { sessionWith } from '../../test/session.js';
 
-const session = (id: number): SessionDto => ({
-  id,
-  name: `session ${id}`,
-  run: null,
-  client: null,
-  startedAt: '2026-01-01T00:00:00.000Z',
-  endedAt: null,
-  startSeq: 0,
-  firstSeq: null,
-  lastSeq: null,
-  entries: 1,
-});
+const session = (id: number) => sessionWith({ id, name: `session ${id}`, entries: 1 });
 
 /** `kept`: the sessions the bridge still lists after an end. */
 function setup({ kept = [2, 1] } = {}) {

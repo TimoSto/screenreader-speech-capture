@@ -81,7 +81,7 @@
     border-bottom: 1px solid var(--md-sys-color-outline-variant);
     background: var(--md-sys-color-surface-container-low);
     color: var(--md-sys-color-on-surface-variant);
-    font-size: 11px;
+    font-size: var(--md-sys-typescale-label-small-size);
     font-weight: 500;
     letter-spacing: 0.5px;
     text-align: left;
@@ -114,7 +114,7 @@
 
   .help md-icon {
     --md-icon-size: 16px;
-    font-size: 16px;
+    font-size: var(--md-sys-typescale-body-large-size);
     /* The header's uppercase and letter spacing would break the ligature. */
     letter-spacing: normal;
     text-transform: none;
@@ -151,8 +151,9 @@
   }
 
   td.seq {
-    color: var(--md-sys-color-outline);
-    font-size: 11px;
+    /* Not `outline`: on the light theme's log that is just under 4.5:1. */
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: var(--md-sys-typescale-label-small-size);
   }
 
   tr.fresh {
@@ -203,15 +204,15 @@
     border-radius: 6px;
     background: var(--md-sys-color-tertiary-container);
     color: var(--md-sys-color-on-tertiary-container);
-    font-size: 12px;
+    font-size: var(--md-sys-typescale-body-small-size);
     font-weight: 500;
-    line-height: 16px;
+    line-height: var(--md-sys-typescale-body-small-line-height);
     vertical-align: middle;
   }
 
   .pill md-icon {
     --md-icon-size: 16px;
-    font-size: 16px;
+    font-size: var(--md-sys-typescale-body-large-size);
   }
 
   .label {

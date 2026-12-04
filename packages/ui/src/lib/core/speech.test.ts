@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { SessionDto } from '@screenreader-speech-capture/shared';
 import {
   canAddMarker,
   canClearSpeech,
@@ -7,20 +6,10 @@ import {
   formatReceivedTime,
   isLiveScope,
   logHeading,
-} from './speech';
+} from './speech.js';
+import { sessionWith } from '../../test/session.js';
 
-const session = (id: number, name: string): SessionDto => ({
-  id,
-  name,
-  run: null,
-  client: null,
-  startedAt: '2026-01-01T00:00:00.000Z',
-  endedAt: null,
-  startSeq: 1,
-  firstSeq: null,
-  lastSeq: null,
-  entries: 0,
-});
+const session = (id: number, name: string) => sessionWith({ id, name });
 
 describe('logHeading', () => {
   it('shows the name of a session, then its number', () => {

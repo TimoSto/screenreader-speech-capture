@@ -10,24 +10,23 @@
 
   const { status: statusStore, voiceCheck } = appStores();
 
-  // On the server the status store is still empty, the layout's load has the status.
-  const status = $derived(statusStore.status ?? data.status);
+  const status = $derived(statusStore.status);
   const rows = $derived(status === null ? null : deriveCheckRows(status));
 
   onMount(() => {
     // The layout's status is as old as the app's first page; this page is about the current one.
-    void statusStore.retry();
+    void statusStore.refresh();
     return () => voiceCheck.stop();
   });
 
   // Speech arrived: the voice row has something new to say.
   $effect(() => {
-    if (voiceCheck.phase === 'heard') untrack(() => void statusStore.retry());
+    if (voiceCheck.phase === 'heard') untrack(() => void statusStore.refresh());
   });
 
   async function isSessionRunning(): Promise<boolean> {
-    await statusStore.retry();
-    return (statusStore.status ?? data.status)?.session.current != null;
+    await statusStore.refresh();
+    return statusStore.status?.session.current != null;
   }
 </script>
 
@@ -37,7 +36,7 @@
 
 <section class="part" aria-labelledby="status-heading">
   <h2 id="status-heading">Status</h2>
-  <SetupStatus {rows} reachable={statusStore.reachable} onCheck={() => statusStore.retry()} />
+  <SetupStatus {rows} reachable={statusStore.reachable} onRefresh={() => statusStore.refresh()} />
 </section>
 
 <section class="part" aria-labelledby="test-heading">

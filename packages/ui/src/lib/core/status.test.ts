@@ -1,32 +1,11 @@
 import type { StatusDto } from '@screenreader-speech-capture/shared';
 import { describe, expect, it } from 'vitest';
 import { announcement, deriveChips } from './status.js';
+import { statusWith } from '../../test/status.js';
 
 function status(patch: Partial<StatusDto> = {}): StatusDto {
-  return {
-    bridge: {
-      version: '0.3.0',
-      apiVersion: '1.13',
-      state: 'ready',
-      startedAt: '2026-01-01T00:00:00.000Z',
-    },
-    tcp: {
-      listening: true,
-      host: '127.0.0.1',
-      port: 4449,
-      encoding: 'windows-1252',
-      connections: [{ id: 1, voice: null, connectedAt: '2026-01-01T00:00:00.000Z' }],
-    },
-    buffer: { size: 0, maxEntries: 10000, firstSeq: null, lastSeq: null },
-    playwright: { state: 'running', version: '1.65.0', port: 3000, restarts: 0, exitCode: null },
-    mcp: { state: 'running', version: '0.0.85', port: 8931, restarts: 0, exitCode: null },
-    session: { current: null, count: 0 },
-    input: {
-      native: { available: true, backend: 'robotjs', reason: null },
-      focus: { available: true, backend: 'koffi', reason: null },
-    },
-    ...patch,
-  };
+  const connections = [{ id: 1, voice: null, connectedAt: '2026-01-01T00:00:00.000Z' }];
+  return statusWith({ tcp: { ...statusWith().tcp, connections }, ...patch });
 }
 
 const byId = (s: StatusDto | null, reachable = true) =>

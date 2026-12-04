@@ -1,27 +1,26 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { page } from '$app/state';
   import StatusChips from '#lib/components/StatusChips/StatusChips.svelte';
   import StatusRefresh from '#lib/components/StatusRefresh/StatusRefresh.svelte';
-  import { appStores } from '#lib/app-context.js';
   import { announcement, deriveChips } from '#lib/core/status.js';
   import type { StatusDto } from '@screenreader-speech-capture/shared';
 
-  const statusStore = appStores().status;
+  type Props = {
+    /** `null` until the status was read once. */
+    status: StatusDto | null;
+    /** Whether the last read of the status worked. */
+    reachable: boolean;
+    /** Whether a read of the status is under way. */
+    reading: boolean;
+    onRefresh: () => void;
+  };
 
-  // The status the server rendered (`+layout.server.ts`); it fills in until the store has its own.
-  const seed = $derived(page.data.status as StatusDto | null);
-  const status = $derived(statusStore.status ?? seed);
-  const chips = $derived(deriveChips(status, statusStore.reachable));
+  let { status, reachable, reading, onRefresh }: Props = $props();
 
-  onMount(() => {
-    statusStore.seed(seed);
-    statusStore.init();
-  });
+  const chips = $derived(deriveChips(status, reachable));
 </script>
 
-<StatusChips {chips} announcement={announcement(chips, statusStore.reachable)} />
-<!-- Status is read once, so the retry only shows when there is something to recover from. -->
-{#if !statusStore.reachable}
-  <StatusRefresh loading={statusStore.loading} onRetry={() => void statusStore.retry()} />
+<StatusChips {chips} announcement={announcement(chips, reachable)} />
+<!-- Status is read once, so the button only shows when there is something to recover from. -->
+{#if !reachable}
+  <StatusRefresh {reading} {onRefresh} />
 {/if}

@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { ConfigDto } from '@screenreader-speech-capture/shared';
 import { parseMaxEntries, parsePlaywrightVersion, parsePort, pendingFields } from './config.js';
+import { configWith } from '../../test/config.js';
 
-const config: ConfigDto = {
-  tcp: { host: '127.0.0.1', port: 4449, encoding: 'windows-1252', maxLineBytes: 65536 },
-  http: { host: '127.0.0.1', port: 5151, allowedHosts: [] },
-  playwright: { enabled: true, port: 3000, version: null },
-  mcp: { enabled: true, port: 8931 },
-  buffer: { maxEntries: 10000 },
-  log: { level: 'info', file: null, consoleSpeech: false },
-};
+const config = configWith({ http: { host: '127.0.0.1' } });
 
 describe('pendingFields', () => {
   it('is empty when nothing was saved', () => {

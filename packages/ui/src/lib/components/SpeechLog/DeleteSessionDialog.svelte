@@ -3,7 +3,7 @@
 
   type Props = {
     open: boolean;
-    /** `#3 Checkout flow` */
+    /** `Checkout flow #3` */
     heading: string;
     /** Rejects with a message to show; resolves when the session is deleted. */
     onDelete: () => Promise<void>;

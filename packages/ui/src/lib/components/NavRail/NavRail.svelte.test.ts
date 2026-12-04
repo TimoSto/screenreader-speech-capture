@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { NavItem } from '#lib/core/navigation.js';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import NavRail from './NavRail.svelte';
 
 const items: NavItem[] = [
@@ -180,5 +181,12 @@ describe('NavRail', () => {
     } finally {
       root.removeAttribute('style');
     }
+  });
+});
+
+describe('NavRail accessibility', () => {
+  it('has no axe violations', async () => {
+    const { container } = await render(NavRail, { items, currentPath: '/ui' });
+    await expectNoAxeViolations(container);
   });
 });

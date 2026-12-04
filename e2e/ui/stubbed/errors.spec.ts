@@ -48,7 +48,7 @@ test('a refused session end shows why', async ({ page, stub }) => {
   stub.refuse('POST /sessions/end', 'SERVICE_UNAVAILABLE', MESSAGE);
   await open(page);
 
-  await button(page, 'End session 7').click();
+  await button(page, 'End session #7').click();
   await button(page, 'End session').click();
 
   await expect(alert(page)).toBeVisible();

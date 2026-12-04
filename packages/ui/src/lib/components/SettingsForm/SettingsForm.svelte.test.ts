@@ -1,4 +1,3 @@
-import axe from 'axe-core';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -13,6 +12,7 @@ import {
   TEXT_ENCODING,
 } from '#lib/core/settings.js';
 import { configWith } from '../../../test/config.js';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import SettingsForm from './SettingsForm.svelte';
 
 const form = <T extends object>(patch: T) => ({
@@ -187,16 +187,14 @@ describe('SettingsForm with the TCP port', () => {
   it('has no axe violations when a flag sets the port', async () => {
     const overrides = { 'tcp.port': '--tcp-port' };
     const { container } = await render(SettingsForm, props({ overrides }));
-    const results = await axe.run(container);
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 
   it('has no axe violations, also with a restart pending and an error', async () => {
     const { container } = await render(SettingsForm, props({ saved: 4450 }));
     await field().fill('x');
     await save().click();
-    const results = await axe.run(container);
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 });
 
@@ -287,8 +285,7 @@ describe('SettingsForm with the Playwright version', () => {
     const { container } = await render(SettingsForm, props({ saved: '1.66.0' }));
     await field().fill('x');
     await save().click();
-    const results = await axe.run(container);
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 });
 
@@ -381,14 +378,12 @@ describe('SettingsForm with the port and the encoding', () => {
 
   it('has no axe violations, also with the list open', async () => {
     const { container } = await render(SettingsForm, props());
-    const violations = async (rules: Record<string, { enabled: boolean }> = {}) =>
-      (await axe.run(container, { rules })).violations.map((violation) => violation.id);
-    expect(await violations()).toEqual([]);
+    await expectNoAxeViolations(container);
     await select().click();
     await expect.element(page.getByRole('option', { name: /1251/ })).toBeVisible();
     // The Material options get their role through `ElementInternals`, which axe can't see, so it
     // reports the list's children. The role queries above find them as options.
-    expect(await violations({ 'aria-required-children': { enabled: false } })).toEqual([]);
+    await expectNoAxeViolations(container, { 'aria-required-children': { enabled: false } });
   });
 });
 
@@ -431,8 +426,7 @@ describe('SettingsForm with the port and the buffer size', () => {
 
   it('has no axe violations', async () => {
     const { container } = await render(SettingsForm, props());
-    const results = await axe.run(container);
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 });
 
@@ -521,8 +515,7 @@ describe('SettingsForm with a checkbox', () => {
   it.each([true, false])('has no axe violations (checked: %s)', async (enabled) => {
     const config = configWith({ playwright: { enabled } });
     const { container } = await render(SettingsForm, props({ active: config, saved: config }));
-    const results = await axe.run(container);
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 });
 
@@ -563,8 +556,7 @@ describe('SettingsForm with the Playwright server and MCP', () => {
 
   it('has no axe violations', async () => {
     const { container } = await render(SettingsForm, props());
-    const results = await axe.run(container);
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 });
 
@@ -599,8 +591,7 @@ describe('SettingsForm with the log level', () => {
 
   it('has no axe violations', async () => {
     const { container } = await render(SettingsForm, props());
-    const results = await axe.run(container);
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 });
 

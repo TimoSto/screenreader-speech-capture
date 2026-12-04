@@ -89,12 +89,12 @@
   }
 </script>
 
-<p class="scope">
+<p class="note">
   Checks that what the screen reader says reaches the bridge. Listen and make it speak, or let the
   bridge send {CHECK_CHORD} (read the window title in NVDA and JAWS) to the window in front.
 </p>
 {#if local}
-  <p class="scope">
+  <p class="note">
     This page is opened on the bridge's own machine: the screen reader reads this page too, and that
     speech can pass the check.
   </p>
@@ -133,7 +133,7 @@
 </div>
 
 {#if input !== null && !input.available}
-  <p class="scope">
+  <p class="note">
     {CHECK_CHORD} can't be sent: {input.reason ?? 'native input is not available'}
   </p>
 {/if}
@@ -148,7 +148,7 @@
       <li>{entry.text}</li>
     {/each}
   </ol>
-  <p class="scope">
+  <p class="note">
     Wrong characters? Set the <a href={resolve('/settings')}>text encoding</a>.
   </p>
 {:else if phase === 'silent' && via === 'manual'}
@@ -170,7 +170,7 @@
     </li>
   </ul>
 {:else if phase === 'silent'}
-  <p class="scope">
+  <p class="note">
     {CHECK_CHORD} was sent. Use Listen and make the screen reader speak by hand: if that works, the keys
     don't reach the screen reader (<ExternalLink
       href={docsUrl(version, 'usage/troubleshooting.md#browser-and-input')}
@@ -183,6 +183,11 @@
 <SendKeysDialog open={confirmOpen} onSend={onSendKeys} onClose={() => (confirmOpen = false)} />
 
 <style>
+  /* A paragraph about the page or a section. */
+  .note {
+    margin: 0 0 12px;
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -193,8 +198,8 @@
   .result {
     margin: 0 0 8px;
     color: var(--md-sys-color-on-surface);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
     overflow-wrap: anywhere;
   }
 
@@ -214,7 +219,7 @@
   ol {
     margin: 0 0 12px;
     padding: 8px 12px 8px 36px;
-    border-radius: 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
     background: var(--md-sys-color-surface-container-low);
     color: var(--md-sys-color-on-surface);
     font-size: var(--app-log-text-size);
@@ -226,8 +231,8 @@
     margin: 0;
     padding-left: 20px;
     color: var(--md-sys-color-on-surface);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
   }
 
   .hints li + li {

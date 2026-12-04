@@ -44,6 +44,13 @@ test('Listen shows what the voice speaks from then on', async ({ page, bridge, m
   await expect(page.getByText('Speech arrived.')).toBeVisible();
 });
 
+test('the help for a missing voice jumps to the screen reader steps', async ({ page }) => {
+  await open(page, './setup');
+  await page.getByRole('link', { name: /help for Voice connected/ }).click();
+
+  await expect(page.getByRole('heading', { name: 'Screen reader', level: 2 })).toBeFocused();
+});
+
 test("the instructions use the bridge's values", async ({ page, bridge }) => {
   await open(page, './setup/instructions');
 

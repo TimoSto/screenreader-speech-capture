@@ -8,14 +8,9 @@ import { defineProject } from 'vitest/config';
 // Needs the browser once: `pnpm exec playwright install chromium`.
 export default defineProject({
   plugins: [svelte({ compilerOptions: { runes: true } })],
-  // SvelteKit's runtime isn't loaded here, so `$app/state`, `$app/paths` and the remote functions
-  // are stubs.
+  // SvelteKit's runtime isn't loaded here, so `$app/paths` and the remote functions are stubs.
   resolve: {
     alias: [
-      {
-        find: '$app/state',
-        replacement: fileURLToPath(new URL('./src/test/app-state.ts', import.meta.url)),
-      },
       {
         find: '$app/paths',
         replacement: fileURLToPath(new URL('./src/test/app-paths.ts', import.meta.url)),

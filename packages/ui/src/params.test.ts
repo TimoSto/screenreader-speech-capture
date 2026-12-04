@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseScope } from '#lib/core/sessions.js';
-import { params } from './params';
+import { params } from './params.js';
 
 const matchId = (param: string): unknown => {
   const result = params.id['~standard'].validate(param);

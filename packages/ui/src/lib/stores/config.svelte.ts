@@ -32,10 +32,6 @@ export function createConfigStore(api: ConfigApi) {
   }
 
   return {
-    /** Whether a configuration has been read yet. */
-    get loaded() {
-      return state !== null;
-    },
     get reachable() {
       return reachable;
     },

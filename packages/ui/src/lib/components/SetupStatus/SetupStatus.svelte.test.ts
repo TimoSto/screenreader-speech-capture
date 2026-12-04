@@ -1,12 +1,10 @@
-import axe from 'axe-core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { deriveCheckRows } from '#lib/core/setup.js';
-import { THEMES } from '#lib/core/theme.js';
-import '#lib/styles/tokens.css';
 import '#lib/styles/global.css';
 import { statusWith } from '../../../test/status.js';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import SetupStatus from './SetupStatus.svelte';
 
 const off = { available: false, backend: null, reason: 'only on Windows' };
@@ -15,15 +13,11 @@ const rows = deriveCheckRows(statusWith({ input: { native: off, focus: off } }))
 const props = (patch: Record<string, unknown> = {}) => ({
   rows,
   reachable: true,
-  onCheck: () => Promise.resolve(),
+  onRefresh: () => Promise.resolve(),
   ...patch,
 });
 
 describe('SetupStatus', () => {
-  afterEach(() => {
-    delete document.documentElement.dataset.theme;
-  });
-
   it('says every state in words, and a warning as one', async () => {
     await render(SetupStatus, props());
     const items = page.getByRole('listitem').elements();
@@ -53,10 +47,10 @@ describe('SetupStatus', () => {
   });
 
   it('checks again and says what it found', async () => {
-    const onCheck = vi.fn(() => Promise.resolve());
-    await render(SetupStatus, props({ onCheck }));
+    const onRefresh = vi.fn(() => Promise.resolve());
+    await render(SetupStatus, props({ onRefresh }));
     await page.getByRole('button', { name: 'Check again' }).click();
-    expect(onCheck).toHaveBeenCalledOnce();
+    expect(onRefresh).toHaveBeenCalledOnce();
     await expect.element(page.getByRole('status')).toHaveTextContent('Checked: 2 warnings.');
   });
 
@@ -74,13 +68,8 @@ describe('SetupStatus', () => {
     expect(page.getByRole('listitem').elements()).toHaveLength(6);
   });
 
-  it.each(THEMES.map(({ value }) => value))(
-    'has no axe violations in the %s theme',
-    async (theme) => {
-      document.documentElement.dataset.theme = theme;
-      const { container } = await render(SetupStatus, props());
-      const results = await axe.run(container);
-      expect(results.violations.map((violation) => violation.id)).toEqual([]);
-    },
-  );
+  it('has no axe violations', async () => {
+    const { container } = await render(SetupStatus, props());
+    await expectNoAxeViolations(container);
+  });
 });

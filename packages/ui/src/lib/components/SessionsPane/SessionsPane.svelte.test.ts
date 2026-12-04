@@ -1,24 +1,14 @@
-import axe from 'axe-core';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { SessionDto } from '@screenreader-speech-capture/shared';
 import '#lib/styles/global.css';
+import { expectNoAxeViolations } from '../../../test/axe.js';
+import { sessionWith } from '../../../test/session.js';
 import SessionsPane from './SessionsPane.svelte';
 
-const session = (patch: Partial<SessionDto>): SessionDto => ({
-  id: 1,
-  name: 'session',
-  run: null,
-  client: null,
-  startedAt: '2026-11-12T09:00:00.000Z',
-  endedAt: '2026-11-12T09:00:07.000Z',
-  startSeq: 0,
-  firstSeq: null,
-  lastSeq: null,
-  entries: 6,
-  ...patch,
-});
+const session = (patch: Partial<SessionDto>) =>
+  sessionWith({ endedAt: '2026-11-12T09:00:07.000Z', entries: 6, ...patch });
 
 const live = session({
   id: 7,
@@ -75,11 +65,7 @@ describe('SessionsPane list state', () => {
     await expect.element(page.getByRole('alert')).toHaveTextContent('The bridge is not reachable.');
     expect(page.getByText(/last list/).elements()).toHaveLength(0);
     expect(page.getByText(emptyText).elements()).toHaveLength(0);
-    // An icon button's ligature text is a glyph, not a visible label (see the axe test below).
-    const results = await axe.run(container, {
-      rules: { 'label-content-name-mismatch': { enabled: false } },
-    });
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 
   it('keeps the last list and says that it is old', async () => {
@@ -112,7 +98,7 @@ describe('SessionsPane collapsing', () => {
   it('keeps only the buttons while collapsed', async () => {
     await render(SessionsPane, props({ collapsed: true, onToggleCollapse: () => {} }));
     await expect.poll(() => innerExpanded('Expand sessions')).toBe('false');
-    await expect.element(page.getByTitle('End session 7')).toBeVisible();
+    await expect.element(page.getByTitle('End session #7')).toBeVisible();
     expect(document.querySelector('[role="listbox"]')).toBeNull();
     expect(document.querySelector('section[aria-labelledby]')).not.toBeNull();
   });
@@ -133,11 +119,7 @@ describe('SessionsPane collapsing', () => {
       SessionsPane,
       props({ collapsed: true, onToggleCollapse: () => {} }),
     );
-    // An icon button's ligature text is a glyph, not a visible label (see the axe test below).
-    const results = await axe.run(container, {
-      rules: { 'label-content-name-mismatch': { enabled: false } },
-    });
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(container);
   });
 });
 
@@ -145,7 +127,7 @@ describe('SessionsPane', () => {
   it('shows the heading, the start/stop button and one row per session', async () => {
     await render(SessionsPane, props());
     await expect.element(page.getByRole('heading', { name: 'Sessions' })).toBeInTheDocument();
-    await expect.element(page.getByTitle('End session 7')).toBeVisible();
+    await expect.element(page.getByTitle('End session #7')).toBeVisible();
     const list = page.getByRole('listbox', { name: 'Session to show' });
     // The two sessions and "Records outside sessions".
     expect(list.getByRole('option').elements()).toHaveLength(3);
@@ -199,7 +181,7 @@ describe('SessionsPane', () => {
   it('toggles the header button between play and stop with the live session', async () => {
     await render(SessionsPane, props({ currentId: null }));
     expect(page.getByTitle('Start a session').elements()).toHaveLength(1);
-    expect(page.getByTitle('End session 7').elements()).toHaveLength(0);
+    expect(page.getByTitle('End session #7').elements()).toHaveLength(0);
     expect(document.querySelector('header md-icon')?.textContent).toBe('play_arrow');
   });
 
@@ -407,7 +389,7 @@ describe('SessionsPane', () => {
   it('asks before ending the live session', async () => {
     const onEnd = vi.fn(() => Promise.resolve());
     await render(SessionsPane, props({ onEnd }));
-    await page.getByTitle('End session 7').click();
+    await page.getByTitle('End session #7').click();
     await expect.element(page.getByText('End session #7?')).toBeVisible();
     expect(onEnd).not.toHaveBeenCalled();
     await page.getByRole('button', { name: 'End session', exact: true }).click();
@@ -417,7 +399,7 @@ describe('SessionsPane', () => {
   it('ends the session the dialog asked about', async () => {
     const onEnd = vi.fn(() => Promise.resolve());
     await render(SessionsPane, props({ onEnd }));
-    await page.getByTitle('End session 7').click();
+    await page.getByTitle('End session #7').click();
     await page.getByRole('button', { name: 'End session', exact: true }).click();
     await vi.waitFor(() => expect(onEnd).toHaveBeenCalledWith(7));
   });
@@ -430,7 +412,7 @@ describe('SessionsPane', () => {
     const screen = await render(SessionsPane, props({ onEnd }));
     const openDialogs = () =>
       [...document.querySelectorAll('md-dialog')].filter((dialog) => dialog.open).length;
-    await page.getByTitle('End session 7').click();
+    await page.getByTitle('End session #7').click();
     await expect.poll(openDialogs).toBe(1);
     await screen.rerender({ currentId });
     await expect.poll(openDialogs).toBe(0);
@@ -439,14 +421,14 @@ describe('SessionsPane', () => {
 
   it('keeps the question open while the list is read again', async () => {
     const screen = await render(SessionsPane, props());
-    await page.getByTitle('End session 7').click();
+    await page.getByTitle('End session #7').click();
     await screen.rerender({ now: now + 3000, sessions: [{ ...live, entries: 5 }, ended] });
     await expect.element(page.getByText('End session #7?')).toBeVisible();
   });
 
   it('says an empty live session is dropped when it ends', async () => {
     await render(SessionsPane, props({ sessions: [{ ...live, entries: 0 }, ended] }));
-    await page.getByTitle('End session 7').click();
+    await page.getByTitle('End session #7').click();
     await expect.element(page.getByText('Drop session #7?')).toBeVisible();
     await expect.element(page.getByText(/has no entries, so ending it deletes it/)).toBeVisible();
   });
@@ -506,11 +488,6 @@ describe('SessionsPane', () => {
 
   it('has no accessibility violations', async () => {
     const screen = await render(SessionsPane, props());
-    // An icon button's ligature text ("play_arrow") is a glyph, not a visible label, so the
-    // label-in-name rule would flag every icon button for the wrong reason.
-    const results = await axe.run(screen.container, {
-      rules: { 'label-content-name-mismatch': { enabled: false } },
-    });
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(screen.container);
   });
 });

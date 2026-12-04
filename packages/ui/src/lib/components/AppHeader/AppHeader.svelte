@@ -1,13 +1,15 @@
 <script lang="ts">
   import '@material/web/icon/icon.js';
   import '@material/web/iconbutton/icon-button.js';
-  import BridgeStatus from '#lib/components/BridgeStatus/BridgeStatus.svelte';
+  import type { Snippet } from 'svelte';
 
   type Props = {
     host: string;
+    /** What sits at the end of the bar: the bridge's status. */
+    children?: Snippet;
   };
 
-  let { host }: Props = $props();
+  let { host, children }: Props = $props();
 </script>
 
 <header>
@@ -32,7 +34,7 @@
     <span class="name">Speech Capture</span>
     <span class="meta">{host}</span>
   </div>
-  <BridgeStatus />
+  {@render children?.()}
 </header>
 
 <style>
@@ -89,12 +91,5 @@
     font-size: var(--app-mono-size);
     line-height: var(--app-mono-line-height);
     color: var(--md-sys-color-on-surface-variant);
-  }
-
-  md-icon-button {
-    --md-icon-button-icon-color: var(--md-sys-color-on-surface-variant);
-    --md-icon-button-hover-icon-color: var(--md-sys-color-on-surface);
-    --md-icon-button-focus-icon-color: var(--md-sys-color-on-surface);
-    --md-icon-button-pressed-icon-color: var(--md-sys-color-on-surface);
   }
 </style>

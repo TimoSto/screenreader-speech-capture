@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UI_LOGGER_KEY as KEY } from '@screenreader-speech-capture/shared';
-import { serverLog } from './log';
+import { serverLog } from './log.js';
 
 const global = globalThis as Record<symbol, unknown>;
 

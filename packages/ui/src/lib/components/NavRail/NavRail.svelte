@@ -134,7 +134,7 @@
     height: 32px;
     border: var(--app-border-width) solid transparent;
     box-sizing: border-box;
-    border-radius: 16px;
+    border-radius: var(--md-sys-shape-corner-large);
     --md-ripple-hover-color: currentColor;
     --md-ripple-pressed-color: currentColor;
   }

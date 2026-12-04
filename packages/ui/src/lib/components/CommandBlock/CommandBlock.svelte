@@ -37,7 +37,7 @@
     Copy
   </md-text-button>
 </div>
-<p role="status">{result}</p>
+<p class="note" role="status">{result}</p>
 
 <style>
   .command {
@@ -48,7 +48,7 @@
     gap: 4px 8px;
     margin: 0 0 4px;
     padding: 8px 8px 8px 12px;
-    border-radius: 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
     background: var(--md-sys-color-surface-container-low);
   }
 
@@ -71,9 +71,6 @@
 
   p {
     margin: 0 0 8px;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: 13px;
-    line-height: 18px;
   }
 
   p:empty {

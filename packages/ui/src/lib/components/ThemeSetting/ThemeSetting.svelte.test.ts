@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import ThemeSetting from './ThemeSetting.svelte';
 
 describe('ThemeSetting', () => {
@@ -31,5 +32,12 @@ describe('ThemeSetting', () => {
     (page.getByRole('radio', { name: /^Light Default/ }).element() as HTMLElement).focus();
     await userEvent.keyboard('{ArrowDown}');
     expect(onChange).toHaveBeenCalledWith('dark');
+  });
+});
+
+describe('ThemeSetting accessibility', () => {
+  it('has no axe violations', async () => {
+    const { container } = await render(ThemeSetting, { value: 'light', onChange: () => {} });
+    await expectNoAxeViolations(container);
   });
 });

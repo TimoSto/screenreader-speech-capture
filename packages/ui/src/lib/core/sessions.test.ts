@@ -7,20 +7,10 @@ import {
   scopeAfterDelete,
   selectedScope,
 } from './sessions.js';
+import { sessionWith } from '../../test/session.js';
 
-const session = (patch: Partial<SessionDto> = {}): SessionDto => ({
-  id: 7,
-  name: 'checkout test',
-  run: 'nightly-42',
-  client: null,
-  startedAt: '2026-11-12T09:00:00.000Z',
-  endedAt: null,
-  startSeq: 0,
-  firstSeq: null,
-  lastSeq: null,
-  entries: 3,
-  ...patch,
-});
+const session = (patch: Partial<SessionDto> = {}): SessionDto =>
+  sessionWith({ id: 7, name: 'checkout test', run: 'nightly-42', entries: 3, ...patch });
 
 describe('formatDuration', () => {
   it.each([

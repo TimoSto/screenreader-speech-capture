@@ -1,9 +1,9 @@
-import axe from 'axe-core';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/global.css';
+import { expectNoAxeViolations } from '../../../test/axe.js';
 import ListItem from './ListItem.svelte';
 
 const text = (html: string) => createRawSnippet(() => ({ render: () => html }));
@@ -95,11 +95,7 @@ describe('ListItem', () => {
       target: list,
       props: { ...row, subtitle, selected: true },
     });
-    // The icon's ligature text is a glyph, not a visible label.
-    const results = await axe.run(list, {
-      rules: { 'label-content-name-mismatch': { enabled: false } },
-    });
-    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    await expectNoAxeViolations(list);
     list.remove();
   });
 });

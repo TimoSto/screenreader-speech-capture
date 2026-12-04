@@ -13,7 +13,7 @@
   type Props = {
     /** What the log shows. It changes by itself when the page follows the current session. */
     scope: SessionScope;
-    /** `#3 Checkout flow`, or `Records outside sessions`. */
+    /** `Checkout flow #3`, or `Records outside sessions`. */
     heading: string;
     /**
      * The page is opened on the screen reader's own machine: the screen reader would read new
@@ -209,7 +209,7 @@
     overflow: hidden;
     border: 1px solid var(--md-sys-color-outline-variant);
     border-width: max(1px, var(--app-border-width));
-    border-radius: 16px;
+    border-radius: var(--md-sys-shape-corner-large);
     background: var(--md-sys-color-surface-container-lowest);
   }
 
@@ -230,9 +230,9 @@
     min-width: 0;
     margin: 0;
     color: var(--md-sys-color-on-surface);
-    font-size: 22px;
+    font-size: var(--md-sys-typescale-title-large-size);
     font-weight: 500;
-    line-height: 28px;
+    line-height: var(--md-sys-typescale-title-large-line-height);
   }
 
   .trunc {
@@ -272,12 +272,12 @@
 
   .empty p {
     margin: 4px 0 0;
-    font-size: 14px;
+    font-size: var(--md-sys-typescale-body-medium-size);
   }
 
   .empty .title {
     color: var(--md-sys-color-on-surface);
-    font-size: 16px;
+    font-size: var(--md-sys-typescale-title-medium-size);
     font-weight: 500;
   }
 

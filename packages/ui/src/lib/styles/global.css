@@ -32,6 +32,48 @@ textarea {
   font-family: var(--app-font-mono);
 }
 
+/* A muted note: what explains a page, a setting or a result. Spacing is the component's. */
+.note {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--app-note-size);
+  line-height: var(--app-note-line-height);
+}
+
+/* Running text with its headings and lists, as in the setup instructions. Children only: it must not
+   restyle the components inside (nor a note one of them puts next to it). */
+.prose > p:where(:not(.note)),
+.prose > ol,
+.prose > ul {
+  margin: 0 0 8px;
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  overflow-wrap: anywhere;
+}
+
+.prose > h3 {
+  margin: 16px 0 4px;
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: 500;
+  line-height: var(--md-sys-typescale-title-medium-line-height);
+}
+
+.prose > ol,
+.prose > ul {
+  padding-left: 20px;
+}
+
+.prose > ol > li + li,
+.prose > ul > li + li {
+  margin-top: 4px;
+}
+
+.prose > ul.more {
+  margin: 16px 0 0;
+}
+
 /* Only for screen readers: not seen, but still read. */
 .visually-hidden {
   position: absolute;

@@ -1,17 +1,11 @@
 /* eslint-disable @typescript-eslint/unbound-method -- `vi.fn` spies on the fake API are asserted on directly */
 import { describe, expect, it, vi } from 'vitest';
-import type { ConfigDto, ConfigPatchDto } from '@screenreader-speech-capture/shared';
+import type { ConfigPatchDto } from '@screenreader-speech-capture/shared';
 import { SettingRejected, type ConfigApi, type ConfigState } from '#lib/core/config.js';
 import { createConfigStore } from './config.svelte.js';
+import { configWith } from '../../test/config.js';
 
-const config: ConfigDto = {
-  tcp: { host: '127.0.0.1', port: 4449, encoding: 'windows-1252', maxLineBytes: 65536 },
-  http: { host: '127.0.0.1', port: 5151, allowedHosts: [] },
-  playwright: { enabled: true, port: 3000, version: null },
-  mcp: { enabled: true, port: 8931 },
-  buffer: { maxEntries: 10000 },
-  log: { level: 'info', file: null, consoleSpeech: false },
-};
+const config = configWith({ http: { host: '127.0.0.1' } });
 
 function fakeApi(overrides: Record<string, string> = {}) {
   const state: ConfigState = { active: config, saved: config, overrides };
@@ -31,7 +25,7 @@ function fakeApi(overrides: Record<string, string> = {}) {
 describe('createConfigStore', () => {
   it('has nothing before the first read', () => {
     const store = createConfigStore(fakeApi());
-    expect(store.loaded).toBe(false);
+    expect(store.saved).toBeNull();
     expect(store.active).toBeNull();
   });
 
@@ -66,7 +60,7 @@ describe('createConfigStore', () => {
   it('reads the active and the saved configuration and the overrides', async () => {
     const store = createConfigStore(fakeApi({ 'tcp.port': '--tcp-port' }));
     await store.refresh();
-    expect(store.loaded).toBe(true);
+    expect(store.saved).not.toBeNull();
     expect(store.active?.tcp.port).toBe(4449);
     expect(store.overrides).toEqual({ 'tcp.port': '--tcp-port' });
   });

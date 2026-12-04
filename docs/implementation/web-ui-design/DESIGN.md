@@ -31,7 +31,8 @@ API over loopback; core / adapters / stores / components layers.
 - **Tokens:** names follow @material/web (`--md-sys-color-*`, `--md-sys-typescale-*`, `--md-sys-shape-corner-*`,
   `--md-sys-state-*`, `--md-sys-motion-*`), so its components could use the theme as-is. What MD3 does not
   define is prefixed `--app-` (success, warning, layout, mono font). The full 15-style type scale is
-  in `tokens.css`; the log text (15/22) and mono (12/16) are the only extra styles.
+  in `tokens.css`; the log text (15/22), mono (12/16) and the muted note (13/18) are the only extra
+  styles.
 - **Type:** Roboto Flex for UI, Roboto Mono for everything machine-made (timestamps, gaps, seq,
   key names, endpoints, ids). Self-host both fonts: the VM may have no internet.
 - **Elevation is tonal.** Panes differ by surface container level, not shadows. Only dialogs, the

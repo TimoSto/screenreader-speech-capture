@@ -1,16 +1,16 @@
 import type { StatusApi } from '#lib/core/status.js';
 import type { StatusDto } from '@screenreader-speech-capture/shared';
 
-/** The bridge status: seeded by the page, read once on `init` and again on `retry()`. There is no polling. */
+/** The bridge status: seeded by the root layout, read once on `init` and again on `refresh()`. There is no polling. */
 export function createStatusStore(api: StatusApi) {
   let status = $state<StatusDto | null>(null);
   let reachable = $state(true);
-  let loading = $state(false);
+  let reading = $state(false);
   let inFlight: Promise<void> | null = null;
 
   function read(): Promise<void> {
     if (inFlight) return inFlight;
-    loading = true;
+    reading = true;
     inFlight = api
       .fetch()
       .then((next) => {
@@ -21,7 +21,7 @@ export function createStatusStore(api: StatusApi) {
         reachable = false; // the last known status stays, greyed out
       })
       .finally(() => {
-        loading = false;
+        reading = false;
         inFlight = null;
       });
     return inFlight;
@@ -34,8 +34,9 @@ export function createStatusStore(api: StatusApi) {
     get reachable() {
       return reachable;
     },
-    get loading() {
-      return loading;
+    /** Whether a read of the status is under way. */
+    get reading() {
+      return reading;
     },
     /** Shows the status the server rendered, so there is no flash. Does nothing once one is shown. */
     seed(next: StatusDto | null): void {
@@ -45,8 +46,8 @@ export function createStatusStore(api: StatusApi) {
     init(): void {
       void read();
     },
-    /** The refresh button. */
-    retry(): Promise<void> {
+    /** Reads the status now (also after a failed read, to try again). */
+    refresh(): Promise<void> {
       return read();
     },
   };
