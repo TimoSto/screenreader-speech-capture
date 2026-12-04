@@ -215,7 +215,9 @@ export function parseCli(argv: readonly string[], env: NodeJS.ProcessEnv): CliOp
     const value = read(setting, raw, source);
     if (value === undefined) continue;
     if (setting.field === undefined) {
-      result.configFile = value as string;
+      // As a path, '' would be a missing file: the user's config would be skipped without a word.
+      if (value !== '') result.configFile = value as string;
+      else if (flag !== undefined) throw new UsageError(`${source}: needs a path`);
       continue;
     }
     const [section, key] = setting.field.split('.') as [string, string];
