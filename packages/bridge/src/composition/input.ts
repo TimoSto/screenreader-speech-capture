@@ -5,9 +5,9 @@ import {
   RobotjsInputInjector,
 } from '../adapters/out/robotjs/robotjs-input-injector.js';
 import { bindExtendedKeyboard } from '../adapters/out/win32/win32-extended-keyboard.js';
-import type { KoffiApi } from '../adapters/out/win32/win32-bindings.js';
 import type { InputInjector } from '../application/ports/out/input-injector.js';
 import type { Logger } from '../application/ports/out/logger.js';
+import { loadKoffi } from './koffi.js';
 
 /**
  * Loads `@jitsi/robotjs`, an optional dependency. When it can't be loaded (no prebuilt binary for
@@ -36,8 +36,7 @@ export async function createInputInjector(logger: Logger): Promise<InputInjector
 async function createExtendedKeyboard(logger: Logger): Promise<ExtendedKeyboard | undefined> {
   if (process.platform !== 'win32') return undefined;
   try {
-    const module = (await import('koffi')) as unknown as { default?: KoffiApi } & KoffiApi;
-    return bindExtendedKeyboard(module.default ?? module);
+    return bindExtendedKeyboard(await loadKoffi());
   } catch (error) {
     const reason = `koffi could not be loaded (${error instanceof Error ? error.message : String(error)})`;
     logger.warn(`the keys numpadenter and numpaddivide are off: ${reason}`);

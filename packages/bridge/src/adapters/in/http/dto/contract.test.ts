@@ -2,6 +2,8 @@
 // packages/shared), which the client checks every answer against.
 import {
   checkDto,
+  ClearEventSchema,
+  PositionEventSchema,
   ConfigOverridesSchema,
   ConfigSchema,
   type DtoSchema,
@@ -31,6 +33,7 @@ import {
 } from './session.js';
 import { toLatestMarkerDto, toSpeechEntryDto, toSpeechListDto, toWaitResultDto } from './speech.js';
 import { toStatusDto } from './status.js';
+import { toClearEventDto, toPositionEventDto } from './stream.js';
 
 const cases: [string, DtoSchema, unknown][] = [
   ['speech entry', SpeechEntrySchema, toSpeechEntryDto(entry)],
@@ -44,6 +47,10 @@ const cases: [string, DtoSchema, unknown][] = [
     SpeechListSchema,
     toSpeechListDto({ entries: [entry], truncated: true, hasMore: false }),
   ],
+  ['position event', PositionEventSchema, toPositionEventDto()],
+  ['clear event', ClearEventSchema, toClearEventDto(undefined)],
+  ['clear event of a session', ClearEventSchema, toClearEventDto(3)],
+  ['clear event outside sessions', ClearEventSchema, toClearEventDto(null)],
   ['latest marker', LatestMarkerSchema, toLatestMarkerDto({ ...entry, kind: 'marker' })],
   ['no latest marker', LatestMarkerSchema, toLatestMarkerDto(null)],
   ['wait match', WaitResultSchema, toWaitResultDto({ status: 'matched', entry })],

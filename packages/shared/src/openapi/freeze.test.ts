@@ -58,6 +58,8 @@ const FROZEN_REQUIRED = {
   SpeechEntry: ['connectionId', 'kind', 'receivedAt', 'seq', 'source', 'text', 'voice'],
   SpeechList: ['entries', 'hasMore', 'truncated'],
   LatestMarker: ['marker'],
+  PositionEvent: [],
+  ClearEvent: [],
   InputResult: [],
   InputCapture: ['entries', 'omitted', 'startSeq', 'status', 'truncated'],
   ForegroundWindow: ['pid', 'title'],

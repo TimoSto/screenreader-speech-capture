@@ -136,9 +136,8 @@ packages/bridge/src/
     out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
   main.ts            composition root: startBridge, the only place adapters are wired to ports
-  composition/       its helpers: config loading, logging, building the services, supervisors
-                     and proxy routes, loading robotjs / koffi, the ready summary,
-                     `TestSeams` (what tests may replace).
+  composition/       its helpers: logging, building the supervisors and proxy routes, loading
+                     robotjs / koffi, the ready summary, `TestSeams` (what tests may replace).
                      Rules belong in the services; this only constructs and connects
   bin/cli.ts         executable: parses argv and handles signals (adapters/in/cli), starts
                      main.ts, which also gives it the forced kill and the output flush
@@ -232,7 +231,7 @@ be required to build or start it:
   `WindowSystem` out-port only reports facts (process tree, top-level windows front to back, the
   foreground window) and brings a window to the front. `Win32WindowSystem` builds the tree and does the Alt tap /
   `AttachThreadInput` sequence on a small `Win32` interface; `win32-bindings.ts` binds that to
-  koffi (an optional dependency like robotjs, loaded in `composition/window-system.ts`, only on
+  koffi (an optional dependency like robotjs, loaded by `composition/koffi.ts`, only on
   Windows) and is the only part CI can't run. The focus runs in the input queue (`SerialInputQueue`)
   ([decision](decisions.md#the-bridge-focuses-browser-windows-it-started)).
 

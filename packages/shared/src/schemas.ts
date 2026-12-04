@@ -35,6 +35,7 @@ import {
   WaitResultSchema,
 } from './speech.js';
 import { InputAvailabilitySchema, ServiceStatusSchema, StatusSchema } from './status.js';
+import { ClearEventSchema, PositionEventSchema } from './stream.js';
 
 /**
  * Every schema of the API by its name in `docs/usage/openapi.yaml` (`components.schemas`), which
@@ -43,6 +44,8 @@ import { InputAvailabilitySchema, ServiceStatusSchema, StatusSchema } from './st
 export const API_SCHEMAS: Record<string, GenericSchema> = {
   SpeechEntry: SpeechEntrySchema,
   SpeechList: SpeechListSchema,
+  PositionEvent: PositionEventSchema,
+  ClearEvent: ClearEventSchema,
   MarkerRequest: MarkerRequestSchema,
   LatestMarker: LatestMarkerSchema,
   ClickRequest: ClickRequestSchema,

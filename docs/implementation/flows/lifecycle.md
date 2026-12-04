@@ -21,7 +21,7 @@ start in the background: the API already answers while they install and start, a
 sequenceDiagram
     participant CLI as cli.ts
     participant Main as startBridge (main.ts)
-    participant Cfg as load-config
+    participant Cfg as loadConfig<br/>(config-loader)
     participant TS as TcpStartupService
     participant TCP as TcpListener
     participant Op as TerminalPrompt

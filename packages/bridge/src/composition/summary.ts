@@ -1,15 +1,15 @@
-import { PLAYWRIGHT_MCP_PATH, PLAYWRIGHT_PATH } from '@screenreader-speech-capture/shared';
 import { describeAddress, reachableUrls } from '../adapters/shared/net/reachable-urls.js';
 import type { BoundPorts } from '../application/ports/in/lifecycle.js';
-import type { ProcessSupervisor } from '../application/ports/out/process-supervisor.js';
-import { SERVICE_TITLES, type ServiceName } from '../domain/child-service.js';
+import type { Status } from '../application/ports/in/get-status.js';
+import { SERVICE_NAMES, SERVICE_TITLES } from '../domain/child-service.js';
 import type { Availability } from '../domain/availability.js';
 import type { Config } from '../domain/config/index.js';
+import { SERVICE_ROUTES } from './service-routes.js';
 
 interface SummaryInput {
   config: Config;
   ports: BoundPorts;
-  supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;
+  services: Status['services'];
   /** Whether the web UI is served on the HTTP port. */
   webUi: boolean;
   /** Off: the reason is logged when it loads. */
@@ -18,18 +18,13 @@ interface SummaryInput {
   tookMs: number;
 }
 
-const PATHS: Record<ServiceName, { path: string; scheme: 'http' | 'ws' }> = {
-  playwright: { path: PLAYWRIGHT_PATH, scheme: 'ws' },
-  mcp: { path: PLAYWRIGHT_MCP_PATH, scheme: 'http' },
-};
-
 /**
  * The block logged when the bridge is ready: what listens where, and which child services run.
  * It is the one place to look for the URLs to use and for a component that did not start
  * (docs/usage/operations.md#line-format).
  */
 export function readySummary(input: SummaryInput): string {
-  const { config, ports, supervisors } = input;
+  const { config, ports, services } = input;
   const rows: [string, string][] = [
     ['speech capture', `${describeAddress(config.tcp.host, ports.tcp)} (${config.tcp.encoding})`],
     [
@@ -37,9 +32,9 @@ export function readySummary(input: SummaryInput): string {
       reachableUrls('http', config.http.host, ports.http).join(', '),
     ],
   ];
-  for (const name of Object.keys(PATHS) as ServiceName[]) {
-    const { path, scheme } = PATHS[name];
-    const { state, version } = supervisors[name].status();
+  for (const name of SERVICE_NAMES) {
+    const { path, scheme } = SERVICE_ROUTES[name];
+    const { state, version } = services[name];
     const urls = reachableUrls(scheme, config.http.host, ports.http)
       .map((url) => `${url}${path}`)
       .join(', ');
