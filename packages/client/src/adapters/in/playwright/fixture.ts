@@ -1,0 +1,206 @@
+// The Playwright fixture (docs/usage/client.md#playwright-fixture), a driving adapter:
+// `playwright.ts` wires it to what main.ts builds.
+import { hostname } from 'node:os';
+import {
+  test as base,
+  type PlaywrightTestArgs,
+  type PlaywrightTestOptions,
+  type PlaywrightWorkerArgs,
+  type PlaywrightWorkerOptions,
+  type TestType,
+} from '@playwright/test';
+import type { ManageClientConfig } from '../../../application/ports/in/manage-client-config.js';
+import type {
+  ClickOptions,
+  InputRecording,
+  InputRecordOptions,
+  NativeInput,
+  PressKeysOptions,
+} from '../../../application/ports/in/native-input.js';
+import type { PlaywrightServer } from '../../../application/ports/in/playwright-server.js';
+import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
+import { CLIENT_NAME_ENV, fixtureClientName } from '../../../domain/client-name.js';
+import type { InputResult, ScreenPoint } from '../../../domain/native-input.js';
+import { playwrightConnectOptions } from '../../../domain/playwright-endpoint.js';
+import { RUN_ENV, runLabel } from '../../../domain/run-label.js';
+import { checkServerVersion } from './check-version.js';
+import { focusAndDrain } from './focus.js';
+import { keyGuard } from './key-guard.js';
+import { withTestSession, type AttachMode } from './test-session.js';
+import { workersWarning } from './workers-warning.js';
+
+/** What the fixture takes from the composition root. */
+export interface FixtureDeps {
+  /** The stored client configuration, read once per worker for the bridge URL. */
+  clientConfig(): ManageClientConfig;
+  createClient(options: {
+    baseUrl: string;
+    clientName?: string;
+  }): SpeechCapture & NativeInput & PlaywrightServer;
+}
+
+export interface SpeechCaptureWorkerOptions {
+  /** Bridge URL. Default: `SR_SPEECH_URL`, the stored URL, then `http://localhost:5151`. */
+  speechCaptureUrl: string | undefined;
+  /**
+   * Playwright's `exposeNetwork` for the connection to the bridge's Playwright server: hosts of
+   * the test machine the browser on the VM may reach, such as `'<loopback>'` for a dev server on
+   * `localhost` (docs/usage/playwright-mcp.md#reaching-the-app-under-test). Default: none.
+   */
+  speechCaptureExposeNetwork: string | undefined;
+}
+
+export interface SpeechCaptureOptions {
+  /** Attach the speech transcript of a test to the report. Default `'always'`. */
+  speechCaptureAttach: AttachMode;
+  /**
+   * Give the browser window OS-level focus before each test (`setFocus`), so native keys reach
+   * the page, and move the `speech` cursor past what that says. Default `true`; turn off where the
+   * bridge has no native input.
+   */
+  speechCaptureFocus: boolean;
+  /**
+   * Let `pressKeys` and `recordKeys` send keys only while a browser of the bridge's Playwright
+   * server is in front (`expectedTarget: 'playwright'`), where the bridge can check that (API
+   * 1.32, Windows). Default `true`; turn off for tests that type into other windows, such as the
+   * screen reader's dialogs, or pass `expectedTarget: 'any'` to one call.
+   */
+  speechCaptureGuard: boolean;
+}
+
+/** The page-bound native input fixtures (docs/usage/native-input.md). */
+export interface NativeInputFixtures {
+  /** A native click at a screen point in physical pixels. */
+  click: (point: ScreenPoint, options?: ClickOptions) => Promise<InputResult>;
+  /**
+   * Presses one chord (`'Insert+T'`) or a sequence (`['h', 'h']`) as native keys, only while the
+   * test browser is in front (see `speechCaptureGuard`).
+   */
+  pressKeys: (keys: string | readonly string[], options?: PressKeysOptions) => Promise<InputResult>;
+  /**
+   * `pressKeys` plus the speech the keys cause, recorded on the bridge from right before the keys
+   * until the speech pauses (docs/usage/native-input.md#capturing-the-speech-an-input-causes).
+   * Moves the `speech` cursor past it, like `speech.record`.
+   */
+  recordKeys: (
+    keys: string | readonly string[],
+    options?: PressKeysOptions & InputRecordOptions,
+  ) => Promise<InputRecording>;
+  /** `click` plus the speech the click causes, recorded on the bridge like `recordKeys`. */
+  recordClick: (
+    point: ScreenPoint,
+    options?: ClickOptions & InputRecordOptions,
+  ) => Promise<InputRecording>;
+  /**
+   * Gives the page's browser window OS-level focus: the bridge brings it to the front
+   * (docs/usage/native-input.md#bringing-the-browser-to-the-front); where it can't, a native
+   * click on the top-left corner of the page content, then a reload of the page.
+   */
+  setFocus: () => Promise<void>;
+}
+
+export interface Workers extends SpeechCaptureWorkerOptions {
+  speechBridgeUrl: string;
+}
+
+export interface Fixtures extends NativeInputFixtures, SpeechCaptureOptions {
+  speech: SpeechCapture;
+  speechClient: SpeechCapture & NativeInput;
+  speechFocus: undefined;
+  speechKeyOptions: ReturnType<typeof keyGuard>;
+}
+
+export type SpeechCaptureTest = TestType<
+  PlaywrightTestArgs & PlaywrightTestOptions & Fixtures,
+  PlaywrightWorkerArgs & PlaywrightWorkerOptions & Workers
+>;
+
+/** Playwright's `test` with the speech capture fixtures. */
+export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
+  return base.extend<Fixtures, Workers>({
+    speechCaptureUrl: [undefined, { option: true, scope: 'worker' }],
+    speechCaptureExposeNetwork: [undefined, { option: true, scope: 'worker' }],
+    speechCaptureAttach: ['always', { option: true }],
+    speechCaptureFocus: [true, { option: true }],
+    speechCaptureGuard: [true, { option: true }],
+
+    speechBridgeUrl: [
+      async ({ speechCaptureUrl }, use, workerInfo) => {
+        // Once per worker: this fixture is the first one every test needs.
+        const warning = workersWarning(workerInfo.config.workers);
+        if (warning !== undefined) console.warn(warning);
+        const { value } = await deps.clientConfig().get('url', { url: speechCaptureUrl });
+        await use(value);
+      },
+      { scope: 'worker' },
+    ],
+
+    // Connect to the bridge's Playwright server, so the browser opens on the VM's desktop where
+    // the screen reader runs. `headless` is forced to false below: the server gets it from here.
+    // Only `browser` uses this, so the version is checked just before that connection.
+    connectOptions: [
+      async ({ speechBridgeUrl, speechCaptureExposeNetwork }, use, workerInfo) => {
+        await checkServerVersion(
+          deps.createClient({ baseUrl: speechBridgeUrl }),
+          workerInfo.config.version,
+        );
+        await use(playwrightConnectOptions(speechBridgeUrl, speechCaptureExposeNetwork));
+      },
+      { scope: 'worker' },
+    ],
+    headless: [false, { scope: 'worker' }],
+
+    // One client per test, shared by `speech` and the native input fixtures.
+    speechClient: async ({ speechBridgeUrl }, use) => {
+      const clientName = fixtureClientName(process.env[CLIENT_NAME_ENV], {
+        host: hostname(),
+        pid: process.pid,
+      });
+      await use(deps.createClient({ baseUrl: speechBridgeUrl, clientName }));
+    },
+
+    speech: [
+      async ({ speechClient, speechCaptureAttach }, use, testInfo) => {
+        const run = runLabel(process.env[RUN_ENV], process.ppid);
+        await withTestSession(speechClient, testInfo, { run, attach: speechCaptureAttach }, () =>
+          use(speechClient),
+        );
+      },
+      // Auto: the session also covers tests that only use `page`.
+      { auto: true },
+    ],
+
+    click: async ({ speechClient }, use) => {
+      await use((point, options) => speechClient.click(point, options));
+    },
+    speechKeyOptions: async ({ speechClient, speechCaptureGuard }, use) => {
+      await use(keyGuard(speechClient, speechCaptureGuard));
+    },
+    pressKeys: async ({ speechClient, speechKeyOptions }, use) => {
+      await use(async (keys, options) =>
+        speechClient.pressKeys(keys, await speechKeyOptions(options)),
+      );
+    },
+    recordKeys: async ({ speechClient, speechKeyOptions }, use) => {
+      await use(async (keys, options) =>
+        speechClient.recordKeys(keys, await speechKeyOptions(options)),
+      );
+    },
+    recordClick: async ({ speechClient }, use) => {
+      await use((point, options) => speechClient.recordClick(point, options));
+    },
+    setFocus: async ({ speechClient, page }, use) => {
+      await use(() => speechClient.setFocus(page, { reload: true }));
+    },
+
+    // Auto: focus the window once the session runs, so its speech belongs to the test's transcript,
+    // but is behind the cursor when the test starts.
+    speechFocus: [
+      async ({ speech, setFocus, speechCaptureFocus }, use) => {
+        if (speechCaptureFocus) await focusAndDrain(speech, setFocus);
+        await use(undefined);
+      },
+      { auto: true },
+    ],
+  });
+}

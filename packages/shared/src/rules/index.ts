@@ -5,6 +5,7 @@
 // schemas build on them, never the other way round. The root entry re-exports everything here.
 export * from './key-chord.js';
 export * from './limits.js';
+export * from './labels.js';
 export * from './run-seq.js';
 export * from './service-paths.js';
 export * from './text-match.js';

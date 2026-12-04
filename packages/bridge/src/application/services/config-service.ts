@@ -13,7 +13,7 @@ import {
 import type { ManageConfig } from '../ports/in/manage-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { StartupConfig } from '../shared/startup-config.js';
+import type { StartupConfig } from '../support/startup-config.js';
 
 interface ConfigServiceDeps {
   store: ConfigStore;

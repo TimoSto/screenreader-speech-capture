@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, SyncEventBus, speechLog } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
 import { WAIT_SEEN_LIMIT, WAIT_TIMEOUT_MS } from '../ports/in/wait-for-speech.js';
-import { shuttingDown } from '../shared/abort.js';
-import type { FollowOptions } from '../shared/follow-log.js';
+import { shuttingDown } from '../support/abort.js';
+import type { FollowOptions } from '../support/follow-log.js';
 import { SpeechService } from './speech-service.js';
 import { WaitForSpeechService } from './wait-for-speech-service.js';
 

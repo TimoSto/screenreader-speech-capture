@@ -22,15 +22,3 @@ export function checkDto<S extends DtoSchema>(schema: S, value: unknown): DtoChe
   const [issue] = result.issues;
   return { ok: false, field: v.getDotPath(issue) ?? '(body)', message: issue.message };
 }
-
-/**
- * An error body as a client must accept it: like `ErrorBodySchema`, but with any `code`, since
- * new codes may come in minor versions.
- */
-export const AnyErrorBodySchema = v.object({
-  error: v.object({
-    code: v.string(),
-    message: v.string(),
-    details: v.optional(v.record(v.string(), v.unknown())),
-  }),
-});

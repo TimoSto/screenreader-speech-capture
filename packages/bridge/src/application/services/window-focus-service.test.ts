@@ -5,7 +5,7 @@ import {
   MemoryLogger,
   RecordingInputInjector,
 } from '../../../test/fakes.js';
-import { SerialInputQueue } from '../shared/input-queue.js';
+import { SerialInputQueue } from '../support/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
 import { TITLE_WAIT, WindowFocusService } from './window-focus-service.js';
 

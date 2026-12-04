@@ -1,8 +1,8 @@
 import { getEventListeners } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeWindowSystem, MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
-import { shuttingDown } from '../shared/abort.js';
-import { SerialInputQueue } from '../shared/input-queue.js';
+import { shuttingDown } from '../support/abort.js';
+import { SerialInputQueue } from '../support/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
 
 /** With `hang`, a sleep only ends when its signal aborts. */

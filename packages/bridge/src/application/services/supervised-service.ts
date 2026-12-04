@@ -9,7 +9,7 @@ import {
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ProcessExit, ProcessRunner, RunningProcess } from '../ports/out/process-runner.js';
-import type { ProcessSupervisor } from '../shared/process-supervisor.js';
+import type { ProcessSupervisor } from '../support/process-supervisor.js';
 
 interface SupervisedServiceDeps {
   /** Service name for the `[bridge]` log and hints, for example `playwright`. */

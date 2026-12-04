@@ -230,17 +230,17 @@ const hexagonLayers = [
   ),
   hexagonLayer(
     `adapters/in/**/*.${TS}`,
-    ['domain', 'application/ports', 'adapters/in', 'adapters/shared'],
+    ['domain', 'application/ports', 'adapters/in', 'adapters/common'],
     'Driving adapters talk to the application through ports (not services) and never import driven adapters. Wire them in the composition root.',
   ),
   hexagonLayer(
     `adapters/out/**/*.${TS}`,
-    ['domain', 'application/ports', 'adapters/out', 'adapters/shared'],
+    ['domain', 'application/ports', 'adapters/out', 'adapters/common'],
     'Driven adapters implement ports; they import no services and no driving adapters. Wire them in the composition root.',
   ),
   hexagonLayer(
-    `adapters/shared/**/*.${TS}`,
-    ['domain', 'application/ports', 'adapters/shared'],
+    `adapters/common/**/*.${TS}`,
+    ['domain', 'application/ports', 'adapters/common'],
     'Helpers both kinds of adapter use (listen, reachable URLs) import no adapter.',
   ),
   hexagonLayer(

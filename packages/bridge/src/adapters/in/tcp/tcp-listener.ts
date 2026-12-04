@@ -3,8 +3,8 @@ import type { RecordSpeech } from '../../../application/ports/in/record-speech.j
 import type { TrackCapture } from '../../../application/ports/in/track-capture.js';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Config } from '../../../domain/config/index.js';
-import { listen } from '../../shared/net/listen.js';
-import { describeAddress } from '../../shared/net/reachable-urls.js';
+import { listen } from '../../common/net/listen.js';
+import { describeAddress } from '../../common/net/reachable-urls.js';
 import { TextToSocketParser } from './text-to-socket-parser.js';
 
 export type TcpSettings = Config['tcp'];

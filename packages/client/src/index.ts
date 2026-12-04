@@ -80,5 +80,7 @@ export type { OutputFormat } from './domain/output-format.js';
 export type { SpeechFeedEvent } from './domain/feed-event.js';
 export type { Session, SessionList, SessionRef, StartedSession } from './domain/session.js';
 export type { SpeechEntry } from './domain/speech-entry.js';
-export { normalizeText } from '@screenreader-speech-capture/shared';
+// From `shared/rules`, not the root entry: re-exporting the root makes the declaration build emit
+// every valibot schema of the contract, which more than doubles its memory (near Node's heap limit).
+export { normalizeText } from '@screenreader-speech-capture/shared/rules';
 export type { SpeechMatch } from './domain/text-match.js';

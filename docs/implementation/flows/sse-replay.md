@@ -1,6 +1,6 @@
 # SSE replay flows
 
-Sequence diagrams of how `followLog` (`application/shared/follow-log.ts`) and `SseHub`
+Sequence diagrams of how `followLog` (`application/support/follow-log.ts`) and `SseHub`
 (`adapters/in/http/sse/`) hand a reader the buffer and then the live events, with nothing missed or
 sent twice. The rules are in [Decisions → The SSE replay follows the reader](../decisions.md#the-sse-replay-follows-the-reader)
 and [Runtime model](../architecture.md#runtime-model); what a client sees is in the

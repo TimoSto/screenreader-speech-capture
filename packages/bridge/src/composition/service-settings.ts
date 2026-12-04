@@ -1,4 +1,4 @@
-import { CHILD_HOST } from '../adapters/shared/net/child-host.js';
+import { CHILD_HOST } from '../adapters/common/net/child-host.js';
 import type { ServiceName, ServiceSettings } from '../domain/child-service.js';
 import type { Config } from '../domain/config/index.js';
 

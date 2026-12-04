@@ -17,10 +17,10 @@ import type {
 import type { Clock } from '../ports/out/clock.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { ProcessSupervisor } from '../shared/process-supervisor.js';
+import type { ProcessSupervisor } from '../support/process-supervisor.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
-import { BROWSER_TARGETS } from '../shared/browser-targets.js';
-import type { InputQueue } from '../shared/input-queue.js';
+import { BROWSER_TARGETS } from '../support/browser-targets.js';
+import type { InputQueue } from '../support/input-queue.js';
 
 interface NativeInputServiceDeps {
   injector: InputInjector;

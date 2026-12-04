@@ -4,7 +4,7 @@ import type { ChildServices } from '../ports/in/child-services.js';
 import type { TcpStartup } from '../ports/in/tcp-startup.js';
 import type { Listener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
-import { shuttingDown } from '../shared/abort.js';
+import { shuttingDown } from '../support/abort.js';
 
 interface BridgeLifecycleDeps {
   /** Speech capture: takes the captured speech. */
