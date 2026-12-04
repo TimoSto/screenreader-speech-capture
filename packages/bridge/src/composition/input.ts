@@ -21,7 +21,7 @@ export async function createInputInjector(logger: Logger): Promise<InputInjector
       default?: RobotApi;
     } & RobotApi;
     const robot = module.default ?? module;
-    logger.debug('native input is available (robotjs)');
+    logger.info('native input is available (robotjs)');
     return new RobotjsInputInjector(robot, await createExtendedKeyboard(logger));
   } catch (error) {
     const reason = `@jitsi/robotjs could not be loaded (${errorMessage(error)})`;

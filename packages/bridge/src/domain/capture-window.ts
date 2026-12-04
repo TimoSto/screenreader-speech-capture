@@ -24,27 +24,29 @@ export class CaptureWindow {
   #omitted = 0;
   /** When the newest speech was received. */
   #last: number | undefined;
+  readonly #sentAt: number;
+  readonly #timing: CaptureTiming;
+  readonly #maxEntries: number;
   readonly #end: number;
 
   /** @param maxEntries The first entries kept; later ones are only counted. */
-  constructor(
-    private readonly sentAt: number,
-    private readonly timing: CaptureTiming,
-    private readonly maxEntries: number,
-  ) {
+  constructor(sentAt: number, timing: CaptureTiming, maxEntries: number) {
+    this.#sentAt = sentAt;
+    this.#timing = timing;
+    this.#maxEntries = maxEntries;
     this.#end = sentAt + timing.timeoutMs;
   }
 
   onSpeech(entry: SpeechEntry): void {
     this.#last = entry.receivedAt.getTime();
-    if (this.#entries.length < this.maxEntries) this.#entries.push(entry);
+    if (this.#entries.length < this.#maxEntries) this.#entries.push(entry);
     else this.#omitted++;
   }
 
   /** When the capture ends unless more speech comes. */
   deadline(): number {
-    const { firstWithinMs, quietForMs } = this.timing;
-    const due = this.#last === undefined ? this.sentAt + firstWithinMs : this.#last + quietForMs;
+    const { firstWithinMs, quietForMs } = this.#timing;
+    const due = this.#last === undefined ? this.#sentAt + firstWithinMs : this.#last + quietForMs;
     return Math.min(due, this.#end);
   }
 
@@ -56,11 +58,16 @@ export class CaptureWindow {
     const status =
       this.#last === undefined
         ? 'no-speech'
-        : this.#last + this.timing.quietForMs <= this.#end
+        : this.#last + this.#timing.quietForMs <= this.#end
           ? 'silent'
           : 'timeout';
     return { status, entries: this.#entries, omitted: this.#omitted };
   }
+}
+
+export interface SettleTiming {
+  readonly settleMs: number;
+  readonly timeoutMs: number;
 }
 
 /**
@@ -69,19 +76,19 @@ export class CaptureWindow {
  */
 export class SettleWindow {
   #last: number | undefined;
+  readonly #start: number;
+  readonly #timing: SettleTiming;
 
   /** @param lastSpeechAt When the newest speech so far was received, if there was any. */
-  constructor(
-    private readonly start: number,
-    private readonly timing: { readonly settleMs: number; readonly timeoutMs: number },
-    lastSpeechAt: number | undefined,
-  ) {
+  constructor(start: number, timing: SettleTiming, lastSpeechAt: number | undefined) {
+    this.#start = start;
+    this.#timing = timing;
     this.#last = lastSpeechAt;
   }
 
   /** Whether the speech had already been quiet long enough at the start. */
   get settled(): boolean {
-    return this.#last === undefined || this.#last + this.timing.settleMs <= this.start;
+    return this.#last === undefined || this.#last + this.#timing.settleMs <= this.#start;
   }
 
   onSpeech(at: number): void {
@@ -90,7 +97,7 @@ export class SettleWindow {
 
   /** When the input may be sent unless more speech comes. */
   deadline(): number {
-    if (this.#last === undefined) return this.start;
-    return Math.min(this.#last + this.timing.settleMs, this.start + this.timing.timeoutMs);
+    if (this.#last === undefined) return this.#start;
+    return Math.min(this.#last + this.#timing.settleMs, this.#start + this.#timing.timeoutMs);
   }
 }

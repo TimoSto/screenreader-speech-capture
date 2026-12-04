@@ -62,7 +62,7 @@ export class StatusService implements GetStatus {
         port: listener?.port ?? tcp.port,
         encoding: listener?.encoding ?? tcp.encoding,
         connections,
-        lastSpeechAt: log.lastSpeechAt ?? null,
+        lastSpeechAt: log.lastSpeechAt,
       },
       buffer: log.stats(),
       services: Object.fromEntries(

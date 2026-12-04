@@ -7,13 +7,16 @@ import type { SpeechEntry } from './speech-entry.js';
 export class LastSeen {
   #entries: SpeechEntry[] = [];
   #dropped = 0;
+  readonly #limit: number;
 
-  constructor(private readonly limit: number) {}
+  constructor(limit: number) {
+    this.#limit = limit;
+  }
 
   push(entry: SpeechEntry): void {
     this.#entries.push(entry);
     // Trimmed in batches, so each push stays O(1) on average.
-    if (this.#entries.length >= 2 * this.limit) this.#trim();
+    if (this.#entries.length >= 2 * this.#limit) this.#trim();
   }
 
   result(): { seen: SpeechEntry[]; omitted: number } {
@@ -22,7 +25,7 @@ export class LastSeen {
   }
 
   #trim(): void {
-    const over = this.#entries.length - this.limit;
+    const over = this.#entries.length - this.#limit;
     if (over <= 0) return;
     this.#entries.splice(0, over);
     this.#dropped += over;

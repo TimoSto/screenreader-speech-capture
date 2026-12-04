@@ -143,6 +143,9 @@ environment variable is derived from the flag), then
 - Doc comments say `Throws` for a synchronous method and `Rejects` for one that returns a promise.
 - Times in the client library are milliseconds without a unit in the name (`timeout`, `delay`); the
   HTTP API and the bridge's use cases add `Ms` (`delayMs`).
+- In the bridge's domain, private state is a `#field`, returned data is `readonly` and "no value"
+  is `null`. `undefined` is for lookups that work like a collection's (`SeqQueue`,
+  `findTargetWindow`) and where it means something else than `null`.
 
 ## Debugging
 

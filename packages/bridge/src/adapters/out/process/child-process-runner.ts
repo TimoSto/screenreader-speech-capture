@@ -6,7 +6,7 @@ import type {
   RunningProcess,
 } from '../../../application/ports/out/process-runner.js';
 import { portOpen } from '../../common/net/port-probe.js';
-import { killTree, pipeLines, trackTree, treeSpawnOptions } from './process-tree.js';
+import { childEnv, killTree, pipeLines, trackTree, treeSpawnOptions } from './process-tree.js';
 import type { Command, Prepare } from './types.js';
 
 interface ChildProcessRunnerOptions {
@@ -18,11 +18,9 @@ interface ChildProcessRunnerOptions {
 }
 
 function run(command: Command, { output, hiddenEnv }: ChildProcessRunnerOptions): RunningProcess {
-  const env = { ...process.env };
-  for (const name of hiddenEnv ?? []) delete env[name];
   const child = spawn(command.command, [...command.args], {
     ...treeSpawnOptions,
-    env,
+    env: childEnv(hiddenEnv),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   trackTree(child);
