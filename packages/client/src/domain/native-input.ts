@@ -1,16 +1,18 @@
+import type { FOCUS_TARGETS, MOUSE_BUTTONS } from '@screenreader-speech-capture/shared/rules';
+
 /** A point on the screen in physical pixels (what the bridge's native click takes). */
 export interface ScreenPoint {
   x: number;
   y: number;
 }
 
-export type MouseButton = 'left' | 'right' | 'middle';
+export type MouseButton = (typeof MOUSE_BUTTONS)[number];
 
 /** Whose browser the bridge brings to the front: Playwright MCP's, or one of the Playwright server. */
-export type FocusTarget = 'mcp' | 'playwright';
+export type BrowserTarget = (typeof FOCUS_TARGETS)[number];
 
 /** Whose browser must be in front for keys to be sent (API 1.32). */
-export type ExpectedTarget = FocusTarget;
+export type ExpectedTarget = BrowserTarget;
 
 /** The window the bridge brought to the front. */
 export interface FocusedWindow {

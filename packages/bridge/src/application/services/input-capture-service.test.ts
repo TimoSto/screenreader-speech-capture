@@ -44,12 +44,12 @@ function setup(maxEntries = 100) {
   const injector = new SpeakingInjector(clock);
   const windows = new FakeWindowSystem();
   const logger = new MemoryLogger();
-  const services = { mcp: { pid: () => 100 }, playwright: { pid: () => null } };
+  const supervisors = { mcp: { pid: () => 100 }, playwright: { pid: () => null } };
   const shutdown = new AbortController();
   const input = new NativeInputService({
     injector,
     windows,
-    services,
+    supervisors,
     clock,
     log,
     logger,

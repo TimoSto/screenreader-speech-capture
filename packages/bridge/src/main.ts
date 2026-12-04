@@ -15,7 +15,7 @@ import { InProcessEventBus } from './adapters/out/memory/in-process-event-bus.js
 import { defaultConfigFile } from './adapters/out/platform/paths.js';
 import { killAllTreesNow } from './adapters/out/process/process-tree.js';
 import type { ManageSessions } from './application/ports/in/manage-sessions.js';
-import type { SpeechUseCases } from './application/ports/in/speech.js';
+import type { ManageSpeech } from './application/ports/in/manage-speech.js';
 import type { Logger } from './application/ports/out/logger.js';
 import { BridgeLifecycleService } from './application/services/bridge-lifecycle-service.js';
 import { ChildServicesService } from './application/services/child-services-service.js';
@@ -42,7 +42,7 @@ import { tcpStartupHints } from './composition/tcp-startup-hints.js';
 import { proxyRoutes } from './composition/proxies.js';
 import { createSupervisors } from './composition/services.js';
 import type { TestSeams } from './composition/test-seams.js';
-import { CaptureState } from './domain/capture.js';
+import { CaptureState } from './domain/capture-state.js';
 import type { ConfigField } from './domain/config/index.js';
 import { PortUnavailableError } from './application/ports/out/listener.js';
 import { SpeechLog } from './domain/speech-log.js';
@@ -67,7 +67,7 @@ interface BridgeOptions {
 export interface Bridge {
   readonly tcpPort: number;
   readonly httpPort: number;
-  readonly speech: SpeechUseCases;
+  readonly speech: ManageSpeech;
   readonly sessions: ManageSessions;
   readonly capture: Pick<CaptureState, 'captureStatus'>;
   /** The `[bridge]` log, for lifecycle messages from outside (signals, crashes). */
@@ -174,7 +174,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       queue: inputQueue,
       injector,
       windows,
-      services: supervisors,
+      supervisors,
       clock,
       log: speechLog,
       logger: log.for('native-input'),
@@ -198,7 +198,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     const focus = new WindowFocusService({
       windows,
       queue: inputQueue,
-      services: supervisors,
+      supervisors,
       clock,
       log: speechLog,
       logger: log.for('native-input'),
@@ -259,7 +259,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       tcp: tcpStartup,
       http: { start: () => http.start(config.http), stop: () => http.stop() },
       httpListening: async (port) => ui?.mount(bridgeApiUrl(config.http.host, port)),
-      services: childServices,
+      childServices,
       shutdown,
       readyMessage: (ports) =>
         readySummary({

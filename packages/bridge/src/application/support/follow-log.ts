@@ -1,6 +1,6 @@
 import { SeqCursor } from '../../domain/seq-cursor.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
-import type { WatchEvent, WatchListener } from '../ports/in/speech.js';
+import type { WatchEvent, WatchListener } from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason } from './abort.js';
@@ -27,7 +27,7 @@ export interface FollowOptions {
 
 /**
  * Hands `listener` the log's entries after `since`, then the new events, with nothing missed or
- * repeated in between (`SpeechUseCases.watch`, the wait). With `sessionId`, only that session's
+ * repeated in between (`ManageSpeech.watch`, the wait). With `sessionId`, only that session's
  * entries (`null`: those outside sessions); `session` events always come, and a `clear` unless it only cleared another scope. Returns a
  * function that stops it; calling it again does nothing.
  *

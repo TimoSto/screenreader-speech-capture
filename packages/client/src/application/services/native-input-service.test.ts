@@ -81,8 +81,15 @@ describe('NativeInputService', () => {
     const { api, service } = setup();
     await service.click({ x: 1, y: 2 });
     await service.click({ x: 3, y: 4 }, { button: 'right' });
-    await service.pressKeys(['h', 'h'], { delayMs: 10 });
+    await service.pressKeys(['h', 'h'], { delay: 10 });
     expect(api.calls).toEqual(['click left 1,2', 'click right 3,4', 'keys h h delay=10']);
+  });
+
+  it('still takes the deprecated delayMs, and delay over it', async () => {
+    const { api, service } = setup();
+    await service.pressKeys(['h', 'h'], { delayMs: 10 });
+    await service.recordKeys(['h', 'h'], { delay: 20, delayMs: 30, firstWithin: 0 });
+    expect(api.calls).toEqual(['keys h h delay=10', 'keys h h delay=20']);
   });
 
   it('hands on the expected target of keys, and none for `any`', async () => {
@@ -212,7 +219,7 @@ describe('NativeInputService', () => {
         return sent;
       });
     const recording = await service.recordKeys('h', {
-      delayMs: 0,
+      delay: 0,
       quietFor: 100,
       firstWithin: 300,
       timeout: 2000,
@@ -266,7 +273,9 @@ describe('NativeInputService', () => {
 
 describe('the times of native input', () => {
   const invalid = [-1, NaN, Infinity];
-  const captureTimes = ['quietFor', 'firstWithin', 'timeout', 'settle', 'delayMs'] as const;
+  const captureTimes = ['quietFor', 'firstWithin', 'timeout', 'settle'] as const;
+  /** The pause between chords, under its name and its deprecated one. */
+  const delays = ['delay', 'delayMs'] as const;
 
   async function refused(
     option: string,
@@ -282,19 +291,16 @@ describe('the times of native input', () => {
   }
 
   describe.each(invalid)('of %s', (ms) => {
-    it.each(captureTimes)('recordKeys refuses it as %s', async (option) => {
+    it.each([...captureTimes, ...delays])('recordKeys refuses it as %s', async (option) => {
       await refused(option, (service) => service.recordKeys('h', { [option]: ms }));
     });
 
-    it.each(captureTimes.filter((option) => option !== 'delayMs'))(
-      'recordClick refuses it as %s',
-      async (option) => {
-        await refused(option, (service) => service.recordClick({ x: 1, y: 2 }, { [option]: ms }));
-      },
-    );
+    it.each(captureTimes)('recordClick refuses it as %s', async (option) => {
+      await refused(option, (service) => service.recordClick({ x: 1, y: 2 }, { [option]: ms }));
+    });
 
-    it('pressKeys refuses it as delayMs', async () => {
-      await refused('delayMs', (service) => service.pressKeys('h', { delayMs: ms }));
+    it.each(delays)('pressKeys refuses it as %s', async (option) => {
+      await refused(option, (service) => service.pressKeys('h', { [option]: ms }));
     });
   });
 });

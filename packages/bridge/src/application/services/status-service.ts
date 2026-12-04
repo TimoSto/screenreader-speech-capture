@@ -1,5 +1,5 @@
 import { SERVICE_NAMES, type ServiceName, type ServiceStatus } from '../../domain/child-service.js';
-import type { CaptureState } from '../../domain/capture.js';
+import type { CaptureState } from '../../domain/capture-state.js';
 import type { Config } from '../../domain/config/index.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type { BridgeState, GetStatus, Status } from '../ports/in/get-status.js';

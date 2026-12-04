@@ -30,7 +30,7 @@ interface NativeInputServiceDeps {
   /** Names the window the input goes to, and tells whose it is. */
   windows: Pick<WindowSystem, 'foregroundWindow' | 'processTree'>;
   /** The supervisors of the services whose browsers an input may require. */
-  services: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'pid'>>>;
+  supervisors: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'pid'>>>;
   clock: Pick<Clock, 'now' | 'sleep'>;
   /** Gets a marker for every request that sends input. */
   log: Pick<SpeechLog, 'append'>;
@@ -75,7 +75,7 @@ export class NativeInputService implements SendNativeInput {
   constructor(private readonly deps: NativeInputServiceDeps) {}
 
   async click(
-    { x, y, button = 'left', mark = true }: ClickRequest,
+    { x, y, button = 'left', mark = true, signal: caller }: ClickRequest,
     hooks: InputHooks = {},
   ): Promise<SentInput> {
     checkCoordinate('x', x);
@@ -95,13 +95,13 @@ export class NativeInputService implements SendNativeInput {
         this.deps.logger.info(`click ${button} at ${x},${y}`);
         return before;
       },
-      hooks.signal,
+      caller,
       () => (sent ? undefined : 'click not sent'),
     );
   }
 
   async pressKeys(
-    { keys, delayMs: requested, expectedTarget, mark = true }: PressKeysRequest,
+    { keys, delayMs: requested, expectedTarget, mark = true, signal: caller }: PressKeysRequest,
     hooks: InputHooks = {},
   ): Promise<SentInput> {
     const chords = parseKeys(keys);
@@ -141,7 +141,7 @@ export class NativeInputService implements SendNativeInput {
         this.deps.logger.info(text);
         return before;
       },
-      hooks.signal,
+      caller,
       () =>
         sent === chords.length ? undefined : `${text}: ${sent} of ${chords.length} chords sent`,
     );
@@ -181,7 +181,7 @@ export class NativeInputService implements SendNativeInput {
     progress: { sentChords: number; totalChords: number },
     text: string,
   ): Promise<ForegroundWindow> {
-    const { windows, services, logger } = this.deps;
+    const { windows, supervisors, logger } = this.deps;
     const { service, name } = BROWSER_TARGETS[target];
     const refuse = (reason: string, window?: ForegroundWindow | null): never => {
       const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
@@ -193,7 +193,7 @@ export class NativeInputService implements SendNativeInput {
       });
     };
 
-    const root = services[service].pid();
+    const root = supervisors[service].pid();
     if (root === null) return refuse(`${name} is not running`);
     let window: ForegroundWindow | null | undefined;
     let tree: Set<number>;

@@ -133,6 +133,17 @@ environment variable is derived from the flag), then
 [Configuration](../usage/configuration.md). It takes effect on the next start
 ([decision](decisions.md#settings-apply-on-the-next-start)).
 
+## Conventions
+
+- A contract that an adapter or the composition root drives is a port (`application/ports/in`). One
+  that only services use is in `application/support`.
+- A driving port is named verb and object (`ManageSpeech`, `SendNativeInput`).
+- The dependencies of a class are `<class name>Deps`.
+- An `AbortSignal` is part of the request it ends; a second argument holds only hooks.
+- Doc comments say `Throws` for a synchronous method and `Rejects` for one that returns a promise.
+- Times in the client library are milliseconds without a unit in the name (`timeout`, `delay`); the
+  HTTP API and the bridge's use cases add `Ms` (`delayMs`).
+
 ## Debugging
 
 - **Run one test:** `pnpm test packages/bridge/src/domain/speech-log.test.ts` (no `--`, which would

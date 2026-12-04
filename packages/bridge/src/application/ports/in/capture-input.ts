@@ -18,10 +18,9 @@ export interface CaptureOptions {
   settleMs?: number | undefined;
 }
 
+/** What an input request needs to also be captured. Its `signal` ends the capture too. */
 export interface CaptureRequest {
   capture: CaptureOptions;
-  /** Aborts the capture, for example when the HTTP client disconnects. */
-  signal?: AbortSignal | undefined;
 }
 
 /**

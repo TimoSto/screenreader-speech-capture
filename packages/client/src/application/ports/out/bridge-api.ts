@@ -5,7 +5,7 @@ import type { SessionList, SessionRef, StartedSession } from '../../../domain/se
 import type {
   ExpectedTarget,
   FocusedWindow,
-  FocusTarget,
+  BrowserTarget,
   InputResult,
   MouseButton,
   ScreenPoint,
@@ -125,7 +125,7 @@ export interface BridgeApi {
    * front; with `title`, one whose title contains it.
    */
   focusWindow(
-    request: { target: FocusTarget; title?: string | undefined },
+    request: { target: BrowserTarget; title?: string | undefined },
     call?: CallOptions,
   ): Promise<FocusedWindow>;
   /** `POST /api/v1/input/click` with `capture` (API 1.19): the click and the speech it caused. */

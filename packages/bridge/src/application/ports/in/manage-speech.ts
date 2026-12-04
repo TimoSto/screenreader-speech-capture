@@ -42,9 +42,9 @@ export interface WatchOptions {
 }
 
 /** The speech buffer's use cases as the HTTP API uses them: read, watch, clear and mark. */
-export interface SpeechUseCases {
+export interface ManageSpeech {
   /**
-   * Rejects with `INVALID_REQUEST` for a `since` or `limit` out of range, and with `NOT_FOUND`
+   * Throws `INVALID_REQUEST` for a `since` or `limit` out of range, and `NOT_FOUND`
    * for a session that never existed or `current` when none is current.
    */
   list(options?: ListOptions): SpeechPage;
@@ -75,7 +75,7 @@ export interface SpeechUseCases {
   addMarker(label: string): SpeechEntry;
   /**
    * The newest marker whose text is `label` (trimmed), in the scope of `session` (all entries
-   * without it), `null` if there is none. Rejects like `addMarker` for a bad label, and with
+   * without it), `null` if there is none. Throws like `addMarker` for a bad label, and
    * `NOT_FOUND` like `list` for the session.
    */
   latestMarker(label: string, session?: SessionFilter): SpeechEntry | null;

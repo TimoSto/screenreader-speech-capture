@@ -2,7 +2,7 @@ import net from 'node:net';
 import { afterEach, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import type { CapturedSpeech } from '../../../application/ports/in/record-speech.js';
-import { CaptureState } from '../../../domain/capture.js';
+import { CaptureState } from '../../../domain/capture-state.js';
 import { PortUnavailableError } from '../../../application/ports/out/listener.js';
 import { TcpListener, type TcpSettings } from './tcp-listener.js';
 

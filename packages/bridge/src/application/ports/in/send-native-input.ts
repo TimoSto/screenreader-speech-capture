@@ -11,6 +11,11 @@ export interface ClickRequest {
    * Default `true`.
    */
   mark?: boolean | undefined;
+  /**
+   * Nobody waits for the input any more, for example because the HTTP client disconnected: input
+   * that is queued isn't sent, and a sequence stops before its next chord.
+   */
+  signal?: AbortSignal | undefined;
 }
 
 export interface PressKeysRequest {
@@ -25,6 +30,8 @@ export interface PressKeysRequest {
   expectedTarget?: FocusTarget | undefined;
   /** As for a click: one marker for the whole request. Default `true`. */
   mark?: boolean | undefined;
+  /** As for a click. */
+  signal?: AbortSignal | undefined;
 }
 
 /** What is known about input that was sent. */
@@ -36,12 +43,8 @@ export interface SentInput {
   window?: ForegroundWindow | null;
 }
 
+/** What a caller runs at fixed points of a request. */
 export interface InputHooks {
-  /**
-   * Nobody waits for the input any more, for example because the HTTP client disconnected: input
-   * that is queued isn't sent, and a sequence stops before its next chord.
-   */
-  signal?: AbortSignal | undefined;
   /**
    * Runs in the input queue right before the input is sent, after the request was checked: no
    * other input runs between it and the input. If it rejects, nothing is sent.
@@ -56,8 +59,8 @@ export interface InputHooks {
 
 /**
  * Native mouse and keyboard input on the machine the bridge runs on
- * (docs/usage/native-input.md). Requests run one after the other. A request that is stopped (see
- * `InputHooks.signal`, or the bridge shutting down: `SERVICE_UNAVAILABLE`) rejects with the
+ * (docs/usage/native-input.md). Requests run one after the other. A request that is stopped (its
+ * `signal`, or the bridge shutting down: `SERVICE_UNAVAILABLE`) rejects with the
  * reason; part of a sequence may have been sent by then. So may it when a request with an
  * `expectedTarget` rejects with `WRONG_WINDOW`.
  */

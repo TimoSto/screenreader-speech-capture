@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SERVICE_NAMES } from '../../domain/child-service.js';
 import { DEFAULT_CONFIG } from '../../domain/config/index.js';
-import type { CaptureStatus } from '../../domain/capture.js';
+import type { CaptureStatus } from '../../domain/capture-state.js';
 import { SpeechLog } from '../../domain/speech-log.js';
 import type { BridgeState } from '../ports/in/get-status.js';
 import { StatusService } from './status-service.js';

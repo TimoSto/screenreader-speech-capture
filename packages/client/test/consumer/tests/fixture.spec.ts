@@ -22,5 +22,5 @@ test('uses the fixtures', async ({ page, speech, setFocus, recordKeys, recordCli
 
 test('uses the input fixtures', async ({ click, pressKeys }) => {
   await click({ x: 1, y: 1 });
-  await pressKeys(['h', 'h'], { delayMs: 10 });
+  await pressKeys(['h', 'h'], { delay: 10 });
 });

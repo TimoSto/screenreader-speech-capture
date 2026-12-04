@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CaptureState } from './capture.js';
+import { CaptureState } from './capture-state.js';
 
 const at = (ms: number) => new Date(ms);
 

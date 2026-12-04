@@ -1,5 +1,5 @@
 import { MarkerRequestSchema } from '@screenreader-speech-capture/shared';
-import type { SpeechUseCases } from '../../../../application/ports/in/speech.js';
+import type { ManageSpeech } from '../../../../application/ports/in/manage-speech.js';
 import type { Logger } from '../../../../application/ports/out/logger.js';
 import { invalidField, errorDetail } from '../../../../domain/errors.js';
 import type { WaitForSpeech } from '../../../../application/ports/in/wait-for-speech.js';
@@ -24,7 +24,7 @@ import { sseFrame } from '../sse/sse-frames.js';
 import type { SseHub, SseStream } from '../sse/sse-hub.js';
 
 interface SpeechRoutesDeps {
-  speech: SpeechUseCases;
+  speech: ManageSpeech;
   waits: WaitForSpeech;
   /** The open SSE streams. */
   sse: SseHub;

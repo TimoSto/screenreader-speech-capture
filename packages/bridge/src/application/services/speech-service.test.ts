@@ -2,7 +2,7 @@ import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, SyncEventBus, speechLog } from '../../../test/fakes.js';
 import type { SpeechEvent } from '../../domain/speech-event.js';
-import type { WatchEvent } from '../ports/in/speech.js';
+import type { WatchEvent } from '../ports/in/manage-speech.js';
 import { REPLAY_PAGE } from '../support/follow-log.js';
 import { SpeechService } from './speech-service.js';
 
