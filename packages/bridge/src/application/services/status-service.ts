@@ -4,7 +4,7 @@ import type { Config } from '../../domain/config/index.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type { BridgeState, GetStatus, Status } from '../ports/in/get-status.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
-import type { ProcessSupervisor } from '../ports/out/process-supervisor.js';
+import type { ProcessSupervisor } from '../shared/process-supervisor.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
 
 interface StatusServiceDeps {

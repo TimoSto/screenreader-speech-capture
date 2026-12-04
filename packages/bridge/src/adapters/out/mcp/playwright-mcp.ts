@@ -2,10 +2,8 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import type { ServiceSettings } from '../../../domain/child-service.js';
-import type { RestartPolicy } from '../../../domain/child-service.js';
-import { ChildProcessSupervisor } from '../process/child-process-supervisor.js';
-import type { Prepare } from '../process/types.js';
+import { childProcessRunner } from '../process/child-process-runner.js';
+import type { Prepare, ServiceProgram } from '../process/types.js';
 import { mcpBanner, quietOutput } from '../process/quiet-output.js';
 import { runCommand } from '../process/run-command.js';
 
@@ -20,27 +18,23 @@ export function bundledMcp(): { version: string; cli: string } {
 }
 
 interface PlaywrightMcpOptions {
-  settings: ServiceSettings;
-  /** `[bridge]` log. */
-  logger: Logger;
   /** `[playwright-mcp]` log. */
   output: Logger;
   /** Replaces the Chromium install and the MCP command (tests). */
   launch?: Prepare;
-  policy?: RestartPolicy;
   /** Variables of the bridge's environment the service doesn't inherit. */
   hiddenEnv?: readonly string[];
 }
 
 /**
- * Supervisor for Playwright MCP in HTTP mode, the bundled version. Each start first runs
+ * Playwright MCP in HTTP mode, the bundled version, as a child service. Each start first runs
  * `cli.js install-browser --no-shell chromium`, which installs the Chromium of MCP's own
  * Playwright and skips a build that is already there. It listens on loopback, and clients reach
  * it through the bridge, which sends a loopback `Host`: MCP's own host check (by default
  * loopback names only) stays on. `--isolated` gives each session a fresh profile in memory, and
  * `--browser chromium` uses that Chromium (headed by default).
  */
-export function playwrightMcp(options: PlaywrightMcpOptions): ChildProcessSupervisor {
+export function playwrightMcp(options: PlaywrightMcpOptions): ServiceProgram {
   const output = quietOutput(options.output, mcpBanner());
   const { version, cli } = bundledMcp();
   const prepare: Prepare = async ({ host, port }, signal) => {
@@ -53,14 +47,12 @@ export function playwrightMcp(options: PlaywrightMcpOptions): ChildProcessSuperv
       args: [cli, '--port', String(port), '--host', host, '--browser', 'chromium', '--isolated'],
     };
   };
-  return new ChildProcessSupervisor({
-    name: 'mcp',
-    settings: options.settings,
+  return {
+    runner: childProcessRunner({
+      prepare: options.launch ?? prepare,
+      output,
+      hiddenEnv: options.hiddenEnv,
+    }),
     defaultVersion: version,
-    prepare: options.launch ?? prepare,
-    logger: options.logger,
-    output,
-    ...(options.policy ? { policy: options.policy } : {}),
-    ...(options.hiddenEnv ? { hiddenEnv: options.hiddenEnv } : {}),
-  });
+  };
 }

@@ -6,7 +6,8 @@ import { PortUnavailableError, type PortListener } from '../src/application/port
 import type { OperatorPrompt } from '../src/application/ports/out/operator-prompt.js';
 import type { SpeechEventBus } from '../src/application/ports/out/speech-event-bus.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
-import type { ProcessSupervisor } from '../src/application/ports/out/process-supervisor.js';
+import type { ProcessExit, ProcessRunner } from '../src/application/ports/out/process-runner.js';
+import type { ProcessSupervisor } from '../src/application/shared/process-supervisor.js';
 import type { ServiceState, ServiceStatus } from '../src/domain/child-service.js';
 import { SpeechLog } from '../src/domain/speech-log.js';
 import type { SpeechEvent, SpeechListener } from '../src/domain/speech-event.js';
@@ -328,5 +329,62 @@ export class ScriptedPrompt implements OperatorPrompt {
   askForPort(failedPort: number): Promise<number | undefined> {
     this.asked.push(failedPort);
     return Promise.resolve(this.answers.shift());
+  }
+}
+
+/** A process of {@link FakeProcessRunner}: runs until the test ends it, or it is killed. */
+export class FakeProcess {
+  kills = 0;
+  readonly exited: Promise<ProcessExit>;
+  #exit!: (exit: ProcessExit) => void;
+
+  constructor(readonly pid: number | null) {
+    this.exited = new Promise((resolve) => (this.#exit = resolve));
+  }
+
+  end(exit: Partial<ProcessExit> = {}): void {
+    this.#exit({ code: null, signal: null, ...exit });
+  }
+
+  kill(): Promise<void> {
+    this.kills++;
+    this.end({ signal: 'SIGKILL' });
+    return Promise.resolve();
+  }
+}
+
+/** A runner whose processes open their port at once, unless `opensPort` is off. */
+export class FakeProcessRunner implements ProcessRunner {
+  readonly processes: FakeProcess[] = [];
+  /** The signal of each preparation. */
+  readonly prepared: AbortSignal[] = [];
+  /** Something else holds the port. */
+  portHeld = false;
+  opensPort = true;
+  failPrepare: Error | undefined;
+  failSpawn: Error | undefined;
+  /** Preparations wait for this, if set. */
+  hold: Promise<void> | undefined;
+  /** What every new process does at once. */
+  onSpawn: ((process: FakeProcess) => void) | undefined;
+
+  async prepare(_settings: unknown, signal: AbortSignal): Promise<() => FakeProcess> {
+    this.prepared.push(signal);
+    await this.hold;
+    if (this.failPrepare) throw this.failPrepare;
+    return () => {
+      if (this.failSpawn) throw this.failSpawn;
+      const process = new FakeProcess(100 + this.processes.length);
+      this.processes.push(process);
+      this.onSpawn?.(process);
+      return process;
+    };
+  }
+
+  portOpen(): Promise<boolean> {
+    const running = this.processes.at(-1);
+    return Promise.resolve(
+      this.portHeld || (this.opensPort && running !== undefined && running.kills === 0),
+    );
   }
 }

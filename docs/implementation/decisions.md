@@ -558,6 +558,14 @@ so it only gave false confidence. A linear-time engine (`re2js`) would fix it, b
 dependency and a different syntax to a developer tool whose callers write their own patterns.
 A slow pattern is the author's to fix.
 
+## The bridge supervises Playwright and installs its version
+
+Supervising the Playwright server and Playwright MCP stays part of the bridge, although it captures
+no speech, and so does installing the configured Playwright version: a Playwright client needs a
+server of its own version, so a fixed bundled server would shut out every other client. The rules
+(readiness, restarts, giving up) are in `SupervisedService` in the application; the processes are
+behind the `ProcessRunner` out-port.
+
 ## Services stay where they hold a rule
 
 A service that only forwards calls has no reason to exist: `CaptureService` just passed each call

@@ -11,7 +11,8 @@ import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Prepare, ResolvedSettings } from '../src/adapters/out/process/types.js';
+import type { Prepare } from '../src/adapters/out/process/types.js';
+import type { ResolvedSettings } from '../src/domain/child-service.js';
 import type { Bridge } from '../src/main.js';
 import { eventually, freePort, start } from './helpers.js';
 

@@ -164,7 +164,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     });
     const injector = seams.inputInjector ?? (await createInputInjector(log.for('native-input')));
     const windows = seams.windowSystem ?? (await createWindowSystem(log.for('native-input')));
-    const supervisors = createSupervisors(config, seams, log);
+    const supervisors = createSupervisors(config, seams, log, clock);
     const inputQueue = new SerialInputQueue({
       shutdown: shutdown.signal,
       logger: log.for('native-input'),

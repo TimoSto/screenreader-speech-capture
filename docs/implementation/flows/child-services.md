@@ -1,9 +1,10 @@
 # Child service flows
 
-Sequence diagrams of how `ChildProcessSupervisor` (`adapters/out/process`) runs the Playwright
-server and Playwright MCP: prepare (install), spawn, wait for the port, restart after a crash. The
-behaviour is described in [Operations → Child service crashes](../../usage/operations.md#child-service-crashes)
-and [Remote Playwright & MCP → Install](../../usage/playwright-mcp.md#install).
+Sequence diagrams of how `SupervisedService` (`application/services`, on the `ProcessRunner` that
+`adapters/out/process` implements) runs the Playwright server and Playwright MCP: prepare (install),
+spawn, wait for the port, restart after a crash. The behaviour is described in
+[Operations → Child service crashes](../../usage/operations.md#child-service-crashes) and
+[Remote Playwright & MCP → Install](../../usage/playwright-mcp.md#install).
 
 **Contents**
 
@@ -19,7 +20,7 @@ at most 60 s after the spawn.
 
 ```mermaid
 sequenceDiagram
-    participant S as ChildProcessSupervisor
+    participant S as SupervisedService
     participant N as npm-package /<br/>playwright-installer
     participant P as Child process<br/>(playwright run-server / mcp cli.js)
 
@@ -49,7 +50,7 @@ A crash kills what is left of the process tree and restarts after a growing dela
 ```mermaid
 sequenceDiagram
     participant P as Child process
-    participant S as ChildProcessSupervisor
+    participant S as SupervisedService
     participant OS as OS process tree
     participant St as GET /status
 
@@ -72,7 +73,7 @@ the bridge restarts.
 ```mermaid
 sequenceDiagram
     participant P as Child process
-    participant S as ChildProcessSupervisor
+    participant S as SupervisedService
     participant Ch as ChildServicesService
     participant C as Client
 

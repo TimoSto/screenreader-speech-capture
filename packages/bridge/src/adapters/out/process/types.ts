@@ -1,14 +1,10 @@
+import type { ProcessRunner } from '../../../application/ports/out/process-runner.js';
+import type { ResolvedSettings } from '../../../domain/child-service.js';
+
 /** A program to run, without a shell. */
 export interface Command {
   readonly command: string;
   readonly args: readonly string[];
-}
-
-/** The settings with the version resolved (the configured one or the default). */
-export interface ResolvedSettings {
-  readonly host: string;
-  readonly port: number;
-  readonly version: string;
 }
 
 /**
@@ -16,3 +12,9 @@ export interface ResolvedSettings {
  * counts as a crash. `signal` aborts when the service is stopped meanwhile.
  */
 export type Prepare = (settings: ResolvedSettings, signal: AbortSignal) => Promise<Command>;
+
+/** What a child service runs: its processes, and the version when the config names none. */
+export interface ServiceProgram {
+  readonly runner: ProcessRunner;
+  readonly defaultVersion: string;
+}
