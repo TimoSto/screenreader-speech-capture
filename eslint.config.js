@@ -411,8 +411,15 @@ const uiLayers = [
   ),
   uiLayer(
     [`lib/composition.${TS}`],
-    ['lib/core', 'lib/adapters', 'lib/stores'],
+    ['lib/core', 'lib/adapters', 'lib/stores', 'lib/app-context.ts'],
     'lib/composition.ts wires adapters into stores.',
+  ),
+  uiLayer(
+    [`lib/app-context.${TS}`],
+    ['lib/core', 'lib/stores'],
+    'lib/app-context.ts is what components read: it must not pull in the adapters.',
+    [uiServerFiles],
+    uiNoIo,
   ),
   uiLayer(
     [`lib/components/**/*.${UI_SRC}`, 'routes/**/*.svelte', `routes/**/+{page,layout}.${TS}`],
@@ -420,12 +427,20 @@ const uiLayers = [
       'lib/core',
       'lib/stores',
       'lib/components',
-      'lib/composition.ts',
+      'lib/app-context.ts',
       'lib/assets',
       'lib/styles',
       'routes',
     ],
     'Components and pages use stores; adapters, the BFF (lib/server) and remote functions are out of reach.',
+    [uiServerFiles],
+    uiNoIo,
+  ),
+  // The root layout creates the stores, so it alone reaches the composition.
+  uiLayer(
+    ['routes/+layout.svelte'],
+    ['lib/core', 'lib/stores', 'lib/components', 'lib/composition.ts', 'lib/assets', 'lib/styles'],
+    'The root layout provides the stores; adapters, the BFF and remote functions are out of reach.',
     [uiServerFiles],
     uiNoIo,
   ),

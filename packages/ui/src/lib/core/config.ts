@@ -59,10 +59,12 @@ export function pendingFields(
     .map(([path]) => path);
 }
 
-export const PORT_MESSAGE = 'Enter a port from 1 to 65535.';
+const { max: MAX_PORT } = CONFIG_LIMITS.port;
+
+export const PORT_MESSAGE = `Enter a port from 1 to ${MAX_PORT}.`;
 
 /**
- * Reads a port as typed. Only whole numbers from 1 to 65535: the API also takes 0 (a random
+ * Reads a port as typed. Only whole numbers from 1: the API also takes 0 (a random
  * port), but a voice that has its port built in can't find that one.
  */
 export function parsePort(
@@ -71,7 +73,7 @@ export function parsePort(
   const trimmed = text.trim();
   if (!/^\d{1,5}$/.test(trimmed)) return { ok: false, message: PORT_MESSAGE };
   const port = Number(trimmed);
-  return port >= 1 && port <= 65535 ? { ok: true, port } : { ok: false, message: PORT_MESSAGE };
+  return port >= 1 && port <= MAX_PORT ? { ok: true, port } : { ok: false, message: PORT_MESSAGE };
 }
 
 export const PLAYWRIGHT_VERSION_MESSAGE =

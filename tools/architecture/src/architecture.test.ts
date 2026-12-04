@@ -309,6 +309,27 @@ const cases: Record<string, Case[]> = {
       rules: [],
     },
     {
+      file: ui('lib/components/X/X.svelte'),
+      code: "import '#lib/app-context.js';",
+      rules: [],
+    },
+    {
+      file: ui('lib/components/X/X.svelte'),
+      code: "import '#lib/composition.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: ui('routes/+layout.svelte'),
+      code: "import '#lib/composition.js';",
+      rules: [],
+    },
+    {
+      file: ui('routes/+layout.svelte'),
+      code: "import '#lib/adapters/x.js';",
+      rules: [LAYERS],
+    },
+    { file: ui('lib/app-context.ts'), code: "import '#lib/adapters/x.js';", rules: [LAYERS] },
+    {
       file: ui('lib/server/x.ts'),
       code: "import '@screenreader-speech-capture/bridge';",
       rules: [IMPORTS],

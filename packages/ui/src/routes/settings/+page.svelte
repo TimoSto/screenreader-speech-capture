@@ -15,7 +15,7 @@
     waitingForRestart,
   } from '#lib/core/settings.js';
   import type { Theme } from '#lib/core/theme.js';
-  import { appStores } from '#lib/composition.js';
+  import { appStores } from '#lib/app-context.js';
   import Pane from '#lib/components/Pane/Pane.svelte';
   import RestartSummary from '#lib/components/RestartSummary/RestartSummary.svelte';
   import SettingsForm from '#lib/components/SettingsForm/SettingsForm.svelte';

@@ -1,27 +1,18 @@
-import { error, json } from '@sveltejs/kit';
-import { API_LIMITS } from '@screenreader-speech-capture/shared';
+import { json } from '@sveltejs/kit';
+import type { RouteAnswers } from '#lib/core/routes.js';
 import { scopeParam } from '#lib/server/scope.js';
 import type { RequestHandler } from './$types';
 
-function intParam(value: string | null, fallback: number, max: number): number {
-  if (value === null) return fallback;
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 0 || parsed > max) {
-    error(400, `Expected a whole number from 0 to ${max}, got "${value}"`);
-  }
-  return parsed;
-}
-
-/** One page of a scope's speech (`?session=<id|none>&since=<seq>&limit=<n>`), oldest first. */
+/**
+ * One page of a scope's speech (`?session=<id|none>&since=<seq>&limit=<n>`), oldest first. `since`
+ * and `limit` go on as they are: the bridge checks them, and its `400` comes back.
+ */
 export const GET: RequestHandler = async ({ url, locals }) => {
-  const session = scopeParam(url);
-  const since = intParam(url.searchParams.get('since'), 0, Number.MAX_SAFE_INTEGER);
-  const limit = intParam(
-    url.searchParams.get('limit'),
-    API_LIMITS.list.default,
-    API_LIMITS.list.max,
-  );
-  return json(await locals.bridge.speech(session, since, limit));
+  const answer = await locals.bridge.speech(scopeParam(url), {
+    since: url.searchParams.get('since'),
+    limit: url.searchParams.get('limit'),
+  });
+  return json(answer satisfies RouteAnswers['GET /api/speech']);
 };
 
 /** Clears the speech of the current session or of `none` (`?session=<id|none>`); it keeps running. */

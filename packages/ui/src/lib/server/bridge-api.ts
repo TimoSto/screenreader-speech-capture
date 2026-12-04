@@ -4,6 +4,9 @@ import {
   API_PREFIX,
   CLIENT_HEADER,
   checkDto,
+  InputCaptureSchema,
+  type CaptureOptionsDto,
+  type InputCaptureDto,
   ConfigOverridesSchema,
   ConfigSchema,
   SessionListSchema,
@@ -28,6 +31,12 @@ import type { SessionScope } from '#lib/core/sessions.js';
 
 type Fetch = typeof fetch;
 
+/** Which page of speech to read, as the browser asked; the bridge checks it. */
+export interface SpeechPageQuery {
+  since: string | null;
+  limit: string | null;
+}
+
 /** The bridge's HTTP API as the BFF uses it: the only place the UI server talks to the bridge. */
 export interface BridgeApi {
   status(): Promise<StatusDto>;
@@ -50,10 +59,16 @@ export interface BridgeApi {
   updateConfig(patch: ConfigPatchDto): Promise<ConfigDto>;
   /** Presses keys in the foreground window of the bridge's machine. */
   pressKeys(keys: KeysRequestDto['keys']): Promise<void>;
+  /** Presses keys and answers with the speech they caused; `signal` ends the capture. */
+  captureKeys(
+    keys: KeysRequestDto['keys'],
+    capture: CaptureOptionsDto,
+    signal: AbortSignal,
+  ): Promise<InputCaptureDto>;
   /** Inserts a marker; the bridge files it under the current session (or outside any). */
   addMarker(label: string): Promise<SpeechEntryDto>;
   /** One page of a scope's entries with `seq > since`, oldest first (`session`: an id or `none`). */
-  speech(session: SessionScope | null, since: number, limit: number): Promise<SpeechListDto>;
+  speech(session: SessionScope | null, page: SpeechPageQuery): Promise<SpeechListDto>;
   /**
    * Opens the bridge's SSE stream (`session`: an id or `none`). The body is passed on as it is,
    * so `Last-Event-ID` replays and every event name reach the browser untouched.
@@ -84,6 +99,7 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     body?: unknown,
+    signal?: AbortSignal,
   ): Promise<unknown> {
     let response: Response;
     try {
@@ -96,6 +112,7 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
           ...(body === undefined ? {} : { 'content-type': 'application/json' }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
+        ...(signal === undefined ? {} : { signal }),
       });
     } catch (cause) {
       error(502, `The bridge is not reachable: ${describe(cause)}`);
@@ -117,8 +134,9 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
     path: string,
     schema: S,
     body?: unknown,
+    signal?: AbortSignal,
   ): Promise<DtoOf<S>> {
-    const checked = checkDto(schema, await call(method, path, body));
+    const checked = checkDto(schema, await call(method, path, body, signal));
     if (!checked.ok) {
       error(502, `Unexpected answer from the bridge at ${checked.field}: ${checked.message}`);
     }
@@ -144,9 +162,13 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
     pressKeys: async (keys) => {
       await call('POST', '/input/keys', { keys });
     },
+    captureKeys: (keys, capture, signal) =>
+      read('POST', '/input/keys', InputCaptureSchema, { keys, capture }, signal),
     addMarker: (label) => read('POST', '/markers', SpeechEntrySchema, { label }),
-    speech: (session, since, limit) => {
-      const query = new URLSearchParams({ since: String(since), limit: String(limit) });
+    speech: (session, { since, limit }) => {
+      const query = new URLSearchParams();
+      if (since !== null) query.set('since', since);
+      if (limit !== null) query.set('limit', limit);
       if (session !== null) query.set('session', String(session));
       return read('GET', `/speech?${query}`, SpeechListSchema);
     },

@@ -67,8 +67,9 @@ sequenceDiagram
 
 ## The setup check
 
-**Send Insert+T** on the Setup page ([what it does](../../usage/web-ui.md#speech-test)). **Listen** is
-the same without the marker and the keys. The pieces are in
+**Send Insert+T** on the Setup page ([what it does](../../usage/web-ui.md#speech-test)). The bridge
+records the speech the keys cause. **Listen** sends nothing: it reads the newest `seq` from the
+status and follows the speech stream from there. The pieces are in
 [the web UI](../architecture.md#the-web-ui-a-sveltekit-bff).
 
 ```mermaid
@@ -77,18 +78,12 @@ sequenceDiagram
     participant UI as BFF routes<br/>(/ui/api)
     participant API as Bridge API<br/>/api/v1
 
-    S->>UI: GET status
-    UI->>API: GET /status
-    API-->>S: buffer.lastSeq (via the BFF)
-    S->>UI: GET speech/stream?since=lastSeq (EventSource)
-    UI->>API: GET /speech/stream
-    S->>UI: POST markers { label: "ui: Insert+T" }
-    UI->>API: POST /markers
-    S->>UI: POST input/keys { keys: "Insert+T" }
+    S->>UI: POST input/keys { keys: "Insert+T", capture }
     UI->>API: POST /input/keys
-    API-->>S: marker, then speech entries (stream)
-    S->>S: speech after the marker: heard, collect until 1 s quiet
-    Note over S: nothing within 5 s: silent
-    S->>UI: close the stream
+    API->>API: send the keys, record until 1 s quiet
+    API-->>UI: InputCapture (no speech within 5 s: no entries)
+    UI-->>S: InputCapture
+    S->>S: entries: heard, none: silent
+    Note over S,API: Stop or leaving the page aborts the request, which ends the capture
 ```
 

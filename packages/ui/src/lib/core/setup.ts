@@ -1,5 +1,7 @@
 import type {
+  CaptureOptionsDto,
   InputAvailabilityDto,
+  InputCaptureDto,
   ServiceStatusDto,
   SpeechEntryDto,
   StatusDto,
@@ -8,16 +10,21 @@ import type { FeedState } from './speech.js';
 
 /** The keys of the check: "read the window title" in NVDA and JAWS. */
 export const CHECK_CHORD = 'Insert+T';
-/** The marker in front of the check's keys, so the speech they cause is told apart. */
-export const CHECK_MARKER = `ui: ${CHECK_CHORD}`;
 /** How long the check waits for speech someone makes by hand. */
 export const LISTEN_TIMEOUT_MS = 30_000;
-/** How long it waits for speech after it sent the keys. */
-export const KEYS_TIMEOUT_MS = 5000;
 /** After the first speech, the check collects what follows until nothing came for this long. */
 export const QUIET_MS = 1000;
 /** Most entries the check shows. */
 export const MAX_HEARD = 5;
+/**
+ * How the bridge records the speech {@link CHECK_CHORD} causes: nothing within 5 s is silence, and
+ * speech that doesn't pause ends the capture after 10 s.
+ */
+export const CHECK_CAPTURE = {
+  firstWithinMs: 5000,
+  quietForMs: QUIET_MS,
+  timeoutMs: 10_000,
+} as const satisfies CaptureOptionsDto;
 
 /** `manual`: someone makes the screen reader speak. `keys`: the check sends {@link CHECK_CHORD}. */
 export type CheckVia = 'manual' | 'keys';
@@ -37,8 +44,15 @@ export interface SpeechProbe {
 
 /** Native key presses on the bridge's machine, through the BFF. */
 export interface KeysApi {
-  /** One chord such as `Insert+T`. Rejects with the bridge's message. */
-  press(keys: string): Promise<void>;
+  /**
+   * Presses one chord such as `Insert+T` and answers with the speech it caused, once that paused.
+   * Rejects with the bridge's message, or when `signal` aborts.
+   */
+  pressAndCapture(
+    keys: string,
+    capture: CaptureOptionsDto,
+    signal: AbortSignal,
+  ): Promise<InputCaptureDto>;
 }
 
 /** The id of the screen reader heading in the Setup instructions, where the check links to. */
