@@ -39,9 +39,9 @@ describe('SpeechLog', () => {
 
     it('keeps when speech was last received, whatever happens to the entry', () => {
       const log = new SpeechLog(2);
-      expect(log.lastSpeechAt).toBeUndefined();
+      expect(log.lastSpeechAt).toBeNull();
       log.append({ ...draft('marker'), kind: 'marker' });
-      expect(log.lastSpeechAt).toBeUndefined();
+      expect(log.lastSpeechAt).toBeNull();
 
       start(log, 'one');
       log.append({ ...draft('a'), receivedAt: at(5) });
@@ -468,7 +468,7 @@ describe('SpeechLog', () => {
       log.append(marker('step'));
       log.append(marker('other'));
       expect(log.latestMarker('step')?.seq).toBe(3);
-      expect(log.latestMarker('missing')).toBeUndefined();
+      expect(log.latestMarker('missing')).toBeNull();
     });
 
     it('looks only in the given session, and not at dropped entries', () => {
@@ -480,7 +480,7 @@ describe('SpeechLog', () => {
       expect(log.latestMarker('step', 1)?.seq).toBe(2);
       log.append(draft('x'));
       // The buffer holds two entries: the marker outside sessions was dropped.
-      expect(log.latestMarker('step', null)).toBeUndefined();
+      expect(log.latestMarker('step', null)).toBeNull();
       expect(log.latestMarker('step')?.seq).toBe(2);
     });
   });

@@ -19,6 +19,20 @@ describe('runCommand', () => {
     );
   });
 
+  it("keeps the hidden variables of the bridge's environment from the program", async () => {
+    process.env.SR_TEST_HIDDEN = 'secret';
+    process.env.SR_TEST_SHOWN = 'shown';
+    try {
+      const output = new MemoryLogger();
+      const script = 'console.log(process.env.SR_TEST_HIDDEN, process.env.SR_TEST_SHOWN)';
+      await runCommand(output, ['SR_TEST_HIDDEN'])(node, ['-e', script]);
+      expect(output.lines).toEqual(['info undefined shown']);
+    } finally {
+      delete process.env.SR_TEST_HIDDEN;
+      delete process.env.SR_TEST_SHOWN;
+    }
+  });
+
   it('runs in cwd', async () => {
     const output = new MemoryLogger();
     const cwd = (await import('node:os')).tmpdir();

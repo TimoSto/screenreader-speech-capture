@@ -39,9 +39,13 @@ export function playwrightMcp(options: PlaywrightMcpOptions): ServiceProgram {
   const { version, cli } = bundledMcp();
   const prepare: Prepare = async ({ host, port }, signal) => {
     output.debug(`checking the Chromium of playwright mcp ${version}`);
-    await runCommand(output)(process.execPath, [cli, 'install-browser', '--no-shell', 'chromium'], {
-      signal,
-    });
+    await runCommand(output, options.hiddenEnv)(
+      process.execPath,
+      [cli, 'install-browser', '--no-shell', 'chromium'],
+      {
+        signal,
+      },
+    );
     return {
       command: process.execPath,
       args: [cli, '--port', String(port), '--host', host, '--browser', 'chromium', '--isolated'],

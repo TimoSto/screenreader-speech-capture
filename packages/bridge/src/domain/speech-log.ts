@@ -20,8 +20,8 @@ export type SpeechDraft = Omit<SpeechEntry, 'seq' | 'sessionId'>;
 
 /** What starting a session did: the session it ended (if one was current), and the new one. */
 export interface SessionStart {
-  ended: SessionSummary | null;
-  started: SessionSummary;
+  readonly ended: SessionSummary | null;
+  readonly started: SessionSummary;
 }
 
 /**
@@ -51,7 +51,7 @@ export class SpeechLog {
   /** The run's first `seq` and first session id. */
   readonly #runStart: number;
   #nextSeq: number;
-  #lastSpeechAt: Date | undefined;
+  #lastSpeechAt: Date | null = null;
   /** Highest `seq` dropped because the buffer was full, since the last clear. */
   #droppedUpToSeq = 0;
   /** The same per session id (`null`: entries outside sessions), for a session's `truncated`. */
@@ -83,10 +83,10 @@ export class SpeechLog {
   }
 
   /**
-   * When the newest speech entry was received (markers don't count), `undefined` before the
+   * When the newest speech entry was received (markers don't count), `null` before the
    * first. It stays when that entry is cleared or dropped: the screen reader did speak then.
    */
-  get lastSpeechAt(): Date | undefined {
+  get lastSpeechAt(): Date | null {
     return this.#lastSpeechAt;
   }
 
@@ -133,12 +133,12 @@ export class SpeechLog {
 
   /**
    * The newest marker whose text is `label`, of all entries or, with `sessionId`, of that
-   * session (`null`: outside sessions). `undefined` if there is none (also when it was dropped).
+   * session (`null`: outside sessions). `null` if there is none (also when it was dropped).
    */
-  latestMarker(label: string, sessionId?: number | null): SpeechEntry | undefined {
+  latestMarker(label: string, sessionId?: number | null): SpeechEntry | null {
     const text = markerLabel(label);
     const queue = sessionId === undefined ? this.#entries : this.#bySession.get(sessionId);
-    return queue?.findLast((entry) => entry.kind === 'marker' && entry.text === text);
+    return queue?.findLast((entry) => entry.kind === 'marker' && entry.text === text) ?? null;
   }
 
   /**

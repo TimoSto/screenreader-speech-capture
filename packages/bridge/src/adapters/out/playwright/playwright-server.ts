@@ -30,7 +30,7 @@ export function playwrightServer(options: PlaywrightServerOptions): ServiceProgr
     const cli = await ensurePlaywright({
       version,
       cacheRoot,
-      run: runCommand(output),
+      run: runCommand(output, options.hiddenEnv),
       logger: output,
       signal,
     });

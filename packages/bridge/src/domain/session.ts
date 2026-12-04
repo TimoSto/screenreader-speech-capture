@@ -28,10 +28,10 @@ export type NewSession = Pick<Session, 'name' | 'run' | 'client' | 'startedAt'>;
 
 /** What the buffer still holds of one session. */
 export interface SessionStats {
-  firstSeq: number | null;
-  lastSeq: number | null;
+  readonly firstSeq: number | null;
+  readonly lastSeq: number | null;
   /** Entries of the session still in the buffer. */
-  entries: number;
+  readonly entries: number;
 }
 
 export const EMPTY_SESSION_STATS: SessionStats = { firstSeq: null, lastSeq: null, entries: 0 };

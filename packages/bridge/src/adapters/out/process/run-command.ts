@@ -1,6 +1,13 @@
 import { spawn } from 'node:child_process';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { killTree, pipeLines, releaseTree, trackTree, treeSpawnOptions } from './process-tree.js';
+import {
+  childEnv,
+  killTree,
+  pipeLines,
+  releaseTree,
+  trackTree,
+  treeSpawnOptions,
+} from './process-tree.js';
 
 export interface RunOptions {
   cwd?: string;
@@ -27,14 +34,16 @@ export type RunCommand = (
 /**
  * `RunCommand` that writes the program's output to `output` (stdout `info`, stderr `warn`). The
  * program runs in its own process tree, which ends when `signal` aborts or `timeoutMs` passes:
- * on Windows the default kill would only end `cmd.exe` and leave npm running.
+ * on Windows the default kill would only end `cmd.exe` and leave npm running. It doesn't inherit
+ * the `hiddenEnv` variables of the bridge's environment.
  */
-export function runCommand(output: Logger): RunCommand {
+export function runCommand(output: Logger, hiddenEnv?: readonly string[]): RunCommand {
   return async (command, args, { cwd, shell = false, signal, timeoutMs = RUN_TIMEOUT_MS } = {}) => {
     signal?.throwIfAborted();
+    const spawnOptions = { cwd, env: childEnv(hiddenEnv), ...treeSpawnOptions };
     const child = shell
-      ? spawn([command, ...args].join(' '), { cwd, shell: true, ...treeSpawnOptions })
-      : spawn(command, [...args], { cwd, ...treeSpawnOptions });
+      ? spawn([command, ...args].join(' '), { ...spawnOptions, shell: true })
+      : spawn(command, [...args], spawnOptions);
     trackTree(child);
     child.stdin?.end();
     pipeLines(child, output);

@@ -76,7 +76,7 @@ export class SpeechService implements RecordSpeech, ManageSpeech {
 
   latestMarker(label: string, session?: SessionFilter): SpeechEntry | null {
     const sessionId = this.deps.log.resolveFilter(session);
-    return this.deps.log.latestMarker(label, sessionId) ?? null;
+    return this.deps.log.latestMarker(label, sessionId);
   }
 
   private add(entry: Omit<SpeechDraft, 'receivedAt'>): SpeechEntry {

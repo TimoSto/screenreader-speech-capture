@@ -44,7 +44,8 @@ describe('CaptureState', () => {
   it('returns copies', () => {
     const state = newState();
     state.connectionOpened(1);
-    state.captureStatus().connections[0]!.voice = 'changed';
+    // As code that ignores `readonly` would.
+    (state.captureStatus().connections[0] as { voice: string }).voice = 'changed';
     expect(state.captureStatus().connections[0]!.voice).toBeNull();
   });
 });

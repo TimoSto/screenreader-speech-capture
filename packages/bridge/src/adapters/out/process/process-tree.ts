@@ -16,6 +16,13 @@ export const treeSpawnOptions = {
   windowsHide: true,
 } as const;
 
+/** The bridge's environment for a child, without the `hiddenEnv` variables. */
+export function childEnv(hiddenEnv: readonly string[] = []): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const name of hiddenEnv) delete env[name];
+  return env;
+}
+
 function hasExited(child: ChildProcess): boolean {
   return child.exitCode !== null || child.signalCode !== null;
 }
