@@ -187,24 +187,32 @@ const TS = '{ts,mts,cts}';
  * @param {string[]} files
  * @param {string[]} allow
  * @param {string} message
+ * @param {{ ownFolderIn?: string }} [options] further options of the rule
  * @returns {import('eslint').Linter.Config}
  */
-const layer = (files, allow, message) => ({
+const layer = (files, allow, message, options = {}) => ({
   files,
   ignores: ['**/*.test.ts'],
-  rules: { 'architecture/layers': ['error', { allow, message }] },
+  rules: { 'architecture/layers': ['error', { allow, message, ...options }] },
 });
 /**
  * @param {string} folder a folder (or file) under src/ of bridge and client
  * @param {string[]} allow folders (or files) under src/
  * @param {string} message
+ * @param {{ ownFolderIn?: string }} [options]
  */
-const hexagonLayer = (folder, allow, message) =>
+const hexagonLayer = (folder, allow, message, options) =>
   layer(
     ['bridge', 'client'].map((pkg) => `packages/${pkg}/src/${folder}`),
     allow.map((entry) => `src/${entry}`),
     message,
+    options,
   );
+
+/** The driven adapters' folders other driven adapters may import; every other one is closed. */
+const sharedDrivenAdapters = ['process', 'npm', 'input', 'platform'].map(
+  (folder) => `adapters/out/${folder}`,
+);
 
 /** The hexagons of bridge and client: domain ← application ← adapters ← composition root. */
 const hexagonLayers = [
@@ -235,8 +243,9 @@ const hexagonLayers = [
   ),
   hexagonLayer(
     `adapters/out/**/*.${TS}`,
-    ['domain', 'application/ports', 'adapters/out', 'adapters/common'],
-    'Driven adapters implement ports; they import no services and no driving adapters. Wire them in the composition root.',
+    ['domain', 'application/ports', 'adapters/common', ...sharedDrivenAdapters],
+    'Driven adapters implement ports; they import no services, no driving adapters and, of the other driven adapters, only the shared folders (sharedDrivenAdapters). Wire the rest in the composition root.',
+    { ownFolderIn: 'src/adapters/out' },
   ),
   hexagonLayer(
     `adapters/common/**/*.${TS}`,

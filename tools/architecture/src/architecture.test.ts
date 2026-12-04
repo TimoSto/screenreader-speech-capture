@@ -104,6 +104,27 @@ const cases: Record<string, Case[]> = {
       rules: [LAYERS],
     },
     { file: bridge('adapters/common/net/x.ts'), code: "import '../../out/x.js';", rules: [LAYERS] },
+    // Driven adapters: their own folder and the shared ones, no other.
+    { file: bridge('adapters/out/clock/x.ts'), code: "import './y.js';", rules: [] },
+    { file: bridge('adapters/out/clock/sub/x.ts'), code: "import '../y.js';", rules: [] },
+    { file: bridge('adapters/out/robotjs/x.ts'), code: "import '../input/y.js';", rules: [] },
+    {
+      file: bridge('adapters/out/playwright/x.ts'),
+      code: "import '../npm/y.js'; import '../process/y.js';",
+      rules: [],
+    },
+    { file: bridge('adapters/out/fs-config/x.ts'), code: "import '../platform/y.js';", rules: [] },
+    {
+      file: bridge('adapters/out/clock/x.ts'),
+      code: "import '../robotjs/y.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('adapters/out/input/x.ts'),
+      code: "import '../robotjs/y.js';",
+      rules: [LAYERS],
+    },
+    { file: client('adapters/out/http/x.ts'), code: "import '../clock/y.js';", rules: [LAYERS] },
     { file: bridge('composition/x.ts'), code: "import '../application/services/x.js';", rules: [] },
     { file: bridge('composition/x.ts'), code: "import '../bin/cli.js';", rules: [LAYERS] },
     { file: bridge('main.ts'), code: "import './adapters/out/clock/x.js';", rules: [] },

@@ -9,11 +9,13 @@ import path from 'node:path';
  * package names are left to `no-restricted-imports`. `allow` lists paths relative to the package
  * folder (`src/domain`, `src/main.ts`, `package.json`); an empty list forbids every import of the
  * package's own files, so a file in a folder no block names fails until it is given a layer.
+ * `ownFolderIn` names a folder whose subfolders are closed to each other: a file below it may also
+ * import from its own subfolder there, without `allow` listing it.
  * `ignore` is a regex for specifiers that name generated modules, not files (SvelteKit's `./$types`).
  */
 
 /** @typedef {{ dir: string, imports: Record<string, unknown> }} PackageInfo */
-/** @typedef {{ allow: string[], message: string, ignore?: string }} Options */
+/** @typedef {{ allow: string[], message: string, ignore?: string, ownFolderIn?: string }} Options */
 
 /** @type {Map<string, PackageInfo | null>} */
 const packages = new Map();
@@ -82,6 +84,7 @@ export const layersRule = {
           allow: { type: 'array', items: { type: 'string' } },
           message: { type: 'string' },
           ignore: { type: 'string' },
+          ownFolderIn: { type: 'string' },
         },
         required: ['allow', 'message'],
         additionalProperties: false,
@@ -96,10 +99,17 @@ export const layersRule = {
   create(context) {
     /** @type {unknown} */
     const options = context.options[0];
-    const { allow, message, ignore } = /** @type {Options} */ (options);
+    const { allow, message, ignore, ownFolderIn } = /** @type {Options} */ (options);
     const pkg = packageOf(path.dirname(context.filename));
     if (!pkg) return {};
     const allowed = allow.map((entry) => path.resolve(pkg.dir, entry));
+    if (ownFolderIn !== undefined) {
+      const base = path.resolve(pkg.dir, ownFolderIn);
+      if (inside(context.filename, base)) {
+        const [own = ''] = path.relative(base, context.filename).split(path.sep);
+        allowed.push(path.join(base, own));
+      }
+    }
     const ignored = ignore === undefined ? undefined : new RegExp(ignore);
 
     /** @param {import('estree').Node | null | undefined} source */
