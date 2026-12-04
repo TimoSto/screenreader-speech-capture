@@ -11,9 +11,9 @@ import {
 } from '../ports/in/wait-for-speech.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
-import { abortReason, linkSignals } from '../shared/abort.js';
-import { followUntil, type FollowOptions } from '../shared/follow-log.js';
-import { intOption } from '../shared/int-option.js';
+import { abortReason, linkSignals } from '../support/abort.js';
+import { followUntil, type FollowOptions } from '../support/follow-log.js';
+import { intOption } from '../support/int-option.js';
 
 interface WaitForSpeechDeps {
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'resolveFilter'>;

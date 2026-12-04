@@ -1,4 +1,4 @@
-import { describeAddress, reachableUrls } from '../adapters/shared/net/reachable-urls.js';
+import { describeAddress, reachableUrls } from '../adapters/common/net/reachable-urls.js';
 import type { BoundPorts } from '../application/ports/in/lifecycle.js';
 import type { Status } from '../application/ports/in/get-status.js';
 import { SERVICE_NAMES, SERVICE_TITLES } from '../domain/child-service.js';

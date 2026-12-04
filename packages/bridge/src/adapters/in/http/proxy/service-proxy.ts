@@ -3,7 +3,7 @@ import net from 'node:net';
 import { type Duplex, pipeline } from 'node:stream';
 import type { Logger } from '../../../../application/ports/out/logger.js';
 import type { Reachability } from '../../../../domain/child-service.js';
-import { CHILD_HOST } from '../../../shared/net/child-host.js';
+import { CHILD_HOST } from '../../../common/net/child-host.js';
 import { AppError } from '../../../../domain/errors.js';
 import { sendError, sendSocketError } from '../errors.js';
 

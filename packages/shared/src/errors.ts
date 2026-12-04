@@ -49,3 +49,15 @@ export const ErrorBodySchema = v.pipe(
 
 /** Body of every error response. */
 export type ErrorBodyDto = v.InferOutput<typeof ErrorBodySchema>;
+
+/**
+ * An error body as a client must accept it: like `ErrorBodySchema`, but with any `code`, since
+ * new codes may come in minor versions.
+ */
+export const AnyErrorBodySchema = v.object({
+  error: v.object({
+    code: v.string(),
+    message: v.string(),
+    details: v.optional(v.record(v.string(), v.unknown())),
+  }),
+});

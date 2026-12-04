@@ -3,7 +3,7 @@ import type { TcpStartup } from '../ports/in/tcp-startup.js';
 import { PortUnavailableError, type PortListener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { OperatorPrompt } from '../ports/out/operator-prompt.js';
-import type { StartupConfig } from '../shared/startup-config.js';
+import type { StartupConfig } from '../support/startup-config.js';
 
 /** How to set the port by other means, for messages: the composition root knows the ways. */
 export interface TcpStartupHints {

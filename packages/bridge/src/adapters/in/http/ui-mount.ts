@@ -7,7 +7,7 @@ import {
 } from '@screenreader-speech-capture/shared';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import { AppError } from '../../../domain/errors.js';
-import { hostPort, isOwnAddress, isWildcard } from '../../shared/net/reachable-urls.js';
+import { hostPort, isOwnAddress, isWildcard } from '../../common/net/reachable-urls.js';
 import type { UiHandler } from './ui-handler.js';
 
 /** The header adapter-node reads the request's protocol from (`PROTOCOL_HEADER`). */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHILD_HOST } from '../adapters/shared/net/child-host.js';
+import { CHILD_HOST } from '../adapters/common/net/child-host.js';
 import { DEFAULT_CONFIG, mergeConfig } from '../domain/config/index.js';
 import { serviceSettings } from './service-settings.js';
 

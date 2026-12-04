@@ -6,7 +6,7 @@ import {
 } from '../../domain/child-service.js';
 import type { Config } from '../../domain/config/index.js';
 import type { ChildServices, ServiceReachability } from '../ports/in/child-services.js';
-import type { ProcessSupervisor } from '../shared/process-supervisor.js';
+import type { ProcessSupervisor } from '../support/process-supervisor.js';
 
 interface ChildServicesDeps {
   /** One supervisor per service. */

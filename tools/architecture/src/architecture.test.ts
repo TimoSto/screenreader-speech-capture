@@ -85,7 +85,7 @@ const cases: Record<string, Case[]> = {
     },
     {
       file: bridge('adapters/in/http/x.ts'),
-      code: "import '../../shared/net/listen.js';",
+      code: "import '../../common/net/listen.js';",
       rules: [],
     },
     {
@@ -103,7 +103,7 @@ const cases: Record<string, Case[]> = {
       code: "import '../../in/cli/x.js';",
       rules: [LAYERS],
     },
-    { file: bridge('adapters/shared/net/x.ts'), code: "import '../../out/x.js';", rules: [LAYERS] },
+    { file: bridge('adapters/common/net/x.ts'), code: "import '../../out/x.js';", rules: [LAYERS] },
     { file: bridge('composition/x.ts'), code: "import '../application/services/x.js';", rules: [] },
     { file: bridge('composition/x.ts'), code: "import '../bin/cli.js';", rules: [LAYERS] },
     { file: bridge('main.ts'), code: "import './adapters/out/clock/x.js';", rules: [] },

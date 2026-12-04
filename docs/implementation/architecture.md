@@ -101,7 +101,7 @@ packages/bridge/src/
                      another TCP port when the configured one can't be used), TranscriptService
                      (speech lines to the log at debug), SupervisedService (one child service:
                      readiness, restarts with backoff)
-    shared/          helpers several services use: option checks, abort helpers (linked and
+    support/         helpers several services use: option checks, abort helpers (linked and
                      shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
                      replay then live events, paced, no gap: watch; followUntil adds the end and
                      the timer: wait, capture), SerialInputQueue (InputQueue); and the
@@ -116,7 +116,7 @@ packages/bridge/src/
       proxy/         passes /playwright and /playwright-mcp through to the child services
                      on loopback (HTTP streams and WebSocket tunnels)
       dto/           domain → API contract mappers, one file per resource
-    shared/net/      the child services' loopback host, listen helper (PortUnavailableError for a port in use or not allowed,
+    common/net/      the child services' loopback host, listen helper (PortUnavailableError for a port in use or not allowed,
                      else ListenError), port probe, reachable URLs of a listener,
                      used by in and out adapters
     in/cli/          flags / env → startup overrides (win over the config file)
@@ -143,6 +143,11 @@ packages/bridge/src/
   bin/cli.ts         executable: parses argv and handles signals (adapters/in/cli), starts
                      main.ts, which also gives it the forced kill and the output flush
 ```
+
+The bridge has two lifecycle pieces, on different sides of the hexagon. `BridgeLifecycleService`
+owns what starting and stopping the bridge means (the order, the state, one shutdown).
+`adapters/in/cli/lifecycle.ts` is about the process: it turns OS signals and crashes into a call of
+`stop()`, puts a time limit on it and picks the exit code.
 
 **Dependency rule:** `adapters → application → domain`. The domain imports only `shared`, the application
 imports only the domain, `shared` and its own ports, and the adapters implement or call the ports. Of
@@ -177,7 +182,7 @@ that every rule still fires: a rule that stops matching would otherwise look lik
 
 In the bridge, a type that both in-ports and out-ports need lives in the domain, so neither folder
 imports the other. A service may use another's in-port (`InputCaptureService` drives
-`SendNativeInput`); a contract that only services use lives in `application/shared`.
+`SendNativeInput`); a contract that only services use lives in `application/support`.
 
 **Extending:**
 
@@ -226,7 +231,7 @@ be required to build or start it:
   For keys with an expected target it instead checks before every chord that the window's process
   is in the target supervisor's process tree, and refuses with `WRONG_WINDOW`, also on a failed
   read ([decision](decisions.md#keys-can-require-a-browser-not-a-window)). The targets are shared
-  with `WindowFocusService` (`application/shared/browser-targets.ts`).
+  with `WindowFocusService` (`application/support/browser-targets.ts`).
 - `WindowFocusService` (`POST /input/focus`) picks the window and holds the rules: the target
   supervisor's `pid()`, the windows of that process tree, the title marker and its wait. The
   `WindowSystem` out-port only reports facts (process tree, top-level windows front to back, the
@@ -292,8 +297,8 @@ packages/client/src/
                        a timer, for the waits), live feed (onSpeech)
   adapters/
     in/cli/            argv → in-ports → stdout + exit code; parsing and output only
-    in/playwright/     the fixture (`./playwright` subpath): session per test, focus before it,
-                       key guard, reporting
+    in/playwright/     the fixture (`./playwright` subpath; fixture.ts): session per test, focus
+                       before it, key guard, reporting
     out/fs-config/     client.json in %APPDATA% / ~/.config, atomic writes
     out/http/          BridgeApi on fetch: FetchBridgeApi (a method per use of an endpoint) on
                        bridge-transport (one request: time limit, cancelling, the API version
@@ -489,6 +494,23 @@ error there, so those lines reach the log file and never block on the console. W
 [flow](flows/web-ui.md).
 The variable's name, the local header and the logger key are in `packages/shared/src/ui-host.ts`,
 which both sides import. The child services don't inherit the variables the mount sets.
+
+## The layers of the three packages
+
+| Role                              | Bridge                         | Client                         | UI                                       |
+| --------------------------------- | ------------------------------ | ------------------------------ | ---------------------------------------- |
+| Pure model                        | `domain/`                      | `domain/`                      | `lib/core/`                              |
+| Ports                             | `application/ports/`           | `application/ports/`           | the interfaces in `lib/core/`            |
+| Use cases and state               | `application/services/`        | `application/services/`        | `lib/stores/`                            |
+| Helpers of the use cases          | `application/support/`         | in `application/services/`     | none                                     |
+| Driving side                      | `adapters/in/`                 | `adapters/in/`                 | `lib/components/`, the pages in `routes/` |
+| Driven side                       | `adapters/out/`                | `adapters/out/`                | `lib/adapters/`                          |
+| Helpers of both adapter sides     | `adapters/common/`             | none                           | none                                     |
+| Wiring                            | `main.ts`, `composition/`      | `main.ts`                      | `lib/composition.ts`                     |
+| Entry points                      | `bin/`                         | `bin/`, `index.ts`, `playwright.ts` | `routes/+layout.svelte`             |
+| Server side of the browser's calls | none                          | none                           | `lib/server/`, `lib/remote/`, `+server.ts` |
+
+"Shared" means only the package `packages/shared`, the contract the three meet through.
 
 ## Shared contract
 

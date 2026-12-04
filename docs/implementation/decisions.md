@@ -230,6 +230,14 @@ and it fills what an older bridge leaves out where `null` says the same (`sessio
 `tcp.lastSpeechAt` and the input's `window` stay optional: there `null` is a fact ("no speech yet",
 "no window in front") that an older bridge can't state.
 
+## The UI's view model is the DTOs
+
+The UI's core, stores and components work on the contract's DTO types. The UI is a client of the
+HTTP API that mostly shows what the bridge says; a model of its own would copy the DTOs and need a
+mapper for each. The BFF is where answers are checked against the contract, so what reaches the
+browser has that shape. Only the types come from the contract: values and rules come from
+`shared/rules`, as in the other cores.
+
 ## Settings apply on the next start
 
 `PUT /api/v1/config` only saves; every setting takes effect on the next start of the bridge, and
@@ -368,7 +376,7 @@ connects to the event bus. So no service publishes, and a new use case can't for
 silently break SSE, waits and the transcript. The services only validate input.
 
 Before, these rules sat in two in-memory repository adapters plus helpers in
-`application/shared/`, and four services each kept a part of the session rules in step. The
+`application/support/`, and four services each kept a part of the session rules in step. The
 bridge keeps its speech in memory by design, so the repository ports only hid the rules from the
 domain. The log also keeps an index per session and drops the oldest entry in O(1), so
 `/status`, the session list and reads after a `seq` don't scan the whole buffer (up to a million

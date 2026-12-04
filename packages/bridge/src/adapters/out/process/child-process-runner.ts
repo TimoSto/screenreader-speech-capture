@@ -5,7 +5,7 @@ import type {
   ProcessRunner,
   RunningProcess,
 } from '../../../application/ports/out/process-runner.js';
-import { portOpen } from '../../shared/net/port-probe.js';
+import { portOpen } from '../../common/net/port-probe.js';
 import { killTree, pipeLines, trackTree, treeSpawnOptions } from './process-tree.js';
 import type { Command, Prepare } from './types.js';
 

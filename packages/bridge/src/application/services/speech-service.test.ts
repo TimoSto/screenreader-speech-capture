@@ -3,7 +3,7 @@ import { FakeClock, SyncEventBus, speechLog } from '../../../test/fakes.js';
 import type { SpeechEvent } from '../../domain/speech-event.js';
 import type { WatchEvent } from '../ports/in/speech.js';
 import { LIST_LIMIT } from '../ports/in/speech.js';
-import { REPLAY_PAGE } from '../shared/follow-log.js';
+import { REPLAY_PAGE } from '../support/follow-log.js';
 import { SpeechService } from './speech-service.js';
 
 let clock: FakeClock;
