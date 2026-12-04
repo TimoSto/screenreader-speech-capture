@@ -57,9 +57,12 @@ The client reads the config file once, on its first request, and only if no expl
 
 The `timeout`, `quietFor` and `firstWithin` of the waits, `record` and `waitForReady` are
 milliseconds, 0 or more; `Infinity` waits without a limit. `NaN` or a negative number rejects with
-a `RangeError`, before `record` runs its function. The bridge checks the times of
-`recordKeys` and `recordClick` itself
-([limits](native-input.md#capturing-the-speech-an-input-causes)).
+a `RangeError`, before `record` runs its function.
+
+The times of `recordKeys` and `recordClick` (`settle` too) and the `delayMs` of `pressKeys` and
+`recordKeys` are checked the same way, before any input is sent, but `Infinity` is refused as well:
+the bridge limits them ([limits](native-input.md#capturing-the-speech-an-input-causes)). A value
+outside the bridge's range is its `400` (`BridgeHttpError`).
 
 A `timeout` is how long the call waits for speech (`waitForReady`: for the bridge), not a limit on
 the whole call. Every request to the bridge has its own limit, mostly 10 s (input:

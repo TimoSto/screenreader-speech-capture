@@ -11,6 +11,7 @@ import {
   type ScreenPoint,
 } from '../../domain/native-input.js';
 import type { CallOptions } from '../../domain/call-options.js';
+import { finiteDuration } from '../../domain/duration.js';
 import { BridgeHttpError, SpeechTimeoutError, type BridgeErrorKind } from '../../domain/errors.js';
 import type { SpeechCursor } from '../../domain/speech-cursor.js';
 import { speechText } from '../../domain/speech-entry.js';
@@ -150,7 +151,7 @@ function keyPress(
 ): KeyPress {
   return {
     keys,
-    delayMs,
+    delayMs: inputTime('delayMs', delayMs),
     mark,
     ...(expectedTarget === undefined || expectedTarget === 'any' ? {} : { expectedTarget }),
   };
@@ -158,11 +159,16 @@ function keyPress(
 
 function captureRequest(options: InputRecordOptions): CaptureRequest {
   return {
-    quietForMs: options.quietFor,
-    firstWithinMs: options.firstWithin,
-    timeoutMs: options.timeout,
-    settleMs: options.settle,
+    quietForMs: inputTime('quietFor', options.quietFor),
+    firstWithinMs: inputTime('firstWithin', options.firstWithin),
+    timeoutMs: inputTime('timeout', options.timeout),
+    settleMs: inputTime('settle', options.settle),
   };
+}
+
+/** A time sent to the bridge, checked before the request; omitted, the bridge's default applies. */
+function inputTime(name: string, ms: number | undefined): number | undefined {
+  return ms === undefined ? undefined : finiteDuration(name, ms);
 }
 
 /** The bridge's answer as a recording; `timeout` is a `SpeechTimeoutError`, as for `record()`. */

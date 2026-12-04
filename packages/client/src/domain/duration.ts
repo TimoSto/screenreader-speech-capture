@@ -9,3 +9,11 @@ export function duration(name: string, ms: number): number {
   }
   return ms;
 }
+
+/** A {@link duration} the bridge has a maximum for, so `Infinity` is refused too. */
+export function finiteDuration(name: string, ms: number): number {
+  if (duration(name, ms) === Infinity) {
+    throw new RangeError(`${name} can't be Infinity: the bridge limits this time`);
+  }
+  return ms;
+}
