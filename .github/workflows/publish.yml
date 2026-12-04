@@ -54,7 +54,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - id: versions
         run: pnpm release:determine-version --out release-notes
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-notes
           path: release-notes
@@ -144,7 +144,7 @@ jobs:
             git push origin "refs/tags/$TAG"
           fi
       - if: env.VERSION != '' && env.RELEASE == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-notes
           path: release-notes
