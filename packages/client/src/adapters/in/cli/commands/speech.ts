@@ -5,6 +5,8 @@ import {
   SpeechTruncatedError,
   errorMessage,
 } from '../../../../domain/errors.js';
+import { CAPTURE_DEFAULTS } from '../../../../domain/capture-defaults.js';
+import { MATCH_TIMEOUT_MS, READY_TIMEOUT_MS } from '../../../../domain/wait-defaults.js';
 import type { SpeechEntry } from '../../../../domain/speech-entry.js';
 import type { CliIo } from '../command.js';
 import { EXIT, type Command, type HelpLine } from '../command.js';
@@ -36,7 +38,7 @@ const STATUS: HelpLine = {
   usage: 'status [--wait-ready] [--timeout <ms>]',
   description: [
     'Bridge health and versions; --wait-ready waits until it is ready',
-    '(startup finished, a service may have failed; default timeout 120000)',
+    `(startup finished, a service may have failed; default timeout ${READY_TIMEOUT_MS})`,
   ],
 };
 
@@ -253,7 +255,7 @@ const WAIT: HelpLine = {
     'wait <text> [--regex] [--normalize] [--since <seq>] [--timeout <ms>] [--session <id> | --all]',
   description: [
     'Wait until speech contains <text> (or matches the regex);',
-    'also finds speech that arrived before the call (default timeout 5000).',
+    `also finds speech that arrived before the call (default timeout ${MATCH_TIMEOUT_MS}).`,
     'It searches the whole session: pass --since <seq> or --since mark:<label>',
     '(from mark) to see only newer speech, or use press --capture',
   ],
@@ -303,9 +305,9 @@ export const wait: Command = {
 const WAIT_SILENCE: HelpLine = {
   usage: 'wait-silence [--since <seq>] [--first-within <ms>] [--quiet-for <ms>] [--timeout <ms>]',
   description: [
-    'Wait until nothing was spoken for --quiet-for ms (default 500, 10000).',
+    `Wait until nothing was spoken for --quiet-for ms (default ${CAPTURE_DEFAULTS.quietFor}, ${CAPTURE_DEFAULTS.timeout}).`,
     'With --since <seq|mark:label> or --first-within, first wait up to',
-    '--first-within ms (default 2000) from now for speech (after --since,',
+    `--first-within ms (default ${CAPTURE_DEFAULTS.firstWithin}) from now for speech (after --since,`,
     'else after the call); none is "no-speech". The default timeout covers both',
   ],
 };
