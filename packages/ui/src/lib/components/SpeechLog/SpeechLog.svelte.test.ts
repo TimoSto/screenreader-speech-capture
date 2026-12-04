@@ -19,6 +19,7 @@ const entry = (seq: number, patch: Partial<SpeechEntryDto> = {}): SpeechEntryDto
 });
 
 const props = (patch: Record<string, unknown> = {}) => ({
+  scope: 3,
   heading: '#3 Checkout flow',
   entries: [entry(1), entry(2, { kind: 'marker', text: 'step 3', source: 'api' }), entry(3)],
   connection: 'live' as const,
@@ -273,6 +274,63 @@ describe('SpeechLog', () => {
       rules: { 'label-content-name-mismatch': { enabled: false } },
     });
     expect(results.violations.map((violation) => violation.id)).toEqual([]);
+  });
+});
+
+describe('SpeechLog dialogs when the log changes under them', () => {
+  const openDialogs = () =>
+    [...document.querySelectorAll('md-dialog')].filter((dialog) => dialog.open).length;
+
+  const dialogs = [
+    { button: 'Add marker', can: 'canMark' },
+    { button: 'Clear speech', can: 'canClear' },
+    { button: 'Delete session', can: 'canDelete' },
+  ];
+  const only = (can: string) => ({ canMark: false, [can]: true });
+
+  it.each(dialogs)(
+    'closes "$button" when it is no longer offered, and keeps it closed',
+    async ({ button, can }) => {
+      const screen = await render(SpeechLog, props(only(can)));
+      await page.getByRole('button', { name: button }).click();
+      await expect.poll(openDialogs).toBe(1);
+      await screen.rerender({ [can]: false });
+      await expect.poll(openDialogs).toBe(0);
+      await screen.rerender({ scope: 'none', heading: 'Records outside sessions', [can]: true });
+      await expect.element(page.getByRole('button', { name: button })).toBeInTheDocument();
+      expect(openDialogs()).toBe(0);
+    },
+  );
+
+  it.each(dialogs.filter(({ can }) => can !== 'canMark'))(
+    'closes "$button" when the log shows another scope',
+    async ({ button, can }) => {
+      const onClear = vi.fn(() => Promise.resolve());
+      const onDelete = vi.fn(() => Promise.resolve());
+      const screen = await render(SpeechLog, props({ ...only(can), onClear, onDelete }));
+      await page.getByRole('button', { name: button }).click();
+      await expect.poll(openDialogs).toBe(1);
+      await screen.rerender({ scope: 4, heading: '#4 Another run' });
+      await expect.poll(openDialogs).toBe(0);
+      expect(onClear).not.toHaveBeenCalled();
+      expect(onDelete).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps a marker being typed when the log follows another session', async () => {
+    const screen = await render(SpeechLog, props());
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await page.getByLabelText('Label').fill('step 4');
+    await screen.rerender({ scope: 4, heading: '#4 Another run' });
+    expect(openDialogs()).toBe(1);
+    await expect.element(page.getByLabelText('Label')).toHaveValue('step 4');
+  });
+
+  it('stays open while the log only gets new speech', async () => {
+    const screen = await render(SpeechLog, props(only('canClear')));
+    await page.getByRole('button', { name: 'Clear speech' }).click();
+    await screen.rerender({ entries: [entry(1), entry(4)] });
+    await expect.poll(openDialogs).toBe(1);
   });
 });
 
