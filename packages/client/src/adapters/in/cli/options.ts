@@ -1,6 +1,6 @@
 import type { parseArgs } from 'node:util';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
-import { URL_ENV } from '../../../domain/bridge-url.js';
+import { DEFAULT_BRIDGE_URL, URL_ENV } from '../../../domain/bridge-url.js';
 import type { SessionRef } from '../../../domain/session.js';
 
 export const NAME = 'screenreader-speech-capture-client';
@@ -48,7 +48,7 @@ export const GLOBAL_OPTIONS: readonly { option: Option; flag: string; descriptio
   {
     option: 'url',
     flag: '--url <url>',
-    description: `Bridge URL (env ${URL_ENV}, then the config file, default http://localhost:5151)`,
+    description: `Bridge URL (env ${URL_ENV}, then the config file, default ${DEFAULT_BRIDGE_URL})`,
   },
   { option: 'json', flag: '--json', description: 'Machine-readable output' },
   { option: 'help', flag: '-h, --help', description: 'Show this help' },

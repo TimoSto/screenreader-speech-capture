@@ -1,9 +1,7 @@
 import * as v from 'valibot';
 import { API_LIMITS } from './rules/limits.js';
 import { isTrimmedLabel } from './rules/labels.js';
-
-const integer = (min: number) => v.pipe(v.number(), v.integer(), v.minValue(min));
-const timestamp = v.pipe(v.string(), v.isoTimestamp());
+import { integer, timestamp } from './schema-helpers.js';
 
 export const SpeechEntrySchema = v.pipe(
   v.object({

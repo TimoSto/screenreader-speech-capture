@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { API_LIMITS } from './rules/limits.js';
 import { FOCUS_TARGETS, MOUSE_BUTTONS } from './rules/vocabulary.js';
+import { integer } from './schema-helpers.js';
 import { SpeechEntrySchema } from './speech.js';
 
 const { coordinate, delayMs, maxKeys } = API_LIMITS.input;
@@ -60,16 +61,14 @@ const mark = v.pipe(
   ),
 );
 
+/** The fields of a window in an answer; the title's description differs. */
+const windowEntries = (title: string) => ({
+  title: v.pipe(v.string(), v.description(title)),
+  pid: v.pipe(integer(1), v.description('The process that owns the window.')),
+});
+
 export const ForegroundWindowSchema = v.pipe(
-  v.object({
-    title: v.pipe(v.string(), v.description('The window title, empty for a window without one.')),
-    pid: v.pipe(
-      v.number(),
-      v.integer(),
-      v.minValue(1),
-      v.description('The process that owns the window.'),
-    ),
-  }),
+  v.object(windowEntries('The window title, empty for a window without one.')),
   v.description('The foreground window on the machine the bridge runs on. Added in API 1.31.'),
 );
 
@@ -245,15 +244,7 @@ export const FocusRequestSchema = v.pipe(
 export type FocusRequestDto = v.InferOutput<typeof FocusRequestSchema>;
 
 export const FocusedWindowSchema = v.pipe(
-  v.object({
-    title: v.pipe(v.string(), v.description('The window title.')),
-    pid: v.pipe(
-      v.number(),
-      v.integer(),
-      v.minValue(1),
-      v.description('The process that owns the window.'),
-    ),
-  }),
+  v.object(windowEntries('The window title.')),
   v.description('The window `POST /input/focus` brought to the front. Added in API 1.21.'),
 );
 

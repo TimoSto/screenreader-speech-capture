@@ -1,5 +1,6 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { CAPTURE_DEFAULTS } from '../../domain/capture-defaults.js';
+import { MATCH_TIMEOUT_MS } from '../../domain/wait-defaults.js';
 import { duration } from '../../domain/duration.js';
 import { noCurrentSession, SpeechTimeoutError } from '../../domain/errors.js';
 import type { SessionRef } from '../../domain/session.js';
@@ -35,9 +36,6 @@ function remember(seen: SpeechEntry[], entries: SpeechEntry[]): void {
   seen.push(...entries);
   if (seen.length > MAX_SEEN) seen.splice(0, seen.length - MAX_SEEN);
 }
-
-/** How long a wait for a match takes unless told otherwise. */
-const MATCH_TIMEOUT_MS = 5000;
 
 /** The waits and recordings: they read the buffer, follow the live feed and move the cursor. */
 export class SpeechWaitService implements SpeechWaits {
