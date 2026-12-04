@@ -135,7 +135,7 @@ announced.
 
 | Answer | When | The client |
 |---|---|---|
-| `404 NOT_FOUND` | The service isn't running. Or MCP hasn't opened its browser yet: it does on its first browser tool call. Or no window has `title`: a browser the bridge didn't start. | Falls back to the click. |
+| `404 NOT_FOUND` | The service isn't running. Or MCP hasn't opened its browser yet: it does on its first browser tool call. Or no window has `title`: a browser the bridge didn't start. `details.target` is the request's (since API 1.35). | Falls back to the click. |
 | `409 INPUT_DISABLED` | Not on Windows, or the optional dependency [`koffi`](https://koffi.dev/) could not be loaded. It calls the Win32 functions. | Falls back to the click. |
 | `409 FOCUS_FAILED` | Windows refused, for example on a locked desktop. | Reports an error. |
 

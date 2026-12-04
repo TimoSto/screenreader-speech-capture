@@ -152,7 +152,7 @@ describe('WindowFocusService', () => {
     windows.addWindow(999, 'sr-focus-x - Chromium'); // not the server's
     const result = settle(service.focus({ target: 'playwright', title: 'sr-focus-x' }));
     await clock.advance(TITLE_WAIT.timeoutMs);
-    expect(result.error).toMatchObject({ code: 'NOT_FOUND' });
+    expect(result.error).toMatchObject({ code: 'NOT_FOUND', details: { target: 'playwright' } });
     expect(windows.focused).toEqual([]);
   });
 
@@ -160,10 +160,12 @@ describe('WindowFocusService', () => {
     await expect(setup({ mcp: null }).service.focus({ target: 'mcp' })).rejects.toMatchObject({
       code: 'NOT_FOUND',
       message: 'Playwright MCP is not running',
+      details: { target: 'mcp' },
     });
     await expect(setup().service.focus({ target: 'mcp' })).rejects.toMatchObject({
       code: 'NOT_FOUND',
       message: expect.stringContaining('no browser window yet') as string,
+      details: { target: 'mcp' },
     });
   });
 

@@ -58,7 +58,8 @@ the foreground window the input went to, to the answers of \`POST /input/click\`
 (an exception). 1.32 added \`expectedTarget\` to \`POST /input/keys\` and the \`WRONG_WINDOW\` error
 code. 1.33 added \`tcp.lastSpeechAt\` and the services' \`lastError\` to \`GET /status\`. 1.34 made
 \`/input/click\`, \`/input/keys\` and \`/input/focus\` put a marker into the speech log, added \`mark\` to the first two, and moved the \`startSeq\` of their captures to that
-marker.
+marker. 1.35 made every \`404\` name what it didn't find in \`details\`: it added \`endpoint\` for
+an unknown WebSocket path, \`target\` for a window, and \`session: "current"\` when none is current.
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
 another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -634,11 +635,20 @@ dropped from the full buffer or cleared.
         },
         '404': {
           description:
-            'No such window: the service is not running, has not opened a browser yet, or no window title contains `title`.',
+            "No such window: the service is not running, has not opened a browser yet, or no window title contains `title`. `error.details.target` is the request's (since 1.35).",
           content: {
             'application/json': {
               schema: {
                 $ref: '#/components/schemas/ErrorBody',
+              },
+              example: {
+                error: {
+                  code: 'NOT_FOUND',
+                  message: 'Playwright MCP is not running',
+                  details: {
+                    target: 'mcp',
+                  },
+                },
               },
             },
           },
@@ -1013,7 +1023,7 @@ will use (since 1.18).
 export const RESPONSES = {
   SessionNotFound: {
     description:
-      '`session=current` while no session is current, or a session id this bridge run never gave out.',
+      '`session=current` while no session is current, or a session id this bridge run never gave out. `error.details.session` is `current` (since 1.35) or the id.',
     content: {
       'application/json': {
         schema: {
@@ -1023,6 +1033,9 @@ export const RESPONSES = {
           error: {
             code: 'NOT_FOUND',
             message: 'No session is current',
+            details: {
+              session: 'current',
+            },
           },
         },
       },

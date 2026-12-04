@@ -174,6 +174,9 @@ describe('service proxy', () => {
 
     const elsewhere = await upgrade(bridge, '/api/v1/speech/stream');
     expect(elsewhere.statusLine).toBe('HTTP/1.1 404 Not Found');
+    expect((JSON.parse(elsewhere.rest) as ErrorBodyDto).error.details).toEqual({
+      endpoint: 'GET /api/v1/speech/stream',
+    });
     elsewhere.socket.destroy();
   });
 
