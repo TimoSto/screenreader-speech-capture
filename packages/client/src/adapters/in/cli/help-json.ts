@@ -1,6 +1,6 @@
 // `--help --json`: the commands, their options and the JSON Schema of their `--json` output, so an
 // agent learns the CLI from the same valibot schemas the output is checked against
-// (docs/usage/client.md#cli-for-agents).
+// (docs/usage/client-cli.md#commands).
 import { toJsonSchema } from '@valibot/to-json-schema';
 import type * as v from 'valibot';
 import { URL_ENV } from '../../../domain/bridge-url.js';

@@ -64,7 +64,7 @@ speak through the socket voice ([Troubleshooting](troubleshooting.md#speech)), s
 
 Agents operate the page with native keys (the CLI's `press`), set it up, type text and inspect it
 through [Playwright MCP](playwright-mcp.md#playwright-mcp), and read speech through the
-[CLI](client.md#cli-for-agents), installed once per machine ([Running the CLI](client.md#running-the-cli)).
+[CLI](client-cli.md), installed once per machine ([Running the CLI](client.md#running-the-cli)).
 A typical loop:
 
 ```bash

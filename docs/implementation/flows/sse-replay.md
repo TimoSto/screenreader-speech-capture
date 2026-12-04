@@ -20,6 +20,8 @@ ignored: the next page reads them from the log, in order. Once it caught up, `Se
 entry the replay already read that the bus delivers late. This holds for any bus that delivers in
 publish order (the `SpeechEventBus` contract).
 
+Details: [The SSE replay follows the reader](../decisions.md#the-sse-replay-follows-the-reader).
+
 ```mermaid
 sequenceDiagram
     participant R as SSE route<br/>(adapters/in/http)
@@ -52,6 +54,8 @@ again from the cursor, because the log may have changed meanwhile. For SSE, `Sse
 `drain` while the socket has unread data, and yields every 256 frames, so TCP capture and other
 requests run in between. Only one page (500 entries) is held at a time.
 
+Details: [Runtime model](../architecture.md#runtime-model).
+
 ```mermaid
 sequenceDiagram
     participant TCP as TCP capture
@@ -82,6 +86,8 @@ sequenceDiagram
 The buffer keeps dropping its oldest entries while a slow replay runs. `SpeechLog.page` says
 `truncated` when entries after the cursor are gone, and the reader gets a `truncated` event at
 exactly that point, then the rest.
+
+Details: [Buffer](../../usage/speech-capture.md#buffer).
 
 ```mermaid
 sequenceDiagram

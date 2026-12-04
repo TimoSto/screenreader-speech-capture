@@ -1,7 +1,7 @@
 # Agent flows
 
 Sequence diagrams of an AI agent working with the bridge through the CLI and Playwright MCP.
-Details: [Agents](../agents.md), [CLI for agents](../client.md#cli-for-agents).
+Details: [Agents](../agents.md), [CLI reference](../client-cli.md).
 
 **Contents**
 

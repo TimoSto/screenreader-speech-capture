@@ -68,6 +68,8 @@ sequenceDiagram
 On `SIGINT`, `SIGBREAK`, `SIGHUP`, `SIGTERM` or a crash, `stop()` runs once. Each part stops even
 if the one before failed; the child services go last and their whole process tree is killed.
 
+Details: [Shutdown](../../usage/operations.md#shutdown).
+
 ```mermaid
 sequenceDiagram
     participant Sig as Signal handler<br/>(adapters/in/cli)

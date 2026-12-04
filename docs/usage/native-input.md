@@ -52,7 +52,7 @@ How each of them focuses:
   Otherwise the client clicks the title bar.
 - The fixture's own `setFocus()` is `setFocus(page, { reload: true })`. Its fallback is a click on
   the top-left corner of the page content, then a reload.
-- An agent (Playwright MCP) runs the CLI's [`focus`](client.md#cli-for-agents) without options.
+- An agent (Playwright MCP) runs the CLI's [`focus`](client-cli.md#commands) without options.
   `focus --script` / `--geometry` is the click fallback.
 
 ## Key names
@@ -173,7 +173,7 @@ and other windows can have the same `pid`.
 The bridge only reports the window. It sends the input whichever window is in front, unless you
 [require a target window](#requiring-a-target-window).
 
-The [CLI](client.md#cli-for-agents) prints it. The library returns it from `click`, `pressKeys`,
+The [CLI](client-cli.md#command-output) prints it. The library returns it from `click`, `pressKeys`,
 `recordClick` and `recordKeys`.
 
 ## Requiring a target window

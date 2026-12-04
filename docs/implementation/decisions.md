@@ -12,6 +12,10 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Child process trees are killed by the bridge, not the OS](#child-process-trees-are-killed-by-the-bridge-not-the-os) ([#130](https://github.com/TimoSto/screenreader-speech-capture/pull/130))
 - [The bridge is the single way in](#the-bridge-is-the-single-way-in) ([#114](https://github.com/TimoSto/screenreader-speech-capture/pull/114))
 - [Settings apply on the next start](#settings-apply-on-the-next-start) ([#139](https://github.com/TimoSto/screenreader-speech-capture/pull/139))
+- [A TCP port that can't be used is asked for, never picked](#a-tcp-port-that-cant-be-used-is-asked-for-never-picked) ([#442](https://github.com/TimoSto/screenreader-speech-capture/pull/442))
+- [The config file tolerates unknown settings](#the-config-file-tolerates-unknown-settings) ([#330](https://github.com/TimoSto/screenreader-speech-capture/pull/330))
+- [The bridge supervises Playwright and installs its version](#the-bridge-supervises-playwright-and-installs-its-version) ([#459](https://github.com/TimoSto/screenreader-speech-capture/pull/459))
+- [One shutdown signal](#one-shutdown-signal) ([#350](https://github.com/TimoSto/screenreader-speech-capture/pull/350))
 
 **API and contract**
 
@@ -24,6 +28,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
 - [The bridge refuses what it would ignore](#the-bridge-refuses-what-it-would-ignore) ([#318](https://github.com/TimoSto/screenreader-speech-capture/pull/318))
+- [Cross-site reads are refused, user regexes are not limited](#cross-site-reads-are-refused-user-regexes-are-not-limited) ([#443](https://github.com/TimoSto/screenreader-speech-capture/pull/443))
 
 **Capture, buffer and live feed**
 
@@ -34,6 +39,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A stream announces where it starts](#a-stream-announces-where-it-starts) ([#128](https://github.com/TimoSto/screenreader-speech-capture/pull/128))
 - [Client waits read the live feed](#client-waits-read-the-live-feed) ([#92](https://github.com/TimoSto/screenreader-speech-capture/pull/92))
 - [A wait's regex is not sandboxed](#a-waits-regex-is-not-sandboxed) ([#131](https://github.com/TimoSto/screenreader-speech-capture/pull/131))
+- [Recordings consume their speech](#recordings-consume-their-speech) ([#338](https://github.com/TimoSto/screenreader-speech-capture/pull/338))
 
 **Native input**
 
@@ -54,6 +60,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Layers are an allowlist of folders, checked on resolved paths](#layers-are-an-allowlist-of-folders-checked-on-resolved-paths) ([#447](https://github.com/TimoSto/screenreader-speech-capture/pull/447))
 - [The client's port knows no HTTP](#the-clients-port-knows-no-http) ([#451](https://github.com/TimoSto/screenreader-speech-capture/pull/451))
 - [The client's model is data-shaped](#the-clients-model-is-data-shaped) ([#452](https://github.com/TimoSto/screenreader-speech-capture/pull/452))
+- [The core uses the contract's rules, not its wire format](#the-core-uses-the-contracts-rules-not-its-wire-format) ([#351](https://github.com/TimoSto/screenreader-speech-capture/pull/351))
 
 **Agents**
 
@@ -72,6 +79,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The UI theme lives in the browser, not in the bridge config](#the-ui-theme-lives-in-the-browser-not-in-the-bridge-config) ([#179](https://github.com/TimoSto/screenreader-speech-capture/pull/179))
 - [A UI opened on the bridge's machine hides its log from the screen reader](#a-ui-opened-on-the-bridges-machine-hides-its-log-from-the-screen-reader) ([#192](https://github.com/TimoSto/screenreader-speech-capture/pull/192))
 - [The Setup page repeats the short setup steps](#the-setup-page-repeats-the-short-setup-steps) ([#256](https://github.com/TimoSto/screenreader-speech-capture/pull/256))
+- [The UI's view model is the DTOs](#the-uis-view-model-is-the-dtos) ([#460](https://github.com/TimoSto/screenreader-speech-capture/pull/460))
 
 ## Node.js, not Go
 

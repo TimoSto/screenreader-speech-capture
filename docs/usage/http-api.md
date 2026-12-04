@@ -106,7 +106,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 {
   "bridge": {
     "version": "0.3.0",
-    "apiVersion": "1.33",
+    "apiVersion": "1.34",
     "state": "ready",
     "startedAt": "2026-11-07T14:00:58.000Z"
   },

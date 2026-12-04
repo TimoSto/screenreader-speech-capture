@@ -21,6 +21,8 @@ or lost in a [restart](#reading-across-a-restart). The buffer rules are in
 The buffer holds at most `buffer.maxEntries` entries (default 10 000). Each new entry beyond that
 drops the oldest one, and `buffer.firstSeq` moves up. Entries removed by a clear don't count as dropped.
 
+Details: [Buffer](../speech-capture.md#buffer).
+
 ```mermaid
 sequenceDiagram
     participant SR as NVDA / JAWS<br/>+ socket voice
@@ -40,6 +42,8 @@ sequenceDiagram
 `GET /speech` sets `truncated: true` when entries after `since` were dropped. The client library
 turns that into `SpeechTruncatedError`, so an assertion never runs on a transcript with a gap;
 `allowTruncated: true` returns what is left instead.
+
+Details: [Errors](../client-api.md#errors).
 
 ```mermaid
 sequenceDiagram
@@ -61,6 +65,8 @@ sequenceDiagram
 
 A match may have been among the dropped entries. A match found anyway is still a match; only a
 timeout reports the gap, as `SpeechTimeoutError.truncated`.
+
+Details: [Errors](../client-api.md#errors).
 
 ```mermaid
 sequenceDiagram
@@ -102,6 +108,8 @@ sequenceDiagram
 
 `record(fn)` doesn't throw: it returns what is left with `truncated: true`, so the test decides.
 
+Details: [Functions](../client-api.md#functions).
+
 ```mermaid
 sequenceDiagram
     participant T as Test
@@ -119,7 +127,7 @@ sequenceDiagram
 
 `speech` and `text` print what is left, warn on stderr and still exit `0`; with `--json` the
 answer has `"truncated": true`. `wait` reports it on a timeout, `tail --json` prints a
-`{"type":"truncated"}` line. Details: [CLI for agents](../client.md#cli-for-agents).
+`{"type":"truncated"}` line. Details: [CLI reference](../client-cli.md#commands).
 
 ```mermaid
 sequenceDiagram
