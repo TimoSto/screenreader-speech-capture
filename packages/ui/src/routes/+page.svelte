@@ -6,8 +6,9 @@
   import LoopbackBanner from '#lib/components/LoopbackBanner/LoopbackBanner.svelte';
   import SpeechLog from '#lib/components/SpeechLog/SpeechLog.svelte';
   import SessionsPane from '#lib/components/SessionsPane/SessionsPane.svelte';
-  import { appStores } from '#lib/composition.js';
-  import { scopeAfterDelete, selectedScope, type SessionScope } from '#lib/core/sessions.js';
+  import { appStores } from '#lib/app-context.js';
+  import { selectedScope, type SessionScope } from '#lib/core/sessions.js';
+  import { createMonitor } from '#lib/stores/monitor.svelte.js';
   import {
     canAddMarker,
     canClearSpeech,
@@ -68,34 +69,7 @@
     return goto(id === null ? resolve('/') : `${resolve('/')}?session=${id}`, { reset: false });
   }
 
-  async function end(): Promise<void> {
-    const ended = list.currentId;
-    await sessionsStore.end();
-    // A session without entries is dropped by the bridge: don't leave its id in the URL.
-    if (ended !== null && !list.sessions.some((session) => session.id === ended)) {
-      await select(null);
-    }
-  }
-
-  async function clear(): Promise<void> {
-    await speechStore.clear(selectedId);
-    // The table empties through the feed; the counts in the list don't wait for the next poll.
-    await sessionsStore.refresh();
-  }
-
-  async function remove(): Promise<void> {
-    if (typeof selectedId !== 'number') return;
-    const next = scopeAfterDelete(selectedId, list.sessions);
-    await sessionsStore.delete(selectedId);
-    // Without a neighbour the URL is dropped, and the pane follows the current session (or the
-    // speech outside any session).
-    await select(next);
-  }
-
-  async function start(name: string, run: string | null): Promise<void> {
-    const started = await sessionsStore.start(name, run);
-    await select(started.id); // pinned in the URL, so it stays selected after it ends
-  }
+  const monitor = createMonitor(sessionsStore, speechStore, select);
 </script>
 
 <svelte:head>
@@ -117,8 +91,8 @@
       {selectedId}
       {now}
       onSelect={(id: SessionScope) => void select(id)}
-      onStart={start}
-      onEnd={end}
+      onStart={(name: string, run: string | null) => monitor.start(name, run)}
+      onEnd={() => monitor.end()}
     />
   </div>
   <div class="log">
@@ -134,9 +108,9 @@
         {canMark}
         onAddMarker={(label: string) => speechStore.addMarker(label)}
         {canClear}
-        onClear={clear}
+        onClear={() => monitor.clear(selectedId)}
         {canDelete}
-        onDelete={remove}
+        onDelete={() => monitor.remove(selectedId)}
       />
     </div>
   </div>

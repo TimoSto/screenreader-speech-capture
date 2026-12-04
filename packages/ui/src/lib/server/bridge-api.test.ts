@@ -254,7 +254,7 @@ describe('createBridgeApi', () => {
         return json({ entries: [], truncated: false, hasMore: false });
       }),
     );
-    const list = await api.speech(4, 10, 500);
+    const list = await api.speech(4, { since: '10', limit: '500' });
     expect(new URL(requested).searchParams.toString()).toBe('since=10&limit=500&session=4');
     expect(list.hasMore).toBe(false);
   });
@@ -282,6 +282,20 @@ describe('createBridgeApi', () => {
       status: 409,
       body: { message: 'only on Windows' },
     });
+  });
+
+  it('presses keys with a capture and returns what was spoken', async () => {
+    const capture = { status: 'no-speech', startSeq: 3, entries: [], omitted: 0, truncated: false };
+    let body: unknown;
+    const api = createBridgeApi('http://bridge', (_input, init) => {
+      body = init?.body;
+      return Promise.resolve(json(capture));
+    });
+    const { signal } = new AbortController();
+    await expect(api.captureKeys('Insert+T', { quietForMs: 100 }, signal)).resolves.toEqual(
+      capture,
+    );
+    expect(body).toBe('{"keys":"Insert+T","capture":{"quietForMs":100}}');
   });
 
   it('posts a marker and returns the entry', async () => {

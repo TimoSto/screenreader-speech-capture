@@ -254,13 +254,15 @@ or the docs. The library behind native input
 - **Listen** waits 30 s for new speech, in any session or outside one. Make the screen reader speak,
   for example with a key press. It adds nothing to the recording.
 - **Send Insert+T** (read the window title) sends the keys to the foreground window of the VM with
-  [native input](native-input.md), after a marker `ui: Insert+T`, and waits 5 s for the speech after
-  that marker. While a session is running it asks first, because the speech lands in that session.
+  [native input](native-input.md) and
+  [captures the speech they cause](native-input.md#capturing-the-speech-an-input-causes): it waits
+  5 s for the first words and shows them once a second passes without speech (after 10 s at the
+  latest). While a session is running it asks first, because the speech lands in that session.
   The button is off when native input isn't available.
 - **Stop** ends the test.
 
 When speech arrives, the page shows up to five entries (those that follow until a second passes
-without speech). Wrong characters mean the wrong [text encoding](#speech-capture). When nothing
+without speech; **Listen** shows them as they arrive). Wrong characters mean the wrong [text encoding](#speech-capture). When nothing
 arrives after **Listen**, check the [selected voice](#instructions), its port and, with JAWS,
 [language detection](vm-setup.md#jaws-language-detection). When nothing arrives after
 **Send Insert+T** but **Listen** works, the keys don't reach the screen reader.

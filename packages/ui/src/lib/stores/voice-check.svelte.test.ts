@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SpeechEntryDto, StatusDto } from '@screenreader-speech-capture/shared';
+import type {
+  InputCaptureDto,
+  SpeechEntryDto,
+  StatusDto,
+} from '@screenreader-speech-capture/shared';
 import {
-  CHECK_MARKER,
-  KEYS_TIMEOUT_MS,
+  CHECK_CAPTURE,
   LISTEN_TIMEOUT_MS,
   MAX_HEARD,
   QUIET_MS,
@@ -22,7 +25,15 @@ const entry = (seq: number, patch: Partial<SpeechEntryDto> = {}): SpeechEntryDto
   sessionId: null,
   ...patch,
 });
-const marker = (seq: number, text = CHECK_MARKER) => entry(seq, { kind: 'marker', text });
+const marker = (seq: number) => entry(seq, { kind: 'marker', text: 'step 1' });
+
+const captured = (...entries: SpeechEntryDto[]): InputCaptureDto => ({
+  status: entries.length > 0 ? 'silent' : 'no-speech',
+  startSeq: 41,
+  entries,
+  omitted: 0,
+  truncated: false,
+});
 
 function setup(lastSeq: number | null = 41) {
   const status: StatusDto = statusWith({
@@ -32,15 +43,9 @@ function setup(lastSeq: number | null = 41) {
   const calls: string[] = [];
   const statusApi = { fetch: vi.fn(() => Promise.resolve(status)) };
   const keys = {
-    press: vi.fn((chord: string) => {
+    pressAndCapture: vi.fn((chord: string, _capture: unknown, _signal: AbortSignal) => {
       calls.push(`press ${chord}`);
-      return Promise.resolve();
-    }),
-  };
-  const speech = {
-    addMarker: vi.fn((label: string) => {
-      calls.push(`marker ${label}`);
-      return Promise.resolve();
+      return Promise.resolve(captured(entry(42)));
     }),
   };
   const store = createVoiceCheckStore(
@@ -54,9 +59,8 @@ function setup(lastSeq: number | null = 41) {
       },
     },
     keys,
-    speech,
   );
-  return { store, statusApi, keys, speech, opened, calls };
+  return { store, statusApi, keys, opened, calls };
 }
 
 describe('voice check store', () => {
@@ -113,69 +117,53 @@ describe('voice check store', () => {
     expect(opened[0].close).toHaveBeenCalledOnce();
   });
 
-  it('listens, marks and then presses the keys', async () => {
-    const { store, calls } = setup();
+  it('sends the keys and shows the speech the bridge captured', async () => {
+    const { store, keys, calls } = setup();
     await store.start('keys');
-    expect(calls).toEqual(['listen', `marker ${CHECK_MARKER}`, 'press Insert+T']);
+    expect(calls).toEqual(['press Insert+T']);
+    expect(keys.pressAndCapture.mock.calls[0]?.[1]).toEqual(CHECK_CAPTURE);
     expect(store.via).toBe('keys');
+    expect(store.phase).toBe('heard');
+    expect(store.entries.map(({ seq }) => seq)).toEqual([42]);
   });
 
-  it('counts only the speech after its marker', async () => {
-    const { store, opened } = setup();
+  it('shows at most the first entries of a capture', async () => {
+    const { store, keys } = setup();
+    const many = Array.from({ length: MAX_HEARD + 2 }, (_, i) => entry(42 + i));
+    keys.pressAndCapture.mockResolvedValue(captured(...many));
     await store.start('keys');
-    opened[0].handlers.onEntry(entry(42));
-    opened[0].handlers.onEntry(marker(43, 'step 1'));
-    opened[0].handlers.onEntry(entry(44));
-    expect(store.phase).toBe('listening');
-    opened[0].handlers.onEntry(marker(45));
-    opened[0].handlers.onEntry(entry(46));
-    expect(store.entries.map(({ seq }) => seq)).toEqual([46]);
+    expect(store.entries).toEqual(many.slice(0, MAX_HEARD));
   });
 
   it('is silent when the keys bring no speech', async () => {
-    const { store } = setup();
+    const { store, keys } = setup();
+    keys.pressAndCapture.mockResolvedValue(captured());
     await store.start('keys');
-    await vi.advanceTimersByTimeAsync(KEYS_TIMEOUT_MS);
     expect(store.phase).toBe('silent');
   });
 
-  it('keeps speech that arrived before the keys call answered', async () => {
-    const { store, keys, opened } = setup();
-    keys.press.mockImplementation(() => {
-      opened[0].handlers.onEntry(marker(42));
-      opened[0].handlers.onEntry(entry(43));
-      return Promise.reject(new Error('The bridge is not reachable'));
-    });
-    await store.start('keys');
-    expect(store.phase).toBe('heard');
-  });
-
   it('fails with the reason when the keys are refused', async () => {
-    const { store, keys, opened } = setup();
-    keys.press.mockRejectedValue(new Error('only on Windows'));
+    const { store, keys } = setup();
+    keys.pressAndCapture.mockRejectedValue(new Error('only on Windows'));
     await store.start('keys');
     expect(store.phase).toBe('failed');
     expect(store.failure).toBe('only on Windows');
-    expect(opened[0].close).toHaveBeenCalledOnce();
   });
 
-  it('sends no keys when the marker is refused', async () => {
-    const { store, keys, speech } = setup();
-    speech.addMarker.mockRejectedValue(new Error('refused'));
-    await store.start('keys');
-    expect(store.phase).toBe('failed');
-    expect(keys.press).not.toHaveBeenCalled();
-  });
-
-  it('sends no keys when it was stopped in between', async () => {
-    const { store, keys, speech } = setup();
-    speech.addMarker.mockImplementation(() => {
-      store.stop();
-      return Promise.resolve();
-    });
-    await store.start('keys');
-    expect(keys.press).not.toHaveBeenCalled();
+  it('ends the capture when stopped, and ignores its answer', async () => {
+    const { store, keys } = setup();
+    let answer!: (capture: InputCaptureDto) => void;
+    keys.pressAndCapture.mockImplementation(
+      () => new Promise<InputCaptureDto>((resolve) => (answer = resolve)),
+    );
+    const started = store.start('keys');
+    expect(store.phase).toBe('listening');
+    store.stop();
+    expect(keys.pressAndCapture.mock.calls[0]?.[2].aborted).toBe(true);
+    answer(captured(entry(42)));
+    await started;
     expect(store.phase).toBe('idle');
+    expect(store.entries).toEqual([]);
   });
 
   it('fails when the status cannot be read', async () => {

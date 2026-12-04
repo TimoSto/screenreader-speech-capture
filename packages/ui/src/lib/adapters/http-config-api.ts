@@ -1,5 +1,6 @@
 import type { ConfigDto, ConfigPatchDto } from '@screenreader-speech-capture/shared';
 import { SettingRejected, type ConfigApi, type ConfigState } from '#lib/core/config.js';
+import type { RouteAnswers } from '#lib/core/routes.js';
 import { routeJson, type RouteError } from './route-request.js';
 
 /** A refused save names the bridge's reason (and the setting, when it names one). */
@@ -14,10 +15,14 @@ export class HttpConfigApi implements ConfigApi {
 
   /** `GET /ui/api/config` answers `{ active, saved, overrides }` in one go. */
   fetch(): Promise<ConfigState> {
-    return routeJson<ConfigState>(this.url, { rejection });
+    return routeJson<RouteAnswers['GET /api/config']>(this.url, { rejection });
   }
 
   update(patch: ConfigPatchDto): Promise<ConfigDto> {
-    return routeJson<ConfigDto>(this.url, { method: 'PUT', body: patch, rejection });
+    return routeJson<RouteAnswers['PUT /api/config']>(this.url, {
+      method: 'PUT',
+      body: patch,
+      rejection,
+    });
   }
 }

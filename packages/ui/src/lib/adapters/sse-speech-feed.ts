@@ -2,8 +2,8 @@ import {
   checkDto,
   SpeechEntrySchema,
   type SpeechEntryDto,
-  type SpeechListDto,
 } from '@screenreader-speech-capture/shared';
+import type { RouteAnswers } from '#lib/core/routes.js';
 import type { SessionScope } from '#lib/core/sessions.js';
 import type { SpeechProbe, SpeechProbeHandlers } from '#lib/core/setup.js';
 import type { SpeechFeed, SpeechFeedHandlers } from '#lib/core/speech.js';
@@ -83,9 +83,12 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
           since: String(since),
           limit: String(PAGE_SIZE),
         });
-        const { entries, hasMore } = await routeJson<SpeechListDto>(`${this.speechUrl}?${query}`, {
-          signal: abort.signal,
-        });
+        const { entries, hasMore } = await routeJson<RouteAnswers['GET /api/speech']>(
+          `${this.speechUrl}?${query}`,
+          {
+            signal: abort.signal,
+          },
+        );
         handlers.onEntries(entries);
         const last = entries.at(-1);
         if (!hasMore || last === undefined) return;
