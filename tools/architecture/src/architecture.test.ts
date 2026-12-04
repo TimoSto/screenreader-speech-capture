@@ -271,6 +271,13 @@ const cases: Record<string, Case[]> = {
       code: "import './platform-paths.js';",
       rules: [IMPORTS],
     },
+    {
+      file: 'packages/shared/src/speech.ts',
+      code: "import './config-file.js';",
+      rules: [IMPORTS],
+    },
+    { file: client('domain/x.ts'), code: `import '${SHARED}/config-file';`, rules: [IMPORTS] },
+    { file: ui('lib/core/x.ts'), code: `import '${SHARED}/config-file';`, rules: [IMPORTS] },
     { file: 'packages/shared/src/speech.ts', code: "import './rules/index.js';", rules: [] },
   ],
   'the UI layers': [

@@ -46,11 +46,13 @@ const onlyOtherRules = {
 /** Shared stays browser-safe (the UI imports it): no Node built-ins, with or without `node:`. */
 const builtins = {
   group: ['node:*', ...builtinModules.flatMap((name) => [name, `${name}/*`])],
-  message: 'shared is browser-safe. Node-only code belongs in platform-paths or openapi.',
+  message:
+    'shared is browser-safe. Node-only code belongs in platform-paths, config-file or openapi.',
 };
 const nodeOnlySharedFiles = {
-  regex: '(^|/)(platform-paths|openapi)(/|\\.js$|$)',
-  message: 'platform-paths and openapi are Node-only. Keep them out of the browser-safe files.',
+  regex: '(^|/)(platform-paths|config-file|openapi)(/|\\.js$|$)',
+  message:
+    'platform-paths, config-file and openapi are Node-only. Keep them out of the browser-safe files.',
 };
 /** The bridge and the client are separate packages that only meet through shared (the HTTP API). */
 const otherPackage = {
@@ -151,7 +153,8 @@ const sharedGlobals = {
     'error',
     ...['process', 'Buffer', '__dirname', '__filename'].map((name) => ({
       name,
-      message: 'shared is browser-safe. Node-only code belongs in platform-paths or openapi.',
+      message:
+        'shared is browser-safe. Node-only code belongs in platform-paths, config-file or openapi.',
     })),
   ],
 };
@@ -297,8 +300,9 @@ const uiBase = [
     message: 'The UI talks to the bridge over HTTP. It shares only the contract in shared.',
   },
   {
-    group: [`${SHARED}/platform-paths`],
-    message: 'platform-paths is Node-only; the browser part of the UI must not import it.',
+    group: [`${SHARED}/platform-paths`, `${SHARED}/config-file`],
+    message:
+      'platform-paths and config-file are Node-only; the browser part of the UI must not import them.',
   },
 ];
 const uiCoreImports = [
@@ -503,11 +507,12 @@ const architecture = [
   },
   {
     // shared is consumed by the UI too, so it stays free of Node built-ins. Its Node-only entries
-    // (platform-paths, the OpenAPI generator) are the exception.
+    // (platform-paths, config-file, the OpenAPI generator) are the exception.
     files: [`packages/shared/src/**/*.${TS}`],
     ignores: [
       '**/*.test.ts',
       'packages/shared/src/platform-paths.ts',
+      'packages/shared/src/config-file.ts',
       'packages/shared/src/openapi/**',
     ],
     rules: {

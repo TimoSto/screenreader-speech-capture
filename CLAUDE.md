@@ -97,7 +97,7 @@ nothing of its package: **a new folder needs an entry in the layers of `eslint.c
 `no-restricted-imports` handles package names: domain/application may import only `shared/rules`
 (except the bridge's `domain/config/merge.ts` for the config schema; no Node built-ins, bare or
 `node:*`, no npm packages); bridge and client must not import each other; `shared` (except
-`platform-paths` and `openapi/`) stays free of Node built-ins. Domain/application (and
+`platform-paths`, `config-file` and `openapi/`) stays free of Node built-ins. Domain/application (and
 `shared/rules`) also may not use the timer globals, `Date.now()` / `new Date()` / `Date()`,
 `AbortSignal.timeout`, `Math.random`, `import()`, `import.meta` or the I/O globals (`process`,
 `fetch`, `console`, `crypto`, `global`, `globalThis`, …; `innerLayerGlobals`): time and timers
@@ -123,7 +123,8 @@ the bridge's wait and the client's waits) and `key-chord.ts` (`parseKeyChord` an
 the bridge's input and the CLI's `press` check and `--help`). A second, Node-only entry
 (`@screenreader-speech-capture/shared/platform-paths`, kept out of `index.ts` so the UI can import
 the DTOs) holds `appDir`, the per-user config/state/cache folders, so the bridge's `config.json` and
-the client's `client.json` agree. It is private and bundled into published packages by tsdown — never published on its own.
+the client's `client.json` agree. A third,
+`shared/config-file` (also Node-only), reads and writes those files (BOM, atomic replace). It is private and bundled into published packages by tsdown — never published on its own.
 Each hexagon owns its own domain model and maps to/from DTOs in its HTTP adapter
 (`adapters/in/http/dto/`, one file per resource; `dto/contract.test.ts` checks their output
 against the schemas). The OpenAPI spec lives at `docs/usage/openapi.yaml`: it is

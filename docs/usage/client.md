@@ -75,7 +75,8 @@ and a client on the same machine never share settings:
 | Windows | `%APPDATA%\screenreader-speech-capture\client.json` |
 | Linux, macOS | `$XDG_CONFIG_HOME` (or `~/.config`), then `screenreader-speech-capture/client.json` |
 
-Env `SR_SPEECH_CLIENT_CONFIG` points the client at a different file.
+Env `SR_SPEECH_CLIENT_CONFIG` points the client at a different file. A setting the client doesn't
+know is ignored with a warning on stderr, and `config set` keeps it.
 
 | Command | Description |
 |---|---|

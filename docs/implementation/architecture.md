@@ -178,7 +178,7 @@ The domain and the application also may not use the timer globals, `Date.now()` 
 (`process`, `fetch`, `performance`, `console`, `crypto`, `Buffer`, `global`, `globalThis`, …).
 Time and timers come through the `Clock` port, and randomness is passed in by the composition root,
 so tests can replace them. `shared/rules` is held to the same rules, since both cores import it.
-`shared` stays browser-safe (no Node built-ins) except `platform-paths` and `openapi/`.
+`shared` stays browser-safe (no Node built-ins) except `platform-paths`, `config-file` and `openapi/`.
 `tools/architecture/src/architecture.test.ts` lints snippets as files of each layer and checks
 that every rule still fires: a rule that stops matching would otherwise look like one that holds.
 
@@ -529,10 +529,13 @@ behaviour are part of the contract, so both sides use the same copy: the `normal
 rule (`rules/key-chord.ts`, the bridge's `POST /input/keys` and the CLI's `press` check and
 `--help`) and where a run's `seq` starts (`rules/run-seq.ts`).
 
-It also has one Node-only entry, `@screenreader-speech-capture/shared/platform-paths`: `appDir`
+It also has two Node-only entries, kept out of the main entry so the UI's bundle stays free of
+`node:*`. `@screenreader-speech-capture/shared/config-file` reads and writes the config files of
+bridge and client: JSON with or without a byte order mark, replaced in one step.
+`@screenreader-speech-capture/shared/platform-paths`: `appDir`
 resolves the per-user config, state and cache folders (`%APPDATA%` / `%LOCALAPPDATA%` on Windows,
 XDG elsewhere). It is shared because the bridge's `config.json` and the client's `client.json` must
-sit in the same folder, and kept out of the main entry so the UI's bundle stays free of `node:*`.
+sit in the same folder.
 
 ## Errors
 

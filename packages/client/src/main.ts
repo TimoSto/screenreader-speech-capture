@@ -52,6 +52,15 @@ import type { SpeechMatch } from './domain/text-match.js';
 export { clientConfigFile } from './adapters/out/fs-config/paths.js';
 export { CONFIG_PATH_ENV } from './domain/client-config.js';
 
+/** The warnings printed so far: the config file is read again for every setting and client. */
+const warned = new Set<string>();
+
+function warnOnce(message: string): void {
+  if (warned.has(message)) return;
+  warned.add(message);
+  console.warn(`screenreader-speech-capture: ${message}`);
+}
+
 /**
  * The client's per-user settings, stored in the config file (docs/usage/client.md#bridge-url).
  * `SR_SPEECH_URL` and `SR_SPEECH_CLIENT_CONFIG` are read from `env` once, here.
@@ -60,6 +69,7 @@ export function createClientConfig(env: NodeJS.ProcessEnv = process.env): Manage
   return new ClientConfigService({
     store: new FsClientConfigStore(clientConfigFile(undefined, env)),
     env: { url: env[URL_ENV], output: env[OUTPUT_ENV] },
+    warn: warnOnce,
   });
 }
 

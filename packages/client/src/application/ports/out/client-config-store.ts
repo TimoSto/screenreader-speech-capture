@@ -4,8 +4,11 @@ import type { ClientConfig, ClientConfigPatch } from '../../../domain/client-con
 export interface ClientConfigStore {
   /** Human-readable location, shown by `config path` and in errors. */
   readonly location: string;
-  /** The stored settings, checked. Empty if nothing is stored yet. */
-  load(): Promise<ClientConfig>;
+  /**
+   * The stored settings, checked. Empty if nothing is stored yet. `onWarning` hears of what is
+   * ignored: a setting this version doesn't know.
+   */
+  load(onWarning?: (message: string) => void): Promise<ClientConfig>;
   /**
    * Applies a patch: a value sets the key, `undefined` removes it. Rejects with
    * `ClientConfigError` if the stored settings can't be read or written.

@@ -12,6 +12,8 @@ interface ClientConfigServiceDeps {
   store: ClientConfigStore;
   /** The settings' environment variables (`SR_SPEECH_URL`, …), read once by the composition root. */
   env?: Partial<Record<ConfigKey, string | undefined>>;
+  /** Hears what the stored settings hold that is ignored. */
+  warn?: (message: string) => void;
 }
 
 export class ClientConfigService implements ManageClientConfig {
@@ -26,7 +28,10 @@ export class ClientConfigService implements ManageClientConfig {
     const sources = { explicit: explicit[k], env: this.deps.env?.[k] };
     const resolved = overridesStored(sources)
       ? pickValue(CONFIG_KEYS[k], sources)
-      : pickValue(CONFIG_KEYS[k], { ...sources, stored: (await this.deps.store.load())[k] });
+      : pickValue(CONFIG_KEYS[k], {
+          ...sources,
+          stored: (await this.deps.store.load(this.deps.warn))[k],
+        });
     return { key: k, ...resolved };
   }
 
