@@ -1,6 +1,7 @@
 import type { WatchEvent } from '../../../../application/ports/in/speech.js';
 import { toSessionDto } from '../dto/session.js';
 import { toSpeechEntryDto } from '../dto/speech.js';
+import { toClearEventDto, toPositionEventDto } from '../dto/stream.js';
 
 /**
  * Frames already built, by the entry or session they show. Every open stream gets the same
@@ -28,7 +29,7 @@ export function sseFrame(event: WatchEvent): string {
       });
     // The stream's starting cursor: `Last-Event-ID` is set before any entry came.
     case 'position':
-      return `id: ${event.seq}\nevent: position\ndata: {}\n\n`;
+      return `id: ${event.seq}\nevent: position\ndata: ${JSON.stringify(toPositionEventDto())}\n\n`;
     // No `id:`, so `Last-Event-ID` stays the seq of the last entry.
     case 'session':
       return cached(
@@ -36,9 +37,7 @@ export function sseFrame(event: WatchEvent): string {
         () => `event: session\ndata: ${JSON.stringify(toSessionDto(event.session))}\n\n`,
       );
     case 'clear':
-      return event.sessionId === undefined
-        ? 'event: clear\ndata: {}\n\n'
-        : `event: clear\ndata: ${JSON.stringify({ sessionId: event.sessionId })}\n\n`;
+      return `event: clear\ndata: ${JSON.stringify(toClearEventDto(event.sessionId))}\n\n`;
     default:
       return `event: ${event.type}\ndata: {}\n\n`;
   }

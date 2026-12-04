@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { ProcessSupervisor } from '../application/ports/out/process-supervisor.js';
+import type { ServiceStatus } from '../domain/child-service.js';
 import { DEFAULT_CONFIG, mergeConfig } from '../domain/config/index.js';
 import { readySummary } from './summary.js';
 
-const supervisor = (state: string, version: string): ProcessSupervisor =>
-  ({ status: () => ({ state, version, port: 1, restarts: 0, exitCode: null }) }) as never;
+const service = (state: ServiceStatus['state'], version: string): ServiceStatus => ({
+  state,
+  version,
+  port: 1,
+  restarts: 0,
+  exitCode: null,
+  lastError: null,
+});
 
 const base = {
   config: mergeConfig(DEFAULT_CONFIG, { http: { host: '127.0.0.1' }, tcp: { host: '127.0.0.1' } }),
@@ -17,9 +23,9 @@ describe('readySummary', () => {
   it('lists what runs where, one row per component', () => {
     const text = readySummary({
       ...base,
-      supervisors: {
-        playwright: supervisor('running', '1.65.0'),
-        mcp: supervisor('running', '0.0.85'),
+      services: {
+        playwright: service('running', '1.65.0'),
+        mcp: service('running', '0.0.85'),
       },
       nativeInput: { available: true, backend: 'robotjs' },
     });
@@ -37,9 +43,9 @@ describe('readySummary', () => {
     const text = readySummary({
       ...base,
       webUi: true,
-      supervisors: {
-        playwright: supervisor('running', '1.65.0'),
-        mcp: supervisor('running', '0.0.85'),
+      services: {
+        playwright: service('running', '1.65.0'),
+        mcp: service('running', '0.0.85'),
       },
       nativeInput: { available: false, reason: 'not here' },
     });
@@ -49,9 +55,9 @@ describe('readySummary', () => {
   it('says so when a service failed or native input is off', () => {
     const text = readySummary({
       ...base,
-      supervisors: {
-        playwright: supervisor('failed', '1.65.0'),
-        mcp: supervisor('running', '0.0.85'),
+      services: {
+        playwright: service('failed', '1.65.0'),
+        mcp: service('running', '0.0.85'),
       },
       nativeInput: { available: false, reason: 'not here' },
     });

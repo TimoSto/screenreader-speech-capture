@@ -15,7 +15,15 @@ import type {
   SentInput,
 } from '../../../../application/ports/in/send-native-input.js';
 import type { Logger } from '../../../../application/ports/out/logger.js';
-import { toFocusedWindowDto, toInputCaptureDto, toInputResultDto } from '../dto/input.js';
+import {
+  toCaptureOptions,
+  toClickRequest,
+  toFocusedWindowDto,
+  toFocusRequest,
+  toInputCaptureDto,
+  toInputResultDto,
+  toPressKeysRequest,
+} from '../dto/input.js';
 import { hangUpSignal } from '../hang-up.js';
 import { typedBody } from '../request.js';
 import { sendJson } from '../response.js';
@@ -85,7 +93,7 @@ export function inputRoutes(router: Router, deps: InputRoutesDeps): void {
   const { input, captures, focus, logger } = deps;
   router
     .add('POST', '/input/focus', { body: FocusRequestSchema }, async ({ req, res, body }) => {
-      const request = typedBody(FocusRequestSchema, body);
+      const request = toFocusRequest(typedBody(FocusRequestSchema, body));
       await whileConnected(
         { req, res, logger },
         (signal) => focus.focus({ ...request, signal }),
@@ -93,19 +101,21 @@ export function inputRoutes(router: Router, deps: InputRoutesDeps): void {
       );
     })
     .add('POST', '/input/click', { body: ClickRequestSchema }, async ({ req, res, body }) => {
-      const { capture, ...request } = typedBody(ClickRequestSchema, body);
+      const dto = typedBody(ClickRequestSchema, body);
+      const request = toClickRequest(dto);
       await answer(
         { req, res, logger },
-        capture,
+        dto.capture && toCaptureOptions(dto.capture),
         (signal) => input.click(request, { signal }),
         (capture, signal) => captures.click({ ...request, capture, signal }),
       );
     })
     .add('POST', '/input/keys', { body: KeysRequestSchema }, async ({ req, res, body }) => {
-      const { capture, ...request } = typedBody(KeysRequestSchema, body);
+      const dto = typedBody(KeysRequestSchema, body);
+      const request = toPressKeysRequest(dto);
       await answer(
         { req, res, logger },
-        capture,
+        dto.capture && toCaptureOptions(dto.capture),
         (signal) => input.pressKeys(request, { signal }),
         (capture, signal) => captures.pressKeys({ ...request, capture, signal }),
       );

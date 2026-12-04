@@ -19,6 +19,7 @@ import type { SpeechUseCases } from './application/ports/in/speech.js';
 import type { Logger } from './application/ports/out/logger.js';
 import { BridgeLifecycleService } from './application/services/bridge-lifecycle-service.js';
 import { ChildServicesService } from './application/services/child-services-service.js';
+import { loadConfig } from './application/services/config-loader.js';
 import { ConfigService } from './application/services/config-service.js';
 import { InputCaptureService } from './application/services/input-capture-service.js';
 import { WindowFocusService } from './application/services/window-focus-service.js';
@@ -31,7 +32,6 @@ import { SerialInputQueue } from './application/shared/input-queue.js';
 import { TcpStartupService } from './application/services/tcp-startup-service.js';
 import { TranscriptService } from './application/services/transcript-service.js';
 import { WaitForSpeechService } from './application/services/wait-for-speech-service.js';
-import { loadConfig } from './composition/load-config.js';
 import { readySummary } from './composition/summary.js';
 import { createInputInjector } from './composition/input.js';
 import { createWindowSystem } from './composition/window-system.js';
@@ -43,11 +43,11 @@ import { proxyRoutes } from './composition/proxies.js';
 import { createSupervisors } from './composition/services.js';
 import type { TestSeams } from './composition/test-seams.js';
 import { CaptureState } from './domain/capture.js';
-import { configFields, overriddenFields, type ConfigField } from './domain/config/index.js';
+import type { ConfigField } from './domain/config/index.js';
 import { PortUnavailableError } from './application/ports/out/listener.js';
 import { SpeechLog } from './domain/speech-log.js';
 
-export { ConfigError } from './composition/load-config.js';
+export { ConfigError } from './application/ports/in/load-config.js';
 
 interface BridgeOptions {
   version: string;
@@ -95,8 +95,6 @@ export async function flushOutput(): Promise<void> {
   await flushConsole();
 }
 
-const show = (value: unknown) => JSON.stringify(value);
-
 /** A busy port needs no stack: the message says what to do. Anything else is unexpected. */
 function describeStartFailure(error: unknown): string {
   if (error instanceof ListenError || error instanceof PortUnavailableError) return error.message;
@@ -112,16 +110,13 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   const { version } = options;
   const seams = options.testSeams ?? {};
   const store = seams.configStore ?? new FsConfigStore(options.configFile ?? defaultConfigFile());
-  const sourceOf = (field: ConfigField) =>
-    options.overrideSources?.get(field) ?? 'a flag or environment variable';
   const {
     config,
     file: savedFile,
-    overrides,
-    unknown: unknownSettings,
-    ignored,
+    unknownSettings,
+    pinned,
     warnings,
-  } = await loadConfig(store, options.overrides, sourceOf);
+  } = await loadConfig(store, options.overrides, options.overrideSources);
 
   const log = createLogging(config, {
     version,
@@ -131,14 +126,6 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   const bridgeLogger = log.for('bridge');
   const configLogger = log.for('config');
   for (const warning of warnings) configLogger.warn(warning);
-  for (const name of ignored) {
-    configLogger.warn(`${name}: unknown setting in ${store.location}, ignored`);
-  }
-  for (const { field, file: saved, override } of overriddenFields(savedFile, overrides)) {
-    configLogger.warn(
-      `${field}: the config file sets ${show(saved)}, but ${sourceOf(field)} sets ${show(override)}, which wins`,
-    );
-  }
 
   try {
     const clock = seams.clock ?? new SystemClock();
@@ -204,7 +191,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       active: config,
       file: savedFile,
       unknownSettings,
-      pinned: new Map([...configFields(overrides).keys()].map((field) => [field, sourceOf(field)])),
+      pinned,
     });
     const focus = new WindowFocusService({
       windows,
@@ -230,10 +217,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
         stop: () => tcp.stop(),
       },
       config: configService,
-      hints: tcpStartupHints(
-        store.location,
-        configFields(overrides).has('tcp.port') ? sourceOf('tcp.port') : undefined,
-      ),
+      hints: tcpStartupHints(store.location, pinned.get('tcp.port')),
       ...(prompt === null || prompt === undefined ? {} : { prompt }),
       configLocation: store.location,
       logger: configLogger,
@@ -278,7 +262,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
         readySummary({
           config: configService.get(),
           ports,
-          supervisors,
+          services: status.status().services,
           webUi: ui !== undefined,
           nativeInput: injector.availability,
           tookMs: clock.now().getTime() - startedAt.getTime(),

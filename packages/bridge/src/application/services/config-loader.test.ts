@@ -1,24 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryConfigStore } from '../../test/fakes.js';
-import type { ConfigStore } from '../application/ports/out/config-store.js';
-import { DEFAULT_CONFIG } from '../domain/config/index.js';
-import { ConfigError, loadConfig } from './load-config.js';
+import { MemoryConfigStore } from '../../../test/fakes.js';
+import type { ConfigStore } from '../ports/out/config-store.js';
+import { DEFAULT_CONFIG, type ConfigField } from '../../domain/config/index.js';
+import { ConfigError } from '../ports/in/load-config.js';
+import { loadConfig } from './config-loader.js';
 
-const sourceOf = (field: string) => `--${field.replace('.', '-')}`;
+const sources = new Map<ConfigField, string>([['http.port', '--http-port']]);
 
 describe('loadConfig', () => {
   it('applies defaults, then the file, then the overrides', async () => {
     const store = new MemoryConfigStore({ tcp: { port: 1 }, http: { port: 2 } });
-    const { config, file, overrides } = await loadConfig(store, { http: { port: 3 } }, sourceOf);
+    const { config, file, pinned } = await loadConfig(store, { http: { port: 3 } }, sources);
     expect(config.tcp.port).toBe(1);
     expect(config.http.port).toBe(3);
     expect(config.buffer).toEqual(DEFAULT_CONFIG.buffer);
     expect(file).toEqual({ tcp: { port: 1 }, http: { port: 2 } });
-    expect(overrides).toEqual({ http: { port: 3 } });
+    expect([...pinned]).toEqual([['http.port', '--http-port']]);
   });
 
   it('works without a config file', async () => {
-    const { config } = await loadConfig(new MemoryConfigStore(), {}, sourceOf);
+    const { config } = await loadConfig(new MemoryConfigStore(), {}, sources);
     expect(config).toEqual(DEFAULT_CONFIG);
   });
 
@@ -31,26 +32,43 @@ describe('loadConfig', () => {
       },
       save: () => Promise.resolve(),
     };
-    expect((await loadConfig(store, {}, sourceOf)).warnings).toEqual(['using the backup']);
+    expect((await loadConfig(store, {}, sources)).warnings).toEqual(['using the backup']);
   });
 
   it('leaves unknown settings of the file out and returns them', async () => {
     const store = new MemoryConfigStore({ tcp: { port: 1, keepAlive: true }, auth: {} });
-    const { config, file, unknown, ignored } = await loadConfig(store, {}, sourceOf);
+    const { config, file, unknownSettings, warnings } = await loadConfig(store, {}, sources);
     expect(config).toEqual({ ...DEFAULT_CONFIG, tcp: { ...DEFAULT_CONFIG.tcp, port: 1 } });
     expect(file).toEqual({ tcp: { port: 1 } });
-    expect(unknown).toEqual({ tcp: { keepAlive: true }, auth: {} });
-    expect(ignored).toEqual(['tcp.keepAlive', 'auth']);
+    expect(unknownSettings).toEqual({ tcp: { keepAlive: true }, auth: {} });
+    expect(warnings).toEqual([
+      'tcp.keepAlive: unknown setting in memory:config.json, ignored',
+      'auth: unknown setting in memory:config.json, ignored',
+    ]);
   });
 
   it('refuses unknown settings from flags and variables', async () => {
-    const load = loadConfig(new MemoryConfigStore(), { tcp: { keepAlive: true } }, sourceOf);
+    const load = loadConfig(new MemoryConfigStore(), { tcp: { keepAlive: true } }, sources);
     await expect(load).rejects.toThrow(ConfigError);
+  });
+
+  it('warns about a setting of the file that a flag or variable overrides', async () => {
+    const store = new MemoryConfigStore({ tcp: { port: 1 }, http: { port: 2 } });
+    const { warnings } = await loadConfig(store, { tcp: { port: 3 }, http: { port: 4 } }, sources);
+    expect(warnings).toEqual([
+      'tcp.port: the config file sets 1, but a flag or environment variable sets 3, which wins',
+      'http.port: the config file sets 2, but --http-port sets 4, which wins',
+    ]);
+  });
+
+  it('refuses two settings on the same port', async () => {
+    const load = loadConfig(new MemoryConfigStore({ tcp: { port: 7 } }), { http: { port: 7 } });
+    await expect(load).rejects.toThrow(/^Invalid setting: /);
   });
 
   it('names the config file for an invalid setting in it', async () => {
     const store = new MemoryConfigStore({ tcp: { port: -1 } });
-    const error = await loadConfig(store, {}, sourceOf).catch((e: unknown) => e);
+    const error = await loadConfig(store, {}, sources).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ConfigError);
     expect((error as Error).message).toBe(
       'Invalid setting in the config file memory:config.json: tcp.port: Invalid value: Expected >=0 but received -1',
@@ -61,7 +79,7 @@ describe('loadConfig', () => {
     const error = await loadConfig(
       new MemoryConfigStore(),
       { http: { port: 70000 } },
-      sourceOf,
+      sources,
     ).catch((e: unknown) => e);
     expect((error as Error).message).toMatch(/^Invalid --http-port: http\.port: /);
   });
@@ -72,7 +90,7 @@ describe('loadConfig', () => {
       load: () => Promise.reject(new Error('not JSON')),
       save: () => Promise.resolve(),
     };
-    const error = await loadConfig(store, {}, sourceOf).catch((e: unknown) => e);
+    const error = await loadConfig(store, {}, sources).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ConfigError);
     expect((error as Error).message).toBe('not JSON');
   });
