@@ -36,6 +36,8 @@ const props = (patch: Record<string, unknown> = {}) => ({
   outsideEntries: 0,
   selectedId: 7,
   now,
+  reachable: true,
+  loaded: true,
   onSelect: () => {},
   onStart: () => Promise.resolve(),
   onEnd: () => Promise.resolve(),
@@ -48,6 +50,49 @@ const innerExpanded = (title: string): string | null | undefined =>
     .querySelector(`md-icon-button[title="${title}"]`)
     ?.shadowRoot?.querySelector('button')
     ?.getAttribute('aria-expanded');
+
+describe('SessionsPane list state', () => {
+  const none = { sessions: [], currentId: null, selectedId: 'none' };
+  const emptyText = /No sessions in the buffer/;
+
+  it('says there are no sessions once an empty list was read', async () => {
+    await render(SessionsPane, props(none));
+    await expect.element(page.getByText(emptyText)).toBeVisible();
+    expect(page.getByRole('alert').elements()).toHaveLength(0);
+  });
+
+  it('claims nothing before a list was read', async () => {
+    await render(SessionsPane, props({ ...none, loaded: false }));
+    expect(page.getByText(emptyText).elements()).toHaveLength(0);
+    expect(page.getByRole('alert').elements()).toHaveLength(0);
+  });
+
+  it('says that the bridge is not reachable, not that there are no sessions', async () => {
+    const { container } = await render(
+      SessionsPane,
+      props({ ...none, reachable: false, loaded: false }),
+    );
+    await expect.element(page.getByRole('alert')).toHaveTextContent('The bridge is not reachable.');
+    expect(page.getByText(/last list/).elements()).toHaveLength(0);
+    expect(page.getByText(emptyText).elements()).toHaveLength(0);
+    // An icon button's ligature text is a glyph, not a visible label (see the axe test below).
+    const results = await axe.run(container, {
+      rules: { 'label-content-name-mismatch': { enabled: false } },
+    });
+    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+  });
+
+  it('keeps the last list and says that it is old', async () => {
+    const screen = await render(SessionsPane, props());
+    await screen.rerender({ reachable: false });
+    await expect
+      .element(page.getByRole('alert'))
+      .toHaveTextContent('The bridge is not reachable. This is the last list that was read.');
+    await expect.element(page.getByText(ended.name)).toBeVisible();
+    await screen.rerender({ reachable: true });
+    expect(page.getByRole('alert').elements()).toHaveLength(0);
+  });
+});
 
 describe('SessionsPane collapsing', () => {
   it('has no collapse button without a handler', async () => {

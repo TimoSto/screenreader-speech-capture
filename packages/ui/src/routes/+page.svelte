@@ -90,6 +90,8 @@
       outsideEntries={list.outsideEntries}
       {selectedId}
       {now}
+      reachable={sessionsStore.reachable}
+      loaded={sessionsStore.loaded}
       onSelect={(id: SessionScope) => void select(id)}
       onStart={(name: string, run: string | null) => monitor.start(name, run)}
       onEnd={() => monitor.end()}

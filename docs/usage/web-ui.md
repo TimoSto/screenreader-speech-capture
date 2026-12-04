@@ -78,6 +78,8 @@ and agent tasks apart.
   gives the room to the log. The browser remembers the choice.
 - A session whose entries all left the capped buffer disappears from the list. A gap row in the
   log shows when the selected session lost its oldest entries.
+- While the list can't be read, the pane says "The bridge is not reachable." and keeps the last
+  list it read.
 
 ## Live log
 

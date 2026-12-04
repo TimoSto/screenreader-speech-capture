@@ -19,6 +19,10 @@
     selectedId: SessionScope;
     /** Epoch ms, for the duration of the live session. */
     now: number;
+    /** Whether the last read of the list got an answer. */
+    reachable: boolean;
+    /** Whether a list was read yet; until then an empty `sessions` says nothing. */
+    loaded: boolean;
     /** Only the header buttons show; the list and the heading are hidden. */
     collapsed?: boolean;
     onToggleCollapse?: () => void;
@@ -33,6 +37,8 @@
     outsideEntries,
     selectedId,
     now,
+    reachable,
+    loaded,
     collapsed = false,
     onToggleCollapse,
     onSelect,
@@ -96,7 +102,11 @@
     <!-- Only the header shows while collapsed. -->
   {:else}
     <!-- Not in the listbox, which holds options only. -->
-    {#if sessions.length === 0}
+    {#if !reachable}
+      <p class="unreachable" role="alert">
+        The bridge is not reachable.{loaded ? ' This is the last list that was read.' : ''}
+      </p>
+    {:else if loaded && sessions.length === 0}
       <p class="empty">No sessions in the buffer. Start one with the play button.</p>
     {/if}
     <!-- One selection, so one listbox and one tab stop, "Records outside sessions" included. No
@@ -221,9 +231,14 @@
     background: var(--md-sys-color-surface-container-low);
   }
 
-  .empty {
+  .empty,
+  .unreachable {
     margin: 0;
     padding: 8px 16px;
     color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .unreachable {
+    color: var(--md-sys-color-error);
   }
 </style>
