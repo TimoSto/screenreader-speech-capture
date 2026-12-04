@@ -7,6 +7,13 @@ export interface StartSessionOptions {
   client?: string | null | undefined;
 }
 
+export interface EndSessionOptions {
+  /** Who ends it, for telling clients apart. `null` or missing: unknown. */
+  client?: string | null | undefined;
+  /** Only end the session with this id, and only while it is the current one. */
+  id?: number | undefined;
+}
+
 export interface StartedSession {
   session: SessionSummary;
   /**
@@ -27,20 +34,19 @@ export interface SessionList {
 /** Sessions group the speech of one test or agent task (docs/usage/speech-capture.md#sessions). */
 export interface ManageSessions {
   /**
-   * Ends the current session, if any, and starts a new current one. Rejects with
+   * Ends the current session, if any, and starts a new current one. Throws
    * `INVALID_REQUEST` for an empty or too long `name`, `run` or `client`. Never refuses because
    * another client's session is current: that is logged as a warning and returned as `replaced`.
    */
   start(options: StartSessionOptions): StartedSession;
   /**
    * Ends the current session and returns it, `null` if there was nothing to end: no session is
-   * current, or, with `session` (an id), another one is. `NOT_FOUND` for an id this run never
-   * gave out.
-   * Ending another client's session is logged as a warning.
+   * current, or, with an `id`, another one is. Throws `NOT_FOUND` for an id this run never gave
+   * out. Ending another client's session is logged as a warning.
    */
-  end(client?: string | null, session?: number): SessionSummary | null;
+  end(options?: EndSessionOptions): SessionSummary | null;
   /**
-   * Deletes an ended session and its speech. Rejects with `INVALID_REQUEST` for the current
+   * Deletes an ended session and its speech. Throws `INVALID_REQUEST` for the current
    * session, `NOT_FOUND` for an id this run never gave out. Publishes no event.
    */
   delete(id: number): void;

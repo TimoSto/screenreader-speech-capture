@@ -7,7 +7,7 @@ import type { ManageSessions } from '../../../application/ports/in/manage-sessio
 import type { CaptureInput } from '../../../application/ports/in/capture-input.js';
 import type { FocusWindow } from '../../../application/ports/in/focus-window.js';
 import type { SendNativeInput } from '../../../application/ports/in/send-native-input.js';
-import type { SpeechUseCases } from '../../../application/ports/in/speech.js';
+import type { ManageSpeech } from '../../../application/ports/in/manage-speech.js';
 import type { WaitForSpeech } from '../../../application/ports/in/wait-for-speech.js';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Config } from '../../../domain/config/index.js';
@@ -30,7 +30,7 @@ export type HttpSettings = Config['http'];
 
 /** The driving ports the API calls, plus the logger. */
 interface HttpServerDeps {
-  speech: SpeechUseCases;
+  speech: ManageSpeech;
   waits: WaitForSpeech;
   status: GetStatus;
   config: ManageConfig;

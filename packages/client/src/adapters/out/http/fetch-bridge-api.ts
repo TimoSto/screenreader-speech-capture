@@ -33,7 +33,7 @@ import type { SessionList, SessionRef, StartedSession } from '../../../domain/se
 import type {
   FocusedWindow,
   ExpectedTarget,
-  FocusTarget,
+  BrowserTarget,
   InputResult,
 } from '../../../domain/native-input.js';
 import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
@@ -230,7 +230,7 @@ export class FetchBridgeApi implements BridgeApi {
   }
 
   focusWindow(
-    request: { target: FocusTarget; title?: string | undefined },
+    request: { target: BrowserTarget; title?: string | undefined },
     call?: CallOptions,
   ): Promise<FocusedWindow> {
     return cancellable(call, (cancel) => {

@@ -24,8 +24,13 @@ export interface PressKeysOptions extends CallOptions {
   /** As for a click: one marker for the whole call. Default `true`. */
   mark?: boolean | undefined;
   /**
-   * Pause between the chords of a sequence in milliseconds. Default: the bridge's (50). `NaN`, a
-   * negative number or `Infinity` rejects with `RangeError`.
+   * Pause between the chords of a sequence in milliseconds, like the other times of the library.
+   * Default: the bridge's (50). `NaN`, a negative number or `Infinity` rejects with `RangeError`.
+   */
+  delay?: number | undefined;
+  /**
+   * The old name of `delay`, which wins if both are given.
+   * @deprecated Use `delay`.
    */
   delayMs?: number | undefined;
   /**

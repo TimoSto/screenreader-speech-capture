@@ -27,7 +27,7 @@ export function sessionRoutes(router: Router, { sessions }: SessionRoutesDeps): 
       if (session !== undefined && typeof session !== 'number') {
         throw invalidField('session', 'must be a session id');
       }
-      const ended = sessions.end(clientHeader(req), session);
+      const ended = sessions.end({ client: clientHeader(req), id: session });
       // Only a request that names a session learns whether it was ended.
       if (session === undefined) sendNoContent(res);
       else sendJson(res, 200, toEndSessionResponseDto(ended));

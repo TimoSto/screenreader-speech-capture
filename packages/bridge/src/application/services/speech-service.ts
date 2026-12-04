@@ -6,10 +6,10 @@ import type { SpeechDraft, SpeechLog } from '../../domain/speech-log.js';
 import type { CapturedSpeech, RecordSpeech } from '../ports/in/record-speech.js';
 import {
   type ListOptions,
-  type SpeechUseCases,
+  type ManageSpeech,
   type WatchListener,
   type WatchOptions,
-} from '../ports/in/speech.js';
+} from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { followLog } from '../support/follow-log.js';
@@ -27,7 +27,7 @@ interface SpeechServiceDeps {
  * from the speech log and `receivedAt` from the clock
  * (docs/implementation/tcp-capture.md#from-line-to-speech-entry).
  */
-export class SpeechService implements RecordSpeech, SpeechUseCases {
+export class SpeechService implements RecordSpeech, ManageSpeech {
   constructor(private readonly deps: SpeechServiceDeps) {}
 
   record({ text, voice, source, connectionId }: CapturedSpeech): void {

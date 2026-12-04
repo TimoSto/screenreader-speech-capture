@@ -90,7 +90,7 @@ export function inputRoutes(router: Router, deps: InputRoutesDeps): void {
       await answer(
         { req, res, logger },
         dto.capture && toCaptureOptions(dto.capture),
-        (signal) => input.click(request, { signal }),
+        (signal) => input.click({ ...request, signal }),
         (capture, signal) => captures.click({ ...request, capture, signal }),
       );
     })
@@ -100,7 +100,7 @@ export function inputRoutes(router: Router, deps: InputRoutesDeps): void {
       await answer(
         { req, res, logger },
         dto.capture && toCaptureOptions(dto.capture),
-        (signal) => input.pressKeys(request, { signal }),
+        (signal) => input.pressKeys({ ...request, signal }),
         (capture, signal) => captures.pressKeys({ ...request, capture, signal }),
       );
     });

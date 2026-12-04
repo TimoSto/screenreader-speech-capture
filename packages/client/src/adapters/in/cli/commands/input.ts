@@ -109,7 +109,7 @@ export const press: Command = {
     const { values, input, out } = ctx;
     // One or more keys: more than expectArgs checks.
     if (args.length === 0) throw new UsageError(`Usage: ${NAME} ${PRESS.usage}`);
-    const delayMs = optionalInt(values, 'delay', 0);
+    const delay = optionalInt(values, 'delay', 0);
     const { expect: expectedTarget } = values;
     if (
       expectedTarget !== undefined &&
@@ -127,8 +127,8 @@ export const press: Command = {
     const mark = markOf(values);
     const { exit, sent } = await act(
       ctx,
-      () => input().pressKeys(keys, { delayMs, expectedTarget, mark }),
-      (options) => input().recordKeys(keys, { delayMs, expectedTarget, mark, ...options }),
+      () => input().pressKeys(keys, { delay, expectedTarget, mark }),
+      (options) => input().recordKeys(keys, { delay, expectedTarget, mark, ...options }),
       (captured, sent) =>
         out('press', { pressed: true, ...captured, ...sent }, joinText(captured.entries)),
     );

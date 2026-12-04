@@ -29,15 +29,15 @@ describe('SessionService', () => {
     sessions.start({ name: 'a', client: 'one' });
     sessions.start({ name: 'b', client: 'two' });
     published.length = 0;
-    expect(sessions.end('one', 1)).toBeNull();
+    expect(sessions.end({ client: 'one', id: 1 })).toBeNull();
     expect(published).toEqual([]);
     expect(sessions.list().currentId).toBe(2);
-    expect(() => sessions.end('one', 3)).toThrow(notFound);
-    expect(sessions.end('one', 2)).toMatchObject({ id: 2, name: 'b' });
+    expect(() => sessions.end({ client: 'one', id: 3 })).toThrow(notFound);
+    expect(sessions.end({ client: 'one', id: 2 })).toMatchObject({ id: 2, name: 'b' });
     expect(published).toHaveLength(1);
     expect(logger.lines.at(-1)).toContain('client one ended session 2');
-    expect(sessions.end('one', 2)).toBeNull();
-    expect(sessions.end('one')).toBeNull();
+    expect(sessions.end({ client: 'one', id: 2 })).toBeNull();
+    expect(sessions.end({ client: 'one' })).toBeNull();
   });
 
   it('starts a session that becomes current and publishes it', () => {
@@ -249,7 +249,7 @@ describe('sessions of different clients', () => {
     const { sessions, logger } = setup();
     sessions.start({ name: 'a', client: 'me' });
     expect(sessions.start({ name: 'b', client: 'me' }).replaced).toBeNull();
-    sessions.end('me');
+    sessions.end({ client: 'me' });
     sessions.start({ name: 'c' });
     expect(sessions.start({ name: 'd' }).replaced).toBeNull();
     sessions.end();
@@ -268,7 +268,7 @@ describe('sessions of different clients', () => {
   it('warns when a client ends the session of another one', () => {
     const { sessions, logger } = setup();
     sessions.start({ name: 'a', client: 'host pid 1' });
-    sessions.end('host pid 2');
+    sessions.end({ client: 'host pid 2' });
     expect(sessions.list().currentId).toBeNull();
     expect(logger.lines).toEqual([
       'warn client host pid 2 ended session 1 "a" (client host pid 1)',

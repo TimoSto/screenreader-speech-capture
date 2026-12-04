@@ -59,10 +59,13 @@ The `timeout`, `quietFor` and `firstWithin` of the waits, `record` and `waitForR
 milliseconds, 0 or more; `Infinity` waits without a limit. `NaN` or a negative number rejects with
 a `RangeError`, before `record` runs its function.
 
-The times of `recordKeys` and `recordClick` (`settle` too) and the `delayMs` of `pressKeys` and
+The times of `recordKeys` and `recordClick` (`settle` too) and the `delay` of `pressKeys` and
 `recordKeys` are checked the same way, before any input is sent, but `Infinity` is refused as well:
 the bridge limits them ([limits](native-input.md#capturing-the-speech-an-input-causes)). A value
 outside the bridge's range is its `400` (`BridgeHttpError`).
+
+No time option carries a unit in its name. `delayMs` is the old name of `delay`: it still works,
+is deprecated, and `delay` wins if both are given.
 
 A `timeout` is how long the call waits for speech (`waitForReady`: for the bridge), not a limit on
 the whole call. Every request to the bridge has its own limit, mostly 10 s (input:
@@ -110,8 +113,8 @@ await sr.waitForOutput('Saved', { timeout: 30_000, signal: AbortSignal.timeout(4
 | `bringToFront(page)` | `{ title, pid } \| null` | Ask the bridge to bring the page's window to the front (API 1.21), found by a marker in `document.title` ([how](native-input.md#bringing-the-browser-to-the-front)). `null` when the bridge can't (a browser it didn't start, not on Windows). Throws `BridgeHttpError` `FOCUS_FAILED` when Windows refused. |
 | `focusMcpBrowser()` | `{ title, pid }` | Bring Playwright MCP's browser window to the front (API 1.21). `NOT_FOUND` before MCP opened its browser. |
 | `click({ x, y }, { button?, mark? })` | `{ window? }` | Native click at screen coordinates in physical pixels (`POST /api/v1/input/click`), [marked in the speech log](native-input.md#markers-in-the-speech-log) unless `mark: false`. `window` is the [window that was in front](native-input.md#which-window-received-the-input) before it (API 1.31). |
-| `pressKeys(keys, { delayMs?, expectedTarget?, mark? })` | `{ window? }` | Native key presses, for screen reader commands (`'Insert+T'`, `['h', 'h']`). `window`: as for `click`, the window that got the keys unless that changed during the call. With `expectedTarget` `'mcp'` or `'playwright'` (API 1.32) a chord is only sent while a window of [that browser is in front](native-input.md#requiring-a-target-window), else `BridgeHttpError` `WRONG_WINDOW`; `'any'` (the library's default) requires nothing. |
-| `recordKeys(keys, { delayMs?, expectedTarget?, mark?, firstWithin?, quietFor?, timeout?, settle? })` | `{ status, entries, text, truncated, startSeq, window? }` | `pressKeys` plus the speech it caused, recorded by the bridge ([Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes), API 1.19): like `record(() => pressKeys(keys))` with the same defaults, but the start is taken right before the keys and the silence is timed where the speech arrives. `settle` ms (default 0) first waits for that much silence. `status` is `silent` (speech came and paused) or `no-speech`. Throws `SpeechTimeoutError` like `record`. Moves the cursor to the end of the recording, like `record`. |
+| `pressKeys(keys, { delay?, expectedTarget?, mark? })` | `{ window? }` | Native key presses, for screen reader commands (`'Insert+T'`, `['h', 'h']`). `window`: as for `click`, the window that got the keys unless that changed during the call. With `expectedTarget` `'mcp'` or `'playwright'` (API 1.32) a chord is only sent while a window of [that browser is in front](native-input.md#requiring-a-target-window), else `BridgeHttpError` `WRONG_WINDOW`; `'any'` (the library's default) requires nothing. |
+| `recordKeys(keys, { delay?, expectedTarget?, mark?, firstWithin?, quietFor?, timeout?, settle? })` | `{ status, entries, text, truncated, startSeq, window? }` | `pressKeys` plus the speech it caused, recorded by the bridge ([Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes), API 1.19): like `record(() => pressKeys(keys))` with the same defaults, but the start is taken right before the keys and the silence is timed where the speech arrives. `settle` ms (default 0) first waits for that much silence. `status` is `silent` (speech came and paused) or `no-speech`. Throws `SpeechTimeoutError` like `record`. Moves the cursor to the end of the recording, like `record`. |
 | `recordClick({ x, y }, { button?, mark?, firstWithin?, quietFor?, timeout?, settle? })` | `{ status, entries, text, truncated, startSeq, window? }` | The same for a click. |
 | `onSpeech(cb, { since?, includeMarkers?, onSession?, onClear?, onTruncated?, onError? })` | `() => void` | Subscribe to the live feed (see [Live feed](#live-feed)). `cb` gets every new speech entry as the bridge receives it. Returns an unsubscribe function. |
 | `status()` | `BridgeStatus` | Bridge health (TCP connections, Playwright/MCP state, versions, whether native input and focus work, and `input.guardKeys`: whether the bridge can send keys only while its browser is in front, `expectedTarget: 'playwright'`). |
@@ -202,7 +205,7 @@ gives no verdict, and the other calls report it
 |---|---|
 | The request itself | 10 s |
 | Waiting behind other input in the bridge's queue | 15 s |
-| The pauses of a key sequence | (chords − 1) × `delayMs` |
+| The pauses of a key sequence | (chords − 1) × `delay` |
 | With a capture | `timeout`, and as long again with `settle` |
 | `focus` | 2 s for the window title |
 

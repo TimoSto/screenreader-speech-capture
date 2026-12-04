@@ -1,6 +1,6 @@
 /**
  * Opens and closes speech capture on the TCP port
- * (docs/implementation/tcp-capture.md#listening-and-connections). Driven by `BridgeLifecycle`.
+ * (docs/implementation/tcp-capture.md#listening-and-connections). What `BridgeLifecycleService` drives.
  */
 export interface TcpStartup {
   /**

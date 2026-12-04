@@ -7,7 +7,7 @@ import {
   type CaptureRequest,
   type InputCaptureResult,
 } from '../ports/in/capture-input.js';
-import type { WatchEvent } from '../ports/in/speech.js';
+import type { WatchEvent } from '../ports/in/manage-speech.js';
 import type {
   ClickRequest,
   InputHooks,
@@ -21,7 +21,7 @@ import { abortReason, linkSignals } from '../support/abort.js';
 import { followUntil, type FollowOptions, type UntilStep } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
 
-interface InputCaptureDeps {
+interface InputCaptureServiceDeps {
   input: SendNativeInput;
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'lastSpeechAt'>;
   events: Pick<SpeechEventBus, 'subscribe'>;
@@ -61,20 +61,24 @@ function parseOptions(options: CaptureOptions): Options {
  * `receivedAt`, on the bridge's clock, not from when a client got them.
  */
 export class InputCaptureService implements CaptureInput {
-  constructor(private readonly deps: InputCaptureDeps) {}
+  constructor(private readonly deps: InputCaptureServiceDeps) {}
 
   click({ capture, signal, ...request }: ClickRequest & CaptureRequest) {
-    return this.run(capture, signal, (hooks) => this.deps.input.click(request, hooks));
+    return this.run(capture, signal, (stop, hooks) =>
+      this.deps.input.click({ ...request, signal: stop }, hooks),
+    );
   }
 
   pressKeys({ capture, signal, ...request }: PressKeysRequest & CaptureRequest) {
-    return this.run(capture, signal, (hooks) => this.deps.input.pressKeys(request, hooks));
+    return this.run(capture, signal, (stop, hooks) =>
+      this.deps.input.pressKeys({ ...request, signal: stop }, hooks),
+    );
   }
 
   private async run(
     capture: CaptureOptions,
     signal: AbortSignal | undefined,
-    send: (hooks: InputHooks) => Promise<SentInput>,
+    send: (signal: AbortSignal, hooks: InputHooks) => Promise<SentInput>,
   ): Promise<InputCaptureResult> {
     this.deps.shutdown.throwIfAborted();
     const options = parseOptions(capture);
@@ -82,8 +86,7 @@ export class InputCaptureService implements CaptureInput {
     const stop = linkSignals(this.deps.shutdown, signal);
     try {
       let startSeq = 0;
-      const sent = await send({
-        signal: stop.signal,
+      const sent = await send(stop.signal, {
         beforeInject: async () => {
           if (options.settleMs > 0) await this.settle(options, stop.signal);
           if (stop.signal.aborted) throw abortReason(stop.signal);

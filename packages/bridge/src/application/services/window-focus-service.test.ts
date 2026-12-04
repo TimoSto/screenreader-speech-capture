@@ -27,18 +27,26 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   ]);
   const logger = new MemoryLogger();
   const injector = new RecordingInputInjector();
-  const services = {
+  const supervisors = {
     mcp: { pid: () => (pids.mcp === undefined ? MCP : pids.mcp) },
     playwright: { pid: () => (pids.playwright === undefined ? SERVER : pids.playwright) },
   };
   const { signal: shutdown } = new AbortController();
   const queue = new SerialInputQueue({ shutdown, logger });
   const log = new SpeechLog(100);
-  const input = new NativeInputService({ injector, windows, services, clock, log, logger, queue });
+  const input = new NativeInputService({
+    injector,
+    windows,
+    supervisors,
+    clock,
+    log,
+    logger,
+    queue,
+  });
   const service = new WindowFocusService({
     windows,
     queue,
-    services,
+    supervisors,
     clock,
     log,
     logger,

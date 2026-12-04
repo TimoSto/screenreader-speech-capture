@@ -85,11 +85,10 @@ packages/bridge/src/
                      types (mouse button, focus target, foreground window) and which window is a
                      target's, AppError + codes
   application/
-    ports/in/        driving ports (use cases): RecordSpeech, TrackCapture, SpeechUseCases (list,
+    ports/in/        driving ports (use cases): RecordSpeech, TrackCapture, ManageSpeech (list,
                      watch, clear, mark, latest marker), WaitForSpeech, ManageSessions,
                      SendNativeInput, CaptureInput, FocusWindow, ManageConfig, GetStatus,
-                     ChildServices (start, stop), ServiceReachability, TcpStartup,
-                     BridgeLifecycle
+                     ServiceReachability, BridgeLifecycle
     ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessRunner, InputInjector,
                      WindowSystem, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
@@ -105,7 +104,8 @@ packages/bridge/src/
                      shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
                      replay then live events, paced, no gap: watch; followUntil adds the end and
                      the timer: wait, capture), SerialInputQueue (InputQueue); and the
-                     contracts between services StartupConfig and ProcessSupervisor
+                     contracts between services StartupConfig, ProcessSupervisor, TcpStartup
+                     and ChildServices (start, stop)
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture

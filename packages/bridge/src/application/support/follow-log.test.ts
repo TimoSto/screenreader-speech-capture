@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DeferredEventBus, FakeClock, SyncEventBus, speechLog } from '../../../test/fakes.js';
-import type { WatchEvent } from '../ports/in/speech.js';
+import type { WatchEvent } from '../ports/in/manage-speech.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { SpeechService } from '../services/speech-service.js';
 import { followLog } from './follow-log.js';

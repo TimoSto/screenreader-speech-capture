@@ -5,10 +5,11 @@ import {
   type ServiceName,
 } from '../../domain/child-service.js';
 import type { Config } from '../../domain/config/index.js';
-import type { ChildServices, ServiceReachability } from '../ports/in/child-services.js';
+import type { ServiceReachability } from '../ports/in/service-reachability.js';
+import type { ChildServices } from '../support/child-services.js';
 import type { ProcessSupervisor } from '../support/process-supervisor.js';
 
-interface ChildServicesDeps {
+interface ChildServicesServiceDeps {
   /** One supervisor per service. */
   supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;
   /** The active configuration. A getter: the service only reads the value. */
@@ -17,7 +18,7 @@ interface ChildServicesDeps {
 
 /** Runs the Playwright server and Playwright MCP as the configuration says. */
 export class ChildServicesService implements ChildServices, ServiceReachability {
-  constructor(private readonly deps: ChildServicesDeps) {}
+  constructor(private readonly deps: ChildServicesServiceDeps) {}
 
   async startEnabled(): Promise<void> {
     const config = this.deps.config();

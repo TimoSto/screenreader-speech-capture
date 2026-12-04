@@ -399,7 +399,7 @@ describe('native input', () => {
     const { client } = await bridge({}, injector);
     const speech = client();
     await speech.click({ x: 640, y: 12 });
-    await speech.pressKeys(['Insert+T', 'h'], { delayMs: 0 });
+    await speech.pressKeys(['Insert+T', 'h'], { delay: 0 });
     const page = {
       evaluate: () =>
         Promise.resolve({

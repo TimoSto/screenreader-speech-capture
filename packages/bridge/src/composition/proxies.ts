@@ -1,5 +1,5 @@
 import type { ProxyRoute } from '../adapters/in/http/proxy/service-proxy.js';
-import type { ServiceReachability } from '../application/ports/in/child-services.js';
+import type { ServiceReachability } from '../application/ports/in/service-reachability.js';
 import { SERVICE_NAMES, SERVICE_TITLES } from '../domain/child-service.js';
 import { SERVICE_ROUTES } from './service-routes.js';
 

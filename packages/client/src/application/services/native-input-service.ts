@@ -147,11 +147,11 @@ export class NativeInputService implements NativeInput {
 
 function keyPress(
   keys: string | readonly string[],
-  { delayMs, expectedTarget, mark }: PressKeysOptions,
+  { delay, delayMs, expectedTarget, mark }: PressKeysOptions,
 ): KeyPress {
   return {
     keys,
-    delayMs: inputTime('delayMs', delayMs),
+    delayMs: delay === undefined ? inputTime('delayMs', delayMs) : inputTime('delay', delay),
     mark,
     ...(expectedTarget === undefined || expectedTarget === 'any' ? {} : { expectedTarget }),
   };

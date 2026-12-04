@@ -34,7 +34,7 @@ function setup(fail: Failures = {}) {
       calls.push(`http listening on ${port}`);
       return new Promise<void>((resolve) => (uiLoaded = resolve));
     },
-    services: {
+    childServices: {
       startEnabled: () => {
         calls.push('start services');
         return new Promise<void>((resolve) => (servicesStarted = resolve));

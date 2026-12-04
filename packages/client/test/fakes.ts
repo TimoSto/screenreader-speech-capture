@@ -12,7 +12,7 @@ import type { Clock } from '../src/application/ports/out/clock.js';
 import type { BridgeStatus } from '../src/domain/bridge-status.js';
 import type {
   FocusedWindow,
-  FocusTarget,
+  BrowserTarget,
   ForegroundWindow,
   InputResult,
 } from '../src/domain/native-input.js';
@@ -130,7 +130,7 @@ export class FakeBridgeApi implements BridgeApi {
    * The browser windows `focusWindow` can find, front to back. A `title` is looked up while the
    * request runs: `titleOf` reads it then (a page's `document.title`, for example).
    */
-  windows: { target: FocusTarget; pid: number; titleOf: () => string }[] = [];
+  windows: { target: BrowserTarget; pid: number; titleOf: () => string }[] = [];
 
   /** Records a speech entry, as if the screen reader said `text`. */
   speak(...texts: string[]): void {
@@ -322,7 +322,7 @@ export class FakeBridgeApi implements BridgeApi {
   }
 
   focusWindow(request: {
-    target: FocusTarget;
+    target: BrowserTarget;
     title?: string | undefined;
   }): Promise<FocusedWindow> {
     this.calls.push(

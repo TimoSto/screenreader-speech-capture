@@ -14,7 +14,7 @@ import { abortReason, linkSignals } from '../support/abort.js';
 import { followUntil, type FollowOptions } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
 
-interface WaitForSpeechDeps {
+interface WaitForSpeechServiceDeps {
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'resolveFilter'>;
   events: Pick<SpeechEventBus, 'subscribe'>;
   /** Times the wait out, counting from the end of the look through the buffer. */
@@ -34,7 +34,7 @@ interface WaitForSpeechDeps {
  * `since`, then follows the new entries, with nothing missed or seen twice in between.
  */
 export class WaitForSpeechService implements WaitForSpeech {
-  constructor(private readonly deps: WaitForSpeechDeps) {}
+  constructor(private readonly deps: WaitForSpeechServiceDeps) {}
 
   async wait(options: WaitOptions): Promise<WaitResult> {
     this.deps.shutdown.throwIfAborted();

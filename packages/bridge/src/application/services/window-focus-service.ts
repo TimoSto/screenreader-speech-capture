@@ -12,12 +12,12 @@ import { addInputMarker } from '../support/input-marker.js';
 import type { InputQueue } from '../support/input-queue.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 
-interface WindowFocusDeps {
+interface WindowFocusServiceDeps {
   windows: WindowSystem;
   /** The input queue: a focus and a key press never interleave. */
   queue: InputQueue;
   /** The supervisors of the services whose browsers can be focused. */
-  services: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'pid'>>>;
+  supervisors: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'pid'>>>;
   clock: Pick<Clock, 'now' | 'sleep'>;
   /** Gets a marker for every focus that worked. */
   log: Pick<SpeechLog, 'append'>;
@@ -34,14 +34,14 @@ export const TITLE_WAIT = { timeoutMs: 2000, pollMs: 50 } as const;
  * whose title contains it.
  */
 export class WindowFocusService implements FocusWindow {
-  constructor(private readonly deps: WindowFocusDeps) {}
+  constructor(private readonly deps: WindowFocusServiceDeps) {}
 
   async focus({ target, title, signal }: FocusRequest): Promise<FocusedWindow> {
     const known = parseTarget('target', target);
     if (title !== undefined && (title === '' || title.length > API_LIMITS.input.focusTitleLength)) {
       throw invalidField('title', `must be 1 to ${API_LIMITS.input.focusTitleLength} characters`);
     }
-    const pid = this.deps.services[known.service].pid();
+    const pid = this.deps.supervisors[known.service].pid();
     if (pid === null) throw new AppError('NOT_FOUND', `${capitalize(known.name)} is not running`);
 
     return this.deps.queue.exclusive(async (stop) => {

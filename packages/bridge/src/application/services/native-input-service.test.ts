@@ -31,12 +31,12 @@ function setup({ hang = false } = {}) {
     [201, 200],
   ]);
   const pids: Record<'mcp' | 'playwright', number | null> = { mcp: 100, playwright: 200 };
-  const services = { mcp: { pid: () => pids.mcp }, playwright: { pid: () => pids.playwright } };
+  const supervisors = { mcp: { pid: () => pids.mcp }, playwright: { pid: () => pids.playwright } };
   const shutdown = new AbortController();
   const service = new NativeInputService({
     injector,
     windows,
-    services,
+    supervisors,
     clock,
     log,
     logger,
@@ -251,7 +251,7 @@ describe('the window input goes to', () => {
       client.abort(new Error('the client hung up'));
       return Promise.resolve(null);
     };
-    await expect(service.pressKeys({ keys: 'a' }, { signal: client.signal })).rejects.toThrow(
+    await expect(service.pressKeys({ keys: 'a', signal: client.signal })).rejects.toThrow(
       'hung up',
     );
     await expect(service.click({ x: 1, y: 2 })).resolves.toEqual({ window: null });
@@ -275,7 +275,7 @@ describe('input whose client left', () => {
     const client = new AbortController();
     const { open, opened } = gate();
     const first = service.pressKeys({ keys: 'a' }, { beforeInject: () => opened });
-    const second = service.pressKeys({ keys: 'b' }, { signal: client.signal });
+    const second = service.pressKeys({ keys: 'b', signal: client.signal });
     const third = service.pressKeys({ keys: 'c' });
     client.abort(hungUp());
     open();
@@ -288,15 +288,15 @@ describe('input whose client left', () => {
   it('sends nothing for a client that had left before the request', async () => {
     const { service, injector } = setup();
     const signal = AbortSignal.abort(hungUp());
-    await expect(service.pressKeys({ keys: 'a' }, { signal })).rejects.toThrow('hung up');
-    await expect(service.click({ x: 1, y: 2 }, { signal })).rejects.toThrow('hung up');
+    await expect(service.pressKeys({ keys: 'a', signal })).rejects.toThrow('hung up');
+    await expect(service.click({ x: 1, y: 2, signal })).rejects.toThrow('hung up');
     expect(injector.calls).toEqual([]);
   });
 
   it('stops a sequence during the pause, and says how much was sent', async () => {
     const { service, injector, logger } = setup({ hang: true });
     const client = new AbortController();
-    const sent = service.pressKeys({ keys: ['a', 'b', 'c'] }, { signal: client.signal });
+    const sent = service.pressKeys({ keys: ['a', 'b', 'c'], signal: client.signal });
     await vi.waitFor(() => expect(injector.calls).toContain('sleep 50'));
     client.abort(hungUp());
     await expect(sent).rejects.toThrow('the client hung up');
@@ -313,7 +313,7 @@ describe('input whose client left', () => {
       return down(key);
     };
     await expect(
-      service.pressKeys({ keys: ['Insert+T', 'x'] }, { signal: client.signal }),
+      service.pressKeys({ keys: ['Insert+T', 'x'], signal: client.signal }),
     ).rejects.toThrow('hung up');
     expect(taps(injector.calls)).toEqual(['down insert', 'tap t', 'up insert']);
   });
@@ -326,7 +326,7 @@ describe('input whose client left', () => {
       client.abort(hungUp());
       return tap(key);
     };
-    await service.pressKeys({ keys: 'a' }, { signal: client.signal });
+    await service.pressKeys({ keys: 'a', signal: client.signal });
     expect(logger.lines.filter((line) => line.startsWith('warn'))).toEqual([]);
   });
 
@@ -335,8 +335,8 @@ describe('input whose client left', () => {
     const client = new AbortController();
     await expect(
       service.click(
-        { x: 1, y: 2 },
-        { signal: client.signal, beforeInject: () => client.abort(hungUp()) },
+        { x: 1, y: 2, signal: client.signal },
+        { beforeInject: () => client.abort(hungUp()) },
       ),
     ).rejects.toThrow('hung up');
     expect(injector.calls).toEqual([]);
@@ -368,9 +368,7 @@ describe('input whose client left', () => {
     injector.failOn = 't';
     await expect(service.pressKeys({ keys: 't' })).rejects.toThrow('cannot tap t');
     client.abort(new Error('the client hung up'));
-    await expect(service.click({ x: 1, y: 2 }, { signal: client.signal })).rejects.toThrow(
-      'hung up',
-    );
+    await expect(service.click({ x: 1, y: 2, signal: client.signal })).rejects.toThrow('hung up');
     expect(getEventListeners(shutdown.signal, 'abort')).toHaveLength(0);
   });
 });
@@ -471,7 +469,7 @@ describe('NativeInputService with an expected target', () => {
       return tree(pid);
     };
     await expect(
-      service.pressKeys({ keys: 'a', expectedTarget: 'mcp' }, { signal: client.signal }),
+      service.pressKeys({ keys: 'a', expectedTarget: 'mcp', signal: client.signal }),
     ).rejects.toThrow('the client hung up');
     expect(injector.calls).toEqual([]);
   });
@@ -524,7 +522,7 @@ describe('the marker of an input', () => {
       code: 'WRONG_WINDOW',
     });
     await expect(
-      service.click({ x: 1, y: 2 }, { signal: AbortSignal.abort(new Error('gone')) }),
+      service.click({ x: 1, y: 2, signal: AbortSignal.abort(new Error('gone')) }),
     ).rejects.toThrow('gone');
     injector.availability = { available: false, reason: 'no robotjs' };
     await service.pressKeys({ keys: 'h' });

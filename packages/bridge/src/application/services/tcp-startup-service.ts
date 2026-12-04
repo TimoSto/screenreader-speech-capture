@@ -1,5 +1,5 @@
 import { AppError, errorMessage } from '../../domain/errors.js';
-import type { TcpStartup } from '../ports/in/tcp-startup.js';
+import type { TcpStartup } from '../support/tcp-startup.js';
 import { PortUnavailableError, type PortListener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { OperatorPrompt } from '../ports/out/operator-prompt.js';
@@ -20,7 +20,7 @@ export interface TcpStartupHints {
   keepPort(port: number): string;
 }
 
-interface TcpStartupDeps {
+interface TcpStartupServiceDeps {
   /** The TCP listener for the socket voice. */
   listener: PortListener;
   /** The configuration in use, which gets a port chosen here, and the config file. */
@@ -41,7 +41,7 @@ interface TcpStartupDeps {
  * (docs/implementation/tcp-capture.md#listening-and-connections).
  */
 export class TcpStartupService implements TcpStartup {
-  constructor(private readonly deps: TcpStartupDeps) {}
+  constructor(private readonly deps: TcpStartupServiceDeps) {}
 
   async start(): Promise<number> {
     const { listener, config } = this.deps;
