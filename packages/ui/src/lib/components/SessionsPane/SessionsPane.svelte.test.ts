@@ -414,6 +414,36 @@ describe('SessionsPane', () => {
     await vi.waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1));
   });
 
+  it('ends the session the dialog asked about', async () => {
+    const onEnd = vi.fn(() => Promise.resolve());
+    await render(SessionsPane, props({ onEnd }));
+    await page.getByTitle('End session 7').click();
+    await page.getByRole('button', { name: 'End session', exact: true }).click();
+    await vi.waitFor(() => expect(onEnd).toHaveBeenCalledWith(7));
+  });
+
+  it.each([
+    ['another session starts', 8],
+    ['the session ends elsewhere', null],
+  ])('withdraws the question to end a session when %s', async (_, currentId) => {
+    const onEnd = vi.fn(() => Promise.resolve());
+    const screen = await render(SessionsPane, props({ onEnd }));
+    const openDialogs = () =>
+      [...document.querySelectorAll('md-dialog')].filter((dialog) => dialog.open).length;
+    await page.getByTitle('End session 7').click();
+    await expect.poll(openDialogs).toBe(1);
+    await screen.rerender({ currentId });
+    await expect.poll(openDialogs).toBe(0);
+    expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it('keeps the question open while the list is read again', async () => {
+    const screen = await render(SessionsPane, props());
+    await page.getByTitle('End session 7').click();
+    await screen.rerender({ now: now + 3000, sessions: [{ ...live, entries: 5 }, ended] });
+    await expect.element(page.getByText('End session #7?')).toBeVisible();
+  });
+
   it('says an empty live session is dropped when it ends', async () => {
     await render(SessionsPane, props({ sessions: [{ ...live, entries: 0 }, ended] }));
     await page.getByTitle('End session 7').click();

@@ -109,14 +109,14 @@ describe('createBridgeApi', () => {
       });
     });
 
-    it('ends the current session and accepts the empty 204 answer', async () => {
+    it('ends only the given session, also when the bridge says it was not current', async () => {
       let requested = '';
       const api = createBridgeApi('http://bridge', (input) => {
         requested = new Request(input).url;
-        return Promise.resolve(new Response(null, { status: 204 }));
+        return Promise.resolve(Response.json({ ended: null }));
       });
-      await expect(api.endSession()).resolves.toBeUndefined();
-      expect(requested).toBe('http://bridge/api/v1/sessions/end');
+      await expect(api.endSession(7)).resolves.toBeUndefined();
+      expect(requested).toBe('http://bridge/api/v1/sessions/end?session=7');
     });
   });
 

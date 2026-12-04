@@ -8,8 +8,8 @@ import type {
 export interface SessionsApi {
   list(): Promise<SessionListDto>;
   start(name: string, run: string | null): Promise<StartSessionResponseDto>;
-  /** Ends the current session; does nothing if none is current. */
-  end(): Promise<void>;
+  /** Ends the session `id`; does nothing if it is not the current one. */
+  end(id: number): Promise<void>;
   /** Deletes an ended session and its speech. Rejects with the bridge's message. */
   delete(id: number): Promise<void>;
 }

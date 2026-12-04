@@ -144,7 +144,7 @@ interface CliOptions {
 }
 
 const ON = ['1', 'true', 'yes', 'on'];
-const OFF = ['', '0', 'false', 'no', 'off'];
+const OFF = ['0', 'false', 'no', 'off'];
 
 /** The value of one setting, `undefined` when it isn't set. */
 function read(setting: Setting, raw: string | boolean, source: string): unknown {
@@ -209,15 +209,16 @@ export function parseCli(argv: readonly string[], env: NodeJS.ProcessEnv): CliOp
   for (const setting of SETTINGS) {
     const flag = values[setting.flag];
     const name = envName(setting.flag);
-    const fromEnv = env[name];
+    // An empty variable is not set, as in the client. An empty flag was typed: its value counts.
+    const fromEnv = env[name] === '' ? undefined : env[name];
     const [raw, source] = flag !== undefined ? [flag, `--${setting.flag}`] : [fromEnv, name];
     if (raw === undefined) continue;
     const value = read(setting, raw, source);
     if (value === undefined) continue;
     if (setting.field === undefined) {
       // As a path, '' would be a missing file: the user's config would be skipped without a word.
-      if (value !== '') result.configFile = value as string;
-      else if (flag !== undefined) throw new UsageError(`${source}: needs a path`);
+      if (value === '') throw new UsageError(`${source}: needs a path`);
+      result.configFile = value as string;
       continue;
     }
     const [section, key] = setting.field.split('.') as [string, string];

@@ -73,6 +73,23 @@ describe('parseCli', () => {
     expect(options.sources.size).toBe(0);
   });
 
+  it('treats every empty variable as not set', () => {
+    const flags = [...helpText().matchAll(/^ {2}--([a-z-]+)/gm)].map((match) => match[1]!);
+    expect(flags).toContain('allowed-hosts');
+    const env = Object.fromEntries(
+      flags.map((flag) => [`SR_SPEECH_${flag.toUpperCase().replaceAll('-', '_')}`, '']),
+    );
+    const options = parseCli([], env);
+    expect(options.overrides).toEqual({});
+    expect(options.sources.size).toBe(0);
+    expect(options.configFile).toBeUndefined();
+  });
+
+  it('still takes an empty --allowed-hosts as an empty list, over the variable', () => {
+    const options = parseCli(['--allowed-hosts='], { SR_SPEECH_ALLOWED_HOSTS: 'a.example' });
+    expect(options.overrides).toEqual({ http: { allowedHosts: [] } });
+  });
+
   it('treats an empty SR_SPEECH_CONFIG as not set', () => {
     expect(parseCli([], { SR_SPEECH_CONFIG: '' }).configFile).toBeUndefined();
   });

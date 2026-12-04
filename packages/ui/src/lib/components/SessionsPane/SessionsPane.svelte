@@ -28,7 +28,8 @@
     onToggleCollapse?: () => void;
     onSelect: (id: SessionScope) => void;
     onStart: (name: string, run: string | null) => Promise<void>;
-    onEnd: () => Promise<void>;
+    /** Ends the session `id`, if it is still the current one. */
+    onEnd: (id: number) => Promise<void>;
   };
 
   let {
@@ -48,6 +49,15 @@
 
   let startOpen = $state(false);
   let endOpen = $state(false);
+
+  // The question is about the session that was current when asked: it is withdrawn once another
+  // one is, or none (docs/usage/web-ui.md#context-pane). Through a `$derived`, so only another
+  // value counts.
+  const shownCurrent = $derived(currentId);
+  $effect.pre(() => {
+    void shownCurrent;
+    endOpen = false;
+  });
   /** The height of the row pinned over the bottom of the list. */
   let pinnedHeight = $state(0);
 
@@ -155,7 +165,7 @@
   open={endOpen}
   sessionId={currentId}
   entries={sessions.find((session) => session.id === currentId)?.entries ?? null}
-  {onEnd}
+  onEnd={() => (currentId === null ? Promise.resolve() : onEnd(currentId))}
   onClose={() => (endOpen = false)}
 />
 

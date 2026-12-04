@@ -73,7 +73,8 @@ and agent tasks apart.
   The UI learns about it from the `session` event of the SSE stream. Selecting another session by
   hand turns following off.
 - **New session** starts a session with a name you enter (`POST /api/v1/sessions`), for exploring
-  a page by hand. **End session** ends the current one.
+  a page by hand. **End session** asks about the current one and ends only that session: if another
+  one becomes current meanwhile, or it ends elsewhere, the dialog closes.
 - The **collapse** button shrinks the pane to a narrow strip with only the start/end button, and
   gives the room to the log. The browser remembers the choice.
 - A session whose entries all left the capped buffer disappears from the list. A gap row in the

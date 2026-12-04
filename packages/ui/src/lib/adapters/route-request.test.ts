@@ -30,7 +30,7 @@ describe('routeRequest', () => {
 
   it('sends no body and no content type without one', async () => {
     const seen = stubFetch(() => new Response(null, { status: 204 }));
-    await routeRequest('/ui/api/sessions/end', { method: 'POST' });
+    await routeRequest('/ui/api/sessions/7/end', { method: 'POST' });
     expect(seen.init?.body).toBeUndefined();
     expect(seen.init?.headers).not.toHaveProperty('content-type');
   });

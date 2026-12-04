@@ -100,8 +100,9 @@ export function createSessionsStore(api: SessionsApi) {
       await refreshAfterChange();
       return started;
     },
-    async end(): Promise<void> {
-      await api.end();
+    /** Ends the session `id`; does nothing if it is no longer the current one. */
+    async end(id: number): Promise<void> {
+      await api.end(id);
       await refreshAfterChange();
     },
     /** Deletes an ended session. Rejects with the bridge's message. */

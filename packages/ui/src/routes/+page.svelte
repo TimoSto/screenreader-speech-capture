@@ -94,7 +94,7 @@
       loaded={sessionsStore.loaded}
       onSelect={(id: SessionScope) => void select(id)}
       onStart={(name: string, run: string | null) => monitor.start(name, run)}
-      onEnd={() => monitor.end()}
+      onEnd={(id: number) => monitor.end(id)}
     />
   </div>
   <div class="log">

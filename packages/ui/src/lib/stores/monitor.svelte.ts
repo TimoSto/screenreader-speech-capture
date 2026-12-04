@@ -24,13 +24,10 @@ export function createMonitor(
       const started = await sessions.start(name, run);
       await navigate(started.id);
     },
-    async end(): Promise<void> {
-      const ended = sessions.currentId;
-      await sessions.end();
+    async end(id: number): Promise<void> {
+      await sessions.end(id);
       // A session without entries is dropped by the bridge: don't keep showing it.
-      if (ended !== null && !sessions.sessions.some((session) => session.id === ended)) {
-        await navigate(null);
-      }
+      if (!sessions.sessions.some((session) => session.id === id)) await navigate(null);
     },
     async clear(scope: SessionScope): Promise<void> {
       await speech.clear(scope);
