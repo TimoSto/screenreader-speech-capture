@@ -14,7 +14,13 @@ export class SystemClock implements Clock {
     let left = ms;
     do {
       const step = Math.min(left, MAX_TIMER_MS);
-      await setTimeout(step, undefined, signal ? { signal } : undefined);
+      try {
+        await setTimeout(step, undefined, signal ? { signal } : undefined);
+      } catch (error) {
+        // Node rejects with an `AbortError` of its own, the signal's reason only as its `cause`.
+        signal?.throwIfAborted();
+        throw error;
+      }
       left -= step;
     } while (left > 0);
   }

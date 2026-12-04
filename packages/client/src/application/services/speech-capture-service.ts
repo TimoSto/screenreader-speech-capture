@@ -182,7 +182,7 @@ export class SpeechCaptureService implements SpeechCapture {
       if (left <= 0) {
         throw new BridgeNotReadyError(`The bridge was not ready within ${timeout} ms: ${last}`);
       }
-      await this.pause(Math.min(READY_POLL_MS, left), signal);
+      await clock.sleep(Math.min(READY_POLL_MS, left), signal);
     }
   }
 
@@ -204,15 +204,5 @@ export class SpeechCaptureService implements SpeechCapture {
 
   onSpeech(listener: (entry: SpeechEntry) => void, options: OnSpeechOptions = {}): () => void {
     return startLiveFeed({ api: this.deps.api }, listener, options);
-  }
-
-  /** {@link Clock.sleep} that rejects with the signal's reason. */
-  private async pause(ms: number, signal: AbortSignal | undefined): Promise<void> {
-    try {
-      await this.deps.clock.sleep(ms, signal);
-    } catch (error) {
-      signal?.throwIfAborted();
-      throw error;
-    }
   }
 }
