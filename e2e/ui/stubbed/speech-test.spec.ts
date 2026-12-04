@@ -11,12 +11,8 @@ const heard = (page: Page) =>
 /** What the page sent that changes something, in order. */
 const posts = (stub: StubBridge) => stub.requests.filter(({ route }) => route.startsWith('POST '));
 
-test('Send Insert+T adds a marker, then sends the keys, and counts the speech after the marker', async ({
-  page,
-  stub,
-}) => {
-  // Speech that arrives just before the marker is not the answer to the keys.
-  stub.on('POST /markers', () => stub.say('before the marker'));
+test('Send Insert+T has the bridge capture the speech the keys cause', async ({ page, stub }) => {
+  stub.say('before the keys');
   stub.on('POST /input/keys', () => stub.say('Window title'));
   await open(page, './setup');
 
@@ -25,8 +21,7 @@ test('Send Insert+T adds a marker, then sends the keys, and counts the speech af
   await expect(page.getByText('Speech arrived.')).toBeVisible();
   await expect(heard(page)).toHaveText(['Window title']);
   expect(posts(stub)).toMatchObject([
-    { route: 'POST /markers', body: { label: 'ui: Insert+T' } },
-    { route: 'POST /input/keys', body: { keys: 'Insert+T' } },
+    { route: 'POST /input/keys', body: { keys: 'Insert+T', capture: { firstWithinMs: 5000 } } },
   ]);
 });
 
@@ -57,9 +52,7 @@ test('Send Insert+T asks first while a session runs', async ({ page, stub }) => 
   await send(page).click();
   await page.getByRole('button', { name: 'Send', exact: true }).click();
 
-  await expect
-    .poll(() => posts(stub).map(({ route }) => route))
-    .toEqual(['POST /markers', 'POST /input/keys']);
+  await expect.poll(() => posts(stub).map(({ route }) => route)).toEqual(['POST /input/keys']);
 });
 
 test('Send Insert+T is off without native input, and says why', async ({ page, stub }) => {
@@ -96,7 +89,6 @@ test('keys that bring no speech are reported', async ({ page }) => {
 
   await send(page).click();
 
-  // The page waits 5 s for speech.
-  await expect(page.getByText('Nothing arrived.')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Nothing arrived.')).toBeVisible();
   await expect(page.getByText('Insert+T was sent.')).toBeVisible();
 });

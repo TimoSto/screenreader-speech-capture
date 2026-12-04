@@ -3,7 +3,7 @@
   import { page } from '$app/state';
   import TestMachineInstructions from '#lib/components/TestMachineInstructions/TestMachineInstructions.svelte';
   import VoiceInstructions from '#lib/components/VoiceInstructions/VoiceInstructions.svelte';
-  import { appStores } from '#lib/composition.js';
+  import { appStores } from '#lib/app-context.js';
   import {
     bridgeAddress,
     DEFAULT_HTTP_PORT,

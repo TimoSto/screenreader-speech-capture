@@ -3,7 +3,7 @@
   import { page } from '$app/state';
   import StatusChips from '#lib/components/StatusChips/StatusChips.svelte';
   import StatusRefresh from '#lib/components/StatusRefresh/StatusRefresh.svelte';
-  import { appStores } from '#lib/composition.js';
+  import { appStores } from '#lib/app-context.js';
   import { announcement, deriveChips } from '#lib/core/status.js';
   import type { StatusDto } from '@screenreader-speech-capture/shared';
 
@@ -14,7 +14,10 @@
   const status = $derived(statusStore.status ?? seed);
   const chips = $derived(deriveChips(status, statusStore.reachable));
 
-  onMount(() => statusStore.init(seed));
+  onMount(() => {
+    statusStore.seed(seed);
+    statusStore.init();
+  });
 </script>
 
 <StatusChips {chips} announcement={announcement(chips, statusStore.reachable)} />

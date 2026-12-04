@@ -1,4 +1,5 @@
 import type { SessionListDto, StartSessionResponseDto } from '@screenreader-speech-capture/shared';
+import type { RouteAnswers } from '#lib/core/routes.js';
 import type { SessionsApi } from '#lib/core/sessions.js';
 import { getSessions } from '#lib/remote/sessions.remote.js';
 import { routeJson, routeRequest } from './route-request.js';
@@ -18,7 +19,10 @@ export class HttpSessionsApi implements SessionsApi {
   }
 
   start(name: string, run: string | null): Promise<StartSessionResponseDto> {
-    return routeJson<StartSessionResponseDto>(this.url, { method: 'POST', body: { name, run } });
+    return routeJson<RouteAnswers['POST /api/sessions']>(this.url, {
+      method: 'POST',
+      body: { name, run },
+    });
   }
 
   async end(): Promise<void> {

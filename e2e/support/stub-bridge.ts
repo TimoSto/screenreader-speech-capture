@@ -9,7 +9,9 @@ import {
   ConfigSchema,
   ERROR_STATUS,
   ErrorBodySchema,
+  InputCaptureSchema,
   KeysRequestSchema,
+  type KeysRequestDto,
   MarkerRequestSchema,
   SessionListSchema,
   SpeechEntrySchema,
@@ -210,6 +212,7 @@ export async function startStubBridge(): Promise<StubBridge> {
     const route = `${req.method} ${pathname.slice(API_PREFIX.length)}`;
     const lastEventId = req.headers['last-event-id']?.toString();
     requests.push({ route, query: searchParams, lastEventId, body });
+    const startSeq = entries.length;
     hooks.get(route)?.();
     const refusal = refusals.get(route);
     if (refusal) return sendError(res, refusal);
@@ -238,10 +241,23 @@ export async function startStubBridge(): Promise<StubBridge> {
         const marker = { kind: 'marker', text: label, source: 'api', connectionId: null } as const;
         return sendJson(res, 201, record(marker));
       }
-      case 'POST /input/keys':
-        checked(KeysRequestSchema, body);
-        res.writeHead(204);
-        return res.end();
+      case 'POST /input/keys': {
+        const { capture } = checked(KeysRequestSchema, body as KeysRequestDto);
+        if (capture === undefined) {
+          res.writeHead(204);
+          return res.end();
+        }
+        // What the route's hook said while the keys were "sent", answered at once.
+        const spoken = after(startSeq, null);
+        const answer = {
+          status: spoken.length > 0 ? 'silent' : 'no-speech',
+          startSeq,
+          entries: spoken,
+          omitted: 0,
+          truncated: false,
+        };
+        return sendJson(res, 200, checked(InputCaptureSchema, answer));
+      }
       default:
         return sendError(res, {
           code: 'NOT_FOUND',

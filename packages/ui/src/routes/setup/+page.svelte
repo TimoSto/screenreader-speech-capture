@@ -2,7 +2,7 @@
   import { onMount, untrack } from 'svelte';
   import SetupStatus from '#lib/components/SetupStatus/SetupStatus.svelte';
   import SpeechTest from '#lib/components/SpeechTest/SpeechTest.svelte';
-  import { appStores } from '#lib/composition.js';
+  import { appStores } from '#lib/app-context.js';
   import { deriveCheckRows } from '#lib/core/setup.js';
   import type { PageProps } from './$types';
 

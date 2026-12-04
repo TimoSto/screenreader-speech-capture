@@ -1,4 +1,5 @@
-import { APP_STORES, createAppStores, type AppStores } from '#lib/composition.js';
+import { APP_STORES, type AppStores } from '#lib/app-context.js';
+import { createAppStores } from '#lib/composition.js';
 
 /**
  * Mount options for a component that reads `appStores()`: fresh stores (or `stores`) under the

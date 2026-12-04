@@ -358,7 +358,8 @@ packages/ui/src/
   hooks.server.ts  per request: `locals.local` (opened on the bridge's machine) and `locals.bridge` (the BridgeApi)
   lib/server/      the BFF's only way to the bridge: bridge-api.ts (fetch + schema check of every answer),
                    handed to routes and loads as `locals.bridge`
-  lib/core/        pure: sessions, speech (the `SpeechFeed` port, row cap, heading and time formats)
+  lib/core/        pure: sessions, speech (the `SpeechFeed` port, row cap, heading and time formats),
+                   routes.ts (what each of the UI's own routes answers)
   lib/adapters/    fetch / EventSource / localStorage / remote calls: SseSpeechFeed, HttpSessionsApi, ...
   lib/remote/      remote functions (`*.remote.ts`, server code): getSessions
   lib/stores/      Svelte runes stores built on the ports (speech, sessions, status, theme, ...)
@@ -371,11 +372,14 @@ cases and the ports `SpeechFeed`, `SpeechApi`, `SessionsApi`, `StatusApi`; `Inpu
 planned), `lib/adapters` (their HTTP/SSE implementations), `lib/stores`, `lib/components` and one
 composition file (`lib/composition.ts`) that wires adapters into stores, so components never call
 `fetch` and can be tested against fake adapters. The root layout creates the stores
-(`provideAppStores`) and components read them from the Svelte context (`appStores()`). They are
+(`provideAppStores`) and components read them from the Svelte context (`appStores()` in
+`lib/app-context.ts`, which names the stores but imports no adapter; only the root layout imports
+the composition). They are
 not module-level singletons: on the server every request renders its own app, and a shared store
 would show one viewer's state to another. The adapters call the UI's own routes through one helper
 (`lib/adapters/route-request.ts`) and don't check the answers against the schemas again: the BFF
-checked every bridge answer, and only the UI calls `/ui/api/*`. The SSE entries are the exception,
+checked every bridge answer, and only the UI calls `/ui/api/*`. Route and adapter share the answer's
+type through `RouteAnswers` (`lib/core/routes.ts`). The SSE entries are the exception,
 because the stream relay passes them on unchecked.
 
 ESLint enforces the layers (`uiLayers` in `eslint.config.js`, with the same `architecture/layers`
@@ -388,7 +392,8 @@ imports the UI). `lib/core` takes the DTO types from `shared` and its values fro
 | `lib/core`                                                       | itself, `shared` (types), `shared/rules` | packages, Svelte/SvelteKit, other layers; `fetch`, `EventSource`, browser globals, timers, `Date.now()`, `new Date()`, `console` |
 | `lib/adapters`                                                   | core, packages                        | stores, components, routes, `lib/server`                                                                                         |
 | `lib/stores`                                                     | core, Svelte                          | adapters (injected), components, `lib/server`, `lib/remote`; `fetch`, `EventSource`, `WebSocket`, `XMLHttpRequest`                             |
-| `lib/components`, `routes/**/*.svelte`, `+page.ts`, `+layout.ts` | stores, core                          | adapters, `lib/server`, `lib/remote`; the same I/O globals                                                                                   |
+| `lib/components`, `routes/**/*.svelte`, `+page.ts`, `+layout.ts` | stores, core, `lib/app-context.ts`                          | adapters, `lib/server`, `lib/remote`; the same I/O globals                                                                                   |
+| `routes/+layout.svelte`                                          | the same, and `lib/composition.ts`    | adapters, `lib/server`, `lib/remote`; the same I/O globals                                                                       |
 | `lib/server`, `lib/remote`, `*.server.ts`, `+server.ts`, `hooks.server.ts` (the BFF) | core, `shared`, SvelteKit | stores, components, adapters                                                                                                     |
 
 ### The speech table's data path
@@ -431,17 +436,22 @@ the speech store, which the monitor page re-opens whenever the selected scope ch
   page. The page seeds the sessions store with it while rendering, on the server too.
   `HttpSessionsApi.list` re-reads it with `refresh()` (every 3 s, and after a start, end or delete): a
   query keeps its last answer while anything still uses it ([decision](decisions.md#the-ui-uses-sveltekits-experimental-remote-functions)).
+- **Monitor actions**: what the page does around a session start, end, clear or delete (which
+  scope it shows next, reading the list again) is `createMonitor` (`lib/stores/monitor.svelte.ts`);
+  the page passes it the navigation.
 - **Delete session**: `HttpSessionsApi.delete` sends `DELETE /ui/api/sessions/<id>`, which calls
   `BridgeApi.deleteSession` (`DELETE /api/v1/sessions?session=<id>`). `canDeleteSession` shows the
-  button only for an ended session; the page picks the next scope with `scopeAfterDelete` before the
-  list is read again.
+  button only for an ended session; the monitor picks the next scope with `scopeAfterDelete` before
+  the list is read again.
 - **Setup check**: `deriveCheckRows` (`lib/core/setup.ts`) turns the status into the page's rows, and
-  `docsUrl` builds their links. The speech test is the voice check store: it reads the status for the
-  newest `seq`, follows every scope's speech from there (`SseSpeechFeed.listen`, the `SpeechProbe`
-  port: the stream relay without `session`) and, to send keys, adds its marker and calls
-  `HttpKeysApi.press` (`POST /ui/api/input/keys`, `BridgeApi.pressKeys`, `POST /api/v1/input/keys`
-  without `capture`). Only the speech after its own marker counts then. A new run or leaving the page
-  ends the stream ([flow](flows/web-ui.md#the-setup-check)).
+  `docsUrl` builds their links. The speech test is the voice check store. To **Listen** it reads the
+  status for the newest `seq` and follows every scope's speech from there (`SseSpeechFeed.listen`,
+  the `SpeechProbe` port: the stream relay without `session`). To send keys it makes one call,
+  `HttpKeysApi.pressAndCapture` (`POST /ui/api/input/keys`, `BridgeApi.captureKeys`,
+  `POST /api/v1/input/keys` with `capture`), so the bridge's
+  [capture](../usage/native-input.md#capturing-the-speech-an-input-causes) decides what the keys
+  caused. A new run or leaving the page ends the stream or aborts the request
+  ([flow](flows/web-ui.md#the-setup-check)).
 - **Setup instructions**: `lib/core/instructions.ts` builds the commands from the status (`tcp`, the
   services), the page's address and `http` of the active config (the server load of
   `/ui/setup/instructions`). The two Setup tabs are routes under one layout; `TabBar` links them.
