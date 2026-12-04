@@ -95,7 +95,7 @@ describe('WindowFocusService', () => {
       pid: 101,
     });
     expect(windows.focused).toEqual([mcp]);
-    expect(logger.lines).toContain('info focus mcp: "Checkout - Chromium" (pid 101)');
+    expect(logger.lines).toContain('debug focus mcp: "Checkout - Chromium" (pid 101)');
   });
 
   it('ignores windows without a title', async () => {
