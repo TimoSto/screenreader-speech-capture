@@ -97,7 +97,8 @@ describe('createSessionsStore', () => {
     await store.start('checkout test', null);
     expect(api.start).toHaveBeenCalledWith('checkout test', null);
     expect(store.currentId).toBe(1);
-    await store.end();
+    await store.end(1);
+    expect(api.end).toHaveBeenCalledWith(1);
     expect(store.currentId).toBeNull();
     stop();
   });

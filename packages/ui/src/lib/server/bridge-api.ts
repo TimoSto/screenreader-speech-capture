@@ -42,8 +42,8 @@ export interface BridgeApi {
   status(): Promise<StatusDto>;
   sessions(): Promise<SessionListDto>;
   startSession(request: StartSessionRequestDto): Promise<StartSessionResponseDto>;
-  /** Ends the current session; does nothing if none is current. */
-  endSession(): Promise<void>;
+  /** Ends the session `id`; does nothing if it is not the current one. */
+  endSession(id: number): Promise<void>;
   /** Deletes an ended session and its speech (the bridge refuses the current one). */
   deleteSession(id: number): Promise<void>;
   /** Clears the speech of the current session or of `none` (`session`: an id or `none`); it keeps running. */
@@ -147,8 +147,8 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
     status: () => read('GET', '/status', StatusSchema),
     sessions: () => read('GET', '/sessions', SessionListSchema),
     startSession: (request) => read('POST', '/sessions', StartSessionResponseSchema, request),
-    endSession: async () => {
-      await call('POST', '/sessions/end');
+    endSession: async (id) => {
+      await call('POST', `/sessions/end?session=${id}`);
     },
     deleteSession: async (id) => {
       await call('DELETE', `/sessions?session=${id}`);

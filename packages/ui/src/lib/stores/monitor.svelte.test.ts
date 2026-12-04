@@ -30,9 +30,9 @@ function setup({ kept = [2, 1] } = {}) {
       await done(`start ${name}`);
       return session(3);
     },
-    end: () => {
+    end: (id: number) => {
       sessions.sessions = kept.map(session);
-      return done('end');
+      return done(`end ${id}`);
     },
     delete: (id: number) => done(`delete ${id}`),
     refresh: () => done('refresh'),
@@ -51,14 +51,14 @@ describe('monitor', () => {
 
   it('keeps showing a session that is still listed after its end', async () => {
     const { monitor, calls } = setup();
-    await monitor.end();
-    expect(calls).toEqual(['end']);
+    await monitor.end(2);
+    expect(calls).toEqual(['end 2']);
   });
 
   it('leaves a session the bridge dropped at its end', async () => {
     const { monitor, calls } = setup({ kept: [1] });
-    await monitor.end();
-    expect(calls).toEqual(['end', 'show null']);
+    await monitor.end(2);
+    expect(calls).toEqual(['end 2', 'show null']);
   });
 
   it('reads the list again after a clear', async () => {

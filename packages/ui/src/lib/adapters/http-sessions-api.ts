@@ -25,8 +25,8 @@ export class HttpSessionsApi implements SessionsApi {
     });
   }
 
-  async end(): Promise<void> {
-    await routeRequest(`${this.url}/end`, { method: 'POST' });
+  async end(id: number): Promise<void> {
+    await routeRequest(`${this.url}/${id}/end`, { method: 'POST' });
   }
 
   async delete(id: number): Promise<void> {

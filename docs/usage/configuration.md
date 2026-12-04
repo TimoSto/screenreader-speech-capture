@@ -8,9 +8,8 @@ Precedence: **CLI flags > environment variables > config file > defaults**.
 
 - Config file: `%APPDATA%\screenreader-speech-capture\config.json` (on Linux and macOS, for
   development: `$XDG_CONFIG_HOME` or `~/.config`, then `screenreader-speech-capture/config.json`).
-  `--config <path>` / `SR_SPEECH_CONFIG` selects another file; an empty `SR_SPEECH_CONFIG` counts as
-  not set, an empty `--config` is an error. The file holds only the settings saved so far;
-  everything else comes from the defaults.
+  `--config <path>` / `SR_SPEECH_CONFIG` selects another file; an empty `--config` is an error. The
+  file holds only the settings saved so far; everything else comes from the defaults.
 - A section or setting in the file that the bridge doesn't know (a typo, or a file saved by a later
   release before a downgrade) is ignored, with a warning in the bridge log:
   `[config] WARN tcp.prot: unknown setting in …\config.json, ignored`. Saving keeps it in the file.
@@ -25,7 +24,8 @@ Precedence: **CLI flags > environment variables > config file > defaults**.
 - Environment variables: `SR_SPEECH_` + the flag name in upper snake case, for example
   `SR_SPEECH_TCP_PORT=4449`, `SR_SPEECH_HTTP_PORT=5151`, `SR_SPEECH_NO_MCP=1`. Switches
   (`SR_SPEECH_NO_MCP`, `SR_SPEECH_CONSOLE_SPEECH`, …) are on with `1`, `true`, `yes` or `on`;
-  `0`, `false`, `no`, `off` or empty count as not set.
+  `0`, `false`, `no` or `off` count as not set. An empty variable of any kind counts as not set too
+  (an empty flag doesn't: `--allowed-hosts=` clears the config file's list).
 - The **Settings** page of the [web UI](web-ui.md#settings) edits the TCP port, the text encoding, the speech buffer size, the Playwright server, the Playwright version, Playwright MCP and the log level through `PUT /api/v1/config`; [the other settings](web-ui.md#settings-without-a-field) have no field.
 - `--http-host` / `SR_SPEECH_HTTP_HOST` replace `--host` / `SR_SPEECH_HOST`. The old names stop the
   start with an error that names the new one.
