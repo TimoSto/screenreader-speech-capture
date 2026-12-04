@@ -13,9 +13,16 @@ import type { RecordOptions } from './speech-capture.js';
 export interface ClickOptions extends CallOptions {
   /** Default `left`. */
   button?: MouseButton | undefined;
+  /**
+   * Let the bridge put a marker into the speech log before the input (API 1.34,
+   * docs/usage/native-input.md#markers-in-the-speech-log). Default `true`.
+   */
+  mark?: boolean | undefined;
 }
 
 export interface PressKeysOptions extends CallOptions {
+  /** As for a click: one marker for the whole call. Default `true`. */
+  mark?: boolean | undefined;
   /** Pause between the chords of a sequence in milliseconds. Default: the bridge's (50). */
   delayMs?: number | undefined;
   /**
@@ -52,7 +59,10 @@ export interface InputRecording extends InputResult {
    * bridge sends in one answer (10000 entries).
    */
   truncated: boolean;
-  /** The `seq` of the newest entry right before the input: the recording is the speech after it. */
+  /**
+   * The `seq` of the newest entry right before the input, since API 1.34 the input's own marker
+   * unless `mark` is `false`: the recording is the speech after it.
+   */
   startSeq: number;
 }
 

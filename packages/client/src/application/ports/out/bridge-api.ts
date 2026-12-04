@@ -53,6 +53,13 @@ export interface SpeechFeedOptions {
   onRetry?: ((error: Error) => void) | undefined;
 }
 
+/** A click to send. */
+export type ClickInput = ScreenPoint & {
+  button?: MouseButton | undefined;
+  /** As `KeyPress.mark`. */
+  mark?: boolean | undefined;
+};
+
 /** Keys to send. */
 export interface KeyPress {
   keys: string | readonly string[];
@@ -62,6 +69,8 @@ export interface KeyPress {
    * `BridgeHttpError` `WRONG_WINDOW` before anything is sent.
    */
   expectedTarget?: ExpectedTarget | undefined;
+  /** `mark` (API 1.34). A bridge before it adds no marker, so `false` isn't sent to it. */
+  mark?: boolean | undefined;
 }
 
 /**
@@ -108,10 +117,7 @@ export interface BridgeApi {
   /** `GET /api/v1/sessions` (API 1.3). */
   listSessions(call?: CallOptions): Promise<SessionList>;
   /** `POST /api/v1/input/click` (API 1.14): a native click. */
-  click(
-    request: ScreenPoint & { button?: MouseButton | undefined },
-    call?: CallOptions,
-  ): Promise<InputResult>;
+  click(request: ClickInput, call?: CallOptions): Promise<InputResult>;
   /** `POST /api/v1/input/keys` (API 1.14). */
   pressKeys(request: KeyPress, call?: CallOptions): Promise<InputResult>;
   /**
@@ -124,7 +130,7 @@ export interface BridgeApi {
   ): Promise<FocusedWindow>;
   /** `POST /api/v1/input/click` with `capture` (API 1.19): the click and the speech it caused. */
   captureClick(
-    request: ScreenPoint & { button?: MouseButton | undefined; capture: CaptureRequest },
+    request: ClickInput & { capture: CaptureRequest },
     call?: CallOptions,
   ): Promise<InputCapture>;
   /** `POST /api/v1/input/keys` with `capture` (API 1.19): the keys and the speech they caused. */

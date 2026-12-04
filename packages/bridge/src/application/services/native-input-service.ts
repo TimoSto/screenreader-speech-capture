@@ -20,7 +20,9 @@ import type { Logger } from '../ports/out/logger.js';
 import type { ProcessSupervisor } from '../support/process-supervisor.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
 import { BROWSER_TARGETS } from '../support/browser-targets.js';
+import { addInputMarker } from '../support/input-marker.js';
 import type { InputQueue } from '../support/input-queue.js';
+import type { SpeechLog } from '../../domain/speech-log.js';
 
 interface NativeInputServiceDeps {
   injector: InputInjector;
@@ -28,7 +30,9 @@ interface NativeInputServiceDeps {
   windows: Pick<WindowSystem, 'foregroundWindow' | 'processTree'>;
   /** The supervisors of the services whose browsers an input may require. */
   services: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'pid'>>>;
-  clock: Pick<Clock, 'sleep'>;
+  clock: Pick<Clock, 'now' | 'sleep'>;
+  /** Gets a marker for every request that sends input. */
+  log: Pick<SpeechLog, 'append'>;
   logger: Logger;
   /** The input queue, shared with the window focus. */
   queue: InputQueue;
@@ -62,11 +66,17 @@ function parseKeys(keys: string | readonly string[]): KeyChord[] {
  *
  * Keys with an `expectedTarget` are checked before every chord and stop at the first one whose
  * window in front isn't of that browser (docs/usage/native-input.md#requiring-a-target-window).
+ *
+ * A request that gets to send its input puts one marker into the speech log first, unless it says
+ * `mark: false` (docs/usage/native-input.md#markers-in-the-speech-log).
  */
 export class NativeInputService implements SendNativeInput {
   constructor(private readonly deps: NativeInputServiceDeps) {}
 
-  async click({ x, y, button = 'left' }: ClickRequest, hooks: InputHooks = {}): Promise<SentInput> {
+  async click(
+    { x, y, button = 'left', mark = true }: ClickRequest,
+    hooks: InputHooks = {},
+  ): Promise<SentInput> {
     checkCoordinate('x', x);
     checkCoordinate('y', y);
     if (!MOUSE_BUTTONS.includes(button)) {
@@ -78,6 +88,7 @@ export class NativeInputService implements SendNativeInput {
         await hooks.beforeInject?.();
         const before = await this.sentTo();
         signal.throwIfAborted();
+        this.announce(mark ? `click: ${button} ${x},${y}` : undefined, hooks);
         await this.deps.injector.click(x, y, button);
         sent = true;
         this.deps.logger.info(`click ${button} at ${x},${y}`);
@@ -89,7 +100,7 @@ export class NativeInputService implements SendNativeInput {
   }
 
   async pressKeys(
-    { keys, delayMs: delay = delayMs.default, expectedTarget }: PressKeysRequest,
+    { keys, delayMs: delay = delayMs.default, expectedTarget, mark = true }: PressKeysRequest,
     hooks: InputHooks = {},
   ): Promise<SentInput> {
     const chords = parseKeys(keys);
@@ -100,7 +111,10 @@ export class NativeInputService implements SendNativeInput {
       throw invalidField('expectedTarget', 'must be mcp or playwright');
     }
     this.checkSupported(chords);
-    const text = `keys ${typeof keys === 'string' ? keys : keys.join(' ')}`;
+    const list = typeof keys === 'string' ? [keys] : keys;
+    const text = `keys ${list.join(' ')}`;
+    // A chord may be written with spaces around its `+`; in the label, a space separates chords.
+    const label = `keys: ${list.map((chord) => chord.replace(/\s+/g, '')).join(' ')}`;
     let sent = 0;
     return this.deps.queue.exclusive(
       async (signal) => {
@@ -119,6 +133,7 @@ export class NativeInputService implements SendNativeInput {
             // The check takes a moment too.
             signal.throwIfAborted();
           }
+          if (index === 0) this.announce(mark ? label : undefined, hooks);
           await this.press(chord);
           sent++;
         }
@@ -129,6 +144,16 @@ export class NativeInputService implements SendNativeInput {
       () =>
         sent === chords.length ? undefined : `${text}: ${sent} of ${chords.length} chords sent`,
     );
+  }
+
+  /**
+   * Right before a request's first input: its marker (none without a `label`, or where nothing
+   * can be sent anyway), then `onSend`.
+   */
+  private announce(label: string | undefined, { onSend }: InputHooks): void {
+    const { injector, log, clock } = this.deps;
+    if (label !== undefined && injector.availability.available) addInputMarker(log, clock, label);
+    onSend?.();
   }
 
   /**

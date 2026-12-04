@@ -6,6 +6,11 @@ export interface ClickRequest {
   y: number;
   /** Default `left`. */
   button?: MouseButton | undefined;
+  /**
+   * Put a marker into the speech log (docs/usage/native-input.md#markers-in-the-speech-log).
+   * Default `true`.
+   */
+  mark?: boolean | undefined;
 }
 
 export interface PressKeysRequest {
@@ -18,6 +23,8 @@ export interface PressKeysRequest {
    * (docs/usage/native-input.md#requiring-a-target-window).
    */
   expectedTarget?: FocusTarget | undefined;
+  /** As for a click: one marker for the whole request. Default `true`. */
+  mark?: boolean | undefined;
 }
 
 /** What is known about input that was sent. */
@@ -40,6 +47,11 @@ export interface InputHooks {
    * other input runs between it and the input. If it rejects, nothing is sent.
    */
   beforeInject?: (() => Promise<void> | void) | undefined;
+  /**
+   * Runs once, right before the first input goes out: after the last check and after the
+   * request's marker, with nothing in between that lets other work run.
+   */
+  onSend?: (() => void) | undefined;
 }
 
 /**

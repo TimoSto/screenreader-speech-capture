@@ -47,6 +47,23 @@ describe('withTestSession teardown', () => {
     expect(await current()).toBeNull();
   });
 
+  it('shows markers in the transcript, such as those of native input', async () => {
+    const { api, attachments, run } = setup();
+    await run(async () => {
+      await api.pressKeys({ keys: 'Tab' });
+      api.speak('Submit, button');
+    });
+    expect(attachments).toEqual(['[marker] keys: Tab\nSubmit, button']);
+  });
+
+  it('still says that nothing was spoken when there are only markers', async () => {
+    const { api, attachments, run } = setup();
+    await run(async () => {
+      await api.pressKeys({ keys: 'Tab' });
+    });
+    expect(attachments).toEqual(['[marker] keys: Tab\n(no speech)']);
+  });
+
   it.each([
     ['the bridge fails', httpError(500, 'INTERNAL', 'boom')],
     ['the bridge is unreachable', new BridgeUnreachableError('http://vm:5151')],

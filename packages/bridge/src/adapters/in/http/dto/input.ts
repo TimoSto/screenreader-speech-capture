@@ -23,13 +23,13 @@ export function toFocusRequest({ target, title }: FocusRequestDto): FocusRequest
   return { target, title };
 }
 
-export function toClickRequest({ x, y, button }: ClickRequestDto): ClickRequest {
-  return { x, y, button };
+export function toClickRequest({ x, y, button, mark }: ClickRequestDto): ClickRequest {
+  return { x, y, button, mark };
 }
 
 export function toPressKeysRequest(dto: KeysRequestDto): PressKeysRequest {
-  const { keys, delayMs, expectedTarget } = dto;
-  return { keys, delayMs, expectedTarget };
+  const { keys, delayMs, expectedTarget, mark } = dto;
+  return { keys, delayMs, expectedTarget, mark };
 }
 
 export function toCaptureOptions(dto: CaptureOptionsDto): CaptureOptions {

@@ -902,6 +902,19 @@ describe('native input commands', () => {
     expect((await cli(['press', 'ctrl+Home', 'PgDn'], fake)).code).toBe(EXIT.ok);
   });
 
+  it('--no-mark keeps press and click from marking the speech log', async () => {
+    const fake = fakeSpeech();
+    await cli(['press', 'h', '--no-mark'], fake);
+    await cli(['click', '--x', '1', '--y', '2', '--no-mark'], fake);
+    await cli(['press', 'h', '--no-mark', '--capture', '--first-within', '0'], fake);
+    expect(fake.api.calls).toEqual([
+      'keys h mark=false',
+      'click left 1,2 mark=false',
+      'keys h mark=false',
+    ]);
+    expect(fake.api.entries).toEqual([]);
+  });
+
   it('press --expect hands on the target, with and without --capture', async () => {
     const fake = fakeSpeech();
     await cli(['press', 'Enter', '--expect', 'mcp'], fake);
@@ -1112,7 +1125,8 @@ describe('native input commands', () => {
       entries: [],
       truncated: false,
       status: 'no-speech',
-      startSeq: 0,
+      // The markers of the two presses.
+      startSeq: 2,
     });
   });
 
@@ -1127,7 +1141,7 @@ describe('native input commands', () => {
     const result = await cli([...command, '--capture', ...options, '--json'], fake);
     expect(result.code).toBe(code);
     // Checked on its own: the output schema would also accept an answer without it.
-    expect(JSON.parse(result.stdout)).toMatchObject({ startSeq: 2 });
+    expect(JSON.parse(result.stdout)).toMatchObject({ startSeq: 3 });
   });
 
   const SHOP = { title: 'Shop - Chromium', pid: 9 };

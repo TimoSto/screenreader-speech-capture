@@ -51,6 +51,15 @@ export type CaptureOptionsDto = v.InferOutput<typeof CaptureOptionsSchema>;
 
 const capture = v.optional(CaptureOptionsSchema);
 
+const mark = v.pipe(
+  v.optional(v.boolean()),
+  v.description(
+    'Put a marker into the speech log right before the input is sent (`keys: Tab`, ' +
+      '`click: left 640,12`), `true` if omitted ' +
+      '(docs/usage/native-input.md#markers-in-the-speech-log). Added in API 1.34.',
+  ),
+);
+
 export const ForegroundWindowSchema = v.pipe(
   v.object({
     title: v.pipe(v.string(), v.description('The window title, empty for a window without one.')),
@@ -104,8 +113,8 @@ export const InputCaptureSchema = v.pipe(
     startSeq: v.pipe(
       v.pipe(v.number(), v.integer(), v.minValue(0)),
       v.description(
-        'The `seq` of the newest entry right before the input was sent: the capture holds the ' +
-          'speech after it.',
+        'The `seq` of the newest entry right before the input was sent, since API 1.34 the ' +
+          "input's own marker unless it said `mark: false`: the capture holds the speech after it.",
       ),
     ),
     entries: v.pipe(
@@ -157,6 +166,7 @@ export const ClickRequestSchema = v.pipe(
       v.optional(v.picklist(MOUSE_BUTTONS)),
       v.description('Mouse button, `left` if omitted.'),
     ),
+    mark,
     capture,
   }),
   v.description(
@@ -199,6 +209,7 @@ export const KeysRequestSchema = v.pipe(
           '(docs/usage/native-input.md#requiring-a-target-window). Added in API 1.32.',
       ),
     ),
+    mark,
     capture,
   }),
   v.description('`POST /input/keys`: send key presses to the focused window. Added in API 1.14.'),

@@ -5,6 +5,7 @@ import {
   API_PREFIX,
   checkDto,
   InputCaptureSchema,
+  type SpeechListDto,
   type StatusDto,
 } from '@screenreader-speech-capture/shared';
 import { DisabledInputInjector } from '../src/adapters/out/input/disabled-input-injector.js';
@@ -97,6 +98,7 @@ describe('native input API', () => {
     ['/input/keys', { keys: 'a', capture: 1 }, 'capture'],
     ['/input/keys', { keys: 'a', capture: { quietForMs: 'x' } }, 'capture.quietForMs'],
     ['/input/click', { x: 1, y: 1, capture: { timeoutMs: -1 } }, 'capture.timeoutMs'],
+    ['/input/keys', { keys: 'a', mark: 'no' }, 'mark'],
   ])('answers 400 for a bad body on %s', async (path, body, field) => {
     const inputInjector = new RecordingInputInjector();
     const bridge = await start({}, { inputInjector });
@@ -153,7 +155,7 @@ describe('native input API', () => {
     expect(res.status).toBe(200);
     const check = checkDto(InputCaptureSchema, await res.json());
     if (!check.ok) throw new Error(`${check.field}: ${check.message}`);
-    expect(check.value).toMatchObject({ status: 'silent', startSeq: 1, omitted: 0 });
+    expect(check.value).toMatchObject({ status: 'silent', startSeq: 2, omitted: 0 });
     expect(check.value.entries.map((e) => e.text)).toEqual(['Heading level 1, Welcome']);
     expect(inputInjector.calls).toEqual(['tap h']);
   });
@@ -169,12 +171,26 @@ describe('native input API', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       status: 'no-speech',
-      startSeq: 0,
+      startSeq: 1,
       entries: [],
       omitted: 0,
       truncated: false,
     });
     expect(inputInjector.calls).toEqual(['click left 5,6']);
+  });
+
+  it('puts a marker into the speech log for input, unless the request says mark: false', async () => {
+    const bridge = await start({}, { inputInjector: new RecordingInputInjector() });
+    await post(bridge.httpPort, '/input/keys', { keys: 'Insert+T' });
+    await post(bridge.httpPort, '/input/click', { x: 5, y: 6, button: 'right' });
+    await post(bridge.httpPort, '/input/keys', { keys: 'a', mark: false });
+    await post(bridge.httpPort, '/input/click', { x: 5, y: 6, mark: false });
+    const res = await fetch(`http://127.0.0.1:${bridge.httpPort}${API_PREFIX}/speech`);
+    const { entries } = (await res.json()) as SpeechListDto;
+    expect(entries.map((e) => `${e.kind} ${e.text}`)).toEqual([
+      'marker keys: Insert+T',
+      'marker click: right 5,6',
+    ]);
   });
 
   it('answers 409 INPUT_DISABLED for a capture when input is not available', async () => {

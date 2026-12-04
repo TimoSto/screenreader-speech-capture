@@ -371,8 +371,24 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
         keys: 'h',
         capture: { firstWithinMs: 2000, quietForMs: 200, timeoutMs: 5000 },
       });
-      expect(capture).toMatchObject({ status: 'silent', startSeq: 1, omitted: 0 });
+      // The start is the input's own marker.
+      expect(capture).toMatchObject({ status: 'silent', startSeq: 2, omitted: 0 });
       expect(texts(capture.entries)).toEqual(['Heading']);
+    });
+
+    it('marks input before the speech it causes, unless told not to', async () => {
+      const subject = await setup();
+      subject.sayAfterInput('Heading');
+      await subject.api().captureKeys({ keys: ['h', 'Insert+T'], capture: { quietForMs: 50 } });
+      await subject.api().click({ x: 1, y: 2 });
+      await subject.api().pressKeys({ keys: 'a', mark: false });
+      await subject.api().click({ x: 1, y: 2, mark: false });
+      const { entries } = await subject.api().listSpeech({ since: 0 });
+      expect(entries.map((e) => `${e.kind} ${e.text}`)).toEqual([
+        'marker keys: h Insert+T',
+        'speech Heading',
+        'marker click: left 1,2',
+      ]);
     });
 
     it('says no-speech when the input causes none', async () => {

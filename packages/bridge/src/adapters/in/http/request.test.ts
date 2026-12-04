@@ -224,8 +224,12 @@ describe('typedBody', () => {
   // Every field set, so a field of a kind `typedBody` doesn't support fails here.
   it.each([
     ['focus', FocusRequestSchema, { target: 'mcp', title: 't' }],
-    ['click', ClickRequestSchema, { x: 1, y: 2, button: 'left', capture }],
-    ['keys', KeysRequestSchema, { keys: ['a'], delayMs: 0, expectedTarget: 'mcp', capture }],
+    ['click', ClickRequestSchema, { x: 1, y: 2, button: 'left', mark: false, capture }],
+    [
+      'keys',
+      KeysRequestSchema,
+      { keys: ['a'], delayMs: 0, expectedTarget: 'mcp', mark: false, capture },
+    ],
     ['session', StartSessionRequestSchema, { name: 'n', run: 'r' }],
     ['marker', MarkerRequestSchema, { label: 'l' }],
   ])('accepts a full %s request', (_name, schema, body) => {
@@ -283,10 +287,10 @@ describe('typedBody', () => {
   });
 
   it('does not pass a field of a kind it does not support', () => {
-    const schema = { entries: { flag: { type: 'boolean' } } } as unknown as Parameters<
+    const schema = { entries: { when: { type: 'date' } } } as unknown as Parameters<
       typeof typedBody
     >[0];
-    expect(() => typedBody(schema, { flag: true })).toThrow('boolean is not supported');
+    expect(() => typedBody(schema, { when: new Date(0) })).toThrow('date is not supported');
   });
 });
 

@@ -19,6 +19,7 @@ import {
 import type {
   BridgeApi,
   CaptureRequest,
+  ClickInput,
   InputCapture,
   KeyPress,
   SpeechFeedOptions,
@@ -31,10 +32,9 @@ import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import type { SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
 import type {
   FocusedWindow,
+  ExpectedTarget,
   FocusTarget,
   InputResult,
-  MouseButton,
-  ScreenPoint,
 } from '../../../domain/native-input.js';
 import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
@@ -60,6 +60,7 @@ import {
   activeSession,
   CAPTURE_NEEDS,
   checkKeyGuard,
+  dropUnknownMark,
   INPUT_NEEDS,
   keyNeeds,
   refusesParameter,
@@ -203,13 +204,10 @@ export class FetchBridgeApi implements BridgeApi {
     });
   }
 
-  click(
-    request: ScreenPoint & { button?: MouseButton | undefined },
-    call?: CallOptions,
-  ): Promise<InputResult> {
-    return cancellable(call, (cancel) =>
+  click(request: ClickInput, call?: CallOptions): Promise<InputResult> {
+    return cancellable(call, async (cancel) =>
       this.input('/input/click', {
-        body: clickBody(request),
+        body: clickBody(await this.forBridge(request, cancel)),
         cancel,
         timeoutMs: inputTimeout(),
         input: true,
@@ -220,9 +218,9 @@ export class FetchBridgeApi implements BridgeApi {
 
   pressKeys(request: KeyPress, call?: CallOptions): Promise<InputResult> {
     return cancellable(call, async (cancel) => {
-      await this.requireGuard(request, cancel);
+      const sendable = await this.forBridge(request, cancel);
       return this.input('/input/keys', {
-        body: keysBody(request),
+        body: keysBody(sendable),
         cancel,
         timeoutMs: inputTimeout(sequenceMs(request)),
         input: true,
@@ -253,12 +251,12 @@ export class FetchBridgeApi implements BridgeApi {
   }
 
   captureClick(
-    request: ScreenPoint & { button?: MouseButton | undefined; capture: CaptureRequest },
+    request: ClickInput & { capture: CaptureRequest },
     call?: CallOptions,
   ): Promise<InputCapture> {
     return cancellable(call, async (cancel) => {
       const body: ClickRequestDto = {
-        ...clickBody(request),
+        ...clickBody(await this.forBridge(request, cancel)),
         capture: captureBody(request.capture),
       };
       return toInputCapture(
@@ -278,8 +276,8 @@ export class FetchBridgeApi implements BridgeApi {
     call?: CallOptions,
   ): Promise<InputCapture> {
     return cancellable(call, async (cancel) => {
-      await this.requireGuard(request, cancel);
-      const body: KeysRequestDto = { ...keysBody(request), capture: captureBody(request.capture) };
+      const sendable = await this.forBridge(request, cancel);
+      const body: KeysRequestDto = { ...keysBody(sendable), capture: captureBody(request.capture) };
       return toInputCapture(
         await this.#http.json(InputCaptureSchema, 'POST', '/input/keys', {
           body,
@@ -310,17 +308,22 @@ export class FetchBridgeApi implements BridgeApi {
     );
   }
 
-  /** Rejects before keys with an `expectedTarget` reach a bridge that doesn't know it. */
-  private async requireGuard(
-    { expectedTarget }: KeyPress,
-    cancel: AbortSignal | undefined,
-  ): Promise<void> {
-    if (expectedTarget === undefined) return;
+  /**
+   * The input request as the bridge can take it, asked before anything is sent, and only for a
+   * request that depends on the bridge's version: rejects keys with an `expectedTarget` that the
+   * bridge doesn't know, and leaves out a `mark: false` it would refuse.
+   */
+  private async forBridge<
+    T extends { mark?: boolean | undefined; expectedTarget?: ExpectedTarget | undefined },
+  >(request: T, cancel: AbortSignal | undefined): Promise<T> {
+    const guarded = request.expectedTarget !== undefined;
+    if (!guarded && request.mark !== false) return request;
     const response = await this.#http.request('GET', '/status', { cancel });
     // Only the header is needed.
     const bridge = response.headers.get(API_VERSION_HEADER);
     await response.body?.cancel();
-    checkKeyGuard(bridge);
+    if (guarded) checkKeyGuard(bridge);
+    return request.mark === false ? dropUnknownMark(request, bridge) : request;
   }
 
   /** An input request without a capture. */

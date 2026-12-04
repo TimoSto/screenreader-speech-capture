@@ -285,6 +285,27 @@ describe('FetchBridgeApi requests', () => {
     },
   );
 
+  it('sends mark: false to a bridge that knows it, and only then', async () => {
+    const { fetch, calls } = versioned('1.34');
+    await api(fetch).pressKeys({ keys: 'a', mark: false });
+    await api(fetch).click({ x: 1, y: 2, mark: true });
+    expect(calls.map(({ method, body }) => [method, body])).toEqual([
+      ['GET', undefined],
+      ['POST', { keys: 'a', mark: false }],
+      ['POST', { x: 1, y: 2 }],
+    ]);
+  });
+
+  it.each(['1.33', null])('leaves mark out for a bridge that speaks API %s', async (version) => {
+    const { fetch, calls } = versioned(version);
+    await api(fetch).pressKeys({ keys: 'a', mark: false });
+    await api(fetch).click({ x: 1, y: 2, mark: false });
+    expect(calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([
+      { keys: 'a' },
+      { x: 1, y: 2 },
+    ]);
+  });
+
   const front = { title: 'Shop - Chromium', pid: 9 };
 
   it.each<[string, () => Response, unknown]>([

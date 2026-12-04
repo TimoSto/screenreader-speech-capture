@@ -89,22 +89,22 @@ sequenceDiagram
     SR->>L: seq 41 "Heading level 1, Welcome" (page load)
     T->>C: recordKeys("h")
     C->>L: send h, capture the speech
-    Note over L: startSeq = 41, the newest entry before the key
-    SR->>L: seq 42 "Heading level 2, Contact"
-    L-->>C: entries seq 42, startSeq 41
-    C-->>T: entries seq 42
-    Note over C: cursor = 42
+    Note over L: marker seq 42 "keys: h",<br/>startSeq = 42, the newest entry before the key
+    SR->>L: seq 43 "Heading level 2, Contact"
+    L-->>C: entries seq 43, startSeq 42
+    C-->>T: entries seq 43
+    Note over C: cursor = 43
     T->>T: page.keyboard.press("Tab")
-    SR->>L: seq 43 "Send, button"
+    SR->>L: seq 44 "Send, button"
     T->>C: waitForOutput(/Contact/)
-    C->>L: speech after 42
-    L-->>C: seq 43, no match
-    C-->>T: SpeechTimeoutError: seq 41 and 42 are behind the cursor
+    C->>L: speech after 43
+    L-->>C: seq 44, no match
+    C-->>T: SpeechTimeoutError: seq 41 and 43 are behind the cursor
     T->>C: waitForOutput(/Contact/, since: 41)
     C->>L: speech after 41
-    L-->>C: seq 42, 43
-    C-->>T: seq 42
-    Note over C: cursor stays 42, it doesn't move backwards
+    L-->>C: seq 43, 44
+    C-->>T: seq 43
+    Note over C: cursor stays 43, it doesn't move backwards
 ```
 
 ## A recording without speech, or without a pause
@@ -124,13 +124,14 @@ sequenceDiagram
     SR->>L: seq 41 "Heading level 1, Welcome"
     T->>C: recordKeys("h")
     C->>L: send h, capture the speech
+    Note over L: marker seq 42 "keys: h"
     alt nothing said within firstWithin
-        L-->>C: no entries, startSeq 41
+        L-->>C: no entries, startSeq 42
         C-->>T: entries empty
-        Note over C: cursor = 41
+        Note over C: cursor = 42
     else speech goes on until timeout
         loop no pause of quietFor
-            SR->>L: seq 42, 43, ...
+            SR->>L: seq 43, 44, ...
         end
         L-->>C: status timeout, the entries so far
         C-->>T: SpeechTimeoutError with the entries

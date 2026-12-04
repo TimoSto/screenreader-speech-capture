@@ -29,6 +29,10 @@ export interface WindowSystem {
   processTree(rootPid: number): Promise<Set<number>>;
   /** The visible top-level windows without an owner window, front to back. */
   topLevelWindows(): Promise<AppWindow[]>;
-  /** Makes the window the foreground window; `true` if it is the foreground window afterwards. */
+  /**
+   * Makes the window the foreground window; `true` if it is the foreground window afterwards.
+   * Settles without waiting for I/O, so the caller's focus marker gets into the speech log ahead
+   * of the speech the focus causes.
+   */
   bringToFront(window: AppWindow): Promise<boolean>;
 }

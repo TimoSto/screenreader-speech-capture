@@ -28,6 +28,18 @@ export const CAPTURE_NEEDS: Needs = {
   answer: API_SINCE.inputCapture,
 };
 
+/**
+ * `request` without `mark: false` for a bridge, speaking `bridge` (`null`: it sends no version),
+ * that doesn't know the field: it would refuse the input, and adds no marker anyway.
+ */
+export function dropUnknownMark<T extends { mark?: boolean | undefined }>(
+  request: T,
+  bridge: string | null,
+): T {
+  if (bridge !== null && !isOlderApi(bridge, API_SINCE.inputMark)) return request;
+  return { ...request, mark: undefined };
+}
+
 /** `needs` of a key request: an older bridge refuses the `keys` that name a numpad key. */
 export function keyNeeds(needs: Needs, keys: string | readonly string[]): Needs {
   const numpad = (typeof keys === 'string' ? [keys] : keys).some((chord) => {

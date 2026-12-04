@@ -63,6 +63,7 @@ sequenceDiagram
         OS->>Br: browser window becomes foreground
         SR->>SR: reads the new foreground window
     end
+    Note over B: marker "focus: playwright" in the speech log
     B-->>C: 200 {"title": "sr-focus-k3x9 - Chromium", "pid": 4242}
     C->>Br: document.title = original title
     C->>Br: page.bringToFront(): keyboard focus from the toolbar into the page
@@ -94,7 +95,7 @@ sequenceDiagram
 
     T->>C: pressKeys('Insert+T')
     C->>B: POST /api/v1/input/keys {"keys": "Insert+T"}
-    Note over B,OS: in the input queue: read the foreground window
+    Note over B,OS: in the input queue: read the foreground window,<br/>add the marker "keys: Insert+T"
     B->>OS: keyToggle Insert down, tap T, Insert up
     OS->>SR: keyboard hook: "read window title"
     B-->>C: 200 {"window": {"title": "Checkout - Google Chrome", "pid": 4242}}
@@ -131,7 +132,8 @@ sequenceDiagram
 
 ## Capture the speech a command causes
 
-With `capture`, the bridge notes the newest `seq` in the input queue right before the keys, then
+With `capture`, the bridge notes the newest `seq` (the input's
+[marker](../native-input.md#markers-in-the-speech-log)) in the input queue right before the keys, then
 follows the speech after it and times the silence from the entries' `receivedAt`. Details:
 [Capturing the speech an input causes](../native-input.md#capturing-the-speech-an-input-causes).
 
@@ -148,7 +150,7 @@ sequenceDiagram
     opt settleMs > 0
         Note over B: wait until the newest speech is settleMs old
     end
-    Note over B: in the input queue: startSeq = newest seq (4711),<br/>read the foreground window
+    Note over B: in the input queue: read the foreground window,<br/>add the marker "keys: h", startSeq = its seq (4711)
     B->>OS: robotjs key tap
     OS->>SR: keyboard hook: "next heading"
     SR->>B: "Shipping, heading level 2" (TCP :4449)

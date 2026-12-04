@@ -2,6 +2,7 @@ import { httpError } from '../src/adapters/out/http/http-error.js';
 import type {
   BridgeApi,
   CaptureRequest,
+  ClickInput,
   InputCapture,
   KeyPress,
   SpeechFeedOptions,
@@ -294,18 +295,26 @@ export class FakeBridgeApi implements BridgeApi {
     };
   }
 
-  click(request: { x: number; y: number; button?: string | undefined }): Promise<InputResult> {
-    this.calls.push(`click ${request.button ?? 'left'} ${request.x},${request.y}`);
-    return this.fail() ?? Promise.resolve(this.sentTo());
+  click(request: ClickInput): Promise<InputResult> {
+    const click = `${request.button ?? 'left'} ${request.x},${request.y}`;
+    this.calls.push(`click ${click}${request.mark === false ? ' mark=false' : ''}`);
+    return this.fail() ?? Promise.resolve(this.send(`click: ${click}`, request.mark));
   }
 
   pressKeys(request: KeyPress): Promise<InputResult> {
     const keys = typeof request.keys === 'string' ? request.keys : request.keys.join(' ');
     this.calls.push(
       `keys ${keys}${request.delayMs === undefined ? '' : ` delay=${request.delayMs}`}` +
-        (request.expectedTarget === undefined ? '' : ` expect=${request.expectedTarget}`),
+        (request.expectedTarget === undefined ? '' : ` expect=${request.expectedTarget}`) +
+        (request.mark === false ? ' mark=false' : ''),
     );
-    return this.fail() ?? Promise.resolve(this.sentTo());
+    return this.fail() ?? Promise.resolve(this.send(`keys: ${keys}`, request.mark));
+  }
+
+  /** Marks the input in the log as the bridge does, then says where it went. */
+  private send(label: string, mark = true): InputResult {
+    if (mark) this.markedSeq = this.add('marker', label).seq;
+    return this.sentTo();
   }
 
   private sentTo(): InputResult {
@@ -327,12 +336,11 @@ export class FakeBridgeApi implements BridgeApi {
         (request.title === undefined || w.titleOf().includes(request.title)),
     );
     if (!found) return Promise.reject(httpError(404, 'NOT_FOUND', 'No such window'));
+    this.add('marker', `focus: ${request.target}`);
     return Promise.resolve({ title: found.titleOf(), pid: found.pid });
   }
 
-  captureClick(
-    request: { x: number; y: number; button?: string | undefined } & { capture: CaptureRequest },
-  ): Promise<InputCapture> {
+  captureClick(request: ClickInput & { capture: CaptureRequest }): Promise<InputCapture> {
     return this.capture(request.capture, () => this.click(request));
   }
 
@@ -353,8 +361,11 @@ export class FakeBridgeApi implements BridgeApi {
     if (!clock) throw new Error('FakeBridgeApi.clock is needed for a capture');
     this.captures.push(capture);
     const { quietForMs = 500, firstWithinMs = 2000, timeoutMs = 10_000 } = capture;
-    const startSeq = this.seq;
+    const head = this.seq;
+    this.markedSeq = undefined;
     const sent = await send();
+    // The bridge reads the start after the input's marker.
+    const startSeq = this.markedSeq ?? head;
     const start = clock.now();
     const end = start + timeoutMs;
     const spoken = () => this.entries.filter((e) => e.seq > startSeq && e.kind === 'speech');
@@ -483,6 +494,9 @@ export class FakeBridgeApi implements BridgeApi {
   private foreign(since: number): boolean {
     return since > 0 && (since < this.runStart - 1 || since > this.seq);
   }
+
+  /** The `seq` of the last input's marker. */
+  private markedSeq: number | undefined;
 
   private add(kind: SpeechEntry['kind'], text: string): SpeechEntry {
     const entry: SpeechEntry = {

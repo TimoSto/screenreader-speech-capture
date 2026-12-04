@@ -5,6 +5,7 @@ import {
   MemoryLogger,
   RecordingInputInjector,
 } from '../../../test/fakes.js';
+import { SpeechLog } from '../../domain/speech-log.js';
 import { SerialInputQueue } from '../support/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
 import { TITLE_WAIT, WindowFocusService } from './window-focus-service.js';
@@ -31,15 +32,18 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   };
   const { signal: shutdown } = new AbortController();
   const queue = new SerialInputQueue({ shutdown, logger });
-  const input = new NativeInputService({ injector, windows, services, clock, logger, queue });
+  const log = new SpeechLog(100);
+  const input = new NativeInputService({ injector, windows, services, clock, log, logger, queue });
   const service = new WindowFocusService({
     windows,
     queue,
     services,
     clock,
+    log,
     logger,
   });
-  return { windows, service, input, injector, logger };
+  const marked = () => log.page(0).entries.map((e) => e.text);
+  return { windows, service, input, injector, logger, marked };
 }
 
 /** The settled value of a promise, without letting a rejection go unhandled. */
@@ -82,6 +86,24 @@ describe('WindowFocusService', () => {
     windows.addWindow(101, 'marker - Chromium');
     await clock.advance(TITLE_WAIT.timeoutMs);
     expect(windows.focused).toEqual([]);
+  });
+
+  it('marks a focus that worked, without the window title', async () => {
+    const { windows, service, marked } = setup();
+    windows.addWindow(101, 'marker-1234 - Chromium');
+    await service.focus({ target: 'mcp', title: 'marker-1234' });
+    expect(marked()).toEqual(['focus: mcp']);
+  });
+
+  it('marks nothing when no window is focused', async () => {
+    const { windows, service, marked } = setup();
+    await expect(service.focus({ target: 'mcp' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    windows.addWindow(101, 'Checkout - Chromium');
+    windows.refuse = true;
+    await expect(service.focus({ target: 'mcp' })).rejects.toMatchObject({
+      code: 'FOCUS_FAILED',
+    });
+    expect(marked()).toEqual([]);
   });
 
   it("brings the front-most window of the target's tree to the front", async () => {

@@ -50,6 +50,7 @@ function setup(maxEntries = 100) {
     windows,
     services,
     clock,
+    log,
     logger,
     queue: new SerialInputQueue({ shutdown: shutdown.signal, logger }),
   });
@@ -119,7 +120,8 @@ describe('InputCaptureService', () => {
     await clock.advance(499);
     expect(result.done).toBe(false);
     await clock.advance(1);
-    expect(result.value).toMatchObject({ status: 'silent', startSeq: 1, omitted: 0 });
+    // The input's marker: after the earlier speech, and not part of the capture.
+    expect(result.value).toMatchObject({ status: 'silent', startSeq: 2, omitted: 0 });
     expect(texts(result.value)).toEqual(['Heading level 1', 'Welcome']);
   });
 
@@ -133,7 +135,8 @@ describe('InputCaptureService', () => {
     void input.pressKeys({ keys: 'a' });
     const result = settle(captures.pressKeys({ keys: 'h', capture: {} }));
     await clock.advance(500);
-    expect(result.value).toMatchObject({ status: 'silent', startSeq: 1 });
+    // After the marker of 'a' (1), its speech (2) and the marker of 'h' (3).
+    expect(result.value).toMatchObject({ status: 'silent', startSeq: 3 });
     expect(texts(result.value)).toEqual(['from h']);
   });
 
@@ -200,6 +203,16 @@ describe('InputCaptureService', () => {
     expect(result.value).toMatchObject({ status: 'silent' });
   });
 
+  it('starts at the head of the log with mark: false', async () => {
+    const { captures, say } = setup();
+    say('before');
+    const result = settle(
+      captures.pressKeys({ keys: 'h', mark: false, capture: { firstWithinMs: 100 } }),
+    );
+    await clock.advance(100);
+    expect(result.value).toMatchObject({ status: 'no-speech', startSeq: 1 });
+  });
+
   it('leaves markers out', async () => {
     const { captures, speech, say } = setup();
     const result = settle(captures.pressKeys({ keys: 'h', capture: { quietForMs: 100 } }));
@@ -224,7 +237,7 @@ describe('InputCaptureService', () => {
     expect(injector.calls).toEqual(['tap h']);
     say('after h');
     await clock.advance(100);
-    expect(result.value).toMatchObject({ status: 'silent', startSeq: 2 });
+    expect(result.value).toMatchObject({ status: 'silent', startSeq: 3 });
     expect(texts(result.value)).toEqual(['after h']);
   });
 

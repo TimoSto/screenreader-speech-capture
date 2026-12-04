@@ -220,10 +220,13 @@ be required to build or start it:
   koffi, only on Windows). Without one, `unsupportedReason` makes `NativeInputService` refuse such a
   request before any key is sent.
 - Input is serialized in one queue (`SerialInputQueue`, shared with the window focus), so a click and a key chord from two requests can't interleave.
+- `NativeInputService` and `WindowFocusService` append the
+  [input markers](../usage/native-input.md#markers-in-the-speech-log) to the `SpeechLog`
+  (`addInputMarker` in `application/support`), the former before `onSend`.
 - `InputCaptureService` (the `CaptureInput` port, a request with `capture`) drives
-  `NativeInputService` with a `beforeInject` hook that runs inside that queue: it waits for
-  `settleMs` of silence if asked, then reads the start `seq`, so nothing gets between the two
-  ([decision](decisions.md#captures-of-native-input-run-on-the-bridge)). After the input it follows
+  `NativeInputService` with two hooks that run inside that queue: `beforeInject` waits for
+  `settleMs` of silence if asked, and `onSend` reads the start `seq` right before the input goes
+  out ([decision](decisions.md#captures-of-native-input-run-on-the-bridge)). After the input it follows
   the log with `followUntil`, and the domain's `CaptureWindow` times the silence from the entries'
   `receivedAt` on the `Clock`.
 - `NativeInputService` reads the foreground window from the `WindowSystem` out-port in that queue,
