@@ -53,7 +53,7 @@ export class WindowFocusService implements FocusWindow {
             'does an elevated window have the focus?)',
         );
       }
-      this.deps.logger.info(`focus ${target}: "${window.title}" (pid ${window.pid})`);
+      this.deps.logger.debug(`focus ${target}: "${window.title}" (pid ${window.pid})`);
       return { title: window.title, pid: window.pid };
     }, signal);
   }
