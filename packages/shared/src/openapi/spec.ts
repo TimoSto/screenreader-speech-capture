@@ -939,8 +939,7 @@ The body must be \`application/json\` (\`400\` with \`field: content-type\` othe
               example: {
                 error: {
                   code: 'INVALID_REQUEST',
-                  message:
-                    'tcp.port: Cannot listen on 127.0.0.1:4450: the port is already in use (is another bridge running?)',
+                  message: 'tcp.port: port 5151 is already used by http.port',
                   details: {
                     field: 'tcp.port',
                   },
