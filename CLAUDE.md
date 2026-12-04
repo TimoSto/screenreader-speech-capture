@@ -75,7 +75,7 @@ details in `docs/implementation/architecture.md`). The bridge:
   process, npm, playwright, mcp, input, robotjs, win32, platform) and `adapters/common/` (net:
   addresses both sides use).
 - The composition root: `main.ts` (a thin `startBridge`) plus `composition/` (logging,
-  building supervisors and proxy routes). It is
+  building the speech core, native input, the HTTP server, supervisors and proxy routes). It is
   the **only** place that knows concrete adapters and services, and it holds no rules: the
   start/stop state machine, with the order of startup and shutdown, is `BridgeLifecycleService`.
 

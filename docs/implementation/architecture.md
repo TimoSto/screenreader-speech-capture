@@ -137,8 +137,9 @@ packages/bridge/src/
     out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
   main.ts            composition root: startBridge, the only place adapters are wired to ports
-  composition/       its helpers: logging, building the supervisors and proxy routes, loading
-                     robotjs / koffi, the ready summary, `TestSeams` (what tests may replace).
+  composition/       its helpers: logging, building the speech core, native input, the HTTP
+                     server, the supervisors and proxy routes, loading robotjs / koffi, the
+                     ready summary, `TestSeams` (what tests may replace).
                      Rules belong in the services; this only constructs and connects
   bin/cli.ts         executable: parses argv and handles signals (adapters/in/cli), starts
                      main.ts, which also gives it the forced kill and the output flush
