@@ -74,19 +74,21 @@ export class SpeechCaptureService implements SpeechCapture {
     // Read when the call starts, so a cursor move after it doesn't change this read.
     const since = options.since ?? this.cursor();
     const { limit, includeMarkers = false, session, signal } = options;
+    if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1)) {
+      throw new RangeError(`The limit must be an integer >= 1, got ${limit}`);
+    }
     const wanted = (entries: SpeechEntry[]) =>
       includeMarkers ? entries : entries.filter(isSpeech);
-    // Reading stops once there is enough.
-    const most = limit !== undefined && Number.isInteger(limit) && limit > 0 ? limit : undefined;
     const { entries, truncated } = await this.#reader.fetchSince(since, {
       session,
       signal,
-      ...(most === undefined
+      ...(limit === undefined
         ? {}
         : {
-            enough: (read: SpeechEntry[]) => wanted(read).length >= most,
+            // Reading stops once there is enough.
+            enough: (read: SpeechEntry[]) => wanted(read).length >= limit,
             // A page of nothing but markers that are left out would not help.
-            ...(includeMarkers ? { pageSize: Math.min(most, MAX_PAGE) } : {}),
+            ...(includeMarkers ? { pageSize: Math.min(limit, MAX_PAGE) } : {}),
           }),
     });
     const result = limit === undefined ? wanted(entries) : wanted(entries).slice(0, limit);

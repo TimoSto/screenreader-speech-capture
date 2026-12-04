@@ -16,7 +16,10 @@ export interface ClearOptions extends CallOptions {
 export interface GetSpeechOptions extends CallOptions {
   /** Only entries with `seq > since`. Default: the cursor. */
   since?: number | undefined;
-  /** At most this many entries (the oldest ones). */
+  /**
+   * At most this many entries (the oldest ones): an integer >= 1, omit it for no limit. Anything
+   * else rejects with `RangeError`.
+   */
   limit?: number | undefined;
   /** Include markers. Default `false`. */
   includeMarkers?: boolean | undefined;
