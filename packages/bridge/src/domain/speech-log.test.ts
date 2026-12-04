@@ -363,7 +363,7 @@ describe('SpeechLog', () => {
     it('resolves current to the current id, NOT_FOUND when none is current', () => {
       const log = new SpeechLog(1);
       expect(() => log.resolveFilter('current')).toThrow(
-        expect.objectContaining({ code: 'NOT_FOUND' }) as Error,
+        expect.objectContaining({ code: 'NOT_FOUND', details: { session: 'current' } }) as Error,
       );
       start(log, 'a');
       expect(log.resolveFilter('current')).toBe(1);

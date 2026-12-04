@@ -183,7 +183,9 @@ export class HttpServer {
       const url = parseUrl(req.url);
       const route = this.proxy.match(url.pathname);
       if (route?.scheme !== 'ws') {
-        throw new AppError('NOT_FOUND', `No WebSocket endpoint at ${url.pathname}`);
+        throw new AppError('NOT_FOUND', `No WebSocket endpoint at ${url.pathname}`, {
+          endpoint: `GET ${url.pathname}`,
+        });
       }
       this.checkAccess(req, { strictOrigin: true, crossSite: 'refuse' });
       this.deps.logger.debug(`upgrade ${url.pathname} → ${route.name}`);

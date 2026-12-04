@@ -281,7 +281,9 @@ export class SpeechLog {
     if (filter === 'none') return null;
     if (filter === 'active') return this.#currentId ?? undefined;
     if (filter === 'current') {
-      if (this.#currentId === null) throw new AppError('NOT_FOUND', 'No session is current');
+      if (this.#currentId === null) {
+        throw new AppError('NOT_FOUND', 'No session is current', { session: filter });
+      }
       return this.#currentId;
     }
     if (!Number.isSafeInteger(filter) || filter < 1) {

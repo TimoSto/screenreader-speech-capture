@@ -106,7 +106,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 {
   "bridge": {
     "version": "0.3.0",
-    "apiVersion": "1.34",
+    "apiVersion": "1.35",
     "state": "ready",
     "startedAt": "2026-11-07T14:00:58.000Z"
   },
@@ -186,7 +186,7 @@ Every error response has the same body:
 |---|---|---|
 | `400` | `INVALID_REQUEST` | Bad query or body (unknown key name, invalid regex, invalid config value), also anything the endpoint wouldn't read ([Requests](#requests)). `details.field` names the field. |
 | `403` | `FORBIDDEN` | The `Host` header names a host the bridge doesn't answer to, a `POST` / `PUT` / `DELETE` comes from another page's `Origin`, or a browser sent the request for another site's page (`Sec-Fetch-Site`) ([Host and origin](security.md#host-and-origin)). Since API 1.5. |
-| `404` | `NOT_FOUND` | Unknown endpoint, with the method and path in `details.endpoint` (since API 1.28), or something a request names doesn't exist: a [session](#endpoints), a [browser window](native-input.md#bringing-the-browser-to-the-front). |
+| `404` | `NOT_FOUND` | Unknown endpoint, or something a request names doesn't exist. `details` says which: `endpoint`, the method and path (since API 1.28; for a WebSocket path since 1.35); `session`, the id of a [session](#endpoints) this run never gave out, or `current` when none is current (since 1.35); `target`, whose [browser window](native-input.md#bringing-the-browser-to-the-front) is missing (since 1.35). |
 | `409` | `INPUT_DISABLED` | Native input endpoint called, but the bridge couldn't load `@jitsi/robotjs` (for `/input/focus` and the keys [numpad Enter and Divide](native-input.md#numpad-keys): `koffi`), for example not on Windows. |
 | `409` | `FOCUS_FAILED` | `POST /input/focus` found the window, but Windows refused to bring it to the front (a locked desktop, an elevated window in front). Since API 1.21. |
 | `409` | `WRONG_WINDOW` | Keys with an `expectedTarget`, and a window of that browser wasn't in front or the bridge couldn't tell. Part of a sequence may have been sent: `details.sentChords` ([Requiring a target window](native-input.md#requiring-a-target-window)). Since API 1.32. |

@@ -42,11 +42,13 @@ export class WindowFocusService implements FocusWindow {
       throw invalidField('title', `must be 1 to ${API_LIMITS.input.focusTitleLength} characters`);
     }
     const pid = this.deps.supervisors[known.service].pid();
-    if (pid === null) throw new AppError('NOT_FOUND', `${capitalize(known.name)} is not running`);
+    if (pid === null) {
+      throw new AppError('NOT_FOUND', `${capitalize(known.name)} is not running`, { target });
+    }
 
     return this.deps.queue.exclusive(async (stop) => {
       const window = await this.find(pid, title, stop);
-      if (!window) throw notFound(known, title);
+      if (!window) throw notFound(known, target, title);
       // Bringing it forward sends input (an Alt tap): not if nobody waits for it any more.
       stop.throwIfAborted();
       if (!(await this.deps.windows.bringToFront(window))) {
@@ -85,18 +87,14 @@ export class WindowFocusService implements FocusWindow {
   }
 }
 
-function notFound(target: { name: string }, title: string | undefined): AppError {
-  if (title !== undefined) {
-    return new AppError(
-      'NOT_FOUND',
-      `No window of ${target.name} has "${title}" in its title (a browser the bridge didn't start?)`,
-    );
-  }
-  return new AppError(
-    'NOT_FOUND',
-    `${capitalize(target.name)} has no browser window yet (Playwright MCP opens its browser on ` +
-      'the first browser tool call)',
-  );
+/** `target` is the request's, for `details`. */
+function notFound(known: { name: string }, target: string, title: string | undefined): AppError {
+  const message =
+    title !== undefined
+      ? `No window of ${known.name} has "${title}" in its title (a browser the bridge didn't start?)`
+      : `${capitalize(known.name)} has no browser window yet (Playwright MCP opens its browser on ` +
+        'the first browser tool call)';
+  return new AppError('NOT_FOUND', message, { target });
 }
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

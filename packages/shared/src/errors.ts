@@ -42,8 +42,9 @@ export const ErrorBodySchema = v.pipe(
   v.description(
     'Body of every error response. HTTP status per code: `INVALID_REQUEST` 400, `FORBIDDEN` ' +
       '403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `WRONG_WINDOW` 409 (since ' +
-      '1.32), `NOT_FOUND` 404 (also for unknown endpoints, with `details.endpoint` since 1.28), ' +
-      '`SERVICE_UNAVAILABLE` 503, `INTERNAL` 500.',
+      '1.32), `NOT_FOUND` 404 (`details` names what was not found: `endpoint` for an unknown ' +
+      'one (since 1.28; WebSocket since 1.35), `session` (an `id`, or `current` since 1.35) or ' +
+      '`target` of a window (since 1.35)), `SERVICE_UNAVAILABLE` 503, `INTERNAL` 500.',
   ),
 );
 
