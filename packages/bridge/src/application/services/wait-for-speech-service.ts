@@ -1,10 +1,9 @@
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { LastSeen } from '../../domain/last-seen.js';
 import type { SpeechEntry } from '../../domain/speech-entry.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import { createSpeechMatcher } from '../../domain/text-match.js';
 import {
-  WAIT_SEEN_LIMIT,
-  WAIT_TIMEOUT_MS,
   type WaitForSpeech,
   type WaitOptions,
   type WaitResult,
@@ -46,15 +45,15 @@ export class WaitForSpeechService implements WaitForSpeech {
       max: Number.MAX_SAFE_INTEGER,
     });
     const timeoutMs = intOption('timeoutMs', options.timeoutMs, {
-      fallback: WAIT_TIMEOUT_MS.default,
+      fallback: API_LIMITS.wait.timeoutMs.default,
       min: 0,
-      max: WAIT_TIMEOUT_MS.max,
+      max: API_LIMITS.wait.timeoutMs.max,
     });
     const matches = createSpeechMatcher(options);
     const sessionId = this.deps.log.resolveFilter(options.session);
     if (signal?.aborted) throw abortReason(signal);
 
-    const seen = new LastSeen(WAIT_SEEN_LIMIT);
+    const seen = new LastSeen(API_LIMITS.wait.seen);
     let match: SpeechEntry | undefined;
     /** The client's signal and the shutdown's. */
     const ended = linkSignals(this.deps.shutdown, signal);

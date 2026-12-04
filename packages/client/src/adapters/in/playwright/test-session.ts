@@ -1,5 +1,10 @@
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
-import { BridgeHttpError, SpeechTruncatedError, TRUNCATED_HINT } from '../../../domain/errors.js';
+import {
+  BridgeHttpError,
+  SpeechTruncatedError,
+  TRUNCATED_HINT,
+  errorMessage,
+} from '../../../domain/errors.js';
 import { sessionOwnership, type SessionOwnership } from '../../../domain/session-ownership.js';
 import type { Session, SessionList } from '../../../domain/session.js';
 import { isSpeech, type SpeechEntry } from '../../../domain/speech-entry.js';
@@ -157,7 +162,7 @@ async function transcriptOf(
     warn('read the speech transcript', error);
     // The bridge knows every id of its own run: one it doesn't know is from before a restart.
     if (error instanceof BridgeHttpError && error.kind === 'not-found') return RESTARTED;
-    return `(speech transcript not available: ${messageOf(error)})`;
+    return `(speech transcript not available: ${errorMessage(error)})`;
   }
 }
 
@@ -171,7 +176,5 @@ async function attempt(what: string, step: () => Promise<unknown>): Promise<void
 }
 
 function warn(what: string, error: unknown): void {
-  console.warn(`screenreader-speech-capture: could not ${what}: ${messageOf(error)}`);
+  console.warn(`screenreader-speech-capture: could not ${what}: ${errorMessage(error)}`);
 }
-
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));

@@ -3,6 +3,7 @@ import packageJson from '../../package.json' with { type: 'json' };
 import { ConfigError, flushOutput, killChildProcessesNow, startBridge } from '../main.js';
 import { runUntilStopped } from '../adapters/in/cli/lifecycle.js';
 import { helpText, parseCli, UsageError } from '../adapters/in/cli/options.js';
+import { errorMessage } from '../domain/errors.js';
 
 const fail = (message: string): never => {
   process.stderr.write(`screenreader-speech-capture-bridge: ${message}\n`);
@@ -44,7 +45,7 @@ try {
   );
 } catch (error) {
   if (error instanceof ConfigError) fail(error.message);
-  const reason = error instanceof Error ? error.message : String(error);
+  const reason = errorMessage(error);
   process.stderr.write(`screenreader-speech-capture-bridge: failed to start: ${reason}\n`);
   await flushOutput();
   process.exit(1);

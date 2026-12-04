@@ -6,7 +6,7 @@ import {
   type ClientConfig,
   type ClientConfigPatch,
 } from '../../../domain/client-config.js';
-import { ClientConfigError } from '../../../domain/errors.js';
+import { ClientConfigError, errorMessage } from '../../../domain/errors.js';
 import type { ClientConfigStore } from '../../../application/ports/out/client-config-store.js';
 
 /**
@@ -37,7 +37,7 @@ export class FsClientConfigStore implements ClientConfigStore {
       await replaceFile(this.location, `${JSON.stringify(next, null, 2)}\n`);
     } catch (error) {
       throw new ClientConfigError(
-        `Cannot write the client config file ${this.location}: ${(error as Error).message}`,
+        `Cannot write the client config file ${this.location}: ${errorMessage(error)}`,
         { cause: error },
       );
     }
@@ -51,7 +51,7 @@ export class FsClientConfigStore implements ClientConfigStore {
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
       throw new ClientConfigError(
-        `Cannot read the client config file ${this.location}: ${(error as Error).message}`,
+        `Cannot read the client config file ${this.location}: ${errorMessage(error)}`,
         { cause: error },
       );
     }
@@ -60,7 +60,7 @@ export class FsClientConfigStore implements ClientConfigStore {
       return JSON.parse(text.replace(/^\uFEFF/, '')) as unknown;
     } catch (error) {
       throw new ClientConfigError(
-        `The client config file ${this.location} is not valid JSON: ${(error as Error).message}`,
+        `The client config file ${this.location} is not valid JSON: ${errorMessage(error)}`,
         { cause: error },
       );
     }

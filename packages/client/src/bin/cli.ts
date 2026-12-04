@@ -6,11 +6,12 @@ import { closedPipe } from '../adapters/in/cli/closed-pipe.js';
 import { SESSION_ENV } from '../adapters/in/cli/options.js';
 import { EXIT, runCli } from '../adapters/in/cli/run.js';
 import { CLIENT_NAME_ENV, cliClientName } from '../domain/client-name.js';
+import { errorDetail } from '../domain/errors.js';
 
 // `runCli` reports every error itself. Anything thrown outside it is a bug too, and must not end
 // with Node's exit code 1, which means "timeout / no match".
 const crash = (error: unknown) => {
-  process.stderr.write(`Internal error, please report it: ${String(stackOf(error))}\n`);
+  process.stderr.write(`Internal error, please report it: ${errorDetail(error)}\n`);
   process.exit(EXIT.internal);
 };
 process.on('uncaughtException', crash);
@@ -58,8 +59,4 @@ function interrupt(): AbortSignal {
   if (stdoutClosed.aborted) stop();
   else stdoutClosed.addEventListener('abort', stop, { once: true });
   return controller.signal;
-}
-
-function stackOf(error: unknown): unknown {
-  return error instanceof Error ? (error.stack ?? error.message) : error;
 }

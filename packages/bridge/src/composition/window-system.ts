@@ -4,6 +4,7 @@ import { Win32WindowSystem } from '../adapters/out/win32/win32-window-system.js'
 import type { Logger } from '../application/ports/out/logger.js';
 import type { WindowSystem } from '../application/ports/out/window-system.js';
 import { loadKoffi } from './koffi.js';
+import { errorMessage } from '../domain/errors.js';
 
 /**
  * Loads `koffi`, an optional dependency, and binds the Win32 calls that bring a window to the
@@ -21,7 +22,7 @@ export async function createWindowSystem(logger: Logger): Promise<WindowSystem> 
     logger.info('bringing windows to the front is available (koffi)');
     return windows;
   } catch (error) {
-    const reason = `koffi could not be loaded (${error instanceof Error ? error.message : String(error)})`;
+    const reason = `koffi could not be loaded (${errorMessage(error)})`;
     logger.warn(`bringing windows to the front is off: ${reason}`);
     return new DisabledWindowSystem(reason);
   }

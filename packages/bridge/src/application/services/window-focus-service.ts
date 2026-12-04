@@ -7,7 +7,7 @@ import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ProcessSupervisor } from '../support/process-supervisor.js';
 import type { AppWindow, WindowSystem } from '../ports/out/window-system.js';
-import { BROWSER_TARGETS } from '../support/browser-targets.js';
+import { parseTarget } from '../support/browser-targets.js';
 import { addInputMarker } from '../support/input-marker.js';
 import type { InputQueue } from '../support/input-queue.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
@@ -37,8 +37,7 @@ export class WindowFocusService implements FocusWindow {
   constructor(private readonly deps: WindowFocusDeps) {}
 
   async focus({ target, title, signal }: FocusRequest): Promise<FocusedWindow> {
-    const known = Object.hasOwn(BROWSER_TARGETS, target) ? BROWSER_TARGETS[target] : undefined;
-    if (!known) throw invalidField('target', 'must be mcp or playwright');
+    const known = parseTarget('target', target);
     if (title !== undefined && (title === '' || title.length > API_LIMITS.input.focusTitleLength)) {
       throw invalidField('title', `must be 1 to ${API_LIMITS.input.focusTitleLength} characters`);
     }

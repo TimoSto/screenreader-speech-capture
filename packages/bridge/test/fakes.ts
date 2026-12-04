@@ -388,3 +388,13 @@ export class FakeProcessRunner implements ProcessRunner {
     );
   }
 }
+
+/** What a promise has settled with so far, without letting a rejection go unhandled. */
+export function settle<T>(promise: Promise<T>) {
+  const result: { value?: T; error?: unknown; done: boolean } = { done: false };
+  promise.then(
+    (value) => Object.assign(result, { value, done: true }),
+    (error: unknown) => Object.assign(result, { error, done: true }),
+  );
+  return result;
+}

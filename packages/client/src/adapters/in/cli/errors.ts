@@ -3,6 +3,8 @@ import {
   BridgeUnreachableError,
   ClientConfigError,
   IncompatibleBridgeError,
+  errorDetail,
+  errorMessage,
 } from '../../../domain/errors.js';
 import { EXIT, type CliIo } from './command.js';
 import { NAME, UsageError } from './options.js';
@@ -34,11 +36,10 @@ export interface DescribedError {
 export function describeError(error: unknown): DescribedError {
   const known = EXPECTED.find(([type]) => error instanceof type);
   if (known === undefined || !(error instanceof Error)) {
-    const stack = error instanceof Error ? (error.stack ?? error.message) : String(error);
     return {
       exit: EXIT.internal,
-      text: `${NAME}: internal error, please report it: ${stack}`,
-      output: { error: { type: 'InternalError', message: messageOf(error) } },
+      text: `${NAME}: internal error, please report it: ${errorDetail(error)}`,
+      output: { error: { type: 'InternalError', message: errorMessage(error) } },
     };
   }
   const [, type, exit] = known;
@@ -68,8 +69,4 @@ export function reportError(error: unknown, io: CliIo, json: boolean): number {
   io.stderr(`${text}\n`);
   if (json) io.stdout(`${JSON.stringify(output)}\n`);
   return exit;
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

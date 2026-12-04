@@ -1,12 +1,12 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type { CaptureEnd } from '../../../domain/capture-window.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import type { ClickRequest, PressKeysRequest, SentInput } from './send-native-input.js';
 
-/** Defaults and ranges of the capture options, in milliseconds. */
-export const CAPTURE_LIMITS = API_LIMITS.capture;
-
-/** How the speech an input causes is recorded (docs/usage/native-input.md#capturing-the-speech-an-input-causes). */
+/**
+ * How the speech an input causes is recorded
+ * (docs/usage/native-input.md#capturing-the-speech-an-input-causes). Defaults and ranges:
+ * `API_LIMITS.capture`.
+ */
 export interface CaptureOptions {
   /** The capture ends when nothing was spoken for this long. */
   quietForMs?: number | undefined;
@@ -33,7 +33,7 @@ export interface InputCaptureResult extends SentInput {
   status: CaptureEnd;
   /** The newest `seq` right before the input: the capture holds the speech after it. */
   startSeq: number;
-  /** Speech entries (no markers), oldest first, at most `CAPTURE_LIMITS.entries`. */
+  /** Speech entries (no markers), oldest first, at most `API_LIMITS.capture.entries`. */
   entries: SpeechEntry[];
   /** How many later speech entries were left out. */
   omitted: number;

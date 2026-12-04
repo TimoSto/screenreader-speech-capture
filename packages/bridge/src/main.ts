@@ -46,6 +46,7 @@ import { CaptureState } from './domain/capture.js';
 import type { ConfigField } from './domain/config/index.js';
 import { PortUnavailableError } from './application/ports/out/listener.js';
 import { SpeechLog } from './domain/speech-log.js';
+import { errorDetail } from './domain/errors.js';
 
 export { ConfigError } from './application/ports/in/load-config.js';
 
@@ -98,7 +99,7 @@ export async function flushOutput(): Promise<void> {
 /** A busy port needs no stack: the message says what to do. Anything else is unexpected. */
 function describeStartFailure(error: unknown): string {
   if (error instanceof ListenError || error instanceof PortUnavailableError) return error.message;
-  return error instanceof Error ? (error.stack ?? String(error)) : String(error);
+  return errorDetail(error);
 }
 
 /**
@@ -131,7 +132,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     const clock = seams.clock ?? new SystemClock();
     const startedAt = clock.now();
     const events = new InProcessEventBus((error) =>
-      bridgeLogger.error(`event listener failed: ${String(error)}`),
+      bridgeLogger.error(`event listener failed: ${errorDetail(error)}`),
     );
     // `seq` starts at the start time, so it keeps rising across restarts (docs/usage/http-api.md).
     const speechLog = new SpeechLog(

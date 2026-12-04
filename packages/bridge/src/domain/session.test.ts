@@ -1,5 +1,6 @@
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { describe, expect, it } from 'vitest';
-import { MAX_SESSION_NAME_LENGTH, sessionLabel, summarize, type Session } from './session.js';
+import { sessionLabel, summarize, type Session } from './session.js';
 
 const session = (endedAt: Date | null): Session => ({
   id: 1,
@@ -32,11 +33,11 @@ describe('sessionLabel', () => {
   });
 
   it('accepts the maximum length and rejects one more', () => {
-    expect(sessionLabel('name', 'x'.repeat(MAX_SESSION_NAME_LENGTH))).toHaveLength(
-      MAX_SESSION_NAME_LENGTH,
+    expect(sessionLabel('name', 'x'.repeat(API_LIMITS.sessionLabelLength))).toHaveLength(
+      API_LIMITS.sessionLabelLength,
     );
-    expect(() => sessionLabel('name', 'x'.repeat(MAX_SESSION_NAME_LENGTH + 1))).toThrow(
-      `name: must be at most ${MAX_SESSION_NAME_LENGTH} characters`,
+    expect(() => sessionLabel('name', 'x'.repeat(API_LIMITS.sessionLabelLength + 1))).toThrow(
+      `name: must be at most ${API_LIMITS.sessionLabelLength} characters`,
     );
   });
 });

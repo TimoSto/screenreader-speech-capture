@@ -6,43 +6,25 @@ import type {
 } from '@screenreader-speech-capture/shared';
 import { describe, expect, it } from 'vitest';
 import { MemoryConfigStore } from './fakes.js';
-import { eventually, send, start } from './helpers.js';
-import { ConfigError, startBridge, type Bridge } from '../src/main.js';
-
-const api = (bridge: Bridge, path: string) => `http://127.0.0.1:${bridge.httpPort}/api/v1${path}`;
-
-function put(bridge: Bridge, body: unknown, type = 'application/json') {
-  return fetch(api(bridge, '/config'), {
-    method: 'PUT',
-    headers: { 'content-type': type },
-    body: JSON.stringify(body),
-  });
-}
-
-async function json<T>(response: Response): Promise<T> {
-  return (await response.json()) as T;
-}
-
-/** A sink that keeps the bridge log lines, without colours. */
-function captureLog() {
-  const lines: string[] = [];
-  return {
-    lines,
-    sinks: [{ colour: false, speech: false, write: (line: string) => lines.push(line) }],
-  };
-}
+import { eventually, send, start, api, captureLog, json, put } from './helpers.js';
+import { ConfigError, startBridge } from '../src/main.js';
 
 describe('PUT /api/v1/config', () => {
   it('rejects invalid values with the field and a body that is not JSON', async () => {
     const bridge = await start();
-    const invalid = await put(bridge, { tcp: { port: 70000 } });
+    const invalid = await put(bridge, '/config', { tcp: { port: 70000 } });
     expect(invalid.status).toBe(400);
     expect((await json<ErrorBodyDto>(invalid)).error.details).toEqual({ field: 'tcp.port' });
 
-    const unknown = await put(bridge, { tcp: { nope: 1 } });
+    const unknown = await put(bridge, '/config', { tcp: { nope: 1 } });
     expect((await json<ErrorBodyDto>(unknown)).error.details).toEqual({ field: 'tcp.nope' });
 
-    const text = await put(bridge, { buffer: { maxEntries: 5 } }, 'text/plain');
+    const text = await put(
+      bridge,
+      '/config',
+      { buffer: { maxEntries: 5 } },
+      { 'content-type': 'text/plain' },
+    );
     expect(text.status).toBe(400);
     expect((await json<ErrorBodyDto>(text)).error.details).toEqual({ field: 'content-type' });
   });
@@ -50,7 +32,10 @@ describe('PUT /api/v1/config', () => {
   it('saves settings for the next start and keeps the running ones', async () => {
     const store = new MemoryConfigStore();
     const bridge = await start({}, { store });
-    const response = await put(bridge, { tcp: { encoding: 'utf-8' }, buffer: { maxEntries: 5 } });
+    const response = await put(bridge, '/config', {
+      tcp: { encoding: 'utf-8' },
+      buffer: { maxEntries: 5 },
+    });
     expect(response.status).toBe(200);
     // The answer is what the next start will use, `GET` what runs now.
     const body = await json<ConfigDto>(response);
@@ -78,7 +63,7 @@ describe('PUT /api/v1/config', () => {
     const after = await json<ConfigDto>(await fetch(api(next, '/config')));
     expect(after.tcp.encoding).toBe('utf-8');
     expect(after.buffer.maxEntries).toBe(5);
-    expect((await put(next, after)).status).toBe(200);
+    expect((await put(next, '/config', after)).status).toBe(200);
   });
 
   it('GET ?view=saved shows what the next start will use, GET alone what runs', async () => {
@@ -86,7 +71,7 @@ describe('PUT /api/v1/config', () => {
     const before = await json<ConfigDto>(await fetch(api(bridge, '/config?view=saved')));
     expect(before).toEqual(await json<ConfigDto>(await fetch(api(bridge, '/config'))));
 
-    await put(bridge, { buffer: { maxEntries: 5 } });
+    await put(bridge, '/config', { buffer: { maxEntries: 5 } });
     // Still there after "a reload": the saved view needs no PUT.
     const saved = await json<ConfigDto>(await fetch(api(bridge, '/config?view=saved')));
     expect(saved.buffer.maxEntries).toBe(5);
@@ -114,7 +99,7 @@ describe('PUT /api/v1/config', () => {
   it('warns when a flag or env var will override the saved setting on the next start', async () => {
     const { lines, sinks } = captureLog();
     const bridge = await start({ log: { level: 'info' } }, { sinks });
-    expect((await put(bridge, { log: { level: 'warn' } })).status).toBe(200);
+    expect((await put(bridge, '/config', { log: { level: 'warn' } })).status).toBe(200);
     expect(lines.filter((line) => line.includes('WARN'))).toEqual([
       expect.stringMatching(
         /^\[config\] .* WARN {2}log\.level: saved to memory:config\.json, but a flag or environment variable overrides it on the next start$/,
@@ -160,8 +145,8 @@ describe('config file at startup', () => {
     expect(lines.join('\n')).not.toContain('secret');
 
     // A patch stays strict.
-    expect((await put(bridge, { buffer: { maxBytes: 2 } })).status).toBe(400);
-    expect((await put(bridge, { buffer: { maxEntries: 5 } })).status).toBe(200);
+    expect((await put(bridge, '/config', { buffer: { maxBytes: 2 } })).status).toBe(400);
+    expect((await put(bridge, '/config', { buffer: { maxEntries: 5 } })).status).toBe(200);
     expect(store.saved).toEqual({
       buffer: { maxEntries: 5, maxBytes: 1 },
       auth: { token: 'secret' },

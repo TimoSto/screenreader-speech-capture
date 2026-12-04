@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { eventually } from '../../../../test/helpers.js';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { runCommand } from './run-command.js';
+import { alive } from '../../../../test/processes.js';
 
 const node = process.execPath;
 
@@ -88,12 +89,3 @@ describe('runCommand', () => {
     ).rejects.toThrow();
   });
 });
-
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}

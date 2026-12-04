@@ -11,7 +11,7 @@ import type { SpeechUseCases } from '../../../application/ports/in/speech.js';
 import type { WaitForSpeech } from '../../../application/ports/in/wait-for-speech.js';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Config } from '../../../domain/config/index.js';
-import { AppError } from '../../../domain/errors.js';
+import { AppError, errorDetail } from '../../../domain/errors.js';
 import { type AccessOptions, checkAccess } from './access.js';
 import { listen } from '../../common/net/listen.js';
 import { describeListener } from '../../common/net/reachable-urls.js';
@@ -100,7 +100,7 @@ export class HttpServer {
       // `handle` answers every error itself. This catch is the last line of defence: a rejection
       // here would be unhandled and end the process.
       this.handle(req, res).catch((error: unknown) => {
-        this.deps.logger.error(`request failed: ${String(error)}`);
+        this.deps.logger.error(`request failed: ${errorDetail(error)}`);
         res.destroy();
       });
     });

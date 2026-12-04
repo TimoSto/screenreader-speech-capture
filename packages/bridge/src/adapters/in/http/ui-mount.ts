@@ -6,7 +6,7 @@ import {
   UI_LOGGER_KEY,
 } from '@screenreader-speech-capture/shared';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { AppError } from '../../../domain/errors.js';
+import { AppError, errorMessage } from '../../../domain/errors.js';
 import { hostPort, isOwnAddress, isWildcard } from '../../common/net/reachable-urls.js';
 import type { UiHandler } from './ui-handler.js';
 
@@ -86,9 +86,7 @@ export function createUiMount(dir: URL, logger: Logger): UiMount | undefined {
         settle.resolve(module.handler as NodeHandler);
         logger.debug(`web UI loaded from ${file.pathname}`);
       } catch (error) {
-        logger.error(
-          `web UI failed to start: ${error instanceof Error ? error.message : String(error)}`,
-        );
+        logger.error(`web UI failed to start: ${errorMessage(error)}`);
         settle.reject(error);
       }
     },

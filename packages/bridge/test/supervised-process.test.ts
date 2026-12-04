@@ -8,22 +8,12 @@ import { childProcessRunner } from '../src/adapters/out/process/child-process-ru
 import { SupervisedService } from '../src/application/services/supervised-service.js';
 import { MemoryLogger } from './fakes.js';
 import { eventually, freePort } from './helpers.js';
-
-const FAKE_SERVICE = path.resolve(import.meta.dirname, 'fixtures/fake-service.mjs');
+import { alive, fakeLaunch } from './processes.js';
 
 const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
-
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 describe('a supervised child process', () => {
   it('is restarted after it was killed from outside, and its children are gone', async () => {
@@ -36,16 +26,7 @@ describe('a supervised child process', () => {
       settings: { host: '127.0.0.1', port: await freePort(), version: null },
       defaultVersion: '9.9.9',
       runner: childProcessRunner({
-        prepare: ({ port }) =>
-          Promise.resolve({
-            command: process.execPath,
-            args: [
-              FAKE_SERVICE,
-              ...['--port', String(port)],
-              ...['--grandchild', grandchildFile],
-              ...['--pid', serviceFile],
-            ],
-          }),
+        prepare: fakeLaunch({ pidFile: serviceFile, args: ['--grandchild', grandchildFile] }),
         output: new MemoryLogger(),
       }),
       clock: new SystemClock(),

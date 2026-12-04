@@ -1,8 +1,8 @@
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, SyncEventBus, speechLog } from '../../../test/fakes.js';
 import type { SpeechEvent } from '../../domain/speech-event.js';
 import type { WatchEvent } from '../ports/in/speech.js';
-import { LIST_LIMIT } from '../ports/in/speech.js';
 import { REPLAY_PAGE } from '../support/follow-log.js';
 import { SpeechService } from './speech-service.js';
 
@@ -71,7 +71,7 @@ describe('SpeechService', () => {
     for (let i = 0; i < 3; i++)
       speech.record({ text: `l${i}`, voice: null, connectionId: 1, source: 'tcp' });
     expect(speech.list().entries.map((e) => e.seq)).toEqual([1, 2, 3]);
-    for (const options of [{ limit: 0 }, { limit: LIST_LIMIT.max + 1 }, { since: -1 }]) {
+    for (const options of [{ limit: 0 }, { limit: API_LIMITS.list.max + 1 }, { since: -1 }]) {
       expect(() => speech.list(options)).toThrow(
         expect.objectContaining({ code: 'INVALID_REQUEST' }) as Error,
       );

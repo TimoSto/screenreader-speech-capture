@@ -546,6 +546,9 @@ One path from the bridge's domain to the agent's exit code:
 | Client (`domain/errors.ts`, `adapters/out/http`) | `BridgeTransport` turns an error body into `BridgeHttpError` (`status`, `code`, `details`, and a `kind`, read off both in `http-error.ts`; services decide on the `kind` only), a failed `fetch` into `BridgeUnreachableError`, another major API version into `IncompatibleBridgeError`, a connection lost while a body arrives into `BridgeUnreachableError`, and an answer that isn't JSON or doesn't match its schema into `BridgeHttpError` `INVALID_RESPONSE`. Where an older bridge causes such an error, it adds to the message that the bridge needs an update ([decision](decisions.md#the-client-checks-only-the-major-api-version)). Waits throw `SpeechTimeoutError` / `SpeechTruncatedError` with the entries seen, or the error of the [read before a "no"](../usage/client-api.md#before-a-wait-says-no). |
 | CLI (`adapters/in/cli/errors.ts`) | A table maps each error class to its JSON `type` and exit code (`UsageError`, `ClientConfigError` → 3; `BridgeUnreachableError`, `BridgeHttpError`, `IncompatibleBridgeError` → 2; anything else `InternalError` → 4). Timeouts are not errors there: commands catch them and print a result with `status` and exit 1 ([usage](../usage/client-cli.md#results-and-errors)). |
 
+As text, an expected failure is its message (`errorMessage`), and one nobody expected is logged
+with its stack (`errorDetail`); both are in `domain/errors.ts` of the bridge and of the client.
+
 A new error code is a minor API version: add it to `ERROR_CODES` and `ERROR_STATUS` in `shared`,
 to `ErrorCode` in the bridge (`HttpErrorCode` if only the HTTP adapter raises it), and to the table in [HTTP API → Errors](../usage/http-api.md#errors).
 Clients treat an unknown code as an error of its HTTP status.

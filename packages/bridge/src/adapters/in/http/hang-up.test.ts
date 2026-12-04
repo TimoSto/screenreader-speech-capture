@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events';
 import type http from 'node:http';
 import { describe, expect, it } from 'vitest';
-import { hangUpSignal } from './hang-up.js';
+import { MemoryLogger } from '../../../../test/fakes.js';
+import { hangUpSignal, whileConnected } from './hang-up.js';
 
 function exchange(destroyed = false) {
   const socket = Object.assign(new EventEmitter(), { destroyed });
@@ -31,5 +32,64 @@ describe('hangUpSignal', () => {
     expect(socket.listenerCount('close')).toBe(0);
     socket.emit('close');
     expect(signal.aborted).toBe(false);
+  });
+});
+
+describe('whileConnected', () => {
+  it('answers with what the task resolves with', async () => {
+    const { req, res } = exchange();
+    const logger = new MemoryLogger();
+    const replies: string[] = [];
+    await whileConnected(
+      { req, res, logger },
+      'gone',
+      () => Promise.resolve('done'),
+      (result) => replies.push(result),
+    );
+    expect(replies).toEqual(['done']);
+    expect(logger.lines).toEqual([]);
+  });
+
+  it('logs a client that hangs up and drops the failure that causes', async () => {
+    const { socket, req, res } = exchange();
+    const logger = new MemoryLogger();
+    const replies: unknown[] = [];
+    const pending = whileConnected(
+      { req, res, logger },
+      'gone',
+      (signal) =>
+        new Promise((_, reject) => {
+          signal.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+      (result) => replies.push(result),
+    );
+    socket.emit('close');
+    await pending;
+    expect(replies).toEqual([]);
+    expect(logger.lines).toEqual(['debug gone']);
+  });
+
+  it('logs a client that was gone from the start', async () => {
+    const { req, res } = exchange(true);
+    const logger = new MemoryLogger();
+    await whileConnected(
+      { req, res, logger },
+      'gone',
+      (signal) => Promise.reject(signal.reason as Error),
+      () => {},
+    );
+    expect(logger.lines).toEqual(['debug gone']);
+  });
+
+  it('rejects with a failure of a client that is still there', async () => {
+    const { req, res } = exchange();
+    await expect(
+      whileConnected(
+        { req, res, logger: new MemoryLogger() },
+        'gone',
+        () => Promise.reject(new Error('broken')),
+        () => {},
+      ),
+    ).rejects.toThrow('broken');
   });
 });

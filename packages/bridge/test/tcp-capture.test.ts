@@ -1,6 +1,6 @@
 import net from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { eventually, send, start } from './helpers.js';
+import { eventually, send, start, captureLog } from './helpers.js';
 
 describe('TCP capture (real socket)', () => {
   it('records what a socket voice sends', async () => {
@@ -33,22 +33,19 @@ describe('TCP capture (real socket)', () => {
   });
 
   it('keeps the speech text off the console but writes it to the file sink', async () => {
-    const console: string[] = [];
-    const file: string[] = [];
-    const sinks = [
-      { colour: false, speech: false, write: (l: string) => console.push(l) },
-      { colour: false, speech: true, write: (l: string) => file.push(l) },
-    ];
+    const screen = captureLog();
+    const file = captureLog({ speech: true });
+    const sinks = [...screen.sinks, ...file.sinks];
     const bridge = await start({ log: { level: 'debug' } }, { sinks });
 
     await send(bridge.tcpPort, 'Hello\r\n');
     await eventually(
-      () => file,
+      () => file.lines,
       (lines) => lines.some((line) => line.includes('Hello')),
     );
-    expect(file.some((line) => line.endsWith('DEBUG #1 (connection 1) Hello'))).toBe(true);
-    expect(console.filter((line) => line.includes('Hello'))).toEqual([]);
-    expect(console.some((line) => line.includes('connection 1 opened'))).toBe(true);
+    expect(file.lines.some((line) => line.endsWith('DEBUG #1 (connection 1) Hello'))).toBe(true);
+    expect(screen.lines.filter((line) => line.includes('Hello'))).toEqual([]);
+    expect(screen.lines.some((line) => line.includes('connection 1 opened'))).toBe(true);
   });
 
   it('reports the listener and stops it on shutdown', async () => {
@@ -64,8 +61,7 @@ describe('TCP capture (real socket)', () => {
   });
 
   it('stops once when stop() is called twice, logging the reason', async () => {
-    const lines: string[] = [];
-    const sinks = [{ colour: false, speech: false, write: (l: string) => lines.push(l) }];
+    const { lines, sinks } = captureLog();
     const bridge = await start({}, { sinks });
 
     const first = bridge.stop('SIGTERM');

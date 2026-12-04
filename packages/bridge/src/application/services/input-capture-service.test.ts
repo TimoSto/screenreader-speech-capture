@@ -7,6 +7,7 @@ import {
   RecordingInputInjector,
   SyncEventBus,
   speechLog,
+  settle,
 } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
 import type { Clock } from '../ports/out/clock.js';
@@ -64,16 +65,6 @@ function setup(maxEntries = 100) {
   const say = (text: string) =>
     speech.record({ text, voice: null, connectionId: 1, source: 'tcp' });
   return { captures, input, injector, windows, say, speech, shutdown };
-}
-
-/** The settled value of a promise, without letting a rejection go unhandled. */
-function settle<T>(promise: Promise<T>) {
-  const result: { value?: T; error?: unknown; done: boolean } = { done: false };
-  promise.then(
-    (value) => Object.assign(result, { value, done: true }),
-    (error: unknown) => Object.assign(result, { error, done: true }),
-  );
-  return result;
 }
 
 const texts = (result: InputCaptureResult | undefined) => result?.entries.map((e) => e.text);

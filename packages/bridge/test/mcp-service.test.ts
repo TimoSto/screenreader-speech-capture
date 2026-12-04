@@ -6,40 +6,22 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { bundledMcp } from '../src/adapters/out/mcp/playwright-mcp.js';
-import type { Prepare } from '../src/adapters/out/process/types.js';
 import type { Bridge } from '../src/main.js';
 import { FakeWindowSystem, RecordingInputInjector } from './fakes.js';
-import { accepts, eventually, freePort, start } from './helpers.js';
-
-const FAKE_SERVICE = path.resolve(import.meta.dirname, 'fixtures/fake-service.mjs');
+import { accepts, eventually, freePort, start, api, json, post, put } from './helpers.js';
+import { alive, fakeLaunch } from './processes.js';
 
 const dirs: string[] = [];
 afterEach(async () => {
   await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
 
-/** Runs the fake service instead of installing MCP. `--pid` goes to `pidFile`. */
-function fakeLaunch(pidFile?: string): Prepare {
-  return ({ port }) =>
-    Promise.resolve({
-      command: process.execPath,
-      args: [FAKE_SERVICE, '--port', String(port), ...(pidFile ? ['--pid', pidFile] : [])],
-    });
-}
-
-const api = (bridge: Bridge, route: string) => `http://127.0.0.1:${bridge.httpPort}/api/v1${route}`;
-
 async function status(bridge: Bridge): Promise<StatusDto> {
-  return (await (await fetch(api(bridge, '/status'))).json()) as StatusDto;
+  return json<StatusDto>(await fetch(api(bridge, '/status')));
 }
 
 async function putConfig(bridge: Bridge, patch: object): Promise<number> {
-  const response = await fetch(api(bridge, '/config'), {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(patch),
-  });
-  return response.status;
+  return (await put(bridge, '/config', patch)).status;
 }
 
 async function startWithMcp(
@@ -51,7 +33,7 @@ async function startWithMcp(
   const bridge = await start(
     { mcp: { enabled: true, port } },
     {
-      mcpLaunch: fakeLaunch(pidFile),
+      mcpLaunch: fakeLaunch({ pidFile }),
       ...(windowSystem ? { windowSystem } : {}),
       ...(inputInjector ? { inputInjector } : {}),
     },
@@ -59,27 +41,13 @@ async function startWithMcp(
   return { bridge, port };
 }
 
-const focus = (bridge: Bridge, body: object) =>
-  fetch(api(bridge, '/input/focus'), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+const focus = (bridge: Bridge, body: object) => post(bridge, '/input/focus', body);
 
 const ready = (bridge: Bridge) =>
   eventually(
     () => status(bridge),
     (s) => s.bridge.state === 'ready',
   );
-
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 describe('Playwright MCP service', () => {
   it('is ready once MCP runs, and reports it in the status', async () => {
@@ -156,11 +124,7 @@ describe('Playwright MCP service', () => {
     windows.parents.set(pid + 1, pid);
     windows.addWindow(pid + 1, 'Checkout - Chromium');
     const press = (expectedTarget: string) =>
-      fetch(api(bridge, '/input/keys'), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ keys: 'Enter', expectedTarget }),
-      });
+      post(bridge, '/input/keys', { keys: 'Enter', expectedTarget });
 
     const sent = await press('mcp');
     expect(sent.status).toBe(200);

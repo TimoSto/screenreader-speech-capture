@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import type { ConfigField } from '../../../domain/config/index.js';
+import { errorMessage } from '../../../domain/errors.js';
 
 // Flags and environment variables (docs/usage/configuration.md#cli-flags). Values are only parsed
 // here; the configuration checks their ranges and names the flag in its error.
@@ -195,7 +196,7 @@ export function parseCli(argv: readonly string[], env: NodeJS.ProcessEnv): CliOp
       },
     }));
   } catch (error) {
-    throw new UsageError((error as Error).message, { cause: error });
+    throw new UsageError(errorMessage(error), { cause: error });
   }
   refuseRenamed(values, env);
 

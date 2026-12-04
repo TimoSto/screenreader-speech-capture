@@ -1,29 +1,12 @@
-import net from 'node:net';
 import type { ConfigDto, StatusDto } from '@screenreader-speech-capture/shared';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { PortUnavailableError } from '../src/application/ports/out/listener.js';
 import type { Bridge } from '../src/main.js';
 import { MemoryConfigStore, ScriptedPrompt } from './fakes.js';
-import { eventually, freePort, send, start } from './helpers.js';
-
-const blockers: net.Server[] = [];
-afterEach(async () => {
-  await Promise.all(
-    blockers.splice(0).map((s) => new Promise((resolve) => s.close(() => resolve(undefined)))),
-  );
-});
-
-/** A loopback port something else listens on. */
-async function busyPort(): Promise<number> {
-  const blocker = net.createServer();
-  blockers.push(blocker);
-  await new Promise<void>((resolve) => blocker.listen(0, '127.0.0.1', resolve));
-  return (blocker.address() as net.AddressInfo).port;
-}
+import { eventually, freePort, send, start, api, busyPort, json } from './helpers.js';
 
 async function get<T>(bridge: Bridge, path: string): Promise<T> {
-  const response = await fetch(`http://127.0.0.1:${bridge.httpPort}/api/v1${path}`);
-  return (await response.json()) as T;
+  return json<T>(await fetch(api(bridge, path)));
 }
 
 describe('a TCP port that is in use at startup', () => {

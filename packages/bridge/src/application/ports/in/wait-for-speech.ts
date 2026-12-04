@@ -1,20 +1,13 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type { SessionFilter } from '../../../domain/session.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import type { TextMatchOptions } from '../../../domain/text-match.js';
-
-/** How long `wait` waits: the default and the most a caller may ask for. */
-export const WAIT_TIMEOUT_MS = API_LIMITS.wait.timeoutMs;
-
-/** How many of the entries a wait saw its timeout answer holds at most: the last ones. */
-export const WAIT_SEEN_LIMIT = API_LIMITS.wait.seen;
 
 export interface WaitOptions extends TextMatchOptions {
   /** Only entries with `seq > since` count, including ones already in the buffer. Default `0`. */
   since?: number | undefined;
   /**
    * Counts from when the speech already buffered has been looked through, so `0` still finds a
-   * match there. Default and maximum: `WAIT_TIMEOUT_MS`.
+   * match there. Default and maximum: `API_LIMITS.wait.timeoutMs`.
    */
   timeoutMs?: number | undefined;
   /**
@@ -35,7 +28,7 @@ export type WaitResult =
   | {
       status: 'timeout';
       /**
-       * The last {@link WAIT_SEEN_LIMIT} entries seen after `since`, oldest first. A clear during
+       * The last `API_LIMITS.wait.seen` entries seen after `since`, oldest first. A clear during
        * the wait doesn't remove entries from it: they show what the screen reader said while the
        * wait was open.
        */

@@ -1,4 +1,5 @@
 import type { Logger } from '../../../application/ports/out/logger.js';
+import { errorDetail } from '../../../domain/errors.js';
 
 /** What the lifecycle needs from a running bridge. */
 export interface StoppableBridge {
@@ -42,10 +43,6 @@ function drain(stream: NodeJS.WritableStream): Promise<void> {
 /** Default `flush`: drains stdout and stderr. The log file is written synchronously. */
 export async function flushConsole(): Promise<void> {
   await Promise.all([drain(process.stdout), drain(process.stderr)]);
-}
-
-function describeError(error: unknown): string {
-  return error instanceof Error ? (error.stack ?? String(error)) : String(error);
 }
 
 /**
@@ -142,7 +139,7 @@ export async function runUntilStopped(
   const running = bridge;
 
   const crash = (what: string) => (error: unknown) => {
-    running.log.error(`${what}: ${describeError(error)}`);
+    running.log.error(`${what}: ${errorDetail(error)}`);
     exitCode = 1;
     if (!stopping) shutdown(running, 'crash');
   };

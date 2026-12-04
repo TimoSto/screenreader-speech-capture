@@ -1,10 +1,10 @@
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type { SessionFilter } from '../../domain/session.js';
 import type { SpeechPage } from '../../domain/speech-buffer.js';
 import type { SpeechEntry } from '../../domain/speech-entry.js';
 import type { SpeechDraft, SpeechLog } from '../../domain/speech-log.js';
 import type { CapturedSpeech, RecordSpeech } from '../ports/in/record-speech.js';
 import {
-  LIST_LIMIT,
   type ListOptions,
   type SpeechUseCases,
   type WatchListener,
@@ -41,9 +41,9 @@ export class SpeechService implements RecordSpeech, SpeechUseCases {
       max: Number.MAX_SAFE_INTEGER,
     });
     const limit = intOption('limit', options.limit, {
-      fallback: LIST_LIMIT.default,
+      fallback: API_LIMITS.list.default,
       min: 1,
-      max: LIST_LIMIT.max,
+      max: API_LIMITS.list.max,
     });
     const sessionId = this.deps.log.resolveFilter(options.session);
     return this.deps.log.page(since, limit, sessionId);

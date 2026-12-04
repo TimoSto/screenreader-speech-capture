@@ -128,7 +128,10 @@ describe('BridgeLifecycleService', () => {
     await expect(lifecycle.stop()).rejects.toThrow('http failed');
     expect(calls).toContain('stop tcp');
     expect(calls).toContain('stop services');
-    expect(logger.lines).toContain('error shutdown failed: Error: http failed');
+    // With the stack, as for every failure nobody expected.
+    expect(logger.lines).toContainEqual(
+      expect.stringMatching(/^error shutdown failed: Error: http failed\n +at /),
+    );
   });
 
   it('collects several failures into one AggregateError', async () => {

@@ -183,6 +183,16 @@ export function toError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
+/** What `error` says: its message, or the value as text. For failures that are expected. */
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** `error` with its stack, for a log line or report about a failure nobody expected. */
+export function errorDetail(error: unknown): string {
+  return error instanceof Error ? (error.stack ?? String(error)) : String(error);
+}
+
 /** What the bridge answers a request for the current session when there is none. */
 export function noCurrentSession(): BridgeHttpError {
   return new BridgeHttpError(

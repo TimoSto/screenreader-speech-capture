@@ -10,6 +10,7 @@ import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ProcessExit, ProcessRunner, RunningProcess } from '../ports/out/process-runner.js';
 import type { ProcessSupervisor } from '../support/process-supervisor.js';
+import { errorMessage } from '../../domain/errors.js';
 
 interface SupervisedServiceDeps {
   /** Service name for the `[bridge]` log and hints, for example `playwright`. */
@@ -123,7 +124,7 @@ export class SupervisedService implements ProcessSupervisor {
 
     const failed = (how: string, error: unknown) => {
       if (!current()) return;
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       const cause = `${how}: ${message}`;
       logger.error(`${name} ${cause}`);
       this.crashed(null, 'failed to start', cause);

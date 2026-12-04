@@ -13,15 +13,7 @@ import {
   trackTree,
   treeSpawnOptions,
 } from './process-tree.js';
-
-const alive = (pid: number) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
+import { alive } from '../../../../test/processes.js';
 
 describe('pipeLines', () => {
   it('logs stdout lines as info and stderr lines as warn, split on any line break', async () => {
