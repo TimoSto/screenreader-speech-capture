@@ -107,7 +107,6 @@ describe('parseCli', () => {
       overrides: {},
       sources: new Map(),
       configFile: undefined,
-      saveConfig: false,
       help: false,
       version: false,
     });
@@ -145,24 +144,6 @@ describe('parseCli', () => {
   it('knows --help and --version', () => {
     expect(parseCli(['-h'], {}).help).toBe(true);
     expect(parseCli(['--version'], {}).version).toBe(true);
-  });
-});
-
-describe('--save-config', () => {
-  it('is read together with the settings to save', () => {
-    expect(parseCli(['--tcp-port', '4450', '--save-config'], {}).saveConfig).toBe(true);
-  });
-
-  it.each([
-    [['--save-config'], {}],
-    [['--save-config', '--config', '/tmp/c.json'], {}],
-    [['--save-config'], { SR_SPEECH_TCP_PORT: '4450' }],
-  ])('needs a setting given as a flag in %j %j', (argv, env) => {
-    expect(() => parseCli(argv, env)).toThrow('--save-config: needs a setting to save');
-  });
-
-  it('has no environment variable', () => {
-    expect(parseCli([], { SR_SPEECH_SAVE_CONFIG: '1' }).saveConfig).toBe(false);
   });
 });
 
