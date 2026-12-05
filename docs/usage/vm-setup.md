@@ -62,8 +62,8 @@ In this order (*admin* = an elevated prompt, everything else as the normal user)
 5. Install NVDA or JAWS and [select the socket voice](#screen-reader-setup).
 6. [Check the setup](#checking-the-setup): speech arrives, and `status` shows a voice connection
    and native input.
-7. [Prepare the VM](#prepare-the-vm): auto-logon, no lock, 100 % scaling, no notifications, the
-   bridge and the screen reader start at sign-in.
+7. [Prepare the VM](#prepare-the-vm): no sleep or lock, 100 % scaling, no notifications. For
+   unattended runs also [auto-logon and autostart](#sign-in-and-autostart).
 8. Optional: take a VM snapshot, to reset to before every CI run.
 
 No Windows machine yet? Start with [Getting a Windows VM](#getting-a-windows-vm).
@@ -476,18 +476,71 @@ The bridge's own Playwright install runs with `--ignore-scripts` and prints noth
 
 ### Prepare the VM
 
-Set up the VM like this:
+While tests run, the VM needs a logged-in, unlocked desktop with the bridge and the screen reader
+running, and nothing that pops up in front of the browser.
 
-- log on automatically, turn off the screen lock and the screen saver, so the session stays
-  interactive and unlocked,
-- a fixed screen resolution with **100 % display scaling** (for native clicks),
-- if you use Remote Desktop, don't just disconnect: a disconnected session has no active desktop
-  ([Remote Desktop](#remote-desktop)),
-- turn off **notifications** (Settings → System → Notifications, or *Do not disturb* / Focus
-  assist): a toast takes the focus, gets spoken and lands in the recording,
-- pause or schedule **Windows Update**, so it doesn't restart the VM during a run,
-- start the bridge ([above](#run-in-the-user-session-not-as-a-service)) and the screen reader
-  ([NVDA](#nvda), [JAWS](#jaws)) at sign-in.
+> These steps have not been tried on a fresh VM yet. Menu names are those of Windows 11 and can
+> differ between versions.
+
+#### Keep the desktop usable
+
+- **No sleep, display stays on** (`0` minutes: never; for the power plan in use, on AC power):
+
+  ```powershell
+  powercfg /change standby-timeout-ac 0
+  powercfg /change hibernate-timeout-ac 0
+  powercfg /change monitor-timeout-ac 0
+  ```
+
+- **No lock:** set **Settings** → **Accounts** → **Sign-in options** → *If you've been away, when
+  should Windows require you to sign in again?* to **Never**, and the screen saver to *(None)*
+  (search for *screen saver* in the Start menu). Windows Hello or a company policy can grey out or
+  override these.
+- **A fixed screen resolution with 100 % scaling** (for native clicks): **Settings** → **System** →
+  **Display**. Turn off your hypervisor's automatic resizing of the guest display, if it has one:
+  it changes the resolution with the window.
+- **No notifications:** turn them off under **Settings** → **System** → **Notifications**. A toast
+  takes the focus, gets spoken and lands in the recording.
+- **No update restarts during a run:** install the pending updates, then pause updates
+  (**Settings** → **Windows Update**). A pause ends after a while, also in a restored snapshot, so
+  update the VM and take a new snapshot from time to time.
+- **Remote Desktop:** don't just disconnect, because a disconnected session has no active desktop
+  ([Remote Desktop](#remote-desktop)).
+
+#### Sign-in and autostart
+
+This part is only needed for unattended runs, such as CI on a VM that restarts or is reset.
+**Doing it by hand works just as well:** log in, start the bridge and the screen reader, and leave
+the desktop unlocked while the tests run. You repeat this after every restart.
+
+- **Log on automatically:** run
+  [Sysinternals Autologon](https://learn.microsoft.com/en-us/sysinternals/downloads/autologon),
+  enter the account that runs the bridge and the screen reader, and choose **Enable** (**Disable**
+  undoes it). It stores the password encrypted, but an administrator of the VM can retrieve it,
+  and whoever sees the VM's console gets an open desktop. Use it on a test VM only.
+- **Start the bridge at sign-in** with a shortcut in the Startup folder. After the
+  [setup script](#setup-script), copy its desktop shortcut there:
+
+  ```powershell
+  Copy-Item "$([Environment]::GetFolderPath('Desktop'))\Screenreader speech capture.lnk" `
+    -Destination ([Environment]::GetFolderPath('Startup'))
+  ```
+
+  Without the script, press `Windows+R`, open `shell:startup`, and create a shortcut there
+  (right-click → **New** → **Shortcut**) to `cmd /k screenreader-speech-capture-bridge`. Task
+  Scheduler works too ([Run in the user session](#run-in-the-user-session-not-as-a-service)).
+- **Start the screen reader at sign-in:** the last step for [NVDA](#nvda) and [JAWS](#jaws).
+
+#### Check the preparation
+
+1. With autostart: restart the VM and don't touch it. By hand: restart, log in, and start the
+   bridge and the screen reader.
+2. From the test machine, wait for the bridge
+   (`npx -y @screenreader-speech-capture/client@<version> status --wait-ready --url http://<vm-ip>:5151`),
+   then run the `status` and `press Insert+T --capture` commands of
+   [Checking the setup](#checking-the-setup).
+3. Leave the VM alone for longer than its old sleep and lock times, and run the `press` command
+   again.
 
 ### Remote Desktop
 
