@@ -63,6 +63,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client's model is data-shaped](#the-clients-model-is-data-shaped) ([#452](https://github.com/TimoSto/screenreader-speech-capture/pull/452))
 - [The core uses the contract's rules, not its wire format](#the-core-uses-the-contracts-rules-not-its-wire-format) ([#351](https://github.com/TimoSto/screenreader-speech-capture/pull/351))
 - [Private members are ECMAScript `#private`](#private-members-are-ecmascript-private) ([#494](https://github.com/TimoSto/screenreader-speech-capture/pull/494))
+- [The command lines have no CLI framework](#the-command-lines-have-no-cli-framework) ([#500](https://github.com/TimoSto/screenreader-speech-capture/pull/500))
 
 **Agents**
 
@@ -941,3 +942,26 @@ dependency is `@playwright/mcp`.
 Reconsider if routes need path parameters or a middleware chain, or access grows into real
 authentication. Try `find-my-way` for routing alone before a full framework, and keep the request
 checks, the error format, `access.ts` and the SSE pacing as they are.
+
+## The command lines have no CLI framework
+
+The client's and the bridge's command lines parse with Node's `parseArgs` and have their own code on
+top, not `commander`, `yargs`, `cac`, `citty` or `clipanion`. A framework would take over little:
+dispatch, the check of which options a command takes, number parsing and the help layout. What
+scripts and agents rely on would stay custom or have to be wired around it:
+
+- the [exit codes](../usage/client-cli.md#commands). `commander` by default exits with `1` on a
+  usage error, which here means timeout or no match, so a typo would read as "the screen reader
+  didn't say it".
+- the [errors with `--json`](../usage/client-cli.md#errors-with---json), and terminal output with
+  control characters filtered out.
+- `--help --json`, which describes each command's output with a JSON Schema from the same valibot
+  schemas the output is checked against.
+- the bridge's [flags and `SR_SPEECH_*` variables](../usage/configuration.md#cli-flags): an empty
+  variable counts as unset, a switch variable can be `0`, a renamed flag is refused, and each
+  setting remembers what set it, for config errors.
+
+A framework would also add a third-party runtime dependency to each published package.
+
+Reconsider if we want shell completion, or sub-commands nest deeper than one level. Look at
+`commander` first, and keep the exit codes and the `--json` contract as they are.
