@@ -155,6 +155,7 @@ jobs:
 
   # Windows is what the bridge runs on: killing process trees, `npm.cmd` through the shell, the
   # console and file renames behave differently there. Builds there too, as a contributor would.
+  # Tests only what depends on the platform: the UI and the tools are tested in the `test` job.
   windows:
     name: Windows
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
@@ -167,9 +168,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @screenreader-speech-capture/ui exec playwright install --only-shell chromium
       - run: pnpm build
-      - run: pnpm test
+      - run: pnpm test --project bridge --project client --project shared
       - run: pnpm e2e:api
 
   # The client accepts a range of Playwright versions: installs the packed client with the oldest
