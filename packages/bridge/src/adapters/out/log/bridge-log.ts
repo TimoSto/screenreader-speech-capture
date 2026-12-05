@@ -23,32 +23,36 @@ export type LogChannel = 'log' | 'speech';
 
 /** The bridge log: one level, several sinks, one `Logger` per prefix. */
 export class BridgeLog {
-  constructor(
-    private level: LogLevel,
-    private readonly sinks: readonly LogSink[],
-    private readonly now: () => Date = () => new Date(),
-  ) {}
+  #level: LogLevel;
+  readonly #sinks: readonly LogSink[];
+  readonly #now: () => Date;
+
+  constructor(level: LogLevel, sinks: readonly LogSink[], now: () => Date = () => new Date()) {
+    this.#level = level;
+    this.#sinks = sinks;
+    this.#now = now;
+  }
 
   for(prefix: LogPrefix, options: { channel?: LogChannel } = {}): Logger {
     const channel = options.channel ?? 'log';
     const log = (level: LogLevel) => (message: string) =>
-      this.write(prefix, level, message, channel);
+      this.#write(prefix, level, message, channel);
     return { error: log('error'), warn: log('warn'), info: log('info'), debug: log('debug') };
   }
 
   /** Writes an INFO line whatever the level is (for the startup line). */
   always(prefix: LogPrefix, message: string): void {
-    this.emit(prefix, 'info', message, 'log');
+    this.#emit(prefix, 'info', message, 'log');
   }
 
-  private write(prefix: LogPrefix, level: LogLevel, message: string, channel: LogChannel): void {
-    if (LEVEL_RANK[level] > LEVEL_RANK[this.level]) return;
-    this.emit(prefix, level, message, channel);
+  #write(prefix: LogPrefix, level: LogLevel, message: string, channel: LogChannel): void {
+    if (LEVEL_RANK[level] > LEVEL_RANK[this.#level]) return;
+    this.#emit(prefix, level, message, channel);
   }
 
-  private emit(prefix: LogPrefix, level: LogLevel, message: string, channel: LogChannel): void {
-    const time = this.now();
-    for (const sink of this.sinks) {
+  #emit(prefix: LogPrefix, level: LogLevel, message: string, channel: LogChannel): void {
+    const time = this.#now();
+    for (const sink of this.#sinks) {
       if (channel === 'speech' && !sink.speech) continue;
       for (const line of formatLogLines(prefix, level, time, message, sink.colour)) {
         sink.write(line);

@@ -34,10 +34,14 @@ interface WaitForSpeechServiceDeps {
  * `since`, then follows the new entries, with nothing missed or seen twice in between.
  */
 export class WaitForSpeechService implements WaitForSpeech {
-  constructor(private readonly deps: WaitForSpeechServiceDeps) {}
+  readonly #deps: WaitForSpeechServiceDeps;
+
+  constructor(deps: WaitForSpeechServiceDeps) {
+    this.#deps = deps;
+  }
 
   async wait(options: WaitOptions): Promise<WaitResult> {
-    this.deps.shutdown.throwIfAborted();
+    this.#deps.shutdown.throwIfAborted();
     const { signal } = options;
     const since = intOption('since', options.since, {
       fallback: 0,
@@ -50,21 +54,21 @@ export class WaitForSpeechService implements WaitForSpeech {
       max: API_LIMITS.wait.timeoutMs.max,
     });
     const matches = createSpeechMatcher(options);
-    const sessionId = this.deps.log.resolveFilter(options.session);
+    const sessionId = this.#deps.log.resolveFilter(options.session);
     if (signal?.aborted) throw abortReason(signal);
 
     const seen = new LastSeen(API_LIMITS.wait.seen);
     let match: SpeechEntry | undefined;
     /** The client's signal and the shutdown's. */
-    const ended = linkSignals(this.deps.shutdown, signal);
+    const ended = linkSignals(this.#deps.shutdown, signal);
     try {
       await followUntil(
-        this.deps,
+        this.#deps,
         {
           since,
           sessionId,
           signal: ended.signal,
-          pace: this.deps.pace?.(),
+          pace: this.#deps.pace?.(),
           timeLeft: () => timeoutMs,
           // So a short timeout can't cut the paced look through the buffer short and miss a match.
           startTimer: 'caught up',

@@ -9,7 +9,11 @@ import { routeJson, routeRequest } from './route-request.js';
  * sessions routes (`url` includes the base path).
  */
 export class HttpSessionsApi implements SessionsApi {
-  constructor(private readonly url: string) {}
+  readonly #url: string;
+
+  constructor(url: string) {
+    this.#url = url;
+  }
 
   /** Always asks the server again: a query keeps its last answer while anything still uses it. */
   async list(): Promise<SessionListDto> {
@@ -19,17 +23,17 @@ export class HttpSessionsApi implements SessionsApi {
   }
 
   start(name: string, run: string | null): Promise<StartSessionResponseDto> {
-    return routeJson<RouteAnswers['POST /api/sessions']>(this.url, {
+    return routeJson<RouteAnswers['POST /api/sessions']>(this.#url, {
       method: 'POST',
       body: { name, run },
     });
   }
 
   async end(id: number): Promise<void> {
-    await routeRequest(`${this.url}/${id}/end`, { method: 'POST' });
+    await routeRequest(`${this.#url}/${id}/end`, { method: 'POST' });
   }
 
   async delete(id: number): Promise<void> {
-    await routeRequest(`${this.url}/${id}`, { method: 'DELETE' });
+    await routeRequest(`${this.#url}/${id}`, { method: 'DELETE' });
   }
 }

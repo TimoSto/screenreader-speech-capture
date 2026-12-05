@@ -34,43 +34,47 @@ const describe = (session: { id: number; name: string; client: string | null }) 
  * refused, but warned about (docs/implementation/decisions.md#sessions-warn-instead-of-locking).
  */
 export class SessionService implements ManageSessions {
-  constructor(private readonly deps: SessionServiceDeps) {}
+  readonly #deps: SessionServiceDeps;
+
+  constructor(deps: SessionServiceDeps) {
+    this.#deps = deps;
+  }
 
   start({ name, run, client }: StartSessionOptions): StartedSession {
     // The speech log checks and trims the labels.
-    const { ended, started } = this.deps.log.startSession({
+    const { ended, started } = this.#deps.log.startSession({
       name,
       run: run ?? null,
       client: client ?? null,
-      startedAt: this.deps.clock.now(),
+      startedAt: this.#deps.clock.now(),
     });
     const replaced = ended && ended.client !== started.client ? ended : null;
     if (replaced) {
-      this.deps.logger.warn(`${describe(started)} replaced ${describe(replaced)}`);
+      this.#deps.logger.warn(`${describe(started)} replaced ${describe(replaced)}`);
     }
     return { session: started, replaced };
   }
 
   end({ client, id }: EndSessionOptions = {}): SessionSummary | null {
     const owner = clientLabel(client);
-    const ended = this.deps.log.endSession(this.deps.clock.now(), id);
+    const ended = this.#deps.log.endSession(this.#deps.clock.now(), id);
     if (!ended) return null;
     if (ended.client !== owner) {
-      this.deps.logger.warn(`client ${owner ?? 'unknown'} ended ${describe(ended)}`);
+      this.#deps.logger.warn(`client ${owner ?? 'unknown'} ended ${describe(ended)}`);
     }
     return ended;
   }
 
   delete(id: number): void {
-    this.deps.log.deleteSession(id);
-    this.deps.logger.info(`deleted session ${id}`);
+    this.#deps.log.deleteSession(id);
+    this.#deps.logger.info(`deleted session ${id}`);
   }
 
   list(): SessionList {
     return {
-      sessions: this.deps.log.sessions(),
-      currentId: this.deps.log.currentSession()?.id ?? null,
-      outsideEntries: this.deps.log.outsideEntries(),
+      sessions: this.#deps.log.sessions(),
+      currentId: this.#deps.log.currentSession()?.id ?? null,
+      outsideEntries: this.#deps.log.outsideEntries(),
     };
   }
 }

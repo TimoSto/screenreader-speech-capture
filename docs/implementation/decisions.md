@@ -61,6 +61,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client's port knows no HTTP](#the-clients-port-knows-no-http) ([#451](https://github.com/TimoSto/screenreader-speech-capture/pull/451))
 - [The client's model is data-shaped](#the-clients-model-is-data-shaped) ([#452](https://github.com/TimoSto/screenreader-speech-capture/pull/452))
 - [The core uses the contract's rules, not its wire format](#the-core-uses-the-contracts-rules-not-its-wire-format) ([#351](https://github.com/TimoSto/screenreader-speech-capture/pull/351))
+- [Private members are ECMAScript `#private`](#private-members-are-ecmascript-private) ([#494](https://github.com/TimoSto/screenreader-speech-capture/pull/494))
 
 **Agents**
 
@@ -885,6 +886,18 @@ A table test lints snippets as files of each layer, so a rule that stops firing 
 Not dependency-cruiser or eslint-plugin-boundaries: either would mean a second home for the layer
 rules or a resolver dependency that slows lint. The local rule is about 100 lines of path
 arithmetic, needs no dependency and reports in the editor like the other rules.
+
+## Private members are ECMAScript `#private`
+
+Classes used both TypeScript `private` and `#private`, sometimes in the same class. `private` holds
+only at compile time: the member is a plain property at run time, visible to `Object.keys`, a
+spread, `toEqual` and `obj['name']`. `#private` is private at run time too, and the domain already
+used it. So every private member is a `#` member, and `no-restricted-syntax` in `eslint.config.js`
+refuses `private` and `protected` (fields, methods, accessors and constructor parameter
+properties) in every package, tests included.
+
+A constructor parameter property can't be `#`, so a class declares the `#field` and assigns it in
+the constructor. Public parameter properties (`constructor(readonly status: number)`) stay allowed.
 
 
 ## The bridge marks its input with ordinary markers

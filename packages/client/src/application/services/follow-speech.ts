@@ -54,17 +54,20 @@ export async function followSpeech<T>(
 export class Timer {
   #controller: AbortController | undefined;
 
-  constructor(
-    private readonly clock: Clock,
-    private readonly onTimeout: () => void,
-  ) {}
+  readonly #clock: Clock;
+  readonly #onTimeout: () => void;
+
+  constructor(clock: Clock, onTimeout: () => void) {
+    this.#clock = clock;
+    this.#onTimeout = onTimeout;
+  }
 
   /** Calls `onTimeout` in `ms` (now if `ms <= 0`), unless set again or stopped before. */
   set(ms: number): void {
     this.stop();
     const controller = new AbortController();
     this.#controller = controller;
-    this.clock.sleep(Math.max(0, ms), controller.signal).then(this.onTimeout, () => {
+    this.#clock.sleep(Math.max(0, ms), controller.signal).then(this.#onTimeout, () => {
       // stopped or set again
     });
   }

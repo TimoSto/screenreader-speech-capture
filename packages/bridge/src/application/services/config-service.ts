@@ -41,68 +41,72 @@ const same = (a: unknown, b: unknown) => show(a) === show(b);
  * startup (`adopt`), before the API answers.
  */
 export class ConfigService implements ManageConfig, StartupConfig {
-  private active: Config;
-  private file: ConfigPatch;
+  #active: Config;
+  #file: ConfigPatch;
   /** The configuration in use with every update since the start on top: what is saved. */
-  private saved: Config;
-  private queue: Promise<unknown> = Promise.resolve();
+  #saved: Config;
+  #queue: Promise<unknown> = Promise.resolve();
 
-  constructor(private readonly deps: ConfigServiceDeps) {
-    this.active = deps.active;
-    this.saved = deps.active;
-    this.file = deps.file;
+  readonly #deps: ConfigServiceDeps;
+
+  constructor(deps: ConfigServiceDeps) {
+    this.#deps = deps;
+
+    this.#active = deps.active;
+    this.#saved = deps.active;
+    this.#file = deps.file;
   }
 
   get(): Config {
-    return this.active;
+    return this.#active;
   }
 
   getSaved(): Config {
-    return this.saved;
+    return this.#saved;
   }
 
   overrides(): Readonly<Record<string, string>> {
-    return Object.fromEntries(this.deps.pinned ?? []);
+    return Object.fromEntries(this.#deps.pinned ?? []);
   }
 
   update(patch: unknown): Promise<Config> {
-    return this.enqueue(async () => {
-      const changes = await this.save(patch);
-      this.log(configFields(changes));
-      return this.saved;
+    return this.#enqueue(async () => {
+      const changes = await this.#save(patch);
+      this.#log(configFields(changes));
+      return this.#saved;
     });
   }
 
   check(patch: unknown): void {
-    this.validate(patch);
+    this.#validate(patch);
   }
 
   adopt(patch: unknown): Promise<Config> {
-    return this.enqueue(async () => {
-      const changes = await this.save(patch);
-      const before = configFields(this.active);
-      this.active = mergeConfig(this.active, changes);
+    return this.#enqueue(async () => {
+      const changes = await this.#save(patch);
+      const before = configFields(this.#active);
+      this.#active = mergeConfig(this.#active, changes);
       for (const [field, value] of configFields(changes)) {
         if (same(value, before.get(field))) continue;
-        this.deps.logger.info(
-          `${field}: ${show(before.get(field))} → ${show(value)}, saved to ${this.deps.store.location}`,
+        this.#deps.logger.info(
+          `${field}: ${show(before.get(field))} → ${show(value)}, saved to ${this.#deps.store.location}`,
         );
       }
-      return this.active;
+      return this.#active;
     });
   }
 
   /** One at a time: a second update starts from the result of the first. */
-  private enqueue<T>(run: () => Promise<T>): Promise<T> {
-    const result = this.queue.then(run);
-    this.queue = result.catch(() => undefined);
+  #enqueue<T>(run: () => Promise<T>): Promise<T> {
+    const result = this.#queue.then(run);
+    this.#queue = result.catch(() => undefined);
     return result;
   }
 
   /** The valid changes of `patch`, and the saved configuration with them. Throws `AppError`. */
-  private validate(patch: unknown): { changes: ConfigPatch; merged: Config } {
+  #validate(patch: unknown): { changes: ConfigPatch; merged: Config } {
     const changes = validatePatch(patch);
-    const merged = mergeConfig(this.saved, changes);
+    const merged = mergeConfig(this.#saved, changes);
     // A clash names the port the patch changes, not the one it collides with.
     assertDistinctPorts(
       merged,
@@ -112,27 +116,27 @@ export class ConfigService implements ManageConfig, StartupConfig {
   }
 
   /** Validates `patch` and saves it. Resolves with its changes. */
-  private async save(patch: unknown): Promise<ConfigPatch> {
-    const { changes, merged } = this.validate(patch);
+  async #save(patch: unknown): Promise<ConfigPatch> {
+    const { changes, merged } = this.#validate(patch);
 
     // Saved first: if the file can't be written, nothing has changed.
-    const saved = configFields(this.file);
+    const saved = configFields(this.#file);
     const patched = configFields(changes);
     if ([...patched].some(([field, value]) => !same(saved.get(field), value))) {
-      const file = mergePatch(this.file, changes);
-      await this.deps.store.save(
-        withUnknownSettings(file, this.deps.unknownSettings ?? {}),
-        (warning) => this.deps.logger.warn(warning),
+      const file = mergePatch(this.#file, changes);
+      await this.#deps.store.save(
+        withUnknownSettings(file, this.#deps.unknownSettings ?? {}),
+        (warning) => this.#deps.logger.warn(warning),
       );
-      this.file = file;
+      this.#file = file;
     }
-    this.saved = merged;
+    this.#saved = merged;
     return changes;
   }
 
-  private log(patched: Map<ConfigField, unknown>) {
-    const { logger, pinned, store } = this.deps;
-    const running = configFields(this.active);
+  #log(patched: Map<ConfigField, unknown>) {
+    const { logger, pinned, store } = this.#deps;
+    const running = configFields(this.#active);
     for (const [field, value] of patched) {
       const source = pinned?.get(field);
       if (source !== undefined) {

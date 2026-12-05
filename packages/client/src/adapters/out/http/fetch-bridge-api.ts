@@ -167,7 +167,7 @@ export class FetchBridgeApi implements BridgeApi {
 
   endSession(session?: number, call?: CallOptions): Promise<boolean> {
     return cancellable(call, async (cancel) => {
-      if (session === undefined) return this.endCurrentSession(cancel);
+      if (session === undefined) return this.#endCurrentSession(cancel);
       // A bridge before API 1.25 ignores the id and ends whatever is current: look before asking.
       if ((await this.listSessions({ signal: cancel })).currentId !== session) return false;
       const path = `/sessions/end?session=${String(session)}`;
@@ -184,13 +184,13 @@ export class FetchBridgeApi implements BridgeApi {
         // A restarted bridge that never gave out the id.
         if (error.status === 404) return false;
         // API 1.25 and 1.26 refuse the parameter. The session was current a moment ago.
-        if (refusesParameter(error)) return this.endCurrentSession(cancel);
+        if (refusesParameter(error)) return this.#endCurrentSession(cancel);
         throw error;
       }
     });
   }
 
-  private async endCurrentSession(cancel: AbortSignal | undefined): Promise<true> {
+  async #endCurrentSession(cancel: AbortSignal | undefined): Promise<true> {
     await this.#http.request('POST', '/sessions/end', { cancel });
     return true;
   }
@@ -206,8 +206,8 @@ export class FetchBridgeApi implements BridgeApi {
 
   click(request: ClickInput, call?: CallOptions): Promise<InputResult> {
     return cancellable(call, async (cancel) =>
-      this.input('/input/click', {
-        body: clickBody(await this.forBridge(request, cancel)),
+      this.#input('/input/click', {
+        body: clickBody(await this.#forBridge(request, cancel)),
         cancel,
         timeoutMs: inputTimeout(),
         input: true,
@@ -218,8 +218,8 @@ export class FetchBridgeApi implements BridgeApi {
 
   pressKeys(request: KeyPress, call?: CallOptions): Promise<InputResult> {
     return cancellable(call, async (cancel) => {
-      const sendable = await this.forBridge(request, cancel);
-      return this.input('/input/keys', {
+      const sendable = await this.#forBridge(request, cancel);
+      return this.#input('/input/keys', {
         body: keysBody(sendable),
         cancel,
         timeoutMs: inputTimeout(sequenceMs(request)),
@@ -256,7 +256,7 @@ export class FetchBridgeApi implements BridgeApi {
   ): Promise<InputCapture> {
     return cancellable(call, async (cancel) => {
       const body: ClickRequestDto = {
-        ...clickBody(await this.forBridge(request, cancel)),
+        ...clickBody(await this.#forBridge(request, cancel)),
         capture: captureBody(request.capture),
       };
       return toInputCapture(
@@ -276,7 +276,7 @@ export class FetchBridgeApi implements BridgeApi {
     call?: CallOptions,
   ): Promise<InputCapture> {
     return cancellable(call, async (cancel) => {
-      const sendable = await this.forBridge(request, cancel);
+      const sendable = await this.#forBridge(request, cancel);
       const body: KeysRequestDto = { ...keysBody(sendable), capture: captureBody(request.capture) };
       return toInputCapture(
         await this.#http.json(InputCaptureSchema, 'POST', '/input/keys', {
@@ -313,7 +313,7 @@ export class FetchBridgeApi implements BridgeApi {
    * request that depends on the bridge's version: rejects keys with an `expectedTarget` that the
    * bridge doesn't know, and leaves out a `mark: false` it would refuse.
    */
-  private async forBridge<
+  async #forBridge<
     T extends { mark?: boolean | undefined; expectedTarget?: ExpectedTarget | undefined },
   >(request: T, cancel: AbortSignal | undefined): Promise<T> {
     const guarded = request.expectedTarget !== undefined;
@@ -327,7 +327,7 @@ export class FetchBridgeApi implements BridgeApi {
   }
 
   /** An input request without a capture. */
-  private async input(path: string, options: RequestOptions): Promise<InputResult> {
+  async #input(path: string, options: RequestOptions): Promise<InputResult> {
     const response = await this.#http.request('POST', path, options);
     // A bridge before API 1.31 answers without a body.
     if (response.status === 204) return {};

@@ -64,64 +64,68 @@ const SSE_MAX_BUFFERED_BYTES = 1024 * 1024;
  * address is set at start; a new one takes effect on the next start of the bridge.
  */
 export class HttpServer {
-  private server: http.Server | null = null;
-  private allowedHosts: readonly string[] = [];
-  private readonly router = new Router(API_PREFIX);
-  private readonly sse: SseHub;
-  private readonly proxy: ServiceProxy;
+  #server: http.Server | null = null;
+  #allowedHosts: readonly string[] = [];
+  readonly #router = new Router(API_PREFIX);
+  readonly #sse: SseHub;
+  readonly #proxy: ServiceProxy;
 
-  constructor(private readonly deps: HttpServerDeps) {
-    this.proxy = new ServiceProxy(deps.proxies ?? [], deps.logger);
-    this.sse = new SseHub({
+  readonly #deps: HttpServerDeps;
+
+  constructor(deps: HttpServerDeps) {
+    this.#deps = deps;
+
+    this.#proxy = new ServiceProxy(deps.proxies ?? [], deps.logger);
+    this.#sse = new SseHub({
       pingMs: deps.pingMs ?? 15_000,
       maxBufferedBytes: SSE_MAX_BUFFERED_BYTES,
     });
-    speechRoutes(this.router, { ...deps, sse: this.sse });
-    statusRoutes(this.router, deps);
-    configRoutes(this.router, deps);
-    sessionRoutes(this.router, deps);
-    inputRoutes(this.router, deps);
+    speechRoutes(this.#router, { ...deps, sse: this.#sse });
+    statusRoutes(this.#router, deps);
+    configRoutes(this.#router, deps);
+    sessionRoutes(this.#router, deps);
+    inputRoutes(this.#router, deps);
   }
 
   /** The API's routes with what they accept. */
   routes(): ReturnType<Router['list']> {
-    return this.router.list();
+    return this.#router.list();
   }
 
   /** Starts listening. Resolves with the bound port (useful with port 0). */
   async start(settings: HttpSettings): Promise<number> {
-    if (this.server) throw new Error('HTTP server is already running');
+    if (this.#server) throw new Error('HTTP server is already running');
     const server = http.createServer((req, res) => {
       // Once the server is stopping, a response that finishes (a 503 for a pending wait, an
       // ended SSE stream) also ends its keep-alive connection, so it doesn't have to be forced.
       res.once('finish', () => {
-        if (this.server !== server) req.socket.end();
+        if (this.#server !== server) req.socket.end();
       });
       // `handle` answers every error itself. This catch is the last line of defence: a rejection
       // here would be unhandled and end the process.
-      this.handle(req, res).catch((error: unknown) => {
-        this.deps.logger.error(`request failed: ${errorDetail(error)}`);
+      this.#handle(req, res).catch((error: unknown) => {
+        this.#deps.logger.error(`request failed: ${errorDetail(error)}`);
         res.destroy();
       });
     });
     server.on('upgrade', (req: http.IncomingMessage, socket: Duplex, head: Buffer) => {
-      this.upgrade(req, socket, head);
+      this.#upgrade(req, socket, head);
     });
     const port = await listen(server, settings.host, settings.port);
-    server.on('error', (error) => this.deps.logger.error(`HTTP server error: ${error.message}`));
-    this.server = server;
-    this.allowedHosts = settings.allowedHosts;
+    server.on('error', (error) => this.#deps.logger.error(`HTTP server error: ${error.message}`));
+    this.#server = server;
+    this.#allowedHosts = settings.allowedHosts;
     // On 0.0.0.0, name the addresses clients can actually use
     // (docs/usage/operations.md#line-format).
     // These lines are `debug`: the summary logged when the bridge is ready has the same URLs
     // (composition/summary.ts).
-    this.deps.logger.debug(`listening on ${describeListener('http', settings.host, port)}`);
-    if (this.deps.ui) {
-      this.deps.logger.debug(`web UI at ${describeListener('http', settings.host, port)}`);
+    this.#deps.logger.debug(`listening on ${describeListener('http', settings.host, port)}`);
+    if (this.#deps.ui) {
+      this.#deps.logger.debug(`web UI at ${describeListener('http', settings.host, port)}`);
     }
-    for (const route of this.deps.proxies ?? []) {
+    for (const route of this.#deps.proxies ?? []) {
       const at = describeListener(route.scheme, settings.host, port, route.path);
-      this.deps.logger.debug(`${route.name} at ${at}`);
+      this.#deps.logger.debug(`${route.name} at ${at}`);
     }
     return port;
   }
@@ -131,42 +135,42 @@ export class HttpServer {
    * it closes their connections.
    */
   async stop(): Promise<void> {
-    const server = this.server;
+    const server = this.#server;
     if (!server) return;
-    this.server = null;
+    this.#server = null;
     const closed = new Promise<void>((resolve) => server.close(() => resolve()));
-    this.sse.close();
+    this.#sse.close();
     // Upgraded sockets still count as the server's connections, so `close` waits for them.
-    this.proxy.closeTunnels();
+    this.#proxy.closeTunnels();
     server.closeIdleConnections();
     const force = setTimeout(() => server.closeAllConnections(), CLOSE_GRACE_MS);
     await closed;
     clearTimeout(force);
-    this.deps.logger.info('stopped listening');
+    this.#deps.logger.info('stopped listening');
   }
 
-  private async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+  async #handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const method = req.method ?? 'GET';
     let path = '(invalid URL)';
     // Path only: the query can hold speech text (`wait?contains=`), which must stay off the
     // console (feedback loop, docs/usage/operations.md#logging).
-    res.on('finish', () => this.deps.logger.debug(`${method} ${path} → ${res.statusCode}`));
+    res.on('finish', () => this.#deps.logger.debug(`${method} ${path} → ${res.statusCode}`));
     try {
       const url = parseUrl(req.url);
       path = url.pathname;
       // On every API answer, errors and streams included: the client checks it on each one.
       if (isApiPath(url.pathname)) res.setHeader(API_VERSION_HEADER, API_VERSION);
-      const route = this.proxy.match(url.pathname);
+      const route = this.#proxy.match(url.pathname);
       const api = route !== undefined || isApiPath(url.pathname);
-      this.checkAccess(req, {
+      this.#checkAccess(req, {
         strictOrigin: route !== undefined,
         crossSite: api ? 'refuse' : 'allow',
       });
-      if (route) this.proxy.forward(route, req, res, url);
-      else if (this.deps.ui && !isApiPath(url.pathname)) await this.deps.ui(req, res);
-      else await this.router.find(method, url.pathname)({ req, res, url });
+      if (route) this.#proxy.forward(route, req, res, url);
+      else if (this.#deps.ui && !isApiPath(url.pathname)) await this.#deps.ui(req, res);
+      else await this.#router.find(method, url.pathname)({ req, res, url });
     } catch (error) {
-      sendError(res, error, this.deps.logger);
+      sendError(res, error, this.#deps.logger);
     }
   }
 
@@ -174,24 +178,24 @@ export class HttpServer {
    * A WebSocket handshake: only the services' `ws` paths take one (the Playwright server). Every
    * refusal is answered on the socket in the API's error format.
    */
-  private upgrade(req: http.IncomingMessage, socket: Duplex, head: Buffer): void {
-    socket.on('error', (error) => this.deps.logger.debug(`upgrade: ${error.message}`));
+  #upgrade(req: http.IncomingMessage, socket: Duplex, head: Buffer): void {
+    socket.on('error', (error) => this.#deps.logger.debug(`upgrade: ${error.message}`));
     try {
-      if (this.server === null) {
+      if (this.#server === null) {
         throw new AppError('SERVICE_UNAVAILABLE', 'The bridge is shutting down');
       }
       const url = parseUrl(req.url);
-      const route = this.proxy.match(url.pathname);
+      const route = this.#proxy.match(url.pathname);
       if (route?.scheme !== 'ws') {
         throw new AppError('NOT_FOUND', `No WebSocket endpoint at ${url.pathname}`, {
           endpoint: `GET ${url.pathname}`,
         });
       }
-      this.checkAccess(req, { strictOrigin: true, crossSite: 'refuse' });
-      this.deps.logger.debug(`upgrade ${url.pathname} → ${route.name}`);
-      this.proxy.upgrade(route, req, socket, head, url);
+      this.#checkAccess(req, { strictOrigin: true, crossSite: 'refuse' });
+      this.#deps.logger.debug(`upgrade ${url.pathname} → ${route.name}`);
+      this.#proxy.upgrade(route, req, socket, head, url);
     } catch (error) {
-      sendSocketError(socket, error, this.deps.logger);
+      sendSocketError(socket, error, this.#deps.logger);
     }
   }
 
@@ -200,10 +204,10 @@ export class HttpServer {
    * origin for every method: a page could open a WebSocket or read an event stream. The API and
    * the services refuse what a browser sends for another site's page; the web UI doesn't.
    */
-  private checkAccess(req: http.IncomingMessage, options: AccessOptions): void {
+  #checkAccess(req: http.IncomingMessage, options: AccessOptions): void {
     checkAccess(
       req,
-      { allowedHosts: this.allowedHosts, ownHostnames: this.deps.hostnames ?? [] },
+      { allowedHosts: this.#allowedHosts, ownHostnames: this.#deps.hostnames ?? [] },
       options,
     );
   }

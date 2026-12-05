@@ -31,10 +31,14 @@ export class MemoryConfigStore implements ConfigStore {
   saved: ConfigPatch | undefined;
   failSave = false;
 
-  constructor(private readonly initial: unknown = undefined) {}
+  readonly #initial: unknown;
+
+  constructor(initial: unknown = undefined) {
+    this.#initial = initial;
+  }
 
   load(): Promise<unknown> {
-    return Promise.resolve(this.saved ?? this.initial);
+    return Promise.resolve(this.saved ?? this.#initial);
   }
 
   save(file: ConfigPatch): Promise<void> {
@@ -287,17 +291,20 @@ export class FakePortListener implements PortListener {
   listening: number | undefined;
   failure: Error | undefined;
 
-  constructor(
-    private readonly busy: number[] = [],
-    private readonly denied: number[] = [],
-  ) {}
+  readonly #busy: number[];
+  readonly #denied: number[];
+
+  constructor(busy: number[] = [], denied: number[] = []) {
+    this.#busy = busy;
+    this.#denied = denied;
+  }
 
   start(port: number): Promise<number> {
     this.tried.push(port);
     if (this.failure) return Promise.reject(this.failure);
-    const reason = this.busy.includes(port)
+    const reason = this.#busy.includes(port)
       ? 'in-use'
-      : this.denied.includes(port)
+      : this.#denied.includes(port)
         ? 'denied'
         : undefined;
     if (reason !== undefined) {
@@ -324,11 +331,15 @@ export class ScriptedPrompt implements OperatorPrompt {
   /** The port each question was about. */
   readonly asked: number[] = [];
 
-  constructor(private readonly answers: (number | undefined)[]) {}
+  readonly #answers: (number | undefined)[];
+
+  constructor(answers: (number | undefined)[]) {
+    this.#answers = answers;
+  }
 
   askForPort(failedPort: number): Promise<number | undefined> {
     this.asked.push(failedPort);
-    return Promise.resolve(this.answers.shift());
+    return Promise.resolve(this.#answers.shift());
   }
 }
 

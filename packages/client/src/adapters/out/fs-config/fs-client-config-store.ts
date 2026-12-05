@@ -17,7 +17,7 @@ export class FsClientConfigStore implements ClientConfigStore {
   constructor(readonly location: string) {}
 
   async load(onWarning?: (message: string) => void): Promise<ClientConfig> {
-    const raw = await this.readRaw();
+    const raw = await this.#readRaw();
     const config = parseClientConfig(raw, this.location);
     for (const key of unknownClientConfigKeys(raw)) {
       onWarning?.(`Unknown setting ${JSON.stringify(key)} in ${this.location}, ignored`);
@@ -27,7 +27,7 @@ export class FsClientConfigStore implements ClientConfigStore {
 
   /** Values already in the file aren't checked, so `config set` can repair an invalid one. */
   async save(patch: ClientConfigPatch): Promise<void> {
-    const raw = await this.readRaw();
+    const raw = await this.#readRaw();
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
       throw new ClientConfigError(
         `The client config file ${this.location} must contain a JSON object`,
@@ -49,7 +49,7 @@ export class FsClientConfigStore implements ClientConfigStore {
   }
 
   /** The parsed file, `{}` if it doesn't exist. */
-  private async readRaw(): Promise<unknown> {
+  async #readRaw(): Promise<unknown> {
     let text: string;
     try {
       text = await fs.readFile(this.location, 'utf8');

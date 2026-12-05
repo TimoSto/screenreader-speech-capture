@@ -26,7 +26,11 @@ const QUIT = new Set(['', 'q', 'quit', 'exit']);
  * the process can still exit.
  */
 export class TerminalPrompt implements OperatorPrompt {
-  constructor(private readonly options: TerminalPromptOptions) {}
+  readonly #options: TerminalPromptOptions;
+
+  constructor(options: TerminalPromptOptions) {
+    this.#options = options;
+  }
 
   async askForPort(failedPort: number): Promise<number | undefined> {
     for (;;) {
@@ -35,7 +39,7 @@ export class TerminalPrompt implements OperatorPrompt {
       );
       if (answer === undefined || QUIT.has(answer.toLowerCase())) return undefined;
       if (/^\d+$/.test(answer)) return Number(answer);
-      this.options.warn(`${JSON.stringify(answer)} is not a port number`);
+      this.#options.warn(`${JSON.stringify(answer)} is not a port number`);
     }
   }
 
@@ -44,7 +48,7 @@ export class TerminalPrompt implements OperatorPrompt {
    * cancels (Ctrl+C, end of input) or the start is cancelled.
    */
   async ask(question: string): Promise<string | undefined> {
-    const { input, output, flush, terminal, signal } = this.options;
+    const { input, output, flush, terminal, signal } = this.#options;
     if (signal?.aborted === true) return undefined;
     await flush().catch(() => undefined);
 

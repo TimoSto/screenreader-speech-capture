@@ -30,7 +30,11 @@ interface StatusServiceDeps {
 
 /** `GET /api/v1/status`. */
 export class StatusService implements GetStatus {
-  constructor(private readonly deps: StatusServiceDeps) {}
+  readonly #deps: StatusServiceDeps;
+
+  constructor(deps: StatusServiceDeps) {
+    this.#deps = deps;
+  }
 
   status(): Status {
     const {
@@ -44,7 +48,7 @@ export class StatusService implements GetStatus {
       startedAt,
       injector,
       windows,
-    } = this.deps;
+    } = this.#deps;
     const { listener, connections } = capture.captureStatus();
     const { tcp } = config();
     const listed = log.sessions();

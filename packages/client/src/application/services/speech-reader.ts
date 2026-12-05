@@ -9,18 +9,22 @@ export const MAX_PAGE = API_LIMITS.list.max;
 
 /** Reads of the bridge's buffer, as the speech services need them. */
 export class SpeechReader {
-  constructor(private readonly api: Pick<BridgeApi, 'status' | 'listSpeech'>) {}
+  readonly #api: Pick<BridgeApi, 'status' | 'listSpeech'>;
+
+  constructor(api: Pick<BridgeApi, 'status' | 'listSpeech'>) {
+    this.#api = api;
+  }
 
   /** {@link endOfSpeech} of the bridge now. */
   async end(signal: AbortSignal | undefined): Promise<SpeechPosition> {
-    return endOfSpeech(await this.api.status({ signal }));
+    return endOfSpeech(await this.#api.status({ signal }));
   }
 
   /** Whether another run answers now than the one `from` is a position in. */
   async restarted(from: SpeechPosition, signal: AbortSignal | undefined): Promise<boolean> {
     // From 0, everything of any run counts: nothing to ask.
     if (from.run === undefined && from.seq === 0) return false;
-    return isOtherRun(from, (await this.api.status({ signal })).bridge.startedAt);
+    return isOtherRun(from, (await this.#api.status({ signal })).bridge.startedAt);
   }
 
   /**
@@ -47,7 +51,7 @@ export class SpeechReader {
     let from = since;
     for (;;) {
       signal?.throwIfAborted();
-      const page = await this.api.listSpeech(
+      const page = await this.#api.listSpeech(
         { since: from, limit: pageSize, ...(session === undefined ? {} : { session }) },
         { signal },
       );

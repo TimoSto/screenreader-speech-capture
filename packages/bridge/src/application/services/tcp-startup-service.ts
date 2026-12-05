@@ -41,25 +41,29 @@ interface TcpStartupServiceDeps {
  * (docs/implementation/tcp-capture.md#listening-and-connections).
  */
 export class TcpStartupService implements TcpStartup {
-  constructor(private readonly deps: TcpStartupServiceDeps) {}
+  readonly #deps: TcpStartupServiceDeps;
+
+  constructor(deps: TcpStartupServiceDeps) {
+    this.#deps = deps;
+  }
 
   async start(): Promise<number> {
-    const { listener, config } = this.deps;
+    const { listener, config } = this.#deps;
     const port = config.get().tcp.port;
     try {
       return await listener.start(port);
     } catch (error) {
       if (!(error instanceof PortUnavailableError) || port === 0) throw error;
-      return this.choosePort(error);
+      return this.#choosePort(error);
     }
   }
 
   stop(): Promise<void> {
-    return this.deps.listener.stop();
+    return this.#deps.listener.stop();
   }
 
-  private async choosePort(failure: PortUnavailableError): Promise<number> {
-    const { hints, prompt, logger } = this.deps;
+  async #choosePort(failure: PortUnavailableError): Promise<number> {
+    const { hints, prompt, logger } = this.#deps;
     if (hints.pinned !== undefined) throw hinted(failure, hints.pinned);
     const giveUp = hinted(failure, hints.choosePort);
     if (prompt === undefined) throw giveUp;
@@ -68,9 +72,9 @@ export class TcpStartupService implements TcpStartup {
     for (;;) {
       const answer = await prompt.askForPort(failure.port);
       if (answer === undefined) throw giveUp;
-      const port = await this.tryPort(answer);
+      const port = await this.#tryPort(answer);
       if (port === undefined) continue;
-      await this.save(port);
+      await this.#save(port);
       logger.warn(
         `speech capture listens on port ${port} instead of ${failure.port}: ${hints.pointVoice}`,
       );
@@ -79,8 +83,8 @@ export class TcpStartupService implements TcpStartup {
   }
 
   /** Listens on `port`, or warns why not and resolves with `undefined`. */
-  private async tryPort(port: number): Promise<number | undefined> {
-    const { listener, config, logger } = this.deps;
+  async #tryPort(port: number): Promise<number | undefined> {
+    const { listener, config, logger } = this.#deps;
     if (port === 0) {
       logger.warn('port 0 picks another port on every start, but the voice needs a fixed one');
       return undefined;
@@ -96,8 +100,8 @@ export class TcpStartupService implements TcpStartup {
   }
 
   /** Saves `port` as `tcp.port`. The bridge uses it anyway if the file can't be written. */
-  private async save(port: number): Promise<void> {
-    const { config, configLocation, hints, logger } = this.deps;
+  async #save(port: number): Promise<void> {
+    const { config, configLocation, hints, logger } = this.#deps;
     try {
       await config.adopt({ tcp: { port } });
     } catch (error) {

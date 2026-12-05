@@ -18,19 +18,19 @@ class FakeProcess extends EventEmitter implements LifecycleProcess {
 class FakeBridge {
   readonly log = new MemoryLogger();
   readonly reasons: (string | undefined)[] = [];
-  private finish: { resolve: () => void; reject: (error: Error) => void } | undefined;
+  #finish: { resolve: () => void; reject: (error: Error) => void } | undefined;
 
   stop(reason?: string): Promise<void> {
     this.reasons.push(reason);
-    return new Promise((resolve, reject) => (this.finish = { resolve, reject }));
+    return new Promise((resolve, reject) => (this.#finish = { resolve, reject }));
   }
 
   stopped(): void {
-    this.finish?.resolve();
+    this.#finish?.resolve();
   }
 
   failed(): void {
-    this.finish?.reject(new Error('port stuck'));
+    this.#finish?.reject(new Error('port stuck'));
   }
 }
 

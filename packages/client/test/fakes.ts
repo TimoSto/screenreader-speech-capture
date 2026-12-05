@@ -32,33 +32,33 @@ import { BridgeUnreachableError } from '../src/domain/errors.js';
  * a timer against the feed ends at the time its speech arrived.
  */
 export class FakeClock implements Clock {
-  private t = 0;
-  private scheduled: { at: number; action: () => void }[] = [];
+  #t = 0;
+  #scheduled: { at: number; action: () => void }[] = [];
   readonly sleeps: number[] = [];
 
   now(): number {
-    return this.t;
+    return this.#t;
   }
 
   async sleep(ms: number, signal?: AbortSignal): Promise<void> {
     if (signal?.aborted) throw signal.reason as Error;
     this.sleeps.push(ms);
-    const target = this.t + ms;
+    const target = this.#t + ms;
     for (;;) {
-      const due = this.scheduled.filter((s) => s.at <= target).sort((a, b) => a.at - b.at)[0];
+      const due = this.#scheduled.filter((s) => s.at <= target).sort((a, b) => a.at - b.at)[0];
       if (!due) break;
-      this.scheduled.splice(this.scheduled.indexOf(due), 1);
-      this.t = Math.max(this.t, due.at);
+      this.#scheduled.splice(this.#scheduled.indexOf(due), 1);
+      this.#t = Math.max(this.#t, due.at);
       due.action();
       await new Promise((resolve) => setImmediate(resolve));
       if (signal?.aborted) throw signal.reason as Error;
     }
-    this.t = Math.max(this.t, target);
+    this.#t = Math.max(this.#t, target);
   }
 
   /** Runs `action` once virtual time reaches `ms`. */
   at(ms: number, action: () => void): void {
-    this.scheduled.push({ at: ms, action });
+    this.#scheduled.push({ at: ms, action });
   }
 }
 
@@ -68,13 +68,17 @@ class FakeStream {
   ended: { error: Error | undefined } | undefined;
   wake: (() => void) | undefined;
 
+  readonly #session: number | undefined;
+
   /** With `session`, only that session's entries (`?session=` of the real stream). */
-  constructor(private readonly session?: number) {}
+  constructor(session?: number) {
+    this.#session = session;
+  }
 
   push(event: StreamEvent): void {
     if (this.ended) return; // the connection is gone
-    const other = this.session !== undefined && event.type === 'entry';
-    if (other && event.entry.sessionId !== this.session) return;
+    const other = this.#session !== undefined && event.type === 'entry';
+    if (other && event.entry.sessionId !== this.#session) return;
     this.queue.push(event);
     this.wake?.();
   }
@@ -96,26 +100,26 @@ export class FakeBridgeApi implements BridgeApi {
   /** Entries the buffer holds: a newer one drops the oldest. */
   maxEntries = Infinity;
   /** The run's first `seq` and session id; its `startedAt` is this many ms after the epoch. */
-  private runStart = 1;
-  private seq = 0;
+  #runStart = 1;
+  #seq = 0;
   /** Session ids start at 1 again after a restart, as before API 1.29. */
   reusesSessionIds = false;
   /** Highest `seq` dropped as if the buffer were full, since the last clear. */
-  private droppedUpToSeq = 0;
+  #droppedUpToSeq = 0;
   /** The window input goes to, as the bridge reports it; `undefined`: it can't tell. */
   inFront: ForegroundWindow | null | undefined;
   /** The client name this fake bridge sees on requests (`X-SR-Speech-Client`). */
   clientName: string | null = null;
   /** Every session started and not deleted, oldest first. */
   readonly allSessions: Session[] = [];
-  private lastSessionId = 0;
-  private current: Session | undefined;
+  #lastSessionId = 0;
+  #current: Session | undefined;
   apiVersion = '1.4';
   state: BridgeStatus['bridge']['state'] = 'ready';
   /** Page size the fake uses, whatever `limit` asks for, to test paging. */
   pageSize = Infinity;
   readonly calls: string[] = [];
-  private readonly streams = new Set<FakeStream>();
+  readonly #streams = new Set<FakeStream>();
   /** Makes the next calls reject with these errors, one per call. */
   failures: Error[] = [];
   /** Not reachable: every call rejects ({@link goDown}). */
@@ -134,24 +138,24 @@ export class FakeBridgeApi implements BridgeApi {
 
   /** Records a speech entry, as if the screen reader said `text`. */
   speak(...texts: string[]): void {
-    for (const text of texts) this.add('speech', text);
+    for (const text of texts) this.#add('speech', text);
   }
 
   status(): Promise<BridgeStatus> {
     this.calls.push('status');
-    return this.fail() ?? Promise.resolve(this.snapshot());
+    return this.#fail() ?? Promise.resolve(this.#snapshot());
   }
 
   listSpeech(query: { since: number; limit?: number; session?: SessionRef }): Promise<SpeechPage> {
     const { session } = query;
     this.calls.push(`list ${query.since}${session === undefined ? '' : ` session=${session}`}`);
-    const failure = this.fail();
+    const failure = this.#fail();
     if (failure) return failure;
     let sessionId: number | undefined;
     // `active`: the current session, or no filter when none is current (API 1.23).
-    if (session === 'active') sessionId = this.current?.id;
+    if (session === 'active') sessionId = this.#current?.id;
     else if (session !== undefined) {
-      sessionId = session === 'current' ? this.current?.id : session;
+      sessionId = session === 'current' ? this.#current?.id : session;
       if (sessionId === undefined || !this.allSessions.some((s) => s.id === sessionId)) {
         return Promise.reject(httpError(404, 'NOT_FOUND', 'No such session'));
       }
@@ -162,26 +166,26 @@ export class FakeBridgeApi implements BridgeApi {
     const size = Math.min(query.limit ?? 1000, this.pageSize);
     return Promise.resolve({
       entries: after.slice(0, size),
-      truncated: this.foreign(query.since) || query.since < this.droppedUpToSeq,
+      truncated: this.#foreign(query.since) || query.since < this.#droppedUpToSeq,
       hasMore: after.length > size,
     });
   }
 
   clear(session?: SessionRef | 'none'): Promise<void> {
     this.calls.push(session === undefined ? 'clear' : `clear ${String(session)}`);
-    const failure = this.fail();
+    const failure = this.#fail();
     if (failure) return failure;
-    if (session !== undefined && (session !== 'active' || this.current)) {
+    if (session !== undefined && (session !== 'active' || this.#current)) {
       const id =
         session === 'none'
           ? null
           : session === 'current' || session === 'active'
-            ? this.current?.id
+            ? this.#current?.id
             : session;
       if (id === undefined) {
         return Promise.reject(httpError(404, 'NOT_FOUND', 'No session is current'));
       }
-      if (id !== null && id !== this.current?.id) {
+      if (id !== null && id !== this.#current?.id) {
         return Promise.reject(httpError(400, 'INVALID_REQUEST', 'only the current session'));
       }
       this.entries = this.entries.filter((e) => e.sessionId !== id);
@@ -189,21 +193,21 @@ export class FakeBridgeApi implements BridgeApi {
       return Promise.resolve();
     }
     this.entries = [];
-    this.droppedUpToSeq = 0;
+    this.#droppedUpToSeq = 0;
     this.emit({ type: 'clear' });
     return Promise.resolve();
   }
 
   mark(label: string): Promise<SpeechEntry> {
     this.calls.push(`mark ${label}`);
-    return this.fail() ?? Promise.resolve(this.add('marker', label));
+    return this.#fail() ?? Promise.resolve(this.#add('marker', label));
   }
 
   latestMarker(label: string, session?: SessionRef): Promise<SpeechEntry | null> {
     this.calls.push(`latest marker ${label}${session === undefined ? '' : ` session=${session}`}`);
-    const failure = this.fail();
+    const failure = this.#fail();
     if (failure) return failure;
-    const sessionId = session === 'current' || session === 'active' ? this.current?.id : session;
+    const sessionId = session === 'current' || session === 'active' ? this.#current?.id : session;
     if (session === 'current' && sessionId === undefined) {
       return Promise.reject(httpError(404, 'NOT_FOUND', 'No session is current'));
     }
@@ -218,46 +222,46 @@ export class FakeBridgeApi implements BridgeApi {
 
   startSession(request: { name: string; run?: string | undefined }): Promise<StartedSession> {
     this.calls.push(`start ${request.name}`);
-    const failure = this.fail();
+    const failure = this.#fail();
     if (failure) return failure;
-    const previous = this.current;
-    this.endCurrent();
+    const previous = this.#current;
+    this.#endCurrent();
     const session: Session = {
-      id: ++this.lastSessionId,
+      id: ++this.#lastSessionId,
       name: request.name,
       run: request.run ?? null,
       client: this.clientName,
       startedAt: new Date(0).toISOString(),
       endedAt: null,
-      startSeq: this.seq,
+      startSeq: this.#seq,
       firstSeq: null,
       lastSeq: null,
       entries: 0,
     };
     this.allSessions.push(session);
-    this.current = session;
-    this.emit({ type: 'session', session: this.view(session) });
-    const replaced = previous && previous.client !== session.client ? this.view(previous) : null;
+    this.#current = session;
+    this.emit({ type: 'session', session: this.#view(session) });
+    const replaced = previous && previous.client !== session.client ? this.#view(previous) : null;
     return Promise.resolve({ ...session, replaced });
   }
 
   endSession(session?: number): Promise<boolean> {
     this.calls.push(session === undefined ? 'end' : `end ${session}`);
-    const failure = this.fail();
+    const failure = this.#fail();
     if (failure) return failure;
     // As the port promises: only the named session, if it is current.
-    if (session !== undefined && this.current?.id !== session) return Promise.resolve(false);
-    this.endCurrent();
+    if (session !== undefined && this.#current?.id !== session) return Promise.resolve(false);
+    this.#endCurrent();
     return Promise.resolve(true);
   }
 
   deleteSession(id: number): Promise<void> {
     this.calls.push(`delete ${id}`);
-    const failure = this.fail();
+    const failure = this.#fail();
     if (failure) return failure;
     const found = this.allSessions.find((s) => s.id === id);
     if (!found) return Promise.reject(httpError(404, 'NOT_FOUND', `Session ${id} does not exist`));
-    if (found.id === this.current?.id) {
+    if (found.id === this.#current?.id) {
       return Promise.reject(
         httpError(400, 'INVALID_REQUEST', 'the current session cannot be deleted'),
       );
@@ -269,23 +273,23 @@ export class FakeBridgeApi implements BridgeApi {
 
   listSessions(): Promise<SessionList> {
     this.calls.push('sessions');
-    const failure = this.fail();
+    const failure = this.#fail();
     if (failure) return failure;
     return Promise.resolve({
-      sessions: this.listed().reverse(),
-      currentId: this.current?.id ?? null,
+      sessions: this.#listed().reverse(),
+      currentId: this.#current?.id ?? null,
     });
   }
 
   /** The sessions with entries in the buffer, and the current one, oldest first. */
-  private listed(): Session[] {
+  #listed(): Session[] {
     return this.allSessions
-      .map((s) => this.view(s))
-      .filter((s) => s.entries > 0 || s.id === this.current?.id);
+      .map((s) => this.#view(s))
+      .filter((s) => s.entries > 0 || s.id === this.#current?.id);
   }
 
   /** A session as the bridge describes it: by what is left of it in the buffer. */
-  private view(session: Session): Session {
+  #view(session: Session): Session {
     const own = this.entries.filter((e) => e.sessionId === session.id);
     return {
       ...session,
@@ -298,7 +302,7 @@ export class FakeBridgeApi implements BridgeApi {
   click(request: ClickInput): Promise<InputResult> {
     const click = `${request.button ?? 'left'} ${request.x},${request.y}`;
     this.calls.push(`click ${click}${request.mark === false ? ' mark=false' : ''}`);
-    return this.fail() ?? Promise.resolve(this.send(`click: ${click}`, request.mark));
+    return this.#fail() ?? Promise.resolve(this.#send(`click: ${click}`, request.mark));
   }
 
   pressKeys(request: KeyPress): Promise<InputResult> {
@@ -308,16 +312,16 @@ export class FakeBridgeApi implements BridgeApi {
         (request.expectedTarget === undefined ? '' : ` expect=${request.expectedTarget}`) +
         (request.mark === false ? ' mark=false' : ''),
     );
-    return this.fail() ?? Promise.resolve(this.send(`keys: ${keys}`, request.mark));
+    return this.#fail() ?? Promise.resolve(this.#send(`keys: ${keys}`, request.mark));
   }
 
   /** Marks the input in the log as the bridge does, then says where it went. */
-  private send(label: string, mark = true): InputResult {
-    if (mark) this.markedSeq = this.add('marker', label).seq;
-    return this.sentTo();
+  #send(label: string, mark = true): InputResult {
+    if (mark) this.#markedSeq = this.#add('marker', label).seq;
+    return this.#sentTo();
   }
 
-  private sentTo(): InputResult {
+  #sentTo(): InputResult {
     return this.inFront === undefined ? {} : { window: this.inFront };
   }
 
@@ -328,7 +332,7 @@ export class FakeBridgeApi implements BridgeApi {
     this.calls.push(
       `focus ${request.target}${request.title === undefined ? '' : ` "${request.title}"`}`,
     );
-    const failure = this.fail();
+    const failure = this.#fail();
     if (failure) return failure;
     const found = this.windows.find(
       (w) =>
@@ -336,16 +340,16 @@ export class FakeBridgeApi implements BridgeApi {
         (request.title === undefined || w.titleOf().includes(request.title)),
     );
     if (!found) return Promise.reject(httpError(404, 'NOT_FOUND', 'No such window'));
-    this.add('marker', `focus: ${request.target}`);
+    this.#add('marker', `focus: ${request.target}`);
     return Promise.resolve({ title: found.titleOf(), pid: found.pid });
   }
 
   captureClick(request: ClickInput & { capture: CaptureRequest }): Promise<InputCapture> {
-    return this.capture(request.capture, () => this.click(request));
+    return this.#capture(request.capture, () => this.click(request));
   }
 
   captureKeys(request: KeyPress & { capture: CaptureRequest }): Promise<InputCapture> {
-    return this.capture(request.capture, () => this.pressKeys(request));
+    return this.#capture(request.capture, () => this.pressKeys(request));
   }
 
   /**
@@ -353,19 +357,16 @@ export class FakeBridgeApi implements BridgeApi {
    * `quietForMs`, none came within `firstWithinMs`, or `timeoutMs` ran out (in 10 ms steps of
    * virtual time). `settleMs` is only recorded.
    */
-  private async capture(
-    capture: CaptureRequest,
-    send: () => Promise<InputResult>,
-  ): Promise<InputCapture> {
+  async #capture(capture: CaptureRequest, send: () => Promise<InputResult>): Promise<InputCapture> {
     const clock = this.clock;
     if (!clock) throw new Error('FakeBridgeApi.clock is needed for a capture');
     this.captures.push(capture);
     const { quietForMs = 500, firstWithinMs = 2000, timeoutMs = 10_000 } = capture;
-    const head = this.seq;
-    this.markedSeq = undefined;
+    const head = this.#seq;
+    this.#markedSeq = undefined;
     const sent = await send();
     // The bridge reads the start after the input's marker.
-    const startSeq = this.markedSeq ?? head;
+    const startSeq = this.#markedSeq ?? head;
     const start = clock.now();
     const end = start + timeoutMs;
     const spoken = () => this.entries.filter((e) => e.seq > startSeq && e.kind === 'speech');
@@ -393,26 +394,26 @@ export class FakeBridgeApi implements BridgeApi {
   speechFeed(options: SpeechFeedOptions): AsyncGenerator<SpeechFeedEvent> {
     const { clock } = this;
     if (!clock) throw new Error('FakeBridgeApi.clock is needed for the live feed');
-    return resilientFeed((connection) => this.connect(connection), clock, options);
+    return resilientFeed((connection) => this.#connect(connection), clock, options);
   }
 
   /** One connection to the live feed. */
-  private async *connect(options: ConnectionOptions): AsyncGenerator<StreamEvent> {
+  async *#connect(options: ConnectionOptions): AsyncGenerator<StreamEvent> {
     const { lastEventId, session, signal } = options;
     this.calls.push(`stream ${lastEventId}${session === undefined ? '' : ` session=${session}`}`);
     // A macrotask before a connection fails, as on a real socket: otherwise the reconnect loop runs
     // in microtasks only under a virtual clock, and no timer ever gets to end the wait.
     if (this.down) await new Promise((resolve) => setImmediate(resolve));
-    await this.fail();
+    await this.#fail();
     if (session !== undefined && !this.allSessions.some((s) => s.id === session)) {
       throw httpError(404, 'NOT_FOUND', 'No such session');
     }
     const stream = new FakeStream(session);
     // Like the bridge: a cursor above every seq handed out is a gap, replayed from the start.
-    const stale = lastEventId !== null && lastEventId > this.seq;
+    const stale = lastEventId !== null && lastEventId > this.#seq;
     const since = stale ? 0 : lastEventId;
-    if (lastEventId === null) stream.push({ type: 'position', seq: this.seq });
-    if (stale || (since !== null && (this.foreign(since) || since < this.droppedUpToSeq))) {
+    if (lastEventId === null) stream.push({ type: 'position', seq: this.#seq });
+    if (stale || (since !== null && (this.#foreign(since) || since < this.#droppedUpToSeq))) {
       stream.push({ type: 'truncated' });
     }
     if (since !== null && !this.stalled) {
@@ -420,7 +421,7 @@ export class FakeBridgeApi implements BridgeApi {
         if (entry.seq > since) stream.push({ type: 'entry', entry });
       }
     }
-    this.streams.add(stream);
+    this.#streams.add(stream);
     const close = () => stream.end();
     // Like `fetch`, a signal that aborted before the connection ends it at once.
     if (signal.aborted) close();
@@ -440,20 +441,20 @@ export class FakeBridgeApi implements BridgeApi {
         stream.wake = undefined;
       }
     } finally {
-      this.streams.delete(stream);
+      this.#streams.delete(stream);
       signal.removeEventListener('abort', close);
     }
   }
 
   /** Number of open live feeds. */
   get openStreams(): number {
-    return this.streams.size;
+    return this.#streams.size;
   }
 
   /** Sends `event` to every open live feed. */
   emit(event: SpeechFeedEvent): void {
     if (this.stalled && event.type === 'entry') return;
-    for (const stream of this.streams) stream.push(event);
+    for (const stream of this.#streams) stream.push(event);
   }
 
   /** The bridge stops answering: open feeds drop and every call rejects as unreachable. */
@@ -466,12 +467,12 @@ export class FakeBridgeApi implements BridgeApi {
   dropOldest(n: number): void {
     const dropped = this.entries.splice(0, n);
     const last = dropped.at(-1);
-    if (last) this.droppedUpToSeq = last.seq;
+    if (last) this.#droppedUpToSeq = last.seq;
   }
 
   /** Ends every open live feed after the events already sent, with `error` or normally. */
   dropStreams(error?: Error): void {
-    for (const stream of this.streams) stream.end(error);
+    for (const stream of this.#streams) stream.end(error);
   }
 
   /**
@@ -480,34 +481,34 @@ export class FakeBridgeApi implements BridgeApi {
    */
   restart(): void {
     this.down = false;
-    this.runStart += 1000;
-    this.seq = this.runStart - 1;
+    this.#runStart += 1000;
+    this.#seq = this.#runStart - 1;
     this.entries = [];
-    this.droppedUpToSeq = 0;
+    this.#droppedUpToSeq = 0;
     this.allSessions.length = 0;
-    this.lastSessionId = this.reusesSessionIds ? 0 : this.runStart - 1;
-    this.current = undefined;
+    this.#lastSessionId = this.reusesSessionIds ? 0 : this.#runStart - 1;
+    this.#current = undefined;
     this.dropStreams(new Error('restarted'));
   }
 
   /** A `since` that isn't from this run, as the bridge sees it. */
-  private foreign(since: number): boolean {
-    return since > 0 && (since < this.runStart - 1 || since > this.seq);
+  #foreign(since: number): boolean {
+    return since > 0 && (since < this.#runStart - 1 || since > this.#seq);
   }
 
   /** The `seq` of the last input's marker. */
-  private markedSeq: number | undefined;
+  #markedSeq: number | undefined;
 
-  private add(kind: SpeechEntry['kind'], text: string): SpeechEntry {
+  #add(kind: SpeechEntry['kind'], text: string): SpeechEntry {
     const entry: SpeechEntry = {
-      seq: ++this.seq,
+      seq: ++this.#seq,
       kind,
       text,
       receivedAt: new Date(0).toISOString(),
       source: kind === 'speech' ? 'tcp' : 'api',
       voice: null,
       connectionId: kind === 'speech' ? 1 : null,
-      sessionId: this.current?.id ?? null,
+      sessionId: this.#current?.id ?? null,
     };
     this.entries.push(entry);
     if (this.entries.length > this.maxEntries) {
@@ -517,18 +518,18 @@ export class FakeBridgeApi implements BridgeApi {
     return entry;
   }
 
-  private endCurrent(): void {
-    if (!this.current) return;
-    this.current.endedAt = new Date(0).toISOString();
-    this.emit({ type: 'session', session: this.view(this.current) });
-    this.current = undefined;
+  #endCurrent(): void {
+    if (!this.#current) return;
+    this.#current.endedAt = new Date(0).toISOString();
+    this.emit({ type: 'session', session: this.#view(this.#current) });
+    this.#current = undefined;
   }
 
   /**
    * The next of `failures`, or an `IncompatibleBridgeError` for another major `apiVersion`, as
    * `FetchBridgeApi` checks the version header of every answer.
    */
-  private fail(): Promise<never> | undefined {
+  #fail(): Promise<never> | undefined {
     if (this.down) return Promise.reject(unreachable());
     const error = this.failures.shift();
     if (error) return Promise.reject(error);
@@ -541,13 +542,13 @@ export class FakeBridgeApi implements BridgeApi {
     return undefined;
   }
 
-  private snapshot(): BridgeStatus {
+  #snapshot(): BridgeStatus {
     return {
       bridge: {
         version: '0.0.0',
         apiVersion: this.apiVersion,
         state: this.state,
-        startedAt: new Date(this.runStart).toISOString(),
+        startedAt: new Date(this.#runStart).toISOString(),
       },
       tcp: {
         listening: true,
@@ -579,8 +580,8 @@ export class FakeBridgeApi implements BridgeApi {
         lastError: null,
       },
       session: {
-        current: this.current ? this.view(this.current) : null,
-        count: this.listed().length,
+        current: this.#current ? this.#view(this.#current) : null,
+        count: this.#listed().length,
       },
       input: {
         native: { available: true, backend: 'robotjs', reason: null },
@@ -603,7 +604,11 @@ export class FakePage {
   /** How often `bringToFront()` (Playwright's, the keyboard focus into the page) was called. */
   focused = 0;
 
-  constructor(private readonly geometry: unknown = {}) {}
+  readonly #geometry: unknown;
+
+  constructor(geometry: unknown = {}) {
+    this.#geometry = geometry;
+  }
 
   bringToFront(): Promise<void> {
     this.focused++;
@@ -618,7 +623,7 @@ export class FakePage {
       this.titles.push(this.title);
       return Promise.resolve(this.title);
     }
-    return Promise.resolve(this.geometry);
+    return Promise.resolve(this.#geometry);
   }
 
   reload(): Promise<void> {

@@ -61,42 +61,46 @@ function parseOptions(options: CaptureOptions): Options {
  * `receivedAt`, on the bridge's clock, not from when a client got them.
  */
 export class InputCaptureService implements CaptureInput {
-  constructor(private readonly deps: InputCaptureServiceDeps) {}
+  readonly #deps: InputCaptureServiceDeps;
+
+  constructor(deps: InputCaptureServiceDeps) {
+    this.#deps = deps;
+  }
 
   click({ capture, signal, ...request }: ClickRequest & CaptureRequest) {
-    return this.run(capture, signal, (stop, hooks) =>
-      this.deps.input.click({ ...request, signal: stop }, hooks),
+    return this.#run(capture, signal, (stop, hooks) =>
+      this.#deps.input.click({ ...request, signal: stop }, hooks),
     );
   }
 
   pressKeys({ capture, signal, ...request }: PressKeysRequest & CaptureRequest) {
-    return this.run(capture, signal, (stop, hooks) =>
-      this.deps.input.pressKeys({ ...request, signal: stop }, hooks),
+    return this.#run(capture, signal, (stop, hooks) =>
+      this.#deps.input.pressKeys({ ...request, signal: stop }, hooks),
     );
   }
 
-  private async run(
+  async #run(
     capture: CaptureOptions,
     signal: AbortSignal | undefined,
     send: (signal: AbortSignal, hooks: InputHooks) => Promise<SentInput>,
   ): Promise<InputCaptureResult> {
-    this.deps.shutdown.throwIfAborted();
+    this.#deps.shutdown.throwIfAborted();
     const options = parseOptions(capture);
     if (signal?.aborted) throw abortReason(signal);
-    const stop = linkSignals(this.deps.shutdown, signal);
+    const stop = linkSignals(this.#deps.shutdown, signal);
     try {
       let startSeq = 0;
       const sent = await send(stop.signal, {
         beforeInject: async () => {
-          if (options.settleMs > 0) await this.settle(options, stop.signal);
+          if (options.settleMs > 0) await this.#settle(options, stop.signal);
           if (stop.signal.aborted) throw abortReason(stop.signal);
         },
         // After the input's marker, which so isn't part of what is read from `startSeq`.
         onSend: () => {
-          startSeq = this.deps.log.headSeq;
+          startSeq = this.#deps.log.headSeq;
         },
       });
-      return { ...sent, ...(await this.record(startSeq, options, stop.signal)) };
+      return { ...sent, ...(await this.#record(startSeq, options, stop.signal)) };
     } finally {
       stop.dispose();
     }
@@ -106,10 +110,10 @@ export class InputCaptureService implements CaptureInput {
    * Waits for the speech to settle ({@link SettleWindow}). Markers and clears don't shorten the
    * wait: it goes by when speech was received, not by what the buffer holds.
    */
-  private async settle(options: Options, signal: AbortSignal): Promise<void> {
-    const window = new SettleWindow(this.now(), options, this.deps.log.lastSpeechAt?.getTime());
+  async #settle(options: Options, signal: AbortSignal): Promise<void> {
+    const window = new SettleWindow(this.#now(), options, this.#deps.log.lastSpeechAt?.getTime());
     if (window.settled) return;
-    await this.follow(
+    await this.#follow(
       null,
       signal,
       () => window.deadline(),
@@ -122,16 +126,16 @@ export class InputCaptureService implements CaptureInput {
   }
 
   /** Follows the speech after `startSeq` until its {@link CaptureWindow} has passed. */
-  private async record(
+  async #record(
     startSeq: number,
     options: Options,
     signal: AbortSignal,
   ): Promise<InputCaptureResult> {
-    const window = new CaptureWindow(this.now(), options, API_LIMITS.capture.entries);
+    const window = new CaptureWindow(this.#now(), options, API_LIMITS.capture.entries);
     let truncated = false;
     // Speech received while the input was sent is in the log already: the replay hands it over,
     // and it counts as the first speech.
-    await this.follow(
+    await this.#follow(
       startSeq,
       signal,
       () => window.deadline(),
@@ -150,27 +154,27 @@ export class InputCaptureService implements CaptureInput {
    * Hands `onEvent` the log's events after `since` (`null`: only new ones) until `deadline()`
    * (ms, read again at each `rearm`) has passed. Rejects when `signal` aborts.
    */
-  private async follow(
+  async #follow(
     since: number | null,
     signal: AbortSignal,
     deadline: () => number,
     onEvent: (event: WatchEvent) => UntilStep,
   ): Promise<void> {
     await followUntil(
-      this.deps,
+      this.#deps,
       {
         since,
         sessionId: undefined,
         signal,
-        pace: this.deps.pace?.(),
-        timeLeft: () => deadline() - this.now(),
+        pace: this.#deps.pace?.(),
+        timeLeft: () => deadline() - this.#now(),
         startTimer: 'at once',
       },
       onEvent,
     );
   }
 
-  private now(): number {
-    return this.deps.clock.now().getTime();
+  #now(): number {
+    return this.#deps.clock.now().getTime();
   }
 }

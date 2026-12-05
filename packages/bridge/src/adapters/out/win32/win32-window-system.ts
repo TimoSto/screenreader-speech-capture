@@ -14,10 +14,14 @@ import type { Hwnd, Win32 } from './win32.js';
 export class Win32WindowSystem implements WindowSystem {
   readonly availability: Availability = { available: true, backend: 'koffi' };
 
-  constructor(private readonly win32: Win32) {}
+  readonly #win32: Win32;
+
+  constructor(win32: Win32) {
+    this.#win32 = win32;
+  }
 
   foregroundWindow(): Promise<ForegroundWindow | null> {
-    const { win32 } = this;
+    const win32 = this.#win32;
     const hwnd = win32.foreground();
     if (hwnd === 0) return Promise.resolve(null);
     // 0: the window is already gone.
@@ -27,7 +31,7 @@ export class Win32WindowSystem implements WindowSystem {
 
   processTree(rootPid: number): Promise<Set<number>> {
     const children = new Map<number, number[]>();
-    for (const { pid, parentPid } of this.win32.processes()) {
+    for (const { pid, parentPid } of this.#win32.processes()) {
       // The System Idle Process is its own parent.
       if (pid === parentPid) continue;
       const siblings = children.get(parentPid) ?? [];
@@ -47,7 +51,7 @@ export class Win32WindowSystem implements WindowSystem {
   }
 
   topLevelWindows(): Promise<AppWindow[]> {
-    const { win32 } = this;
+    const win32 = this.#win32;
     const windows: AppWindow[] = [];
     for (const hwnd of win32.topLevelWindows()) {
       if (!win32.isVisible(hwnd) || win32.ownerWindow(hwnd) !== 0) continue;
@@ -61,20 +65,20 @@ export class Win32WindowSystem implements WindowSystem {
   }
 
   bringToFront(window: AppWindow): Promise<boolean> {
-    const { win32 } = this;
+    const win32 = this.#win32;
     const hwnd = window.handle as Hwnd;
     if (win32.isMinimized(hwnd)) win32.restore(hwnd);
     if (win32.foreground() === hwnd) return Promise.resolve(true);
     win32.tapAlt();
     win32.setForeground(hwnd);
     win32.bringToTop(hwnd);
-    if (win32.foreground() !== hwnd) this.attachedToForeground(hwnd);
+    if (win32.foreground() !== hwnd) this.#attachedToForeground(hwnd);
     return Promise.resolve(win32.foreground() === hwnd);
   }
 
   /** Brings `hwnd` forward while attached to the input thread of the current foreground window. */
-  private attachedToForeground(hwnd: Hwnd): void {
-    const { win32 } = this;
+  #attachedToForeground(hwnd: Hwnd): void {
+    const win32 = this.#win32;
     const current = win32.foreground();
     const own = win32.currentThread();
     const theirs = current === 0 ? 0 : win32.owner(current).thread;

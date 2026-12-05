@@ -364,6 +364,43 @@ const cases: Record<string, Case[]> = {
     },
     { file: ui('newfolder/x.ts'), code: "import '#lib/core/x.js';", rules: [LAYERS] },
   ],
+  'private members (ECMAScript #private only)': [
+    { file: bridge('adapters/in/tcp/x.ts'), code: 'class A { private x = 1; }', rules: [SYNTAX] },
+    { file: bridge('adapters/in/tcp/x.ts'), code: 'class A { private m() {} }', rules: [SYNTAX] },
+    {
+      file: bridge('adapters/in/tcp/x.ts'),
+      code: 'class A { private get g() { return 1; } }',
+      rules: [SYNTAX],
+    },
+    { file: bridge('adapters/in/tcp/x.ts'), code: 'class A { protected x = 1; }', rules: [SYNTAX] },
+    {
+      file: bridge('adapters/in/tcp/x.ts'),
+      code: 'class A { constructor(private readonly d: number) {} }',
+      rules: [SYNTAX],
+    },
+    {
+      file: client('application/services/x.ts'),
+      code: 'class A { constructor(protected d: number) {} }',
+      rules: [SYNTAX],
+    },
+    // The inner layers set the rule too: their selectors and these both apply.
+    { file: bridge('domain/x.ts'), code: 'class A { private x = 1; }', rules: [SYNTAX] },
+    { file: 'packages/bridge/test/fakes.ts', code: 'class A { private x = 1; }', rules: [SYNTAX] },
+    { file: bridge('domain/x.test.ts'), code: 'class A { private x = 1; }', rules: [SYNTAX] },
+    { file: ui('lib/adapters/x.ts'), code: 'class A { private x = 1; }', rules: [SYNTAX] },
+    { file: 'tools/fake-speech/src/x.ts', code: 'class A { private x = 1; }', rules: [SYNTAX] },
+    {
+      file: bridge('domain/x.ts'),
+      code: 'class A { #x = 1; #m() { return this.#x; } }',
+      rules: [],
+    },
+    {
+      file: bridge('adapters/in/tcp/x.ts'),
+      code: 'class A { constructor(readonly d: number) {} }',
+      rules: [],
+    },
+    { file: bridge('adapters/in/tcp/x.ts'), code: 'class A { public x = 1; }', rules: [] },
+  ],
   e2e: [
     { file: 'e2e/api/x.ts', code: "import '../../packages/bridge/src/main.js';", rules: [IMPORTS] },
     { file: 'e2e/api/x.ts', code: "import '@screenreader-speech-capture/client';", rules: [] },

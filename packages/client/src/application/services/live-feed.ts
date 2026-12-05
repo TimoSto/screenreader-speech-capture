@@ -27,19 +27,29 @@ export function startLiveFeed(
 
 /** One subscription: dispatches the feed's events to the listener and callbacks. */
 class LiveFeed {
+  readonly #deps: LiveFeedDeps;
+  readonly #listener: Listener;
+  readonly #options: OnSpeechOptions;
+  readonly #signal: AbortSignal;
+
   constructor(
-    private readonly deps: LiveFeedDeps,
-    private readonly listener: Listener,
-    private readonly options: OnSpeechOptions,
-    private readonly signal: AbortSignal,
-  ) {}
+    deps: LiveFeedDeps,
+    listener: Listener,
+    options: OnSpeechOptions,
+    signal: AbortSignal,
+  ) {
+    this.#deps = deps;
+    this.#listener = listener;
+    this.#options = options;
+    this.#signal = signal;
+  }
 
   /** Runs until `signal` aborts or a fatal error. Never rejects. */
   async run(): Promise<void> {
-    const { signal } = this;
+    const signal = this.#signal;
     try {
-      const events = this.deps.api.speechFeed({
-        after: this.options.since ?? null,
+      const events = this.#deps.api.speechFeed({
+        after: this.#options.since ?? null,
         signal,
         onRetry: (error) => this.#report(error, true),
       });
@@ -50,11 +60,11 @@ class LiveFeed {
   }
 
   #dispatch(event: SpeechFeedEvent): void {
-    const { options } = this;
+    const options = this.#options;
     switch (event.type) {
       case 'entry': {
         const { entry } = event;
-        if (options.includeMarkers || isSpeech(entry)) this.#notify(() => this.listener(entry));
+        if (options.includeMarkers || isSpeech(entry)) this.#notify(() => this.#listener(entry));
         break;
       }
       case 'session': {
@@ -77,9 +87,9 @@ class LiveFeed {
   }
 
   #report(error: unknown, retrying: boolean): void {
-    if (this.signal.aborted) return;
+    if (this.#signal.aborted) return;
     guard(
-      () => this.options.onError?.(toError(error), { retrying }),
+      () => this.#options.onError?.(toError(error), { retrying }),
       () => {
         // An onError that fails has nowhere left to report to.
       },

@@ -53,7 +53,11 @@ export interface BridgeTransportOptions {
 export class BridgeTransport {
   #baseUrl: Promise<string> | undefined;
 
-  constructor(private readonly options: BridgeTransportOptions) {}
+  readonly #options: BridgeTransportOptions;
+
+  constructor(options: BridgeTransportOptions) {
+    this.#options = options;
+  }
 
   /**
    * The answer's JSON body, checked against `schema` (`INVALID_RESPONSE` if it isn't JSON or
@@ -70,7 +74,7 @@ export class BridgeTransport {
       return await this.body(schema, response, method, path, options);
     } catch (error) {
       if (!(error instanceof BridgeHttpError)) throw error;
-      throw await this.explain(error, response, options);
+      throw await this.#explain(error, response, options);
     }
   }
 
@@ -112,7 +116,7 @@ export class BridgeTransport {
     const { body, cancel } = options;
     // Nothing is sent for a caller that has given up.
     cancel?.throwIfAborted();
-    const { clientName } = this.options;
+    const { clientName } = this.#options;
     const headers = {
       ...options.headers,
       ...(clientName === undefined ? {} : { [CLIENT_HEADER]: clientName }),
@@ -121,7 +125,7 @@ export class BridgeTransport {
     const timeout = options.signal ?? AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS);
     let response: Response;
     try {
-      response = await (this.options.fetch ?? fetch)(`${base}${API_PREFIX}${path}`, {
+      response = await (this.#options.fetch ?? fetch)(`${base}${API_PREFIX}${path}`, {
         method,
         signal: cancel === undefined ? timeout : either(timeout, cancel),
         headers,
@@ -142,7 +146,7 @@ export class BridgeTransport {
     if (!response.ok) {
       const error = await toHttpError(response);
       cancel?.throwIfAborted();
-      throw await this.explain(error, response, options);
+      throw await this.#explain(error, response, options);
     }
     return response;
   }
@@ -151,7 +155,7 @@ export class BridgeTransport {
    * `error`, saying to update the bridge if that is why the request failed: it failed the way an
    * older bridge fails it, and the bridge is older than what it needs.
    */
-  private async explain(
+  async #explain(
     error: BridgeHttpError,
     response: Response,
     options?: RequestOptions,
@@ -159,7 +163,7 @@ export class BridgeTransport {
     const needed = neededFor(error, options?.needs);
     if (needed === undefined) return error;
     const bridge =
-      response.headers.get(API_VERSION_HEADER) ?? (await this.askVersion(options?.cancel));
+      response.headers.get(API_VERSION_HEADER) ?? (await this.#askVersion(options?.cancel));
     if (bridge === undefined || !isOlderApi(bridge, needed)) return error;
     // A 2xx to input: the bridge did it, only its answer is no good.
     const sent =
@@ -173,7 +177,7 @@ export class BridgeTransport {
    * The API version of a bridge that sends no header (before 1.22), `undefined` if it can't be
    * read. Only the version is looked at: such a bridge's status doesn't match this contract.
    */
-  private async askVersion(cancel: AbortSignal | undefined): Promise<string | undefined> {
+  async #askVersion(cancel: AbortSignal | undefined): Promise<string | undefined> {
     try {
       const response = await this.request('GET', '/status', { cancel });
       const status = (await response.json()) as { bridge?: { apiVersion?: unknown } } | null;
@@ -186,7 +190,7 @@ export class BridgeTransport {
   }
 
   base(): Promise<string> {
-    this.#baseUrl ??= this.options.baseUrl().catch((error: unknown) => {
+    this.#baseUrl ??= this.#options.baseUrl().catch((error: unknown) => {
       this.#baseUrl = undefined;
       throw error;
     });

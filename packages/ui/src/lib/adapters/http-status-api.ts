@@ -5,9 +5,13 @@ import { routeJson } from './route-request.js';
 
 /** Reads the bridge status through the UI's own status route (`url` includes the base path). */
 export class HttpStatusApi implements StatusApi {
-  constructor(private readonly url: string) {}
+  readonly #url: string;
+
+  constructor(url: string) {
+    this.#url = url;
+  }
 
   fetch(): Promise<StatusDto> {
-    return routeJson<RouteAnswers['GET /api/status']>(this.url);
+    return routeJson<RouteAnswers['GET /api/status']>(this.#url);
   }
 }
