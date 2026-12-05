@@ -97,4 +97,18 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
 | `--bridge-log <path>` | `%LOCALAPPDATA%\screenreader-speech-capture\logs\bridge.log` | File for the bridge's own log (see [Operations](operations.md#logging)). |
 | `--console-speech` | off | Also write the received speech to the console. Causes a feedback loop when the console is on the VM ([Operations](operations.md#speech-text-stays-off-the-console)). |
 | `--config <path>` | `%APPDATA%\screenreader-speech-capture\config.json` | Use a different config file. |
+| `--save-config` | | Save the settings given as flags to the config file and exit, without starting ([below](#saving-flags-to-the-config-file)). |
 | `-h`, `--help` / `-v`, `--version` | | Show the options / the version. |
+
+### Saving flags to the config file
+
+`--save-config` writes the settings given as flags to the config file (`--config` selects it) and
+exits without starting the bridge:
+
+```powershell
+screenreader-speech-capture-bridge --tcp-port 5000 --save-config
+```
+
+The values are checked like those of [`PUT /config`](#changing-settings), and the file's other
+settings stay. Environment variables are not saved; the bridge warns if one overrides a saved
+setting. An invalid setting exits with `2` and changes nothing.

@@ -140,6 +140,8 @@ interface CliOptions {
   sources: Map<ConfigField, string>;
   /** `--config` / `SR_SPEECH_CONFIG`. */
   configFile: string | undefined;
+  /** `--save-config`: write the settings given as flags to the config file instead of starting. */
+  saveConfig: boolean;
   help: boolean;
   version: boolean;
 }
@@ -192,6 +194,7 @@ export function parseCli(argv: readonly string[], env: NodeJS.ProcessEnv): CliOp
         ...Object.fromEntries(
           Object.keys(RENAMED).map((old) => [old, { type: 'string' } as const]),
         ),
+        'save-config': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
       },
@@ -205,6 +208,7 @@ export function parseCli(argv: readonly string[], env: NodeJS.ProcessEnv): CliOp
     overrides: {},
     sources: new Map(),
     configFile: undefined,
+    saveConfig: values['save-config'] === true,
     help: values.help === true,
     version: values.version === true,
   };
@@ -228,12 +232,22 @@ export function parseCli(argv: readonly string[], env: NodeJS.ProcessEnv): CliOp
     (result.overrides[section] ??= {})[key] = value;
     result.sources.set(setting.field, source);
   }
+  if (
+    result.saveConfig &&
+    ![...result.sources.values()].some((source) => source.startsWith('--'))
+  ) {
+    throw new UsageError('--save-config: needs a setting to save, for example --tcp-port 4450');
+  }
   return result;
 }
 
 export function helpText(): string {
   const rows = SETTINGS.map((s) => [`--${s.flag}${s.arg ? ` ${s.arg}` : ''}`, s.description]);
-  rows.push(['-h, --help', 'Show this help'], ['-v, --version', 'Show the version']);
+  rows.push(
+    ['--save-config', 'Save the settings given as flags to the config file, and exit'],
+    ['-h, --help', 'Show this help'],
+    ['-v, --version', 'Show the version'],
+  );
   const width = Math.max(...rows.map(([left]) => left!.length)) + 2;
   return [
     'Usage: screenreader-speech-capture-bridge [options]',
@@ -243,9 +257,9 @@ export function helpText(): string {
     'Options:',
     ...rows.map(([left, right]) => `  ${left!.padEnd(width)}${right}`),
     '',
-    'Each option can also be set as an environment variable: SR_SPEECH_ plus the name in upper',
-    'snake case, for example SR_SPEECH_TCP_PORT=4450 or SR_SPEECH_NO_MCP=1. Flags win over the',
-    'environment, which wins over the config file. See docs/usage/configuration.md.',
+    'Each setting, and --config, can also be set as an environment variable: SR_SPEECH_ plus the',
+    'name in upper snake case, for example SR_SPEECH_TCP_PORT=4450 or SR_SPEECH_NO_MCP=1. Flags',
+    'win over the environment, which wins over the config file. See docs/usage/configuration.md.',
     '',
   ].join('\n');
 }
