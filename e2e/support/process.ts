@@ -9,6 +9,8 @@ interface ServerOptions<T> {
   name: string;
   /** A script of the built artifacts, run with this Node. */
   script: string;
+  /** Flags of Node itself, before the script. */
+  nodeArgs?: readonly string[];
   args?: readonly string[];
   env: NodeJS.ProcessEnv;
   /** Gets the output so far; returns `undefined` until the server is ready. */
@@ -29,12 +31,13 @@ export interface ServerProcess<T> {
 export async function startProcess<T>({
   name,
   script,
+  nodeArgs = [],
   args = [],
   env,
   ready,
 }: ServerOptions<T>): Promise<ServerProcess<T>> {
   if (!existsSync(script)) throw new Error(`${script} is missing: run \`pnpm build\` first`);
-  const child = spawn(process.execPath, [script, ...args], {
+  const child = spawn(process.execPath, [...nodeArgs, script, ...args], {
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -94,11 +97,12 @@ export interface ProcessResult {
 /** Runs a script of the built artifacts until it exits, for example a start that fails. */
 export async function runProcess({
   script,
+  nodeArgs = [],
   args = [],
   env,
-}: Pick<ServerOptions<never>, 'script' | 'args' | 'env'>): Promise<ProcessResult> {
+}: Pick<ServerOptions<never>, 'script' | 'nodeArgs' | 'args' | 'env'>): Promise<ProcessResult> {
   if (!existsSync(script)) throw new Error(`${script} is missing: run \`pnpm build\` first`);
-  const child = spawn(process.execPath, [script, ...args], {
+  const child = spawn(process.execPath, [...nodeArgs, script, ...args], {
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
     // A server that starts after all doesn't hang the test.

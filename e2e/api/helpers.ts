@@ -29,6 +29,10 @@ export {
   listSessions,
   deleteSession,
   clearSpeech,
+  pressKeys,
+  captureKeys,
+  click,
+  focusRequest,
   type SessionScope,
 } from '../support/api.js';
 

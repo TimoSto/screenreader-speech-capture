@@ -24,7 +24,7 @@ export interface SpeechLog {
 }
 
 interface Fixtures {
-  /** The built bridge the UI talks to. Never press what sends keys: it types on this machine. */
+  /** The built bridge the UI talks to. What it would type or click is only recorded. */
   bridge: BridgeProcess;
   /** Restarts the bridge on its HTTP port, so the UI finds it again, and returns the new one. */
   restartBridge: () => Promise<BridgeProcess>;

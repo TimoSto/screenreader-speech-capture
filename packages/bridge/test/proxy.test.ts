@@ -12,7 +12,7 @@ import net from 'node:net';
 import { describe, expect, it } from 'vitest';
 import type { ResolvedSettings } from '../src/domain/child-service.js';
 import type { Bridge } from '../src/main.js';
-import { eventually, freePort, start, api, json } from './helpers.js';
+import { eventually, freePorts, start, api, json } from './helpers.js';
 import { fakeLaunch } from './processes.js';
 
 /** What arrived at the fake MCP. */
@@ -26,7 +26,8 @@ interface Seen {
 /** A bridge with both services running as fakes. */
 async function startWithServices() {
   const started: ResolvedSettings[] = [];
-  const ports = { playwright: await freePort(), mcp: await freePort() };
+  const [playwright, mcp] = await freePorts(2);
+  const ports = { playwright: playwright!, mcp: mcp! };
   const bridge = await start(
     {
       playwright: { enabled: true, port: ports.playwright },

@@ -6,22 +6,11 @@ import {
   test as speechTest,
   type SpeechCapture,
 } from '@screenreader-speech-capture/client/playwright';
-import { startBridge, type BridgeOptions } from '../support/bridge-process.js';
+import { startBridge } from '../support/bridge-process.js';
 import { startUiServer } from '../support/ui-server.js';
 import { open, test as bridgeTest } from '../ui/fixtures.js';
 import { test as stubTest } from '../ui/stubbed/fixtures.js';
 import { recordingBridgeUrl, testAddress } from './environment.js';
-
-const NO_NATIVE_INPUT = new URL('../support/no-native-input.mjs', import.meta.url).href;
-
-/** `options` for a bridge that can't type or move windows on this machine. */
-function withoutNativeInput(options: BridgeOptions): BridgeOptions {
-  const shell = options.env?.['NODE_OPTIONS'] ?? process.env['NODE_OPTIONS'] ?? '';
-  return {
-    ...options,
-    env: { ...options.env, NODE_OPTIONS: `${shell} --import=${NO_NATIVE_INPUT}`.trim() },
-  };
-}
 
 /** A UI server the VM reaches, in front of the bridge at `bridgeUrl`, for the time of `use`. */
 async function underTest(bridgeUrl: string, use: (baseUrl: string) => Promise<void>) {
@@ -36,7 +25,8 @@ async function underTest(bridgeUrl: string, use: (baseUrl: string) => Promise<vo
 /** The UI in front of a second bridge on this machine, `bridge`, which a fake voice speaks to. */
 export const test = mergeTests(speechTest, bridgeTest).extend({
   bridge: async ({ bridgeOptions }, use) => {
-    const bridge = await startBridge(withoutNativeInput(bridgeOptions));
+    // Off, not faked: the UI must not offer to send keys that go nowhere.
+    const bridge = await startBridge({ ...bridgeOptions, nativeInput: 'off' });
     await use(bridge);
     await bridge.stop();
   },

@@ -1,4 +1,4 @@
-// Preloaded (`--import`) into the bridge behind a UI that other machines reach: its optional native
+// Preloaded (`--import`, `nativeInput: 'off'`) into the bridge behind a UI that other machines reach: its optional native
 // libraries fail to load, so it reports input and window focus as unavailable and can't type or move
 // windows on this machine, whatever is asked of it.
 import { registerHooks } from 'node:module';

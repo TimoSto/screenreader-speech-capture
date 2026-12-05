@@ -7,6 +7,8 @@ import {
   ConfigOverridesSchema,
   ConfigSchema,
   EndSessionResponseSchema,
+  InputCaptureSchema,
+  InputResultSchema,
   LatestMarkerSchema,
   SessionListSchema,
   SpeechEntrySchema,
@@ -20,6 +22,11 @@ import {
   type DtoOf,
   type DtoSchema,
   type EndSessionResponseDto,
+  type FocusRequestDto,
+  type ClickRequestDto,
+  type InputCaptureDto,
+  type InputResultDto,
+  type KeysRequestDto,
   type LatestMarkerDto,
   type MarkerRequestDto,
   type SessionListDto,
@@ -196,4 +203,27 @@ export function deleteSession(bridge: BridgeProcess, id: number): Promise<Respon
 export function clearSpeech(bridge: BridgeProcess, session?: SessionScope): Promise<void> {
   const query = session === undefined ? '' : `?session=${session}`;
   return run(bridge, 'DELETE', `/speech${query}`);
+}
+
+/** `POST /input/keys` without `capture`. */
+export function pressKeys(bridge: BridgeProcess, body: KeysRequestDto): Promise<InputResultDto> {
+  return call(bridge, 'POST', '/input/keys', 200, InputResultSchema, { body });
+}
+
+/** `POST /input/keys` with `capture`: answers with the speech the keys caused. */
+export function captureKeys(
+  bridge: BridgeProcess,
+  body: KeysRequestDto & Required<Pick<KeysRequestDto, 'capture'>>,
+): Promise<InputCaptureDto> {
+  return call(bridge, 'POST', '/input/keys', 200, InputCaptureSchema, { body });
+}
+
+/** `POST /input/click` without `capture`. */
+export function click(bridge: BridgeProcess, body: ClickRequestDto): Promise<InputResultDto> {
+  return call(bridge, 'POST', '/input/click', 200, InputResultSchema, { body });
+}
+
+/** `POST /input/focus`, with any answer. */
+export function focusRequest(bridge: BridgeProcess, body: FocusRequestDto): Promise<Response> {
+  return send(bridge, 'POST', '/input/focus', { body });
 }
