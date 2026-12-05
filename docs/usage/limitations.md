@@ -37,8 +37,11 @@ What this project can't do, so you can decide early whether it fits your tests.
   serially (`workers: 1`). To run in parallel, use several VMs, each with its own bridge.
 - **The MCP browser and test browsers share the screen.** Use only one at a time
   ([Remote Playwright & MCP](playwright-mcp.md#playwright-mcp)).
-- **Memory only.** Speech is kept in memory and lost on restart. Export it from the
-  [web UI](web-ui.md) if you need a record.
+- **Memory only.** Speech is kept in memory and lost on restart. If you need a record, save it
+  before that: read it with [`GET /speech`](http-api.md#endpoints) or the CLI's
+  [`speech --json`](client-cli.md), or use the
+  [transcript of the Playwright fixture](client.md#sessions-and-the-transcript). Export from the web
+  UI is *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
 
 ## Environment
 
