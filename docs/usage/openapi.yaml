@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: screenreader-speech-capture bridge API
-  version: '1.35'
+  version: '1.36'
   summary: Capture what a screen reader says and read it over HTTP.
   description: |
     REST + Server-Sent Events API of the bridge. `info.version` is the API version that
@@ -1308,7 +1308,7 @@ components:
               type: string
               description: '`<major>.<minor>` of this API.'
               examples:
-                - '1.35'
+                - '1.36'
             state:
               enum:
                 - starting
@@ -1796,6 +1796,8 @@ components:
         - FOCUS_FAILED
         - WRONG_WINDOW
         - SERVICE_UNAVAILABLE
+        - PAYLOAD_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
         - INTERNAL
       type: string
       description: Stable, machine-readable. New codes may be added in minor versions.
@@ -1819,7 +1821,7 @@ components:
             - message
       required:
         - error
-      description: 'Body of every error response. HTTP status per code: `INVALID_REQUEST` 400, `FORBIDDEN` 403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `WRONG_WINDOW` 409 (since 1.32), `NOT_FOUND` 404 (`details` names what was not found: `endpoint` for an unknown one (since 1.28; WebSocket since 1.35), `session` (an `id`, or `current` since 1.35) or `target` of a window (since 1.35)), `SERVICE_UNAVAILABLE` 503, `INTERNAL` 500.'
+      description: 'Body of every error response. HTTP status per code: `INVALID_REQUEST` 400, `FORBIDDEN` 403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `WRONG_WINDOW` 409 (since 1.32), `NOT_FOUND` 404 (`details` names what was not found: `endpoint` for an unknown one (since 1.28; WebSocket since 1.35), `session` (an `id`, or `current` since 1.35) or `target` of a window (since 1.35)), `PAYLOAD_TOO_LARGE` 413 and `UNSUPPORTED_MEDIA_TYPE` 415 (both since 1.36, `details.field` `body` / `content-type`), `SERVICE_UNAVAILABLE` 503, `INTERNAL` 500.'
     WaitResult:
       oneOf:
         - type: object

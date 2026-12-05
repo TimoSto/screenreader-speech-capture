@@ -103,7 +103,7 @@ describe('native input API', () => {
   it('requires a JSON content type', async () => {
     const bridge = await start({}, { inputInjector: new RecordingInputInjector() });
     const res = await post(bridge, '/input/keys', { keys: 'a' }, { 'content-type': 'text/plain' });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(415);
   });
 
   it('answers 409 INPUT_DISABLED when input is not available', async () => {

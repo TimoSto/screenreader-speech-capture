@@ -3,6 +3,7 @@ import { finished } from 'node:stream';
 import { CLIENT_HEADER, type DtoOf, type DtoSchema } from '@screenreader-speech-capture/shared';
 import { invalidField } from '../../../domain/errors.js';
 import type { SessionFilter } from '../../../domain/session.js';
+import { BodyRefusedError } from './errors.js';
 
 // Parsing of the request: query parameters, headers and the JSON body. Syntax only.
 // Nothing the bridge would ignore is accepted (docs/usage/http-api.md#requests).
@@ -76,13 +77,20 @@ const MAX_BODY_BYTES = 1024 * 1024;
  */
 export function requireJson(req: http.IncomingMessage): void {
   const type = (req.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
-  if (type !== 'application/json') throw invalidField('content-type', 'must be application/json');
+  if (type !== 'application/json') {
+    throw new BodyRefusedError(
+      'UNSUPPORTED_MEDIA_TYPE',
+      'content-type',
+      'must be application/json',
+    );
+  }
 }
 
-const tooLarge = () => invalidField('body', `must be at most ${MAX_BODY_BYTES} bytes`);
+const tooLarge = () =>
+  new BodyRefusedError('PAYLOAD_TOO_LARGE', 'body', `must be at most ${MAX_BODY_BYTES} bytes`);
 
 async function readJson(req: http.IncomingMessage): Promise<unknown> {
-  // Checked before reading, so the client gets the 400 instead of a reset connection. A chunked
+  // Checked before reading, so the client gets the 413 instead of a reset connection. A chunked
   // body that grows too large is cut off while it is read.
   if (Number(req.headers['content-length'] ?? 0) > MAX_BODY_BYTES) throw tooLarge();
   const chunks: Buffer[] = [];

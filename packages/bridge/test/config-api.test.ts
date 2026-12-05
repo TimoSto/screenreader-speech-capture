@@ -25,7 +25,7 @@ describe('PUT /api/v1/config', () => {
       { buffer: { maxEntries: 5 } },
       { 'content-type': 'text/plain' },
     );
-    expect(text.status).toBe(400);
+    expect(text.status).toBe(415);
     expect((await json<ErrorBodyDto>(text)).error.details).toEqual({ field: 'content-type' });
   });
 
