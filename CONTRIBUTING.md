@@ -54,7 +54,13 @@ checklists for [common changes](docs/implementation/development.md#recipes).
    pnpm typecheck
    pnpm test
    pnpm build
+   pnpm e2e:api          # these two need the build
+   pnpm e2e:ui
    ```
+
+   Before the first `pnpm e2e:ui`, install its browser once:
+   `pnpm --filter @screenreader-speech-capture/e2e exec playwright install chromium`
+   ([e2e tests](e2e/README.md)).
 
 4. Open a pull request against `main`. Describe what changes and why, how you tested it, and link
    the issue it closes.
