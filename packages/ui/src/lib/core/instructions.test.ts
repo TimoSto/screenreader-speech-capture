@@ -131,6 +131,17 @@ describe('scripts/setup-vm.ps1', () => {
     expect(script).toContain(part);
   });
 
+  it('embeds a whole .ico file for the shortcut', () => {
+    const base64 = /\$IconBase64 = @'\n([\s\S]*?)\n'@/.exec(script)![1];
+    const icon = Buffer.from(base64, 'base64');
+    const images = icon.readUInt16LE(4);
+    expect(icon.readUInt16LE(2)).toBe(1);
+    expect(images).toBeGreaterThan(0);
+    // The last image ends where the file does: nothing is cut off.
+    const last = 6 + 16 * (images - 1);
+    expect(icon.readUInt32LE(last + 8) + icon.readUInt32LE(last + 12)).toBe(icon.length);
+  });
+
   it('never changes or removes a firewall rule', () => {
     expect(script).not.toMatch(/(Set|Remove|Disable)-NetFirewall|netsh /);
   });

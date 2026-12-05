@@ -35,7 +35,8 @@ Then it:
 - saves the port as the bridge's `tcp.port`
   ([`--save-config`](configuration.md#saving-flags-to-the-config-file); a port other than `4449`
   needs a bridge version that has this flag),
-- creates the desktop shortcut **Screen reader speech capture**, which starts the bridge.
+- creates the desktop shortcut **Screen reader speech capture**, which starts the bridge, with the
+  project's icon (written to `%LOCALAPPDATA%\screenreader-speech-capture\shortcut.ico`).
 
 It asks for administrator rights (UAC) only when the voice or the rule is missing, so running it
 again with the same answers changes nothing. If you enter another account's password there, the
