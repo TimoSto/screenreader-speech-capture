@@ -10,7 +10,8 @@ type Plain<T> = T extends readonly (infer Item)[]
     : T;
 
 describe('ConfigPatch', () => {
-  // `mergeConfig` casts what the API's schema let through to it, so only this compares them.
+  // The compiler checks that the schema's output fits `Config` (`mergeConfig`); this also checks
+  // that the schema has every setting and nothing else.
   it('has the settings and types of the schema that checks it', () => {
     expectTypeOf<Plain<ConfigPatch>>().toEqualTypeOf<Plain<ConfigPatchDto>>();
   });
