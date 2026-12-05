@@ -48,6 +48,8 @@ interface BridgeOptions {
   configFile?: string;
   /** Aborted to give up a start that waits for an answer on the console (a shutdown signal). */
   cancelStart?: AbortSignal;
+  /** Gets the `[bridge]` log as soon as there is one, for crashes while the bridge starts. */
+  onLog?: (log: Logger) => void;
   /** Replacements for tests. Production code leaves it out. */
   testSeams?: TestSeams;
 }
@@ -133,6 +135,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   });
   const bridgeLogger = log.for('bridge');
   const configLogger = log.for('config');
+  options.onLog?.(bridgeLogger);
   for (const warning of warnings) configLogger.warn(warning);
 
   try {
