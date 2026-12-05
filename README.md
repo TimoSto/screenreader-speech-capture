@@ -108,6 +108,8 @@ tests** (any OS). No Windows VM yet? [Getting a Windows VM](docs/usage/vm-setup.
 
 ### On the Windows VM
 
+After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do steps 2 and 3.
+
 1. Install Node.js ≥ 22.12 (`winget install OpenJS.NodeJS.LTS`).
 2. In an **administrator** prompt, install and register the socket voice, and open port 5151 for
    your test machine only, because the port has [no authentication](#security):

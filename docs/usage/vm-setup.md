@@ -5,6 +5,45 @@ How to prepare the Windows machine or VM: requirements, the socket voice, the sc
 > The [example tests](../../examples/playwright) and the [screen reader tests](../../e2e/README.md) are
 > written for NVDA. JAWS has only been tried by hand, a few times, and worked.
 
+## Setup script
+
+[`scripts/setup-vm.ps1`](../../scripts/setup-vm.ps1) does steps 2 to 4 of the
+[checklist](#checklist) (except starting the bridge and the check from the test machine). Install
+[Node.js](#requirements) first, then run this in a **normal** (non-elevated) PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/TimoSto/screenreader-speech-capture/main/scripts/setup-vm.ps1 -OutFile setup-vm.ps1
+powershell -ExecutionPolicy Bypass -File .\setup-vm.ps1
+```
+
+It asks for these, or takes them as parameters:
+
+| Question | Parameter | Left empty |
+|---|---|---|
+| Socket voice port | `-VoicePort` | `4449` |
+| Socket voice name | `-VoiceName` | `Text To Socket 127.0.0.1:<port>` |
+| Bridge version | `-BridgeVersion` | the newest |
+| Test machine's address or subnet | `-RemoteAddress` | no firewall rule |
+
+Then it:
+
+- installs the bridge in that version,
+- installs and registers the [socket voice](#socket-voice-setup), and adds a voice `ssc<port>` for
+  another port or name,
+- adds the [firewall](#firewall) rule. It only adds: existing rules are never changed or removed,
+  and Block rules for `node.exe` are only reported,
+- saves the port as the bridge's `tcp.port`
+  ([`--save-config`](configuration.md#saving-flags-to-the-config-file); a port other than `4449`
+  needs a bridge version that has this flag),
+- creates the desktop shortcut **Screenreader speech capture**, which starts the bridge, with the
+  project's icon (written to `%LOCALAPPDATA%\screenreader-speech-capture\shortcut.ico`).
+
+It asks for administrator rights (UAC) only when the voice or the rule is missing, so running it
+again with the same answers changes nothing. If you enter another account's password there, the
+voice is installed in that account's npm folder, which your screen reader must be able to read:
+better make your own account an administrator for the setup. It doesn't install Node.js or a screen
+reader, and it doesn't start the bridge at sign-in.
+
 ## Checklist
 
 In this order (*admin* = an elevated prompt, everything else as the normal user):

@@ -729,6 +729,17 @@ the UI would need a build step and placeholders in the docs for a few short list
 home, only short steps that almost everyone needs are repeated, and a test checks that the commands
 match (`lib/core/instructions.test.ts`).
 
+## The setup script stores the port through the bridge
+
+[`setup-vm.ps1`](../usage/vm-setup.md#setup-script) has to set `tcp.port` when the voice uses
+another port. It doesn't write `config.json` itself: a second writer in PowerShell would repeat the
+file's path, format, checks and backup, and could drift from them. `--tcp-port` in the shortcut was
+no alternative either, as a flag wins over the file on every start, so the Settings page couldn't
+change the port. Hence [`--save-config`](../usage/configuration.md#saving-flags-to-the-config-file).
+
+The script is not shipped in a package or release, because it runs before the bridge is installed.
+It only ever adds firewall rules: changing or removing one could cut off access somebody set up.
+
 ## The agent skill is a Claude Code plugin from this repo
 
 The skill lives in `packages/client/skills/`, next to the client whose CLI it teaches. The repo is a

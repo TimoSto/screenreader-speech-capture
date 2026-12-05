@@ -105,7 +105,8 @@ GitHub issues. This file only tracks milestones.
 - [x] Releases from PR titles (independent versions, tags as the source of truth), manual npm
       publish from CI (stable from main, previews from branches)
 - [ ] Smoke test on a real VM (NVDA + socket voice + Chrome). It also verifies
-      [VM setup](usage/vm-setup.md), whose steps haven't been followed on a fresh VM yet. It also
+      [VM setup](usage/vm-setup.md), whose steps and [setup script](usage/vm-setup.md#setup-script)
+      haven't been followed on a fresh VM yet. It also
       checks that `POST /input/focus` (koffi) brings the MCP and test browsers to the front with NVDA
       running
 

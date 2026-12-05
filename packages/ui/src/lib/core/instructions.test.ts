@@ -9,6 +9,8 @@ import {
   mcpClientConfig,
   playwrightInstall,
   voiceSetup,
+  DEFAULT_TCP_PORT,
+  DEFAULT_HTTP_PORT,
 } from './instructions.js';
 
 describe('voiceSetup', () => {
@@ -104,5 +106,47 @@ describe('the commands in vm-setup.md', () => {
     ['firewall', firewallCommand(5151)],
   ])('has the %s command as the page shows it', (_name, command) => {
     expect(docs).toContain(command);
+  });
+});
+
+// The script runs the same commands, with its own variables.
+describe('scripts/setup-vm.ps1', () => {
+  const script = readFileSync(
+    new URL('../../../../../scripts/setup-vm.ps1', import.meta.url),
+    'utf8',
+  ).replaceAll('\r\n', '\n');
+
+  it.each([
+    `$DefaultTcpPort = ${DEFAULT_TCP_PORT}`,
+    `$HttpPort = ${DEFAULT_HTTP_PORT}`,
+    "$VoicePackage = 'text-to-socket-engine'",
+    "Invoke-Npm @('install', '-g', $VoicePackage)",
+    '"$VoicePackage-register"',
+    '"$VoicePackage-add-voice" "$id `"$Name`" $VoiceHost $Port voice=$id"',
+    '$id = "ssc$Port"',
+    "$FirewallRuleName = 'screenreader-speech-capture'",
+    '-Direction Inbound -Protocol TCP -LocalPort $HttpPort -Action Allow -Profile Any',
+    '-RemoteAddress $Address',
+  ])('has %s', (part) => {
+    expect(script).toContain(part);
+  });
+
+  it('embeds a whole .ico file for the shortcut', () => {
+    const base64 = /\$IconBase64 = @'\n([\s\S]*?)\n'@/.exec(script)![1];
+    const icon = Buffer.from(base64, 'base64');
+    const images = icon.readUInt16LE(4);
+    expect(icon.readUInt16LE(2)).toBe(1);
+    expect(images).toBeGreaterThan(0);
+    // The last image ends where the file does: nothing is cut off.
+    const last = 6 + 16 * (images - 1);
+    expect(icon.readUInt32LE(last + 8) + icon.readUInt32LE(last + 12)).toBe(icon.length);
+  });
+
+  it('never changes or removes a firewall rule', () => {
+    expect(script).not.toMatch(/(Set|Remove|Disable)-NetFirewall|netsh /);
+  });
+
+  it('is plain ASCII, which Windows PowerShell reads without a byte order mark', () => {
+    expect(script).toMatch(/^[\t\n -~]*$/);
   });
 });
