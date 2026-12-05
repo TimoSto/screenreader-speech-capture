@@ -5,8 +5,12 @@ import type { Logger } from '../../../application/ports/out/logger.js';
 import { AppError, errorDetail } from '../../../domain/errors.js';
 import { sendJson } from './response.js';
 
-/** The error codes only the HTTP API has: a request it refuses, and a failure nobody expected. */
-export type HttpErrorCode = 'FORBIDDEN' | 'INTERNAL';
+/**
+ * The error codes only the HTTP API has: a request refused for where it comes from, for its media
+ * type or its size, and a failure nobody expected.
+ */
+export type HttpErrorCode =
+  'FORBIDDEN' | 'PAYLOAD_TOO_LARGE' | 'UNSUPPORTED_MEDIA_TYPE' | 'INTERNAL';
 
 /**
  * A request refused because of where it comes from (Host, Origin or Sec-Fetch-Site header):
@@ -25,12 +29,34 @@ export class AccessDeniedError extends Error {
 }
 
 /**
- * The error body every endpoint uses (docs/usage/http-api.md#errors) and its status. An `AppError`
- * or `AccessDeniedError` keeps its code. Anything else is `INTERNAL`, with the details in the bridge log only.
+ * A body refused before it is looked at: not declared as JSON (`UNSUPPORTED_MEDIA_TYPE`, 415) or
+ * too large (`PAYLOAD_TOO_LARGE`, 413). `details.field` names the header or the body.
+ */
+export class BodyRefusedError extends Error {
+  override readonly name = 'BodyRefusedError';
+  readonly details: Record<string, unknown>;
+
+  constructor(
+    readonly code: 'PAYLOAD_TOO_LARGE' | 'UNSUPPORTED_MEDIA_TYPE',
+    field: 'body' | 'content-type',
+    message: string,
+  ) {
+    super(`${field}: ${message}`);
+    this.details = { field };
+  }
+}
+
+/**
+ * The error body every endpoint uses (docs/usage/http-api.md#errors) and its status. An `AppError`,
+ * `AccessDeniedError` or `BodyRefusedError` keeps its code. Anything else is `INTERNAL`, with the details in the bridge log only.
  */
 function errorResponse(error: unknown, logger: Logger): { status: number; body: ErrorBodyDto } {
   let body: ErrorBodyDto;
-  if (error instanceof AppError || error instanceof AccessDeniedError) {
+  if (
+    error instanceof AppError ||
+    error instanceof AccessDeniedError ||
+    error instanceof BodyRefusedError
+  ) {
     body = { error: { code: error.code, message: error.message } };
     if (error.details !== undefined) body.error.details = error.details;
   } else {

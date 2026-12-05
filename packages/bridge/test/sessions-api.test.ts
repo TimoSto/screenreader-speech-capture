@@ -157,7 +157,7 @@ describe('Sessions API', () => {
       expect((await json<ErrorBodyDto>(response)).error.details).toEqual({ field });
     }
     const noJson = await fetch(api(bridge, '/sessions'), { method: 'POST', body: '{}' });
-    expect(noJson.status).toBe(400);
+    expect(noJson.status).toBe(415);
   });
 
   it('waits for speech of the current session only', async () => {

@@ -7,7 +7,7 @@ import {
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { AppError, type ErrorCode } from '../../../domain/errors.js';
-import { AccessDeniedError, type HttpErrorCode, sendError } from './errors.js';
+import { AccessDeniedError, BodyRefusedError, type HttpErrorCode, sendError } from './errors.js';
 
 /** Just enough of a response for `sendJson`. */
 class FakeResponse {
@@ -42,9 +42,13 @@ describe('error codes', () => {
 });
 
 describe('sendError', () => {
-  const appCodes = ERROR_CODES.filter(
-    (code): code is ErrorCode => code !== 'FORBIDDEN' && code !== 'INTERNAL',
-  );
+  const httpCodes: readonly string[] = [
+    'FORBIDDEN',
+    'PAYLOAD_TOO_LARGE',
+    'UNSUPPORTED_MEDIA_TYPE',
+    'INTERNAL',
+  ] satisfies HttpErrorCode[];
+  const appCodes = ERROR_CODES.filter((code): code is ErrorCode => !httpCodes.includes(code));
 
   it('sends a refused request as FORBIDDEN', () => {
     const { res } = send(new AccessDeniedError('nope', { host: 'x' }));
@@ -52,6 +56,15 @@ describe('sendError', () => {
     expect(res.body).toEqual({
       error: { code: 'FORBIDDEN', message: 'nope', details: { host: 'x' } },
     });
+  });
+
+  it.each([
+    ['UNSUPPORTED_MEDIA_TYPE', 'content-type', 415],
+    ['PAYLOAD_TOO_LARGE', 'body', 413],
+  ] as const)('sends a refused body as %s, naming %s', (code, field, status) => {
+    const { res } = send(new BodyRefusedError(code, field, 'nope'));
+    expect(res.status).toBe(status);
+    expect(res.body).toEqual({ error: { code, message: `${field}: nope`, details: { field } } });
   });
 
   it.each(appCodes)('sends %s with its status and message', (code) => {
