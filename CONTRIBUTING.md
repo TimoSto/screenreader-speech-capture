@@ -31,6 +31,7 @@ pnpm install
 pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium  # once, for the UI component tests
 pnpm dev --http-host 127.0.0.1 --no-playwright --no-mcp  # the bridge in watch mode
 pnpm fake-speech --port 4449      # in a second terminal: sends speech to the bridge
+pnpm dev:ui                       # for the web UI, in a third one: http://localhost:5173/ui/
 ```
 
 The flags matter: a plain `pnpm dev` serves the unauthenticated API on all network interfaces, and
