@@ -19,6 +19,7 @@ describe('voiceSetup', () => {
     (host) => {
       expect(voiceSetup({ host, port: 4449 })).toEqual({
         name: 'Text To Socket 127.0.0.1:4449',
+        id: 'textToSocketVoice',
         addVoice: null,
       });
     },
@@ -27,6 +28,7 @@ describe('voiceSetup', () => {
   it('adds a voice for another port', () => {
     expect(voiceSetup({ host: '127.0.0.1', port: 5000 })).toEqual({
       name: 'Text To Socket 127.0.0.1:5000',
+      id: 'ssc5000',
       addVoice:
         'text-to-socket-engine-add-voice ssc5000 "Text To Socket 127.0.0.1:5000" 127.0.0.1 5000 voice=ssc5000',
     });
@@ -124,6 +126,7 @@ describe('scripts/setup-vm.ps1', () => {
     '"$VoicePackage-register"',
     '"$VoicePackage-add-voice" "$id `"$Name`" $VoiceHost $Port voice=$id"',
     '$id = "ssc$Port"',
+    `$DefaultVoiceId = '${voiceSetup({ host: '127.0.0.1', port: DEFAULT_TCP_PORT }).id}'`,
     "$FirewallRuleName = 'screenreader-speech-capture'",
     '-Direction Inbound -Protocol TCP -LocalPort $HttpPort -Action Allow -Profile Any',
     '-RemoteAddress $Address',

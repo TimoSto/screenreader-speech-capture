@@ -100,11 +100,15 @@ test("the instructions open with the defaults and take the bridge's values once 
   stub.down();
   await open(page, './setup/instructions');
   await expect(unreachable(page)).toBeVisible();
-  await expect(page.getByText('Select the voice Text To Socket 127.0.0.1:4449.')).toBeVisible();
+  await expect(
+    page.getByText('NVDA lists it as Text To Socket 127.0.0.1:4449, JAWS as textToSocketVoice.'),
+  ).toBeVisible();
 
   stub.up();
   await refresh(page).click();
 
-  await expect(page.getByText('Select the voice Text To Socket 127.0.0.1:5000.')).toBeVisible();
+  await expect(
+    page.getByText('NVDA lists it as Text To Socket 127.0.0.1:5000, JAWS as ssc5000.'),
+  ).toBeVisible();
   await expect(unreachable(page)).toHaveCount(0);
 });

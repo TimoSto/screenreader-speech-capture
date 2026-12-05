@@ -62,7 +62,7 @@ test("the instructions use the bridge's values", async ({ page, bridge }) => {
       `text-to-socket-engine-add-voice ssc${port} "${name}" 127.0.0.1 ${port} voice=ssc${port}`,
     ),
   ).toBeVisible();
-  await expect(page.getByText(`Select the voice ${name}.`)).toBeVisible();
+  await expect(page.getByText(`NVDA lists it as ${name}, JAWS as ssc${port}.`)).toBeVisible();
   // Both services are off, so there is nothing to copy for them.
   await expect(page.getByText('The Playwright server is off.')).toBeVisible();
   await expect(page.getByText('Playwright MCP is off.')).toBeVisible();
