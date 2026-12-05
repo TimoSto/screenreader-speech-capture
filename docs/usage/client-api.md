@@ -6,7 +6,7 @@ times and errors. How to set up a test project, the cursor and which call to use
 
 Flows: [HTTP](flows/http.md), [live feed and waits](flows/sse.md), [truncation](flows/truncation.md).
 
-The library only uses `fetch` (Node ≥ 20) and depends only on `packages/shared`.
+The library only uses `fetch` (Node ≥ 22) and depends only on `packages/shared`.
 `@playwright/test` is an optional peer dependency, needed only for the fixture; `setFocus(page)`
 takes any page with `evaluate()`.
 

@@ -46,6 +46,6 @@ describe('Node versions', () => {
   it('runs the packed client in CI from the engines floor on', async () => {
     const floor = /^>=(\d+)$/.exec(packageJson.engines.node)?.[1];
     expect(floor).toBeDefined();
-    expect(await ciWorkflow()).toContain(`node: ['${floor}', '22', '24']`);
+    expect(await ciWorkflow()).toContain(`node: ['${floor}', '24']`);
   });
 });

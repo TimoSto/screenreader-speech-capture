@@ -144,7 +144,7 @@ On the Windows machine or VM that runs the screen reader:
 |---|---|
 | Windows 10 / 11 | Physical or VM. Needs an interactive, unlocked desktop session (see [Running on the VM](#running-on-the-vm)). |
 | A firewall rule for the bridge's ports | **Required.** Windows may block the ports without asking (see [Firewall](#firewall)). |
-| Node.js ≥ 22.12 | Includes `npx`. The bridge doesn't start on older versions. (The [client](client.md) on your own machine needs only Node ≥ 20.) |
+| Node.js ≥ 22.12 | Includes `npx`. The bridge doesn't start on older versions. (The [client](client.md) on your own machine needs only Node ≥ 22.) |
 | JAWS **or** NVDA | Both can use SAPI 5 voices. JAWS without a license runs in 40-minute demo mode (see [Running on the VM](#running-on-the-vm)). |
 | [`text-to-socket-engine`](https://www.npmjs.com/package/text-to-socket-engine) | The SAPI 5 voice that forwards speech text over TCP. Registering it needs an administrator prompt (see [Socket voice setup](#socket-voice-setup)). |
 | Playwright browsers | Playwright's Chromium is installed automatically ([Install](playwright-mcp.md#install)). Branded Chrome / Edge are recommended; install them yourself (their installers need administrator rights). |

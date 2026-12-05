@@ -1,7 +1,7 @@
 name: Publish
 
 # Manual: Actions → Publish → Run workflow → pick the branch (see
-# docs/implementation/development.md#releases).
+# docs/implementation/development.md#releases). All of CI runs first; nothing is staged if it fails.
 # - main: stable versions from the commit titles since each package's last tag, plus git tag and
 #   draft GitHub release.
 # - other branches: previews `<next>-<branch>.<run>` of the changed packages (npm dist-tag
@@ -32,8 +32,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
   determine-version:
     name: Determine versions
+    needs: ci
+    # CI has a job that is skipped here, which would skip the jobs after it by default. A failure
+    # still stops them.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     outputs:
       bridge_version: ${{ steps.versions.outputs.bridge_version }}
@@ -63,7 +71,7 @@ jobs:
   publish:
     name: Publish ${{ matrix.scope }}
     needs: determine-version
-    if: needs.determine-version.outputs.bridge_version != '' || needs.determine-version.outputs.client_version != ''
+    if: ${{ !failure() && !cancelled() && (needs.determine-version.outputs.bridge_version != '' || needs.determine-version.outputs.client_version != '') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # tags and GitHub releases

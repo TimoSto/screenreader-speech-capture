@@ -8,18 +8,22 @@ on:
   # A fork's pushes don't run here, so its PRs need this trigger. The jobs skip it
   # for branches of this repository, which would otherwise run twice.
   pull_request:
+  # The Publish workflow runs all of CI before it stages anything.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # By workflow too: called from Publish, `github.workflow` is the caller's, so a publish and a push
+  # run of the same branch don't cancel each other.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   lint:
     name: Lint
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -35,7 +39,7 @@ jobs:
 
   test:
     name: Test
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -54,7 +58,7 @@ jobs:
 
   build:
     name: Build
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -78,7 +82,7 @@ jobs:
   e2e-api:
     name: E2E API
     needs: build
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -98,7 +102,7 @@ jobs:
   e2e-ui:
     name: E2E UI
     needs: build
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -123,11 +127,37 @@ jobs:
           path: e2e/playwright-report
           retention-days: 7
 
+  # The bridge accepts older Node versions than the tooling needs: builds with the repository's
+  # Node, then tests it on the oldest version its `engines` accepts.
+  bridge-floor:
+    name: Bridge on Node 22.12
+    needs: build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: bridge-dist
+          path: packages/bridge/dist
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.12.0'
+          package-manager-cache: false
+      - run: pnpm test --project bridge --project shared
+      - run: pnpm e2e:api
+
   # The client accepts a range of Playwright versions: installs the packed client with the oldest
   # and the current one, as a test project would (docs/implementation/development.md#ci--releases).
   peer-range:
     name: Peer range
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -160,12 +190,12 @@ jobs:
   # (docs/implementation/development.md#ci--releases).
   node-versions:
     name: Client on Node
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        node: ['20', '22', '24']
+        node: ['22', '24']
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
