@@ -209,7 +209,8 @@ and `"entries": []` with `--json`) and stderr says `no speech after the action`.
 the action has still happened: the command prints what was said until then with
 `"status": "timeout"`, the timeout on stderr, and exits with `1`.
 
-`tail` is for people watching (agents use `wait`, `wait-silence` or `--capture`). It prints each entry as it arrives (`#12 Submit, button`, markers included) until Ctrl+C or
+`tail` is for people watching (agents use `wait`, `wait-silence` or `--capture`), not in a console on
+the VM's desktop ([feedback loop](operations.md#speech-text-stays-off-the-console)). It prints each entry as it arrives (`#12 Submit, button`, markers included) until Ctrl+C or
 `SIGTERM`, then exits with `0`. A closed pipe (`tail --json | head -3`) ends it too, once the next
 line is written. By default it shows only new speech; `--since
 <seq>` first prints the buffered entries after `seq`. With `--json` it prints one event per line:

@@ -377,9 +377,15 @@ The [Setup page](web-ui.md#setup) of the web UI (`http://localhost:5151/ui/setup
 what the bridge knows about the setup and tests that speech arrives. By hand:
 
 With the bridge running, press a key that makes the screen reader speak (for example
-`Insert+T` to read the window title). The text should appear within a few milliseconds in
-`npx -y @screenreader-speech-capture/client@<version> tail`, or on the Monitor page of the [web UI](web-ui.md)
-(`http://localhost:5151/ui/`). Then, from the machine that runs the tests:
+`Insert+T` to read the window title). The text should appear within a few milliseconds on the
+Monitor page of the [web UI](web-ui.md) (`http://localhost:5151/ui/` on the VM).
+
+Don't watch it with the client's `tail` in a console on the VM: the screen reader would read the
+printed speech, which is recorded and printed again
+([a feedback loop](operations.md#speech-text-stays-off-the-console)).
+
+Then, from the machine that runs the tests (where `tail --url http://<vm-ip>:5151` is safe for
+watching in a terminal):
 
 ```bash
 npx -y @screenreader-speech-capture/client@<version> status --url http://<vm-ip>:5151
