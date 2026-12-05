@@ -14,6 +14,45 @@ What this project can't do, so you can decide early whether it fits your tests.
 - **No prosody or markup.** SSML, pitch changes, sounds and earcons (for example NVDA's browse mode
   beeps) are not forwarded.
 
+## What can be lost or differ
+
+The recording can miss speech or change it, mostly without any error. Keep this in mind above all
+when a test asserts that something was **not** said. *(Inferred)* marks behaviour concluded from
+the [engine's source](../implementation/text-to-socket-engine/quirks.md) or from how Windows and
+TCP usually behave, not observed.
+
+Speech can be missing:
+
+- **The engine drops text silently.** If it can't send, it retries once and then gives up. The
+  screen reader and the bridge learn nothing of it ([Wire format](speech-capture.md#wire-format)).
+  So whatever is said while the bridge isn't running is lost.
+- **The first phrase after a bridge restart can vanish**, because the engine may only notice on the
+  next one that its old connection is gone *(inferred)*.
+- **Some parts of a phrase are never sent.** The engine forwards only the text SAPI marks to be
+  spoken normally. It skips text marked to be spelled out or to be pronounced from phonemes
+  ([`Speak`](../implementation/text-to-socket-engine/speak-and-tcp.md#speak)). Whether NVDA or JAWS
+  mark text that way, for example when spelling a word, has not been checked.
+- **A full buffer drops the oldest entries.** Reads say so with `truncated: true`
+  ([Buffer](speech-capture.md#buffer)).
+
+Text can differ from what the screen reader passed on:
+
+- Characters outside the VM's ANSI code page arrive as `?`, and a wrong `tcp.encoding` garbles
+  others ([Wire format](speech-capture.md#wire-format)).
+- A phrase containing a line break becomes several entries.
+- If the engine loses its connection in the middle of a phrase, only part of it may arrive
+  *(inferred)*.
+- The bridge doesn't record blank lines, takes a connection's first line for the voice header if it
+  looks like `voice=<id>`, and cuts very long lines
+  ([TCP capture](../implementation/tcp-capture.md#framing-and-decoding)).
+
+**Asserting that something was not said:** a missing entry alone doesn't prove it. In the same step,
+also assert something that *is* expected to be said, which shows that speech arrived at that time,
+and [wait for silence](client-api.md#waiting-for-speech-that-comes-late) before you check. Even then
+a single phrase or a part of one can be missing. Don't restart the bridge during a run; after a
+[restart](operations.md#restarting-the-bridge), make the screen reader say something before the
+steps that count.
+
 ## Screen readers and platforms
 
 - **NVDA and JAWS on Windows only.** Both can use SAPI 5 voices.
