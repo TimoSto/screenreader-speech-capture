@@ -12,7 +12,7 @@ export type SessionOwnership =
   /** The bridge restarted: the session and its speech are gone. */
   | { state: 'restarted' };
 
-/** Judges by the sessions the bridge lists now. */
+/** Decides from the sessions the bridge lists now. */
 export function sessionOwnership(
   started: Session,
   { sessions, currentId }: SessionList,

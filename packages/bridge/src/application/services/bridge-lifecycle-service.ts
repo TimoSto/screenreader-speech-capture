@@ -8,9 +8,8 @@ import { shuttingDown } from '../support/abort.js';
 import { errorDetail } from '../../domain/errors.js';
 
 interface BridgeLifecycleServiceDeps {
-  /** Speech capture: takes the captured speech. */
+  /** Starts and stops speech capture on the TCP port. */
   tcp: TcpStartup;
-  /** The HTTP API's server. */
   http: Listener;
   /**
    * Runs once HTTP listens, before the child services start: the web UI loads then, as it calls

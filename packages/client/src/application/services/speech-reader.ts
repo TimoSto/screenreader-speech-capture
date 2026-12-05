@@ -15,12 +15,12 @@ export class SpeechReader {
     this.#api = api;
   }
 
-  /** {@link endOfSpeech} of the bridge now. */
+  /** Where the bridge's speech ends right now ({@link endOfSpeech}). */
   async end(signal: AbortSignal | undefined): Promise<SpeechPosition> {
     return endOfSpeech(await this.#api.status({ signal }));
   }
 
-  /** Whether another run answers now than the one `from` is a position in. */
+  /** Whether the bridge now answers from another run than the one `from` is a position in. */
   async restarted(from: SpeechPosition, signal: AbortSignal | undefined): Promise<boolean> {
     // From 0, everything of any run counts: nothing to ask.
     if (from.run === undefined && from.seq === 0) return false;
@@ -28,9 +28,9 @@ export class SpeechReader {
   }
 
   /**
-   * Every entry with `seq > since` (of `session`, if given), across pages, and whether some of
-   * them were already dropped from the bridge's full buffer. With `enough`, no further page is
-   * read once it says so.
+   * Every entry with `seq > since` (of `session`, if given), across pages, and whether some of them
+   * were already dropped from the bridge's full buffer. With `enough`, paging stops as soon as it
+   * returns true for the entries read so far.
    */
   async fetchSince(
     since: number,

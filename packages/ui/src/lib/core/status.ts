@@ -22,8 +22,8 @@ export type Chip = {
 };
 
 /**
- * Only what needs a look: a service that is not running (not enabled) has no chip, and the session
- * is the sessions pane's business. An unreachable bridge is a chip of its own.
+ * Only what needs attention gets a chip: a stopped (not enabled) service has none, and sessions are
+ * left to the sessions pane. An unreachable bridge gets a chip of its own.
  */
 export function deriveChips(status: StatusDto | null, reachable: boolean): Chip[] {
   if (!reachable) {

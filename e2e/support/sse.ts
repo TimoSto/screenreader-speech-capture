@@ -1,7 +1,6 @@
 const EVENT_TIMEOUT_MS = 5_000;
 
 export interface SseEvent {
-  /** The `event:` field. */
   event: string;
   /** The `id:` field, `undefined` if the event has none. */
   id: string | undefined;

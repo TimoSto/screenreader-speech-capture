@@ -7,7 +7,6 @@ import { Worker } from 'node:worker_threads';
 
 /** What the console writer needs from its worker, so tests can pass a fake. */
 export interface ConsoleChannel {
-  /** Sends text to be written. */
   post(text: string): void;
   /** Asks to be told when everything posted so far is written. */
   requestFlush(id: number): void;

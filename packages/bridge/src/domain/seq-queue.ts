@@ -3,7 +3,10 @@ export interface Sequenced {
   readonly seq: number;
 }
 
-/** Once this many dropped items sit at the front, and they are at least half the array, compact. */
+/**
+ * Compact once at least this many dropped items sit at the front and they make up at least half of
+ * the array.
+ */
 const COMPACT_AFTER = 1024;
 
 /**
@@ -32,7 +35,6 @@ export class SeqQueue<T extends Sequenced> {
     this.#items.push(item);
   }
 
-  /** Drops and returns the oldest item. */
   shift(): T | undefined {
     if (this.size === 0) return undefined;
     const item = this.#items[this.#head++];

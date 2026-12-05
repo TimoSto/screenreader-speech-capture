@@ -12,7 +12,6 @@ export interface SseSettings {
   maxBufferedBytes: number;
 }
 
-/** One open SSE stream. */
 export interface SseStream {
   /** Writes one frame. Does nothing once the stream has ended. */
   send(frame: string): void;
@@ -87,7 +86,6 @@ export class SseHub {
     };
   }
 
-  /** Ends the open streams, for shutdown. */
   close(): void {
     for (const res of this.#streams) res.end();
   }

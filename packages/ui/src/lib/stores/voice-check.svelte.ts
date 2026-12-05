@@ -21,13 +21,16 @@ export function createVoiceCheckStore(statusApi: StatusApi, probe: SpeechProbe, 
   let reconnecting = $state(false);
   let failure = $state('');
 
-  /** Counts the runs: whatever answers for an earlier one is ignored. */
+  /** Counts the runs: answers that belong to an earlier run are ignored. */
   let run = 0;
   /** Ends what the current run has open: its stream or its capture. */
   let close: (() => void) | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Ends the current run: its stream or capture, its timer and every answer still to come. */
+  /**
+   * Ends the current run: closes its stream or capture, stops its timer and ignores any answer
+   * still to come.
+   */
   function finish(): void {
     run++;
     clearTimeout(timer);

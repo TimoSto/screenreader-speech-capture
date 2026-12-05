@@ -38,7 +38,7 @@ interface NativeInputServiceDeps {
   >;
   /** The client's speech cursor: a recording moves it past the speech it returns. */
   cursor: SpeechCursor;
-  /** The unique part of a title marker: random, passed in like the clock is. */
+  /** The unique part of a title marker. Random, and passed in like the clock. */
   random: () => string;
 }
 
@@ -91,8 +91,8 @@ export class NativeInputService implements NativeInput {
   }
 
   /**
-   * A capture as a recording. Like `SpeechCapture.record`, it consumes the speech up to its end, so
-   * a later wait can't match it; nothing is consumed when it fails.
+   * Runs a capture as a recording. Like `SpeechCapture.record`, it consumes the speech up to its
+   * end, so a later wait can't match it; nothing is consumed when it fails.
    */
   async #record(
     options: InputRecordOptions,
@@ -110,7 +110,7 @@ export class NativeInputService implements NativeInput {
   }
 
   async bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
-    // Before the page's title changes.
+    // Checked before the page's title is changed.
     options?.signal?.throwIfAborted();
     const marker = focusMarker(this.#deps.random());
     const original: unknown = await page.evaluate('document.title');
@@ -146,7 +146,7 @@ export class NativeInputService implements NativeInput {
       throw new FocusError('The target element has no bounding box: is it visible?');
     }
     const point = reload ? contentCornerPoint(geometry) : clickPoint(geometry, box);
-    // Also given up while the page was asked: no click then.
+    // The caller may have given up while the page was being read: don't click then.
     signal?.throwIfAborted();
     await this.click(point, { signal });
     if (reload) await page.reload?.();
@@ -179,7 +179,10 @@ function inputTime(name: string, ms: number | undefined): number | undefined {
   return ms === undefined ? undefined : finiteDuration(name, ms);
 }
 
-/** The bridge's answer as a recording; `timeout` is a `SpeechTimeoutError`, as for `record()`. */
+/**
+ * The bridge's answer as a recording. A `timeout` answer throws `SpeechTimeoutError`, as `record()`
+ * does.
+ */
 function recording(capture: InputCapture, options: InputRecordOptions): InputRecording {
   const truncated = capture.truncated || capture.omitted > 0;
   if (capture.status === 'timeout') {

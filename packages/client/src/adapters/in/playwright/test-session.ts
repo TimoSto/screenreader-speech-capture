@@ -21,9 +21,8 @@ export interface TestInfoLike {
   attach(name: string, options: { body: string; contentType: string }): Promise<void>;
 }
 
-/** Name of a test's session: its title path without the project/file prefix. */
+/** Name of a test's session: the non-empty parts of its title path (file and titles). */
 export function sessionName(titlePath: readonly string[]): string {
-  // Playwright's titlePath starts with the file name (and project); keep file and titles.
   return titlePath.filter((part) => part !== '').join(' › ');
 }
 
@@ -142,7 +141,7 @@ async function transcriptOf(
 ): Promise<string> {
   try {
     let entries: SpeechEntry[];
-    // Ahead of the speech: what is missing is its start.
+    // Goes before the speech, because its start is what is missing.
     let note = '';
     try {
       entries = await speech.getSpeech({

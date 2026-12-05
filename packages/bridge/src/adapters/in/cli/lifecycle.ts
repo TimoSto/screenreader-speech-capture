@@ -68,8 +68,7 @@ export async function runUntilStopped(
   const { timeoutMs = SHUTDOWN_TIMEOUT_MS, flush = flushConsole, onForcedExit } = options;
   // Set once `start` resolves. The signal handlers below are installed before that.
   let bridge: StoppableBridge | undefined = undefined;
-  /** A signal that arrived before the bridge had started. */
-  let early: string | undefined;
+  let earlySignal: string | undefined;
   let stopping = false;
   let exiting = false;
   let exitCode = 0;
@@ -119,8 +118,8 @@ export async function runUntilStopped(
     proc.on(signal, () => {
       if (bridge === undefined) {
         // Still starting: stop once started, or give up at the second signal.
-        if (early === undefined) {
-          early = signal;
+        if (earlySignal === undefined) {
+          earlySignal = signal;
           cancelStart.abort();
         } else {
           killLeftovers();
@@ -146,5 +145,5 @@ export async function runUntilStopped(
   proc.on('uncaughtException', crash('uncaught exception'));
   proc.on('unhandledRejection', crash('unhandled rejection'));
 
-  if (early !== undefined) shutdown(running, early);
+  if (earlySignal !== undefined) shutdown(running, earlySignal);
 }

@@ -24,7 +24,7 @@ export async function runCli(argv: readonly string[], terminal: CliIo): Promise<
     stdout: terminalSafe(terminal.stdout),
     stderr: terminalSafe(terminal.stderr),
   };
-  // Known once the arguments parse; if they don't, a plain --json among them counts.
+  // Set properly once the arguments parse; if they don't, a literal --json among them counts.
   const state = { json: argv.includes('--json') };
   try {
     return await dispatch(argv, io, state);

@@ -75,7 +75,8 @@ export function runCommand(output: Logger, hiddenEnv?: readonly string[]): RunCo
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
-      // Normally gone already; after an abort or timeout `killTree` has the final say.
+      // Normally the tree is gone by now. After an abort or timeout, `killTree` stops tracking it
+      // itself.
       if (ended === undefined) releaseTree(child);
     }
   };

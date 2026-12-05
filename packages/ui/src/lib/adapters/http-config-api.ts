@@ -3,7 +3,7 @@ import { SettingRejected, type ConfigApi, type ConfigState } from '#lib/core/con
 import type { RouteAnswers } from '#lib/core/routes.js';
 import { routeJson, type RouteError } from './route-request.js';
 
-/** A refused save names the bridge's reason (and the setting, when it names one). */
+/** A refused save rejects with the bridge's reason (and the setting, if the bridge names one). */
 const rejection = (error: RouteError | null, status: number): Error =>
   error === null
     ? new Error(`The request answered ${status}`)

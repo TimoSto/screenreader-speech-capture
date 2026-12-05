@@ -15,7 +15,6 @@ export interface ForegroundWindow {
   readonly title: string;
 }
 
-/** Whether the window belongs to the process tree of a target's browser. */
 export function isWindowOfTarget(window: { pid: number }, tree: ReadonlySet<number>): boolean {
   return tree.has(window.pid);
 }

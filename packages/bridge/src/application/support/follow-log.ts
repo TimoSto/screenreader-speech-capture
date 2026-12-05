@@ -28,15 +28,15 @@ export interface FollowOptions {
 /**
  * Hands `listener` the log's entries after `since`, then the new events, with nothing missed or
  * repeated in between (`ManageSpeech.watch`, the wait). With `sessionId`, only that session's
- * entries (`null`: those outside sessions); `session` events always come, and a `clear` unless it only cleared another scope. Returns a
- * function that stops it; calling it again does nothing.
+ * entries (`null`: those outside sessions); `session` events always come, and so does a `clear`
+ * unless it only cleared another scope. Returns a function that stops it; calling it again does
+ * nothing.
  *
  * Without `since` (`null`) no entry is replayed; the first event is `position`, the log's
- * `headSeq`, so a stream that drops before its first entry still has a cursor to reconnect with.
- * A `since` from another run is a gap: the log reads it as `truncated`. With
- * `staleSince: 'replay'`, one above `headSeq` isn't a position to wait for either: the whole
- * buffer follows. Without it, such a `since` waits for entries above it (what the wait means by
- * `since`; it ignores `truncated`).
+ * `headSeq`, so a stream that drops before its first entry still has a cursor to reconnect with. A
+ * `since` from another run is a gap: the log reports it as `truncated`. For a `since` above
+ * `headSeq`, `staleSince: 'replay'` replays the whole buffer. With `'wait'` (default), only entries
+ * above `since` count (that is what `since` means to the wait, which ignores `truncated`).
  */
 export function followLog(
   deps: { log: Pick<SpeechLog, 'page' | 'headSeq'>; events: Pick<SpeechEventBus, 'subscribe'> },
@@ -207,7 +207,8 @@ export function followUntil(
     signal.addEventListener('abort', onAbort, { once: true });
     if (startTimer === 'at once') arm();
     try {
-      // `onEvent` can be done before `followLog` returns: `done` covers that.
+      // `onEvent` may say `done` before `followLog` returns, when `stop` is not set yet: the check
+      // after the call covers that.
       stop = followLog(
         deps,
         { since, sessionId },

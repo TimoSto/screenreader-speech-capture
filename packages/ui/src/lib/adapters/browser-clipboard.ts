@@ -2,7 +2,8 @@ import type { Clipboard } from '#lib/core/instructions.js';
 
 /**
  * The browser's clipboard. `navigator.clipboard` only exists in a secure context, and the bridge
- * speaks plain HTTP: opened from another machine, the old selection command has to do it.
+ * speaks plain HTTP: opened from another machine, the old selection-based copy command has to be
+ * used.
  */
 export class BrowserClipboard implements Clipboard {
   async copy(text: string): Promise<boolean> {

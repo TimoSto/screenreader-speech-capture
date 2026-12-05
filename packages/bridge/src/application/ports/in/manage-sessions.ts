@@ -42,7 +42,8 @@ export interface ManageSessions {
   /**
    * Ends the current session and returns it, `null` if there was nothing to end: no session is
    * current, or, with an `id`, another one is. Throws `NOT_FOUND` for an id this run never gave
-   * out. Ending another client's session is logged as a warning.
+   * out, and `INVALID_REQUEST` for an empty or too long `client`. Ending another client's session
+   * is logged as a warning.
    */
   end(options?: EndSessionOptions): SessionSummary | null;
   /**

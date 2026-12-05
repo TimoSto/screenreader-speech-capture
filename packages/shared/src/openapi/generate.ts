@@ -21,7 +21,6 @@ export function componentSchemas(): Record<string, unknown> {
   });
 }
 
-/** The whole OpenAPI document. */
 export function openApiDocument(): Record<string, unknown> {
   return {
     openapi: OPENAPI_VERSION,

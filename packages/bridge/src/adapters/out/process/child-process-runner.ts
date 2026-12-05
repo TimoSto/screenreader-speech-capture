@@ -36,7 +36,7 @@ function run(command: Command, { output, hiddenEnv }: ChildProcessRunnerOptions)
   return { pid: child.pid ?? null, exited, kill: () => killTree(child) };
 }
 
-/** A child service as processes without a shell, whose whole tree `kill` ends. */
+/** Runs a child service as processes without a shell. `kill` ends the whole process tree. */
 export function childProcessRunner(options: ChildProcessRunnerOptions): ProcessRunner {
   return {
     prepare: async (settings, signal) => {

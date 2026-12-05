@@ -30,7 +30,7 @@
   let { setting, value, savedValue, help, pendingValue, error, fixed, onInput, onSubmit }: Props =
     $props();
 
-  // In the supporting text, so a screen reader says it when the field gets the focus.
+  // Part of the supporting text, so a screen reader says it when the field gets the focus.
   const supporting = $derived(
     pendingValue === undefined ? help : `Restart pending, in use: ${pendingValue}. ${help}`,
   );
@@ -86,7 +86,7 @@
         error={error !== '' ? true : undefined}
         error-text={error}
         onkeydown={(event: KeyboardEvent) => {
-          // Enter saves, whatever the text field does with the form around it.
+          // Enter saves, however the text field treats the surrounding form.
           if (event.key !== 'Enter') return;
           event.preventDefault();
           onSubmit();

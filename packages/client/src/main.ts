@@ -52,7 +52,10 @@ import type { SpeechMatch } from './domain/text-match.js';
 export { clientConfigFile } from './adapters/out/fs-config/paths.js';
 export { CONFIG_PATH_ENV } from './domain/client-config.js';
 
-/** The warnings printed so far: the config file is read again for every setting and client. */
+/**
+ * Warnings already printed: the config file is read again for every setting and client, and each
+ * warning should print once.
+ */
 const warned = new Set<string>();
 
 function warnOnce(message: string): void {

@@ -23,7 +23,6 @@ export interface Session {
   readonly startSeq: number;
 }
 
-/** A session before the speech log has given it an `id`. */
 export type NewSession = Pick<Session, 'name' | 'run' | 'client' | 'startedAt'>;
 
 /** What the buffer still holds of one session. */
@@ -44,9 +43,9 @@ export interface SessionSummary extends Session {
 }
 
 /**
- * Which session a read is limited to: an `id`, the session current when the request came, `none`
- * for the entries recorded outside any session, or `active`: the current session, or everything
- * when none is current.
+ * Which session a read is limited to: an `id`; `current`, the session current when the request
+ * came; `none`, the entries recorded outside any session; or `active`, the current session, or
+ * everything when none is current.
  */
 export type SessionFilter = number | 'current' | 'active' | 'none';
 

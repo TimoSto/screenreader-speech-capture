@@ -1,14 +1,14 @@
 import type { ServiceStatus } from '../../domain/child-service.js';
 
 /**
- * The contract between services for child services (`SupervisedService` implements it).
  * One supervised child service (docs/usage/operations.md#child-service-crashes): installs it if
- * needed, runs it, restarts it after crashes and kills its whole process tree on stop.
+ * needed, runs it, restarts it after crashes and kills its whole process tree on stop. Implemented
+ * by `SupervisedService`.
  */
 export interface ProcessSupervisor {
   /**
    * Starts the service (no-op while it is starting or running). Resolves once it is `running`,
-   * or `failed` after too many crashes in a row. Never rejects.
+   * `failed` after too many crashes in a row, or stopped meanwhile. Never rejects.
    */
   start(): Promise<void>;
   /** Stops it and its child processes. Resolves when they have exited. */

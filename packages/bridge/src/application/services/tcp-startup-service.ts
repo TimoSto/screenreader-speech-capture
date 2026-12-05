@@ -5,11 +5,14 @@ import type { Logger } from '../ports/out/logger.js';
 import type { OperatorPrompt } from '../ports/out/operator-prompt.js';
 import type { StartupConfig } from '../support/startup-config.js';
 
-/** How to set the port by other means, for messages: the composition root knows the ways. */
+/**
+ * Texts for messages about how else to set the port. The composition root supplies them, as it
+ * knows the flags and files.
+ */
 export interface TcpStartupHints {
   /**
-   * Set if something outside the config file sets `tcp.port` (a flag or an environment variable):
-   * where to change it. Nothing is asked then, as saving to the file couldn't change the port.
+   * Set if a flag or an environment variable sets `tcp.port`: says where to change it. Nobody is
+   * asked then, because saving to the config file couldn't change the port.
    */
   readonly pinned?: string;
   /** How to choose a port when nobody was asked, or the person quit. */

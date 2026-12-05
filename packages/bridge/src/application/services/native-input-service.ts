@@ -152,8 +152,8 @@ export class NativeInputService implements SendNativeInput {
   }
 
   /**
-   * Right before a request's first input: its marker (none without a `label`, or where nothing
-   * can be sent anyway), then `onSend`.
+   * Called right before a request's first input: adds its marker (none without a `label`, or when
+   * input is not available), then calls `onSend`.
    */
   #announce(label: string | undefined, { onSend }: InputHooks): void {
     const { injector, log, clock } = this.#deps;

@@ -5,13 +5,13 @@ const READY_TIMEOUT_MS = 15_000;
 const STOP_TIMEOUT_MS = 5_000;
 
 interface ServerOptions<T> {
-  /** What an error calls it. */
+  /** The name used in error messages. */
   name: string;
   /** A script of the built artifacts, run with this Node. */
   script: string;
   args?: readonly string[];
   env: NodeJS.ProcessEnv;
-  /** Reads the output so far: `undefined` until the server is ready. */
+  /** Gets the output so far; returns `undefined` until the server is ready. */
   ready: (output: string) => T | undefined;
 }
 
@@ -85,7 +85,7 @@ export async function startProcess<T>({
 }
 
 export interface ProcessResult {
-  /** The exit code, `null` if it had to be killed. */
+  /** The exit code, `null` if a signal ended the process. */
   readonly code: number | null;
   readonly stdout: string;
   readonly stderr: string;

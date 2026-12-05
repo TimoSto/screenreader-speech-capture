@@ -55,7 +55,8 @@
   const waits = $derived(
     editable.some((setting) => isPending(setting.path, active, saved, overrides)),
   );
-  // After the restart there is nothing left to say: the message goes, it doesn't change.
+  // After the restart there is nothing left to say: the message disappears and is not replaced by
+  // another.
   const savedMessage = $derived.by(() => {
     if (justSaved === null) return '';
     if (!justSaved.waited) return 'Saved.';

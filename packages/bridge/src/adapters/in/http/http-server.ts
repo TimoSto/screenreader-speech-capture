@@ -87,7 +87,6 @@ export class HttpServer {
     inputRoutes(this.#router, deps);
   }
 
-  /** The API's routes with what they accept. */
   routes(): ReturnType<Router['list']> {
     return this.#router.list();
   }
@@ -115,10 +114,8 @@ export class HttpServer {
     server.on('error', (error) => this.#deps.logger.error(`HTTP server error: ${error.message}`));
     this.#server = server;
     this.#allowedHosts = settings.allowedHosts;
-    // On 0.0.0.0, name the addresses clients can actually use
-    // (docs/usage/operations.md#line-format).
-    // These lines are `debug`: the summary logged when the bridge is ready has the same URLs
-    // (composition/summary.ts).
+    // `debug` only: the ready summary (composition/summary.ts) logs the same URLs. On 0.0.0.0 these
+    // lines name the addresses clients can use (docs/usage/operations.md#line-format).
     this.#deps.logger.debug(`listening on ${describeListener('http', settings.host, port)}`);
     if (this.#deps.ui) {
       this.#deps.logger.debug(`web UI at ${describeListener('http', settings.host, port)}`);

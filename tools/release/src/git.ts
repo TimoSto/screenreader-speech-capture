@@ -33,7 +33,7 @@ export function currentBranch(): string {
   return git('rev-parse', '--abbrev-ref', 'HEAD').trim();
 }
 
-/** Files changed between the merge base of `base` and HEAD. */
+/** Files changed on HEAD since its merge base with `base`. */
 export function changedFilesSince(base: string): string[] {
   return git('diff', '--name-only', `${base}...HEAD`)
     .split('\n')

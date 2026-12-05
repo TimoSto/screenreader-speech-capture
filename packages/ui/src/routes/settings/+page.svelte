@@ -55,7 +55,8 @@
   async function retry(): Promise<void> {
     await configStore.refresh();
     await tick();
-    // The button gave way to the progress and is only back if the read failed: so is the focus.
+    // The progress bar replaced the button. It only comes back if the read failed; then it gets the
+    // focus again.
     retryButton?.focus();
   }
 
@@ -141,7 +142,6 @@
 </Pane>
 
 <style>
-  /* A paragraph about the page or a section. */
   .note {
     margin: 0 0 12px;
   }

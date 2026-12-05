@@ -144,7 +144,6 @@ export class ServiceProxy {
     socket.on('error', () => upstream.destroy());
   }
 
-  /** Ends every open WebSocket tunnel (shutdown). */
   closeTunnels(): void {
     for (const socket of this.#tunnels) socket.destroy();
   }

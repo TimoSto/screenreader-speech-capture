@@ -46,7 +46,7 @@ export interface ServiceStatus {
   /** The version that runs (or will run): the configured one or the bundled default. */
   readonly version: string;
   readonly port: number;
-  /** Restarts after crashes since the service was last started (bridge start or config change). */
+  /** Restarts after crashes since the service was last started. */
   readonly restarts: number;
   /** Exit code of the last unexpected exit, `null` if there was none. */
   readonly exitCode: number | null;

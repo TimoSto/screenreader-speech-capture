@@ -6,8 +6,8 @@ export interface WaitOptions extends TextMatchOptions {
   /** Only entries with `seq > since` count, including ones already in the buffer. Default `0`. */
   since?: number | undefined;
   /**
-   * Counts from when the speech already buffered has been looked through, so `0` still finds a
-   * match there. Default and maximum: `API_LIMITS.wait.timeoutMs`.
+   * The time starts after the already buffered speech has been searched, so `0` still finds a match
+   * there. Default and maximum: `API_LIMITS.wait.timeoutMs`.
    */
   timeoutMs?: number | undefined;
   /**

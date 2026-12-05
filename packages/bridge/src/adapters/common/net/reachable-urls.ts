@@ -1,6 +1,6 @@
 import os from 'node:os';
 
-/** True for a host that means "every interface" (`0.0.0.0`, `::`). */
+/** True for a host that means "every interface" (`0.0.0.0`, `::` or empty). */
 export const isWildcard = (host: string): boolean => ['0.0.0.0', '::', ''].includes(host);
 
 /** True for a peer address on this machine (`127.0.0.0/8`, `::1`, or either as IPv4-mapped IPv6). */
@@ -46,7 +46,6 @@ export function reachableUrls(
   return reachableHosts(host, interfaces).map((a) => `${scheme}://${hostPort(a, port)}`);
 }
 
-/** Hosts for a listener on `host`: itself, or on a wildcard the external IPv4 addresses, then `localhost`. */
 function reachableHosts(
   host: string,
   interfaces: NodeJS.Dict<os.NetworkInterfaceInfo[]>,

@@ -14,15 +14,16 @@ export function inputTimeout(ownMs = 0): number {
 }
 
 /**
- * A time from the caller as the bridge will use it. What the bridge refuses must not break the
- * timeout (`AbortSignal.timeout` takes no negative or fractional number): it answers the 400.
+ * A time from the caller, limited to what the bridge accepts. A value the bridge refuses must still
+ * give a valid timeout (`AbortSignal.timeout` takes no negative or fractional number), so that the
+ * bridge can answer with its 400.
  */
 function bounded(value: number | undefined, range: { default: number; max: number }): number {
   if (value === undefined || !Number.isFinite(value)) return range.default;
   return Math.min(Math.max(Math.ceil(value), 0), range.max);
 }
 
-/** The pauses of a key sequence. */
+/** The total time of the pauses of a key sequence, in ms. */
 export function sequenceMs(request: {
   keys: string | readonly string[];
   delayMs?: number | undefined;
@@ -34,8 +35,9 @@ export function sequenceMs(request: {
 }
 
 /**
- * A capture answers after the speech paused: up to `timeoutMs` after the input, and with
- * `settleMs` as long again before it (new speech keeps the bridge settling until then).
+ * How long a capture can take: it answers once the speech paused, at most `timeoutMs` after the
+ * input. With `settleMs` it may wait as long again before the input (new speech keeps the bridge
+ * settling until then).
  */
 export function captureMs(capture: CaptureRequest): number {
   const timeout = bounded(capture.timeoutMs, API_LIMITS.capture.timeoutMs);

@@ -59,7 +59,7 @@ function send(
   });
 }
 
-/** `value`, if it matches the contract. */
+/** Returns `value` if it matches the contract, otherwise throws. */
 export function checked<S extends DtoSchema>(schema: S, value: unknown): DtoOf<S> {
   const check = checkDto(schema, value);
   if (!check.ok) throw new Error(`${check.field}: ${check.message}`);
@@ -77,7 +77,7 @@ export async function read<S extends DtoSchema>(
   response: Response,
   status: number,
   schema: S,
-  // Empty for a `Response` a test built itself.
+  // `response.url` is empty for a `Response` a test built itself.
   request = response.url,
 ): Promise<DtoOf<S>> {
   return checked(schema, await (await withStatus(response, status, request)).json());
@@ -100,7 +100,6 @@ async function run(bridge: BridgeProcess, method: string, path: string): Promise
   await withStatus(await send(bridge, method, path), 204, `${method} ${path}`);
 }
 
-/** `GET /status`. */
 export function getStatus(bridge: BridgeProcess): Promise<StatusDto> {
   return call(bridge, 'GET', '/status', 200, StatusSchema);
 }
@@ -184,7 +183,6 @@ export async function endSessionById(
   return (await call(bridge, 'POST', path, 200, EndSessionResponseSchema)).ended;
 }
 
-/** `GET /sessions`. */
 export function listSessions(bridge: BridgeProcess): Promise<SessionListDto> {
   return call(bridge, 'GET', '/sessions', 200, SessionListSchema);
 }

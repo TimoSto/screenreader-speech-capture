@@ -21,7 +21,7 @@
   const httpPort = $derived(data.http?.port ?? DEFAULT_HTTP_PORT);
   const copy = (text: string) => clipboard.copy(text);
 
-  // The layout's status is as old as the app's first page; the steps use the current values.
+  // The layout's status dates from the app's first page load; the steps need the current values.
   onMount(() => void statusStore.refresh());
 </script>
 

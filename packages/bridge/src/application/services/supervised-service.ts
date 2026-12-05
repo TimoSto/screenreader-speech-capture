@@ -46,7 +46,7 @@ export class SupervisedService implements ProcessSupervisor {
   #runningSince: number | null = null;
   /** When the current launch began, for the time to `running` in the log. */
   #launchedAt = 0;
-  /** Of the current launch: aborting it ends its preparation and its waits. */
+  /** Belongs to the current launch: aborting it ends its preparation and its waits. */
   #abort: AbortController | null = null;
   /** Bumped by every launch and stop, so callbacks of an older run do nothing. */
   #generation = 0;
@@ -139,8 +139,9 @@ export class SupervisedService implements ProcessSupervisor {
       .then(
         async (spawn) => {
           if (!current()) return;
-          // Something on the port already (an orphan of an earlier run, another program) would
-          // pass for our child's readiness, which then dies of EADDRINUSE: refuse to start.
+          // If something already listens on the port (an orphan of an earlier run, another
+          // program), the port check would report our child as ready while the child dies of
+          // EADDRINUSE. So refuse to start.
           if (await runner.portOpen(settings.host, settings.port)) {
             if (!current()) return;
             const cause =

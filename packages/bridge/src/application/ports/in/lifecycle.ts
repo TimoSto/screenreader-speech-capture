@@ -18,8 +18,8 @@ export interface BridgeLifecycle {
    */
   start(): Promise<BoundPorts>;
   /**
-   * `stopping`, then pending waits answer, then each part stops in order, even if one before it
-   * failed. Calling it again returns the same shutdown.
+   * Sets the state to `stopping`, lets pending waits answer, then stops each part in order, even if
+   * an earlier one failed. Calling it again returns the same shutdown.
    */
   stop(reason?: string): Promise<void>;
 }

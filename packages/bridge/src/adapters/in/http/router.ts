@@ -68,7 +68,6 @@ export class Router {
     };
   }
 
-  /** Every route with what it accepts. */
   list(): Pick<Route, 'method' | 'path' | 'accepts'>[] {
     return [...this.#routes.values()].map(({ method, path, accepts }) => ({
       method,

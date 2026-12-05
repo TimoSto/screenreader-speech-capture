@@ -59,7 +59,6 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
       sendJson(res, 200, toLatestMarkerDto(speech.latestMarker(label, sessionParam(url))));
     })
     .add('GET', '/speech/wait', { query: WAIT_QUERY }, async ({ req, res, url }) => {
-      // The client went away before the answer: stop waiting.
       await whileConnected(
         { req, res, logger },
         'speech wait: the client hung up before the answer',

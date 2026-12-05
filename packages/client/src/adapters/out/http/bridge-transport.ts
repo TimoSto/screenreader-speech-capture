@@ -165,7 +165,7 @@ export class BridgeTransport {
     const bridge =
       response.headers.get(API_VERSION_HEADER) ?? (await this.#askVersion(options?.cancel));
     if (bridge === undefined || !isOlderApi(bridge, needed)) return error;
-    // A 2xx to input: the bridge did it, only its answer is no good.
+    // A 2xx to an input request: the bridge sent the input; only its answer is unusable.
     const sent =
       options?.input === true && response.ok
         ? '. The input was sent: check what happened before sending it again'

@@ -12,8 +12,8 @@ type Listener = (entry: SpeechEntry) => void;
 
 /**
  * Starts the live feed (`onSpeech`): it delivers the bridge's feed events to `listener` and the
- * `options` callbacks until unsubscribed or an error the feed can't get over.
- * Returns the unsubscribe function.
+ * `options` callbacks until unsubscribed, or until an error the feed can't recover from. Returns
+ * the unsubscribe function.
  */
 export function startLiveFeed(
   deps: LiveFeedDeps,

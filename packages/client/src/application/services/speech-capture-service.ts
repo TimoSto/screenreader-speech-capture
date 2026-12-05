@@ -41,12 +41,11 @@ interface SpeechCaptureServiceDeps {
   cursor: SpeechCursor;
 }
 
-/** How often `waitForReady` asks for the status. */
 const READY_POLL_MS = 500;
 
 /**
- * {@link SpeechCapture}: the transcript, sessions, markers, cursor and readiness itself, the waits
- * through {@link SpeechWaitService}.
+ * Implements {@link SpeechCapture}: transcript, sessions, markers, cursor and readiness itself; the
+ * waits are delegated to {@link SpeechWaitService}.
  */
 export class SpeechCaptureService implements SpeechCapture {
   readonly #reader: SpeechReader;
@@ -111,7 +110,7 @@ export class SpeechCaptureService implements SpeechCapture {
 
   async clear(options: ClearOptions = {}): Promise<void> {
     if (options.session !== undefined) {
-      // One scope: the session goes on and the cursor stays, `seq` only rises.
+      // Clearing one scope: the session goes on, and the cursor stays (`seq` only rises).
       await this.#deps.api.clear(options.session, { signal: options.signal });
       return;
     }

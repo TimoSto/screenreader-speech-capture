@@ -9,7 +9,7 @@ export interface ListOptions {
   /** At most this many entries. Default and maximum: `API_LIMITS.list`. */
   limit?: number | undefined;
   /**
-   * Only this session's entries, `none`: only those outside sessions. `current` is resolved when
+   * Only this session's entries (`none`: only entries outside sessions). `current` is resolved when
    * the call is made.
    */
   session?: SessionFilter | undefined;
@@ -27,8 +27,9 @@ export type WatchListener = (event: WatchEvent) => void;
 
 export interface WatchOptions {
   /**
-   * Only this session's `entry` events (`none`: only those outside sessions; `session`
-   * events always come, and `clear` unless it only cleared another scope). `current` is resolved when the watch starts.
+   * Only the `entry` events of this session (`none`: only entries outside sessions). `session`
+   * events always come, and so do `clear` events unless they only cleared another scope. `current`
+   * is resolved when the watch starts.
    */
   session?: SessionFilter | undefined;
   /**
@@ -64,11 +65,12 @@ export interface ManageSpeech {
    */
   watch(since: number | null, listener: WatchListener, options?: WatchOptions): () => void;
   /**
-   * Without `session`, wipes the buffer and the ended sessions. With one, drops only the entries
-   * and markers of the current session (`current` or its id) or of `none`, and the session stays
-   * current: `INVALID_REQUEST` for an ended session, `NOT_FOUND` for `current` with none current
-   * or an id this run never gave out. Publishes a `clear` event (with `sessionId` for a scope). `seq`
-   * keeps counting.
+   * Without `session`, wipes the buffer and the ended sessions. With `current`, the current
+   * session's id or `none`, drops only the entries and markers of that scope; a current session
+   * stays current. `active` means `current`, or everything when no session is current. Throws
+   * `INVALID_REQUEST` for an ended session, and `NOT_FOUND` for `current` when none is current or
+   * for an id this run never gave out. Publishes a `clear` event (with `sessionId` for a scope).
+   * `seq` keeps counting.
    */
   clear(session?: SessionFilter): void;
   /** Inserts a marker. `INVALID_REQUEST` for an empty or too long label. */

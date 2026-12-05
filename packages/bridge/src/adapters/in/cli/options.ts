@@ -121,8 +121,8 @@ export class UsageError extends Error {
 const RENAMED: Readonly<Record<string, string>> = { host: 'http-host' };
 
 /**
- * Refuses a renamed flag or variable with its new name. An ignored one would be worse than an
- * unknown one: without `SR_SPEECH_HOST=127.0.0.1` the bridge listens on every interface.
+ * Rejects a renamed flag or variable and names the new one. Silently ignoring it would be
+ * dangerous: without `SR_SPEECH_HOST=127.0.0.1` the bridge listens on every interface.
  */
 function refuseRenamed(values: Readonly<Record<string, unknown>>, env: NodeJS.ProcessEnv): void {
   for (const [old, flag] of Object.entries(RENAMED)) {
@@ -163,7 +163,8 @@ function read(setting: Setting, raw: string | boolean, source: string): unknown 
       return Number(raw);
     case 'on':
     case 'off': {
-      // Environment variables of switches: on turns the switch on, off counts as not set.
+      // A switch set by an environment variable: 1/true/yes/on applies it, 0/false/no/off is the
+      // same as not setting it.
       const value = raw.toLowerCase();
       if (OFF.includes(value)) return undefined;
       if (!ON.includes(value)) throw new UsageError(`${source}: must be 1 or 0`);
@@ -210,14 +211,15 @@ export function parseCli(argv: readonly string[], env: NodeJS.ProcessEnv): CliOp
   for (const setting of SETTINGS) {
     const flag = values[setting.flag];
     const name = envName(setting.flag);
-    // An empty variable is not set, as in the client. An empty flag was typed: its value counts.
+    // An empty environment variable counts as not set (as in the client). An empty flag was typed
+    // on purpose, so its empty value counts.
     const fromEnv = env[name] === '' ? undefined : env[name];
     const [raw, source] = flag !== undefined ? [flag, `--${setting.flag}`] : [fromEnv, name];
     if (raw === undefined) continue;
     const value = read(setting, raw, source);
     if (value === undefined) continue;
     if (setting.field === undefined) {
-      // As a path, '' would be a missing file: the user's config would be skipped without a word.
+      // An empty path would just be a missing file, so the user's config would be silently skipped.
       if (value === '') throw new UsageError(`${source}: needs a path`);
       result.configFile = value as string;
       continue;
@@ -229,7 +231,6 @@ export function parseCli(argv: readonly string[], env: NodeJS.ProcessEnv): CliOp
   return result;
 }
 
-/** `--help`. */
 export function helpText(): string {
   const rows = SETTINGS.map((s) => [`--${s.flag}${s.arg ? ` ${s.arg}` : ''}`, s.description]);
   rows.push(['-h, --help', 'Show this help'], ['-v, --version', 'Show the version']);

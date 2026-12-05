@@ -452,5 +452,4 @@ export type CliError = v.InferOutput<typeof CliErrorOutput>;
 
 export type CliCommand = keyof typeof CLI_OUTPUT;
 
-/** What `command` prints with `--json`. */
 export type CliOutput<K extends CliCommand> = v.InferOutput<(typeof CLI_OUTPUT)[K]>;

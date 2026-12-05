@@ -18,7 +18,10 @@ export interface CaptureOptions {
   settleMs?: number | undefined;
 }
 
-/** What an input request needs to also be captured. Its `signal` ends the capture too. */
+/**
+ * Added to a click or key request to also record its speech. The request's `signal` ends the
+ * capture too.
+ */
 export interface CaptureRequest {
   capture: CaptureOptions;
 }
@@ -41,9 +44,9 @@ export interface InputCaptureResult extends SentInput {
 }
 
 /**
- * Native input that also records the speech it causes, on the bridge, where the speech and the
- * input are: the start is read in the input queue right before the input, and silence is timed
- * from when the bridge received the speech. Rejects like `SendNativeInput`, with
+ * Native input that also records the speech it causes. This happens on the bridge, where both the
+ * speech and the input are: the start is read in the input queue right before the input, and
+ * silence is timed from when the bridge received the speech. Rejects like `SendNativeInput`, with
  * `INVALID_REQUEST` for bad capture options, `SERVICE_UNAVAILABLE` on shutdown, or the signal's
  * reason when aborted.
  */

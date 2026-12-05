@@ -5,7 +5,9 @@ import {
   type BridgeHttpErrorDetails,
 } from '../../../domain/errors.js';
 
-/** A {@link BridgeHttpError} of this adapter: what the answer means is read off it here, once. */
+/**
+ * A {@link BridgeHttpError} of this adapter. Only here is its `kind` derived from status and code.
+ */
 export function httpError(
   status: number,
   code: string,

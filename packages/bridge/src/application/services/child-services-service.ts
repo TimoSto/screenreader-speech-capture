@@ -10,9 +10,8 @@ import type { ChildServices } from '../support/child-services.js';
 import type { ProcessSupervisor } from '../support/process-supervisor.js';
 
 interface ChildServicesServiceDeps {
-  /** One supervisor per service. */
   supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;
-  /** The active configuration. A getter: the service only reads the value. */
+  /** The active configuration, read at each use. */
   config: () => Config;
 }
 

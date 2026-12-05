@@ -15,9 +15,6 @@ declare global {
       /** The bridge's HTTP API for this request (`hooks.server.ts`); the BFF's only way to it. */
       bridge: BridgeApi;
     }
-    // interface PageData {}
-    // interface PageState {}
-    // interface Platform {}
   }
 }
 

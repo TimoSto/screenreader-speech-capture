@@ -1,6 +1,5 @@
 import type { ResolvedSettings } from '../../../domain/child-service.js';
 
-/** How a process ended. */
 export interface ProcessExit {
   /** `null` if a signal ended it, or it never started. */
   code: number | null;

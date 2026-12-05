@@ -5,9 +5,9 @@ import { ClientConfigError } from './errors.js';
 export const RUN_ENV = 'SR_SPEECH_RUN';
 
 /**
- * The run label a value of {@link RUN_ENV} gives; empty or unset, one per Playwright run:
- * workers are children of the runner, so they share its pid. Throws {@link ClientConfigError}
- * for one the bridge would refuse, so the error names the variable.
+ * The run label taken from the value of {@link RUN_ENV}. If it is empty or unset, there is one
+ * label per Playwright run: workers are children of the runner, so they share its pid. Throws
+ * {@link ClientConfigError} for a value the bridge would refuse, so the error names the variable.
  */
 export function runLabel(raw: string | undefined, runnerPid: number): string {
   const label = raw?.trim();

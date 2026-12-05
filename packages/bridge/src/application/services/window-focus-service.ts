@@ -62,7 +62,8 @@ export class WindowFocusService implements FocusWindow {
             'does an elevated window have the focus?)',
         );
       }
-      // Without the title: a caller's may be a random one it set to find the window.
+      // The marker leaves out the title: a caller may have set a random one just to find the
+      // window.
       addInputMarker(this.#deps.log, this.#deps.clock, `focus: ${target}`);
       this.#deps.logger.debug(`focus ${target}: "${window.title}" (pid ${window.pid})`);
       return { title: window.title, pid: window.pid };
@@ -91,7 +92,7 @@ export class WindowFocusService implements FocusWindow {
   }
 }
 
-/** `target` is the request's, for `details`. */
+/** `target` is the requested target, reported in the error's `details`. */
 function notFound(known: { name: string }, target: string, title: string | undefined): AppError {
   const message =
     title !== undefined

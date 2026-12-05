@@ -39,7 +39,6 @@ export function intParam(url: URL, name: string): number | undefined {
   return Number(raw);
 }
 
-/** A string query parameter, `undefined` if it is missing. */
 export function stringParam(url: URL, name: string): string | undefined {
   return url.searchParams.get(name) ?? undefined;
 }
@@ -82,7 +81,6 @@ export function requireJson(req: http.IncomingMessage): void {
 
 const tooLarge = () => invalidField('body', `must be at most ${MAX_BODY_BYTES} bytes`);
 
-/** Reads the request body as JSON. */
 async function readJson(req: http.IncomingMessage): Promise<unknown> {
   // Checked before reading, so the client gets the 400 instead of a reset connection. A chunked
   // body that grows too large is cut off while it is read.
@@ -104,13 +102,13 @@ async function readJson(req: http.IncomingMessage): Promise<unknown> {
 /** The parts of a field's valibot schema that the checks below read. */
 interface FieldSchema {
   readonly type: string;
-  /** Of `optional` and `nullable`. */
+  /** The inner schema of `optional` and `nullable`. */
   readonly wrapped?: FieldSchema;
-  /** Of an object. */
+  /** The fields of an object schema. */
   readonly entries?: Readonly<Record<string, FieldSchema>>;
-  /** Of a `picklist` its values, of a `union` its schemas. */
+  /** The values of a `picklist`, or the schemas of a `union`. */
   readonly options?: readonly unknown[];
-  /** Of an `array`. */
+  /** The item schema of an `array`. */
   readonly item?: FieldSchema;
 }
 

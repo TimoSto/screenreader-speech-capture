@@ -9,7 +9,7 @@ export function normalizeText(text: string): string {
   return text.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-/** Whether one text matches. */
+/** Tests whether one text matches. */
 export type TextTest = (text: string) => boolean;
 
 /**

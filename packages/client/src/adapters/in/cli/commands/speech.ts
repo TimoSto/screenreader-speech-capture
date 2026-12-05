@@ -228,13 +228,13 @@ export const waitSilence: Command = {
     const firstWithin = optionalInt(values, 'first-within', 0);
     const quietFor = optionalInt(values, 'quiet-for', 1);
     const timeout = optionalInt(values, 'timeout', 0);
-    // Read only when a marker has to be found.
+    // SR_SPEECH_SESSION is only parsed (and can be rejected) when a marker has to be found.
     const markerScope =
       typeof since === 'object' ? (pinnedSession(io.pinnedSession) ?? 'active') : 'active';
     const client = speech();
     return withTimeoutResult(ctx, 'wait-silence', async () => {
       const { status } = await client.waitForSilence({
-        // A marker is looked for where `speech` would read it; silence is about all speech.
+        // A marker is looked up where `speech` would read; the silence itself covers all speech.
         since: await resolveSince(since, client, markerScope),
         firstWithin,
         quietFor,
@@ -318,8 +318,8 @@ export const tail: Command = {
 };
 
 /**
- * What `speech`, `text` and `wait` read: from `--since` (default: the start) in their scope. Call
- * it after the command's other options, so all are checked before the bridge is asked.
+ * The `since` (from `--since`, default: the start) and the session that `speech`, `text` and `wait`
+ * read. Call it after the command's other options, so all are checked before the bridge is asked.
  */
 async function readScope(
   values: Values,

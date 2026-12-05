@@ -55,9 +55,9 @@
   let deleteOpen = $state(false);
   let clearOpen = $state(false);
 
-  // "Clear" and "Delete" act on the scope shown when confirmed: a question asked about another one
-  // is withdrawn. Before the DOM update, so it never shows the new heading. Through a `$derived`,
-  // so only a scope of another value counts.
+  // "Clear" and "Delete" act on the scope shown when confirmed, so an open question about another
+  // scope is withdrawn. Done before the DOM update, so the dialog never shows the new heading. Read
+  // through a `$derived`, so the effect only runs when the scope changes.
   const shownScope = $derived(scope);
   $effect.pre(() => {
     void shownScope;
@@ -89,7 +89,10 @@
     scroller?.scrollTo({ top: scroller.scrollHeight });
   }
 
-  /** A click focuses the hidden log, and a screen reader reads what has the focus: give it back. */
+  /**
+   * A click focuses the hidden log, and a screen reader reads what has the focus: remove the focus
+   * again.
+   */
   function onFocus(event: FocusEvent & { currentTarget: HTMLElement }): void {
     if (local) event.currentTarget.blur();
   }

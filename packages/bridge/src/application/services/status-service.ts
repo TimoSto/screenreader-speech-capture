@@ -8,13 +8,12 @@ import type { ProcessSupervisor } from '../support/process-supervisor.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
 
 interface StatusServiceDeps {
-  /** The bridge's state (`BridgeLifecycleService` moves it). */
+  /** The bridge's state (changed by `BridgeLifecycleService`). */
   state: () => BridgeState;
   capture: Pick<CaptureState, 'captureStatus'>;
   log: Pick<SpeechLog, 'stats' | 'sessions' | 'currentSession' | 'lastSpeechAt'>;
-  /** One supervisor per child service. */
   supervisors: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'status'>>>;
-  /** The active configuration. A getter: the service only reads the value. */
+  /** The active configuration, read at each use. */
   config: () => Config;
   /** Package version of the bridge. */
   version: string;

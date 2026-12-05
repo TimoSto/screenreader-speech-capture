@@ -43,7 +43,7 @@ export interface SentInput {
   window?: ForegroundWindow | null;
 }
 
-/** What a caller runs at fixed points of a request. */
+/** Callbacks run at fixed points of an input request. */
 export interface InputHooks {
   /**
    * Runs in the input queue right before the input is sent, after the request was checked: no
@@ -58,11 +58,10 @@ export interface InputHooks {
 }
 
 /**
- * Native mouse and keyboard input on the machine the bridge runs on
- * (docs/usage/native-input.md). Requests run one after the other. A request that is stopped (its
- * `signal`, or the bridge shutting down: `SERVICE_UNAVAILABLE`) rejects with the
- * reason; part of a sequence may have been sent by then. So may it when a request with an
- * `expectedTarget` rejects with `WRONG_WINDOW`.
+ * Native input on the machine the bridge runs on (docs/usage/native-input.md). Requests run one
+ * after the other. A request stopped by its `signal` or by the bridge shutting down
+ * (`SERVICE_UNAVAILABLE`) rejects with that reason. Part of a sequence may have been sent by then.
+ * The same is true when a request with an `expectedTarget` rejects with `WRONG_WINDOW`.
  */
 export interface SendNativeInput {
   click(request: ClickRequest, hooks?: InputHooks): Promise<SentInput>;

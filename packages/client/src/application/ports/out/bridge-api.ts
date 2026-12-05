@@ -53,14 +53,12 @@ export interface SpeechFeedOptions {
   onRetry?: ((error: Error) => void) | undefined;
 }
 
-/** A click to send. */
 export type ClickInput = ScreenPoint & {
   button?: MouseButton | undefined;
   /** As `KeyPress.mark`. */
   mark?: boolean | undefined;
 };
 
-/** Keys to send. */
 export interface KeyPress {
   keys: string | readonly string[];
   delayMs?: number | undefined;
