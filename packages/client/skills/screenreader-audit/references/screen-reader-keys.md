@@ -15,6 +15,11 @@ reader key. A laptop layout or changed key settings differ: ask the user. Taken 
 | Next link | `k` | `Tab`; `u` unvisited, `v` visited |
 | Next form field | `f` | `f` |
 | Next button | `b` | `b` |
+| Next text field | `e` | `e` |
+| Next checkbox | `x` | `x` |
+| Next combo box | `c` | `c` (also list boxes and tree views) |
+| Next radio button | `r` | `a` |
+| Next heading of a level | `1` to `6` | `1` to `6` |
 | Lists of elements | `Insert+F7` (one dialog for all kinds) | `Insert+F7` links, `Insert+F6` headings, `Insert+F5` form fields |
 
 JAWS lists `Insert+Tab` as "Say Window Prompt and Text" (in a dialog box also for a progress bar's

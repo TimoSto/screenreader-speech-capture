@@ -318,7 +318,9 @@ For screen reader tests:
 - **Keys go to the VM only,** through the recording bridge. The bridge under test has no native
   input, so what needs **Send Insert+T** to be available is tested in front of the stub.
 - Assertions on speech check accessible names, not role words, which depend on the screen reader and
-  its language. NVDA first.
+  its language. A role is checked through its navigation key
+  ([Assert on what the page controls](../docs/usage/writing-tests.md#assert-on-what-the-page-controls)).
+  NVDA first.
 - A test isn't limited to the speech, nor to locators by role and name. It may also use any other
   Playwright locator and check, or other sources such as the API and config file of the bridge under
   test or the stub's requests, for example for a state, the focus or what a change did. Such a check

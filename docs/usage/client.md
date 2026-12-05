@@ -186,9 +186,11 @@ test('form fields are announced', async ({ page, speech, recordKeys }) => {
   const submit = await speech.record(() => page.keyboard.press('Tab'));
   expect(submit.text).toMatch(/Submit/);
 
-  // Native input: a screen reader command (NVDA browse mode, next heading), and what it said
+  // Native input: screen reader commands (browse mode), and what they said. From the top, `h`
+  // only reaches headings, so hearing the name shows it is one, in any screen reader language.
+  await recordKeys('Control+Home');
   const heading = await recordKeys('h');
-  expect(heading.text).toMatch(/heading/);
+  expect(heading.text).toMatch(/Delivery address/);
 });
 ```
 

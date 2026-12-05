@@ -74,6 +74,14 @@ verbosity: NVDA and JAWS say a role differently, and for an empty text field a G
 - **Assert on the accessible names, states and texts your page sets**, such as `/Send order/` or
   `/required/` in the right language, not on role words or punctuation. The same assertion then
   holds across screen readers and settings, and it checks what you control.
+- **Check a role with its navigation key, not its word.** In browse mode, `h` only reaches headings
+  (`1` to `6`: of that level), `b` buttons, `e` text fields and `x` checkboxes
+  ([screen reader keys](../../packages/client/skills/screenreader-audit/references/screen-reader-keys.md)
+  has more, and where JAWS differs). Hearing the name in that step shows the role in any language.
+  Hearing it on `Tab` shows that the control can be reached and is named, not what it is:
+  `/Submit/` also passes for a focusable `div`. `f` doesn't tell the kind of form field, and a key
+  goes to the **next** match, so with several, walk to the one you mean. States such as required,
+  invalid or checked have no key: assert on their word in the screen reader's language.
 - Use a `RegExp` or `normalize: true` (ignores case and extra whitespace), not exact strings.
 - Where the exact wording matters (a role, the order of name and state), record the real output
   once on your VM and assert on that. Keep one set of such expectations per screen reader and
