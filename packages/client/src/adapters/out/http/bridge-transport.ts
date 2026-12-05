@@ -228,5 +228,5 @@ async function toHttpError(response: Response): Promise<BridgeHttpError> {
     return httpError(response.status, 'HTTP_ERROR', response.statusText);
   }
   const { error } = parsed.value;
-  return httpError(response.status, error.code, error.message, error.details);
+  return httpError(response.status, error.code, error.message, { details: error.details });
 }

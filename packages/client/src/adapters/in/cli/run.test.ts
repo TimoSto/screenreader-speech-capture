@@ -1367,7 +1367,7 @@ describe('errors', () => {
     const fake = fakeSpeech();
     await fake.api.status();
     fake.api.failures.push(
-      httpError(400, 'INVALID_REQUEST', 'keys: at most 100 chords', { field: 'keys' }),
+      httpError(400, 'INVALID_REQUEST', 'keys: at most 100 chords', { details: { field: 'keys' } }),
     );
     const result = await cli(['press', 'h', '--json'], fake);
     expect(result.code).toBe(EXIT.bridge);

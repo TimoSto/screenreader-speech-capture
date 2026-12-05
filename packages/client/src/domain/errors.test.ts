@@ -33,13 +33,15 @@ describe('client errors', () => {
   });
 
   it('BridgeHttpError adds status and code to the message', () => {
-    const error = new BridgeHttpError(400, 'INVALID_REQUEST', 'limit: bad', { field: 'limit' });
+    const error = new BridgeHttpError(400, 'INVALID_REQUEST', 'limit: bad', {
+      details: { field: 'limit' },
+    });
     expect(error.message).toBe('limit: bad (HTTP 400, INVALID_REQUEST)');
     expect(error.details).toEqual({ field: 'limit' });
   });
 
   it('BridgeHttpError appends a hint, and keeps the reason without it', () => {
-    const error = new BridgeHttpError(404, 'NOT_FOUND', 'Unknown', undefined, 'Update the bridge');
+    const error = new BridgeHttpError(404, 'NOT_FOUND', 'Unknown', { hint: 'Update the bridge' });
     expect(error.message).toBe('Unknown (HTTP 404, NOT_FOUND). Update the bridge');
     expect(error.reason).toBe('Unknown');
   });
@@ -56,7 +58,9 @@ describe('client errors', () => {
     const plain = new SpeechTimeoutError('No speech matched "x" within 5 ms', []);
     expect(plain.truncated).toBe(false);
     expect(plain.reason).toBe('No speech matched "x" within 5 ms');
-    const dropped = new SpeechTimeoutError('No speech matched "x" within 5 ms', [], true);
+    const dropped = new SpeechTimeoutError('No speech matched "x" within 5 ms', [], {
+      truncated: true,
+    });
     expect(dropped.reason).toMatch(/; some speech was dropped .*raise buffer\.maxEntries\)$/);
   });
 

@@ -185,10 +185,7 @@ function recording(capture: InputCapture, options: InputRecordOptions): InputRec
         options.timeout ?? CAPTURE_DEFAULTS.timeout,
       ),
       capture.entries,
-      truncated,
-      capture.startSeq,
-      undefined,
-      capture.window,
+      { truncated, startSeq: capture.startSeq, window: capture.window },
     );
   }
   const { status, entries, startSeq, window } = capture;
