@@ -51,7 +51,7 @@ test('saved settings go to the config file, wait for a restart and apply with it
   for (const change of [
     'Speech buffer size: 10000 → 500.',
     'Text encoding: windows-1252 → utf-8.',
-    'tcp.maxLineBytes: 65536 → 2048.',
+    'tcp.maxLineBytes: 16384 → 2048.',
   ]) {
     await expect(waiting.getByRole('listitem').filter({ hasText: change })).toBeVisible();
   }

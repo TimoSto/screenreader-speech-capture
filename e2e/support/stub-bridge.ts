@@ -100,7 +100,7 @@ function idleStatus(): StatusDto {
 
 function defaultConfig(): ConfigDto {
   return {
-    tcp: { host: '127.0.0.1', port: 4449, encoding: 'windows-1252', maxLineBytes: 65_536 },
+    tcp: { host: '127.0.0.1', port: 4449, encoding: 'windows-1252', maxLineBytes: 16_384 },
     http: { host: '0.0.0.0', port: 5151, allowedHosts: [] },
     playwright: { enabled: false, port: 3000, version: null },
     mcp: { enabled: false, port: 8931 },

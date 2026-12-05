@@ -14,6 +14,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Settings apply on the next start](#settings-apply-on-the-next-start) ([#139](https://github.com/TimoSto/screenreader-speech-capture/pull/139))
 - [A TCP port that can't be used is asked for, never picked](#a-tcp-port-that-cant-be-used-is-asked-for-never-picked) ([#442](https://github.com/TimoSto/screenreader-speech-capture/pull/442))
 - [The config file tolerates unknown settings](#the-config-file-tolerates-unknown-settings) ([#330](https://github.com/TimoSto/screenreader-speech-capture/pull/330))
+- [A speech line is cut at 16 KiB by default](#a-speech-line-is-cut-at-16-kib-by-default) ([#529](https://github.com/TimoSto/screenreader-speech-capture/pull/529))
 - [The bridge supervises Playwright and installs its version](#the-bridge-supervises-playwright-and-installs-its-version) ([#459](https://github.com/TimoSto/screenreader-speech-capture/pull/459))
 - [One shutdown signal](#one-shutdown-signal) ([#350](https://github.com/TimoSto/screenreader-speech-capture/pull/350))
 - [The bridge has no web framework](#the-bridge-has-no-web-framework) ([#498](https://github.com/TimoSto/screenreader-speech-capture/pull/498))
@@ -1013,3 +1014,14 @@ What a line costs is kept low instead: the file stays open, so there is no open 
 which is also where a virus scanner would typically step in. A write that itself blocks still
 blocks the bridge. Because an open file stays writable after it was deleted or moved, the sink
 compares it with the path at most once per second.
+
+## A speech line is cut at 16 KiB by default
+
+`tcp.maxLineBytes` was 64 KiB by default. One line is one `Speak` call, and the buffer holds 10,000
+of them, so the line limit decides what the speech log can grow to: about 640 MB before, 160 MB
+now. A line over the limit is cut and logged; whoever needs longer ones raises the setting.
+
+The maxima of `tcp.maxLineBytes` (16 MiB) and `buffer.maxEntries` (1,000,000) stay, although no
+screen reader needs them. Lowering one would stop the bridge from starting with a config file that
+holds a higher value ([why values aren't narrowed](#the-config-file-tolerates-unknown-settings)),
+to save memory only for someone who asked for that much.

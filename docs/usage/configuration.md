@@ -38,7 +38,7 @@ Precedence: **CLI flags > environment variables > config file > defaults**.
 
 ```jsonc
 {
-  "tcp":        { "host": "127.0.0.1", "port": 4449, "encoding": "windows-1252", "maxLineBytes": 65536 },
+  "tcp":        { "host": "127.0.0.1", "port": 4449, "encoding": "windows-1252", "maxLineBytes": 16384 },
   "http":       { "host": "0.0.0.0",   "port": 5151, "allowedHosts": [] },  // more host names, see Security
   "playwright": { "enabled": true, "port": 3000, "version": null },  // loopback port; exact version, null = bundled
   "mcp":        { "enabled": true, "port": 8931 },                   // loopback port; version: the bundled one
