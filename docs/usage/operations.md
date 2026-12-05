@@ -116,6 +116,9 @@ Bridge log details:
 - levels: `error`, `warn`, `info` (default), `debug`. `debug` also logs every received line and
   every HTTP request,
 - the file is rotated at 10 MB, and the last 5 files are kept.
+- the bridge keeps the file open. It can still be read meanwhile, for example followed with
+  `Get-Content -Wait` in PowerShell. A file that is deleted or moved is started anew with the next
+  line, at the latest about a second later; the lines until then are not in the new file.
 - a file that can't be written (disk full, no access) doesn't stop the bridge: it says so once on
   stderr (`cannot write the log file: …`) and tries again with every line. The lines in between are
   missing from the file. A file that can't be rotated (another program holds it) keeps growing,
