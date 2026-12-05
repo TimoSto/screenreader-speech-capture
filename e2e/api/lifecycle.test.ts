@@ -1,7 +1,6 @@
 import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import net from 'node:net';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { API_PREFIX } from '@screenreader-speech-capture/shared';
 import { expect, it } from 'vitest';
 import { runBridge } from '../support/bridge-process.js';
@@ -13,6 +12,7 @@ import {
   restartTestBridge,
   startSession,
   startTestBridge,
+  waitForLog,
   waitForSpeech,
 } from './helpers.js';
 
@@ -22,13 +22,12 @@ const SPOKEN = 'a line of speech';
 it.skipIf(process.platform === 'win32')(
   'SIGTERM answers a pending wait with 503, ends streams, closes both ports and exits with 0',
   async () => {
-    const bridge = await startTestBridge();
+    const bridge = await startTestBridge({ args: ['--log-level', 'debug'] });
     const stream = await openSpeechStream(bridge);
     await stream.next(); // position
     const wait = `${bridge.url}${API_PREFIX}/speech/wait?contains=never&timeoutMs=60000`;
     const pending = fetch(wait);
-    // The bridge gives no sign that the wait has arrived.
-    await sleep(300);
+    await waitForLog(bridge, 'speech wait: waiting');
 
     const [{ code }, response] = await Promise.all([bridge.terminate(), pending]);
 

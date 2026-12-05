@@ -1,16 +1,21 @@
-import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, it, onTestFinished } from 'vitest';
 import { connectVoice, speak } from '../support/voice.js';
-import { addMarker, getSpeech, startTestBridge, waitForSpeech, waitRequest } from './helpers.js';
+import {
+  addMarker,
+  getSpeech,
+  startTestBridge,
+  waitForLog,
+  waitForSpeech,
+  waitRequest,
+} from './helpers.js';
 
 it('a pending wait matches speech that arrives later', async () => {
-  const bridge = await startTestBridge();
+  const bridge = await startTestBridge({ args: ['--log-level', 'debug'] });
   let answered = false;
   const waiting = waitRequest(bridge, { contains: 'Submit', timeoutMs: '10000' }).finally(
     () => (answered = true),
   );
-  // The bridge doesn't say when a wait has arrived, so give it time to be pending.
-  await sleep(300);
+  await waitForLog(bridge, 'speech wait: waiting');
   const voice = await connectVoice(bridge.tcpPort);
   onTestFinished(() => voice.close());
 

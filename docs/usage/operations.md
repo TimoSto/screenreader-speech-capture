@@ -115,8 +115,9 @@ Bridge log details:
 - written to the console **and** to a file. The default file is
   `%LOCALAPPDATA%\screenreader-speech-capture\logs\bridge.log`. The first lines always show the
   version, the config, the log level and the file, whatever the level is,
-- levels: `error`, `warn`, `info` (default), `debug`. `debug` also logs every received line and
-  every HTTP request,
+- levels: `error`, `warn`, `info` (default), `debug`. `debug` also logs every received line, every
+  HTTP request, and when a wait or an input request starts to wait for its answer or a live feed
+  starts to follow the speech,
 - the file is rotated at 10 MB, and the last 5 files are kept.
 - the bridge keeps the file open. It can still be read meanwhile, for example followed with
   `Get-Content -Wait` in PowerShell. A file that is deleted or moved is started anew with the next

@@ -21,7 +21,8 @@ export function hangUpSignal(req: http.IncomingMessage, res: http.ServerResponse
 
 /**
  * Runs `task` and passes its result to `reply`. A client that hangs up first aborts the task's
- * signal and is logged as `notice`; what the task then rejects with is dropped.
+ * signal; what the task then rejects with is dropped. Both the start of the wait and a hang-up are
+ * logged at debug, as a request of the kind `name`.
  */
 export async function whileConnected<T>(
   {
@@ -29,17 +30,20 @@ export async function whileConnected<T>(
     res,
     logger,
   }: { req: http.IncomingMessage; res: http.ServerResponse; logger: Pick<Logger, 'debug'> },
-  notice: string,
+  name: string,
   task: (signal: AbortSignal) => Promise<T>,
   reply: (result: T) => void,
 ): Promise<void> {
   const signal = hangUpSignal(req, res);
-  const noticed = () => logger.debug(notice);
+  const noticed = () => logger.debug(`${name}: the client hung up before the answer`);
   if (signal.aborted) noticed();
   else signal.addEventListener('abort', noticed, { once: true });
   let result: T;
   try {
-    result = await task(signal);
+    const pending = task(signal);
+    // After the call: by then, a wait follows the log and input is in the queue.
+    logger.debug(`${name}: waiting`);
+    result = await pending;
   } catch (error) {
     // Nobody left to answer, and a client hanging up is not an error.
     if (signal.aborted) return;

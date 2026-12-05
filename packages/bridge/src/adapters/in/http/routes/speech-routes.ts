@@ -61,7 +61,7 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
     .add('GET', '/speech/wait', { query: WAIT_QUERY }, async ({ req, res, url }) => {
       await whileConnected(
         { req, res, logger },
-        'speech wait: the client hung up before the answer',
+        'speech wait',
         (signal) =>
           waits.wait({
             contains: stringParam(url, 'contains'),
@@ -103,5 +103,6 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
         },
       );
       stream();
+      logger.debug('speech stream: following');
     });
 }

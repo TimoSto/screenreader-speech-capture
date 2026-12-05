@@ -91,7 +91,7 @@ describe('a supervised child process', () => {
     await eventually(
       () => pids.filter(alive),
       (left) => left.length === 0,
-      50,
+      1_000,
     );
     expect(pids.filter(alive)).toEqual([]);
   }, 20_000);
