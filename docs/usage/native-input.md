@@ -345,9 +345,14 @@ of Playwright MCP, isn't marked.
 
 ## When input is not available
 
-When the bridge is not on Windows, or robotjs failed to load, it still starts. It logs why under
-`[native-input]`. `/input/click` and `/input/keys` answer `409 INPUT_DISABLED` with the reason in
-`error.message`. Clients throw a `BridgeHttpError` with that code, and the CLI exits with 2.
+Keys and clicks work wherever robotjs loads, **also on Linux and macOS**. A bridge you run on your
+own desktop, for example while developing, then sends real keys and clicks to it, and no setting
+turns that off. Only [bringing windows to the front](#bringing-the-browser-to-the-front) and the
+[numpad Enter and Divide keys](#numpad-keys) need Windows.
+
+When robotjs failed to load, the bridge still starts. It logs why under `[native-input]`.
+`/input/click` and `/input/keys` answer `409 INPUT_DISABLED` with the reason in `error.message`.
+Clients throw a `BridgeHttpError` with that code, and the CLI exits with 2.
 
 To check before a run, read `input` in `GET /status`. The CLI's `status` prints it. It has `native` for keys and clicks and `focus` for bringing windows to the front. Each
 has `available`, the `backend`, and the `reason` when it is off. Since API 1.24.

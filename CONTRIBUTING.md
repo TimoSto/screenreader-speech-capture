@@ -29,9 +29,14 @@ a screen reader for most of the work: a fake speech sender stands in for them.
 ```bash
 pnpm install
 pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium  # once, for the UI component tests
-pnpm dev                          # the bridge in watch mode
+pnpm dev --http-host 127.0.0.1 --no-playwright --no-mcp  # the bridge in watch mode
 pnpm fake-speech --port 4449      # in a second terminal: sends speech to the bridge
 ```
+
+The flags matter: a plain `pnpm dev` serves the unauthenticated API on all network interfaces, and
+installs and starts Playwright and Playwright MCP. With or without them, native input may be on: the
+CLI's `press` and `click` and the input endpoints then send
+[real keys and clicks to your desktop](docs/usage/native-input.md#when-input-is-not-available).
 
 [Development](docs/implementation/development.md) explains how to run and debug everything, and has
 checklists for [common changes](docs/implementation/development.md#recipes).

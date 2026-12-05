@@ -171,7 +171,12 @@ that nothing consumed. The [library reference](client-api.md#functions) has ever
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
 test('form fields are announced', async ({ page, speech, recordKeys }) => {
-  await page.goto('https://example.org/form');
+  // The screen reader reads the page after it has loaded: record that as a step of its own,
+  // or that speech can satisfy the next assertion.
+  await speech.record(() => page.goto('https://example.org/form'), {
+    firstWithin: 5000,
+    quietFor: 3000,
+  });
 
   // Playwright input: focus changes are announced. Record each step and assert on the names the
   // page sets, not on the screen reader's exact wording.

@@ -184,8 +184,7 @@ sequenceDiagram
 
 ## Input is not available
 
-Not on Windows, or when robotjs failed to load: the bridge starts anyway, and both endpoints refuse
-with the reason.
+When robotjs failed to load: the bridge starts anyway, and both endpoints refuse with the reason.
 
 Details: [When input is not available](../native-input.md#when-input-is-not-available).
 

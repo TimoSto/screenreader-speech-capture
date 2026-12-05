@@ -31,7 +31,12 @@ npx @screenreader-speech-capture/client status                                  
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
 test('submit button is announced', async ({ page, speech, recordKeys }) => {
-  await page.goto('https://example.org/form');
+  // The screen reader reads the page after it has loaded: record that as a step of its own,
+  // or that speech can satisfy the next assertion.
+  await speech.record(() => page.goto('https://example.org/form'), {
+    firstWithin: 5000,
+    quietFor: 3000,
+  });
   // An action and what it said
   const focused = await speech.record(() => page.getByRole('button', { name: 'Submit' }).focus());
   expect(focused.text).toMatch(/Submit/);
