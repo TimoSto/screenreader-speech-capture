@@ -76,18 +76,65 @@ snapshot before every run, and the screen reader never talks over your own deskt
 - **Windows image:** Microsoft's free
   [Windows 11 Enterprise evaluation](https://www.microsoft.com/evalcenter/evaluate-windows-11-enterprise)
   runs for 90 days, long enough to try the project. For lasting CI, use a licensed Windows.
-- **Hypervisor:** the project is developed with libvirt / KVM (virt-manager) on Linux. Hyper-V,
-  VirtualBox or VMware work the same way as far as the bridge is concerned: it needs a desktop
-  session, not a particular hypervisor.
+- **Hypervisor:** the project is developed with libvirt / KVM (virt-manager) on Linux. The bridge
+  needs a desktop session, not a particular hypervisor.
 - **Resources:** about 4 GB of memory, 2 CPUs and 64 GB of disk are enough for Windows, a browser and
   a screen reader.
-- **Network:** the test machine must reach the VM's port 5151. A NAT network with the host as the
-  test machine works (libvirt's `default` network, for example); for other machines, use a bridged
-  network. The [Firewall](#firewall) section shows how to find the VM's address.
-- **Console:** use the hypervisor's console (or VNC) to work on the VM, not RDP
-  ([why](#prepare-the-vm)).
+- **Network:** the test machine must reach the VM's port 5151
+  ([per hypervisor](#networks-per-hypervisor)).
+- **Working on it:** the hypervisor's console or VNC is the simplest. Remote Desktop works too if
+  you follow [its rules](#remote-desktop).
 
 Then follow the [Checklist](#checklist) above.
+
+### Networks per hypervisor
+
+`<vm-ip>` is where the tests reach the VM. `<test-machine-ip>` in the [firewall rule](#firewall)
+(the setup script's `-RemoteAddress`) is the address the test machine's requests **come from, as
+Windows sees them**: behind NAT, that is not its usual network address. Only the libvirt row is
+what the project uses; the others follow from how these networks normally work and are not tested.
+
+| Where Windows runs | `<vm-ip>` | `<test-machine-ip>` |
+|---|---|---|
+| libvirt / KVM, `default` (NAT) network, tests on the host | The VM's address, such as `192.168.122.177` | The host on that network, `192.168.122.1` |
+| Hyper-V, *Default Switch*, tests on the host | The VM's address (may change when the host restarts) | The host's address on `vEthernet (Default Switch)` (`ipconfig` on the host) |
+| VMware Workstation or Fusion, NAT, tests on the host | The VM's address | The host's address on the NAT network (`VMnet8` on Windows), which is not the VM's gateway |
+| VirtualBox, *NAT* (its default), tests on the host | `localhost`, after adding a [port forwarding](#virtualbox-nat) | `10.0.2.2` |
+| Parallels or UTM, shared network, tests on the Mac | The VM's address | The Mac's address on that network |
+| A bridged network, or another Windows PC in your network | The Windows machine's address | The test machine's address |
+
+Run `ipconfig` on Windows for its address. On a virtual network that only your host and its VMs
+are on, you can give the whole subnet instead of one address (such as `192.168.122.0/24`).
+
+#### VirtualBox NAT
+
+With VirtualBox's default *NAT*, nothing reaches the VM, not even the host. Either switch the
+adapter to a bridged network, or add a rule under the adapter's **Port Forwarding**: protocol TCP,
+host IP `127.0.0.1`, host port `5151`, guest port `5151`. Keep the host IP: without it, other
+machines reach the unauthenticated port through your host.
+
+#### Cloud or remote machines
+
+The port has [no authentication](security.md), so never open it to the internet. Reach a cloud VM
+through a VPN or a private network, or through an SSH tunnel (needs the OpenSSH server on
+Windows). With the tunnel, the bridge is at `http://localhost:5151` on the test machine and needs
+no firewall rule for 5151:
+
+```bash
+ssh -N -L 5151:localhost:5151 <user>@<windows-machine>
+```
+
+### From a Mac
+
+- **Windows somewhere else** (a PC, a server, a cloud VM): work on it with Microsoft's **Windows
+  App**, which is a [Remote Desktop](#remote-desktop) client. The tests reach the bridge over the
+  network ([above](#networks-per-hypervisor)), not through Windows App.
+- **Windows in a VM on the Mac:** a Mac with Apple silicon runs only Windows on ARM, which the
+  project has **not tested** (the same goes for ARM PCs). The socket voice ships x86 and x64 DLLs
+  only. Use an x64 Windows elsewhere if you want a tested setup.
+- **No `Insert` key:** send screen reader keys from the Mac through the bridge
+  (`npx -y @screenreader-speech-capture/client@<version> press Insert+T --url http://<vm-ip>:5151`),
+  or turn on *Caps Lock* as an NVDA modifier key (NVDA → **Settings…** → **Keyboard**).
 
 ## Requirements
 
@@ -389,13 +436,50 @@ Set up the VM like this:
 - log on automatically, turn off the screen lock and the screen saver, so the session stays
   interactive and unlocked,
 - a fixed screen resolution with **100 % display scaling** (for native clicks),
-- don't connect over RDP and then disconnect: a disconnected RDP session has no active desktop.
-  Use the hypervisor console, or VNC,
+- if you use Remote Desktop, don't just disconnect: a disconnected session has no active desktop
+  ([Remote Desktop](#remote-desktop)),
 - turn off **notifications** (Settings → System → Notifications, or *Do not disturb* / Focus
   assist): a toast takes the focus, gets spoken and lands in the recording,
 - pause or schedule **Windows Update**, so it doesn't restart the VM during a run,
 - start the bridge ([above](#run-in-the-user-session-not-as-a-service)) and the screen reader
   ([NVDA](#nvda), [JAWS](#jaws)) at sign-in.
+
+### Remote Desktop
+
+A hypervisor's console (virt-manager, VirtualBox, VMware, Parallels, UTM) or VNC shows the VM's own
+screen: connecting and disconnecting changes nothing. Hyper-V's *Virtual Machine Connection* does
+so only with **Enhanced session** turned off (View menu); with it on, it is a Remote Desktop
+connection.
+
+Remote Desktop (**Remote Desktop Connection** on Windows, **Windows App** on a Mac, and other RDP
+clients) takes the session to the client. These rules come from how Windows behaves with other UI
+automation; the project has not tested them:
+
+- **Sign in as the user whose session runs the bridge and the screen reader.**
+- **While tests run, keep the window open and not minimized.** Windows stops drawing the desktop of
+  a minimized session, so focus and native input fail. With Windows' Remote Desktop Connection you
+  can prevent that with a setting on the machine you connect **from** (then reconnect):
+
+  ```powershell
+  reg add "HKCU\Software\Microsoft\Terminal Server Client" /v RemoteDesktop_SuppressWhenMinimized /t REG_DWORD /d 2 /f
+  ```
+
+- **Before you leave, hand the session back to the VM's console** instead of closing the window.
+  In an **administrator** PowerShell inside the session:
+
+  ```powershell
+  tscon $env:SESSIONNAME /dest:console
+  ```
+
+  This ends your connection and leaves the desktop unlocked, also for anyone who can see the VM's
+  console.
+- **Keep the scaling at 100 %** for native clicks. A Remote Desktop session takes it from the
+  client: in Windows App on a Mac, turn off *Optimize for Retina displays*. Check **Settings** →
+  **System** → **Display** inside the session.
+- Afterwards, [check the setup](#checking-the-setup) from the test machine.
+- A licensed JAWS may need its license to cover remote sessions.
+
+For unattended runs, log on automatically at the console and leave Remote Desktop out.
 
 ### Screen reader licensing
 
@@ -426,7 +510,8 @@ New-NetFirewallRule -DisplayName "screenreader-speech-capture" `
 ```
 
 The port has [no authentication](security.md): replace `<test-machine-ip>` with the test machine's
-address or its subnet (such as `192.168.122.0/24`), and don't leave `-RemoteAddress` out.
+address as Windows sees it ([per hypervisor](#networks-per-hypervisor)) or its subnet (such as
+`192.168.122.0/24`), and don't leave `-RemoteAddress` out.
 
 If someone answered the prompt with *Cancel*, Windows created **Block** rules for `node.exe`.
 Block wins over Allow, so remove them:
