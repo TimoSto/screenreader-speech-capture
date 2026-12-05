@@ -75,6 +75,24 @@ const otherPackage = {
  * Ambient I/O and time the inner layers must not reach for: they get them through ports (the
  * `Clock` port for time and timers), so tests can replace them.
  */
+/**
+ * Private members are ECMAScript `#private` everywhere: TypeScript `private` (and `protected`) only
+ * holds at compile time, and two styles read as two authors
+ * (docs/implementation/decisions.md#private-members-are-ecmascript-private).
+ */
+const privateMembers = [
+  {
+    selector:
+      ':matches(PropertyDefinition, MethodDefinition, AccessorProperty, TSAbstractPropertyDefinition, TSAbstractMethodDefinition)[accessibility=/^(private|protected)$/]',
+    message: 'Use an ECMAScript #private member instead of TypeScript private / protected.',
+  },
+  {
+    selector: 'TSParameterProperty[accessibility=/^(private|protected)$/]',
+    message:
+      'Use an ECMAScript #private member: declare a #field and assign it in the constructor.',
+  },
+];
+
 /** @type {Record<string, [string, ...unknown[]]>} */
 const innerLayerGlobals = {
   'no-restricted-globals': [
@@ -144,6 +162,7 @@ const innerLayerGlobals = {
       selector: "CallExpression[callee.name='Date']",
       message: 'Use the Clock port (now) for the current time.',
     },
+    ...privateMembers,
   ],
 };
 /** Browser-safe code: no Node-only globals. */
@@ -575,6 +594,7 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/consistent-type-imports': 'error',
+      'no-restricted-syntax': ['error', ...privateMembers],
     },
   },
   ...architecture,

@@ -72,7 +72,11 @@ function parseKeys(keys: string | readonly string[]): KeyChord[] {
  * `mark: false` (docs/usage/native-input.md#markers-in-the-speech-log).
  */
 export class NativeInputService implements SendNativeInput {
-  constructor(private readonly deps: NativeInputServiceDeps) {}
+  readonly #deps: NativeInputServiceDeps;
+
+  constructor(deps: NativeInputServiceDeps) {
+    this.#deps = deps;
+  }
 
   async click(
     { x, y, button = 'left', mark = true, signal: caller }: ClickRequest,
@@ -84,15 +88,15 @@ export class NativeInputService implements SendNativeInput {
       throw invalidField('button', 'must be left, right or middle');
     }
     let sent = false;
-    return this.deps.queue.exclusive(
+    return this.#deps.queue.exclusive(
       async (signal) => {
         await hooks.beforeInject?.();
-        const before = await this.sentTo();
+        const before = await this.#sentTo();
         signal.throwIfAborted();
-        this.announce(mark ? `click: ${button} ${x},${y}` : undefined, hooks);
-        await this.deps.injector.click(x, y, button);
+        this.#announce(mark ? `click: ${button} ${x},${y}` : undefined, hooks);
+        await this.#deps.injector.click(x, y, button);
         sent = true;
-        this.deps.logger.info(`click ${button} at ${x},${y}`);
+        this.#deps.logger.info(`click ${button} at ${x},${y}`);
         return before;
       },
       caller,
@@ -111,34 +115,34 @@ export class NativeInputService implements SendNativeInput {
       max: delayMs.max,
     });
     if (expectedTarget !== undefined) parseTarget('expectedTarget', expectedTarget);
-    this.checkSupported(chords);
+    this.#checkSupported(chords);
     const list = typeof keys === 'string' ? [keys] : keys;
     const text = `keys ${list.join(' ')}`;
     // A chord may be written with spaces around its `+`; in the label, a space separates chords.
     const label = `keys: ${list.map((chord) => chord.replace(/\s+/g, '')).join(' ')}`;
     let sent = 0;
-    return this.deps.queue.exclusive(
+    return this.#deps.queue.exclusive(
       async (signal) => {
         await hooks.beforeInject?.();
         // With a target, the window is the one the first chord was checked against.
-        let before = expectedTarget === undefined ? await this.sentTo() : {};
+        let before = expectedTarget === undefined ? await this.#sentTo() : {};
         for (const [index, chord] of chords.entries()) {
           // Also for 0 ms: only a pause lets the bridge see that the client hung up.
-          if (index > 0) await this.deps.clock.sleep(delay, signal);
+          if (index > 0) await this.#deps.clock.sleep(delay, signal);
           // Only between chords, so a chord is always completed.
           signal.throwIfAborted();
           if (expectedTarget !== undefined) {
             const progress = { sentChords: sent, totalChords: chords.length };
-            const window = await this.requireTarget(expectedTarget, progress, text);
+            const window = await this.#requireTarget(expectedTarget, progress, text);
             if (index === 0) before = { window };
             // The check takes a moment too.
             signal.throwIfAborted();
           }
-          if (index === 0) this.announce(mark ? label : undefined, hooks);
-          await this.press(chord);
+          if (index === 0) this.#announce(mark ? label : undefined, hooks);
+          await this.#press(chord);
           sent++;
         }
-        this.deps.logger.info(text);
+        this.#deps.logger.info(text);
         return before;
       },
       caller,
@@ -151,8 +155,8 @@ export class NativeInputService implements SendNativeInput {
    * Right before a request's first input: its marker (none without a `label`, or where nothing
    * can be sent anyway), then `onSend`.
    */
-  private announce(label: string | undefined, { onSend }: InputHooks): void {
-    const { injector, log, clock } = this.deps;
+  #announce(label: string | undefined, { onSend }: InputHooks): void {
+    const { injector, log, clock } = this.#deps;
     if (label !== undefined && injector.availability.available) addInputMarker(log, clock, label);
     onSend?.();
   }
@@ -161,13 +165,13 @@ export class NativeInputService implements SendNativeInput {
    * The window in front, read in the input queue right before the input. Only extra information:
    * if it can't be read, the input is sent all the same.
    */
-  private async sentTo(): Promise<SentInput> {
+  async #sentTo(): Promise<SentInput> {
     try {
-      const window = await this.deps.windows.foregroundWindow();
+      const window = await this.#deps.windows.foregroundWindow();
       return window === undefined ? {} : { window };
     } catch (error) {
       const reason = errorMessage(error);
-      this.deps.logger.warn(`input: the foreground window could not be read (${reason})`);
+      this.#deps.logger.warn(`input: the foreground window could not be read (${reason})`);
       return {};
     }
   }
@@ -176,12 +180,12 @@ export class NativeInputService implements SendNativeInput {
    * The window in front, if it belongs to the process tree of `target`'s service. Rejects with
    * `WRONG_WINDOW` otherwise, also where that can't be told.
    */
-  private async requireTarget(
+  async #requireTarget(
     target: FocusTarget,
     progress: { sentChords: number; totalChords: number },
     text: string,
   ): Promise<ForegroundWindow> {
-    const { windows, supervisors, logger } = this.deps;
+    const { windows, supervisors, logger } = this.#deps;
     const { service, name } = BROWSER_TARGETS[target];
     const refuse = (reason: string, window?: ForegroundWindow | null): never => {
       const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
@@ -217,15 +221,15 @@ export class NativeInputService implements SendNativeInput {
     return window;
   }
 
-  private checkSupported(chords: readonly KeyChord[]): void {
+  #checkSupported(chords: readonly KeyChord[]): void {
     for (const key of chords.flatMap((chord) => [...chord.modifiers, chord.key])) {
-      const reason = this.deps.injector.unsupportedReason(key);
+      const reason = this.#deps.injector.unsupportedReason(key);
       if (reason !== undefined) throw new AppError('INPUT_DISABLED', reason);
     }
   }
 
-  private async press({ modifiers, key }: KeyChord): Promise<void> {
-    const { injector } = this.deps;
+  async #press({ modifiers, key }: KeyChord): Promise<void> {
+    const { injector } = this.#deps;
     const held: KeyName[] = [];
     try {
       for (const modifier of modifiers) {
@@ -235,10 +239,10 @@ export class NativeInputService implements SendNativeInput {
       await injector.keyTap(key);
     } catch (error) {
       // The chord's own error is the one to report: `release` logs its failures.
-      await this.release(held);
+      await this.#release(held);
       throw error;
     }
-    const failed = await this.release(held);
+    const failed = await this.#release(held);
     if (failed !== undefined) throw failed;
   }
 
@@ -247,14 +251,14 @@ export class NativeInputService implements SendNativeInput {
    * modifier left down would change all later input on the desktop. Resolves with the first
    * failure, `undefined` if all were released.
    */
-  private async release(held: readonly KeyName[]): Promise<Error | undefined> {
+  async #release(held: readonly KeyName[]): Promise<Error | undefined> {
     let first: Error | undefined;
     for (const key of [...held].reverse()) {
       try {
-        await this.deps.injector.keyUp(key);
+        await this.#deps.injector.keyUp(key);
       } catch (error) {
         const failure = toError(error);
-        this.deps.logger.error(
+        this.#deps.logger.error(
           `${key} could not be released, it may still be held down (${failure.message})`,
         );
         first ??= failure;

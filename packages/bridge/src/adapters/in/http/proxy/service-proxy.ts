@@ -41,16 +41,19 @@ const HOP_BY_HOP = new Set([
  */
 export class ServiceProxy {
   /** Open WebSocket tunnels, both sockets of each. `closeTunnels()` ends them on shutdown. */
-  private readonly tunnels = new Set<Duplex>();
+  readonly #tunnels = new Set<Duplex>();
 
-  constructor(
-    private readonly routes: readonly ProxyRoute[],
-    private readonly logger: Logger,
-  ) {}
+  readonly #routes: readonly ProxyRoute[];
+  readonly #logger: Logger;
+
+  constructor(routes: readonly ProxyRoute[], logger: Logger) {
+    this.#routes = routes;
+    this.#logger = logger;
+  }
 
   /** The route for a request path, `undefined` if it isn't one of the services. */
   match(pathname: string): ProxyRoute | undefined {
-    return this.routes.find((route) => route.path === pathname);
+    return this.#routes.find((route) => route.path === pathname);
   }
 
   /**
@@ -58,7 +61,7 @@ export class ServiceProxy {
    * anything is sent if the service isn't running; later failures are answered here.
    */
   forward(route: ProxyRoute, req: http.IncomingMessage, res: http.ServerResponse, url: URL): void {
-    const port = this.portOf(route);
+    const port = this.#portOf(route);
     const headers: http.OutgoingHttpHeaders = {};
     for (const [name, value] of Object.entries(req.headers)) {
       if (!HOP_BY_HOP.has(name) && name !== 'host' && name !== 'origin') headers[name] = value;
@@ -90,7 +93,7 @@ export class ServiceProxy {
         res.destroy();
         return;
       }
-      sendError(res, this.unreachable(route, error), this.logger);
+      sendError(res, this.#unreachable(route, error), this.#logger);
     });
     // The client went away (or the bridge stops): end the request to the service too.
     res.on('close', () => {
@@ -110,7 +113,7 @@ export class ServiceProxy {
     head: Buffer,
     url: URL,
   ): void {
-    const port = this.portOf(route);
+    const port = this.#portOf(route);
     const lines = [`${req.method ?? 'GET'} ${route.upstreamPath}${url.search} HTTP/1.1`];
     const raw = req.rawHeaders;
     for (let i = 0; i < raw.length; i += 2) {
@@ -126,7 +129,7 @@ export class ServiceProxy {
       connected = true;
       upstream.write(`${lines.join('\r\n')}\r\n\r\n`);
       if (head.length > 0) upstream.write(head);
-      this.track(socket, upstream);
+      this.#track(socket, upstream);
       socket.pipe(upstream).pipe(socket);
     });
     upstream.on('error', (error) => {
@@ -134,7 +137,7 @@ export class ServiceProxy {
         socket.destroy();
         return;
       }
-      sendSocketError(socket, this.unreachable(route, error), this.logger);
+      sendSocketError(socket, this.#unreachable(route, error), this.#logger);
     });
     // The client leaves before (or after) the tunnel is up: don't keep the upstream socket.
     socket.once('close', () => upstream.destroy());
@@ -143,30 +146,30 @@ export class ServiceProxy {
 
   /** Ends every open WebSocket tunnel (shutdown). */
   closeTunnels(): void {
-    for (const socket of this.tunnels) socket.destroy();
+    for (const socket of this.#tunnels) socket.destroy();
   }
 
-  private portOf(route: ProxyRoute): number {
+  #portOf(route: ProxyRoute): number {
     const target = route.target();
     if ('unavailable' in target) throw new AppError('SERVICE_UNAVAILABLE', target.unavailable);
     return target.port;
   }
 
-  private unreachable(route: ProxyRoute, error: Error): AppError {
-    this.logger.warn(`${route.name}: request failed: ${error.message}`);
+  #unreachable(route: ProxyRoute, error: Error): AppError {
+    this.#logger.warn(`${route.name}: request failed: ${error.message}`);
     return new AppError('SERVICE_UNAVAILABLE', `${route.name} did not answer: ${error.message}`);
   }
 
   /** Keeps both sockets of a tunnel until either closes, then closes the other. */
-  private track(client: Duplex, upstream: Duplex): void {
+  #track(client: Duplex, upstream: Duplex): void {
     const end = () => {
-      this.tunnels.delete(client);
-      this.tunnels.delete(upstream);
+      this.#tunnels.delete(client);
+      this.#tunnels.delete(upstream);
       client.destroy();
       upstream.destroy();
     };
-    this.tunnels.add(client);
-    this.tunnels.add(upstream);
+    this.#tunnels.add(client);
+    this.#tunnels.add(upstream);
     client.once('close', end);
     upstream.once('close', end);
   }

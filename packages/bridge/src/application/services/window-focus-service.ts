@@ -34,24 +34,28 @@ export const TITLE_WAIT = { timeoutMs: 2000, pollMs: 50 } as const;
  * whose title contains it.
  */
 export class WindowFocusService implements FocusWindow {
-  constructor(private readonly deps: WindowFocusServiceDeps) {}
+  readonly #deps: WindowFocusServiceDeps;
+
+  constructor(deps: WindowFocusServiceDeps) {
+    this.#deps = deps;
+  }
 
   async focus({ target, title, signal }: FocusRequest): Promise<FocusedWindow> {
     const known = parseTarget('target', target);
     if (title !== undefined && (title === '' || title.length > API_LIMITS.input.focusTitleLength)) {
       throw invalidField('title', `must be 1 to ${API_LIMITS.input.focusTitleLength} characters`);
     }
-    const pid = this.deps.supervisors[known.service].pid();
+    const pid = this.#deps.supervisors[known.service].pid();
     if (pid === null) {
       throw new AppError('NOT_FOUND', `${capitalize(known.name)} is not running`, { target });
     }
 
-    return this.deps.queue.exclusive(async (stop) => {
-      const window = await this.find(pid, title, stop);
+    return this.#deps.queue.exclusive(async (stop) => {
+      const window = await this.#find(pid, title, stop);
       if (!window) throw notFound(known, target, title);
       // Bringing it forward sends input (an Alt tap): not if nobody waits for it any more.
       stop.throwIfAborted();
-      if (!(await this.deps.windows.bringToFront(window))) {
+      if (!(await this.#deps.windows.bringToFront(window))) {
         throw new AppError(
           'FOCUS_FAILED',
           `Windows did not bring "${window.title}" to the front (is the desktop locked, or ` +
@@ -59,8 +63,8 @@ export class WindowFocusService implements FocusWindow {
         );
       }
       // Without the title: a caller's may be a random one it set to find the window.
-      addInputMarker(this.deps.log, this.deps.clock, `focus: ${target}`);
-      this.deps.logger.debug(`focus ${target}: "${window.title}" (pid ${window.pid})`);
+      addInputMarker(this.#deps.log, this.#deps.clock, `focus: ${target}`);
+      this.#deps.logger.debug(`focus ${target}: "${window.title}" (pid ${window.pid})`);
       return { title: window.title, pid: window.pid };
     }, signal);
   }
@@ -70,12 +74,12 @@ export class WindowFocusService implements FocusWindow {
    * The browser sets its window title a moment after `document.title` changes, so a `title` is
    * looked for again until {@link TITLE_WAIT} runs out.
    */
-  private async find(
+  async #find(
     pid: number,
     title: string | undefined,
     signal: AbortSignal,
   ): Promise<AppWindow | undefined> {
-    const { windows, clock } = this.deps;
+    const { windows, clock } = this.#deps;
     const tries = title === undefined ? 1 : TITLE_WAIT.timeoutMs / TITLE_WAIT.pollMs + 1;
     for (let attempt = 0; attempt < tries; attempt++) {
       if (attempt > 0) await clock.sleep(TITLE_WAIT.pollMs, signal);

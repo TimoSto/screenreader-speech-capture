@@ -47,18 +47,22 @@ const CANNOT_FOCUS: ReadonlySet<BridgeErrorKind> = new Set(['not-found', 'input-
 
 /** {@link NativeInput} on the bridge's native input endpoints (docs/usage/native-input.md). */
 export class NativeInputService implements NativeInput {
-  constructor(private readonly deps: NativeInputServiceDeps) {}
+  readonly #deps: NativeInputServiceDeps;
+
+  constructor(deps: NativeInputServiceDeps) {
+    this.#deps = deps;
+  }
 
   async click(point: ScreenPoint, options: ClickOptions = {}): Promise<InputResult> {
     const { button, mark, signal } = options;
-    return this.deps.api.click({ x: point.x, y: point.y, button, mark }, { signal });
+    return this.#deps.api.click({ x: point.x, y: point.y, button, mark }, { signal });
   }
 
   async pressKeys(
     keys: string | readonly string[],
     options: PressKeysOptions = {},
   ): Promise<InputResult> {
-    return this.deps.api.pressKeys(keyPress(keys, options), { signal: options.signal });
+    return this.#deps.api.pressKeys(keyPress(keys, options), { signal: options.signal });
   }
 
   async recordClick(
@@ -66,8 +70,8 @@ export class NativeInputService implements NativeInput {
     options: ClickOptions & InputRecordOptions = {},
   ): Promise<InputRecording> {
     const { button, mark, signal } = options;
-    return this.record(options, () =>
-      this.deps.api.captureClick(
+    return this.#record(options, () =>
+      this.#deps.api.captureClick(
         { x: point.x, y: point.y, button, mark, capture: captureRequest(options) },
         { signal },
       ),
@@ -78,8 +82,8 @@ export class NativeInputService implements NativeInput {
     keys: string | readonly string[],
     options: PressKeysOptions & InputRecordOptions = {},
   ): Promise<InputRecording> {
-    return this.record(options, () =>
-      this.deps.api.captureKeys(
+    return this.#record(options, () =>
+      this.#deps.api.captureKeys(
         { ...keyPress(keys, options), capture: captureRequest(options) },
         { signal: options.signal },
       ),
@@ -90,29 +94,29 @@ export class NativeInputService implements NativeInput {
    * A capture as a recording. Like `SpeechCapture.record`, it consumes the speech up to its end, so
    * a later wait can't match it; nothing is consumed when it fails.
    */
-  private async record(
+  async #record(
     options: InputRecordOptions,
     capture: () => Promise<InputCapture>,
   ): Promise<InputRecording> {
     // Taken before the request: an explicit move made while it runs wins.
-    const advance = this.deps.cursor.track();
+    const advance = this.#deps.cursor.track();
     const result = recording(await capture(), options);
     advance(result.entries.at(-1)?.seq ?? result.startSeq);
     return result;
   }
 
   async focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow> {
-    return this.deps.api.focusWindow({ target: 'mcp' }, options);
+    return this.#deps.api.focusWindow({ target: 'mcp' }, options);
   }
 
   async bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
     // Before the page's title changes.
     options?.signal?.throwIfAborted();
-    const marker = focusMarker(this.deps.random());
+    const marker = focusMarker(this.#deps.random());
     const original: unknown = await page.evaluate('document.title');
     await page.evaluate(`document.title = ${JSON.stringify(marker)}`);
     try {
-      return await this.deps.api.focusWindow({ target: 'playwright', title: marker }, options);
+      return await this.#deps.api.focusWindow({ target: 'playwright', title: marker }, options);
     } catch (error) {
       if (error instanceof BridgeHttpError && CANNOT_FOCUS.has(error.kind)) return null;
       throw error;

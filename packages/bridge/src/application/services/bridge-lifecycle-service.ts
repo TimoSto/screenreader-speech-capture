@@ -34,35 +34,39 @@ interface BridgeLifecycleServiceDeps {
  * shutdown. `GET /status` reads the state through {@link state}.
  */
 export class BridgeLifecycleService implements BridgeLifecycle {
-  private stopping: Promise<void> | undefined;
+  #stopping: Promise<void> | undefined;
   #state: BridgeState = 'starting';
 
-  constructor(private readonly deps: BridgeLifecycleServiceDeps) {}
+  readonly #deps: BridgeLifecycleServiceDeps;
+
+  constructor(deps: BridgeLifecycleServiceDeps) {
+    this.#deps = deps;
+  }
 
   state(): BridgeState {
     return this.#state;
   }
 
   async start(): Promise<BoundPorts> {
-    const ports = await this.listen();
-    await this.deps.httpListening(ports.http);
+    const ports = await this.#listen();
+    await this.#deps.httpListening(ports.http);
     // Not awaited: an install takes a while, and the API answers meanwhile.
-    void this.deps.childServices.startEnabled().then(() => {
-      if (this.stopping !== undefined) return;
+    void this.#deps.childServices.startEnabled().then(() => {
+      if (this.#stopping !== undefined) return;
       this.#state = 'ready';
-      this.deps.logger.info(this.deps.readyMessage(ports));
+      this.#deps.logger.info(this.#deps.readyMessage(ports));
     });
     return ports;
   }
 
   stop(reason?: string): Promise<void> {
-    this.stopping ??= this.shutdown(reason);
-    return this.stopping;
+    this.#stopping ??= this.#shutdown(reason);
+    return this.#stopping;
   }
 
   /** TCP first, so no speech is lost while the rest starts. It stops again if HTTP fails. */
-  private async listen(): Promise<BoundPorts> {
-    const { tcp, http } = this.deps;
+  async #listen(): Promise<BoundPorts> {
+    const { tcp, http } = this.#deps;
     const tcpPort = await tcp.start();
     try {
       return { tcp: tcpPort, http: await http.start() };
@@ -72,8 +76,8 @@ export class BridgeLifecycleService implements BridgeLifecycle {
     }
   }
 
-  private async shutdown(reason: string | undefined): Promise<void> {
-    const { shutdown, tcp, http, childServices, logger } = this.deps;
+  async #shutdown(reason: string | undefined): Promise<void> {
+    const { shutdown, tcp, http, childServices, logger } = this.#deps;
     this.#state = 'stopping';
     logger.info(reason === undefined ? 'stopping' : `stopping (${reason})`);
     // Pending waits, captures and input answer 503 before the HTTP server closes their connections.

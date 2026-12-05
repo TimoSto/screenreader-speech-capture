@@ -52,20 +52,24 @@ export class SpeechCaptureService implements SpeechCapture {
   readonly #reader: SpeechReader;
   readonly #waits: SpeechWaitService;
 
-  constructor(private readonly deps: SpeechCaptureServiceDeps) {
+  readonly #deps: SpeechCaptureServiceDeps;
+
+  constructor(deps: SpeechCaptureServiceDeps) {
+    this.#deps = deps;
+
     this.#reader = new SpeechReader(deps.api);
     this.#waits = new SpeechWaitService({ ...deps, reader: this.#reader });
   }
 
   cursor(): number {
-    return this.deps.cursor.seq;
+    return this.#deps.cursor.seq;
   }
 
   setCursor(seq: number): void {
     if (!Number.isSafeInteger(seq) || seq < 0) {
       throw new RangeError(`The cursor must be a seq (an integer >= 0), got ${seq}`);
     }
-    this.deps.cursor.moveTo(seq);
+    this.#deps.cursor.moveTo(seq);
   }
 
   async getSpeech(options: GetSpeechOptions = {}): Promise<SpeechEntry[]> {
@@ -108,21 +112,21 @@ export class SpeechCaptureService implements SpeechCapture {
   async clear(options: ClearOptions = {}): Promise<void> {
     if (options.session !== undefined) {
       // One scope: the session goes on and the cursor stays, `seq` only rises.
-      await this.deps.api.clear(options.session, { signal: options.signal });
+      await this.#deps.api.clear(options.session, { signal: options.signal });
       return;
     }
-    await this.deps.api.clear(undefined, { signal: options.signal });
+    await this.#deps.api.clear(undefined, { signal: options.signal });
     // seq survives a clear, so everything in the buffer from now on is newer than the clear.
-    this.deps.cursor.moveTo(0);
+    this.#deps.cursor.moveTo(0);
   }
 
   async startSession(name: string, options: StartSessionOptions = {}): Promise<StartedSession> {
-    const session = await this.deps.api.startSession(
+    const session = await this.#deps.api.startSession(
       { name, run: options.run },
       { signal: options.signal },
     );
     // Everything after `startSeq` belongs to the session (or a later one).
-    this.deps.cursor.moveTo(session.startSeq);
+    this.#deps.cursor.moveTo(session.startSeq);
     return session;
   }
 
@@ -131,19 +135,19 @@ export class SpeechCaptureService implements SpeechCapture {
     if (session !== undefined && (!Number.isSafeInteger(session) || session < 1)) {
       throw new RangeError(`The session must be an id (an integer >= 1), got ${session}`);
     }
-    return this.deps.api.endSession(session, { signal });
+    return this.#deps.api.endSession(session, { signal });
   }
 
   async deleteSession(id: number, options?: CallOptions): Promise<void> {
-    await this.deps.api.deleteSession(id, options);
+    await this.#deps.api.deleteSession(id, options);
   }
 
   async sessions(options?: CallOptions): Promise<SessionList> {
-    return this.deps.api.listSessions(options);
+    return this.#deps.api.listSessions(options);
   }
 
   async mark(label: string, options?: CallOptions): Promise<SpeechEntry> {
-    return this.deps.api.mark(label, options);
+    return this.#deps.api.mark(label, options);
   }
 
   async findMarker(
@@ -151,15 +155,15 @@ export class SpeechCaptureService implements SpeechCapture {
     options: FindMarkerOptions = {},
   ): Promise<SpeechEntry | undefined> {
     const { session, signal } = options;
-    return (await this.deps.api.latestMarker(label, session, { signal })) ?? undefined;
+    return (await this.#deps.api.latestMarker(label, session, { signal })) ?? undefined;
   }
 
   async status(options?: CallOptions): Promise<BridgeStatus> {
-    return this.deps.api.status(options);
+    return this.#deps.api.status(options);
   }
 
   async waitForReady(options: ReadyOptions = {}): Promise<BridgeStatus> {
-    const { clock } = this.deps;
+    const { clock } = this.#deps;
     const { signal } = options;
     const timeout = duration('timeout', options.timeout ?? READY_TIMEOUT_MS);
     const deadline = clock.now() + timeout;
@@ -201,6 +205,6 @@ export class SpeechCaptureService implements SpeechCapture {
   }
 
   onSpeech(listener: (entry: SpeechEntry) => void, options: OnSpeechOptions = {}): () => void {
-    return startLiveFeed({ api: this.deps.api }, listener, options);
+    return startLiveFeed({ api: this.#deps.api }, listener, options);
   }
 }

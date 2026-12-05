@@ -52,16 +52,16 @@ if (values.encoding !== 'latin1' && values.encoding !== 'utf-8') {
 const encoding: BufferEncoding = values.encoding;
 
 class SocketVoice {
-  private socket: net.Socket | null = null;
+  #socket: net.Socket | null = null;
 
   async speak(text: string): Promise<void> {
     try {
-      await this.write(text);
+      await this.#write(text);
     } catch {
       // Like the engine: reconnect and retry once, then give up on this text.
       this.close();
       try {
-        await this.write(text);
+        await this.#write(text);
       } catch (error) {
         this.close();
         process.stderr.write(`fake-speech: dropped "${text}": ${(error as Error).message}\n`);
@@ -70,12 +70,12 @@ class SocketVoice {
   }
 
   close(): void {
-    this.socket?.end();
-    this.socket = null;
+    this.#socket?.end();
+    this.#socket = null;
   }
 
-  private async write(text: string): Promise<void> {
-    const socket = this.socket ?? (await this.connect());
+  async #write(text: string): Promise<void> {
+    const socket = this.#socket ?? (await this.#connect());
     await new Promise<void>((resolve, reject) => {
       socket.write(Buffer.from(`${text}\r\n`, encoding), (error) =>
         error ? reject(error) : resolve(),
@@ -83,18 +83,18 @@ class SocketVoice {
     });
   }
 
-  private async connect(): Promise<net.Socket> {
+  async #connect(): Promise<net.Socket> {
     const socket = net.connect(port, values.host);
     await new Promise<void>((resolve, reject) => {
       socket.once('connect', resolve);
       socket.once('error', reject);
     });
-    socket.on('error', () => (this.socket = null));
+    socket.on('error', () => (this.#socket = null));
     socket.on('close', () => {
-      if (this.socket === socket) this.socket = null;
+      if (this.#socket === socket) this.#socket = null;
     });
-    this.socket = socket;
-    if (values.voice !== undefined) await this.write(`voice=${values.voice}`);
+    this.#socket = socket;
+    if (values.voice !== undefined) await this.#write(`voice=${values.voice}`);
     return socket;
   }
 }

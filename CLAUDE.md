@@ -109,7 +109,8 @@ when a rule changes. When adding a feature, add a port and
 wire it in the composition root (`main.ts` + `composition/`) rather than reaching across layers.
 
 Relative imports use `.js` extensions (ESM), and type-only imports must use `import type`
-(`consistent-type-imports` is an error).
+(`consistent-type-imports` is an error). Private class members are ECMAScript `#private`: TypeScript
+`private` / `protected` (also on constructor parameters) is a lint error.
 
 ### Shared contract
 

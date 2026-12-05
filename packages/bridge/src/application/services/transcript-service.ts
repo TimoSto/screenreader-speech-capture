@@ -12,11 +12,15 @@ interface TranscriptServiceDeps {
 
 /** Logs each recorded speech line, and each session start and end, at `debug`. */
 export class TranscriptService {
-  constructor(private readonly deps: TranscriptServiceDeps) {}
+  readonly #deps: TranscriptServiceDeps;
+
+  constructor(deps: TranscriptServiceDeps) {
+    this.#deps = deps;
+  }
 
   /** Starts logging. Returns a function that stops it. */
   start(): () => void {
-    const { events, transcript } = this.deps;
+    const { events, transcript } = this.#deps;
     return events.subscribe((event) => {
       if (event.type === 'session') {
         const { id, name, endedAt } = event.session;

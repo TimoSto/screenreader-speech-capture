@@ -21,44 +21,44 @@ const PAGE_SIZE = 1000;
  * - An ended session never gets new entries: it is read page by page, once, without a stream.
  */
 export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
-  constructor(
-    private readonly streamUrl: string,
-    private readonly speechUrl: string,
-  ) {}
+  readonly #streamUrl: string;
+  readonly #speechUrl: string;
+
+  constructor(streamUrl: string, speechUrl: string) {
+    this.#streamUrl = streamUrl;
+    this.#speechUrl = speechUrl;
+  }
 
   open(scope: SessionScope, live: boolean, handlers: SpeechFeedHandlers): () => void {
     handlers.onState('connecting');
-    return live ? this.follow(scope, handlers) : this.read(scope, handlers);
+    return live ? this.#follow(scope, handlers) : this.#read(scope, handlers);
   }
 
   listen(since: number, handlers: SpeechProbeHandlers): () => void {
     // Without `session`, the stream carries the speech of every scope.
-    const source = this.stream(`since=${since}`, (entry) => handlers.onEntry(entry));
-    this.report(source, (state) => handlers.onState(state));
+    const source = this.#stream(`since=${since}`, (entry) => handlers.onEntry(entry));
+    this.#report(source, (state) => handlers.onState(state));
     return () => source.close();
   }
 
-  private follow(scope: SessionScope, handlers: SpeechFeedHandlers): () => void {
-    const source = this.stream(`session=${encodeURIComponent(String(scope))}&since=0`, (entry) =>
+  #follow(scope: SessionScope, handlers: SpeechFeedHandlers): () => void {
+    const source = this.#stream(`session=${encodeURIComponent(String(scope))}&since=0`, (entry) =>
       handlers.onEntry(entry),
     );
-    this.report(source, (state) => handlers.onState(state));
+    this.#report(source, (state) => handlers.onState(state));
     source.addEventListener('clear', () => handlers.onClear());
     return () => source.close();
   }
 
-  private report(
-    source: EventSource,
-    onState: (state: 'live' | 'reconnecting' | 'failed') => void,
-  ): void {
+  #report(source: EventSource, onState: (state: 'live' | 'reconnecting' | 'failed') => void): void {
     source.onopen = () => onState('live');
     // Closed: the route refused the stream, and `EventSource` won't try again.
     source.onerror = () =>
       onState(source.readyState === EventSource.CLOSED ? 'failed' : 'reconnecting');
   }
 
-  private stream(query: string, onEntry: (entry: SpeechEntryDto) => void): EventSource {
-    const source = new EventSource(`${this.streamUrl}?${query}`);
+  #stream(query: string, onEntry: (entry: SpeechEntryDto) => void): EventSource {
+    const source = new EventSource(`${this.#streamUrl}?${query}`);
     source.addEventListener('entry', (event) => {
       let data: unknown;
       try {
@@ -73,7 +73,7 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
     return source;
   }
 
-  private read(scope: SessionScope, handlers: SpeechFeedHandlers): () => void {
+  #read(scope: SessionScope, handlers: SpeechFeedHandlers): () => void {
     const abort = new AbortController();
     const load = async (): Promise<void> => {
       let since = 0;
@@ -84,7 +84,7 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
           limit: String(PAGE_SIZE),
         });
         const { entries, hasMore } = await routeJson<RouteAnswers['GET /api/speech']>(
-          `${this.speechUrl}?${query}`,
+          `${this.#speechUrl}?${query}`,
           {
             signal: abort.signal,
           },

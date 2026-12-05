@@ -10,7 +10,10 @@ import type { MouseButton } from '../../../domain/native-input.js';
 export class DisabledInputInjector implements InputInjector {
   readonly availability: Availability;
 
-  constructor(private readonly reason: string) {
+  readonly #reason: string;
+
+  constructor(reason: string) {
+    this.#reason = reason;
     this.availability = { available: false, reason };
   }
 
@@ -20,24 +23,24 @@ export class DisabledInputInjector implements InputInjector {
   }
 
   click(_x: number, _y: number, _button: MouseButton): Promise<void> {
-    return this.fail();
+    return this.#fail();
   }
 
   keyDown(): Promise<void> {
-    return this.fail();
+    return this.#fail();
   }
 
   keyUp(): Promise<void> {
-    return this.fail();
+    return this.#fail();
   }
 
   keyTap(): Promise<void> {
-    return this.fail();
+    return this.#fail();
   }
 
-  private fail(): Promise<never> {
+  #fail(): Promise<never> {
     return Promise.reject(
-      new AppError('INPUT_DISABLED', `Native input is not available: ${this.reason}`),
+      new AppError('INPUT_DISABLED', `Native input is not available: ${this.#reason}`),
     );
   }
 }

@@ -20,19 +20,21 @@ const HEADER = /^voice=(\S.*)$/;
  * decoded correctly.
  */
 export class TextToSocketParser {
-  private readonly decoder: TextDecoder;
-  private pending: Uint8Array[] = [];
-  private pendingBytes = 0;
+  readonly #decoder: TextDecoder;
+  #pending: Uint8Array[] = [];
+  #pendingBytes = 0;
   /** After a cut: drop bytes until the next `\n`. */
-  private discarding = false;
-  private firstLine = true;
+  #discarding = false;
+  #firstLine = true;
 
-  constructor(
-    encoding: string,
-    private readonly maxLineBytes: number,
-    private readonly events: ParserEvents,
-  ) {
-    this.decoder = new TextDecoder(encoding);
+  readonly #maxLineBytes: number;
+  readonly #events: ParserEvents;
+
+  constructor(encoding: string, maxLineBytes: number, events: ParserEvents) {
+    this.#maxLineBytes = maxLineBytes;
+    this.#events = events;
+
+    this.#decoder = new TextDecoder(encoding);
   }
 
   push(chunk: Uint8Array): void {
@@ -40,60 +42,60 @@ export class TextToSocketParser {
     while (start < chunk.length) {
       const newline = chunk.indexOf(LF, start);
       const end = newline === -1 ? chunk.length : newline;
-      this.append(chunk.subarray(start, end));
+      this.#append(chunk.subarray(start, end));
       if (newline === -1) return;
-      this.completeLine();
+      this.#completeLine();
       start = newline + 1;
     }
   }
 
   /** The connection closed: text still in the buffer becomes a last line. */
   end(): void {
-    if (!this.discarding && this.pendingBytes > 0) this.emit();
-    this.pending = [];
-    this.pendingBytes = 0;
-    this.discarding = false;
+    if (!this.#discarding && this.#pendingBytes > 0) this.#emit();
+    this.#pending = [];
+    this.#pendingBytes = 0;
+    this.#discarding = false;
   }
 
-  private append(bytes: Uint8Array): void {
-    if (this.discarding || bytes.length === 0) return;
-    const room = this.maxLineBytes - this.pendingBytes;
+  #append(bytes: Uint8Array): void {
+    if (this.#discarding || bytes.length === 0) return;
+    const room = this.#maxLineBytes - this.#pendingBytes;
     if (bytes.length <= room) {
-      this.pending.push(bytes);
-      this.pendingBytes += bytes.length;
+      this.#pending.push(bytes);
+      this.#pendingBytes += bytes.length;
       return;
     }
-    this.pending.push(bytes.subarray(0, room));
-    this.pendingBytes += room;
-    this.events.lineCut(this.maxLineBytes);
-    this.emit();
-    this.discarding = true;
+    this.#pending.push(bytes.subarray(0, room));
+    this.#pendingBytes += room;
+    this.#events.lineCut(this.#maxLineBytes);
+    this.#emit();
+    this.#discarding = true;
   }
 
-  private completeLine(): void {
-    if (this.discarding) {
-      this.discarding = false;
+  #completeLine(): void {
+    if (this.#discarding) {
+      this.#discarding = false;
       return;
     }
-    this.emit();
+    this.#emit();
   }
 
-  private emit(): void {
-    let bytes = Buffer.concat(this.pending, this.pendingBytes);
-    this.pending = [];
-    this.pendingBytes = 0;
+  #emit(): void {
+    let bytes = Buffer.concat(this.#pending, this.#pendingBytes);
+    this.#pending = [];
+    this.#pendingBytes = 0;
     if (bytes.at(-1) === CR) bytes = bytes.subarray(0, -1);
 
-    const text = this.decoder.decode(bytes);
-    const isFirst = this.firstLine;
-    this.firstLine = false;
+    const text = this.#decoder.decode(bytes);
+    const isFirst = this.#firstLine;
+    this.#firstLine = false;
 
     const header = isFirst ? HEADER.exec(text) : null;
     if (header) {
-      this.events.header(header[1]!.trim());
+      this.#events.header(header[1]!.trim());
       return;
     }
     if (text.trim() === '') return;
-    this.events.line(text);
+    this.#events.line(text);
   }
 }

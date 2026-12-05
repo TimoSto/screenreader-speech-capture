@@ -39,7 +39,11 @@ function remember(seen: SpeechEntry[], entries: SpeechEntry[]): void {
 
 /** The waits and recordings: they read the buffer, follow the live feed and move the cursor. */
 export class SpeechWaitService implements SpeechWaits {
-  constructor(private readonly deps: SpeechWaitServiceDeps) {}
+  readonly #deps: SpeechWaitServiceDeps;
+
+  constructor(deps: SpeechWaitServiceDeps) {
+    this.#deps = deps;
+  }
 
   /**
    * Where a wait starts, taken when it is called (before any `await`): its `since` (the cursor
@@ -48,15 +52,15 @@ export class SpeechWaitService implements SpeechWaits {
    */
   #start(options: WaitOptions): { options: WaitOptions; advance: (seq: number) => void } {
     return {
-      options: { ...options, since: options.since ?? this.deps.cursor.seq },
-      advance: this.deps.cursor.track(),
+      options: { ...options, since: options.since ?? this.#deps.cursor.seq },
+      advance: this.#deps.cursor.track(),
     };
   }
 
   async waitForOutput(match: SpeechMatch, options: WaitOptions = {}): Promise<SpeechEntry> {
     const test = toMatcher(match, options);
     const start = this.#start(options);
-    const entry = await this.search(
+    const entry = await this.#search(
       start.options,
       (entries) => entries.find(test),
       `No speech matched ${describe(match)}`,
@@ -73,7 +77,7 @@ export class SpeechWaitService implements SpeechWaits {
     const matchers = matches.map((m) => toMatcher(m, options));
     const start = this.#start(options);
     let found: SpeechEntry[] = [];
-    const result = await this.search(
+    const result = await this.#search(
       start.options,
       (entries) => {
         found = advanceSequence(matchers, found, entries);
@@ -100,8 +104,8 @@ export class SpeechWaitService implements SpeechWaits {
     );
     const { signal } = options;
     const from: SpeechPosition =
-      since === undefined ? await this.deps.reader.end(signal) : { seq: since };
-    const settled = await this.settle({
+      since === undefined ? await this.#deps.reader.end(signal) : { seq: since };
+    const settled = await this.#settle({
       signal,
       since: from.seq,
       quietFor,
@@ -109,7 +113,7 @@ export class SpeechWaitService implements SpeechWaits {
       ...(firstWithin === undefined ? {} : { firstWithin }),
     });
     // Something is missing: a restart, or only the gap a scoped clear leaves behind?
-    const restarted = settled.truncated && (await this.deps.reader.restarted(from, signal));
+    const restarted = settled.truncated && (await this.#deps.reader.restarted(from, signal));
     // Besides a restart, only a `since` of the caller can reach back to dropped speech.
     const gap = restarted || (since !== undefined && settled.truncated);
     if (!settled.silent) {
@@ -147,20 +151,20 @@ export class SpeechWaitService implements SpeechWaits {
     );
     const { signal } = options;
     signal?.throwIfAborted();
-    const advance = this.deps.cursor.track();
-    const start = (await this.deps.reader.end(signal)).seq;
+    const advance = this.#deps.cursor.track();
+    const start = (await this.#deps.reader.end(signal)).seq;
     // Also given up while the start was read.
     signal?.throwIfAborted();
     const result = await fn();
     // Followed from `start`, so speech spoken while `fn` ran counts as the first speech too.
-    const { silent } = await this.settle({
+    const { silent } = await this.#settle({
       since: start,
       quietFor,
       timeout,
       firstWithin,
       signal,
     });
-    const { entries, truncated } = await this.deps.reader.fetchSince(start, { signal });
+    const { entries, truncated } = await this.#deps.reader.fetchSince(start, { signal });
     const speech = entries.filter(isSpeech);
     // The whole recording, not only the last entries seen: it is what the caller judges.
     if (!silent) throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), speech, truncated);
@@ -179,14 +183,14 @@ export class SpeechWaitService implements SpeechWaits {
    * read before the verdict, and rejects the call if it can't be. Speech found only there counts
    * from that read.
    */
-  private async settle(options: {
+  async #settle(options: {
     since: number;
     quietFor: number;
     timeout: number;
     firstWithin?: number;
     signal?: AbortSignal | undefined;
   }): Promise<{ silent: boolean; spoken: boolean; truncated: boolean; seen: SpeechEntry[] }> {
-    const { clock } = this.deps;
+    const { clock } = this.#deps;
     const { since, quietFor, timeout, firstWithin, signal } = options;
     const start = clock.now();
     // Speech may have arrived just before the call, so silence is counted from the call.
@@ -201,7 +205,7 @@ export class SpeechWaitService implements SpeechWaits {
       const ms = left();
       if (ms > 0) {
         await followSpeech(
-          this.deps,
+          this.#deps,
           { since: last, signal },
           ms,
           (entry, timer) => {
@@ -215,7 +219,7 @@ export class SpeechWaitService implements SpeechWaits {
           () => (truncated = true),
         );
       }
-      const page = await this.deps.reader.fetchSince(last, { signal });
+      const page = await this.#deps.reader.fetchSince(last, { signal });
       truncated ||= page.truncated;
       last = page.entries.at(-1)?.seq ?? last;
       const missed = page.entries.filter(isSpeech);
@@ -237,12 +241,12 @@ export class SpeechWaitService implements SpeechWaits {
    * that one for the whole wait, even if another session starts meanwhile. `'active'` too, or no
    * limit when none is current.
    */
-  private async resolveSession(
+  async #resolveSession(
     ref: SessionRef | undefined,
     signal: AbortSignal | undefined,
   ): Promise<number | undefined> {
     if (ref !== 'current' && ref !== 'active') return ref;
-    const { current } = (await this.deps.api.status({ signal })).session;
+    const { current } = (await this.#deps.api.status({ signal })).session;
     if (ref === 'active') return current?.id;
     // The answer the bridge gives a read with `session=current`.
     if (!current) throw noCurrentSession();
@@ -255,18 +259,18 @@ export class SpeechWaitService implements SpeechWaits {
    * seen) after `options.timeout`, but only once a read of the buffer after that time found no
    * match: if the buffer can't be read, with that error.
    */
-  private async search<T>(
+  async #search<T>(
     options: WaitOptions,
     step: (entries: SpeechEntry[]) => T | undefined,
     failure: string | (() => string),
   ): Promise<T> {
-    const { clock } = this.deps;
+    const { clock } = this.#deps;
     const timeout = duration('timeout', options.timeout ?? MATCH_TIMEOUT_MS);
     const deadline = clock.now() + timeout;
-    const since = options.since ?? this.deps.cursor.seq;
+    const since = options.since ?? this.#deps.cursor.seq;
     const { signal } = options;
     signal?.throwIfAborted();
-    const session = await this.resolveSession(options.session, signal);
+    const session = await this.#resolveSession(options.session, signal);
     const seen: SpeechEntry[] = [];
     let last = since;
     // Speech dropped from the bridge's full buffer before it was read: the match may have been
@@ -278,7 +282,7 @@ export class SpeechWaitService implements SpeechWaits {
       return step(entries);
     };
     const read = async () => {
-      const buffered = await this.deps.reader.fetchSince(last, { session, signal });
+      const buffered = await this.#deps.reader.fetchSince(last, { session, signal });
       truncated ||= buffered.truncated;
       return consume(buffered.entries);
     };
@@ -290,7 +294,7 @@ export class SpeechWaitService implements SpeechWaits {
       const left = deadline - clock.now();
       if (left > 0) {
         result = await followSpeech(
-          this.deps,
+          this.#deps,
           { since: last, session, signal },
           left,
           (entry) => consume([entry]),

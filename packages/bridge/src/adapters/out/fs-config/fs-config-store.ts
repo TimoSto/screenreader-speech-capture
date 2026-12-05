@@ -12,12 +12,12 @@ export class FsConfigStore implements ConfigStore {
   constructor(readonly location: string) {}
 
   async load(onWarning?: (message: string) => void): Promise<unknown> {
-    const text = await this.read(this.location);
+    const text = await this.#read(this.location);
     if (text === undefined) return undefined;
     try {
       return parseJson(text);
     } catch (error) {
-      const backup = await this.readBackup();
+      const backup = await this.#readBackup();
       // A hard reset can leave a blank file: the last good save is the `.bak`. Anything else is
       // somebody's edit, and starting without it would hide the mistake.
       if (isBlank(text) && backup !== undefined) {
@@ -43,7 +43,7 @@ export class FsConfigStore implements ConfigStore {
    */
   async save(file: ConfigPatch, onWarning?: (message: string) => void): Promise<void> {
     await replaceFile(this.location, `${JSON.stringify(file, null, 2)}\n`, {
-      beforeRename: () => this.keepPrevious(onWarning),
+      beforeRename: () => this.#keepPrevious(onWarning),
     });
   }
 
@@ -52,8 +52,8 @@ export class FsConfigStore implements ConfigStore {
    * to fall back on, so a broken one never overwrites a good one. A broken one (edited while the
    * bridge ran) as `config.json.broken`. A blank one holds nothing to keep.
    */
-  private async keepPrevious(onWarning?: (message: string) => void): Promise<void> {
-    const text = await this.read(this.location);
+  async #keepPrevious(onWarning?: (message: string) => void): Promise<void> {
+    const text = await this.#read(this.location);
     if (text === undefined || isBlank(text)) return;
     if (isJson(text)) {
       await fs.copyFile(this.location, `${this.location}.bak`);
@@ -66,7 +66,7 @@ export class FsConfigStore implements ConfigStore {
     );
   }
 
-  private async read(file: string): Promise<string | undefined> {
+  async #read(file: string): Promise<string | undefined> {
     try {
       return await fs.readFile(file, 'utf8');
     } catch (error) {
@@ -77,9 +77,9 @@ export class FsConfigStore implements ConfigStore {
     }
   }
 
-  private async readBackup(): Promise<unknown> {
+  async #readBackup(): Promise<unknown> {
     try {
-      const text = await this.read(`${this.location}.bak`);
+      const text = await this.#read(`${this.location}.bak`);
       return text === undefined ? undefined : parseJson(text);
     } catch {
       return undefined;

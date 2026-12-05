@@ -38,51 +38,54 @@ const noExtendedKeyboard = (key: KeyName) =>
 export class RobotjsInputInjector implements InputInjector {
   readonly availability: Availability = { available: true, backend: 'robotjs' };
 
-  constructor(
-    private readonly robot: RobotApi,
-    private readonly extended?: ExtendedKeyboard,
-  ) {}
+  readonly #robot: RobotApi;
+  readonly #extended: ExtendedKeyboard | undefined;
+
+  constructor(robot: RobotApi, extended?: ExtendedKeyboard) {
+    this.#robot = robot;
+    this.#extended = extended;
+  }
 
   unsupportedReason(key: KeyName): string | undefined {
-    return isExtendedKey(key) && !this.extended ? noExtendedKeyboard(key) : undefined;
+    return isExtendedKey(key) && !this.#extended ? noExtendedKeyboard(key) : undefined;
   }
 
   click(x: number, y: number, button: MouseButton): Promise<void> {
-    return this.run(() => {
-      this.robot.moveMouse(x, y);
-      this.robot.mouseClick(button);
+    return this.#run(() => {
+      this.#robot.moveMouse(x, y);
+      this.#robot.mouseClick(button);
     });
   }
 
   keyDown(key: KeyName): Promise<void> {
-    return this.run(() => {
-      if (isExtendedKey(key)) this.keyboardFor(key).keyDown(key);
-      else this.robot.keyToggle(robotKey(key), 'down');
+    return this.#run(() => {
+      if (isExtendedKey(key)) this.#keyboardFor(key).keyDown(key);
+      else this.#robot.keyToggle(robotKey(key), 'down');
     });
   }
 
   keyUp(key: KeyName): Promise<void> {
-    return this.run(() => {
-      if (isExtendedKey(key)) this.keyboardFor(key).keyUp(key);
-      else this.robot.keyToggle(robotKey(key), 'up');
+    return this.#run(() => {
+      if (isExtendedKey(key)) this.#keyboardFor(key).keyUp(key);
+      else this.#robot.keyToggle(robotKey(key), 'up');
     });
   }
 
   keyTap(key: KeyName): Promise<void> {
-    return this.run(() => {
-      if (!isExtendedKey(key)) return this.robot.keyTap(robotKey(key));
-      const keyboard = this.keyboardFor(key);
+    return this.#run(() => {
+      if (!isExtendedKey(key)) return this.#robot.keyTap(robotKey(key));
+      const keyboard = this.#keyboardFor(key);
       keyboard.keyDown(key);
       keyboard.keyUp(key);
     });
   }
 
-  private keyboardFor(key: KeyName): ExtendedKeyboard {
-    if (!this.extended) throw new AppError('INPUT_DISABLED', noExtendedKeyboard(key));
-    return this.extended;
+  #keyboardFor(key: KeyName): ExtendedKeyboard {
+    if (!this.#extended) throw new AppError('INPUT_DISABLED', noExtendedKeyboard(key));
+    return this.#extended;
   }
 
-  private run(action: () => void): Promise<void> {
+  #run(action: () => void): Promise<void> {
     try {
       action();
       return Promise.resolve();

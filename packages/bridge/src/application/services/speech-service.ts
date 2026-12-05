@@ -28,10 +28,14 @@ interface SpeechServiceDeps {
  * (docs/implementation/tcp-capture.md#from-line-to-speech-entry).
  */
 export class SpeechService implements RecordSpeech, ManageSpeech {
-  constructor(private readonly deps: SpeechServiceDeps) {}
+  readonly #deps: SpeechServiceDeps;
+
+  constructor(deps: SpeechServiceDeps) {
+    this.#deps = deps;
+  }
 
   record({ text, voice, source, connectionId }: CapturedSpeech): void {
-    this.add({ kind: 'speech', text, source, voice, connectionId });
+    this.#add({ kind: 'speech', text, source, voice, connectionId });
   }
 
   list(options: ListOptions = {}): SpeechPage {
@@ -45,27 +49,27 @@ export class SpeechService implements RecordSpeech, ManageSpeech {
       min: 1,
       max: API_LIMITS.list.max,
     });
-    const sessionId = this.deps.log.resolveFilter(options.session);
-    return this.deps.log.page(since, limit, sessionId);
+    const sessionId = this.#deps.log.resolveFilter(options.session);
+    return this.#deps.log.page(since, limit, sessionId);
   }
 
   watch(since: number | null, listener: WatchListener, options: WatchOptions = {}): () => void {
-    const sessionId = this.deps.log.resolveFilter(options.session);
-    return followLog(this.deps, { since, sessionId, staleSince: 'replay' }, listener, options);
+    const sessionId = this.#deps.log.resolveFilter(options.session);
+    return followLog(this.#deps, { since, sessionId, staleSince: 'replay' }, listener, options);
   }
 
   /** Wipes the buffer and the ended sessions, or one scope. The current session stays current. */
   clear(filter?: SessionFilter): void {
     // `active`: the current session's scope, or everything when none is current.
     const session =
-      filter === 'active' ? (this.deps.log.resolveFilter(filter) ?? undefined) : filter;
-    if (session === undefined) this.deps.log.clear();
-    else this.deps.log.clearScope(session);
+      filter === 'active' ? (this.#deps.log.resolveFilter(filter) ?? undefined) : filter;
+    if (session === undefined) this.#deps.log.clear();
+    else this.#deps.log.clearScope(session);
   }
 
   /** The speech log trims the label and refuses an empty or too long one. */
   addMarker(label: string): SpeechEntry {
-    return this.add({
+    return this.#add({
       kind: 'marker',
       text: label,
       source: 'api',
@@ -75,11 +79,11 @@ export class SpeechService implements RecordSpeech, ManageSpeech {
   }
 
   latestMarker(label: string, session?: SessionFilter): SpeechEntry | null {
-    const sessionId = this.deps.log.resolveFilter(session);
-    return this.deps.log.latestMarker(label, sessionId);
+    const sessionId = this.#deps.log.resolveFilter(session);
+    return this.#deps.log.latestMarker(label, sessionId);
   }
 
-  private add(entry: Omit<SpeechDraft, 'receivedAt'>): SpeechEntry {
-    return this.deps.log.append({ ...entry, receivedAt: this.deps.clock.now() });
+  #add(entry: Omit<SpeechDraft, 'receivedAt'>): SpeechEntry {
+    return this.#deps.log.append({ ...entry, receivedAt: this.#deps.clock.now() });
   }
 }

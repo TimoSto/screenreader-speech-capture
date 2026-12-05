@@ -10,7 +10,10 @@ import { AppError } from '../../../domain/errors.js';
 export class DisabledWindowSystem implements WindowSystem {
   readonly availability: Availability;
 
-  constructor(private readonly reason: string) {
+  readonly #reason: string;
+
+  constructor(reason: string) {
+    this.#reason = reason;
     this.availability = { available: false, reason };
   }
 
@@ -19,20 +22,20 @@ export class DisabledWindowSystem implements WindowSystem {
   }
 
   processTree(_rootPid: number): Promise<Set<number>> {
-    return this.fail();
+    return this.#fail();
   }
 
   topLevelWindows(): Promise<AppWindow[]> {
-    return this.fail();
+    return this.#fail();
   }
 
   bringToFront(_window: AppWindow): Promise<boolean> {
-    return this.fail();
+    return this.#fail();
   }
 
-  private fail(): Promise<never> {
+  #fail(): Promise<never> {
     return Promise.reject(
-      new AppError('INPUT_DISABLED', `Windows can't be brought to the front: ${this.reason}`),
+      new AppError('INPUT_DISABLED', `Windows can't be brought to the front: ${this.#reason}`),
     );
   }
 }

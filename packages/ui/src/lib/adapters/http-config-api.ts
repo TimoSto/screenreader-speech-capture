@@ -11,15 +11,19 @@ const rejection = (error: RouteError | null, status: number): Error =>
 
 /** Reads and saves the configuration through the UI's own config route (`url` includes the base path). */
 export class HttpConfigApi implements ConfigApi {
-  constructor(private readonly url: string) {}
+  readonly #url: string;
+
+  constructor(url: string) {
+    this.#url = url;
+  }
 
   /** `GET /ui/api/config` answers `{ active, saved, overrides }` in one go. */
   fetch(): Promise<ConfigState> {
-    return routeJson<RouteAnswers['GET /api/config']>(this.url, { rejection });
+    return routeJson<RouteAnswers['GET /api/config']>(this.#url, { rejection });
   }
 
   update(patch: ConfigPatchDto): Promise<ConfigDto> {
-    return routeJson<RouteAnswers['PUT /api/config']>(this.url, {
+    return routeJson<RouteAnswers['PUT /api/config']>(this.#url, {
       method: 'PUT',
       body: patch,
       rejection,

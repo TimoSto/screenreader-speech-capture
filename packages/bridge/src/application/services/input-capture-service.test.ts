@@ -24,13 +24,16 @@ class SpeakingInjector extends RecordingInputInjector {
   /** How long a tap takes. */
   tapMs = 0;
 
-  constructor(private readonly clock: Clock) {
+  readonly #clock: Clock;
+
+  constructor(clock: Clock) {
     super();
+    this.#clock = clock;
   }
 
   override async keyTap(key: string): Promise<void> {
     this.onTap?.(key);
-    if (this.tapMs > 0) await this.clock.sleep(this.tapMs);
+    if (this.tapMs > 0) await this.#clock.sleep(this.tapMs);
     return super.keyTap(key);
   }
 }

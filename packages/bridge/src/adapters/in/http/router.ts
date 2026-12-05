@@ -37,17 +37,21 @@ interface Route {
  * with nothing but what its route accepts (docs/usage/http-api.md#requests).
  */
 export class Router {
-  private readonly routes = new Map<string, Route>();
+  readonly #routes = new Map<string, Route>();
 
-  constructor(private readonly prefix = '') {}
+  readonly #prefix: string;
+
+  constructor(prefix = '') {
+    this.#prefix = prefix;
+  }
 
   add(method: string, path: string, accepts: Accepts, handler: Handler): this {
-    this.routes.set(`${method} ${this.prefix}${path}`, { method, path, accepts, handler });
+    this.#routes.set(`${method} ${this.#prefix}${path}`, { method, path, accepts, handler });
     return this;
   }
 
   find(method: string, path: string): (context: RequestContext) => Promise<void> {
-    const route = this.routes.get(`${method} ${path}`);
+    const route = this.#routes.get(`${method} ${path}`);
     if (!route) {
       // The path only: a query can hold speech text. `details.endpoint` tells this 404 apart from
       // one for a session or window (docs/usage/http-api.md#errors).
@@ -66,7 +70,7 @@ export class Router {
 
   /** Every route with what it accepts. */
   list(): Pick<Route, 'method' | 'path' | 'accepts'>[] {
-    return [...this.routes.values()].map(({ method, path, accepts }) => ({
+    return [...this.#routes.values()].map(({ method, path, accepts }) => ({
       method,
       path,
       accepts,

@@ -5,14 +5,18 @@ import { routeJson } from './route-request.js';
 
 /** Sends key presses through the UI's own route (`url` includes the base path). */
 export class HttpKeysApi implements KeysApi {
-  constructor(private readonly url: string) {}
+  readonly #url: string;
+
+  constructor(url: string) {
+    this.#url = url;
+  }
 
   pressAndCapture(
     keys: string,
     capture: CaptureOptionsDto,
     signal: AbortSignal,
   ): Promise<InputCaptureDto> {
-    return routeJson<RouteAnswers['POST /api/input/keys']>(this.url, {
+    return routeJson<RouteAnswers['POST /api/input/keys']>(this.#url, {
       method: 'POST',
       body: { keys, capture },
       signal,

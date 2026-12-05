@@ -32,9 +32,13 @@ export const YIELD_EVERY = 256;
 
 /** The open Server-Sent Events responses: starts them, pings them and ends them on shutdown. */
 export class SseHub {
-  private readonly streams = new Set<http.ServerResponse>();
+  readonly #streams = new Set<http.ServerResponse>();
 
-  constructor(private readonly settings: SseSettings) {}
+  readonly #settings: SseSettings;
+
+  constructor(settings: SseSettings) {
+    this.#settings = settings;
+  }
 
   /** Starts the SSE response on `res`. `onClose` runs once when the stream ends. */
   open(res: http.ServerResponse, onClose: () => void): SseStream {
@@ -49,17 +53,17 @@ export class SseHub {
     const send = (frame: string) => {
       if (!isOpen()) return;
       res.write(frame);
-      if (res.writableLength > this.settings.maxBufferedBytes) res.destroy();
+      if (res.writableLength > this.#settings.maxBufferedBytes) res.destroy();
     };
-    const ping = setInterval(() => send(': ping\n\n'), this.settings.pingMs);
+    const ping = setInterval(() => send(': ping\n\n'), this.#settings.pingMs);
     ping.unref();
-    this.streams.add(res);
+    this.#streams.add(res);
     // Resolves after `onClose`, so a replay waiting on it finds its watch stopped.
     let markClosed!: () => void;
     const closed = new Promise<void>((resolve) => (markClosed = resolve));
     res.once('close', () => {
       clearInterval(ping);
-      this.streams.delete(res);
+      this.#streams.delete(res);
       onClose();
       markClosed();
     });
@@ -85,6 +89,6 @@ export class SseHub {
 
   /** Ends the open streams, for shutdown. */
   close(): void {
-    for (const res of this.streams) res.end();
+    for (const res of this.#streams) res.end();
   }
 }

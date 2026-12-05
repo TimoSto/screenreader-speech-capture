@@ -18,18 +18,22 @@ interface ChildServicesServiceDeps {
 
 /** Runs the Playwright server and Playwright MCP as the configuration says. */
 export class ChildServicesService implements ChildServices, ServiceReachability {
-  constructor(private readonly deps: ChildServicesServiceDeps) {}
+  readonly #deps: ChildServicesServiceDeps;
+
+  constructor(deps: ChildServicesServiceDeps) {
+    this.#deps = deps;
+  }
 
   async startEnabled(): Promise<void> {
-    const config = this.deps.config();
+    const config = this.#deps.config();
     const enabled = SERVICE_NAMES.filter((name) => config[name].enabled);
-    await Promise.all(enabled.map((name) => this.supervisor(name).start()));
+    await Promise.all(enabled.map((name) => this.#supervisor(name).start()));
   }
 
   async stopAll(): Promise<void> {
     // Each one stops even if the one before it failed.
     const results = await Promise.allSettled(
-      SERVICE_NAMES.map((name) => this.supervisor(name).stop()),
+      SERVICE_NAMES.map((name) => this.#supervisor(name).stop()),
     );
     const errors = results.flatMap((result) =>
       result.status === 'rejected' ? [result.reason as unknown] : [],
@@ -39,10 +43,10 @@ export class ChildServicesService implements ChildServices, ServiceReachability 
   }
 
   reachability(name: ServiceName): Reachability {
-    return reachability(name, this.supervisor(name).status(), this.deps.config()[name].enabled);
+    return reachability(name, this.#supervisor(name).status(), this.#deps.config()[name].enabled);
   }
 
-  private supervisor(name: ServiceName): ProcessSupervisor {
-    return this.deps.supervisors[name];
+  #supervisor(name: ServiceName): ProcessSupervisor {
+    return this.#deps.supervisors[name];
   }
 }
