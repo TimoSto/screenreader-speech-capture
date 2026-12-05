@@ -627,6 +627,22 @@ describe('speech commands', () => {
     },
   );
 
+  it.each([
+    [['session'], 'Missing session action: start, end, delete or list.'],
+    [['session', 'stop'], 'Unknown session action "stop": use start, end, delete or list.'],
+    [['session', 'constructor'], 'Unknown session action "constructor"'],
+    [['session', 'end', '--run', 'x'], '--run only goes with "session start".'],
+    [['session', '--run', 'x'], '--run only goes with "session start".'],
+    [['config'], 'Missing config action: set, get, unset, list or path.'],
+    [['config', 'show'], 'Unknown config action "show": use set, get, unset, list or path.'],
+  ])('%j is refused: %s', async (args, message) => {
+    const fake = fakeSpeech();
+    const result = await cli(args, fake);
+    expect(result.code).toBe(EXIT.usage);
+    expect(result.stderr).toContain(message);
+    expect(fake.api.calls).toEqual([]);
+  });
+
   it('session delete removes an ended session and refuses bad ids', async () => {
     const fake = fakeSpeech();
     await cli(['session', 'start', 'one'], fake);

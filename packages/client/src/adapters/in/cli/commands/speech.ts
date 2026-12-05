@@ -8,12 +8,12 @@ import {
 import { CAPTURE_DEFAULTS } from '../../../../domain/capture-defaults.js';
 import { MATCH_TIMEOUT_MS, READY_TIMEOUT_MS } from '../../../../domain/wait-defaults.js';
 import type { SpeechEntry } from '../../../../domain/speech-entry.js';
-import type { CliIo } from '../command.js';
-import { EXIT, type Command, type HelpLine } from '../command.js';
+import type { SessionRef } from '../../../../domain/session.js';
+import type { SpeechCapture } from '../../../../application/ports/in/speech-capture.js';
+import { EXIT, type CliIo, type Command, type Context, type HelpLine } from '../command.js';
 import { reportError } from '../errors.js';
 import {
   formatEntry,
-  formatSession,
   formatSessionEvent,
   formatStatus,
   seenText,
@@ -23,13 +23,13 @@ import {
   NAME,
   UsageError,
   expectArgs,
-  intArg,
   optionalInt,
   pinnedSession,
   resolveSince,
   scope,
   sessionOption,
   sinceOption,
+  type Values,
 } from '../options.js';
 
 // The commands that talk to the bridge. Each one's `help` is also its usage error.
@@ -66,93 +66,6 @@ export const status: Command = {
       if (json) out('status', { status: 'not-ready', reason: error.message }, '');
       io.stderr(`${NAME}: ${error.message}\n`);
       return EXIT.timeout;
-    }
-  },
-};
-
-const SESSION_START: HelpLine = {
-  usage: 'session start <name> [--run <label>]',
-  description: ['Start a session (the previous one ends) and print its id'],
-};
-const SESSION_END: HelpLine = {
-  usage: 'session end [<id>]',
-  description: ['End the current session; <id>: only if current'],
-};
-const SESSION_DELETE: HelpLine = {
-  usage: 'session delete <id>',
-  description: ['Delete an ended session and its speech'],
-};
-const SESSION_LIST: HelpLine = {
-  usage: 'session list',
-  description: ['The sessions in the buffer, newest first'],
-};
-
-export const session: Command = {
-  options: ['run'],
-  help: [SESSION_START, SESSION_END, SESSION_DELETE, SESSION_LIST],
-  async run(args, { values, speech, out, io, json }) {
-    const [action, ...rest] = args;
-    if (action !== 'start' && values.run !== undefined) {
-      throw new UsageError('--run only goes with "session start".');
-    }
-    switch (action) {
-      case 'start': {
-        const [name] = expectArgs(rest, 1, SESSION_START.usage);
-        if (name.trim() === '') throw new UsageError('The session name must not be empty.');
-        if (values.run?.trim() === '') throw new UsageError('--run must not be empty.');
-        const started = await speech().startSession(name, { run: values.run });
-        const { replaced } = started;
-        if (replaced) {
-          io.stderr(
-            `Warning: this ended session ${replaced.id} "${replaced.name}" of another client ` +
-              `(${replaced.client ?? 'unknown'}).\n`,
-          );
-        }
-        out('session start', started, String(started.id));
-        return EXIT.ok;
-      }
-      case 'end': {
-        const [raw, ...extra] = rest;
-        if (extra.length > 0) throw new UsageError(`Usage: ${NAME} ${SESSION_END.usage}`);
-        const id =
-          raw === undefined
-            ? pinnedSession(io.pinnedSession)
-            : intArg(raw, 1, `The session id must be an integer >= 1, got "${raw}".`);
-        if (id === undefined) {
-          await speech().endSession();
-          out('session end', { ended: true }, 'Session ended.');
-        } else if (await speech().endSession({ session: id })) {
-          out('session end', { ended: true }, `Session ${id} ended.`);
-        } else {
-          // Nothing to do is a success, so cleaning up twice works.
-          io.stderr(`Warning: session ${id} is not current: nothing ended.\n`);
-          if (json) out('session end', { ended: false }, '');
-        }
-        return EXIT.ok;
-      }
-      case 'delete': {
-        const [raw] = expectArgs(rest, 1, SESSION_DELETE.usage);
-        const id = intArg(raw, 1, `The session id must be an integer >= 1, got "${raw}".`);
-        await speech().deleteSession(id);
-        out('session delete', { deleted: true }, `Session ${id} deleted.`);
-        return EXIT.ok;
-      }
-      case 'list': {
-        expectArgs(rest, 0, SESSION_LIST.usage);
-        const list = await speech().sessions();
-        out(
-          'session list',
-          list,
-          list.sessions.length === 0
-            ? 'No sessions.'
-            : list.sessions.map((s) => formatSession(s, s.id === list.currentId)).join('\n'),
-        );
-        return EXIT.ok;
-      }
-      case undefined:
-        throw new UsageError('Missing session action: start, end, delete or list.');
-      default:
-        throw new UsageError(`Unknown session action "${action}": use start, end, delete or list.`);
     }
   },
 };
@@ -207,15 +120,11 @@ export const speech: Command = {
   async run(args, { values, json, speech, out, io }) {
     expectArgs(args, 0, SPEECH.usage);
     const client = speech();
-    // Options are checked before the bridge is asked for the current session.
-    const since = sinceOption(values);
     const limit = optionalInt(values, 'limit', 1);
-    const session = scope(values, io.pinnedSession);
     const options = {
-      since: (await resolveSince(since, client, session)) ?? 0,
+      ...(await readScope(values, io, client)),
       limit,
       includeMarkers: values['include-markers'] ?? false,
-      session,
     };
     const read = await readAll(io, () => client.getSpeech(options));
     if (json || read.entries.length > 0) {
@@ -237,9 +146,7 @@ export const text: Command = {
   async run(args, { values, json, speech, out, io }) {
     expectArgs(args, 0, TEXT.usage);
     const client = speech();
-    const since = sinceOption(values);
-    const session = scope(values, io.pinnedSession);
-    const options = { since: (await resolveSince(since, client, session)) ?? 0, session };
+    const options = await readScope(values, io, client);
     // `getText` is `getSpeech` joined; reading the entries keeps what is left on truncation.
     const { entries, truncated } = await readAll(io, () => client.getSpeech(options));
     const joined = entries.map((e) => e.text).join(values.separator ?? '\n');
@@ -264,7 +171,8 @@ const WAIT: HelpLine = {
 export const wait: Command = {
   options: ['regex', 'normalize', 'since', 'timeout', 'session', 'all'],
   help: [WAIT],
-  async run(args, { values, speech, out, io, json }) {
+  async run(args, ctx) {
+    const { values, speech, out, io } = ctx;
     const [needle] = expectArgs(args, 1, WAIT.usage);
     if (needle.trim() === '') throw new UsageError('The text to wait for must not be empty.');
     let match: string | RegExp = needle;
@@ -276,29 +184,27 @@ export const wait: Command = {
       }
     }
     const client = speech();
-    const since = sinceOption(values);
     const timeout = optionalInt(values, 'timeout', 0);
-    const session = scope(values, io.pinnedSession);
     const options = {
-      since: (await resolveSince(since, client, session)) ?? 0,
+      ...(await readScope(values, io, client)),
       timeout,
       normalize: values.normalize ?? false,
-      session,
     };
-    try {
-      const entry = await client.waitForOutput(match, options);
-      out('wait', { status: 'matched', entry }, formatEntry(entry));
-      return EXIT.ok;
-    } catch (error) {
-      if (!(error instanceof SpeechTimeoutError)) throw error;
-      printTimeout(io, json, error, (result) => out('wait', result, ''));
-      // The wording depends on the screen reader and its verbosity: point at --normalize when it
-      // is what made the difference.
-      const normalized = values.normalize ? undefined : createTextTest(match, true);
-      const near = normalized && error.entries.find((e) => normalized(e.text));
-      if (near) io.stderr(`Hint: with --normalize it matches ${formatEntry(near)}.\n`);
-      return EXIT.timeout;
-    }
+    return withTimeoutResult(
+      ctx,
+      'wait',
+      async () => {
+        const entry = await client.waitForOutput(match, options);
+        out('wait', { status: 'matched', entry }, formatEntry(entry));
+      },
+      (error) => {
+        // The wording depends on the screen reader and its verbosity: point at --normalize when
+        // it is what made the difference.
+        const normalized = values.normalize ? undefined : createTextTest(match, true);
+        const near = normalized && error.entries.find((e) => normalized(e.text));
+        if (near) io.stderr(`Hint: with --normalize it matches ${formatEntry(near)}.\n`);
+      },
+    );
   },
 };
 
@@ -315,7 +221,8 @@ const WAIT_SILENCE: HelpLine = {
 export const waitSilence: Command = {
   options: ['since', 'first-within', 'quiet-for', 'timeout'],
   help: [WAIT_SILENCE],
-  async run(args, { values, speech, out, io, json }) {
+  async run(args, ctx) {
+    const { values, speech, out, io } = ctx;
     expectArgs(args, 0, WAIT_SILENCE.usage);
     const since = sinceOption(values);
     const firstWithin = optionalInt(values, 'first-within', 0);
@@ -325,7 +232,7 @@ export const waitSilence: Command = {
     const markerScope =
       typeof since === 'object' ? (pinnedSession(io.pinnedSession) ?? 'active') : 'active';
     const client = speech();
-    try {
+    return withTimeoutResult(ctx, 'wait-silence', async () => {
       const { status } = await client.waitForSilence({
         // A marker is looked for where `speech` would read it; silence is about all speech.
         since: await resolveSince(since, client, markerScope),
@@ -334,12 +241,7 @@ export const waitSilence: Command = {
         timeout,
       });
       out('wait-silence', { status }, status === 'silent' ? 'Silent.' : 'No speech.');
-      return EXIT.ok;
-    } catch (error) {
-      if (!(error instanceof SpeechTimeoutError)) throw error;
-      printTimeout(io, json, error, (result) => out('wait-silence', result, ''));
-      return EXIT.timeout;
-    }
+    });
   },
 };
 
@@ -416,6 +318,20 @@ export const tail: Command = {
 };
 
 /**
+ * What `speech`, `text` and `wait` read: from `--since` (default: the start) in their scope. Call
+ * it after the command's other options, so all are checked before the bridge is asked.
+ */
+async function readScope(
+  values: Values,
+  io: CliIo,
+  client: SpeechCapture,
+): Promise<{ since: number; session: SessionRef | undefined }> {
+  const since = sinceOption(values);
+  const session = scope(values, io.pinnedSession);
+  return { since: (await resolveSince(since, client, session)) ?? 0, session };
+}
+
+/**
  * A read that shows what is left when some of the speech was dropped from the bridge's full
  * buffer, with a warning on stderr: a person or agent reading the CLI wants the rest, and
  * `truncated` in the --json output says it is incomplete.
@@ -434,15 +350,24 @@ async function readAll(
 }
 
 /**
- * A wait that timed out: a result with `status: 'timeout'` and the speech seen (exit 1), only
- * with --json; the message and that speech always go to stderr.
+ * Runs a wait, which prints its own success. A timeout is a result too: `status: 'timeout'` and
+ * the speech seen (exit 1), only with --json; the message and that speech always go to stderr.
  */
-function printTimeout(
-  io: CliIo,
-  json: boolean,
-  error: SpeechTimeoutError,
-  print: (result: { status: 'timeout'; entries: SpeechEntry[]; truncated: boolean }) => void,
-): void {
-  if (json) print({ status: 'timeout', entries: error.entries, truncated: error.truncated });
-  io.stderr(`${NAME}: ${error.reason}.${seenText(error.entries)}\n`);
+async function withTimeoutResult(
+  { io, json, out }: Context,
+  command: 'wait' | 'wait-silence',
+  wait: () => Promise<void>,
+  onTimeout?: (error: SpeechTimeoutError) => void,
+): Promise<number> {
+  try {
+    await wait();
+    return EXIT.ok;
+  } catch (error) {
+    if (!(error instanceof SpeechTimeoutError)) throw error;
+    const { entries, truncated, reason } = error;
+    if (json) out(command, { status: 'timeout', entries, truncated }, '');
+    io.stderr(`${NAME}: ${reason}.${seenText(entries)}\n`);
+    onTimeout?.(error);
+    return EXIT.timeout;
+  }
 }
