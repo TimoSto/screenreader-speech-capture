@@ -131,6 +131,8 @@ again, in an endless loop.
 
 `--console-speech` / `log.consoleSpeech` (env `SR_SPEECH_CONSOLE_SPEECH=1`) also writes the speech
 to the console. Only use it when the console is **not** on the VM's desktop, for example over SSH.
+The same holds for the client's [`tail`](client-cli.md#commands), which prints the speech: run it
+on another machine.
 
 ### Line format
 
