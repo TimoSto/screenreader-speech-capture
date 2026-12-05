@@ -46,7 +46,7 @@ $McpPort = 8931
 $VoiceHost = '127.0.0.1'
 $DefaultVoiceId = 'textToSocketVoice'
 $FirewallRuleName = 'screenreader-speech-capture'
-$ShortcutName = 'Screen reader speech capture.lnk'
+$ShortcutName = 'Screenreader speech capture.lnk'
 $TokenRoots = @(
   'HKLM:\SOFTWARE\Microsoft\Speech\Voices\Tokens',
   'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens'
