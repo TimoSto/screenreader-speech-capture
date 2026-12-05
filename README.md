@@ -104,6 +104,8 @@ It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor
 
 You need two machines: the **Windows VM** with the screen reader, and the machine that **runs the
 tests** (any OS). No Windows VM yet? [Getting a Windows VM](docs/usage/vm-setup.md#getting-a-windows-vm).
+Working from a Mac, or over Remote Desktop? See [From a Mac](docs/usage/vm-setup.md#from-a-mac) and
+[Remote Desktop](docs/usage/vm-setup.md#remote-desktop).
 
 ### On the Windows VM
 
@@ -119,7 +121,9 @@ After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do ste
    ```
 
 2. In an **administrator** prompt, install and register the socket voice, and open port 5151 for
-   your test machine only, because the port has [no authentication](#security):
+   your test machine only, because the port has [no authentication](#security). Behind NAT,
+   `<test-machine-ip>` differs from its usual address
+   ([per hypervisor](docs/usage/vm-setup.md#networks-per-hypervisor)):
 
    ```powershell
    npm install -g text-to-socket-engine
