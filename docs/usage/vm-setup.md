@@ -10,12 +10,15 @@ How to prepare the Windows machine or VM: requirements, the socket voice, the sc
 
 [`scripts/setup-vm.ps1`](../../scripts/setup-vm.ps1) does steps 2 to 4 of the
 [checklist](#checklist) (except starting the bridge and the check from the test machine). Install
-[Node.js](#requirements) first, then run this in a **normal** (non-elevated) PowerShell:
+[Node.js](#requirements) first, then run this in a new **normal** (non-elevated) PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/TimoSto/screenreader-speech-capture/main/scripts/setup-vm.ps1 -OutFile setup-vm.ps1
 powershell -ExecutionPolicy Bypass -File .\setup-vm.ps1
 ```
+
+The script runs under any execution policy and leaves it as it is. For commands you type yourself
+afterwards, see [Node.js in PowerShell](#nodejs-in-powershell).
 
 It asks for these, or takes them as parameters:
 
@@ -50,7 +53,8 @@ reader, and it doesn't start the bridge at sign-in.
 In this order (*admin* = an elevated prompt, everything else as the normal user):
 
 1. Install [Node.js](#requirements) ≥ 22.12 (the LTS installer from nodejs.org, or
-   `winget install OpenJS.NodeJS.LTS`).
+   `winget install OpenJS.NodeJS.LTS`), then
+   [get PowerShell ready and check it](#nodejs-in-powershell).
 2. *Admin:* [install and register the socket voice](#socket-voice-setup).
 3. [Install the bridge](#install-the-bridge), pinned, and start it once: the first start downloads
    Playwright and Chromium.
@@ -108,6 +112,36 @@ Whether the two optional packages loaded shows in `input` of `npx @screenreader-
 Chrome / Edge. The bridge itself must run **without** them ([why](#run-in-the-user-session-not-as-a-service)).
 
 For development you also need [pnpm](https://pnpm.io/) (see [Development](../implementation/development.md)).
+
+## Node.js in PowerShell
+
+After installing Node.js, open a **new** PowerShell: one that was already open doesn't find `node`
+and `npm`.
+
+On a fresh Windows 10 or 11, PowerShell's execution policy blocks scripts, and `npm`, `npx` and the
+commands installed with `npm -g` (the bridge, `text-to-socket-engine-register`) each start through a
+`.ps1` script. They fail with `… cannot be loaded because running scripts is disabled on this
+system`. Allow local scripts for your user (no administrator rights needed):
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+`RemoteSigned` runs scripts created on this machine, as npm's are, and still refuses unsigned
+downloaded ones. It changes the policy of the current user only: if your administrator prompt uses
+another account, run it there too.
+
+If you'd rather not change it, or a Group Policy overrides it, run the `npm` and bridge commands in
+a **Command Prompt**, or in PowerShell by their `.cmd` names (`npm.cmd`,
+`text-to-socket-engine-register.cmd`). `New-NetFirewallRule` ([Firewall](#firewall)) needs
+PowerShell.
+
+Check it:
+
+```powershell
+node -v   # v22.12.0 or newer
+npm -v    # prints a version, no error
+```
 
 ## Install the bridge
 

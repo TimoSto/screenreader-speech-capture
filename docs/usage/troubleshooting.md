@@ -3,6 +3,13 @@
 Common problems, what causes them and how to fix them. Start with
 `npx @screenreader-speech-capture/client status` and the [bridge log](operations.md#logging).
 
+## Installing
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `npm.ps1 cannot be loaded because running scripts is disabled on this system`, or the same for another command's `.ps1` | PowerShell's execution policy blocks scripts, the default on a fresh Windows. | Allow local scripts for your user, or use a Command Prompt ([Node.js in PowerShell](vm-setup.md#nodejs-in-powershell)). |
+| `node` or `npm` is not recognized right after installing Node.js | The prompt was open before the installation. | Open a new one. |
+
 ## Connection
 
 | Symptom | Likely cause | Fix |

@@ -109,7 +109,15 @@ tests** (any OS). No Windows VM yet? [Getting a Windows VM](docs/usage/vm-setup.
 
 After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do steps 2 and 3.
 
-1. Install Node.js ≥ 22.12 (`winget install OpenJS.NodeJS.LTS`).
+1. Install Node.js ≥ 22.12 (`winget install OpenJS.NodeJS.LTS`). Then open a **new** PowerShell,
+   allow the scripts `npm` starts through
+   ([why, and alternatives](docs/usage/vm-setup.md#nodejs-in-powershell)) and check the version:
+
+   ```powershell
+   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+   node -v   # v22.12.0 or newer
+   ```
+
 2. In an **administrator** prompt, install and register the socket voice, and open port 5151 for
    your test machine only, because the port has [no authentication](#security):
 
