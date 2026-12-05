@@ -1,6 +1,7 @@
 import type http from 'node:http';
 import { finished } from 'node:stream';
 import { CLIENT_HEADER, type DtoOf, type DtoSchema } from '@screenreader-speech-capture/shared';
+import * as v from 'valibot';
 import { invalidField } from '../../../domain/errors.js';
 import type { SessionFilter } from '../../../domain/session.js';
 import { BodyRefusedError } from './errors.js';
@@ -107,23 +108,19 @@ async function readJson(req: http.IncomingMessage): Promise<unknown> {
   }
 }
 
-/** The parts of a field's valibot schema that the checks below read. */
+/** The parts of a field's valibot schema that name the fields of an object. */
 interface FieldSchema {
   readonly type: string;
   /** The inner schema of `optional` and `nullable`. */
   readonly wrapped?: FieldSchema;
   /** The fields of an object schema. */
   readonly entries?: Readonly<Record<string, FieldSchema>>;
-  /** The values of a `picklist`, or the schemas of a `union`. */
-  readonly options?: readonly unknown[];
-  /** The item schema of an `array`. */
-  readonly item?: FieldSchema;
 }
 
 /**
- * The fields a JSON body may have and their types: the `entries` of its valibot request schema in
- * the API contract, so there is no second list. A nested object is checked the same way. Arrays
- * and unions of objects aren't looked into: no request has one.
+ * The fields a JSON body may have: the `entries` of its valibot request schema in the API
+ * contract, so there is no second list. A nested object is checked the same way. Arrays and
+ * unions of objects aren't looked into: no request has one.
  */
 export interface BodySchema {
   readonly entries: Readonly<Record<string, FieldSchema>>;
@@ -154,67 +151,53 @@ function checkFields(body: Record<string, unknown>, schema: BodySchema, path = '
   }
 }
 
-/** Whether `value` has the schema's type. An object's fields are not looked at. */
-function hasType(value: unknown, schema: FieldSchema): boolean {
-  switch (schema.type) {
+/**
+ * The path of the first array in `input` where the schema has an object, `undefined` if there is
+ * none: `v.strictObject` takes an array, and `output` then holds a plain object in its place.
+ */
+function arrayAsObject(input: unknown, output: unknown, path = ''): string | undefined {
+  if (!isObject(output)) return undefined;
+  if (Array.isArray(input)) return path;
+  if (!isObject(input)) return undefined;
+  for (const [name, value] of Object.entries(output)) {
+    const found = arrayAsObject(input[name], value, path === '' ? name : `${path}.${name}`);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/**
+ * Whether the issue is about a type. `validation` issues (ranges, lengths, formats) aren't, except
+ * for a number that isn't finite: `1e999` in JSON is `Infinity`.
+ */
+const isTypeIssue = (issue: v.BaseIssue<unknown>) =>
+  issue.kind === 'schema' || (typeof issue.input === 'number' && !Number.isFinite(issue.input));
+
+/** What the error says about the field of a type issue. */
+function typeMessage(issue: v.BaseIssue<unknown>): string {
+  // The issues of a strict object's keys: one it doesn't have, or a missing one.
+  if (issue.type === 'strict_object' && issue.expected === 'never') return 'unknown field';
+  if (issue.path?.at(-1)?.origin === 'key') return 'is required';
+  if (issue.kind === 'validation') return 'must be a number';
+  switch (issue.type) {
     case 'string':
-      return typeof value === 'string';
     case 'number':
-      // `1e999` in JSON is `Infinity`.
-      return Number.isFinite(value);
     case 'boolean':
-      return typeof value === 'boolean';
-    case 'picklist':
-      return schema.options!.includes(value);
-    case 'array':
-      return Array.isArray(value) && value.every((item) => hasType(item, schema.item!));
-    case 'union':
-      return (schema.options as FieldSchema[]).some((option) => hasType(value, option));
+      return `must be a ${issue.type}`;
     case 'strict_object':
-      return isObject(value);
-    case 'optional':
-      return value === undefined || hasType(value, schema.wrapped!);
-    case 'nullable':
-      return value === null || hasType(value, schema.wrapped!);
-    default:
-      throw new Error(`request schema type ${schema.type} is not supported`);
-  }
-}
-
-/** What the error says `value` must be, for a schema `hasType` supports. */
-function typeName(schema: FieldSchema, value: unknown): string {
-  switch (schema.type) {
-    case 'optional':
-      return typeName(schema.wrapped!, value);
-    case 'nullable':
-      return `${typeName(schema.wrapped!, value)} or null`;
-    case 'union':
-      return (schema.options as FieldSchema[])
-        .map((option) => typeName(option, value))
-        .join(' or ');
-    case 'array':
-      return `an array of ${schema.item!.type}s`;
-    case 'strict_object':
-      return 'an object';
+      return 'must be an object';
     case 'picklist': {
-      if (typeof value !== 'string') return 'a string';
-      const names = schema.options!.map(String);
-      return `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
+      if (typeof issue.input !== 'string') return 'must be a string';
+      // `expected` is `("left" | "right" | "middle")`.
+      const names = Array.from(issue.expected!.matchAll(/"([^"]*)"/g), (match) => match[1]);
+      return `must be ${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
     }
+    case 'union':
+      // `keys` is the only union of a request.
+      if (issue.expected === '(string | Array)') return 'must be a string or an array of strings';
+      return `must be ${issue.expected}`;
     default:
-      return `a ${schema.type}`;
-  }
-}
-
-/** Rejects the first field, in the schema's order, that doesn't have its type. */
-function checkTypes(body: Record<string, unknown>, schema: BodySchema, path = ''): void {
-  for (const [name, entry] of Object.entries(schema.entries)) {
-    const value = body[name];
-    if (!hasType(value, entry)) {
-      throw invalidField(`${path}${name}`, `must be ${typeName(entry, value)}`);
-    }
-    const nested = nestedSchema(entry);
-    if (nested && isObject(value)) checkTypes(value, nested, `${path}${name}.`);
+      return `must be ${issue.expected}`;
   }
 }
 
@@ -222,9 +205,13 @@ function checkTypes(body: Record<string, unknown>, schema: BodySchema, path = ''
  * The body with its fields' types checked against `schema`. Only the types: ranges, lengths and
  * formats are use-case rules, applied by the application.
  */
-export function typedBody<S extends DtoSchema & BodySchema>(schema: S, body: unknown): DtoOf<S> {
+export function typedBody<S extends DtoSchema>(schema: S, body: unknown): DtoOf<S> {
   if (!isObject(body)) throw invalidField('body', 'must be a JSON object');
-  checkTypes(body, schema);
+  const result = v.safeParse(schema, body);
+  const array = arrayAsObject(body, result.output);
+  if (array !== undefined) throw invalidField(array, 'must be an object');
+  const issue = result.issues?.find(isTypeIssue);
+  if (issue) throw invalidField(v.getDotPath(issue) ?? 'body', typeMessage(issue));
   return body;
 }
 

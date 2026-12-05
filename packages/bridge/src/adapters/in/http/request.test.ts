@@ -224,7 +224,6 @@ describe('requireNoBody', () => {
 describe('typedBody', () => {
   const capture = { quietForMs: 100, firstWithinMs: 0, timeoutMs: 0, settleMs: 0 };
 
-  // Every field set, so a field of a kind `typedBody` doesn't support fails here.
   it.each([
     ['focus', FocusRequestSchema, { target: 'mcp', title: 't' }],
     ['click', ClickRequestSchema, { x: 1, y: 2, button: 'left', mark: false, capture }],
@@ -252,8 +251,8 @@ describe('typedBody', () => {
 
   const click = { x: 1, y: 2 };
   it.each([
-    [MarkerRequestSchema, {}, 'label', 'must be a string'],
-    [StartSessionRequestSchema, { name: 'n', run: 1 }, 'run', 'must be a string or null'],
+    [MarkerRequestSchema, {}, 'label', 'is required'],
+    [StartSessionRequestSchema, { name: 'n', run: 1 }, 'run', 'must be a string'],
     [ClickRequestSchema, { ...click, x: '1' }, 'x', 'must be a number'],
     [ClickRequestSchema, { ...click, x: Infinity }, 'x', 'must be a number'],
     [ClickRequestSchema, { ...click, button: 'up' }, 'button', 'must be left, right or middle'],
@@ -262,6 +261,15 @@ describe('typedBody', () => {
     [KeysRequestSchema, { keys: ['a', 1] }, 'keys', 'must be a string or an array of strings'],
     [ClickRequestSchema, { ...click, capture: [] }, 'capture', 'must be an object'],
     [ClickRequestSchema, { ...click, capture: null }, 'capture', 'must be an object'],
+    [
+      ClickRequestSchema,
+      { ...click, capture: [{ quietForMs: 1 }] },
+      'capture',
+      'must be an object',
+    ],
+    [ClickRequestSchema, { ...click, zz: 1 }, 'zz', 'unknown field'],
+    // A range violation earlier in the schema doesn't hide a type error.
+    [ClickRequestSchema, { x: 1.5, y: '2' }, 'y', 'must be a number'],
     [
       ClickRequestSchema,
       { ...click, capture: { settleMs: '1' } },
@@ -287,13 +295,6 @@ describe('typedBody', () => {
     for (const body of [undefined, null, 'x', []]) {
       expect(() => typedBody(MarkerRequestSchema, body)).toThrow(refused('body'));
     }
-  });
-
-  it('does not pass a field of a kind it does not support', () => {
-    const schema = { entries: { when: { type: 'date' } } } as unknown as Parameters<
-      typeof typedBody
-    >[0];
-    expect(() => typedBody(schema, { when: new Date(0) })).toThrow('date is not supported');
   });
 });
 
