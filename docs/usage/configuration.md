@@ -15,7 +15,9 @@ Precedence: **CLI flags > environment variables > config file > defaults**.
   `[config] WARN tcp.prot: unknown setting in …\config.json, ignored`. Saving keeps it in the file.
   An invalid value of a known setting still stops the start.
 - The file may start with a UTF-8 byte order mark (Notepad and PowerShell add one). Each save is
-  flushed to disk, and the previous file stays next to it as `config.json.bak`.
+  flushed to disk, and the previous file stays next to it as `config.json.bak`. If something else
+  holds the file for a moment (on Windows, an antivirus scan), the save tries again for about half
+  a second.
 - A file that isn't valid JSON (a trailing comma, say) stops the start with an error that names the
   file, what is wrong and the `.bak`. Only a blank file (empty, or just white space or NUL bytes, as
   a hard reset can leave it) is replaced by the `.bak`, with a `[config]` warning.
