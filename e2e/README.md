@@ -142,8 +142,11 @@ flowchart LR
 ```
 
 The UI server is the same, but the bridge behind it is a small server in the test that answers what
-the test scripts. Its answers are typed and checked with the schemas in `packages/shared`, so they
-can't drift from the contract. No bridge process runs, so nothing can type on the machine.
+the test scripts. Its answers and request bodies are checked with the schemas in `packages/shared`,
+and query parameters against the endpoints of the OpenAPI spec. Its behaviour is only what the tests
+need; `api/stub-bridge.test.ts` runs the part they rely on (the stream's replay after
+`Last-Event-ID`, the refused parameters) against it and the real bridge. No bridge process runs, so
+nothing can type on the machine.
 
 ### Screen reader
 
@@ -238,6 +241,7 @@ The shipped CLI, in journeys:
 | `status.test.ts`    | `GET /status`                                              |
 | `http.test.ts`      | rules of every request: version header, errors, access     |
 | `lifecycle.test.ts` | the process: shutdown, restart, failed starts, flags, logs |
+| `stub-bridge.test.ts` | the [UI's stub](#ui-stubbed-bridge) behaves like the bridge |
 
 ### UI, real bridge
 

@@ -12,24 +12,46 @@ import {
   InputCaptureSchema,
   KeysRequestSchema,
   type KeysRequestDto,
-  MarkerRequestSchema,
   SessionListSchema,
   SpeechEntrySchema,
-  SpeechListSchema,
   StatusSchema,
   type ConfigDto,
   type DtoSchema,
   type ErrorBodyDto,
   type ErrorCode,
-  type MarkerRequestDto,
   type ServiceStatusDto,
   type SessionListDto,
   type SpeechEntryDto,
   type StatusDto,
 } from '@screenreader-speech-capture/shared';
+import { PARAMETERS, PATHS } from '@screenreader-speech-capture/shared/openapi-spec';
 
 // A bridge that answers what a test scripts, for the states a real one can't produce on demand.
-// Whatever a test gives it is checked against the contract, so it can't drift from the bridge.
+// Answers and request bodies are checked against the contract's schemas, and query parameters
+// against its endpoints. Its behaviour is only what the tests need; api/stub-bridge.test.ts holds
+// the part they rely on against the real bridge.
+
+interface Parameter {
+  readonly $ref?: string;
+  readonly name?: string;
+  readonly in?: string;
+}
+
+const ENDPOINTS = PATHS as unknown as Record<
+  string,
+  Record<string, { readonly parameters?: readonly Parameter[] } | undefined> | undefined
+>;
+const SHARED_PARAMETERS: Record<string, Parameter> = PARAMETERS;
+
+/** The query parameters the API's endpoint takes, `undefined` for a path it doesn't have. */
+function queryOf(method: string, path: string): string[] | undefined {
+  const endpoint = ENDPOINTS[path]?.[method.toLowerCase()];
+  if (endpoint === undefined) return undefined;
+  return (endpoint.parameters ?? [])
+    .map((p) => (p.$ref === undefined ? p : SHARED_PARAMETERS[p.$ref.split('/').at(-1)!]!))
+    .filter((p) => p.in === 'query')
+    .map((p) => p.name!);
+}
 
 /** Returns `value` if it matches the contract; otherwise throws in the test that supplied it. */
 function checked<T>(schema: DtoSchema, value: T): T {
@@ -91,13 +113,13 @@ function defaultConfig(): ConfigDto {
 export type StubRoute =
   | 'GET /status'
   | 'GET /sessions'
-  | 'GET /speech'
   | 'GET /speech/stream'
   | 'GET /config'
   | 'GET /config/overrides'
-  | 'POST /markers'
   | 'POST /input/keys'
   // Without an answer of their own: only for `refuse`.
+  | 'GET /speech'
+  | 'POST /markers'
   | 'POST /sessions'
   | 'POST /sessions/end'
   | 'DELETE /sessions'
@@ -190,20 +212,20 @@ export async function startStubBridge(): Promise<StubBridge> {
     res.once('close', () => streams.delete(res));
   };
 
-  /** Records an entry outside any session and sends it to the open streams. */
-  const record = (
-    from: Pick<SpeechEntryDto, 'kind' | 'text' | 'source' | 'connectionId'>,
-  ): SpeechEntryDto => {
+  /** Records a line of speech outside any session and sends it to the open streams. */
+  const say = (text: string) => {
     const entry = checked<SpeechEntryDto>(SpeechEntrySchema, {
-      ...from,
       seq: entries.length + 1,
+      kind: 'speech',
+      text,
+      source: 'tcp',
+      connectionId: 1,
       receivedAt: new Date().toISOString(),
       voice: null,
       sessionId: null,
     });
     entries.push(entry);
     for (const [res, session] of streams) if (inScope(entry, session)) res.write(frame(entry));
-    return entry;
   };
 
   const answer = (req: http.IncomingMessage, res: http.ServerResponse, body: unknown) => {
@@ -211,6 +233,16 @@ export async function startStubBridge(): Promise<StubBridge> {
     const route = `${req.method} ${pathname.slice(API_PREFIX.length)}`;
     const lastEventId = req.headers['last-event-id']?.toString();
     requests.push({ route, query: searchParams, lastEventId, body });
+    // Like the real bridge, before anything else: a parameter the endpoint doesn't take.
+    const takes = queryOf(req.method ?? '', pathname.slice(API_PREFIX.length));
+    const unknown = takes && [...searchParams.keys()].find((name) => !takes.includes(name));
+    if (unknown !== undefined) {
+      return sendError(res, {
+        code: 'INVALID_REQUEST',
+        message: `${unknown}: unknown query parameter`,
+        details: { field: unknown },
+      });
+    }
     const startSeq = entries.length;
     hooks.get(route)?.();
     const refusal = refusals.get(route);
@@ -225,20 +257,10 @@ export async function startStubBridge(): Promise<StubBridge> {
         return sendJson(res, 200, config);
       case 'GET /config/overrides':
         return sendJson(res, 200, checked(ConfigOverridesSchema, { overrides: {} }));
-      case 'GET /speech': {
-        const page = after(Number(searchParams.get('since') ?? 0), session);
-        const answer = { entries: page, truncated: false, hasMore: false };
-        return sendJson(res, 200, checked(SpeechListSchema, answer));
-      }
       case 'GET /speech/stream': {
-        const since = Number(lastEventId ?? searchParams.get('since') ?? 0);
+        const since = Number(lastEventId ?? 0);
         const start = () => startStream(res, since, session);
         return waiting ? void waiting.push(start) : start();
-      }
-      case 'POST /markers': {
-        const { label } = checked(MarkerRequestSchema, body as MarkerRequestDto);
-        const marker = { kind: 'marker', text: label, source: 'api', connectionId: null } as const;
-        return sendJson(res, 201, record(marker));
       }
       case 'POST /input/keys': {
         const { capture } = checked(KeysRequestSchema, body as KeysRequestDto);
@@ -293,9 +315,7 @@ export async function startStubBridge(): Promise<StubBridge> {
       sessions = checked(SessionListSchema, next);
     },
     requests,
-    say: (text) => {
-      record({ kind: 'speech', text, source: 'tcp', connectionId: 1 });
-    },
+    say,
     on: (route, run) => {
       hooks.set(route, run);
     },
