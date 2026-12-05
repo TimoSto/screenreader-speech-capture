@@ -51,6 +51,8 @@ export class SupervisedService implements ProcessSupervisor {
   /** Bumped by every launch and stop, so callbacks of an older run do nothing. */
   #generation = 0;
   #waiters: (() => void)[] = [];
+  /** Launches still preparing and kills still running: `stop()` waits for them. */
+  readonly #pending = new Set<Promise<unknown>>();
 
   readonly #deps: SupervisedServiceDeps;
 
@@ -99,7 +101,16 @@ export class SupervisedService implements ProcessSupervisor {
     const wasStopped = this.#state === 'stopped';
     this.#setState('stopped');
     if (!wasStopped) this.#deps.logger.info(`${this.#deps.name} stopped`);
-    if (child) await child.kill();
+    if (child) this.#track(child.kill());
+    // Also what an earlier crash or the aborted preparation is still ending: the bridge exits
+    // after this, which would leave those processes behind.
+    await Promise.allSettled(this.#pending);
+  }
+
+  #track(work: Promise<unknown>): void {
+    this.#pending.add(work);
+    const done = () => void this.#pending.delete(work);
+    void work.then(done, done);
   }
 
   #resolved(): ResolvedSettings {
@@ -134,7 +145,7 @@ export class SupervisedService implements ProcessSupervisor {
       this.#crashed(null, 'failed to start', cause);
     };
 
-    runner
+    const launched = runner
       .prepare(settings, abort.signal)
       .then(
         async (spawn) => {
@@ -157,6 +168,7 @@ export class SupervisedService implements ProcessSupervisor {
       )
       // `spawn` throws at once for some failures. Left unhandled, that would end the bridge.
       .catch((error: unknown) => failed('could not be started', error));
+    this.#track(launched);
   }
 
   /** Follows a spawned child: until its port opens, and until it ends. */
@@ -177,7 +189,7 @@ export class SupervisedService implements ProcessSupervisor {
       if (!current()) return;
       this.#child = null;
       // A child that dies leaves its own children behind: end them too.
-      void child.kill();
+      this.#track(child.kill());
       if (failure !== undefined) {
         cause = `could not be started: ${failure}`;
         logger.error(`${name} ${cause}`);
@@ -201,7 +213,7 @@ export class SupervisedService implements ProcessSupervisor {
       } else {
         cause = `did not open port ${settings.port} in time`;
         logger.error(`${name} ${cause}, killing it`);
-        void child.kill();
+        this.#track(child.kill());
       }
     });
   }

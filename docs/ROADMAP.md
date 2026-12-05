@@ -101,7 +101,8 @@ GitHub issues. This file only tracks milestones.
 
 ### M7 Distribution 🚧
 
-- [ ] CI: Windows runner (Linux CI exists since M1)
+- [ ] CI: Windows runner (Linux CI exists since M1). Build, tests and API e2e run on it; the
+      robotjs input and a bridge start with the Playwright server don't yet
 - [x] Releases from PR titles (independent versions, tags as the source of truth), manual npm
       publish from CI (stable from main, previews from branches)
 - [x] Smoke test on a real VM (NVDA + socket voice + Chrome), with [VM setup](usage/vm-setup.md)'s

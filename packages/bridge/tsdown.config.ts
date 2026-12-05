@@ -1,10 +1,11 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'tsdown';
 
 // The web UI (`packages/ui`, a SvelteKit BFF built with adapter-node) ships inside the package as
 // `dist/ui`; the bridge mounts its `handler.js` (src/adapters/in/http/ui-mount.ts). `pnpm -r`
 // builds the UI first because the bridge depends on it.
-const uiBuild = new URL('../ui/build', import.meta.url).pathname;
+const uiBuild = fileURLToPath(new URL('../ui/build', import.meta.url));
 if (!existsSync(`${uiBuild}/handler.js`)) {
   throw new Error(`The web UI is not built (${uiBuild}/handler.js is missing): run \`pnpm build\``);
 }

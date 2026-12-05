@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FakeClock, FakeProcessRunner, MemoryLogger } from '../../../test/fakes.js';
+import { FakeClock, FakeProcessRunner, MemoryLogger, settle } from '../../../test/fakes.js';
 import { RESTART_POLICY } from '../../domain/child-service.js';
 import { READY_TIMEOUT_MS, SupervisedService } from './supervised-service.js';
 
@@ -152,13 +152,32 @@ describe('SupervisedService', () => {
       runner.hold = new Promise((resolve) => (done = resolve));
     });
     const { settled } = await start();
-    await service.stop();
+    const stopped = settle(service.stop());
     await settled;
     expect(runner.prepared[0]!.aborted).toBe(true);
+    // The preparation may still be ending what it runs.
+    await clock.advance(0);
+    expect(stopped.done).toBe(false);
     done();
     await clock.advance(0);
+    expect(stopped.done).toBe(true);
     expect(runner.processes).toHaveLength(0);
     expect(service.status().state).toBe('stopped');
+  });
+
+  it('waits on stop until the rest of a crashed process is killed', async () => {
+    let killed!: () => void;
+    const { service, runner, clock, start } = setup();
+    await start();
+    runner.processes[0]!.holdKill = new Promise((resolve) => (killed = resolve));
+    runner.processes[0]!.end({ code: 1 });
+    await clock.advance(0);
+    const stopped = settle(service.stop());
+    await clock.advance(0);
+    expect(stopped.done).toBe(false);
+    killed();
+    await clock.advance(0);
+    expect(stopped.done).toBe(true);
   });
 
   it('does not restart when stopped during the delay', async () => {

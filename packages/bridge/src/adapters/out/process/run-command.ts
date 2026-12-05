@@ -49,9 +49,10 @@ export function runCommand(output: Logger, hiddenEnv?: readonly string[]): RunCo
     pipeLines(child, output);
 
     let ended: 'aborted' | 'timeout' | undefined;
+    let killed: Promise<void> | undefined;
     const end = (why: 'aborted' | 'timeout') => {
       ended ??= why;
-      void killTree(child);
+      killed ??= killTree(child);
     };
     const onAbort = () => end('aborted');
     signal?.addEventListener('abort', onAbort, { once: true });
@@ -75,9 +76,10 @@ export function runCommand(output: Logger, hiddenEnv?: readonly string[]): RunCo
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
-      // Normally the tree is gone by now. After an abort or timeout, `killTree` stops tracking it
-      // itself.
-      if (ended === undefined) releaseTree(child);
+      // The program may be gone while processes it started are not: settle only once the whole
+      // tree is. `killTree` stops tracking it itself; otherwise the tree is gone by now.
+      if (killed === undefined) releaseTree(child);
+      else await killed;
     }
   };
 }

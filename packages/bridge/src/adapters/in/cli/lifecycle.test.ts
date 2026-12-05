@@ -173,6 +173,16 @@ describe('runUntilStopped', () => {
     expect(bridge.reasons).toEqual(['SIGBREAK']);
   });
 
+  it('ends the child processes on any exit of the process, also while it starts', () => {
+    const proc = new FakeProcess();
+    let kills = 0;
+    void runUntilStopped(() => new Promise<never>(() => {}), proc, {
+      onForcedExit: () => void kills++,
+    });
+    proc.emit('exit', 0);
+    expect(kills).toBe(1);
+  });
+
   it('ends the child processes before a forced exit (watchdog and second signal)', async () => {
     for (const forcedBy of ['watchdog', 'second signal']) {
       const calls: string[] = [];

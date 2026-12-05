@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { childProcessRunner } from '../src/adapters/out/process/child-process-runner.js';
+import { runCommand } from '../src/adapters/out/process/run-command.js';
 import { SupervisedService } from '../src/application/services/supervised-service.js';
 import { MemoryLogger } from './fakes.js';
 import { eventually, freePort } from './helpers.js';
@@ -47,4 +48,51 @@ describe('a supervised child process', () => {
     expect(service.status()).toMatchObject({ state: 'running', restarts: 1 });
     expect(alive(grandchild)).toBe(false);
   });
+
+  it('has ended an install that was still running, and what it started, once stopped', async () => {
+    const output = new MemoryLogger();
+    // Stands in for an install: it starts a process of its own and doesn't end on SIGTERM.
+    const script = `
+      const { spawn } = require('node:child_process');
+      process.on('SIGTERM', () => {});
+      const child = spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)"], { stdio: 'ignore' });
+      console.log('pids ' + process.pid + ' ' + child.pid);
+      setInterval(() => {}, 1000);
+    `;
+    const service = new SupervisedService({
+      name: 'playwright',
+      settings: { host: '127.0.0.1', port: await freePort(), version: null },
+      defaultVersion: '9.9.9',
+      runner: childProcessRunner({
+        prepare: async (_settings, signal) => {
+          await runCommand(output)(process.execPath, ['-e', script], { signal });
+          throw new Error('the install was meant to be stopped');
+        },
+        output,
+      }),
+      clock: new SystemClock(),
+      logger: new MemoryLogger(),
+    });
+    void service.start();
+    const line = await eventually(
+      () => output.lines.find((text) => text.startsWith('info pids ')),
+      (found) => found !== undefined,
+    );
+    const pids = line!.split(' ').slice(2).map(Number);
+    cleanups.push(() => {
+      for (const pid of pids) if (alive(pid)) process.kill(pid, 'SIGKILL');
+      return Promise.resolve();
+    });
+
+    await service.stop();
+
+    // The grandchild is not ours to wait for: the system may take a moment to reap it. Well within
+    // the grace period before `SIGKILL`, so a stop that doesn't wait for the kill fails here.
+    await eventually(
+      () => pids.filter(alive),
+      (left) => left.length === 0,
+      50,
+    );
+    expect(pids.filter(alive)).toEqual([]);
+  }, 20_000);
 });

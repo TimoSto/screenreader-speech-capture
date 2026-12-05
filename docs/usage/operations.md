@@ -48,19 +48,21 @@ console window (`SIGHUP`) and `SIGTERM`. The bridge log names the signal
 
 1. stops accepting new HTTP and TCP connections and ends open SSE streams, `wait` requests and
    input requests (they get `503`; a key sequence sends no further chord),
-2. stops the child services and **kills their whole process tree**. On Windows, killing a process
-   does not kill its children, so without this the browsers started by the Playwright server would
-   stay open. The bridge uses `taskkill /T /F /PID <pid>`, limited to 5 seconds. On Linux
-   and macOS each service runs in its own process group, which gets `SIGTERM` and, 3 seconds
-   later, `SIGKILL`,
+2. stops the child services and **kills their whole process tree**, and waits until that is done,
+   also for an install that is still running and for what a crashed service left behind. On
+   Windows, killing a process does not kill its children, so without this the browsers started by
+   the Playwright server would stay open. The bridge uses `taskkill /T /F /PID <pid>`, limited to
+   5 seconds. On Linux and macOS each service runs in its own process group, which gets `SIGTERM`
+   and, 3 seconds later, `SIGKILL`,
 3. writes any buffered console output. The log file is written line by line as it goes, so it is
    always complete,
 4. exits with code `0` (or `1` if something failed on the way).
 
 If a shutdown step hangs, the bridge exits anyway after 10 seconds with code `1`. A second signal
 while it stops (Ctrl+C again) exits at once with code `1`. A signal that arrives while the bridge
-is still starting stops it as soon as it has started. Both ways of exiting early first kill the
-child services' process trees, so the Playwright server's browsers don't stay behind.
+is still starting stops it as soon as it has started. Every exit of the process, these early ones
+included, first kills the child services' process trees that are still there, so the Playwright
+server's browsers don't stay behind.
 
 If the bridge crashes (an uncaught exception or unhandled promise rejection), the error and its
 stack go into the bridge log, and the bridge stops as above and exits with code `1`.
