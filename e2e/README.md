@@ -192,8 +192,8 @@ flowchart LR
 The browser on the VM has to reach the UI under test, so that server listens on the test machine's
 address as the VM sees it (`E2E_TEST_HOST`); the bridge under test stays on loopback. Whoever
 reaches the UI can use the bridge behind it, so run these tests in a private network. That bridge
-can't type or move windows on the test machine: it is started with `support/no-native-input.mjs`,
-which keeps its native libraries from loading.
+can't type or move windows on the test machine: it is started with `nativeInput: 'off'`
+(`support/no-native-input.mjs`), which keeps its native libraries from loading.
 
 A UI [hides its log](../docs/usage/web-ui.md#accessibility-of-the-ui-itself) only when it is opened
 on its bridge's own machine. The tests of that view open `<SR_SPEECH_URL>/ui/`, the UI installed on
@@ -224,7 +224,8 @@ the cases the layers below cover.
 
 The shipped CLI, in journeys:
 
-- every operation of the API outside `/input/*` is called at least once,
+- every operation of the API is called at least once, `/input/*` against the
+  [recording fake](#rules),
 - answers are checked against the schemas in `shared`, as are the `entry` and `session` events of
   the stream,
 - error cases only where they are a rule of the whole API or of the process (the error format,
@@ -237,6 +238,7 @@ The shipped CLI, in journeys:
 | `wait.test.ts`      | waiting for speech                                         |
 | `stream.test.ts`    | the speech stream: live, replay, truncation, events        |
 | `sessions.test.ts`  | sessions and the `session=` scopes                         |
+| `input.test.ts`     | native input against the recording fake                    |
 | `config.test.ts`    | precedence, saving, restarts, invalid settings             |
 | `status.test.ts`    | `GET /status`                                              |
 | `http.test.ts`      | rules of every request: version header, errors, access     |
@@ -283,9 +285,11 @@ For all tests:
 
 For API and UI tests:
 
-- **No native input.** The built bridge has the real input injector, so `/input/*` would type on the
-  machine that runs the tests. API and real-bridge tests never call it, and never press what does
-  (**Send Insert+T** on the Setup page). That is tested against the stubbed bridge only.
+- **No native input.** The harness never starts a bridge with the real one. `startBridge` preloads
+  `support/fake-native-input.mjs`, which gives the bridge a fake robotjs that records what it is
+  asked to type or click (`inputCalls()`), and no koffi, so no window moves. A start fails if the
+  preload didn't take effect. `nativeInput: 'off'` makes native input unavailable instead. In the
+  UI, **Send Insert+T** is tested against the stubbed bridge.
 - **A bridge or stub per test.** Nothing is shared between tests, and each stops what it started.
 
 For UI tests:
@@ -346,7 +350,10 @@ e2e/                              listed in pnpm-workspace.yaml
     sse.ts                        reads a Server-Sent Events stream
     ui-server.ts                  starts the shipped dist/ui/index.js against a bridge URL
     stub-bridge.ts                HTTP + SSE server with scripted answers
-    no-native-input.mjs           preload for a bridge that must not type on this machine
+    fake-native-input.mjs         preload: native input is recorded, none reaches the machine
+    fake-robotjs.mjs              the robotjs it gives the bridge
+    native-input-hooks.mjs        the module hook that swaps it in
+    no-native-input.mjs           preload: native input is unavailable
     api.ts                        requests of the API, checked against the schemas
   api/
     helpers.ts                    support/api.ts and what needs Vitest
@@ -375,6 +382,7 @@ The fake voice speaks the socket voice's
 | restart on the same files                   | `restartTestBridge` (API), the `restartBridge` fixture (UI, same HTTP port) |
 | end the process and read its output and log | `terminate()` and `logFile` of the bridge                                   |
 | speak                                       | `speak`, or `connectVoice` to stay connected                                |
+| see what the bridge typed or clicked        | `inputCalls()` of the bridge                                                |
 | get a bridge and a UI in a UI test          | the `bridge` fixture; `page` opens the UI that talks to it                  |
 | give that bridge flags or a config file     | `test.use({ bridgeOptions: { args, config } })`                             |
 | read the speech log                         | the `speechLog` fixture                                                     |

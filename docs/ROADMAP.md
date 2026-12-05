@@ -199,8 +199,9 @@ Steps:
           `--help` and `--version`
     - [x] `--bridge-log` gets the log; at `debug` the speech is in the file and not on the console,
           unless `--console-speech`
-  - Not here: `/input/*` ([no native input](../e2e/README.md#rules)) and running Playwright and MCP
-    services, which need downloads
+  - [x] Native input against a recording fake of robotjs
+        ([no native input](../e2e/README.md#rules)): keys with and without capture, click, focus
+  - Not here: running Playwright and MCP services, which need downloads
 - [x] UI tests against the real bridge (`e2e/ui/bridge/`)
   - [x] CI job `E2E UI`, on the `dist` that the `Build` job uploads (Playwright report on failure)
   - [x] Harness: the standalone UI server and the fixtures

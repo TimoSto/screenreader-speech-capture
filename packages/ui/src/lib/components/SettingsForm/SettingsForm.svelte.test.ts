@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { SettingRejected } from '#lib/core/config.js';
 import {
@@ -27,6 +27,22 @@ const save = () => page.getByRole('button', { name: 'Save speech capture setting
 const revertButton = () => page.getByRole('button', { name: 'Revert speech capture settings' });
 /** The focused element as the document sees it: the Material host, not what is in its shadow. */
 const focused = () => document.activeElement?.localName;
+
+/**
+ * Clicks `option` of the list that `select` opens, once the list has finished opening. While it
+ * grows, an option can move between the press and the release of a click, which then chooses
+ * nothing; Playwright's check that the option is stable doesn't prevent that on a busy machine.
+ */
+async function choose(select: Locator, option: string): Promise<void> {
+  const opened = new Promise((resolve) =>
+    document.querySelector('md-outlined-select')!.addEventListener('opened', resolve, {
+      once: true,
+    }),
+  );
+  await select.click();
+  await opened;
+  await page.getByRole('option', { name: option }).click();
+}
 
 describe('SettingsForm with the TCP port', () => {
   const props = ({
@@ -302,10 +318,6 @@ describe('SettingsForm with the port and the encoding', () => {
     });
 
   const select = () => page.getByRole('combobox', { name: 'Text encoding' });
-  const choose = async (name: string) => {
-    await select().click();
-    await page.getByRole('option', { name }).click();
-  };
   const shownEncoding = () => document.querySelector('md-outlined-select')!.value;
 
   it('shows the saved encoding', async () => {
@@ -322,7 +334,7 @@ describe('SettingsForm with the port and the encoding', () => {
   it('saves a chosen encoding, and only what changed', async () => {
     const onSave = vi.fn(() => Promise.resolve());
     await render(SettingsForm, props({ onSave }));
-    await choose('windows-1251 (Cyrillic)');
+    await choose(select(), 'windows-1251 (Cyrillic)');
     await save().click();
     expect(onSave).toHaveBeenCalledWith({ tcp: { encoding: 'windows-1251' } });
   });
@@ -331,7 +343,7 @@ describe('SettingsForm with the port and the encoding', () => {
     const onSave = vi.fn(() => Promise.resolve());
     await render(SettingsForm, props({ onSave }));
     await page.getByRole('textbox', { name: 'TCP port' }).fill('4450');
-    await choose('utf-8 (Unicode)');
+    await choose(select(), 'utf-8 (Unicode)');
     await save().click();
     expect(onSave).toHaveBeenCalledWith({ tcp: { port: 4450, encoding: 'utf-8' } });
   });
@@ -349,7 +361,7 @@ describe('SettingsForm with the port and the encoding', () => {
 
   it('puts the saved encoding back on Revert', async () => {
     await render(SettingsForm, props());
-    await choose('windows-1251 (Cyrillic)');
+    await choose(select(), 'windows-1251 (Cyrillic)');
     await revertButton().click();
     await expect.poll(shownEncoding).toBe('windows-1252');
     await expect.element(save()).toHaveAttribute('aria-disabled', 'true');
@@ -575,8 +587,7 @@ describe('SettingsForm with the log level', () => {
   it('saves a chosen level', async () => {
     const onSave = vi.fn(() => Promise.resolve());
     await render(SettingsForm, props({ onSave }));
-    await level().click();
-    await page.getByRole('option', { name: 'debug (everything, with the speech)' }).click();
+    await choose(level(), 'debug (everything, with the speech)');
     await page.getByRole('button', { name: 'Save bridge log settings' }).click();
     expect(onSave).toHaveBeenCalledWith({ log: { level: 'debug' } });
   });

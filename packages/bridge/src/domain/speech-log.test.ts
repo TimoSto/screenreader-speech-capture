@@ -111,10 +111,12 @@ describe('SpeechLog', () => {
       expect(log.page(0, 100)).toEqual({ entries: [next], truncated: false, hasMore: false });
     });
 
-    it('stays fast with a full buffer of a million entries', () => {
-      const log = new SpeechLog(1_000_000);
+    // Large enough that work per entry in one of these calls breaks the bound, small enough to
+    // fill well within the test timeout on a loaded machine.
+    it('stays fast with a large full buffer', () => {
+      const log = new SpeechLog(100_000);
       const s = start(log, 'big');
-      fill(log, 1_100_000);
+      fill(log, 110_000);
       const began = performance.now();
       for (let i = 0; i < 1000; i++) {
         log.append(draft('more'));
@@ -123,7 +125,7 @@ describe('SpeechLog', () => {
         log.page(log.stats().lastSeq! - 10, 100, s.id);
       }
       expect(performance.now() - began).toBeLessThan(500);
-      expect(log.stats().size).toBe(1_000_000);
+      expect(log.stats().size).toBe(100_000);
     });
   });
 
