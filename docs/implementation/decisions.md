@@ -14,6 +14,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Settings apply on the next start](#settings-apply-on-the-next-start) ([#139](https://github.com/TimoSto/screenreader-speech-capture/pull/139))
 - [A TCP port that can't be used is asked for, never picked](#a-tcp-port-that-cant-be-used-is-asked-for-never-picked) ([#442](https://github.com/TimoSto/screenreader-speech-capture/pull/442))
 - [The config file tolerates unknown settings](#the-config-file-tolerates-unknown-settings) ([#330](https://github.com/TimoSto/screenreader-speech-capture/pull/330))
+- [A speech line is cut at 16 KiB by default](#a-speech-line-is-cut-at-16-kib-by-default) ([#529](https://github.com/TimoSto/screenreader-speech-capture/pull/529))
 - [The bridge supervises Playwright and installs its version](#the-bridge-supervises-playwright-and-installs-its-version) ([#459](https://github.com/TimoSto/screenreader-speech-capture/pull/459))
 - [One shutdown signal](#one-shutdown-signal) ([#350](https://github.com/TimoSto/screenreader-speech-capture/pull/350))
 - [The bridge has no web framework](#the-bridge-has-no-web-framework) ([#498](https://github.com/TimoSto/screenreader-speech-capture/pull/498))
