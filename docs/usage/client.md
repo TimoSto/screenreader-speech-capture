@@ -31,7 +31,7 @@ Coming from `screenreader-speech-capture-client`? See
 
 For Playwright tests against a bridge on a VM ([VM setup](vm-setup.md#checklist) done):
 
-1. Node ≥ 20 on the machine that runs the tests.
+1. Node ≥ 22 on the machine that runs the tests.
 2. Install the client, pinned: `npm i -D @screenreader-speech-capture/client@<version> @types/node`.
    `npm view @screenreader-speech-capture/client version` prints the newest version.
 3. Point the client at the bridge: `npx @screenreader-speech-capture/client config set url http://<vm>:5151`.

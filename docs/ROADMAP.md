@@ -15,7 +15,7 @@ GitHub issues. This file only tracks milestones.
 ### M1 Capture core ✅
 
 - [x] pnpm monorepo, TypeScript, ESLint + Prettier, Vitest, `packages/shared` API contract
-- [x] Minimal Linux CI: jobs `lint` (lint, format, typecheck), `test`, all on Node 25 (`.nvmrc`), `build`
+- [x] Minimal Linux CI: jobs `lint` (lint, format, typecheck), `test`, all on Node 24 (`.nvmrc`), `build`
 - [x] TCP listener: framing, `voice=<id>` header, decoding with the configured code page
 - [x] In-memory buffer (capped), `seq`, `truncated`
 - [x] HTTP API v1: speech, wait, markers, status, SSE stream, `GET /config`

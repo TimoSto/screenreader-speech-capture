@@ -1,6 +1,6 @@
 import type { CallOptions } from '../../../domain/call-options.js';
 
-/** A signal that aborts with whichever aborts first. `AbortSignal.any` needs Node 20.3. */
+/** A signal that aborts with whichever aborts first. */
 export function either(a: AbortSignal, b: AbortSignal): AbortSignal {
   const first = new AbortController();
   for (const signal of [a, b]) {

@@ -214,7 +214,8 @@ For `packages/ui`:
 ## CI & releases
 
 - **CI** (`.github/workflows/ci.yml`) runs on every push, and on the pull requests of forks
-  (`main` is protected and only changes through PRs), on Linux:
+  (`main` is protected and only changes through PRs), and again before
+  [publishing](#releases), on Linux:
   - `Lint`: `pnpm lint`, `format:check` and `typecheck`,
   - `Test`: `pnpm test`, the UI's component tests in Chromium and the client's tests against a real
     bridge included,
@@ -223,6 +224,10 @@ For `packages/ui`:
     on as an artifact),
   - `E2E UI`: the UI e2e tests in Chromium against the same artifact; the Playwright report is
     uploaded when they fail,
+  - `Bridge on Node 22.12`: the bridge accepts older Node versions than the tooling (`.nvmrc`)
+    needs, so the bridge and shared tests and the API e2e tests against the built bridge also run on
+    the oldest version its `engines` accepts. A new floor changes `engines`, the tsdown `target` and
+    the job's version,
   - `Peer range`: the packed client installed into a test project
     (`packages/client/test/consumer`) with the oldest and the current `@playwright/test` it accepts,
     type-checked and its tests listed. No test runs, so a new floor also needs one real run against a
@@ -272,9 +277,10 @@ shows in its summary what publishing that branch would release.
 **Publishing** is manual and has two steps:
 
 1. **Stage:** run **Actions → Publish → Run workflow**, pick the branch and the **package**
-   (`both` by default, or only `bridge` / `client`). CI builds the packages and **stages** them on
-   npm (`npm stage publish`, trusted publishing, no token). Anyone with write access can do this.
-   Nothing is installable yet.
+   (`both` by default, or only `bridge` / `client`). The workflow first runs all of
+   [CI](#ci--releases) on that commit and stops if a job fails. Then it builds the packages and
+   **stages** them on npm (`npm stage publish`, trusted publishing, no token). Anyone with write
+   access can do this. Nothing is installable yet.
 2. **Approve:** the maintainer approves each staged package with 2FA, on npmjs.com (package →
    **Staged Packages** → **Approve**) or with `npm stage list <package>` and
    `npm stage approve <stage-id>`. CI can't do this step, so nobody else can release.

@@ -98,7 +98,7 @@ It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor
   unlocked desktop session. You need administrator rights to register the voice and open the
   firewall, and internet access on the first start, which downloads Playwright and Chromium (a few
   hundred MB each). All of it: [VM setup](docs/usage/vm-setup.md#requirements).
-- **Where tests or agents run:** any OS with Node.js ≥ 20 that can reach the VM's port 5151.
+- **Where tests or agents run:** any OS with Node.js ≥ 22 that can reach the VM's port 5151.
 
 ## Quick start
 
