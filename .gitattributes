@@ -1,0 +1,2 @@
+# LF on every platform: tests compare file contents, and a Windows checkout would get CRLF.
+* text=auto eol=lf

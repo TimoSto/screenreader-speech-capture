@@ -346,6 +346,8 @@ export class ScriptedPrompt implements OperatorPrompt {
 /** A process of {@link FakeProcessRunner}: runs until the test ends it, or it is killed. */
 export class FakeProcess {
   kills = 0;
+  /** `kill` resolves only once this does, if set. */
+  holdKill: Promise<void> | undefined;
   readonly exited: Promise<ProcessExit>;
   #exit!: (exit: ProcessExit) => void;
 
@@ -360,7 +362,7 @@ export class FakeProcess {
   kill(): Promise<void> {
     this.kills++;
     this.end({ signal: 'SIGKILL' });
-    return Promise.resolve();
+    return this.holdKill ?? Promise.resolve();
   }
 }
 

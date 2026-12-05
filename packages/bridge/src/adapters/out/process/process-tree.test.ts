@@ -39,35 +39,32 @@ describe('killTree', () => {
     await killTree(child);
   });
 
-  it.skipIf(process.platform === 'win32')(
-    'kills the child and the processes it started',
-    async () => {
-      // The child starts a grandchild that ignores its parent's death, and prints its pid.
-      const script = `
+  it('kills the child and the processes it started', async () => {
+    // The child starts a grandchild that ignores its parent's death, and prints its pid.
+    const script = `
         const { spawn } = require('node:child_process');
         const g = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
         console.log(g.pid);
         setInterval(() => {}, 1000);
       `;
-      const child = spawn(process.execPath, ['-e', script], {
-        ...treeSpawnOptions,
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
-      const [chunk] = (await once(child.stdout, 'data')) as [Buffer];
-      const grandchild = Number(chunk.toString().trim());
-      expect(alive(grandchild)).toBe(true);
+    const child = spawn(process.execPath, ['-e', script], {
+      ...treeSpawnOptions,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const [chunk] = (await once(child.stdout, 'data')) as [Buffer];
+    const grandchild = Number(chunk.toString().trim());
+    expect(alive(grandchild)).toBe(true);
 
-      await killTree(child);
+    await killTree(child);
 
-      expect(child.exitCode !== null || child.signalCode !== null).toBe(true);
-      expect(
-        await eventually(
-          () => alive(grandchild),
-          (a) => !a,
-        ),
-      ).toBe(false);
-    },
-  );
+    expect(child.exitCode !== null || child.signalCode !== null).toBe(true);
+    expect(
+      await eventually(
+        () => alive(grandchild),
+        (a) => !a,
+      ),
+    ).toBe(false);
+  });
 });
 
 describe('killTree on Windows', () => {
@@ -94,12 +91,13 @@ describe('killTree on Windows', () => {
   });
 });
 
-describe.skipIf(process.platform === 'win32')('killAllTreesNow', () => {
+describe('killAllTreesNow', () => {
   it('ends every tracked tree at once', async () => {
     const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], treeSpawnOptions);
     trackTree(child);
     killAllTreesNow();
     await once(child, 'exit');
-    expect(child.signalCode).toBe('SIGKILL');
+    // Windows has no signals: `taskkill` ends it with an exit code.
+    if (process.platform !== 'win32') expect(child.signalCode).toBe('SIGKILL');
   });
 });

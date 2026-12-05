@@ -75,7 +75,8 @@ describe('FsClientConfigStore', () => {
     async (step) => {
       await writeFile('{}');
       const denied = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
-      vi.spyOn(fs, step).mockRejectedValueOnce(denied);
+      // Every time: a blocked rename is tried again.
+      vi.spyOn(fs, step).mockRejectedValue(denied);
       const failed = store.save({ url: 'http://vm:1' });
       await expect(failed).rejects.toThrow(ClientConfigError);
       await expect(failed).rejects.toThrow(

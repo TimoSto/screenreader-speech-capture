@@ -68,32 +68,29 @@ describe('runCommand', () => {
     expect(Date.now() - started).toBeLessThan(5000);
   });
 
-  it.skipIf(process.platform === 'win32')(
-    'ends the whole tree on abort, not just the program',
-    async () => {
-      const output = new MemoryLogger();
-      const controller = new AbortController();
-      const script = `
+  it('ends the whole tree on abort, not just the program', async () => {
+    const output = new MemoryLogger();
+    const controller = new AbortController();
+    const script = `
         const { spawn } = require('node:child_process');
         const g = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
         console.log(g.pid);
         setInterval(() => {}, 1000);
       `;
-      const running = runCommand(output)(node, ['-e', script], { signal: controller.signal });
-      const grandchild = await eventually(
-        () => Number(output.lines[0]?.replace('info ', '')),
-        (pid) => pid > 0,
-      );
-      controller.abort();
-      await expect(running).rejects.toThrow(/was stopped/);
-      expect(
-        await eventually(
-          () => alive(grandchild),
-          (a) => !a,
-        ),
-      ).toBe(false);
-    },
-  );
+    const running = runCommand(output)(node, ['-e', script], { signal: controller.signal });
+    const grandchild = await eventually(
+      () => Number(output.lines[0]?.replace('info ', '')),
+      (pid) => pid > 0,
+    );
+    controller.abort();
+    await expect(running).rejects.toThrow(/was stopped/);
+    expect(
+      await eventually(
+        () => alive(grandchild),
+        (a) => !a,
+      ),
+    ).toBe(false);
+  });
 
   it('rejects at once when the signal is already aborted', async () => {
     const controller = new AbortController();

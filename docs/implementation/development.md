@@ -215,7 +215,7 @@ For `packages/ui`:
 
 - **CI** (`.github/workflows/ci.yml`) runs on every push, and on the pull requests of forks
   (`main` is protected and only changes through PRs), and again before
-  [publishing](#releases), on Linux:
+  [publishing](#releases), on Linux unless a job says otherwise:
   - `Lint`: `pnpm lint`, `format:check` and `typecheck`,
   - `Test`: `pnpm test`, the UI's component tests in Chromium and the client's tests against a real
     bridge included,
@@ -228,6 +228,7 @@ For `packages/ui`:
     needs, so the bridge and shared tests and the API e2e tests against the built bridge also run on
     the oldest version its `engines` accepts. A new floor changes `engines`, the tsdown `target` and
     the job's version,
+  - `Windows` (on Windows, the bridge's platform): builds, then `pnpm test` and the API e2e tests,
   - `Peer range`: the packed client installed into a test project
     (`packages/client/test/consumer`) with the oldest and the current `@playwright/test` it accepts,
     type-checked and its tests listed. No test runs, so a new floor also needs one real run against a
@@ -241,8 +242,8 @@ For `packages/ui`:
     and the job's versions,
   - `Determine versions` (not for forks): shows what [publishing](#releases) the branch would
     release,
-  - Windows runner *(planned, [M7](../ROADMAP.md#m7-distribution-))*: the Windows-only adapter (robotjs input) and a
-    bridge start with the Playwright server.
+  - on the Windows runner *(planned, [M7](../ROADMAP.md#m7-distribution-))*: the Windows-only
+    adapter (robotjs input) and a bridge start with the Playwright server.
 - The **smoke test on a real VM** (NVDA + socket voice + Chrome) runs by hand before a release
   until there is a VM that CI can use.
 - **Releases** are published by hand with the `Publish` workflow (see [Releases](#releases)).

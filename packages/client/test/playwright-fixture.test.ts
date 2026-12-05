@@ -2,6 +2,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { RecordingInputInjector } from '../../bridge/test/fakes.js';
 import { freePort, send, start } from '../../bridge/test/helpers.js';
+import { FAKE_SERVICE } from '../../bridge/test/processes.js';
 import { checkServerVersion } from '../src/adapters/in/playwright/check-version.js';
 import {
   sessionName,
@@ -127,8 +128,6 @@ describe('withTestSession', () => {
 });
 
 describe('checkServerVersion', () => {
-  const fakeService = new URL('../../bridge/test/fixtures/fake-service.mjs', import.meta.url);
-
   it("reports another version than the bridge's Playwright server runs", async () => {
     const port = await freePort();
     const b = await start(
@@ -137,7 +136,7 @@ describe('checkServerVersion', () => {
         playwrightLaunch: () =>
           Promise.resolve({
             command: process.execPath,
-            args: [fakeService.pathname, '--port', String(port)],
+            args: [FAKE_SERVICE, '--port', String(port)],
           }),
       },
     );

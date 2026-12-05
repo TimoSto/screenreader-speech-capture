@@ -21,7 +21,8 @@ export interface RunningProcess {
 export interface ProcessRunner {
   /**
    * Gets the program ready (for example installs it) and resolves with what starts it, which
-   * throws if it can't. `signal` aborts when the service is stopped meanwhile.
+   * throws if it can't. `signal` aborts when the service is stopped meanwhile: this then ends
+   * what it runs and settles, as stopping waits for it.
    */
   prepare(settings: ResolvedSettings, signal: AbortSignal): Promise<() => RunningProcess>;
   /** Whether something accepts connections on `host:port`. */

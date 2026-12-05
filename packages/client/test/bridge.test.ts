@@ -9,6 +9,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DisabledInputInjector } from '../../bridge/src/adapters/out/input/disabled-input-injector.js';
 import { FakeWindowSystem, RecordingInputInjector } from '../../bridge/test/fakes.js';
 import { eventually, freePort, send, start } from '../../bridge/test/helpers.js';
+import { FAKE_SERVICE } from '../../bridge/test/processes.js';
 import { SystemClock } from '../../bridge/src/adapters/out/clock/system-clock.js';
 import { EXIT, runCli } from '../src/adapters/in/cli/run.js';
 import { expectCliOutput } from './cli-output.js';
@@ -506,7 +507,6 @@ describe('native input', () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'sr-focus-'));
     onTestFinished(() => rm(dir, { recursive: true, force: true }));
     const pidFile = path.join(dir, 'service.pid');
-    const fakeService = new URL('../../bridge/test/fixtures/fake-service.mjs', import.meta.url);
     const windows = new FakeWindowSystem();
     const b = await start(
       { mcp: { enabled: true, port: await freePort() } },
@@ -515,7 +515,7 @@ describe('native input', () => {
         mcpLaunch: ({ port }) =>
           Promise.resolve({
             command: process.execPath,
-            args: [fakeService.pathname, '--port', String(port), '--pid', pidFile],
+            args: [FAKE_SERVICE, '--port', String(port), '--pid', pidFile],
           }),
       },
     );

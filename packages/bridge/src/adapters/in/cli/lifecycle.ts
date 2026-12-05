@@ -21,7 +21,8 @@ interface LifecycleOptions {
   flush?: () => Promise<void>;
   /**
    * Called right before the process exits without the bridge having stopped (watchdog, second
-   * signal), synchronously: the child processes would be left behind otherwise.
+   * signal), and again on any exit of the process, synchronously: the child processes would be
+   * left behind otherwise.
    */
   onForcedExit?: () => void;
 }
@@ -113,6 +114,9 @@ export async function runUntilStopped(
       () => exit(1),
     );
   };
+
+  // The backstop: an exit that came past `stop()`, for example while the bridge starts.
+  proc.on('exit', killLeftovers);
 
   for (const signal of shutdownSignals(proc.platform)) {
     proc.on(signal, () => {

@@ -87,6 +87,7 @@ sequenceDiagram
     LC->>TCP: stop
     LC->>CS: stopAll()
     CS->>OS: Windows: taskkill /T /F /PID<br/>Linux/macOS: SIGTERM to the group, SIGKILL after 3 s
+    Note over CS,OS: waits for the trees of running installs<br/>and crashed services too
     LC-->>Sig: done (log "stopped")
     Sig->>Sig: flush console, exit 0 (1 if a step failed)
     Note over Sig: a step hangs: exit 1 after 10 s<br/>a second signal: exit 1 at once
