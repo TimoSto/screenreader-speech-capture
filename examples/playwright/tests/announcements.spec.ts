@@ -1,17 +1,17 @@
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
 const page1 = `<!doctype html>
-<html lang="de">
-  <head><title>Beispiel Formular</title></head>
+<html lang="en">
+  <head><title>Example form</title></head>
   <body>
     <main>
-      <h1>Kontakt</h1>
+      <h1>Contact</h1>
       <label>Name <input name="name" /></label>
-      <button type="button" id="send">Absenden</button>
+      <button type="button" id="send">Submit</button>
       <div role="status" id="status"></div>
       <script>
         document.getElementById('send').addEventListener('click', () => {
-          document.getElementById('status').textContent = 'Nachricht abgesendet';
+          document.getElementById('status').textContent = 'Message sent';
         });
       </script>
     </main>
@@ -21,33 +21,35 @@ const page1 = `<!doctype html>
 // A data: URL, not `setContent`: a page without a URL is gone after a reload (about:blank).
 const pageUrl = `data:text/html;charset=utf-8,${encodeURIComponent(page1)}`;
 
-test.beforeEach(async ({ page }) => {
-  await page.goto(pageUrl);
+// The screen reader reads a page after it has loaded, with pauses: recorded as a step of its own,
+// so that speech can't satisfy a later assertion.
+const loadOptions = { firstWithin: 5000, quietFor: 3000, timeout: 45_000 };
+
+test.beforeEach(async ({ page, speech }) => {
+  await speech.record(() => page.goto(pageUrl), loadOptions);
 });
 
 test('the page title and heading are announced', async ({ page, speech }) => {
-  // Reloading makes the screen reader announce the page again. Recorded once the first load's
-  // announcement is over, so that one can't satisfy the test.
-  await speech.waitForSilence({ firstWithin: 2000 });
-  const { text } = await speech.record(() => page.reload());
-  expect(text).toMatch(/Beispiel Formular/);
-  expect(text).toMatch(/Kontakt/);
+  // Reloading makes the screen reader announce the page again.
+  const { text } = await speech.record(() => page.reload(), loadOptions);
+  expect(text).toMatch(/Example form/);
+  expect(text).toMatch(/Contact/);
 });
 
-test('a focused input is announced with its name and role', async ({ page, speech }) => {
+test('a focused input is announced with its name', async ({ page, speech }) => {
   const { text } = await speech.record(() => page.keyboard.press('Tab'));
-  // Role wording depends on the screen reader's language.
-  expect(text).toMatch(/Name\s+Eingabefeld\s+Leer/i);
+  // Only the name the page sets: the words for the role depend on the screen reader and its
+  // language.
+  expect(text).toMatch(/Name/);
 });
 
 test('Tab moves to the next control and announces it', async ({ page, speech }) => {
   await page.getByLabel('Name').focus();
   const { text } = await speech.record(() => page.keyboard.press('Tab'));
-  expect(text).toMatch(/Absenden/);
+  expect(text).toMatch(/Submit/);
 });
 
 test('a live region announces its update', async ({ page, speech }) => {
-  await speech.waitForSilence();
-  await page.getByRole('button', { name: 'Absenden' }).click();
-  await speech.waitForOutput('Nachricht abgesendet');
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await speech.waitForOutput(/Message sent/);
 });

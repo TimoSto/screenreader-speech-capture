@@ -1,32 +1,37 @@
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
 const html = `<!doctype html>
-<html lang="de">
-  <head><title>Überschriften</title></head>
+<html lang="en">
+  <head><title>Your basket</title></head>
   <body>
-    <h1>Start</h1>
-    <h2>Details</h2>
+    <p>Introduction</p>
+    <h2>Delivery address</h2>
   </body>
 </html>`;
 
 // A data: URL, not `setContent`: a page without a URL is gone after a reload (about:blank).
 const pageUrl = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 
+// The screen reader reads a page after it has loaded, with pauses: recorded as a step of its own,
+// so that speech can't satisfy a later assertion.
+const loadOptions = { firstWithin: 5000, quietFor: 3000, timeout: 45_000 };
+
 // The fixture gives the browser window OS-level focus before each test (turn off with
 // `speechCaptureFocus: false`), so native keys reach the page.
-test('the screen reader jumps to the next heading', async ({ page: p, recordKeys }) => {
-  await p.goto(pageUrl);
-  // Browse mode: H moves to the next heading (NVDA / JAWS quick navigation). The bridge records
-  // from right before the key until the speech pauses.
-  const { text } = await recordKeys('h');
-  expect(text).toMatch(/Überschrift/i);
+test.beforeEach(async ({ page, speech }) => {
+  await speech.record(() => page.goto(pageUrl), loadOptions);
 });
 
-test('Insert + T gives the page title', async ({ page: p, speech, recordKeys }) => {
-  await p.goto(pageUrl);
-  // The screen reader announces the title on load too: let that finish, so it can't satisfy the
-  // test. Then the native input Insert + T makes NVDA read the page title.
-  await speech.waitForSilence({ firstWithin: 2000 });
+test('the screen reader jumps to the next heading', async ({ recordKeys }) => {
+  // Browse mode: to the top of the page, then H, the next heading (NVDA / JAWS quick navigation).
+  // The bridge records from right before the key until the speech pauses.
+  await recordKeys('Control+Home');
+  const { text } = await recordKeys('h');
+  expect(text).toMatch(/Delivery address/);
+});
+
+test('Insert + T gives the page title', async ({ recordKeys }) => {
+  // The native input Insert + T makes NVDA read the page title.
   const { text } = await recordKeys('Insert+T');
-  expect(text).toMatch(/Überschriften/);
+  expect(text).toMatch(/Your basket/);
 });
