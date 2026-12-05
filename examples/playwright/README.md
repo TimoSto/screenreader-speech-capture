@@ -9,7 +9,7 @@ They need a VM with the bridge, a screen reader and the socket voice
 The pages and assertions are English. The tests assert only on the names the pages set, never on
 the screen reader's words for roles and states, so the screen reader's language doesn't matter
 ([Assert on what the page controls](../../docs/usage/writing-tests.md#assert-on-what-the-page-controls)).
-They are written for NVDA (its keys, such as `Insert+T`).
+They run with NVDA and JAWS.
 
 ## Run them
 

@@ -181,7 +181,7 @@ It teaches an agent how to use the CLI:
   act → wait → speech --since** when speech may come late, and **mark → act → wait-silence --since
   → speech --since** for typing through Playwright MCP,
 - that Playwright MCP is for setup, typing and the DOM, not for operating the controls under test,
-- the NVDA and JAWS keys (JAWS not yet tried), and to press single letters only in browse mode,
+- the NVDA and JAWS keys, and to press single letters only in browse mode,
 - that the browser must be in the foreground first, with keyboard focus in the page (`focus`
   after MCP opened a page, then the tab selection and a check), when to do that again, and the
   `--script` / `--geometry` fallback,
