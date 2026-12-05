@@ -1,5 +1,8 @@
 # Security
 
+**Only trusted users and machines may reach the HTTP port (`5151`):** whoever can reach it has full
+control of the VM, through the Playwright server and the input API.
+
 There is **no authentication**. The bridge's HTTP port (`5151`) is the only one
 reached from other machines: the API and the [Playwright server and MCP](playwright-mcp.md),
 which the bridge passes through on `/playwright` and `/playwright-mcp`. Anyone who can reach it

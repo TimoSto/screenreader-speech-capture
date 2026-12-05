@@ -15,7 +15,8 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "dev": "tsx watch src/bin/cli.ts",
+    "dev": "tsx watch src/bin/cli.ts --http-host 127.0.0.1 --no-playwright --no-mcp",
+    "dev:full": "tsx watch src/bin/cli.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
