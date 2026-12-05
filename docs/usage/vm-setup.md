@@ -8,8 +8,8 @@ How to prepare the Windows machine or VM: requirements, the socket voice, the sc
 
 ## Setup script
 
-[`scripts/setup-vm.ps1`](../../scripts/setup-vm.ps1) does steps 2 to 4 of the
-[checklist](#checklist) (except starting the bridge and the check from the test machine). Install
+[`scripts/setup-vm.ps1`](../../scripts/setup-vm.ps1) does steps 2 and 3 of the
+[checklist](#checklist) (except starting the bridge). Install
 [Node.js](#requirements) first, then run this in a new **normal** (non-elevated) PowerShell:
 
 ```powershell
@@ -55,16 +55,16 @@ In this order (*admin* = an elevated prompt, everything else as the normal user)
 1. Install [Node.js](#requirements) ≥ 22.12 (the LTS installer from nodejs.org, or
    `winget install OpenJS.NodeJS.LTS`), then
    [get PowerShell ready and check it](#nodejs-in-powershell).
-2. *Admin:* [install and register the socket voice](#socket-voice-setup).
+2. *Admin:* [install and register the socket voice](#socket-voice-setup), and
+   [open the firewall](#firewall) for port 5151.
 3. [Install the bridge](#install-the-bridge), pinned, and start it once: the first start downloads
    Playwright and Chromium.
-4. *Admin:* [open the firewall](#firewall) for port 5151, and check it from the test machine.
-5. Install NVDA or JAWS and [select the socket voice](#screen-reader-setup).
-6. [Check the setup](#checking-the-setup): speech arrives, and `status` shows a voice connection
-   and native input.
-7. [Prepare the VM](#prepare-the-vm): no sleep or lock, 100 % scaling, no notifications. For
+4. Install NVDA or JAWS and [select the socket voice](#screen-reader-setup).
+5. [Check the setup](#checking-the-setup): speech arrives, and `status`, run on the test machine,
+   shows a voice connection and native input. If it times out, see [Firewall](#firewall).
+6. [Prepare the VM](#prepare-the-vm): no sleep or lock, 100 % scaling, no notifications. For
    unattended runs also [auto-logon and autostart](#sign-in-and-autostart).
-8. Optional: take a VM snapshot, to reset to before every CI run.
+7. Optional: take a VM snapshot, to reset to before every CI run.
 
 No Windows machine yet? Start with [Getting a Windows VM](#getting-a-windows-vm).
 
