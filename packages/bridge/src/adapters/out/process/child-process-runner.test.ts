@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
-import { eventually, freePort } from '../../../../test/helpers.js';
+import { eventually } from '../../../../test/helpers.js';
 import type { RunningProcess } from '../../../application/ports/out/process-runner.js';
 import { childProcessRunner } from './child-process-runner.js';
 import type { Command } from './types.js';
@@ -19,9 +19,10 @@ afterEach(async () => {
   await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
 
-const fake = async (...args: string[]): Promise<Command> => ({
+/** The fake service on a port of its own choosing: none of these tests connects to it. */
+const fake = (...args: string[]): Command => ({
   command: process.execPath,
-  args: [FAKE_SERVICE, '--port', String(await freePort()), ...args],
+  args: [FAKE_SERVICE, '--port', '0', ...args],
 });
 
 async function run(command: Command, hiddenEnv?: readonly string[]) {
@@ -48,7 +49,7 @@ const printed = (output: MemoryLogger, text: string) =>
 
 describe('childProcessRunner', () => {
   it("writes the child's output to the log", async () => {
-    const { output, child } = await run(await fake());
+    const { output, child } = await run(fake());
     await printed(output, 'info Listening on');
     await printed(output, 'warn fake service warming up');
     expect(child.pid).toEqual(expect.any(Number));
@@ -58,8 +59,8 @@ describe('childProcessRunner', () => {
     process.env.SR_TEST_HIDDEN = 'secret';
     process.env.SR_TEST_SHOWN = 'shown';
     try {
-      const hidden = await run(await fake('--print-env', 'SR_TEST_HIDDEN'), ['SR_TEST_HIDDEN']);
-      const shown = await run(await fake('--print-env', 'SR_TEST_SHOWN'), ['SR_TEST_HIDDEN']);
+      const hidden = await run(fake('--print-env', 'SR_TEST_HIDDEN'), ['SR_TEST_HIDDEN']);
+      const shown = await run(fake('--print-env', 'SR_TEST_SHOWN'), ['SR_TEST_HIDDEN']);
       await printed(hidden.output, 'SR_TEST_HIDDEN unset');
       await printed(shown.output, 'SR_TEST_SHOWN=shown');
     } finally {
@@ -69,7 +70,7 @@ describe('childProcessRunner', () => {
   });
 
   it('reports the exit code', async () => {
-    const { child } = await run(await fake('--exit', '3'));
+    const { child } = await run(fake('--exit', '3'));
     await expect(child.exited).resolves.toEqual({ code: 3, signal: null });
   });
 
@@ -89,7 +90,7 @@ describe('childProcessRunner', () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'runner-'));
     dirs.push(dir);
     const pidFile = path.join(dir, 'grandchild.pid');
-    const { child, output } = await run(await fake('--grandchild', pidFile));
+    const { child, output } = await run(fake('--grandchild', pidFile));
     await printed(output, 'info Listening on');
     const grandchild = Number(await readFile(pidFile, 'utf8'));
     expect(alive(grandchild)).toBe(true);
@@ -107,7 +108,7 @@ describe('childProcessRunner', () => {
     const server = net.createServer().listen(0, '127.0.0.1');
     await once(server, 'listening');
     const { port } = server.address() as net.AddressInfo;
-    const { runner } = await run(await fake());
+    const { runner } = await run(fake());
     try {
       await expect(runner.portOpen('127.0.0.1', port)).resolves.toBe(true);
     } finally {

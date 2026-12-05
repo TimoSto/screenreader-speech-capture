@@ -8,7 +8,15 @@ import type { AddressInfo } from 'node:net';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DisabledInputInjector } from '../../bridge/src/adapters/out/input/disabled-input-injector.js';
 import { FakeWindowSystem, RecordingInputInjector } from '../../bridge/test/fakes.js';
-import { eventually, freePort, send, start } from '../../bridge/test/helpers.js';
+import {
+  captureLog,
+  countLogged,
+  eventually,
+  freePort,
+  logged,
+  send,
+  start,
+} from '../../bridge/test/helpers.js';
 import { FAKE_SERVICE } from '../../bridge/test/processes.js';
 import { SystemClock } from '../../bridge/src/adapters/out/clock/system-clock.js';
 import { EXIT, runCli } from '../src/adapters/in/cli/run.js';
@@ -25,11 +33,19 @@ import { createClientConfig, SpeechCaptureClient } from '../src/main.js';
 /** No config file and no SR_SPEECH_URL from the developer's machine. */
 const env = { SR_SPEECH_CLIENT_CONFIG: '/nonexistent/client.json' };
 
+/** What the bridge logs at debug when a live feed has started to follow the speech. */
+const FOLLOWING = 'speech stream: following';
+
 async function bridge(patch: object = {}, inputInjector?: RecordingInputInjector) {
-  const b = await start(patch, inputInjector ? { inputInjector } : {});
+  const { lines, sinks } = captureLog();
+  const b = await start(
+    { log: { level: 'debug' }, ...patch },
+    { sinks, ...(inputInjector ? { inputInjector } : {}) },
+  );
   const url = `http://127.0.0.1:${b.httpPort}`;
   return {
     url,
+    lines,
     tcpPort: b.tcpPort,
     say: (...lines: string[]) => send(b.tcpPort, lines.map((l) => `${l}\r\n`).join('')),
     client: (clientName?: string) => new SpeechCaptureClient({ baseUrl: url, env, clientName }),
@@ -90,13 +106,14 @@ describe('library', () => {
   });
 
   it('wait-silence --since mark:<label> waits for speech that comes after the call', async () => {
-    const { url, say } = await bridge();
+    const { url, lines, say } = await bridge();
     await say('before');
     await cli(['mark', 'save', '--url', url]);
     const args = ['wait-silence', '--since', 'mark:save', '--json', '--url', url];
     expect((await cli([...args, '--first-within', '100'])).stdout).toBe('{"status":"no-speech"}\n');
+    const followed = countLogged(lines, FOLLOWING);
     const waiting = cli([...args, '--quiet-for', '100']);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await logged(lines, FOLLOWING, followed + 1);
     await say('Saved');
     expect(await waiting).toMatchObject({ code: EXIT.ok, stdout: '{"status":"silent"}\n' });
   });
@@ -127,12 +144,12 @@ describe('library', () => {
   });
 
   it('waits on the live feed and keeps the session that was current when it started', async () => {
-    const { say, client } = await bridge();
+    const { lines, say, client } = await bridge();
     const sr = client();
     await sr.startSession('one');
     const wait = sr.waitForOutput('Submit', { session: 'current', timeout: 1000 });
     const later = sr.waitForOutput('Submit', { timeout: 1000 });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await logged(lines, FOLLOWING, 2);
     await client().startSession('two');
     await say('Submit, button');
     expect(await later).toMatchObject({ text: 'Submit, button', sessionId: 2 });
@@ -314,7 +331,8 @@ describe('onSpeech', () => {
     // The real clock: `seq` starts at the start time, as in production.
     const clock = new SystemClock();
     const port = await freePort();
-    const first = await start({ http: { port } }, { clock });
+    const { lines, sinks } = captureLog();
+    const first = await start({ http: { port }, log: { level: 'debug' } }, { clock, sinks });
     const sr = new SpeechCaptureClient({ baseUrl: `http://127.0.0.1:${port}`, env });
     const log: string[] = [];
     const errors: Error[] = [];
@@ -330,8 +348,9 @@ describe('onSpeech', () => {
     await vi.waitFor(() => expect(log).toEqual(['one', 'two']));
 
     const session = await sr.startSession('first run');
+    const followed = countLogged(lines, FOLLOWING);
     const quiet = sr.waitForSilence({ quietFor: 1500 }).catch((e: unknown) => e);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await logged(lines, FOLLOWING, followed + 1);
 
     await first.stop();
     const second = await start({ http: { port } }, { clock });
@@ -372,7 +391,8 @@ describe('input without an answer', () => {
 
 describe('a bridge that stops', () => {
   it('fails the waits that are running instead of reporting silence', async () => {
-    const b = await start();
+    const { lines, sinks } = captureLog();
+    const b = await start({ log: { level: 'debug' } }, { sinks });
     const url = `http://127.0.0.1:${b.httpPort}`;
     const sr = new SpeechCaptureClient({ baseUrl: url, env });
     const waits = [
@@ -384,7 +404,7 @@ describe('a bridge that stops', () => {
       cli(['wait-silence', '--quiet-for', '1500', '--json', '--url', url]),
       cli(['wait', 'never', '--timeout', '1500', '--json', '--url', url]),
     ];
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await logged(lines, FOLLOWING, waits.length + commands.length);
     // The helper's `afterEach` stops it a second time, which does nothing.
     await b.stop();
     await Promise.all(waits);
@@ -524,7 +544,6 @@ describe('native input', () => {
     await eventually(
       () => sr.status(),
       (status) => status.mcp.state === 'running',
-      300,
     );
     const pid = Number(await readFile(pidFile, 'utf8'));
     windows.addWindow(pid, 'Shop - Chromium');

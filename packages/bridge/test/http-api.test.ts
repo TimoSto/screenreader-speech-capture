@@ -14,7 +14,7 @@ import { DisabledWindowSystem } from '../src/adapters/out/input/disabled-window-
 import { bundledMcp } from '../src/adapters/out/mcp/playwright-mcp.js';
 import type { Bridge } from '../src/main.js';
 import { RecordingInputInjector } from './fakes.js';
-import { eventually, send, start, testConfig, api, captureLog, json } from './helpers.js';
+import { eventually, logged, send, start, testConfig, api, captureLog, json } from './helpers.js';
 
 const postJson = (body: string): RequestInit => ({
   method: 'POST',
@@ -208,9 +208,10 @@ describe('HTTP API', () => {
   });
 
   it('long-polls with wait until a matching line arrives', async () => {
-    const bridge = await start();
+    const { lines, sinks } = captureLog();
+    const bridge = await start({ log: { level: 'debug' } }, { sinks });
     const pending = fetch(api(bridge, '/speech/wait?contains=submit&normalize=1&timeoutMs=5000'));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await logged(lines, 'speech wait: waiting');
     await send(bridge.tcpPort, 'Name, edit\r\nSUBMIT, button\r\n');
 
     const response = await pending;
@@ -249,15 +250,15 @@ describe('HTTP API', () => {
 
   it('drops a wait quietly when the client disconnects', async () => {
     const { lines, sinks } = captureLog();
-    const bridge = await start({}, { sinks });
+    const bridge = await start({ log: { level: 'debug' } }, { sinks });
     const controller = new AbortController();
     const pending = fetch(api(bridge, '/speech/wait?contains=never&timeoutMs=60000'), {
       signal: controller.signal,
     }).catch(() => undefined);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await logged(lines, 'speech wait: waiting');
     controller.abort();
     await pending;
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await logged(lines, 'speech wait: the client hung up');
     expect(lines.filter((line) => line.includes('ERROR'))).toEqual([]);
   });
 
@@ -270,11 +271,9 @@ describe('HTTP API', () => {
     const socket = net.connect(bridge.httpPort, '127.0.0.1');
     socket.on('error', () => {});
     socket.write(wait + wait);
-    // Time to arrive: a wait answers nothing until it ends.
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await logged(lines, 'speech wait: waiting', 2);
     socket.destroy();
-    const hungUp = () => lines.filter((line) => line.includes('speech wait: the client hung up'));
-    expect(await eventually(hungUp, (found) => found.length === 2)).toHaveLength(2);
+    await logged(lines, 'speech wait: the client hung up', 2);
   });
 
   it('rejects a wait without contains or regex', async () => {
@@ -392,7 +391,6 @@ describe('HTTP API', () => {
     await eventually(
       () => resumed.text,
       (text) => text.includes('"live"'),
-      1000,
     );
     resumed.close();
     const ids = [...resumed.text.matchAll(/^id: (\d+)$/gm)].map((match) => Number(match[1]));
@@ -578,10 +576,11 @@ describe('HTTP API', () => {
   });
 
   it('ends a pending wait with 503 and open streams when the bridge stops', async () => {
-    const bridge = await start();
+    const { lines, sinks } = captureLog();
+    const bridge = await start({ log: { level: 'debug' } }, { sinks });
     const stream = await openStream(bridge);
     const pending = fetch(api(bridge, '/speech/wait?contains=never&timeoutMs=60000'));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await logged(lines, 'speech wait: waiting');
     await bridge.stop();
 
     const response = await pending;

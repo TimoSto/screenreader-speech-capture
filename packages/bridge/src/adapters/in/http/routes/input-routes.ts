@@ -42,7 +42,8 @@ interface Exchange {
   logger: Logger;
 }
 
-const HUNG_UP = 'input: the client hung up before the answer';
+/** What the log calls these requests. */
+const NAME = 'input';
 
 /**
  * Without `capture`: sends the input and answers with the window it went to
@@ -59,13 +60,13 @@ function answer(
 ): Promise<void> {
   const { res } = exchange;
   if (capture === undefined) {
-    return whileConnected(exchange, HUNG_UP, send, (sent) =>
+    return whileConnected(exchange, NAME, send, (sent) =>
       sendJson(res, 200, toInputResultDto(sent)),
     );
   }
   return whileConnected(
     exchange,
-    HUNG_UP,
+    NAME,
     (signal) => record(capture, signal),
     (result) => sendJson(res, 200, toInputCaptureDto(result)),
   );
@@ -79,7 +80,7 @@ export function inputRoutes(router: Router, deps: InputRoutesDeps): void {
       const request = toFocusRequest(typedBody(FocusRequestSchema, body));
       await whileConnected(
         { req, res, logger },
-        HUNG_UP,
+        NAME,
         (signal) => focus.focus({ ...request, signal }),
         (focused) => sendJson(res, 200, toFocusedWindowDto(focused)),
       );

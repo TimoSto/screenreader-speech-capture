@@ -1,4 +1,5 @@
 // What an API test uses: the requests of e2e/support/api.ts and the helpers that need Vitest.
+import fs from 'node:fs/promises';
 import {
   AnyErrorBodySchema,
   API_PREFIX,
@@ -110,4 +111,11 @@ export function waitForSpeech(bridge: BridgeProcess, text: string): Promise<Spee
     },
     { timeout: 5_000 },
   );
+}
+
+/** Resolves once the bridge's log file contains `text`; for debug lines, start it at that level. */
+export async function waitForLog(bridge: BridgeProcess, text: string): Promise<void> {
+  await vi.waitFor(async () => expect(await fs.readFile(bridge.logFile, 'utf8')).toContain(text), {
+    timeout: 4000,
+  });
 }

@@ -1,4 +1,5 @@
 import net from 'node:net';
+import { inspect } from 'node:util';
 import { afterEach } from 'vitest';
 import {
   DEFAULT_CONFIG,
@@ -115,18 +116,25 @@ export async function send(port: number, ...chunks: (string | Buffer)[]): Promis
   await new Promise((resolve) => socket.once('close', resolve));
 }
 
-/** Polls `read` every 10 ms until `ok` (at most `attempts` times), then returns the last value. */
+/**
+ * Polls `read` every 10 ms until `ok`, and returns that value. Fails after `timeoutMs`, naming the
+ * last value. The deadline stays below the `testTimeout` of the projects that use it, so its message
+ * is the one a slow test shows.
+ */
 export async function eventually<T>(
   read: () => T | Promise<T>,
   ok: (value: T) => boolean,
-  attempts = 100,
+  timeoutMs = 10_000,
 ): Promise<T> {
-  for (let i = 0; i < attempts; i++) {
+  const deadline = performance.now() + timeoutMs;
+  for (;;) {
     const value = await read();
     if (ok(value)) return value;
+    if (performance.now() >= deadline) {
+      throw new Error(`eventually: not met within ${timeoutMs} ms, last value: ${inspect(value)}`);
+    }
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
-  return read();
 }
 
 /** A loopback port that was free a moment ago. */
@@ -204,3 +212,15 @@ export function captureLog({ speech = false } = {}): { lines: string[]; sinks: L
   const lines: string[] = [];
   return { lines, sinks: [{ colour: false, speech, write: (line) => void lines.push(line) }] };
 }
+
+/** Resolves once `count` of the `lines` {@link captureLog} keeps contain `text`. */
+export async function logged(lines: readonly string[], text: string, count = 1): Promise<void> {
+  await eventually(
+    () => lines.filter((line) => line.includes(text)),
+    (found) => found.length >= count,
+  );
+}
+
+/** How many of the `lines` contain `text`, for a test that waits for one more. */
+export const countLogged = (lines: readonly string[], text: string) =>
+  lines.filter((line) => line.includes(text)).length;

@@ -10,7 +10,7 @@ import {
 } from '@screenreader-speech-capture/shared';
 import { DisabledInputInjector } from '../src/adapters/out/input/disabled-input-injector.js';
 import { FakeWindowSystem, RecordingInputInjector } from './fakes.js';
-import { eventually, send, start, captureLog, post } from './helpers.js';
+import { eventually, logged, send, start, captureLog, post } from './helpers.js';
 
 describe('native input API', () => {
   it('clicks at the given point', async () => {
@@ -273,7 +273,7 @@ describe('native input of a client that left', () => {
     ['keys with a capture', '/input/keys', { keys: 'b', capture: {} }],
     ['a click', '/input/click', { x: 1, y: 2 }],
   ])('drops %s that waited in the queue', async (_name, path, body) => {
-    const { bridge, inputInjector, noticed } = await observed();
+    const { bridge, inputInjector, lines, noticed } = await observed();
     let release!: () => void;
     const released = new Promise<void>((resolve) => (release = resolve));
     const tap = inputInjector.keyTap.bind(inputInjector);
@@ -284,8 +284,7 @@ describe('native input of a client that left', () => {
     const first = post(bridge, '/input/keys', { keys: 'a' });
     await sent(inputInjector, 1);
     const queued = open(bridge.httpPort, path, body);
-    // Time to arrive: the bridge says nothing about a request that waits.
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await logged(lines, 'input: waiting', 2);
     queued.destroy();
     expect(await noticed()).toBe(true);
     release();
@@ -295,7 +294,7 @@ describe('native input of a client that left', () => {
   });
 
   it('drops both of two pipelined requests', async () => {
-    const { bridge, inputInjector } = await observed();
+    const { bridge, inputInjector, lines } = await observed();
     const body = JSON.stringify({ keys: ['a', 'b'], delayMs: 10_000 });
     const request =
       `POST ${API_PREFIX}/input/keys HTTP/1.1\r\nhost: 127.0.0.1:${bridge.httpPort}\r\n` +
@@ -304,8 +303,9 @@ describe('native input of a client that left', () => {
     socket.on('error', () => {});
     socket.write(request + request);
     await sent(inputInjector, 1);
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await logged(lines, 'input: waiting', 2);
     socket.destroy();
+    await logged(lines, 'input: the client hung up', 2);
     await post(bridge, '/input/keys', { keys: 'z' });
     expect(inputInjector.calls).toEqual(['tap a', 'tap z']);
   });

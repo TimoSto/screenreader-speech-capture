@@ -42,12 +42,12 @@ describe('whileConnected', () => {
     const replies: string[] = [];
     await whileConnected(
       { req, res, logger },
-      'gone',
+      'job',
       () => Promise.resolve('done'),
       (result) => replies.push(result),
     );
     expect(replies).toEqual(['done']);
-    expect(logger.lines).toEqual([]);
+    expect(logger.lines).toEqual(['debug job: waiting']);
   });
 
   it('logs a client that hangs up and drops the failure that causes', async () => {
@@ -56,7 +56,7 @@ describe('whileConnected', () => {
     const replies: unknown[] = [];
     const pending = whileConnected(
       { req, res, logger },
-      'gone',
+      'job',
       (signal) =>
         new Promise((_, reject) => {
           signal.addEventListener('abort', () => reject(new Error('aborted')));
@@ -66,7 +66,10 @@ describe('whileConnected', () => {
     socket.emit('close');
     await pending;
     expect(replies).toEqual([]);
-    expect(logger.lines).toEqual(['debug gone']);
+    expect(logger.lines).toEqual([
+      'debug job: waiting',
+      'debug job: the client hung up before the answer',
+    ]);
   });
 
   it('logs a client that was gone from the start', async () => {
@@ -74,11 +77,14 @@ describe('whileConnected', () => {
     const logger = new MemoryLogger();
     await whileConnected(
       { req, res, logger },
-      'gone',
+      'job',
       (signal) => Promise.reject(signal.reason as Error),
       () => {},
     );
-    expect(logger.lines).toEqual(['debug gone']);
+    expect(logger.lines).toEqual([
+      'debug job: the client hung up before the answer',
+      'debug job: waiting',
+    ]);
   });
 
   it('rejects with a failure of a client that is still there', async () => {
@@ -86,7 +92,7 @@ describe('whileConnected', () => {
     await expect(
       whileConnected(
         { req, res, logger: new MemoryLogger() },
-        'gone',
+        'job',
         () => Promise.reject(new Error('broken')),
         () => {},
       ),
