@@ -258,6 +258,9 @@ importers:
         specifier: 0.0.86
         version: 0.0.86
     devDependencies:
+      '@screenreader-speech-capture/notices':
+        specifier: workspace:*
+        version: link:../../tools/notices
       '@screenreader-speech-capture/shared':
         specifier: workspace:*
         version: link:../shared
@@ -286,6 +289,9 @@ importers:
       '@playwright/test':
         specifier: 1.65.1
         version: 1.65.1
+      '@screenreader-speech-capture/notices':
+        specifier: workspace:*
+        version: link:../../tools/notices
       '@screenreader-speech-capture/shared':
         specifier: workspace:*
         version: link:../shared
@@ -383,6 +389,8 @@ importers:
         version: 10.16.0
 
   tools/fake-speech: {}
+
+  tools/notices: {}
 
   tools/release: {}
 

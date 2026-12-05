@@ -39,7 +39,7 @@ pnpm test         # unit + integration tests
 pnpm e2e:api      # API e2e tests against the built bridge (run `pnpm build` first)
 pnpm e2e:ui       # Playwright tests of the built UI with the built bridge (run `pnpm build` first)
 pnpm e2e:screenreader # the UI heard by a screen reader on a VM, by hand (e2e/README.md)
-pnpm build        # builds the UI first, then the bridge (which copies the UI build into `dist/ui`) and the client; the client build also writes its .d.ts and fails if publint/attw find a broken package
+pnpm build        # builds the UI first, then the bridge (which copies the UI build into `dist/ui`) and the client, each with `dist/THIRD_PARTY_NOTICES.md`; the client build also writes its .d.ts and fails if publint/attw find a broken package
 pnpm openapi      # regenerates docs/usage/openapi.yaml from packages/shared (schemas + openapi/spec.ts)
 ```
 
@@ -215,6 +215,23 @@ For `packages/ui`:
 - A component test checks accessibility with `expectNoAxeViolations` (`src/test/axe.ts`), which
   goes through every theme. Test data comes from the factories in `src/test/`.
 - Relative imports end in `.js`, in tests too (SvelteKit's `./$types` excepted).
+
+## Third-party notices
+
+The published packages bundle code and fonts of other packages, whose licences require their texts
+to ship along ([decision](decisions.md#the-packages-list-the-licences-of-what-they-bundle)). So the
+builds write `dist/THIRD_PARTY_NOTICES.md` (`tools/notices`, called from the `build:done` hook of
+each `tsdown.config.ts`):
+
+- **Client and the bridge's `cli.mjs`:** every package the bundle's modules come from.
+- **The bridge's `dist/ui`:** the licence reports of the UI's Vite builds (`build.license` in
+  `packages/ui/vite.config.ts`, client and server), plus the UI's `dependencies`, which bring the
+  fonts in through CSS, where Vite's reports don't look. The reports themselves don't ship.
+
+A package without a licence file or SPDX expression fails the build. If its repository's licence is
+in another package of the same report, name that package in the `sameLicenceAs` argument of
+`readViteLicenses` in `packages/bridge/tsdown.config.ts` (as for `@lit-labs/ssr-dom-shim`, which
+takes `lit`'s); otherwise don't bundle it.
 
 ## CI & releases
 

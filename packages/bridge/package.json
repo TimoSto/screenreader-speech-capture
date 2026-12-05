@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@screenreader-speech-capture/notices": "workspace:*",
     "@screenreader-speech-capture/shared": "workspace:*",
     "@screenreader-speech-capture/ui": "workspace:*",
     "tsdown": "0.23.7",

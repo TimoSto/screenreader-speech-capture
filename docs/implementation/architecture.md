@@ -19,6 +19,7 @@ packages/          the product
 tools/             for development, not published
   architecture/    the lint rule for the layers, and the tests that pin the architecture rules
   fake-speech/     stands in for the socket voice, so most work needs no Windows
+  notices/         writes the THIRD_PARTY_NOTICES.md of the published packages
   release/         checks PR titles and derives the next versions
 e2e/               tests of the built product: api/, ui/, and screenreader/ against a VM with NVDA
                    (e2e/README.md)
@@ -489,10 +490,12 @@ accepts a session id or `none`. `scopeParam` (`lib/server/scope.ts`) applies it 
 answers 400 for anything else, and the `id` matcher does the same for
 `sessions/<id>` (`src/params.ts`, typed as a number), where an invalid id is a 404. The bridge's UI handler redirects the bare `/` to `/ui/`. Code builds URLs with `resolve()` from `$app/paths`.
 
-The build of `packages/ui` (`build/`, with `handler.js`) is copied to `packages/bridge/dist/ui` by the
-bridge's build (tsdown `copy`; the bridge depends on the UI in the workspace, so `pnpm build` builds
-the UI first) and ships in the package's `files`. It has no runtime dependencies: all UI
-dependencies are dev dependencies, so `adapter-node` bundles them.
+The build of `packages/ui` (`build/`, with `handler.js`) is copied to `packages/bridge/dist/ui` by
+the bridge's build (the `build:done` hook in `packages/bridge/tsdown.config.ts`; the bridge depends
+on the UI in the workspace, so `pnpm build` builds the UI first) and ships in the package's `files`.
+The copy leaves out the source maps, the server build's fonts (only the client's are served) and the
+Vite licence reports ([Third-party notices](development.md#third-party-notices)). It has no runtime
+dependencies: all UI dependencies are dev dependencies, so `adapter-node` bundles them.
 
 At start `createUiMount` (`adapters/in/http/ui-mount.ts`) checks for `ui/handler.js` next to the
 bundled `cli.mjs`. If it is there, the composition root passes its `UiHandler` to `HttpServer`; if not
