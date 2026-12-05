@@ -62,10 +62,11 @@ if (options.saveConfig) {
 // like anything else that fails before the log exists, would otherwise end the process silently.
 try {
   await runUntilStopped(
-    (cancelStart) =>
+    (cancelStart, logTo) =>
       startBridge({
         version: packageJson.version,
         cancelStart,
+        onLog: logTo,
         overrides: options.overrides,
         overrideSources: options.sources,
         ...(options.configFile === undefined ? {} : { configFile: options.configFile }),

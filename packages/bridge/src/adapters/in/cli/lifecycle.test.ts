@@ -119,6 +119,45 @@ describe('runUntilStopped', () => {
     expect(proc.exits).toEqual([1]);
   });
 
+  it('logs a crash during the start to the log it was handed, and exits with 1', async () => {
+    proc = new FakeProcess();
+    bridge = new FakeBridge();
+    let kills = 0;
+    let started!: (b: FakeBridge) => void;
+    const running = runUntilStopped(
+      (_cancel, logTo) => {
+        logTo(bridge.log);
+        return new Promise<FakeBridge>((resolve) => (started = resolve));
+      },
+      proc,
+      { flush: () => Promise.resolve(), onForcedExit: () => void kills++ },
+    );
+    const error = new Error('boom');
+    proc.emit('uncaughtException', error);
+    expect(bridge.log.lines).toEqual([`error uncaught exception: ${error.stack}`]);
+    expect(kills).toBe(1);
+
+    // A start that still finishes changes nothing.
+    started(bridge);
+    await running;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(bridge.reasons).toEqual([]);
+    expect(proc.exits).toEqual([1]);
+  });
+
+  it('reports a crash before there is a log, and exits with 1', async () => {
+    proc = new FakeProcess();
+    const reports: string[] = [];
+    void runUntilStopped(() => new Promise<never>(() => undefined), proc, {
+      flush: () => Promise.resolve(),
+      report: (message) => void reports.push(message),
+    });
+    proc.emit('unhandledRejection', 'nope');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reports).toEqual(['unhandled rejection: nope']);
+    expect(proc.exits).toEqual([1]);
+  });
+
   it('stops right after starting when a signal came during the start', async () => {
     proc = new FakeProcess();
     bridge = new FakeBridge();

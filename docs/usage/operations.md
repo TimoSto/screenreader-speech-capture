@@ -65,7 +65,9 @@ included, first kills the child services' process trees that are still there, so
 server's browsers don't stay behind.
 
 If the bridge crashes (an uncaught exception or unhandled promise rejection), the error and its
-stack go into the bridge log, and the bridge stops as above and exits with code `1`.
+stack go into the bridge log, and the bridge stops as above and exits with code `1`. A crash while
+it is still starting exits at once with code `1`, without those steps; if it comes before the log
+is set up, the error goes to stderr.
 
 Limits on Windows:
 
