@@ -538,6 +538,10 @@ resolves the per-user config, state and cache folders (`%APPDATA%` / `%LOCALAPPD
 XDG elsewhere). It is shared because the bridge's `config.json` and the client's `client.json` must
 sit in the same folder.
 
+`@screenreader-speech-capture/shared/openapi-spec` is the hand-written part of the OpenAPI spec, for
+the e2e [stub bridge](../../e2e/README.md#ui-stubbed-bridge), which takes each endpoint's query
+parameters from it.
+
 ## Errors
 
 One path from the bridge's domain to the agent's exit code:
