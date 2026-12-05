@@ -17,6 +17,7 @@ import type { Logger } from './application/ports/out/logger.js';
 import { BridgeLifecycleService } from './application/services/bridge-lifecycle-service.js';
 import { ChildServicesService } from './application/services/child-services-service.js';
 import { loadConfig } from './application/services/config-loader.js';
+import { saveSettings } from './application/services/save-settings.js';
 import { ConfigService } from './application/services/config-service.js';
 import { StatusService } from './application/services/status-service.js';
 import { TcpStartupService } from './application/services/tcp-startup-service.js';
@@ -35,6 +36,7 @@ import { PortUnavailableError } from './application/ports/out/listener.js';
 import { errorDetail } from './domain/errors.js';
 
 export { ConfigError } from './application/ports/in/load-config.js';
+export { AppError } from './domain/errors.js';
 
 interface BridgeOptions {
   version: string;
@@ -77,6 +79,28 @@ export function killChildProcessesNow(): void {
 export async function flushOutput(): Promise<void> {
   await flushTerminal();
   await flushConsole();
+}
+
+interface SaveConfigOptions {
+  /** The settings to save, from flags. */
+  settings: unknown;
+  /** What sets each setting an environment variable holds. */
+  envSources: ReadonlyMap<ConfigField, string>;
+  /** The config file. Default: the default location. */
+  configFile?: string;
+  warn: (message: string) => void;
+}
+
+/** Saves settings to the config file without starting the bridge. Resolves with its location. */
+export async function saveConfig(options: SaveConfigOptions): Promise<string> {
+  const store = new FsConfigStore(options.configFile ?? defaultConfigFile());
+  const quiet = () => undefined;
+  await saveSettings(options.settings, {
+    store,
+    pinned: options.envSources,
+    logger: { error: options.warn, warn: options.warn, info: quiet, debug: quiet },
+  });
+  return store.location;
 }
 
 /** A busy port needs no stack: the message says what to do. Anything else is unexpected. */
