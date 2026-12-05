@@ -178,7 +178,7 @@ describe('HTTP API', () => {
       'POST /api/v1/markers HTTP/1.1\r\nHost: 127.0.0.1\r\ncontent-type: application/json\r\n' +
         `content-length: ${1024 * 1024 + 1}\r\n\r\n`,
     );
-    expect(tooLarge).toBe('HTTP/1.1 400 Bad Request');
+    expect(tooLarge).toBe('HTTP/1.1 413 Payload Too Large');
   });
 
   it('only takes markers sent as application/json', async () => {
@@ -189,8 +189,11 @@ describe('HTTP API', () => {
       headers: { 'content-type': 'text/plain' },
       body: JSON.stringify({ label: 'from a web page' }),
     });
-    expect(response.status).toBe(400);
-    expect((await errorOf(response)).details).toEqual({ field: 'content-type' });
+    expect(response.status).toBe(415);
+    expect(await errorOf(response)).toMatchObject({
+      code: 'UNSUPPORTED_MEDIA_TYPE',
+      details: { field: 'content-type' },
+    });
     expect(bridge.speech.list().entries).toEqual([]);
   });
 

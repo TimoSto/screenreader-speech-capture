@@ -16,6 +16,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The config file tolerates unknown settings](#the-config-file-tolerates-unknown-settings) ([#330](https://github.com/TimoSto/screenreader-speech-capture/pull/330))
 - [The bridge supervises Playwright and installs its version](#the-bridge-supervises-playwright-and-installs-its-version) ([#459](https://github.com/TimoSto/screenreader-speech-capture/pull/459))
 - [One shutdown signal](#one-shutdown-signal) ([#350](https://github.com/TimoSto/screenreader-speech-capture/pull/350))
+- [The bridge has no web framework](#the-bridge-has-no-web-framework) ([#498](https://github.com/TimoSto/screenreader-speech-capture/pull/498))
 
 **API and contract**
 
@@ -911,3 +912,32 @@ They are plain `kind: "marker"` entries. A new `kind` would break released clien
 wasn't worth its place in the contract: the `keys:`, `click:` and `focus:` prefixes keep them clear
 of a caller's labels. Marking is on by default, since the log is read after the fact, with
 `mark: false` per request for tests that send many keys.
+
+## The bridge has no web framework
+
+The bridge's HTTP server, router, request checks, SSE hub and service proxy are its own code on
+`node:http`, not Express, Fastify, Hono or `better-sse`. A framework would replace little: the 17
+routes are exact paths in a `Map`, with no path parameters or middleware. The code that makes up
+most of the adapter would stay custom with any framework:
+
+- the [strict request checks](#the-bridge-refuses-what-it-would-ignore), driven by the
+  [valibot schemas](#the-api-contract-is-valibot-schemas). Fastify's JSON-schema validation would
+  be a second home for the contract.
+- the [access checks](#cross-site-reads-are-refused-user-regexes-are-not-limited), which run before
+  any body is read.
+- one error body for every refusal, also on a raw upgrade socket.
+- the SSE pacing (a 1 MiB cap for a reader that stops, `drain` and yields
+  [during a replay](#the-sse-replay-follows-the-reader), one frame shared by all streams). Hono's
+  `streamSSE` and `better-sse` hide the socket's buffer, so they lose the cap.
+- the [proxy](#the-bridge-is-the-single-way-in) with its WebSocket tunnel (upgrades bypass every
+  framework's hooks) and the hand-off of raw `req`/`res` to the [UI](#the-web-ui-is-a-sveltekit-bff-inside-the-bridge-process).
+
+Against a saving of about 90 lines, a framework's defaults would change the contract and need
+overriding one by one: HEAD runs the GET handler (it would open an SSE stream or a wait), a body on GET is ignored,
+errors have the framework's shape, and a cross-site request may be parsed before it is refused.
+Fastify also brings 48 packages into a process that sends native input; the bridge's only runtime
+dependency is `@playwright/mcp`.
+
+Reconsider if routes need path parameters or a middleware chain, or access grows into real
+authentication. Try `find-my-way` for routing alone before a full framework, and keep the request
+checks, the error format, `access.ts` and the SSE pacing as they are.

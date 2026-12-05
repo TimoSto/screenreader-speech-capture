@@ -96,7 +96,10 @@ describe('requireJson', () => {
     'rejects %s, naming content-type',
     (type) => {
       expect(() => requireJson(request(type))).toThrow(
-        expect.objectContaining({ details: { field: 'content-type' } }) as Error,
+        expect.objectContaining({
+          code: 'UNSUPPORTED_MEDIA_TYPE',
+          details: { field: 'content-type' },
+        }) as Error,
       );
     },
   );
