@@ -233,7 +233,9 @@ For `packages/ui`:
     needs, so the bridge and shared tests and the API e2e tests against the built bridge also run on
     the oldest version its `engines` accepts. A new floor changes `engines`, the tsdown `target` and
     the job's version,
-  - `Windows` (on Windows, the bridge's platform): builds, then `pnpm test` and the API e2e tests,
+  - `Windows` (on Windows, the bridge's platform): builds, then runs the bridge, client and shared
+    tests and the API e2e tests. The UI and tool tests run only in `Test`: the UI runs in the
+    browser, the same on every platform, and its component tests often failed on the Windows runner,
   - `Peer range`: the packed client installed into a test project
     (`packages/client/test/consumer`) with the oldest and the current `@playwright/test` it accepts,
     type-checked and its tests listed. No test runs, so a new floor also needs one real run against a
