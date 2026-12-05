@@ -57,7 +57,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 **Releases**
 
 - [The packages and their commands name what they are](#the-packages-and-their-commands-name-what-they-are) ([#333](https://github.com/TimoSto/screenreader-speech-capture/pull/333), [#334](https://github.com/TimoSto/screenreader-speech-capture/pull/334))
-- [The packages list the licences of what they bundle](#the-packages-list-the-licences-of-what-they-bundle)
+- [The packages list the licences of what they bundle](#the-packages-list-the-licences-of-what-they-bundle) ([#565](https://github.com/TimoSto/screenreader-speech-capture/pull/565))
 
 **Code structure**
 
@@ -87,7 +87,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A UI opened on the bridge's machine hides its log from the screen reader](#a-ui-opened-on-the-bridges-machine-hides-its-log-from-the-screen-reader) ([#192](https://github.com/TimoSto/screenreader-speech-capture/pull/192))
 - [The Setup page repeats the short setup steps](#the-setup-page-repeats-the-short-setup-steps) ([#256](https://github.com/TimoSto/screenreader-speech-capture/pull/256))
 - [The UI's view model is the DTOs](#the-uis-view-model-is-the-dtos) ([#460](https://github.com/TimoSto/screenreader-speech-capture/pull/460))
-- [The UI ships only the latin fonts, in woff2](#the-ui-ships-only-the-latin-fonts-in-woff2)
+- [The UI ships only the latin fonts, in woff2](#the-ui-ships-only-the-latin-fonts-in-woff2) ([#565](https://github.com/TimoSto/screenreader-speech-capture/pull/565))
 
 ## Node.js, not Go
 
