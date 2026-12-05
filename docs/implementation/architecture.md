@@ -605,7 +605,7 @@ something else, so long work is cut into steps and a few things are serialised o
 | What | Limit | Set in |
 |---|---|---|
 | Speech entries | `buffer.maxEntries` (default 10 000, at most 1 000 000), oldest dropped in O(1) | config, `CONFIG_LIMITS` |
-| One TCP line | `tcp.maxLineBytes` (default 64 KiB, at most 16 MiB), cut and logged | config, `CONFIG_LIMITS` |
+| One TCP line | `tcp.maxLineBytes` (default 16 KiB, at most 16 MiB), cut and logged | config, `CONFIG_LIMITS` |
 | Queued SSE bytes per live client | 1 MiB, then the stream is closed | `SSE_MAX_BUFFERED_BYTES` |
 | A replay in memory | one page (500 entries) | `REPLAY_PAGE` |
 | Entries in a wait's timeout answer | the last 1000 seen, plus `omitted` | `API_LIMITS.wait.seen` |

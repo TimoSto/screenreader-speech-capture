@@ -29,7 +29,7 @@ it('flags win over variables, variables over the file and the file over the defa
 
   expect(await getConfig(bridge)).toMatchObject({
     // Nothing sets it: the default.
-    tcp: { maxLineBytes: 65_536, encoding: 'windows-1250' },
+    tcp: { maxLineBytes: 16_384, encoding: 'windows-1250' },
     buffer: { maxEntries: 42 },
     http: { allowedHosts: ['flag.example'] },
   });

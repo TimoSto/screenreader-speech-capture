@@ -13,7 +13,6 @@ Last checked against the code on 2026-12-05:
 | Item | Status |
 |---|---|
 | S1 child services off by default | Open, valid, needs a decision |
-| S2 lower config maxima | Open, valid |
 | S3 transcript string and listener copy | Not relevant: not worth doing |
 | S4 three "yield every N" mechanisms | Not relevant: the premise doesn't hold |
 | S6 simpler releases | Open, valid, needs a decision |
@@ -29,8 +28,8 @@ Last checked against the code on 2026-12-05:
   Node processes, plus Chromium once a client connects: roughly 100-300 MB or more.
 - The configurable maxima allow far more than any screen reader produces: `maxEntries` up to
   1,000,000 and `maxLineBytes` up to 16 MB (`packages/shared/src/rules/limits.ts`). There is no
-  total-bytes cap on the speech log, so even the defaults (10,000 lines of up to 64 KB) don't bound
-  it to less than hundreds of MB.
+  total-bytes cap on the speech log: the defaults (10,000 lines of up to 16 KiB) bound it to about
+  160 MB.
 
 ## Done
 
@@ -48,6 +47,8 @@ Last checked against the code on 2026-12-05:
   [Decisions](decisions.md#settings-apply-on-the-next-start).
 - Client `seen` cap: timeout errors from the client's waits and `waitForSilence` keep the last
   `API_LIMITS.wait.seen` entries, like the bridge.
+- Line limit: the default of `tcp.maxLineBytes` is lower, the config maxima stay, see
+  [Decisions](decisions.md#a-speech-line-is-cut-at-16-kib-by-default).
 
 ## Open
 
@@ -55,11 +56,6 @@ Last checked against the code on 2026-12-05:
   docs and test updates and a breaking-change PR title (`fix(bridge)!:`). Still the largest memory
   saving, but not a quick win: a default install would lose `/playwright` and `/playwright-mcp`
   until they are switched on. `pnpm dev` already starts without both; that covers development only.
-- **S2** *(open, low risk)* Lower the config maxima: `maxEntries.max` to about 100,000,
-  `maxLineBytes.max` to about 1 MB (default 64 KB to something like 16 KB). Optionally add a
-  total-bytes cap in `SpeechLog`. The limits are unchanged. A config file with a value above a new
-  maximum would no longer pass the check, so lowering a maximum is a breaking change too; a lower
-  default or a total-bytes cap alone is not.
 
 ## Needs a decision (largest payoff, highest risk)
 

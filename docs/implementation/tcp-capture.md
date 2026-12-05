@@ -54,7 +54,7 @@ Per connection, the `text-to-socket` parser:
 3. handles the **first line** of a connection specially: if it matches `voice=<id>`, it is taken as
    the voice header and not recorded. Otherwise it is speech, and `voice` stays `null`,
 4. **skips** lines that are empty or contain only whitespace (SAPI sends these for pauses),
-5. cuts lines longer than `tcp.maxLineBytes` (default 64 KiB) and logs a warning, so a broken
+5. cuts lines longer than `tcp.maxLineBytes` ([default 16 KiB](decisions.md#a-speech-line-is-cut-at-16-kib-by-default)) and logs a warning, so a broken
    sender can't use up memory,
 6. records a text that is still in the buffer when the connection closes as a final speech entry.
 
