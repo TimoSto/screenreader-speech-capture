@@ -17,6 +17,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The bridge supervises Playwright and installs its version](#the-bridge-supervises-playwright-and-installs-its-version) ([#459](https://github.com/TimoSto/screenreader-speech-capture/pull/459))
 - [One shutdown signal](#one-shutdown-signal) ([#350](https://github.com/TimoSto/screenreader-speech-capture/pull/350))
 - [The bridge has no web framework](#the-bridge-has-no-web-framework) ([#498](https://github.com/TimoSto/screenreader-speech-capture/pull/498))
+- [The log file is written synchronously](#the-log-file-is-written-synchronously)
 
 **API and contract**
 
@@ -1000,3 +1001,15 @@ a fixed standard, and would add a third-party runtime dependency to the publishe
 
 Reconsider the parser if it needs more than fixes, for example limits on what it buffers. The web
 UI has no such code: it uses the browser's `EventSource`.
+
+## The log file is written synchronously
+
+Every log line, at `debug` also each speech line and request, is written on the main thread. The
+line is with the operating system when the call returns, so a crash or a forced exit loses nothing
+and no exit path has to flush. An asynchronous or worker-thread writer would not stall the bridge on
+a slow disk, but would lose the last lines exactly when they matter.
+
+What a line costs is kept low instead: the file stays open, so there is no open and close per line,
+which is also where a virus scanner would typically step in. A write that itself blocks still
+blocks the bridge. Because an open file stays writable after it was deleted or moved, the sink
+compares it with the path at most once per second.

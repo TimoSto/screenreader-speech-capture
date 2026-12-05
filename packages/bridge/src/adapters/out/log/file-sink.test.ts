@@ -5,11 +5,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fileSink } from './file-sink.js';
 
 let dir: string;
+let sinks: ReturnType<typeof fileSink>[] = [];
+const openSink = (...args: Parameters<typeof fileSink>) => {
+  const sink = fileSink(...args);
+  sinks.push(sink);
+  return sink;
+};
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-log-'));
 });
 afterEach(() => {
   vi.restoreAllMocks();
+  for (const sink of sinks) sink.close();
+  sinks = [];
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -18,7 +26,7 @@ const read = (file: string) => fs.readFileSync(file, 'utf8');
 describe('fileSink', () => {
   it('creates the directory, appends lines and accepts the speech channel without colours', () => {
     const file = path.join(dir, 'nested', 'logs', 'bridge.log');
-    const sink = fileSink(file);
+    const sink = openSink(file);
     expect(sink).toMatchObject({ colour: false, speech: true });
     sink.write('one');
     sink.write('two');
@@ -28,13 +36,13 @@ describe('fileSink', () => {
   it('appends to an existing file', () => {
     const file = path.join(dir, 'bridge.log');
     fs.writeFileSync(file, 'old\n');
-    fileSink(file).write('new');
+    openSink(file).write('new');
     expect(read(file)).toBe('old\nnew\n');
   });
 
   it('rotates at maxBytes and keeps only `keep` old files', () => {
     const file = path.join(dir, 'bridge.log');
-    const sink = fileSink(file, { maxBytes: 10, keep: 2 });
+    const sink = openSink(file, { maxBytes: 10, keep: 2 });
     for (const line of ['aaaa', 'bbbb', 'cccc', 'dddd', 'eeee']) sink.write(line);
     // 5 bytes per line, 10 bytes per file: [aaaa bbbb] [cccc dddd] [eeee]
     expect(read(file)).toBe('eeee\n');
@@ -52,7 +60,11 @@ describe('fileSink', () => {
     const blocker = path.join(dir, 'not-a-dir');
     fs.writeFileSync(blocker, '');
     const file = path.join(blocker, 'bridge.log');
-    const sink = fileSink(file, { onError: (error) => errors.push(error.message) });
+    let time = 0;
+    const sink = openSink(file, {
+      onError: (error) => errors.push(error.message),
+      now: () => time,
+    });
     sink.write('a');
     sink.write('b');
     expect(errors).toHaveLength(1);
@@ -65,17 +77,59 @@ describe('fileSink', () => {
     // A new failure is news again.
     fs.rmSync(blocker, { recursive: true });
     fs.writeFileSync(blocker, '');
+    time = 1000;
     sink.write('d');
     expect(errors).toHaveLength(2);
   });
 
-  it('creates the folder again after it was removed', () => {
+  it('opens the file once, not for every line', () => {
+    const file = path.join(dir, 'bridge.log');
+    const open = vi.spyOn(fs, 'openSync');
+    const sink = openSink(file);
+    for (const line of ['a', 'b', 'c']) sink.write(line);
+    expect(open.mock.calls.filter(([opened]) => opened === file)).toHaveLength(1);
+    expect(read(file)).toBe('a\nb\nc\n');
+  });
+
+  it('creates the folder again soon after it was removed', () => {
+    let time = 0;
     const file = path.join(dir, 'logs', 'bridge.log');
-    const sink = fileSink(file, { onError: () => {} });
+    const sink = openSink(file, { now: () => time });
     sink.write('a');
     fs.rmSync(path.dirname(file), { recursive: true });
+    time = 1000;
+    sink.write('b');
+    expect(read(file)).toBe('b\n');
+  });
+
+  it('starts a new file soon after another program moved it away', () => {
+    let time = 0;
+    const file = path.join(dir, 'bridge.log');
+    const sink = openSink(file, { now: () => time });
+    sink.write('a');
+    fs.renameSync(file, `${file}.moved`);
+    time = 999;
+    sink.write('b');
+    expect(fs.existsSync(file)).toBe(false);
+
+    time = 1000;
+    sink.write('c');
+    expect(read(`${file}.moved`)).toBe('a\nb\n');
+    expect(read(file)).toBe('c\n');
+  });
+
+  it('opens the file again after a failed write', () => {
+    const errors: string[] = [];
+    const file = path.join(dir, 'bridge.log');
+    const sink = openSink(file, { onError: (error) => errors.push(error.message) });
+    vi.spyOn(fs, 'appendFileSync').mockImplementationOnce(() => {
+      throw new Error('ENOSPC');
+    });
+    const open = vi.spyOn(fs, 'openSync');
     sink.write('lost');
     sink.write('b');
+    expect(errors).toEqual(['cannot write the log file: ENOSPC']);
+    expect(open.mock.calls.filter(([opened]) => opened === file)).toHaveLength(1);
     expect(read(file)).toBe('b\n');
   });
 
@@ -85,7 +139,7 @@ describe('fileSink', () => {
     // A folder where the old file goes: it can't be removed like a file.
     fs.mkdirSync(`${file}.1`);
     fs.writeFileSync(path.join(`${file}.1`, 'x'), '');
-    const sink = fileSink(file, {
+    const sink = openSink(file, {
       maxBytes: 10,
       keep: 1,
       onError: (error) => errors.push(error.message),
@@ -110,7 +164,7 @@ describe('fileSink', () => {
       if (from === file) throw new Error('EBUSY');
       rename(from, to);
     });
-    const sink = fileSink(file, { maxBytes: 10, keep: 3, onError: () => {} });
+    const sink = openSink(file, { maxBytes: 10, keep: 3, onError: () => {} });
     for (let i = 0; i < 20; i++) sink.write('aaaa');
 
     expect(read(file)).toBe('aaaa\n'.repeat(20));
