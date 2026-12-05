@@ -1,7 +1,8 @@
 import type { Command } from '../command.js';
 import { config } from './config.js';
 import { click, focus, press } from './input.js';
-import { clear, mark, session, speech, status, tail, text, wait, waitSilence } from './speech.js';
+import { session } from './session.js';
+import { clear, mark, speech, status, tail, text, wait, waitSilence } from './speech.js';
 
 /** The commands by name, grouped as `--help` lists them. */
 export const COMMAND_GROUPS: readonly Readonly<Record<string, Command>>[] = [

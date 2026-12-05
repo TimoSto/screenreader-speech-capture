@@ -1,7 +1,8 @@
 import { CONFIG_KEYS } from '../../../../domain/client-config.js';
-import { EXIT, type Command, type HelpLine } from '../command.js';
+import { EXIT, type HelpLine } from '../command.js';
 import { sourceLabel } from '../format.js';
-import { UsageError, expectArgs } from '../options.js';
+import { expectArgs, type Values } from '../options.js';
+import { withSubcommands } from './subcommands.js';
 
 const SET: HelpLine = {
   usage: 'config set <key> <value>',
@@ -24,62 +25,68 @@ const LIST: HelpLine = {
 };
 const PATH: HelpLine = { usage: 'config path', description: ['Show the path of the config file'] };
 
-/** The per-user settings; works without a reachable bridge or a valid bridge URL. */
-export const config: Command = {
-  options: [],
-  help: [SET, GET, UNSET, LIST, PATH],
-  async run(args, { values, io, out }) {
-    const { config } = io;
-    const file = config.location;
-    const explicit = { url: values.url, output: values.json ? 'json' : undefined };
+/** The settings given on the command line, which win over the stored ones. */
+const explicit = ({ url, json }: Values) => ({ url, output: json ? 'json' : undefined });
 
-    const [action, ...rest] = args;
-    switch (action) {
-      case 'set': {
-        const [key, value] = expectArgs(rest, 2, SET.usage);
-        const result = await config.set(key, value);
-        out('config set', { ...result, file }, `Saved ${result.key} = ${result.value} to ${file}`);
-        if (result.shadowedBy === 'env') {
-          const env = CONFIG_KEYS[result.key].env;
-          io.stderr(`Note: ${env} is set and takes precedence over the config file.\n`);
-        }
-        return EXIT.ok;
+/** The per-user settings; works without a reachable bridge or a valid bridge URL. */
+export const config = withSubcommands('config', {
+  set: {
+    help: SET,
+    async run(args, { io, out }) {
+      const [key, value] = expectArgs(args, 2, SET.usage);
+      const result = await io.config.set(key, value);
+      const file = io.config.location;
+      out('config set', { ...result, file }, `Saved ${result.key} = ${result.value} to ${file}`);
+      if (result.shadowedBy === 'env') {
+        const env = CONFIG_KEYS[result.key].env;
+        io.stderr(`Note: ${env} is set and takes precedence over the config file.\n`);
       }
-      case 'get': {
-        const [key] = expectArgs(rest, 1, GET.usage);
-        const result = await config.get(key, explicit);
-        out('config get', result, `${result.value} (${sourceLabel(result.key, result.source)})`);
-        return EXIT.ok;
-      }
-      case 'unset': {
-        const [key] = expectArgs(rest, 1, UNSET.usage);
-        const result = await config.unset(key);
-        out('config unset', { ...result, file }, `Removed ${result.key} from ${file}`);
-        return EXIT.ok;
-      }
-      case 'list': {
-        expectArgs(rest, 0, LIST.usage);
-        const entries = await config.list(explicit);
-        out(
-          'config list',
-          { file, settings: entries },
-          [
-            `# ${file}`,
-            ...entries.map((e) => `${e.key} = ${e.value} (${sourceLabel(e.key, e.source)})`),
-          ].join('\n'),
-        );
-        return EXIT.ok;
-      }
-      case 'path':
-        expectArgs(rest, 0, PATH.usage);
-        out('config path', { file }, file);
-        return EXIT.ok;
-      case undefined:
-        throw new UsageError('Missing config action: set, get, unset, list or path.');
-      default:
-        throw new UsageError(
-          `Unknown config action "${action}": use set, get, unset, list or path.`,
-        );
-    }
+      return EXIT.ok;
+    },
   },
-};
+  get: {
+    help: GET,
+    async run(args, { values, io, out }) {
+      const [key] = expectArgs(args, 1, GET.usage);
+      const result = await io.config.get(key, explicit(values));
+      out('config get', result, `${result.value} (${sourceLabel(result.key, result.source)})`);
+      return EXIT.ok;
+    },
+  },
+  unset: {
+    help: UNSET,
+    async run(args, { io, out }) {
+      const [key] = expectArgs(args, 1, UNSET.usage);
+      const result = await io.config.unset(key);
+      const file = io.config.location;
+      out('config unset', { ...result, file }, `Removed ${result.key} from ${file}`);
+      return EXIT.ok;
+    },
+  },
+  list: {
+    help: LIST,
+    async run(args, { values, io, out }) {
+      expectArgs(args, 0, LIST.usage);
+      const entries = await io.config.list(explicit(values));
+      const file = io.config.location;
+      out(
+        'config list',
+        { file, settings: entries },
+        [
+          `# ${file}`,
+          ...entries.map((e) => `${e.key} = ${e.value} (${sourceLabel(e.key, e.source)})`),
+        ].join('\n'),
+      );
+      return EXIT.ok;
+    },
+  },
+  path: {
+    help: PATH,
+    run(args, { io, out }) {
+      expectArgs(args, 0, PATH.usage);
+      const file = io.config.location;
+      out('config path', { file }, file);
+      return Promise.resolve(EXIT.ok);
+    },
+  },
+});
