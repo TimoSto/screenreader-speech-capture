@@ -38,6 +38,7 @@ installs and starts Playwright and Playwright MCP. With or without them, native 
 CLI's `press` and `click` and the input endpoints then send
 [real keys and clicks to your desktop](docs/usage/native-input.md#when-input-is-not-available).
 
+[The repo map](docs/implementation/architecture.md#monorepo) says what lives where.
 [Development](docs/implementation/development.md) explains how to run and debug everything, and has
 checklists for [common changes](docs/implementation/development.md#recipes).
 

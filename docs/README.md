@@ -50,7 +50,7 @@ For contributors: how the bridge and client are built and why.
 
 | Doc | What it covers |
 |---|---|
-| [Architecture](implementation/architecture.md) | Monorepo, hexagonal bridge and client, UI structure, shared contract, error path, runtime model (queues, backpressure, bounds) |
+| [Architecture](implementation/architecture.md) | Repo map, hexagonal bridge and client, UI structure, shared contract, error path, runtime model (queues, backpressure, bounds) |
 | [TCP capture](implementation/tcp-capture.md) | Listener, framing and decoding, from line to speech entry |
 | [text-to-socket-engine internals](implementation/text-to-socket-engine/README.md) | Source walkthrough of the third-party SAPI voice: COM server, voice registration, speak and TCP redirect, build, quirks |
 | [Web UI design](implementation/web-ui-design/DESIGN.md) | Visual and interaction spec of the web UI, with mockups |

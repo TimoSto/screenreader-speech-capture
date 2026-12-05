@@ -9,12 +9,25 @@ Flows: [capture](flows/capture.md), [SSE replay](flows/sse-replay.md), [native i
 pnpm monorepo:
 
 ```
-packages/
-  bridge/   Node/TS process: TCP listener, HTTP API, native input, process supervisor (hexagonal)
-  ui/       SvelteKit BFF (adapter-node), mounted in the bridge process (hexagonal-lite)
-  client/   npm lib + CLI (`@screenreader-speech-capture/client`) + Playwright fixture,
-            for tests and agents; `skills/` holds the agent skill, not part of the npm package
-  shared/   HTTP API contract (DTO types), used by bridge, UI and client
+packages/          the product
+  bridge/          runs next to the screen reader: TCP listener, HTTP API, native input,
+                   process supervisor (hexagonal)
+  client/          library, CLI and Playwright fixture for tests and agents (hexagonal);
+                   skills/ holds the agent skill, not part of the npm package
+  ui/              web UI: a SvelteKit BFF, mounted in the bridge process (hexagonal-lite)
+  shared/          the HTTP API contract (schemas and rules), used by bridge, UI and client
+tools/             for development, not published
+  architecture/    the lint rule for the layers, and the tests that pin the architecture rules
+  fake-speech/     stands in for the socket voice, so most work needs no Windows
+  release/         checks PR titles and derives the next versions
+e2e/               tests of the built product: api/, ui/, and screenreader/ against a VM with NVDA
+                   (e2e/README.md)
+examples/
+  playwright/      an example test project that uses the client
+scripts/           setup-vm.ps1, which sets up the Windows VM
+docs/              usage/ for users, implementation/ for contributors, ROADMAP.md
+.claude-plugin/    the Claude Code plugin marketplace that offers packages/client/skills
+.github/workflows/ CI and publishing
 ```
 
 Published packages: `@screenreader-speech-capture/bridge` (the bridge, with the built UI in `dist/ui`) and
