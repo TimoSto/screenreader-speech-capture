@@ -26,7 +26,8 @@ pnpm monorepo, Node >= 22.12 (CI uses `.nvmrc`).
 
 ```bash
 pnpm install
-pnpm dev                 # bridge in watch mode (tsx watch src/bin/cli.ts)
+pnpm dev                 # bridge in watch mode, on loopback without Playwright and MCP
+pnpm dev:full            # the same with the bridge's own defaults (all interfaces, both services)
 pnpm dev:ui              # the UI's Vite dev server; its BFF calls the bridge on 127.0.0.1:5151
                          # (override with SR_BRIDGE_API_URL in the shell or packages/ui/.env.local)
 pnpm test                # all Vitest projects (packages/*/vitest.config.ts, tools/*/vitest.config.ts)

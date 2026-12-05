@@ -32,7 +32,8 @@ native input loads on your machine, the input endpoints and the CLI's `press` an
 
 ```bash
 pnpm install
-pnpm dev --http-host 127.0.0.1 --no-playwright --no-mcp  # bridge (watch); see below
+pnpm dev          # bridge (watch) on loopback, without Playwright and MCP; see below
+pnpm dev:full     # bridge (watch) with its own defaults: all interfaces, Playwright and MCP
 pnpm dev:ui       # the web UI's Vite dev server; its BFF calls the bridge at http://127.0.0.1:5151 (SR_BRIDGE_API_URL)
 pnpm test         # unit + integration tests
 pnpm e2e:api      # API e2e tests against the built bridge (run `pnpm build` first)
@@ -42,8 +43,12 @@ pnpm build        # builds the UI first, then the bridge (which copies the UI bu
 pnpm openapi      # regenerates docs/usage/openapi.yaml from packages/shared (schemas + openapi/spec.ts)
 ```
 
-The flags on `pnpm dev` keep the unauthenticated API off your network and leave out Playwright and
-MCP. Native input can still be on and act on your desktop ([Try it without Windows](#try-it-without-windows)).
+`pnpm dev` passes `--http-host 127.0.0.1 --no-playwright --no-mcp`, which keeps the
+unauthenticated API off your network. A flag you add wins (`pnpm dev --http-host 0.0.0.0`); as no
+flag turns Playwright or MCP back on, use `pnpm dev:full` for them
+([Security](../usage/security.md)). These flags also win over your config file, and
+`--save-config` would save them. With either script, native input can be on and act on your desktop
+([Try it without Windows](#try-it-without-windows)).
 
 `pnpm dev` serves no web UI. To work on the UI, run `pnpm dev:ui` in a second terminal next to the
 bridge and open <http://localhost:5173/ui/>. The bridge's own `/ui/` needs the built bridge

@@ -9,6 +9,7 @@
   "scripts": {
     "build": "pnpm -r --filter=./packages/** run build",
     "dev": "pnpm --filter @screenreader-speech-capture/bridge run dev",
+    "dev:full": "pnpm --filter @screenreader-speech-capture/bridge run dev:full",
     "dev:ui": "pnpm --filter @screenreader-speech-capture/ui run dev",
     "test": "vitest run",
     "test:watch": "vitest",
