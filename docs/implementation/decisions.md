@@ -61,7 +61,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client's port knows no HTTP](#the-clients-port-knows-no-http) ([#451](https://github.com/TimoSto/screenreader-speech-capture/pull/451))
 - [The client's model is data-shaped](#the-clients-model-is-data-shaped) ([#452](https://github.com/TimoSto/screenreader-speech-capture/pull/452))
 - [The core uses the contract's rules, not its wire format](#the-core-uses-the-contracts-rules-not-its-wire-format) ([#351](https://github.com/TimoSto/screenreader-speech-capture/pull/351))
-- [Private members are ECMAScript `#private`](#private-members-are-ecmascript-private)
+- [Private members are ECMAScript `#private`](#private-members-are-ecmascript-private) ([#494](https://github.com/TimoSto/screenreader-speech-capture/pull/494))
 
 **Agents**
 
