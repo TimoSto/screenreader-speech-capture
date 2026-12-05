@@ -69,8 +69,7 @@ flowchart LR
 </details>
 
 > **Status: work in progress.** The [Roadmap](docs/ROADMAP.md) shows what works today and what is
-> still design. The example and screen reader tests are for NVDA; JAWS has only been tried by hand,
-> where it worked.
+> still design. The example tests run with NVDA and JAWS; the screen reader tests are for NVDA.
 
 ## Why
 

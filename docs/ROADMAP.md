@@ -94,7 +94,7 @@ GitHub issues. This file only tracks milestones.
 ### M6 Agents 🚧
 
 - [x] Agent skill (`SKILL.md`, in `packages/client/skills/`; tried once on a VM with
-      NVDA, not yet with JAWS)
+      NVDA)
 - [x] Claude Code plugin for the skill (`.claude-plugin/` marketplace in the repo)
 - [ ] `install-skill` command (ship the skill in the npm package and copy it into `.claude/skills`)
 - [ ] Subagent definitions (for example `a11y-screenreader-tester`)
@@ -104,11 +104,10 @@ GitHub issues. This file only tracks milestones.
 - [ ] CI: Windows runner (Linux CI exists since M1)
 - [x] Releases from PR titles (independent versions, tags as the source of truth), manual npm
       publish from CI (stable from main, previews from branches)
-- [ ] Smoke test on a real VM (NVDA + socket voice + Chrome). It also verifies
-      [VM setup](usage/vm-setup.md), whose steps and [setup script](usage/vm-setup.md#setup-script)
-      haven't been followed on a fresh VM yet. It also
-      checks that `POST /input/focus` (koffi) brings the MCP and test browsers to the front with NVDA
-      running
+- [x] Smoke test on a real VM (NVDA + socket voice + Chrome), with [VM setup](usage/vm-setup.md)'s
+      steps and [setup script](usage/vm-setup.md#setup-script) followed on a fresh VM
+- [ ] Check on a real VM that `POST /input/focus` (koffi) brings the MCP and test browsers to the
+      front with NVDA running
 
 ### M8 Own SAPI voice (Rust) ⬜
 
