@@ -220,8 +220,8 @@ A German JAWS also needs *Detect Language Changes* turned off
 
 The web UI's [Setup page](web-ui.md#setup) repeats the short steps of this page (socket voice, screen
 reader, firewall, connecting the test machine) with the bridge's live values: change both together.
-In both screen readers, select the voice
-**"Text To Socket 127.0.0.1:4449"** (or the display name of a voice you added).
+In both screen readers, select the socket voice. They
+[list it under different names](#voice-names-in-nvda-and-jaws).
 
 Check the screen reader's **bitness**: a 64-bit screen reader only sees the 64-bit voice
 registration, a 32-bit one only the 32-bit one. `text-to-socket-engine-register` registers both,
@@ -230,6 +230,20 @@ both views ([bitness](../implementation/text-to-socket-engine/quirks.md#bitness)
 
 The socket voice produces no audio: the screen reader goes silent as soon as you select it. On a
 machine where you rely on it, create the separate profile first (NVDA step 5, JAWS step 2).
+
+### Voice names in NVDA and JAWS
+
+| Voice | NVDA lists | JAWS lists |
+|---|---|---|
+| Default | `Text To Socket 127.0.0.1:4449` | `textToSocketVoice` |
+| Added with `add-voice` | its display name, e.g. `Text To Socket 127.0.0.1:5000` | its id, e.g. `ssc5000` |
+
+A voice is registered with both a display name and an id, which `add-voice` also stores as the
+voice's `Name` attribute
+([what gets written](../implementation/text-to-socket-engine/voice-registration.md#what-gets-written-where)).
+NVDA shows the display name. JAWS shows the id, apparently because it reads the `Name` attribute
+(inferred from what its voice list shows). The [setup script](#setup-script) gives a voice with a
+custom port or name the id `ssc<port>`.
 
 ### NVDA
 
@@ -250,7 +264,7 @@ With a German (or other non-English) JAWS, first mark the voice with that langua
 1. Open JAWS → **Options** → **Voices** → **Voice Adjustment…**.
 2. Create or select a **voice profile** and set its **Synthesizer** to **SAPI 5** (the exact label
    can differ between JAWS versions).
-3. Select the socket voice as the **Voice** for the profile, and apply it to all contexts
+3. Select the socket voice (listed [by its id](#voice-names-in-nvda-and-jaws)) as the **Voice** for the profile, and apply it to all contexts
    (PC Cursor, Keyboard, Message, …) so that all speech is captured.
 4. Save the profile. Make it the default only on the test VM.
 5. Turn off *Detect Language Changes* ([below](#jaws-language-detection)), or web pages are read

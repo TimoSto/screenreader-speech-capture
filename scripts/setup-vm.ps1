@@ -558,7 +558,8 @@ Write-Host "  - Start the bridge with the shortcut '$ShortcutName'. The first st
 if (-not $address) {
   Write-Host "  - Open the firewall for port ${HttpPort}: run this script again with the test machine's address."
 }
-Write-Host "  - Install NVDA or JAWS and select the voice '$name'."
+$jawsName = if (Test-CustomVoiceNeeded $name $port) { "ssc$port" } else { $DefaultVoiceId }
+Write-Host "  - Install NVDA or JAWS and select the socket voice: NVDA lists it as '$name', JAWS as '$jawsName'."
 Write-Host "  - Check from the test machine: curl http://<vm-ip>:$HttpPort/api/v1/status"
 Write-Host '  - Prepare the VM: auto-logon, no lock screen, 100 % scaling, no notifications, and start'
 Write-Host '    the bridge and the screen reader at sign-in.'

@@ -16,7 +16,10 @@
 </script>
 
 <div class="prose">
-  <p>Select the voice <strong>{voice.name}</strong>.</p>
+  <p>
+    Select the socket voice. NVDA lists it as <strong>{voice.name}</strong>, JAWS as
+    <strong>{voice.id}</strong>.
+  </p>
 
   <h3>NVDA</h3>
   <ol>
@@ -32,7 +35,7 @@
       Create or select a voice profile and set its Synthesizer to SAPI 5 (the label can differ
       between JAWS versions).
     </li>
-    <li>Select {voice.name} as the Voice, apply it to all contexts and save the profile.</li>
+    <li>Select {voice.id} as the Voice, apply it to all contexts and save the profile.</li>
     <li>
       In Settings Center (Insert+F2), turn off <em>Detect Language Changes</em> (German:
       <em lang="de">Sprachwechsel erkennen</em>), or web pages are read by another voice.

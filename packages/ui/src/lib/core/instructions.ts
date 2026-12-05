@@ -7,13 +7,17 @@ import { HOST_NAME_PATTERN, PLAYWRIGHT_MCP_PATH } from '@screenreader-speech-cap
 export const DEFAULT_TCP_PORT = 4449;
 export const DEFAULT_HTTP_PORT = 5151;
 const DEFAULT_VOICE_HOST = '127.0.0.1';
+/** The id `text-to-socket-engine-register` gives the default voice. */
+const DEFAULT_VOICE_ID = 'textToSocketVoice';
 
 /** Installs the socket voice and registers the default one. */
 export const INSTALL_VOICE = 'npm install -g text-to-socket-engine\ntext-to-socket-engine-register';
 
 export type VoiceSetup = {
-  /** What the screen reader lists the voice as. */
+  /** What NVDA lists the voice as: its display name. */
   name: string;
+  /** What JAWS lists it as: its id (docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws). */
+  id: string;
   /** Adds a voice that sends to the bridge; `null` when the default voice already does. */
   addVoice: string | null;
 };
@@ -23,10 +27,13 @@ export function voiceSetup({ host, port }: { host: string; port: number }): Voic
   // The voice runs on the bridge's machine, so it reaches a wildcard listener over loopback.
   const target = ['0.0.0.0', '::', 'localhost'].includes(host) ? DEFAULT_VOICE_HOST : host;
   const name = `Text To Socket ${target}:${port}`;
-  if (target === DEFAULT_VOICE_HOST && port === DEFAULT_TCP_PORT) return { name, addVoice: null };
+  if (target === DEFAULT_VOICE_HOST && port === DEFAULT_TCP_PORT) {
+    return { name, id: DEFAULT_VOICE_ID, addVoice: null };
+  }
   const id = `ssc${port}`;
   return {
     name,
+    id,
     addVoice: `text-to-socket-engine-add-voice ${id} "${name}" ${target} ${port} voice=${id}`,
   };
 }
