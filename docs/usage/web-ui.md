@@ -285,7 +285,7 @@ The short steps of [VM setup](vm-setup.md), filled with the bridge's values. Eac
 
 - **Socket voice:** installing and registering it. If the bridge listens somewhere the default voice
   doesn't send to (`tcp.port`, `tcp.host`), also the command that adds a voice for it.
-- **Screen reader:** selecting that voice in NVDA or JAWS.
+- **Screen reader:** selecting that voice in NVDA or JAWS, which makes the screen reader silent.
 - **Test machine:** the [client's bridge URL](client.md#bridge-url), the test packages with the
   bridge's [Playwright version](playwright-mcp.md#version) and the
   [MCP client entry](playwright-mcp.md#playwright-mcp). A service that is off points to
