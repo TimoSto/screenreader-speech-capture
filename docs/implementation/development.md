@@ -45,6 +45,10 @@ pnpm openapi      # regenerates docs/usage/openapi.yaml from packages/shared (sc
 The flags on `pnpm dev` keep the unauthenticated API off your network and leave out Playwright and
 MCP. Native input can still be on and act on your desktop ([Try it without Windows](#try-it-without-windows)).
 
+`pnpm dev` serves no web UI. To work on the UI, run `pnpm dev:ui` in a second terminal next to the
+bridge and open <http://localhost:5173/ui/>. The bridge's own `/ui/` needs the built bridge
+(`pnpm build`, then `packages/bridge/dist/cli.mjs`), as in [Try it without Windows](#try-it-without-windows).
+
 To develop the UI against a bridge on the VM, copy `packages/ui/.env.example` to `packages/ui/.env.local`
 (gitignored) and set `SR_BRIDGE_API_URL=http://<vm-ip>:5151`. Only `pnpm dev:ui` reads it, and a variable
 set in the shell wins. The BFF's server-side calls go through the bridge's [Host check](../usage/security.md#host-and-origin),
@@ -130,11 +134,26 @@ Checklists for the common changes. Each step links to where its rule lives.
 (`out(command, json, text)` accepts only what it describes; `--help --json` derives from it). Test the
 output with `test/cli-output.ts`, then the [Commands](../usage/client-cli.md#commands) section.
 
-**A new bridge setting:** the field in `ConfigPatchSchema` (`shared/src/config.ts`), the type and
-default in `bridge/src/domain/config/`, a row in `SETTINGS` (`adapters/in/cli/options.ts`; the
-environment variable is derived from the flag), then
-[Configuration](../usage/configuration.md). It takes effect on the next start
-([decision](decisions.md#settings-apply-on-the-next-start)).
+**A new bridge setting:**
+
+1. `packages/shared`: the field in its section's schema in `config.ts` (the patch schema is derived
+   from it). `Config` is also an answer, so the field is `v.optional`, its description says "Added
+   in API 1.x", and the minor `API_VERSION` goes up. Run `pnpm openapi`.
+2. Bridge: the type and default in `domain/config/`, the field in `toConfigDto`
+   (`adapters/in/http/dto/config.ts`), and a row in `SETTINGS` (`adapters/in/cli/options.ts`; the
+   environment variable is derived from the flag).
+3. Web UI, if users should edit it there: in `lib/core/settings.ts`, add the path to `SettingPath`,
+   define the `Setting` and list it in `SETTINGS`; then add it to a section's form in
+   `routes/settings/+page.svelte`. A text that needs checking gets its parser in
+   `lib/core/config.ts`. Test it in `settings.test.ts`. Without a field, a saved change still shows
+   as waiting for a restart, under its dotted path.
+4. Docs: [Configuration](../usage/configuration.md). The setting takes effect on the next start
+   ([decision](decisions.md#settings-apply-on-the-next-start)).
+
+**A change in the web UI:** put the code in its [layer](architecture.md#the-layers-of-the-three-packages):
+pure logic in `lib/core`, `fetch` and SSE in `lib/adapters`, state in `lib/stores`, the server side
+in `lib/server` and `routes/api`. Follow the [web UI conventions](#web-ui-conventions), add node or
+component tests ([Testing strategy](#everyday-commands)), and run `pnpm e2e:ui` after `pnpm build`.
 
 ## Conventions
 
@@ -176,9 +195,9 @@ environment variable is derived from the flag), then
   (`SR_SPEECH_URL`, `SR_BRIDGE_API_URL`), and keep the console of the VM visible: native input needs an
   unlocked desktop ([VM setup](../usage/vm-setup.md#running-on-the-vm)).
 
-## Conventions
+## Web UI conventions
 
-Web UI (`packages/ui`):
+For `packages/ui`:
 
 - Server data is seeded into its store while rendering, from the `load` that read it (the status in
   the root layout). Components below get it as props; pages read the stores.
