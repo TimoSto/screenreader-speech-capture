@@ -48,7 +48,8 @@ For Playwright tests against a bridge on a VM ([VM setup](vm-setup.md#checklist)
    machine, set `speechCaptureExposeNetwork: '<loopback>'`
    ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)).
 8. Import `test` and `expect` from `@screenreader-speech-capture/client/playwright` instead of
-   `@playwright/test`. The [example project](../../examples/playwright) has all of this.
+   `@playwright/test`. The [example project](../../examples/playwright) has all of this. With tests
+   and fixtures of your own, see [Adding it to an existing suite](#adding-it-to-an-existing-suite).
 
 For CI, see [Running in CI](#running-in-ci).
 
@@ -244,6 +245,103 @@ Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })
 
 `speechCaptureUrl` and `speechCaptureExposeNetwork` are worker options: they apply to the whole
 run, not to single tests.
+
+### Adding it to an existing suite
+
+Give the screen reader tests a config of their own, next to the one you have, which then skips them
+(`testIgnore: '**/*.sr.spec.ts'`):
+
+```ts
+// playwright.screenreader.config.ts: npx playwright test -c playwright.screenreader.config.ts
+import { defineConfig } from '@playwright/test';
+import type {
+  SpeechCaptureOptions,
+  SpeechCaptureWorkerOptions,
+} from '@screenreader-speech-capture/client/playwright';
+
+export default defineConfig<SpeechCaptureOptions & SpeechCaptureWorkerOptions>({
+  testDir: 'tests',
+  testMatch: '**/*.sr.spec.ts',
+  workers: 1,
+  timeout: 90_000, // waiting for speech to pause takes time
+  use: {
+    channel: 'chrome',
+    baseURL: 'http://localhost:3000',
+    speechCaptureExposeNetwork: '<loopback>', // the VM's browser reaches your localhost
+  },
+  webServer: { command: 'npm run dev', url: 'http://localhost:3000' }, // as in your config
+});
+```
+
+A config of their own is simpler than a project in your existing one: `workers: 1` doesn't slow
+your other tests down, and their settings, such as other [browsers](limitations.md#browsers), stay
+out of the screen reader tests.
+
+Combine your fixtures with the speech fixture through
+[`mergeTests`](https://playwright.dev/docs/test-fixtures#combine-custom-fixtures-from-multiple-modules).
+`page` is then the browser on the VM, so page objects and locators work as before. A fixture that
+signs in makes the screen reader talk, and that speech could satisfy the test's first assertion.
+Playwright sets it up after the fixture has [focused the browser](#focusing-the-browser), so wait
+for the speech to pause and move the cursor past it. Here `appTest` is your `test`, whose `app`
+fixture signs in and holds the selectors:
+
+```ts
+// tests/fixtures.sr.ts
+import { mergeTests } from '@playwright/test';
+import { test as speechTest } from '@screenreader-speech-capture/client/playwright';
+import { test as appTest } from './app-fixtures.js';
+
+export const test = mergeTests(speechTest, appTest).extend({
+  app: async ({ app, speech }, use) => {
+    // An empty step: it waits for the sign-in's speech to pause and moves the cursor past it.
+    await speech.record(() => {}, { firstWithin: 5000, quietFor: 3000, timeout: 45_000 });
+    await use(app);
+  },
+});
+export { expect } from '@playwright/test';
+```
+
+```ts
+// tests/orders.sr.spec.ts
+import { test, expect } from './fixtures.sr.js';
+
+test('the new order button is announced', async ({ app, speech }) => {
+  const { text } = await speech.record(() => app.newOrder.focus());
+  expect(text).toMatch(/New order/);
+});
+```
+
+The [example project](../../examples/playwright) has this as `tests/existing-fixture.spec.ts`.
+
+Put `speechTest` first. Where both sides define something, the later argument of `mergeTests` wins,
+and automatic fixtures (`auto: true`) are set up in the order of the arguments: an automatic
+sign-in listed first runs before the test's [session](#sessions-and-the-transcript) starts.
+
+Some fixtures merge without an error and still don't work:
+
+- **They start a browser of their own** (`chromium.launch`, `launchPersistentContext`,
+  `connectOverCDP`): it isn't the browser on the VM that the speech fixture connects to. Use the
+  `browser`, `context` or `page` fixture instead; instead of a persistent profile, try a
+  `storageState`.
+- **They override `headless` or `connectOptions`:** after `speechTest`, theirs replace the speech
+  fixture's, and a headless browser has no window for the screen reader. Remove the override for
+  these tests.
+
+If your suite differs:
+
+- **The sign-in overrides `page`:** override `page` in the same way instead of `app`.
+- **It signs in in a `beforeEach`:** make the same `record` call at the end of the hook.
+- **It reuses a `storageState`:** nothing to change, and no sign-in is read out.
+- **It opens its own page** (`browser.newContext()`): `setFocus` is bound to the test's `page`, so
+  focus the other one with `speechClient.setFocus(otherPage)`. A worker-scoped fixture can't use
+  `speech`, which belongs to one test.
+- **It has a fixture with the same name** as one of these: `speech…`, `click`, `pressKeys`,
+  `recordKeys`, `recordClick` or `setFocus`. If its scope or `auto` differs, the tests don't load
+  (`Fixture "…" has already been registered`); otherwise the later argument silently replaces the
+  earlier one. Rename yours.
+
+The attached [transcript](#sessions-and-the-transcript) includes what was read while signing in.
+If reports must not hold account data, set `speechCaptureAttach: 'off'`.
 
 ### Details
 
