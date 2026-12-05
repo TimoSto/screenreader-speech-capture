@@ -131,8 +131,9 @@ After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do ste
    ```
 
    The first start downloads Playwright and Chromium in the background, which takes a few minutes.
-4. In NVDA or JAWS, select the voice **"Text To Socket 127.0.0.1:4449"**
-   ([steps](docs/usage/vm-setup.md#screen-reader-setup)). **The screen reader goes silent**: this
+4. In NVDA or JAWS, select the socket voice: NVDA lists it as **"Text To Socket 127.0.0.1:4449"**,
+   JAWS as **`textToSocketVoice`** ([names](docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws),
+   [steps](docs/usage/vm-setup.md#screen-reader-setup)). **The screen reader goes silent**: this
    voice produces no audio. Save it in a separate profile to get your audible voice back easily.
 5. Press `Insert+T` (the screen reader reads the window title) and watch the text arrive in the web
    UI at <http://localhost:5151/ui/>:
@@ -193,7 +194,10 @@ Something different? The [VM setup](docs/usage/vm-setup.md) has the details (a G
    const html = '<!doctype html><title>Demo</title><button>Send order</button>';
 
    test('the button is announced', async ({ page, speech }) => {
-     await page.goto(`data:text/html,${encodeURIComponent(html)}`);
+     // The screen reader reads the page after it has loaded: record that as a step of its own,
+     // or that speech can satisfy the next assertion.
+     const url = `data:text/html,${encodeURIComponent(html)}`;
+     await speech.record(() => page.goto(url), { firstWithin: 5000, quietFor: 3000 });
      const { text } = await speech.record(() => page.getByRole('button').focus());
      expect(text).toMatch(/Send order/);
    });
@@ -207,6 +211,8 @@ Something different? The [VM setup](docs/usage/vm-setup.md) has the details (a G
 
 The test asserts on the button's name only: what the screen reader says around it depends on the
 screen reader, its language and its settings ([Writing robust tests](docs/usage/writing-tests.md)).
+It records the page load first, so that what is read then can't pass the assertion
+([Let the page finish loading](docs/usage/writing-tests.md#let-the-page-finish-loading)).
 Next: [Setting up a test project](docs/usage/client.md#setting-up-a-test-project), the
 [Playwright fixture](docs/usage/client.md#playwright-fixture) and the
 [example tests](examples/playwright). To watch the speech live in a terminal:

@@ -32,7 +32,7 @@ native input loads on your machine, the input endpoints and the CLI's `press` an
 
 ```bash
 pnpm install
-pnpm dev          # bridge (watch)
+pnpm dev --http-host 127.0.0.1 --no-playwright --no-mcp  # bridge (watch); see below
 pnpm dev:ui       # the web UI's Vite dev server; its BFF calls the bridge at http://127.0.0.1:5151 (SR_BRIDGE_API_URL)
 pnpm test         # unit + integration tests
 pnpm e2e:api      # API e2e tests against the built bridge (run `pnpm build` first)
@@ -41,6 +41,9 @@ pnpm e2e:screenreader # the UI heard by a screen reader on a VM, by hand (e2e/RE
 pnpm build        # builds the UI first, then the bridge (which copies the UI build into `dist/ui`) and the client; the client build also writes its .d.ts and fails if publint/attw find a broken package
 pnpm openapi      # regenerates docs/usage/openapi.yaml from packages/shared (schemas + openapi/spec.ts)
 ```
+
+The flags on `pnpm dev` keep the unauthenticated API off your network and leave out Playwright and
+MCP. Native input can still be on and act on your desktop ([Try it without Windows](#try-it-without-windows)).
 
 To develop the UI against a bridge on the VM, copy `packages/ui/.env.example` to `packages/ui/.env.local`
 (gitignored) and set `SR_BRIDGE_API_URL=http://<vm-ip>:5151`. Only `pnpm dev:ui` reads it, and a variable
