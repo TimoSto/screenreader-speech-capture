@@ -16,7 +16,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The config file tolerates unknown settings](#the-config-file-tolerates-unknown-settings) ([#330](https://github.com/TimoSto/screenreader-speech-capture/pull/330))
 - [The bridge supervises Playwright and installs its version](#the-bridge-supervises-playwright-and-installs-its-version) ([#459](https://github.com/TimoSto/screenreader-speech-capture/pull/459))
 - [One shutdown signal](#one-shutdown-signal) ([#350](https://github.com/TimoSto/screenreader-speech-capture/pull/350))
-- [The bridge has no web framework](#the-bridge-has-no-web-framework)
+- [The bridge has no web framework](#the-bridge-has-no-web-framework) ([#498](https://github.com/TimoSto/screenreader-speech-capture/pull/498))
 
 **API and contract**
 
