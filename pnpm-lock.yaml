@@ -267,6 +267,9 @@ importers:
       tsdown:
         specifier: 0.23.7
         version: 0.23.7(@arethetypeswrong/core@0.18.5)(publint@0.3.25)(tsx@4.23.15)(typescript@6.0.3)
+      valibot:
+        specifier: 1.5.0
+        version: 1.5.0(typescript@6.0.3)
     optionalDependencies:
       '@jitsi/robotjs':
         specifier: 0.6.24
