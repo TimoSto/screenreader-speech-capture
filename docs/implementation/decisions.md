@@ -38,7 +38,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The SSE replay follows the reader](#the-sse-replay-follows-the-reader) ([#113](https://github.com/TimoSto/screenreader-speech-capture/pull/113))
 - [A stream announces where it starts](#a-stream-announces-where-it-starts) ([#128](https://github.com/TimoSto/screenreader-speech-capture/pull/128))
 - [Client waits read the live feed](#client-waits-read-the-live-feed) ([#92](https://github.com/TimoSto/screenreader-speech-capture/pull/92))
-- [The client has its own SSE client](#the-client-has-its-own-sse-client)
+- [The client has its own SSE client](#the-client-has-its-own-sse-client) ([#499](https://github.com/TimoSto/screenreader-speech-capture/pull/499))
 - [A wait's regex is not sandboxed](#a-waits-regex-is-not-sandboxed) ([#131](https://github.com/TimoSto/screenreader-speech-capture/pull/131))
 - [Recordings consume their speech](#recordings-consume-their-speech) ([#338](https://github.com/TimoSto/screenreader-speech-capture/pull/338))
 
