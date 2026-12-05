@@ -126,7 +126,7 @@ After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do ste
    ([per hypervisor](docs/usage/vm-setup.md#networks-per-hypervisor)):
 
    ```powershell
-   npm install -g text-to-socket-engine
+   npm install -g text-to-socket-engine@0.0.3
    text-to-socket-engine-register
    New-NetFirewallRule -DisplayName "screenreader-speech-capture" `
      -Direction Inbound -Protocol TCP -LocalPort 5151 -Action Allow -Profile Any `
