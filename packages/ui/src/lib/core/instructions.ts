@@ -10,8 +10,11 @@ const DEFAULT_VOICE_HOST = '127.0.0.1';
 /** The id `text-to-socket-engine-register` gives the default voice. */
 const DEFAULT_VOICE_ID = 'textToSocketVoice';
 
+/** Pinned: its DLLs are registered with administrator rights (docs/usage/security.md#the-socket-voice). */
+export const VOICE_VERSION = '0.0.3';
+
 /** Installs the socket voice and registers the default one. */
-export const INSTALL_VOICE = 'npm install -g text-to-socket-engine\ntext-to-socket-engine-register';
+export const INSTALL_VOICE = `npm install -g text-to-socket-engine@${VOICE_VERSION}\ntext-to-socket-engine-register`;
 
 export type VoiceSetup = {
   /** What NVDA lists the voice as: its display name. */

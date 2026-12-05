@@ -24,6 +24,33 @@ text where typing echo is on. It stays in the bridge's buffer, and the Playwrigh
 [attaches each test's transcript](client.md#playwright-fixture) to the report. Use test accounts and
 test data.
 
+## The socket voice
+
+[`text-to-socket-engine`](https://www.npmjs.com/package/text-to-socket-engine) is a third-party
+package from another project, and what it installs are prebuilt DLLs. This project doesn't build
+or review them. You register them with **administrator rights**, and the screen reader then loads
+them. The setup steps, the [setup script](vm-setup.md#setup-script) and the web UI therefore install
+one pinned version, so a newer release doesn't reach your VM unnoticed. Check a version before you
+move to it, and install the voice only on a test VM. The script keeps a voice package that is
+already installed, whatever its version.
+
+## Anyone on the VM can fake speech
+
+The speech port (`4449`) has **no authentication** either: whatever connects and sends a line of
+text is recorded as speech, and nothing tells it apart from the screen reader's. It listens on
+`127.0.0.1` by default, so this takes something that runs on the VM:
+
+- any program on the VM, of any user,
+- a web page open in a browser on the VM. A page can't speak the voice's protocol, but it can send
+  an HTTP request to the port, and the bridge records each line of it, the body included. The
+  [checks below](#host-and-origin) don't apply to this port. (Tried with a page on `localhost` in
+  headless Chromium; a browser may restrict this for pages from other sites, which is not tested.)
+
+So a page under test could make an assertion pass, or put text in front of an
+[agent](agents.md) that reads the speech. Open only pages you trust on the VM, treat recorded speech
+as untrusted input, and keep [`--tcp-host`](configuration.md) on loopback: on another address, other
+machines can fake speech too.
+
 ## Host and origin
 
 An isolated network doesn't protect against the pages the VM's own browser opens. Such a page can

@@ -38,6 +38,8 @@ $ErrorActionPreference = 'Stop'
 $BridgePackage = '@screenreader-speech-capture/bridge'
 $BridgeCommand = 'screenreader-speech-capture-bridge'
 $VoicePackage = 'text-to-socket-engine'
+# Pinned: its DLLs are registered with administrator rights (docs/usage/security.md#the-socket-voice).
+$VoiceVersion = '0.0.3'
 $MinimumNode = [version]'22.12.0'
 $DefaultTcpPort = 4449
 $HttpPort = 5151
@@ -334,7 +336,7 @@ function Install-Voice([string]$Name, [int]$Port) {
   if (-not ($needRegister -or $needVoice)) { return }
 
   if (-not (Test-Path -LiteralPath (Join-Path (Get-NpmPrefix) "$VoicePackage-register.cmd"))) {
-    Invoke-Npm @('install', '-g', $VoicePackage) | Out-Host
+    Invoke-Npm @('install', '-g', "$VoicePackage@$VoiceVersion") | Out-Host
   }
   if ($needRegister) {
     # Only when missing: registering again would undo a language added to the default voice.

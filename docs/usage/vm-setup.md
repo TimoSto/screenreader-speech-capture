@@ -221,9 +221,12 @@ to speak to a TCP address that is set per voice.
 In an **administrator** prompt:
 
 ```powershell
-npm install -g text-to-socket-engine
+npm install -g text-to-socket-engine@0.0.3
 text-to-socket-engine-register
 ```
+
+The version is pinned because the package's DLLs are registered with administrator rights
+([security](security.md#the-socket-voice)).
 
 The package ships a 32-bit and a 64-bit DLL (`TextToSocketEngine-x86.dll`,
 `TextToSocketEngine-amd64.dll`). `text-to-socket-engine-register` registers both and creates
