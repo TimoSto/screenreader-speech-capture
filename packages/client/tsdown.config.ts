@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import { packageDirsOf, readNotice, writeNotices } from '@screenreader-speech-capture/notices';
 import { defineConfig, type UserConfig } from 'tsdown';
 
 const common: UserConfig = {
@@ -21,6 +23,17 @@ export default defineConfig([
     ...common,
     entry: { index: 'src/index.ts', playwright: 'src/playwright.ts', cli: 'src/bin/cli.ts' },
     dts: false,
+    hooks: {
+      // docs/implementation/development.md#third-party-notices
+      'build:done': ({ options, chunks }) =>
+        writeNotices(
+          join(options.outDir, 'THIRD_PARTY_NOTICES.md'),
+          'The client',
+          packageDirsOf(
+            chunks.flatMap((chunk) => ('moduleIds' in chunk ? chunk.moduleIds : [])),
+          ).map(readNotice),
+        ),
+    },
   },
   {
     ...common,

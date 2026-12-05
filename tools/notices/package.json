@@ -1,0 +1,13 @@
+{
+  "name": "@screenreader-speech-capture/notices",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Writes THIRD_PARTY_NOTICES.md for the published packages: the licence of every package their bundles contain. Used by their tsdown configs.",
+  "type": "module",
+  "exports": {
+    ".": "./src/notices.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

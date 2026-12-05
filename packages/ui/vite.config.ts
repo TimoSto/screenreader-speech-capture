@@ -8,6 +8,9 @@ export default defineConfig({
   // The bridge ships `dist/ui` without a `node_modules`, so the server build must be
   // self-contained. adapter-node leaves `dependencies` external; bundle the ones the SSR code imports.
   ssr: { noExternal: ['@material/web'] },
+  // The licences of the packages in the client and server bundles, for the bridge's
+  // THIRD_PARTY_NOTICES.md (packages/bridge/tsdown.config.ts). The bridge leaves the files out of `dist/ui`.
+  build: { license: { fileName: 'third-party-licenses.json' } },
   plugins: [
     sveltekit({
       compilerOptions: {

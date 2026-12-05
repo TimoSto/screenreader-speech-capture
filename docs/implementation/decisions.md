@@ -57,6 +57,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 **Releases**
 
 - [The packages and their commands name what they are](#the-packages-and-their-commands-name-what-they-are) ([#333](https://github.com/TimoSto/screenreader-speech-capture/pull/333), [#334](https://github.com/TimoSto/screenreader-speech-capture/pull/334))
+- [The packages list the licences of what they bundle](#the-packages-list-the-licences-of-what-they-bundle)
 
 **Code structure**
 
@@ -86,6 +87,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A UI opened on the bridge's machine hides its log from the screen reader](#a-ui-opened-on-the-bridges-machine-hides-its-log-from-the-screen-reader) ([#192](https://github.com/TimoSto/screenreader-speech-capture/pull/192))
 - [The Setup page repeats the short setup steps](#the-setup-page-repeats-the-short-setup-steps) ([#256](https://github.com/TimoSto/screenreader-speech-capture/pull/256))
 - [The UI's view model is the DTOs](#the-uis-view-model-is-the-dtos) ([#460](https://github.com/TimoSto/screenreader-speech-capture/pull/460))
+- [The UI ships only the latin fonts, in woff2](#the-ui-ships-only-the-latin-fonts-in-woff2)
 
 ## Node.js, not Go
 
@@ -1025,3 +1027,24 @@ The maxima of `tcp.maxLineBytes` (16 MiB) and `buffer.maxEntries` (1,000,000) st
 screen reader needs them. Lowering one would stop the bridge from starting with a config file that
 holds a higher value ([why values aren't narrowed](#the-config-file-tolerates-unknown-settings)),
 to save memory only for someone who asked for that much.
+
+## The packages list the licences of what they bundle
+
+The bridge bundles valibot, Svelte, SvelteKit, `@material/web`, lit and three fonts (OFL-1.1); the
+client bundles valibot and `@valibot/to-json-schema`. Their licences (MIT, BSD-3-Clause, Apache-2.0,
+OFL) require their texts to go with every copy, and the minified browser bundle keeps no licence
+comments. So each package ships `dist/THIRD_PARTY_NOTICES.md` with the licence of every package it
+contains ([how](development.md#third-party-notices)).
+
+The list comes from the builds, not from a hand-kept one: the modules of the tsdown bundles and
+Vite's licence reports name exactly what was bundled, so a new dependency can't be forgotten, and a
+package without a licence text fails the build. Only the fonts are added from the UI's
+`dependencies`, as Vite's reports leave out what CSS imports.
+
+## The UI ships only the latin fonts, in woff2
+
+Roboto Flex and Roboto Mono come in the latin and latin-ext subsets, woff2 only
+(`packages/ui/src/lib/styles/fonts.css`): every browser that runs the UI reads woff2, and the other
+subsets (Cyrillic, Greek, Vietnamese) and the woff copies were about two thirds of these two fonts.
+Text in another script, as speech in Russian can be, shows in the next font of the stack
+(`system-ui`, `monospace`). That looks a little different, but reads the same.
