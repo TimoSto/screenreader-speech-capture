@@ -51,6 +51,8 @@ test('submit button is announced', async ({ page, speech, recordKeys }) => {
 The fixture opens the browser on the VM through the bridge, brings it to the front, and gives each
 test its own session with the transcript in the report. Run with `workers: 1`
 ([Playwright fixture](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client.md#playwright-fixture)).
+To combine it with the fixtures you have, see
+[Adding it to an existing suite](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client.md#adding-it-to-an-existing-suite).
 
 ## Library
 

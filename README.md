@@ -221,6 +221,16 @@ Something different? The [VM setup](docs/usage/vm-setup.md) has the details (a G
    npx playwright test
    ```
 
+**Your own app:** `localhost` in that browser is the VM. For a dev server on the test machine, set
+this in the config's `use` ([other ways](docs/usage/playwright-mcp.md#reaching-the-app-under-test)):
+
+```ts
+use: { baseURL: 'http://localhost:3000', speechCaptureExposeNetwork: '<loopback>' },
+```
+
+Already have a Playwright suite with fixtures of its own, such as a login?
+[Add the speech fixture to it](docs/usage/client.md#adding-it-to-an-existing-suite).
+
 The test asserts on the button's name only: what the screen reader says around it depends on the
 screen reader, its language and its settings ([Writing robust tests](docs/usage/writing-tests.md)).
 It records the page load first, so that what is read then can't pass the assertion
