@@ -26,6 +26,14 @@ const texts = (recording: { entries: readonly { text: string }[] }) =>
 /** An utterance that starts with `name`: what is named further in doesn't count. */
 const startsWith = (name: string): unknown => expect.stringMatching(new RegExp(`^${name}\\b`));
 
+/**
+ * An utterance of a landmark without a name of its own, known by what it starts with: `name`, or
+ * the role and then `name`. The role is one part, whatever its words in the screen reader's
+ * language; two spaces separate the parts.
+ */
+const startsAfterRole = (name: string): unknown =>
+  expect.stringMatching(new RegExp(`^(?:(?:(?!\\s{2}).)+\\s{2})?${name}\\b`));
+
 for (const { path, name, heading, landmarks } of PAGES) {
   test(`${name}: the title is announced on load and read with Insert+T`, async ({
     page,
@@ -49,8 +57,16 @@ for (const { path, name, heading, landmarks } of PAGES) {
     speech,
     recordKeys,
   }) => {
-    // The banner has no name of its own: it is known by what it starts with.
-    const all = ['Speech Capture', 'Pages', heading, ...landmarks];
+    // The banner and the main area have no name of their own. By position, not by name: on the
+    // Setup pages the main area and a landmark in it are both "Setup".
+    const banner = startsAfterRole('Speech Capture');
+    const main = startsAfterRole(heading);
+    const all = [
+      { name: 'Speech Capture', said: banner },
+      { name: 'Pages', said: startsWith('Pages') },
+      { name: heading, said: main },
+      ...landmarks.map((name) => ({ name, said: startsWith(name) })),
+    ];
 
     await openAndListen(page, speech, path);
     // Reading the page after loading has left the screen reader at its end. At the top it is in
@@ -59,17 +75,17 @@ for (const { path, name, heading, landmarks } of PAGES) {
 
     for (const landmark of all.slice(1)) {
       const said = texts(await recordKeys(nvda.nextLandmark));
-      expect.soft(said, `forward to ${landmark}`).toContainEqual(startsWith(landmark));
+      expect.soft(said, `forward to ${landmark.name}`).toContainEqual(landmark.said);
     }
     // After the last one there is no further landmark.
     const after = texts(await recordKeys(nvda.nextLandmark));
     for (const landmark of all) {
-      expect.soft(after, 'after the last landmark').not.toContainEqual(startsWith(landmark));
+      expect.soft(after, 'after the last landmark').not.toContainEqual(landmark.said);
     }
     // The way back to the banner passes the same ones: a landmark too many would put it out of step.
     for (const landmark of all.slice(0, -1).reverse()) {
       const said = texts(await recordKeys(nvda.previousLandmark));
-      expect.soft(said, `back to ${landmark}`).toContainEqual(startsWith(landmark));
+      expect.soft(said, `back to ${landmark.name}`).toContainEqual(landmark.said);
     }
   });
 }

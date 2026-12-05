@@ -6,9 +6,10 @@ Tests that drive a page and check what the screen reader says, using the client'
 They need a VM with the bridge, a screen reader and the socket voice
 ([VM setup](../../docs/usage/vm-setup.md#checklist)), so they do not run in CI.
 
-> These tests were written for **German NVDA**: the expected wording is German NVDA speech. With
-> JAWS or another language they fail, because the output differs
-> ([Assert on what the page controls](../../docs/usage/writing-tests.md#assert-on-what-the-page-controls)).
+The pages and assertions are English. The tests assert only on the names the pages set, never on
+the screen reader's words for roles and states, so the screen reader's language doesn't matter
+([Assert on what the page controls](../../docs/usage/writing-tests.md#assert-on-what-the-page-controls)).
+They are written for NVDA (its keys, such as `Insert+T`).
 
 ## Run them
 
@@ -36,8 +37,8 @@ with another `--playwright-version` needs the same major and minor here
 
 | File | Test |
 |---|---|
-| `tests/announcements.spec.ts` | The page title and heading on load, a focused input, `Tab` to the next control, a live region update (a German page). |
-| `tests/native-input.spec.ts` | A screen reader command (`h`, next heading) as a native key with `recordKeys`, which returns what it caused, and `setFocus` bringing the window to the front. |
+| `tests/announcements.spec.ts` | The page title and heading on load, a focused input, `Tab` to the next control, a live region update. |
+| `tests/native-input.spec.ts` | Screen reader commands as native keys with `recordKeys`, which returns what they caused: `h` (next heading) and `Insert+T` (page title). |
 | `tests/stale-speech.spec.ts` | Speech of an earlier step doesn't satisfy a later wait: neither what focusing the window said nor what `recordKeys` returned ([The cursor](../../docs/usage/client.md#the-cursor)). |
 
 - `workers: 1` and `channel: 'chrome'` in `playwright.config.ts`: one screen reader, one foreground

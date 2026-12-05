@@ -78,8 +78,8 @@ verbosity: NVDA and JAWS say a role differently, and for an empty text field a G
 - Where the exact wording matters (a role, the order of name and state), record the real output
   once on your VM and assert on that. Keep one set of such expectations per screen reader and
   language, and expect to update it after a screen reader update.
-- The [example tests](../../examples/playwright) are written for a German NVDA. With English NVDA or
-  JAWS, change the expected strings to what yours says.
+- The [example tests](../../examples/playwright) follow this: they assert only on the names their
+  pages set.
 
 ## Keep the screen reader's settings fixed
 

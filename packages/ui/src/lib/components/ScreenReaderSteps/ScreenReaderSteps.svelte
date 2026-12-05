@@ -37,8 +37,8 @@
     </li>
     <li>Select {voice.id} as the Voice, apply it to all contexts and save the profile.</li>
     <li>
-      In Settings Center (Insert+F2), turn off <em>Detect Language Changes</em> (German:
-      <em lang="de">Sprachwechsel erkennen</em>), or web pages are read by another voice.
+      In Settings Center (Insert+F2), turn off <em>Detect Language Changes</em>, or web pages are
+      read by another voice.
     </li>
   </ol>
 
