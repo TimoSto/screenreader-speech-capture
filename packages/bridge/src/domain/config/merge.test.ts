@@ -27,6 +27,18 @@ describe('mergeConfig', () => {
     expect(merged.http).toEqual(DEFAULT_CONFIG.http);
   });
 
+  it('keeps the base value of a setting given as undefined', () => {
+    const merged = mergeConfig(DEFAULT_CONFIG, { tcp: { port: undefined, host: '127.0.0.1' } });
+    expect(merged.tcp).toEqual({ ...DEFAULT_CONFIG.tcp, host: '127.0.0.1' });
+  });
+
+  it("does not share the caller's arrays", () => {
+    const allowedHosts = ['vm'];
+    const merged = mergeConfig(DEFAULT_CONFIG, { http: { allowedHosts } });
+    allowedHosts.push('other');
+    expect(merged.http.allowedHosts).toEqual(['vm']);
+  });
+
   it('does not change the base', () => {
     mergeConfig(DEFAULT_CONFIG, { tcp: { port: 5000 } });
     expect(DEFAULT_CONFIG.tcp.port).toBe(4449);

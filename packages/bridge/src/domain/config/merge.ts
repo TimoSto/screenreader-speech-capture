@@ -1,42 +1,57 @@
 import { checkDto, ConfigPatchSchema } from '@screenreader-speech-capture/shared';
 import { invalidField } from '../errors.js';
-import { DEFAULT_CONFIG } from './defaults.js';
 import { configFields, fromFields } from './fields.js';
 import { isPlainObject } from './plain-object.js';
-import type { Config, ConfigField, ConfigPatch } from './types.js';
+import type { Config, ConfigField, ConfigPatch, LooseConfigPatch, SectionPatch } from './types.js';
 
 /**
- * Applies a partial configuration to `base` and validates it against the shared
- * `ConfigPatchSchema`, the only place that knows the rules.
+ * Applies a partial configuration to `base` after checking it like `validatePatch`.
  * Throws `INVALID_REQUEST` naming the first invalid or unknown field (`details.field`).
  */
 export function mergeConfig(base: Config, patch: unknown): Config {
   if (patch === undefined || patch === null) return base;
-  if (!isPlainObject(patch)) throw invalidField('config', 'must be an object');
-
-  const checked = checkDto(ConfigPatchSchema, patch);
-  if (!checked.ok) throw invalidField(checked.field, checked.message);
-
-  const result: Record<string, Record<string, unknown>> = {};
-  for (const section of Object.keys(base) as (keyof Config)[]) {
-    result[section] = { ...base[section] };
-  }
-  for (const [field, value] of configFields(checked.value as ConfigPatch)) {
-    const [section, key] = field.split('.') as [string, string];
-    // Copied, so a later change to the caller's array can't change the config.
-    result[section]![key] = Array.isArray(value) ? [...(value as unknown[])] : value;
-  }
-  return result as unknown as Config;
+  const checked = checkPatch(patch);
+  return {
+    tcp: mergeSection(base.tcp, checked.tcp),
+    http: mergeSection(base.http, checked.http),
+    playwright: mergeSection(base.playwright, checked.playwright),
+    mcp: mergeSection(base.mcp, checked.mcp),
+    buffer: mergeSection(base.buffer, checked.buffer),
+    log: mergeSection(base.log, checked.log),
+  };
 }
 
 /**
- * Checks a partial configuration (a request body, the config file) like `mergeConfig` and
- * returns it without `undefined` values. Throws `INVALID_REQUEST` naming the field.
+ * Checks a partial configuration (a request body, the config file) and returns it without
+ * `undefined` values. Throws `INVALID_REQUEST` naming the field.
  */
 export function validatePatch(patch: unknown): ConfigPatch {
+  return fromFields(configFields(checkPatch(patch)));
+}
+
+/**
+ * Checks a partial configuration against the shared `ConfigPatchSchema`, the only place that
+ * knows the rules. Throws `INVALID_REQUEST` naming the first invalid or unknown field.
+ */
+function checkPatch(patch: unknown): LooseConfigPatch {
   if (patch === undefined || patch === null) return {};
-  mergeConfig(DEFAULT_CONFIG, patch);
-  return fromFields(configFields(patch));
+  if (!isPlainObject(patch)) throw invalidField('config', 'must be an object');
+  const checked = checkDto(ConfigPatchSchema, patch);
+  if (!checked.ok) throw invalidField(checked.field, checked.message);
+  return checked.value;
+}
+
+/** `patch`'s settings on top of `base`; one left out or `undefined` keeps its value. */
+function mergeSection<T extends object>(base: T, patch: SectionPatch<T> | undefined): T {
+  if (patch === undefined) return base;
+  const merged = { ...base };
+  for (const key of Object.keys(patch) as (keyof T)[]) {
+    const value = patch[key];
+    if (value === undefined) continue;
+    // Copied, so a later change to the caller's array can't change the config.
+    merged[key] = Array.isArray(value) ? (value.slice() as T[keyof T]) : value;
+  }
+  return merged;
 }
 
 /** `patch` on top of `base`, both partial configurations (for the config file's content). */

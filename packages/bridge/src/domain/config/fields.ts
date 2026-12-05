@@ -1,7 +1,7 @@
-import type { ConfigField, ConfigPatch } from './types.js';
+import type { ConfigField, ConfigPatch, LooseConfigPatch } from './types.js';
 
-/** The settings in a (partial) configuration, as `section.key` → value. */
-export function configFields(config: ConfigPatch): Map<ConfigField, unknown> {
+/** The settings in a (partial) configuration, as `section.key` → value (`undefined` left out). */
+export function configFields(config: LooseConfigPatch): Map<ConfigField, unknown> {
   const fields = new Map<ConfigField, unknown>();
   for (const [section, values] of Object.entries(config)) {
     for (const [key, value] of Object.entries(values ?? {})) {

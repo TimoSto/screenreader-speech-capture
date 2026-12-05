@@ -116,25 +116,24 @@ export const READ_GEOMETRY_SCRIPT = `({
   devicePixelRatio: window.devicePixelRatio,
 })`;
 
-const GEOMETRY_KEYS = [
-  'screenX',
-  'screenY',
-  'outerWidth',
-  'outerHeight',
-  'innerWidth',
-  'innerHeight',
-  'devicePixelRatio',
-] as const;
-
 /** Checks what the page answered to {@link READ_GEOMETRY_SCRIPT}. */
 export function parseWindowGeometry(value: unknown): WindowGeometry {
   const record =
     typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-  const numbers = GEOMETRY_KEYS.map((key) => record[key]);
-  if (!numbers.every((n) => typeof n === 'number' && Number.isFinite(n))) {
-    throw new FocusError(`The page did not report its window geometry: ${JSON.stringify(value)}`);
-  }
-  return Object.fromEntries(
-    GEOMETRY_KEYS.map((key, i) => [key, numbers[i]]),
-  ) as unknown as WindowGeometry;
+  const read = (key: keyof WindowGeometry): number => {
+    const n = record[key];
+    if (typeof n !== 'number' || !Number.isFinite(n)) {
+      throw new FocusError(`The page did not report its window geometry: ${JSON.stringify(value)}`);
+    }
+    return n;
+  };
+  return {
+    screenX: read('screenX'),
+    screenY: read('screenY'),
+    outerWidth: read('outerWidth'),
+    outerHeight: read('outerHeight'),
+    innerWidth: read('innerWidth'),
+    innerHeight: read('innerHeight'),
+    devicePixelRatio: read('devicePixelRatio'),
+  };
 }

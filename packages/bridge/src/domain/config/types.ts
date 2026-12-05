@@ -42,6 +42,17 @@ export interface Config {
 export type ConfigPatch = { readonly [K in keyof Config]?: Partial<Config[K]> };
 
 /**
+ * A `ConfigPatch` as the schema (`ConfigPatchSchema`) returns it: a section or setting left out
+ * may also be `undefined`.
+ */
+export type LooseConfigPatch = {
+  readonly [S in keyof Config]?: SectionPatch<Config[S]> | undefined;
+};
+
+/** A section's settings, each optional; one left out may also be `undefined`. */
+export type SectionPatch<T> = { readonly [K in keyof T]?: T[K] | undefined };
+
+/**
  * One setting as `section.key`, for example `tcp.port`. Derived from `Config`, so a typo like
  * `tcp.prot` doesn't compile.
  */
