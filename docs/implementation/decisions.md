@@ -39,6 +39,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The SSE replay follows the reader](#the-sse-replay-follows-the-reader) ([#113](https://github.com/TimoSto/screenreader-speech-capture/pull/113))
 - [A stream announces where it starts](#a-stream-announces-where-it-starts) ([#128](https://github.com/TimoSto/screenreader-speech-capture/pull/128))
 - [Client waits read the live feed](#client-waits-read-the-live-feed) ([#92](https://github.com/TimoSto/screenreader-speech-capture/pull/92))
+- [The client has its own SSE client](#the-client-has-its-own-sse-client) ([#499](https://github.com/TimoSto/screenreader-speech-capture/pull/499))
 - [A wait's regex is not sandboxed](#a-waits-regex-is-not-sandboxed) ([#131](https://github.com/TimoSto/screenreader-speech-capture/pull/131))
 - [Recordings consume their speech](#recordings-consume-their-speech) ([#338](https://github.com/TimoSto/screenreader-speech-capture/pull/338))
 
@@ -965,3 +966,26 @@ A framework would also add a third-party runtime dependency to each published pa
 
 Reconsider if we want shell completion, or sub-commands nest deeper than one level. Look at
 `commander` first, and keep the exit codes and the `--json` contract as they are.
+
+## The client has its own SSE client
+
+The client reads the live feed with its own code on `fetch`: a parser (`sse-parser.ts`), one
+connection (`speech-stream.ts`) and the reconnecting feed (`resilient-feed.ts`), not
+`eventsource`, `eventsource-client`, `@microsoft/fetch-event-source` or Node's `EventSource`. The
+[waits](#client-waits-read-the-live-feed) depend on this feed, and most of it is rules of this
+bridge that a library would have to be wrapped in:
+
+- which errors end the feed (an incompatible bridge, an invalid URL, a refused request, an answer
+  outside the contract); anything else reconnects. To `EventSource`, any non-200 answer is final.
+- the backoff, and the cursor from the [`position` event](#a-stream-announces-where-it-starts)
+  before the first entry.
+- a watchdog that drops a connection that stays silent for three pings.
+- an async generator, so a slow consumer slows the reading, which
+  [the replay follows](#the-sse-replay-follows-the-reader).
+- waiting through the `Clock` port, so tests run on virtual time.
+
+`eventsource-parser` could replace the parser alone. That saves under 100 lines of stable code for
+a fixed standard, and would add a third-party runtime dependency to the published client.
+
+Reconsider the parser if it needs more than fixes, for example limits on what it buffers. The web
+UI has no such code: it uses the browser's `EventSource`.
