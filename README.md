@@ -142,8 +142,9 @@ After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do ste
    ```
 
    The first start downloads Playwright and Chromium in the background, which takes a few minutes.
-4. In NVDA or JAWS, select the socket voice: NVDA lists it as **"Text To Socket 127.0.0.1:4449"**,
-   JAWS as **`textToSocketVoice`** ([names](docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws),
+4. Install NVDA or JAWS and select the socket voice: NVDA lists it as
+   **"Text To Socket 127.0.0.1:4449"**, JAWS as **`textToSocketVoice`**
+   ([names](docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws),
    [steps](docs/usage/vm-setup.md#screen-reader-setup)). **The screen reader goes silent**: this
    voice produces no audio. On a machine where you rely on speech,
    [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice).
@@ -151,6 +152,9 @@ After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do ste
    UI at <http://localhost:5151/ui/>:
 
    ![The web UI's Monitor page: a session with four captured phrases and their times](docs/usage/images/web-ui-monitor.png)
+
+The [VM setup checklist](docs/usage/vm-setup.md#checklist) numbers these steps the same way and goes
+on with preparing the VM.
 
 Something different? The [VM setup](docs/usage/vm-setup.md) has the details (a German JAWS, the
 `npm warn install-scripts` line, the VM settings for unattended runs), and
