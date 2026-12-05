@@ -1,14 +1,18 @@
-import { BridgeHttpError, INVALID_RESPONSE, type BridgeErrorKind } from '../../../domain/errors.js';
+import {
+  BridgeHttpError,
+  INVALID_RESPONSE,
+  type BridgeErrorKind,
+  type BridgeHttpErrorDetails,
+} from '../../../domain/errors.js';
 
 /** A {@link BridgeHttpError} of this adapter: what the answer means is read off it here, once. */
 export function httpError(
   status: number,
   code: string,
   message: string,
-  details?: Record<string, unknown>,
-  hint?: string,
+  options: Omit<BridgeHttpErrorDetails, 'kind'> = {},
 ): BridgeHttpError {
-  return new BridgeHttpError(status, code, message, details, hint, kindOf(status, code));
+  return new BridgeHttpError(status, code, message, { ...options, kind: kindOf(status, code) });
 }
 
 function kindOf(status: number, code: string): BridgeErrorKind {

@@ -69,6 +69,8 @@ export {
   SpeechTimeoutError,
   SpeechTruncatedError,
   type BridgeErrorKind,
+  type BridgeHttpErrorDetails,
+  type SpeechTimeoutDetails,
 } from './domain/errors.js';
 export type {
   BridgeState,

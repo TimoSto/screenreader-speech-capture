@@ -113,20 +113,23 @@ export class SpeechWaitService implements SpeechWaits {
     // Besides a restart, only a `since` of the caller can reach back to dropped speech.
     const gap = restarted || (since !== undefined && settled.truncated);
     if (!settled.silent) {
-      throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), settled.seen, gap);
+      throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), settled.seen, {
+        truncated: gap,
+      });
     }
     if (restarted) {
       throw new SpeechTimeoutError(
         `Can't tell what was said since seq ${from.seq}: the bridge restarted`,
         settled.seen,
-        true,
-        undefined,
-        null,
+        { truncated: true, hint: null },
       );
     }
     if (firstWithin === undefined || settled.spoken) return { status: 'silent' };
     // Nothing seen. "No speech" needs all of `firstWithin`, and nothing that was dropped.
-    if (gap) throw new SpeechTimeoutError(`No speech left to see within ${timeout} ms`, [], true);
+    if (gap)
+      throw new SpeechTimeoutError(`No speech left to see within ${timeout} ms`, [], {
+        truncated: true,
+      });
     if (timeout < firstWithin) {
       throw new SpeechTimeoutError(
         `No speech seen within ${timeout} ms, less than the ${firstWithin} ms the first speech ` +
@@ -163,7 +166,8 @@ export class SpeechWaitService implements SpeechWaits {
     const { entries, truncated } = await this.deps.reader.fetchSince(start, { signal });
     const speech = entries.filter(isSpeech);
     // The whole recording, not only the last entries seen: it is what the caller judges.
-    if (!silent) throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), speech, truncated);
+    if (!silent)
+      throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), speech, { truncated });
     // Nothing said: what was there before the recording is behind the cursor all the same.
     advance(entries.at(-1)?.seq ?? start);
     return { result, entries: speech, text: speechText(speech), truncated };
@@ -301,7 +305,7 @@ export class SpeechWaitService implements SpeechWaits {
     }
     if (result !== undefined) return result;
     const message = typeof failure === 'string' ? failure : failure();
-    throw new SpeechTimeoutError(`${message} within ${timeout} ms`, seen, truncated);
+    throw new SpeechTimeoutError(`${message} within ${timeout} ms`, seen, { truncated });
   }
 }
 

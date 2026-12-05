@@ -76,14 +76,12 @@ export function updateNeeded(
   /** Added to the hint. */
   then = '',
 ): BridgeHttpError {
-  return httpError(
-    error.status,
-    error.code,
-    error.reason,
-    error.details,
-    `The bridge speaks API ${bridge}, this client API ${API_VERSION}, and this call needs API ` +
-      `${needed} or later: update the bridge${then}`,
-  );
+  return httpError(error.status, error.code, error.reason, {
+    details: error.details,
+    hint:
+      `The bridge speaks API ${bridge}, this client API ${API_VERSION}, and this call needs ` +
+      `API ${needed} or later: update the bridge${then}`,
+  });
 }
 
 /**

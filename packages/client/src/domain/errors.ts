@@ -14,22 +14,39 @@ export const SEEN_IN_MESSAGE = 20;
 export class SpeechTimeoutError extends Error {
   override name = 'SpeechTimeoutError';
   readonly reason: string;
+  readonly truncated: boolean;
+  /** From `recordKeys` / `recordClick`: the last `seq` before the input. */
+  readonly startSeq?: number;
+  /** From `recordKeys` / `recordClick`: the window the input went to (`InputResult.window`). */
+  readonly window?: ForegroundWindow | null;
 
   constructor(
     message: string,
     readonly entries: SpeechEntry[],
-    readonly truncated = false,
-    /** From `recordKeys` / `recordClick`: the last `seq` before the input. */
-    readonly startSeq?: number,
-    /** What to add to the message when `truncated`; `null`: the message already says why. */
-    hint: string | null = TRUNCATED_HINT,
-    /** From `recordKeys` / `recordClick`: the window the input went to (`InputResult.window`). */
-    readonly window?: ForegroundWindow | null,
+    { truncated = false, startSeq, hint = TRUNCATED_HINT, window }: SpeechTimeoutDetails = {},
   ) {
     const reason = truncated && hint !== null ? `${message}; ${hint}` : message;
     super(`${reason}. ${seenSpeech(entries)}`);
     this.reason = reason;
+    this.truncated = truncated;
+    if (startSeq !== undefined) this.startSeq = startSeq;
+    if (window !== undefined) this.window = window;
   }
+}
+
+/** What a {@link SpeechTimeoutError} knows besides its message and the speech seen. */
+export interface SpeechTimeoutDetails {
+  /** Some of the speech the wait should have looked at is gone. Default `false`. */
+  truncated?: boolean | undefined;
+  /** From `recordKeys` / `recordClick`: the last `seq` before the input. */
+  startSeq?: number | undefined;
+  /**
+   * What to add to the message when `truncated` (default {@link TRUNCATED_HINT}); `null`: the
+   * message already says why.
+   */
+  hint?: string | null | undefined;
+  /** From `recordKeys` / `recordClick`: the window the input went to (`InputResult.window`). */
+  window?: ForegroundWindow | null | undefined;
 }
 
 function seenSpeech(entries: SpeechEntry[]): string {
@@ -167,20 +184,31 @@ export class BridgeHttpError extends Error {
   /** The bridge's message, without the status, the code and the hint. */
   readonly reason: string;
 
+  readonly details?: Record<string, unknown>;
+  /** What happened, independent of HTTP. */
+  readonly kind: BridgeErrorKind;
+
   constructor(
     readonly status: number,
     /** Machine-readable code, for example `INVALID_REQUEST`. New codes may appear. */
     readonly code: string,
     message: string,
-    readonly details?: Record<string, unknown>,
-    /** What to do about it, appended to the message: for example to update an older bridge. */
-    hint?: string,
-    /** What happened, independent of HTTP. */
-    readonly kind: BridgeErrorKind = 'rejected',
+    { details, hint, kind = 'rejected' }: BridgeHttpErrorDetails = {},
   ) {
     super(`${message} (HTTP ${status}, ${code})${hint === undefined ? '' : `. ${hint}`}`);
     this.reason = message;
+    if (details !== undefined) this.details = details;
+    this.kind = kind;
   }
+}
+
+/** What a {@link BridgeHttpError} knows besides status, code and message. */
+export interface BridgeHttpErrorDetails {
+  details?: Record<string, unknown> | undefined;
+  /** What to do about it, appended to the message: for example to update an older bridge. */
+  hint?: string | undefined;
+  /** What happened, independent of HTTP. Default `rejected`. */
+  kind?: BridgeErrorKind | undefined;
 }
 
 /** `error` as an `Error`: what is thrown need not be one. */
@@ -200,14 +228,7 @@ export function errorDetail(error: unknown): string {
 
 /** What the bridge answers a request for the current session when there is none. */
 export function noCurrentSession(): BridgeHttpError {
-  return new BridgeHttpError(
-    404,
-    'NOT_FOUND',
-    'No session is current',
-    undefined,
-    undefined,
-    'not-found',
-  );
+  return new BridgeHttpError(404, 'NOT_FOUND', 'No session is current', { kind: 'not-found' });
 }
 
 function describeCause(cause: unknown): string | undefined {
