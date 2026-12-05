@@ -233,6 +233,22 @@ the default voice in both, so 32-bit and 64-bit screen readers can use it:
 |---|---|---|
 | `textToSocketVoice` | `Text To Socket 127.0.0.1:4449` | `127.0.0.1:4449` |
 
+### Check the installation
+
+The register command prints nothing, also when it fails. Check both registry views (no
+administrator rights needed):
+
+```powershell
+reg query "HKLM\SOFTWARE\Microsoft\Speech\Voices\Tokens\textToSocketVoice"
+reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens\textToSocketVoice"
+```
+
+Each lists the voice's display name, `Host` `127.0.0.1` and `Port` `4449`. `ERROR: The system was
+unable to find the specified registry key or value` means the voice is missing in that view: run
+`text-to-socket-engine-register` again in an **administrator** prompt. For a voice added with
+`add-voice`, put its id in place of `textToSocketVoice`. That speech arrives is
+[checked](#checking-the-setup) once a screen reader uses the voice.
+
 ### More voices / other ports
 
 ```powershell
@@ -310,8 +326,24 @@ registration, a 32-bit one only the 32-bit one. `text-to-socket-engine-register`
 but a voice added later with `add-voice` or a registry change (as for the German voice) may need
 both views ([bitness](../implementation/text-to-socket-engine/quirks.md#bitness)).
 
-The socket voice produces no audio: the screen reader goes silent as soon as you select it. On a
-machine where you rely on it, create the separate profile first (NVDA step 5, JAWS step 2).
+### Before you select the socket voice
+
+The socket voice produces no audio: the screen reader goes silent as soon as you select it. A test
+VM can stay that way. On a machine where you rely on speech, **first** create a separate profile
+and select the voice only there (NVDA step 1, JAWS step 2), and know the way back.
+
+### Getting an audible voice back
+
+- **NVDA with a profile:** `NVDA+control+p`, select the profile, **Manual deactivate**.
+- **NVDA without one:** `NVDA+control+s` and choose your previous synthesizer. If the
+  configuration wasn't saved since the change, `NVDA+control+r` reverts to the saved one. NVDA by
+  default also saves when it exits. As a last resort, `NVDA+control+r` three times resets **all**
+  settings to factory defaults.
+- **JAWS:** `Control+Insert+S` (laptop layout: `CapsLock+Control+S`) and select your previous voice
+  profile.
+
+You don't hear these dialogs while the socket voice is active. Windows Narrator doesn't use it:
+`Windows+Control+Enter` starts and stops Narrator.
 
 ### Voice names in NVDA and JAWS
 
@@ -329,13 +361,16 @@ custom port or name the id `ssc<port>`.
 
 ### NVDA
 
-1. Open the NVDA menu (`NVDA+N`) → **Preferences** → **Settings…** → **Speech**.
-2. Under **Synthesizer**, choose **Change…** → **Microsoft Speech API version 5** → OK.
-3. Under **Voice**, select the socket voice.
-4. Optional, for less noisy recordings:
+1. On a machine where you rely on speech: `NVDA+control+p` → **New**, name the profile, keep
+   manual activation, then select it and choose **Manual activate**. What you change from now on
+   is saved in it. Skip this on a test VM: NVDA's source suggests that a manually activated profile
+   isn't active any more after a restart, so NVDA would come back with the audible voice.
+2. Open the NVDA menu (`NVDA+N`) → **Preferences** → **Settings…** → **Speech**.
+3. Under **Synthesizer**, choose **Change…** → **Microsoft Speech API version 5** → OK.
+4. Under **Voice**, select the socket voice.
+5. Optional, for less noisy recordings:
    - **Keyboard** category: turn off *Speak typed characters* and *Speak typed words*.
    - **Speech** category: set *Punctuation/symbol level* to the level your tests expect.
-5. Optional: save this as a separate NVDA **configuration profile** so you can switch back to an audible voice.
 6. **General** category: turn on *Start NVDA after I sign in*, so NVDA runs after a VM restart.
 
 ### JAWS
@@ -345,7 +380,8 @@ With a German (or other non-English) JAWS, first mark the voice with that langua
 
 1. Open JAWS → **Options** → **Voices** → **Voice Adjustment…**.
 2. Create or select a **voice profile** and set its **Synthesizer** to **SAPI 5** (the exact label
-   can differ between JAWS versions).
+   can differ between JAWS versions). On a machine where you rely on speech, note the name of the
+   profile in use and create a new one: don't change the old one.
 3. Select the socket voice (listed [by its id](#voice-names-in-nvda-and-jaws)) as the **Voice** for the profile, and apply it to all contexts
    (PC Cursor, Keyboard, Message, …) so that all speech is captured.
 4. Save the profile. Make it the default only on the test VM.

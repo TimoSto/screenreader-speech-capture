@@ -145,7 +145,8 @@ After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do ste
 4. In NVDA or JAWS, select the socket voice: NVDA lists it as **"Text To Socket 127.0.0.1:4449"**,
    JAWS as **`textToSocketVoice`** ([names](docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws),
    [steps](docs/usage/vm-setup.md#screen-reader-setup)). **The screen reader goes silent**: this
-   voice produces no audio. Save it in a separate profile to get your audible voice back easily.
+   voice produces no audio. On a machine where you rely on speech,
+   [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice).
 5. Press `Insert+T` (the screen reader reads the window title) and watch the text arrive in the web
    UI at <http://localhost:5151/ui/>:
 

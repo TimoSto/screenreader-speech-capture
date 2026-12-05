@@ -21,6 +21,11 @@
     <strong>{voice.id}</strong>.
   </p>
 
+  <p>
+    The socket voice is silent. On a machine where you rely on speech, create a separate profile
+    first and select the voice only there.
+  </p>
+
   <h3>NVDA</h3>
   <ol>
     <li>Open the NVDA menu (NVDA+N) → Preferences → Settings… → Speech.</li>
@@ -43,6 +48,11 @@
   </ol>
 
   <ul class="more">
+    <li>
+      <ExternalLink href={docs('usage/vm-setup.md#before-you-select-the-socket-voice')}>
+        Create the profile, and get an audible voice back
+      </ExternalLink>
+    </li>
     <li>
       <ExternalLink href={docs('usage/vm-setup.md#a-german-voice')}>
         JAWS in German or another language doesn't list the voice

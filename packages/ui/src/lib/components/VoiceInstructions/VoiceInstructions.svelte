@@ -29,6 +29,11 @@
   {/if}
   <ul class="more">
     <li>
+      <ExternalLink href={docs('usage/vm-setup.md#check-the-installation')}>
+        Check that the voice is installed
+      </ExternalLink>
+    </li>
+    <li>
       <ExternalLink href={docs('usage/troubleshooting.md#speech')}>
         The voice is not listed
       </ExternalLink>
