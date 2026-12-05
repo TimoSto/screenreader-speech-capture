@@ -29,7 +29,7 @@ interface SpeechWaitServiceDeps {
   reader: SpeechReader;
 }
 
-/** Entries a timeout error holds at most: the last ones seen, as on the bridge. */
+/** Most entries a timeout error holds (the last ones seen), the same limit as the bridge's. */
 const MAX_SEEN = API_LIMITS.wait.seen;
 
 function remember(seen: SpeechEntry[], entries: SpeechEntry[]): void {
@@ -156,7 +156,7 @@ export class SpeechWaitService implements SpeechWaits {
     signal?.throwIfAborted();
     const advance = this.#deps.cursor.track();
     const start = (await this.#deps.reader.end(signal)).seq;
-    // Also given up while the start was read.
+    // The caller may have given up while the start was read.
     signal?.throwIfAborted();
     const result = await fn();
     // Followed from `start`, so speech spoken while `fn` ran counts as the first speech too.
@@ -169,10 +169,10 @@ export class SpeechWaitService implements SpeechWaits {
     });
     const { entries, truncated } = await this.#deps.reader.fetchSince(start, { signal });
     const speech = entries.filter(isSpeech);
-    // The whole recording, not only the last entries seen: it is what the caller judges.
+    // The error carries the whole recording, not only the last entries seen: the caller judges it.
     if (!silent)
       throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), speech, { truncated });
-    // Nothing said: what was there before the recording is behind the cursor all the same.
+    // Also when nothing was said, the cursor moves past what was there before the recording.
     advance(entries.at(-1)?.seq ?? start);
     return { result, entries: speech, text: speechText(speech), truncated };
   }
@@ -241,9 +241,9 @@ export class SpeechWaitService implements SpeechWaits {
   }
 
   /**
-   * The session id a wait is limited to: `'current'` becomes the session current now, and stays
-   * that one for the whole wait, even if another session starts meanwhile. `'active'` too, or no
-   * limit when none is current.
+   * The session id a wait is limited to. `'current'` becomes the session that is current now, and
+   * the wait stays on it even if another session starts meanwhile. `'active'` works the same, but
+   * means no limit when no session is current.
    */
   async #resolveSession(
     ref: SessionRef | undefined,
@@ -252,16 +252,16 @@ export class SpeechWaitService implements SpeechWaits {
     if (ref !== 'current' && ref !== 'active') return ref;
     const { current } = (await this.#deps.api.status({ signal })).session;
     if (ref === 'active') return current?.id;
-    // The answer the bridge gives a read with `session=current`.
+    // The same error the bridge answers a `session=current` read with.
     if (!current) throw noCurrentSession();
     return current.id;
   }
 
   /**
-   * Searches the entries after the cursor (or `options.since`) until `step` returns a result:
-   * first the buffer, then the live feed. Rejects with {@link SpeechTimeoutError} (and the speech
-   * seen) after `options.timeout`, but only once a read of the buffer after that time found no
-   * match: if the buffer can't be read, with that error.
+   * Searches the entries after the cursor (or `options.since`) until `step` returns a result: first
+   * the buffer, then the live feed. Rejects with {@link SpeechTimeoutError} (with the speech seen)
+   * after `options.timeout`, but only once a read of the buffer made after that time found no
+   * match; if that read fails, rejects with its error.
    */
   async #search<T>(
     options: WaitOptions,

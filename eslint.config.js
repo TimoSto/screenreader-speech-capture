@@ -72,10 +72,6 @@ const otherPackage = {
 };
 
 /**
- * Ambient I/O and time the inner layers must not reach for: they get them through ports (the
- * `Clock` port for time and timers), so tests can replace them.
- */
-/**
  * Private members are ECMAScript `#private` everywhere: TypeScript `private` (and `protected`) only
  * holds at compile time, and two styles read as two authors
  * (docs/implementation/decisions.md#private-members-are-ecmascript-private).
@@ -93,6 +89,10 @@ const privateMembers = [
   },
 ];
 
+/**
+ * I/O and time the inner layers must not use directly: they get them through ports (the `Clock`
+ * port for time and timers), so tests can replace them.
+ */
 /** @type {Record<string, [string, ...unknown[]]>} */
 const innerLayerGlobals = {
   'no-restricted-globals': [
@@ -179,8 +179,8 @@ const sharedGlobals = {
 };
 
 /**
- * `no-restricted-imports` of a later block replaces an earlier one, so every block states its
- * whole pattern list, including the other-package rule, one block per package.
+ * A later block's `no-restricted-imports` replaces an earlier one, so every block lists all its
+ * patterns, including the other-package rule. That is why there is one block per package.
  * @param {string} layer
  * @param {object[]} patterns
  * @param {Record<string, unknown>} [extra]
@@ -296,7 +296,6 @@ const hexagonLayers = [
   ),
 ];
 
-/** shared: its own files only; shared/rules: only itself (it has no dependencies). */
 const sharedLayers = [
   layer([`packages/shared/src/**/*.${TS}`], ['src'], 'shared imports only its own files.'),
   layer(

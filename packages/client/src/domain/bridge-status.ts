@@ -6,7 +6,7 @@ export interface ServiceStatus {
   state: 'stopped' | 'starting' | 'running' | 'crashed' | 'failed';
   version: string;
   port: number;
-  /** Restarts after crashes since the service was last started (bridge start or config change). */
+  /** Restarts after crashes since the service was last started. */
   restarts: number;
   /** Exit code of the last unexpected exit, `null` if none, or killed by a signal. */
   exitCode: number | null;

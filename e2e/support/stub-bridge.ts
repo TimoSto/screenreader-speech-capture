@@ -31,7 +31,7 @@ import {
 // A bridge that answers what a test scripts, for the states a real one can't produce on demand.
 // Whatever a test gives it is checked against the contract, so it can't drift from the bridge.
 
-/** `value`, if it matches the contract. Throws in the test that gave it. */
+/** Returns `value` if it matches the contract; otherwise throws in the test that supplied it. */
 function checked<T>(schema: DtoSchema, value: T): T {
   const check = checkDto(schema, value);
   if (!check.ok)
@@ -76,7 +76,6 @@ function idleStatus(): StatusDto {
   };
 }
 
-/** A configuration with the defaults. */
 function defaultConfig(): ConfigDto {
   return {
     tcp: { host: '127.0.0.1', port: 4449, encoding: 'windows-1252', maxLineBytes: 65_536 },
@@ -247,7 +246,7 @@ export async function startStubBridge(): Promise<StubBridge> {
           res.writeHead(204);
           return res.end();
         }
-        // What the route's hook said while the keys were "sent", answered at once.
+        // Answers at once with what the route's hook said while the keys were "sent".
         const spoken = after(startSeq, null);
         const answer = {
           status: spoken.length > 0 ? 'silent' : 'no-speech',

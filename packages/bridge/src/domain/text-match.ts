@@ -3,7 +3,6 @@ import { errorMessage, invalidField } from './errors.js';
 import type { SpeechEntry } from './speech-entry.js';
 
 export interface TextMatchOptions {
-  /** Substring to look for. */
   contains?: string | undefined;
   /** Regular expression source to look for (instead of `contains`). */
   regex?: string | undefined;
@@ -46,7 +45,7 @@ export function createSpeechMatcher(options: TextMatchOptions): SpeechMatcher {
  * A wait's regex runs on every new entry, synchronously on the capture path. A pattern that
  * backtracks badly (`(a+)+$`, `.*.*.*!`) is therefore slow and holds up capture while it runs.
  * That is the caller's responsibility: no heuristic can prove a pattern safe, so only the length
- * is limited (docs/implementation/decisions.md).
+ * is limited (docs/implementation/decisions.md#a-waits-regex-is-not-sandboxed).
  */
 function checkRegexLength(regex: string): void {
   const { regexLength } = API_LIMITS.wait;

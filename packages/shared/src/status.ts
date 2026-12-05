@@ -23,9 +23,7 @@ export const ServiceStatusSchema = v.pipe(
     port: integer(0),
     restarts: v.pipe(
       integer(0),
-      v.description(
-        'Restarts after crashes since the service was last started (bridge start or config change).',
-      ),
+      v.description('Restarts after crashes since the service was last started.'),
     ),
     exitCode: v.pipe(
       v.nullable(v.pipe(v.number(), v.integer())),

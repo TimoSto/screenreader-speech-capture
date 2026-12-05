@@ -6,7 +6,6 @@ import type { ServiceReachability } from '../application/ports/in/service-reacha
 import { proxyRoutes } from './proxies.js';
 import type { TestSeams } from './test-seams.js';
 
-/** The driving ports the API calls. */
 type ApiPorts = Pick<
   ConstructorParameters<typeof HttpServer>[0],
   'speech' | 'waits' | 'status' | 'config' | 'sessions' | 'input' | 'captures' | 'focus'

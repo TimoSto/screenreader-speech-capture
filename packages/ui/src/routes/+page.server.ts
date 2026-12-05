@@ -3,8 +3,10 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {
   try {
-    // Awaited here, the query's answer goes into the page for the browser's `getSessions()` too.
-    // `now` is the end of a live session's duration: the server and the first client render agree.
+    // Awaiting it here also puts the query's answer into the page for the browser's
+    // `getSessions()`.
+    // `now` is where a live session's duration ends; sending it makes server and first client
+    // render agree.
     return { sessions: await getSessions(), now: Date.now() };
   } catch {
     // The pane starts empty and fills in once the store reaches the bridge.

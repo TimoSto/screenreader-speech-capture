@@ -10,7 +10,7 @@ import type { SpeechEntry } from './speech-entry.js';
 export type CaptureEnd = 'silent' | 'no-speech' | 'timeout';
 
 export interface CaptureTiming {
-  /** This long without speech after the last one, and the speech has paused. */
+  /** Speech counts as paused after this long without new speech. */
   readonly quietForMs: number;
   /** How long the first speech may take. */
   readonly firstWithinMs: number;
@@ -18,12 +18,14 @@ export interface CaptureTiming {
   readonly timeoutMs: number;
 }
 
-/** The speech an input caused, from when it was sent until it pauses, none comes or time runs out. */
+/**
+ * Collects the speech an input causes, from when it was sent until the speech pauses, none comes at
+ * all, or time runs out.
+ */
 export class CaptureWindow {
   readonly #entries: SpeechEntry[] = [];
   #omitted = 0;
-  /** When the newest speech was received. */
-  #last: number | undefined;
+  #lastSpeechAt: number | undefined;
   readonly #sentAt: number;
   readonly #timing: CaptureTiming;
   readonly #maxEntries: number;
@@ -38,7 +40,7 @@ export class CaptureWindow {
   }
 
   onSpeech(entry: SpeechEntry): void {
-    this.#last = entry.receivedAt.getTime();
+    this.#lastSpeechAt = entry.receivedAt.getTime();
     if (this.#entries.length < this.#maxEntries) this.#entries.push(entry);
     else this.#omitted++;
   }
@@ -46,7 +48,10 @@ export class CaptureWindow {
   /** When the capture ends unless more speech comes. */
   deadline(): number {
     const { firstWithinMs, quietForMs } = this.#timing;
-    const due = this.#last === undefined ? this.#sentAt + firstWithinMs : this.#last + quietForMs;
+    const due =
+      this.#lastSpeechAt === undefined
+        ? this.#sentAt + firstWithinMs
+        : this.#lastSpeechAt + quietForMs;
     return Math.min(due, this.#end);
   }
 
@@ -56,9 +61,9 @@ export class CaptureWindow {
    */
   result(): { status: CaptureEnd; entries: SpeechEntry[]; omitted: number } {
     const status =
-      this.#last === undefined
+      this.#lastSpeechAt === undefined
         ? 'no-speech'
-        : this.#last + this.#timing.quietForMs <= this.#end
+        : this.#lastSpeechAt + this.#timing.quietForMs <= this.#end
           ? 'silent'
           : 'timeout';
     return { status, entries: this.#entries, omitted: this.#omitted };
@@ -75,7 +80,7 @@ export interface SettleTiming {
  * that the input is sent anyway, and the trailing speech shows in the capture.
  */
 export class SettleWindow {
-  #last: number | undefined;
+  #lastSpeechAt: number | undefined;
   readonly #start: number;
   readonly #timing: SettleTiming;
 
@@ -83,21 +88,26 @@ export class SettleWindow {
   constructor(start: number, timing: SettleTiming, lastSpeechAt: number | undefined) {
     this.#start = start;
     this.#timing = timing;
-    this.#last = lastSpeechAt;
+    this.#lastSpeechAt = lastSpeechAt;
   }
 
   /** Whether the speech had already been quiet long enough at the start. */
   get settled(): boolean {
-    return this.#last === undefined || this.#last + this.#timing.settleMs <= this.#start;
+    return (
+      this.#lastSpeechAt === undefined || this.#lastSpeechAt + this.#timing.settleMs <= this.#start
+    );
   }
 
   onSpeech(at: number): void {
-    this.#last = at;
+    this.#lastSpeechAt = at;
   }
 
   /** When the input may be sent unless more speech comes. */
   deadline(): number {
-    if (this.#last === undefined) return this.#start;
-    return Math.min(this.#last + this.#timing.settleMs, this.#start + this.#timing.timeoutMs);
+    if (this.#lastSpeechAt === undefined) return this.#start;
+    return Math.min(
+      this.#lastSpeechAt + this.#timing.settleMs,
+      this.#start + this.#timing.timeoutMs,
+    );
   }
 }

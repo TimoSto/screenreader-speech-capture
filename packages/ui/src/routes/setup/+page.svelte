@@ -14,7 +14,7 @@
   const rows = $derived(status === null ? null : deriveCheckRows(status));
 
   onMount(() => {
-    // The layout's status is as old as the app's first page; this page is about the current one.
+    // The layout's status dates from the app's first page load; this page needs the current one.
     void statusStore.refresh();
     return () => voiceCheck.stop();
   });

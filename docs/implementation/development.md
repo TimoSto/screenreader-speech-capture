@@ -149,6 +149,14 @@ environment variable is derived from the flag), then
   lookups that work like a collection's (`SeqQueue`, `findTargetWindow`) and where it means
   something else than `null`.
 
+## Comments
+
+- Comment what the code can't say: why, invariants, ordering and concurrency constraints, platform
+  quirks, and the contract of ports and public APIs (errors, edge cases, units, defaults).
+- Don't restate a name, a signature or the next line. Where a better name does the job, rename.
+- Write plain, simple English in full sentences, for a reader who is new to the code.
+- A change to the behaviour changes its comment too.
+
 ## Debugging
 
 - **Run one test:** `pnpm test packages/bridge/src/domain/speech-log.test.ts` (no `--`, which would

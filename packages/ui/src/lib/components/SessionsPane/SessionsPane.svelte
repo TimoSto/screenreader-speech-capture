@@ -50,9 +50,9 @@
   let startOpen = $state(false);
   let endOpen = $state(false);
 
-  // The question is about the session that was current when asked: it is withdrawn once another
-  // one is, or none (docs/usage/web-ui.md#context-pane). Through a `$derived`, so only another
-  // value counts.
+  // The question is about the session that was current when it was asked: it is withdrawn once
+  // another session, or none, is current (docs/usage/web-ui.md#context-pane). Read through a
+  // `$derived`, so the effect only runs when the value changes.
   const shownCurrent = $derived(currentId);
   $effect.pre(() => {
     void shownCurrent;

@@ -17,7 +17,7 @@ const crash = (error: unknown) => {
 process.on('uncaughtException', crash);
 process.on('unhandledRejection', crash);
 
-// For every command, not only the ones that call `interrupt`.
+// Watched for every command, not only those that call `interrupt`.
 const stdoutClosed = closedPipe(process.stdout);
 closedPipe(process.stderr);
 

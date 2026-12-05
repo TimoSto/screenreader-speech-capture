@@ -14,7 +14,6 @@ export const ERROR_CODES = [
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
-/** HTTP status for each error code. */
 export const ERROR_STATUS: Record<ErrorCode, number> = {
   INVALID_REQUEST: 400,
   NOT_FOUND: 404,

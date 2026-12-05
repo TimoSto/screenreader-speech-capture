@@ -21,7 +21,6 @@ interface ConsoleSinkOptions {
   env?: NodeJS.ProcessEnv;
 }
 
-/** Console sink on stdout. */
 export function consoleSink(options: ConsoleSinkOptions = {}): LogSink {
   const { speech = false, stream = process.stdout, env = process.env } = options;
   const write = options.write ?? ((text: string) => void stream.write(text));

@@ -22,7 +22,7 @@ export function withSubcommands(
     help: entries.map(([, sub]) => sub.help),
     async run([action, ...rest], ctx) {
       const sub = action !== undefined && Object.hasOwn(table, action) ? table[action] : undefined;
-      // Another sub-command's option is refused first, also without a known action.
+      // First refuse options of another sub-command, even if the action is missing or unknown.
       for (const option of options) {
         if (ctx.values[option] === undefined || sub?.options?.includes(option)) continue;
         const owners = entries

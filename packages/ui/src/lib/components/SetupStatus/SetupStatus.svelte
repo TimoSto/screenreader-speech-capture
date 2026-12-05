@@ -30,7 +30,7 @@
     result = '';
     await onRefresh();
     await tick();
-    if (!reachable) return; // The alert says it.
+    if (!reachable) return; // The alert already says so.
     const warnings = rows?.filter((row) => row.tone === 'warning').length ?? 0;
     result =
       warnings === 0

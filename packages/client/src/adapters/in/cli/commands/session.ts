@@ -55,7 +55,7 @@ export const session = withSubcommands('session', {
       } else if (await speech().endSession({ session: id })) {
         out('session end', { ended: true }, `Session ${id} ended.`);
       } else {
-        // Nothing to do is a success, so cleaning up twice works.
+        // Exit code 0 although nothing was ended, so cleaning up twice doesn't fail.
         io.stderr(`Warning: session ${id} is not current: nothing ended.\n`);
         if (json) out('session end', { ended: false }, '');
       }

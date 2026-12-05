@@ -31,7 +31,8 @@ export function createMonitor(
     },
     async clear(scope: SessionScope): Promise<void> {
       await speech.clear(scope);
-      // The table empties through the feed; the counts in the list don't wait for the next poll.
+      // The table empties through the feed; refresh so the counts in the list don't wait for the
+      // next poll.
       await sessions.refresh();
     },
     /** Deletes an ended session and shows its neighbour. Does nothing for the speech outside. */

@@ -16,7 +16,7 @@
   let announcement = $state('');
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  // What was said belongs to the page it was said on.
+  // An announcement belongs to the page it was made on: clear it when the page changes.
   $effect(() => {
     void currentPath;
     return () => {
@@ -32,7 +32,7 @@
   function onclick(event: MouseEvent & { currentTarget: HTMLAnchorElement }, label: string) {
     // With a modifier the browser opens the link somewhere else.
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    // The whole URL: `/ui/` still leads away from `/ui/?session=7`.
+    // Compare the whole URL: on `/ui/?session=7`, a link to `/ui/` still leads somewhere else.
     const link = event.currentTarget;
     if (link.href !== link.ownerDocument.URL) return;
     event.preventDefault();

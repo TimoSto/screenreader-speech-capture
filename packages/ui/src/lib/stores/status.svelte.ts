@@ -18,7 +18,7 @@ export function createStatusStore(api: StatusApi) {
         reachable = true;
       })
       .catch(() => {
-        reachable = false; // the last known status stays, greyed out
+        reachable = false; // the last known status stays
       })
       .finally(() => {
         reading = false;

@@ -29,7 +29,7 @@ export interface SpeechFeed {
   open(scope: SessionScope, live: boolean, handlers: SpeechFeedHandlers): () => void;
 }
 
-/** What the log changes through the BFF. */
+/** The changes the log makes through the BFF. */
 export interface SpeechApi {
   /** Inserts a marker; the entry reaches the table through the feed. */
   addMarker(label: string): Promise<void>;

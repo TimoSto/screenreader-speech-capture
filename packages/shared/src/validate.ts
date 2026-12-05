@@ -3,7 +3,6 @@ import * as v from 'valibot';
 /** A schema of the API contract (`SpeechEntrySchema`, …). */
 export type DtoSchema = v.GenericSchema;
 
-/** The DTO type a schema describes. */
 export type DtoOf<S extends DtoSchema> = v.InferOutput<S>;
 
 /** What {@link checkDto} found: the DTO, or the first field that doesn't match and why. */

@@ -95,7 +95,10 @@ export type CheckRow = {
   help: RowHelp | null;
 };
 
-/** A row's help as it is written here: a docs page still without the release it is read at. */
+/**
+ * A row's help as written below: a docs page is still only a path, without the release it is read
+ * at.
+ */
 type Help = { label: string; path: string } | { label: string; screenReader: true };
 
 /** What the bridge itself knows about the setup, one row each. */

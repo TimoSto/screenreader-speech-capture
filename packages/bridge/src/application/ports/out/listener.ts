@@ -21,7 +21,6 @@ export interface PortListener {
   stop(): Promise<void>;
 }
 
-/** Why a listener can't use its port. */
 export type PortUnavailableReason = 'in-use' | 'denied';
 
 /**

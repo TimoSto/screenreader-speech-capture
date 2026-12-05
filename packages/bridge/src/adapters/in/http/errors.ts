@@ -8,7 +8,10 @@ import { sendJson } from './response.js';
 /** The error codes only the HTTP API has: a request it refuses, and a failure nobody expected. */
 export type HttpErrorCode = 'FORBIDDEN' | 'INTERNAL';
 
-/** A request refused for where it comes from: `FORBIDDEN`. */
+/**
+ * A request refused because of where it comes from (Host, Origin or Sec-Fetch-Site header):
+ * `FORBIDDEN`.
+ */
 export class AccessDeniedError extends Error {
   override readonly name = 'AccessDeniedError';
   readonly code = 'FORBIDDEN' satisfies HttpErrorCode;
@@ -37,7 +40,6 @@ function errorResponse(error: unknown, logger: Logger): { status: number; body: 
   return { status: ERROR_STATUS[body.error.code], body };
 }
 
-/** Sends the error body every endpoint uses (docs/usage/http-api.md#errors). */
 export function sendError(res: http.ServerResponse, error: unknown, logger: Logger): void {
   const { status, body } = errorResponse(error, logger);
   if (res.headersSent) {

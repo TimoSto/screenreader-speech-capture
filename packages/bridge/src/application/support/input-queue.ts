@@ -6,8 +6,8 @@ export interface InputQueue {
   /**
    * Runs `task` after the input already queued; nothing queued later starts before it ends. If
    * `signal` aborts or the bridge shuts down first, `task` never runs and the call rejects with
-   * that reason. A running task learns about it from the signal it is given. `unsent` says what a
-   * request stopped that way leaves unsent, for the log (`undefined`: nothing).
+   * that reason. A running task learns about it from the signal it is given. For the log, `unsent`
+   * describes what a request stopped this way did not send (`undefined`: nothing).
    */
   exclusive<T>(
     task: (signal: AbortSignal) => Promise<T>,

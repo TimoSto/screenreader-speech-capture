@@ -141,9 +141,9 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
       { scope: 'worker' },
     ],
 
-    // Connect to the bridge's Playwright server, so the browser opens on the VM's desktop where
-    // the screen reader runs. `headless` is forced to false below: the server gets it from here.
-    // Only `browser` uses this, so the version is checked just before that connection.
+    // Connect to the bridge's Playwright server, so the browser opens on the VM's desktop where the
+    // screen reader runs. `headless` is forced to false below, because the server takes it from the
+    // client. Only `browser` uses this, so the version is checked just before that connection.
     connectOptions: [
       async ({ speechBridgeUrl, speechCaptureExposeNetwork }, use, workerInfo) => {
         await checkServerVersion(

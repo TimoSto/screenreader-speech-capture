@@ -17,7 +17,10 @@ export class SeqCursor {
     return this.#position;
   }
 
-  /** `true`, and moves on to it, if the entry comes after the position; `false` if it was delivered. */
+  /**
+   * If the entry comes after the position, moves the position to it and returns `true`; `false` if
+   * it was already delivered.
+   */
   advance(entry: Sequenced): boolean {
     if (entry.seq <= this.#position) return false;
     this.#position = entry.seq;

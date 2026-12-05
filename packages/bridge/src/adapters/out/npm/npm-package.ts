@@ -37,7 +37,8 @@ const entryOf = (dir: string, name: string, entry: string) =>
  */
 export async function ensureNpmPackage(options: EnsureNpmPackageOptions): Promise<NpmPackage> {
   const { name, version, cacheRoot, entry, run, logger, signal } = options;
-  // Checked by the config already. It goes on a shell command line on Windows.
+  // The config checks this already. Checked again because the version goes onto a shell command
+  // line on Windows.
   if (!isExactVersion(version)) {
     throw new Error(`Invalid ${name} version ${JSON.stringify(version)}`);
   }

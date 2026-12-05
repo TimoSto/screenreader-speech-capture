@@ -77,7 +77,8 @@
 </svelte:head>
 
 <div class="monitor">
-  <!-- The page's heading, only for screen readers, as in `Pane`: the panes name themselves. -->
+  <!-- The page's heading, only for screen readers, as in `Pane`: the panes have headings of
+    their own. -->
   <h1 class="visually-hidden">Monitor</h1>
   <!-- Not an `aside`: the pane is a region of its own, and a complementary landmark inside `main`
        would only be a second, unnamed one around it. -->

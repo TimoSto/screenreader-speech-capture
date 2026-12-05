@@ -15,7 +15,6 @@ import type { BufferStats, SpeechPage } from './speech-buffer.js';
 import type { SpeechEntry } from './speech-entry.js';
 import type { SpeechListener } from './speech-event.js';
 
-/** A speech entry before the log has given it a `seq` and a `sessionId`. */
 export type SpeechDraft = Omit<SpeechEntry, 'seq' | 'sessionId'>;
 
 /** What starting a session did: the session it ended (if one was current), and the new one. */
@@ -25,20 +24,21 @@ export interface SessionStart {
 }
 
 /**
- * The bridge's speech and sessions (docs/usage/speech-capture.md#buffer, #sessions), the one owner
- * of their rules:
+ * The bridge's speech and sessions (docs/usage/speech-capture.md#buffer, #sessions). All their
+ * rules are enforced here:
  *
  * - Every entry gets the next `seq` and the current session's id. `seq` keeps counting across
  *   clears. It starts at `runStart`, as do the session ids: the bridge passes its start time, so
  *   both rise across restarts and a run never gives out another run's number.
- * - The entries are capped at `maxEntries`: the oldest are dropped, and reading from before a
- *   dropped one is `truncated` (per session for a session's reads). So is a read from a `seq`
- *   that isn't this run's: from an earlier one, or ahead of everything handed out.
+ * - The entries are capped at `maxEntries`: the oldest are dropped, and a read from before a
+ *   dropped entry is `truncated` (for a session's reads, only if that session lost entries). A read
+ *   from a `seq` that isn't this run's (from an earlier run, or higher than any handed out) is
+ *   `truncated` too.
  * - At most one session is current. The log keeps the current session and the ended ones with
  *   entries still in the buffer; an ended session is forgotten once its last entry is dropped or
  *   cleared, and `id`s are never given out twice.
- * - Every change is reported to `onEvent`, once the log is in its new state, so no caller can
- *   forget it. Deleting a session reports nothing
+ * - Every change is reported to `onEvent` once the log is in its new state, so callers can't
+ *   forget to. Deleting a session reports nothing
  *   (docs/implementation/decisions.md#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event).
  *
  * Adding, dropping and the session statistics are O(1), reading after a `seq` is O(log n).
@@ -192,7 +192,7 @@ export class SpeechLog {
     const name = sessionLabel('name', session.name);
     const run = session.run === null ? null : sessionLabel('run', session.run);
     const client = session.client === null ? null : sessionLabel('client', session.client);
-    const ended = this.#end(session.startedAt);
+    const ended = this.#endSilently(session.startedAt);
     const started: Session = {
       ...session,
       name,
@@ -211,18 +211,18 @@ export class SpeechLog {
   }
 
   /**
-   * Ends the current session and returns it, `null` if none was current. With `id`, only if that
-   * session is the current one, else nothing happens (`null`); `NOT_FOUND` for an id this run
+   * Ends the current session and returns it, `null` if none was current. With `id`, ends it only if
+   * that session is current, and otherwise returns `null`. Throws `NOT_FOUND` for an id this run
    * never gave out.
    */
   endSession(endedAt: Date, id?: number): SessionSummary | null {
-    const ended = this.#end(endedAt, id);
+    const ended = this.#endSilently(endedAt, id);
     if (ended) this.#onEvent({ type: 'session', session: ended });
     return ended;
   }
 
-  /** {@link endSession} without reporting it, for a change that isn't complete yet. */
-  #end(endedAt: Date, id?: number): SessionSummary | null {
+  /** For a change that isn't complete yet: the caller reports the ended session. */
+  #endSilently(endedAt: Date, id?: number): SessionSummary | null {
     if (id !== undefined) this.#requireIssued(id);
     const current = this.currentSession();
     if (!current || (id !== undefined && current.id !== id)) return null;
@@ -236,8 +236,8 @@ export class SpeechLog {
 
   /**
    * Removes an ended session and its entries from the buffer. `INVALID_REQUEST` for the current
-   * session (end it first), `NOT_FOUND` for an id never given out. An ended session that was
-   * already forgotten (its entries all dropped) is gone already: nothing to do.
+   * session (end it first), `NOT_FOUND` for an id never given out. Deleting an ended session that
+   * is already forgotten (all its entries were dropped) is not an error: there is nothing to do.
    */
   deleteSession(id: number): void {
     if (!Number.isSafeInteger(id) || id < 1) {
@@ -270,11 +270,11 @@ export class SpeechLog {
   }
 
   /**
-   * The session `id` a read is limited to, `null` for the entries outside sessions (`none`),
-   * `undefined` without a filter. `current` becomes the current session's id now, `active` too,
-   * or `undefined` (everything) when none is current: never `NOT_FOUND`. `NOT_FOUND` for
-   * `current` with none current, or an id never given out. An ended session whose entries were all
-   * dropped is found: it just has no entries.
+   * The scope a read is limited to: a session id, `null` for the entries outside sessions (`none`),
+   * or `undefined` for everything (no filter). `current` and `active` become the current session's
+   * id now. When none is current, `active` means everything and `current` throws `NOT_FOUND`. An id
+   * this run never gave out throws `NOT_FOUND` too. An ended session whose entries were all dropped
+   * is accepted: it just has no entries.
    */
   resolveFilter(filter: SessionFilter | undefined): number | null | undefined {
     if (filter === undefined) return undefined;
@@ -306,7 +306,6 @@ export class SpeechLog {
     return { firstSeq: queue.first()!.seq, lastSeq: queue.last()!.seq, entries: queue.size };
   }
 
-  /** Drops the oldest entries over the cap. */
   #trim(): void {
     while (this.#entries.size > this.#maxEntries) {
       const { seq, sessionId } = this.#entries.shift()!;

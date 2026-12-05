@@ -30,7 +30,6 @@ const CAPTURE_HELP = [
 ];
 const CAPTURE_OPTIONS = ['capture', 'first-within', 'quiet-for', 'timeout', 'settle'] as const;
 
-// What `press` and `click` say about the window, in their help.
 const WINDOW_HELP = 'names the window that was in front (API 1.31, Windows);';
 
 const NO_MARK_HELP = [
@@ -107,7 +106,7 @@ export const press: Command = {
   help: [PRESS, PRESS_EXPECT, PRESS_NO_MARK],
   async run(args, ctx) {
     const { values, input, out } = ctx;
-    // One or more keys: more than expectArgs checks.
+    // Not `expectArgs`: one or more keys are allowed.
     if (args.length === 0) throw new UsageError(`Usage: ${NAME} ${PRESS.usage}`);
     const delay = optionalInt(values, 'delay', 0);
     const { expect: expectedTarget } = values;
@@ -185,7 +184,7 @@ export const focus: Command = {
       return EXIT.ok;
     }
     const point = clickPoint(geometryOf(values.geometry!));
-    // Not the window in front before this click: it isn't the one the click focuses.
+    // No window is reported: the one in front before this click isn't the one the click focuses.
     const { exit } = await act(
       ctx,
       () => input().click(point),
@@ -233,9 +232,9 @@ interface Captured {
  * Runs `action` and returns what the bridge said about the input (`sent`). With `--capture`, runs
  * `record` instead: the bridge sends the input and records the speech after it until silence
  * (docs/usage/native-input.md#capturing-the-speech-an-input-causes), so speech of earlier steps
- * can't be mistaken for its result; hands it to `print` and also returns the exit code (`exit`).
- * Speech that doesn't pause is a result too (`status: 'timeout'`, exit 1): what was said is what
- * the caller has to judge.
+ * can't be mistaken for its result. The recording is handed to `print`, and the exit code is
+ * returned as `exit`. Speech that doesn't pause is a result too (`status: 'timeout'`, exit 1): the
+ * caller has to judge what was said.
  */
 async function act(
   { values, io, json }: Context,
@@ -285,7 +284,7 @@ async function act(
   return { exit: EXIT.timeout, sent };
 }
 
-/** Without the field where the bridge can't tell, as in its answer. */
+/** Leaves the field out where the bridge can't tell, as the bridge's answer does. */
 function sentOf(window: InputResult['window']): InputResult {
   return window === undefined ? {} : { window };
 }

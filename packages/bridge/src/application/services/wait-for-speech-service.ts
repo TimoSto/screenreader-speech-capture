@@ -59,15 +59,14 @@ export class WaitForSpeechService implements WaitForSpeech {
 
     const seen = new LastSeen(API_LIMITS.wait.seen);
     let match: SpeechEntry | undefined;
-    /** The client's signal and the shutdown's. */
-    const ended = linkSignals(this.#deps.shutdown, signal);
+    const stop = linkSignals(this.#deps.shutdown, signal);
     try {
       await followUntil(
         this.#deps,
         {
           since,
           sessionId,
-          signal: ended.signal,
+          signal: stop.signal,
           pace: this.#deps.pace?.(),
           timeLeft: () => timeoutMs,
           // So a short timeout can't cut the paced look through the buffer short and miss a match.
@@ -82,7 +81,7 @@ export class WaitForSpeechService implements WaitForSpeech {
         },
       );
     } finally {
-      ended.dispose();
+      stop.dispose();
     }
     return match ? { status: 'matched', entry: match } : { status: 'timeout', ...seen.result() };
   }

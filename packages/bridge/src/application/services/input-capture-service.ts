@@ -54,11 +54,11 @@ function parseOptions(options: CaptureOptions): Options {
 }
 
 /**
- * Native input that records the speech it causes (docs/usage/native-input.md#capturing-the-speech-an-input-causes).
- * The start `seq` is read in the input queue right before the input is sent (after the input's
- * marker), so no other input
- * and no speech that came before it gets into the capture; silence is timed from the entries'
- * `receivedAt`, on the bridge's clock, not from when a client got them.
+ * Native input that records the speech it causes
+ * (docs/usage/native-input.md#capturing-the-speech-an-input-causes). The start `seq` is read in the
+ * input queue right before the input is sent, after the input's marker, so neither earlier speech
+ * nor speech caused by other input gets into the capture. Silence is timed from the entries'
+ * `receivedAt` (the bridge's clock), not from when a client got them.
  */
 export class InputCaptureService implements CaptureInput {
   readonly #deps: InputCaptureServiceDeps;
@@ -95,7 +95,8 @@ export class InputCaptureService implements CaptureInput {
           if (options.settleMs > 0) await this.#settle(options, stop.signal);
           if (stop.signal.aborted) throw abortReason(stop.signal);
         },
-        // After the input's marker, which so isn't part of what is read from `startSeq`.
+        // Runs after the input's marker, so the marker is not part of what is read after
+        // `startSeq`.
         onSend: () => {
           startSeq = this.#deps.log.headSeq;
         },

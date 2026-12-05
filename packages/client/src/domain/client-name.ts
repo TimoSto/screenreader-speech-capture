@@ -33,7 +33,10 @@ export interface ClientProcess {
   pid: number;
 }
 
-/** The library's: the given name, then the environment's, then one for this process. */
+/**
+ * The library's client name: the given one, else the environment's, else one made from this
+ * process.
+ */
 export function libraryClientName(
   given: string | undefined,
   env: string | undefined,
@@ -43,14 +46,17 @@ export function libraryClientName(
 }
 
 /**
- * The CLI's: the environment's, else one per host, so that `session start` and `session end`, two
- * processes of the same user, count as one client.
+ * The CLI's client name: the environment's, else one per host, so that `session start` and `session
+ * end`, two processes of the same user, count as one client.
  */
 export function cliClientName(env: string | undefined, host: string): string {
   return envClientName(env) ?? `${host} cli`;
 }
 
-/** The Playwright fixture's: with a name from the environment, workers still tell each other apart. */
+/**
+ * The Playwright fixture's client name. A name from the environment still gets the pid added, so
+ * workers can be told apart.
+ */
 export function fixtureClientName(env: string | undefined, process: ClientProcess): string {
   const name = envClientName(env);
   return name === undefined

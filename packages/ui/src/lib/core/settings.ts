@@ -36,7 +36,6 @@ export type Fragment = string | { code: string };
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
 
-/** One choice of a select. */
 export interface Option {
   value: string;
   label: string;
@@ -186,7 +185,6 @@ export const PLAYWRIGHT_VERSION: Setting<string | null> = {
   ],
 };
 
-/** The value of a setting in a configuration. */
 export function readSetting(config: ConfigDto, path: SettingPath): SettingValue {
   const [section, key] = path.split('.') as [keyof ConfigDto, string];
   return (config[section] as Record<string, SettingValue>)[key];
@@ -326,7 +324,7 @@ export function waitingForRestart(
       path,
       label: setting.label,
       from: setting.describe(from, context),
-      // What runs now says nothing about the next start.
+      // The version running now says nothing about the next start.
       to: setting.describe(to, { ...context, runningPlaywright: null }),
       consequence: setting.consequence(to, from),
     };

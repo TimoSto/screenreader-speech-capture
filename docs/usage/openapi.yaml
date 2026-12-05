@@ -1701,7 +1701,7 @@ components:
         restarts:
           type: integer
           minimum: 0
-          description: Restarts after crashes since the service was last started (bridge start or config change).
+          description: Restarts after crashes since the service was last started.
         exitCode:
           anyOf:
             - type: integer

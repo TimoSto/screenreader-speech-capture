@@ -9,8 +9,8 @@ interface FileSinkOptions {
   /** Number of rotated files to keep (`bridge.log.1` … `.<keep>`). Default 5. */
   keep?: number;
   /**
-   * Called when writing or rotating starts to fail, and not again until it has worked in between.
-   * The sink keeps trying.
+   * Called when writing or rotating starts to fail, and not again until it has succeeded in
+   * between. The sink keeps trying.
    */
   onError?: (error: Error) => void;
 }
@@ -29,7 +29,10 @@ export function fileSink(file: string, options: FileSinkOptions = {}): LogSink {
     ((error: Error) =>
       process.stderr.write(`screenreader-speech-capture-bridge: ${error.message}\n`));
 
-  /** `undefined`: unknown, the folder and the size are looked at again before the next write. */
+  /**
+   * Current file size. `undefined`: unknown, so the next write creates the folder and reads the
+   * size again.
+   */
   let size: number | undefined;
   let writeFailed = false;
   let rotateFailed = false;

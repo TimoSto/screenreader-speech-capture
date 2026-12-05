@@ -18,8 +18,8 @@ export class FsConfigStore implements ConfigStore {
       return parseJson(text);
     } catch (error) {
       const backup = await this.#readBackup();
-      // A hard reset can leave a blank file: the last good save is the `.bak`. Anything else is
-      // somebody's edit, and starting without it would hide the mistake.
+      // A hard reset can leave a blank file: then use the last good save, `.bak`. Any other broken
+      // content was edited by someone, and starting without it would hide the mistake.
       if (isBlank(text) && backup !== undefined) {
         onWarning?.(
           `The config file ${this.location} is empty: using the previous version, ${this.location}.bak`,
@@ -48,9 +48,10 @@ export class FsConfigStore implements ConfigStore {
   }
 
   /**
-   * Keeps the file a save is about to replace: one that parses as `config.json.bak`, for `load`
-   * to fall back on, so a broken one never overwrites a good one. A broken one (edited while the
-   * bridge ran) as `config.json.broken`. A blank one holds nothing to keep.
+   * Copies the file a save is about to replace. A valid one goes to `config.json.bak`, which `load`
+   * falls back on; only valid files go there, so a broken one never overwrites a good backup. A
+   * broken one (edited while the bridge ran) goes to `config.json.broken`. A blank one is not
+   * copied.
    */
   async #keepPrevious(onWarning?: (message: string) => void): Promise<void> {
     const text = await this.#read(this.location);

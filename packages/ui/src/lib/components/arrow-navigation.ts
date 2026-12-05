@@ -2,8 +2,8 @@ import type { Attachment } from 'svelte/attachments';
 
 type Options = {
   /**
-   * The items are one tab stop: the one with the focus, else the selected one (`aria-selected`),
-   * else the first. Items may come, go or move at any time.
+   * Make the items a single tab stop, on the item with the focus, else the selected one
+   * (`aria-selected`), else the first. Items may be added, moved or removed at any time.
    */
   singleTabStop?: boolean;
   /** Down on the last item goes to the first, and up on the first to the last. */
@@ -35,7 +35,7 @@ export function arrowNavigation(
       for (const item of all) item.tabIndex = item === stop ? 0 : -1;
     };
 
-    /** The focus left the items: back to the selected one, for the next time. */
+    /** When the focus leaves the items, the tab stop goes back to the selected one. */
     const onFocusOut = (event: FocusEvent) => {
       if (!items().includes(event.relatedTarget as HTMLElement)) setTabStop();
     };

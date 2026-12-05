@@ -17,7 +17,7 @@ import { intOption } from '../support/int-option.js';
 
 interface SpeechServiceDeps {
   log: SpeechLog;
-  /** Only followed: the speech log reports its own changes. */
+  /** Only subscribed to: the speech log publishes its own changes. */
   events: Pick<SpeechEventBus, 'subscribe'>;
   clock: Pick<Clock, 'now'>;
 }
@@ -58,7 +58,6 @@ export class SpeechService implements RecordSpeech, ManageSpeech {
     return followLog(this.#deps, { since, sessionId, staleSince: 'replay' }, listener, options);
   }
 
-  /** Wipes the buffer and the ended sessions, or one scope. The current session stays current. */
   clear(filter?: SessionFilter): void {
     // `active`: the current session's scope, or everything when none is current.
     const session =
