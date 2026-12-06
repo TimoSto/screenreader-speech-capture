@@ -61,7 +61,7 @@ GitHub issues. This file only tracks milestones.
 - [x] Markers in the speech log for native input and window focus, `mark: false` / `--no-mark`
       ([markers](usage/native-input.md#markers-in-the-speech-log))
 
-### M5 Web UI 🚧
+### M5 Web UI ✅
 
 - [x] SvelteKit BFF (`packages/ui`, adapter-node) mounted in the bridge on the HTTP port and shipped in
       its package ([the web UI](implementation/architecture.md#the-web-ui-a-sveltekit-bff))
@@ -69,16 +69,12 @@ GitHub issues. This file only tracks milestones.
       UI imports no bridge or client code exists)
 - [x] Status chips: Playwright and MCP, bridge unreachable with a refresh button, status read on load (through the BFF)
 - [x] Navigation rail (Monitor `/ui/`, Settings `/ui/settings`, Setup `/ui/setup`)
-- [ ] Layout and status panel (side sheet; polls `GET /status`, or an SSE `status` event instead
-      of polling)
 - [x] Context pane: sessions (newest first, follow the current one, new / end session dialogs, selection in `?session=`; the list is still polled every 3 s; the speech table has an SSE feed, the list could use its `session` events)
 - [x] Clear the speech of the current session or of "Records outside sessions" from the log's toolbar (confirm dialog, the session keeps running)
 - [x] Delete an ended session from the log's toolbar (confirm dialog, then the next session is selected)
 - [x] Speech table per session: `#id name` heading, received / spoken text / seq columns, follows new
       rows. A live scope (current session, outside sessions) replays the buffer and follows the SSE
       stream through a BFF relay; an ended session is read once, page by page
-- [ ] Live log extras: filter, export, wipe, copy, gap rows, "announce new entries" switch
-- [ ] Actions panel: keys, presets, click, delayed send (needs M4)
 - [x] Color theme setting on the Settings page: light, dark, high contrast, dark high contrast
       (`data-theme` on `<html>`, choice remembered in `localStorage`). The UI starts light and
       ignores `prefers-color-scheme`
@@ -86,7 +82,6 @@ GitHub issues. This file only tracks milestones.
 - [x] Settings: Playwright version field (same pattern; empty means the bundled version)
 - [x] Settings: text encoding, speech buffer size, Playwright server and MCP on / off, log level;
       pending restarts in one summary (the other settings stay flags and config file)
-- [ ] Settings: state and version of the services
 - [x] Setup page: check (status rows, speech test by hand or with `Insert+T`)
 - [x] Setup page: instructions (socket voice, screen reader, connecting the test machine)
 - [x] Accessibility of the UI itself (no feedback loop)
@@ -96,10 +91,11 @@ GitHub issues. This file only tracks milestones.
 - [x] Agent skill (`SKILL.md`, in `packages/client/skills/`; tried once on a VM with
       NVDA)
 - [x] Claude Code plugin for the skill (`.claude-plugin/` marketplace in the repo)
+- [ ] Add Skill to write Playwright tests for Screenreader support
 - [ ] `install-skill` command (ship the skill in the npm package and copy it into `.claude/skills`)
 - [ ] Subagent definitions (for example `a11y-screenreader-tester`)
 
-### M7 Distribution 🚧
+### M7 Distribution ✅
 
 - [x] CI: Windows runner (Linux CI exists since M1). Build, tests and API e2e run on it, with the
       real koffi and robotjs modules (read-only) and the Ctrl+Break shutdown. The job `Real Playwright` runs there too: a bridge start with the
@@ -108,7 +104,7 @@ GitHub issues. This file only tracks milestones.
       publish from CI (stable from main, previews from branches)
 - [x] Smoke test on a real VM (NVDA + socket voice + Chrome), with [VM setup](usage/vm-setup.md)'s
       steps and [setup script](usage/vm-setup.md#setup-script) followed on a fresh VM
-- [ ] Check on a real VM that `POST /input/focus` (koffi) brings the MCP and test browsers to the
+- [x] Check on a real VM that `POST /input/focus` (koffi) brings the MCP and test browsers to the
       front with NVDA running
 
 ### M8 Own SAPI voice (Rust) ⬜
