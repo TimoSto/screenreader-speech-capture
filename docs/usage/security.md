@@ -47,16 +47,17 @@ The speech port (`4449`) has **no authentication** either: whatever connects and
 text is recorded as speech, and nothing tells it apart from the screen reader's. It listens on
 `127.0.0.1` by default, so this takes something that runs on the VM:
 
-- any program on the VM, of any user,
-- a web page open in a browser on the VM. A page can't speak the voice's protocol, but it can send
-  an HTTP request to the port, and the bridge records each line of it, the body included. The
-  [checks below](#host-and-origin) don't apply to this port. (Tried with a page on `localhost` in
-  headless Chromium; a browser may restrict this for pages from other sites, which is not tested.)
+- any program on the VM, of any user.
 
-So a page under test could make an assertion pass, or put text in front of an
-[agent](agents.md) that reads the speech. Open only pages you trust on the VM, treat recorded speech
-as untrusted input, and keep [`--tcp-host`](configuration.md) on loopback: on another address, other
-machines can fake speech too.
+A web page in a browser on the VM can't: every request a page can make to a TCP port starts with an
+HTTP request line (`GET …`, `POST …`, a WebSocket handshake) or, for `https://`, a TLS record. The
+bridge closes such a connection without recording anything and logs a warning (one per address and
+minute). The [checks below](#host-and-origin) are for the HTTP port.
+
+A program can still fake speech, so a program on the VM could make an assertion pass, or put text in
+front of an [agent](agents.md) that reads the speech. Run only programs you trust on the VM, treat
+recorded speech as untrusted input, and keep [`--tcp-host`](configuration.md) on loopback: on
+another address, other machines can fake speech too.
 
 ## Host and origin
 

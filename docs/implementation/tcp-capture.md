@@ -52,7 +52,15 @@ Per connection, the `text-to-socket` parser:
    across two TCP packets is still decoded correctly,
 2. decodes each complete line with `tcp.encoding` (default `windows-1252`),
 3. handles the **first line** of a connection specially: if it matches `voice=<id>`, it is taken as
-   the voice header and not recorded. Otherwise it is speech, and `voice` stays `null`,
+   the voice header and not recorded. Otherwise it is speech, and `voice` stays `null`. The one
+   exception is a connection that is not a voice at all: if it starts with a TLS record (bytes
+   `0x16 0x03`) or its first line, without a header, is an HTTP request line
+   (`^[A-Z]+ \S+ HTTP/\d(\.\d)?$`, which includes `PRI * HTTP/2.0` and WebSocket handshakes), the
+   listener closes it without an answer and records nothing of it. That keeps a web page in the
+   VM's browser from sending text to the port
+   ([security](../usage/security.md#anyone-on-the-vm-can-fake-speech)). It logs one warning per
+   remote address and minute, so a page can't flood the log. A header-less voice whose very first
+   spoken line looks exactly like a request line would be dropped too; that is accepted,
 4. **skips** lines that are empty or contain only whitespace (SAPI sends these for pauses),
 5. cuts lines longer than `tcp.maxLineBytes` ([default 16 KiB](decisions.md#a-speech-line-is-cut-at-16-kib-by-default)) and logs a warning, so a broken
    sender can't use up memory,

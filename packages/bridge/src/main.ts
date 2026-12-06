@@ -178,7 +178,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     const childServices = new ChildServicesService({ supervisors, config: activeConfig });
 
     const captureState = new CaptureState(() => clock.now());
-    const tcp = new TcpListener(speech, captureState, log.for('speech-capture'));
+    const tcp = new TcpListener(speech, captureState, log.for('speech-capture'), clock);
     const prompt =
       seams.prompt === undefined
         ? createOperatorPrompt((message) => configLogger.warn(message), options.cancelStart)
