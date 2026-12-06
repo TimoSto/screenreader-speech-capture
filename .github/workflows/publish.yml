@@ -132,6 +132,10 @@ jobs:
           else
             # pnpm pack rewrites workspace: specifiers. npm stages with OIDC (trusted publishing).
             pnpm pack --out package.tgz
+            # The bridge must install and start from the tarball that goes on npm.
+            if [[ "${{ matrix.scope }}" == 'bridge' ]]; then
+              (cd "$GITHUB_WORKSPACE" && pnpm exec tsx tools/pack-smoke/src/pack-smoke.ts "$PWD/${{ matrix.dir }}/package.tgz")
+            fi
             npm stage publish ./package.tgz --provenance --access public --tag "$NPM_TAG"
           fi
           {

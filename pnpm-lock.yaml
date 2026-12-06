@@ -267,6 +267,9 @@ importers:
       '@screenreader-speech-capture/ui':
         specifier: workspace:*
         version: link:../ui
+      publint:
+        specifier: 0.3.25
+        version: 0.3.25
       tsdown:
         specifier: 0.23.7
         version: 0.23.7(@arethetypeswrong/core@0.18.5)(publint@0.3.25)(tsx@4.23.15)(typescript@6.0.3)
@@ -391,6 +394,8 @@ importers:
   tools/fake-speech: {}
 
   tools/notices: {}
+
+  tools/pack-smoke: {}
 
   tools/release: {}
 
