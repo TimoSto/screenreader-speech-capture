@@ -82,6 +82,33 @@ it('an invalid PUT /config names the field and changes nothing', async () => {
   expect((await getConfig(bridge, 'saved')).buffer.maxEntries).toBe(42);
 });
 
+it('PUT /config keeps what was changed in the file since the start', async () => {
+  const bridge = await startTestBridge({ config: { buffer: { maxEntries: 42 } } });
+  await fs.writeFile(
+    bridge.configFile,
+    JSON.stringify({ buffer: { maxEntries: 42 }, tcp: { encoding: 'utf-8' } }),
+  );
+
+  await updateConfig(bridge, { tcp: { maxLineBytes: 2048 } });
+
+  expect(await readJson(bridge.configFile)).toEqual({
+    buffer: { maxEntries: 42 },
+    tcp: { encoding: 'utf-8', maxLineBytes: 2048 },
+  });
+});
+
+it('PUT /config rejects a host the bridge cannot listen on and saves nothing', async () => {
+  const bridge = await startTestBridge({ config: { buffer: { maxEntries: 42 } } });
+  const file = await fs.readFile(bridge.configFile, 'utf8');
+
+  const response = await putConfig(bridge, { http: { host: '203.0.113.9' } });
+
+  expect(await expectError(response, 400, 'INVALID_REQUEST')).toMatchObject({
+    details: { field: 'http.host' },
+  });
+  expect(await fs.readFile(bridge.configFile, 'utf8')).toBe(file);
+});
+
 it('starts with settings it does not know in the file and keeps them on a save', async () => {
   const bridge = await startTestBridge({
     config: { buffer: { maxEntries: 42, maxBytes: 1 }, auth: { token: 'secret' } },

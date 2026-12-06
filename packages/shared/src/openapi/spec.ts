@@ -906,6 +906,10 @@ config file (only the file's own settings plus the patch, never values from flag
 environment variables). The running bridge keeps its settings: they take effect on the next
 start. A flag or environment variable still wins then (the bridge log warns about it).
 
+The patch is applied to the config file as it is now, so changes made to the file since the start
+stay. A file that can't be read or is invalid refuses the save. A changed \`tcp.host\` or
+\`http.host\` must be an address this machine can listen on (\`400\` naming the field otherwise).
+
 The body must be \`application/json\` (\`400\` with \`field: content-type\` otherwise).
 `,
       requestBody: {
@@ -938,7 +942,7 @@ The body must be \`application/json\` (\`400\` with \`field: content-type\` othe
           },
         },
         '400': {
-          description: `Invalid or unknown setting, or a body that is not JSON. \`error.details.field\` names it.
+          description: `Invalid or unknown setting, a host this machine can't listen on, or a body that is not JSON. \`error.details.field\` names it.
 `,
           content: {
             'application/json': {

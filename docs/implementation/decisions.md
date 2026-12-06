@@ -12,6 +12,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Child process trees are killed by the bridge, not the OS](#child-process-trees-are-killed-by-the-bridge-not-the-os) ([#130](https://github.com/TimoSto/screenreader-speech-capture/pull/130))
 - [The bridge is the single way in](#the-bridge-is-the-single-way-in) ([#114](https://github.com/TimoSto/screenreader-speech-capture/pull/114))
 - [Settings apply on the next start](#settings-apply-on-the-next-start) ([#139](https://github.com/TimoSto/screenreader-speech-capture/pull/139))
+- [A save starts from the file as it is now](#a-save-starts-from-the-file-as-it-is-now)
 - [A TCP port that can't be used is asked for, never picked](#a-tcp-port-that-cant-be-used-is-asked-for-never-picked) ([#442](https://github.com/TimoSto/screenreader-speech-capture/pull/442))
 - [The config file tolerates unknown settings](#the-config-file-tolerates-unknown-settings) ([#330](https://github.com/TimoSto/screenreader-speech-capture/pull/330))
 - [A speech line is cut at 16 KiB by default](#a-speech-line-is-cut-at-16-kib-by-default) ([#529](https://github.com/TimoSto/screenreader-speech-capture/pull/529))
@@ -272,6 +273,19 @@ a list of exceptions.
 
 The API version went from 1.12 to 1.13 although `restartRequired` was removed, against the rule
 that minor versions only add: no client existed yet, so it didn't need `/api/v2`.
+
+## A save starts from the file as it is now
+
+`ConfigService` used to read the config file once at the start and write that copy plus every
+patch, so a later edit of the file (by hand, `--save-config`, `setup-vm.ps1`) was lost on the next
+`PUT`. Now each save reads the file again inside the queue and applies the patch to it. If the file
+is invalid then, the save is refused instead of overwriting what the user may be fixing.
+
+A host is checked on save by listening on it (port 0) and closing at once: syntax can't tell an
+address of this machine from another one, and a bad `http.host` stops the next start with no API
+left to fix it. Only a host the patch changes is checked, so a save that leaves it alone never
+fails on it. Not done: a fallback when a saved host fails at start, and restricting `log.file` and
+`allowedHosts` to the file and flags (both were options in the issue).
 
 ## A TCP port that can't be used is asked for, never picked
 

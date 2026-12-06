@@ -1,6 +1,8 @@
 import {
   assertDistinctPorts,
   configFields,
+  DEFAULT_CONFIG,
+  fromFields,
   mergeConfig,
   mergePatch,
   validatePatch,
@@ -8,22 +10,22 @@ import {
   type Config,
   type ConfigField,
   type ConfigPatch,
-  type UnknownSettings,
 } from '../../domain/config/index.js';
+import { invalidField } from '../../domain/errors.js';
 import type { ManageConfig } from '../ports/in/manage-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
+import type { HostCheck } from '../ports/out/host-check.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { StartupConfig } from '../support/startup-config.js';
+import { readConfigFile } from './config-loader.js';
 
 interface ConfigServiceDeps {
   store: ConfigStore;
   logger: Logger;
   /** The configuration in use: defaults, config file, environment and flags. */
   active: Config;
-  /** The config file's own settings. */
-  file: ConfigPatch;
-  /** Settings of the config file this bridge doesn't know. Every save keeps them. */
-  unknownSettings?: UnknownSettings;
+  /** Checks a changed `tcp.host` or `http.host` before it is saved. Without it, hosts aren't checked. */
+  hostCheck?: HostCheck | undefined;
   /**
    * Settings a flag or an environment variable sets at startup, with what sets them (for
    * example `--tcp-port`). They win over the file again on the next start.
@@ -42,7 +44,6 @@ const same = (a: unknown, b: unknown) => show(a) === show(b);
  */
 export class ConfigService implements ManageConfig, StartupConfig {
   #active: Config;
-  #file: ConfigPatch;
   /** The configuration in use with every update since the start on top: what is saved. */
   #saved: Config;
   #queue: Promise<unknown> = Promise.resolve();
@@ -54,7 +55,6 @@ export class ConfigService implements ManageConfig, StartupConfig {
 
     this.#active = deps.active;
     this.#saved = deps.active;
-    this.#file = deps.file;
   }
 
   get(): Config {
@@ -78,7 +78,7 @@ export class ConfigService implements ManageConfig, StartupConfig {
   }
 
   check(patch: unknown): void {
-    this.#validate(patch);
+    this.#validate(patch, this.#saved);
   }
 
   adopt(patch: unknown): Promise<Config> {
@@ -103,10 +103,10 @@ export class ConfigService implements ManageConfig, StartupConfig {
     return result;
   }
 
-  /** The valid changes of `patch`, and the saved configuration with them. Throws `AppError`. */
-  #validate(patch: unknown): { changes: ConfigPatch; merged: Config } {
+  /** The valid changes of `patch`, and the configuration with them on top of `base`. */
+  #validate(patch: unknown, base: Config): { changes: ConfigPatch; merged: Config } {
     const changes = validatePatch(patch);
-    const merged = mergeConfig(this.#saved, changes);
+    const merged = mergeConfig(base, changes);
     // A clash names the port the patch changes, not the one it collides with.
     assertDistinctPorts(
       merged,
@@ -115,20 +115,46 @@ export class ConfigService implements ManageConfig, StartupConfig {
     return { changes, merged };
   }
 
-  /** Validates `patch` and saves it. Resolves with its changes. */
+  /**
+   * What the next start uses if the file is `file`: defaults, the file, and the settings a flag
+   * or an environment variable pins (they keep their value from the start).
+   */
+  #nextStart(file: ConfigPatch): Config {
+    const active = configFields(this.#active);
+    const pinned = new Map([...(this.#deps.pinned?.keys() ?? [])].map((f) => [f, active.get(f)]));
+    return mergeConfig(mergeConfig(DEFAULT_CONFIG, file), fromFields(pinned));
+  }
+
+  /** Rejects a changed host this machine can't listen on: the next start would fail on it. */
+  async #checkHosts(changes: ConfigPatch, base: Config) {
+    const { hostCheck } = this.#deps;
+    if (hostCheck === undefined) return;
+    for (const field of ['tcp.host', 'http.host'] as const) {
+      const host = configFields(changes).get(field);
+      if (typeof host !== 'string' || host === configFields(base).get(field)) continue;
+      const problem = await hostCheck.cannotListen(host);
+      if (problem !== undefined) throw invalidField(field, problem);
+    }
+  }
+
+  /**
+   * Validates `patch` and saves it on top of the config file as it is now, not as it was at the
+   * start: changes made to the file meanwhile stay. Resolves with the patch's changes.
+   */
   async #save(patch: unknown): Promise<ConfigPatch> {
-    const { changes, merged } = this.#validate(patch);
+    const { store, logger } = this.#deps;
+    const { file: onDisk, unknown, warnings } = await readConfigFile(store);
+    for (const warning of warnings) logger.warn(warning);
+    const base = this.#nextStart(onDisk);
+    const { changes, merged } = this.#validate(patch, base);
+    await this.#checkHosts(changes, base);
 
     // Saved first: if the file can't be written, nothing has changed.
-    const saved = configFields(this.#file);
+    const saved = configFields(onDisk);
     const patched = configFields(changes);
     if ([...patched].some(([field, value]) => !same(saved.get(field), value))) {
-      const file = mergePatch(this.#file, changes);
-      await this.#deps.store.save(
-        withUnknownSettings(file, this.#deps.unknownSettings ?? {}),
-        (warning) => this.#deps.logger.warn(warning),
-      );
-      this.#file = file;
+      const file = mergePatch(onDisk, changes);
+      await store.save(withUnknownSettings(file, unknown), (warning) => logger.warn(warning));
     }
     this.#saved = merged;
     return changes;

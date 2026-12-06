@@ -25,6 +25,20 @@ function checked(patch: unknown, origin: (field: string | undefined) => string):
   }
 }
 
+/** The config file's own settings as they are now, checked. Rejects with a {@link ConfigError}. */
+export async function readConfigFile(store: ConfigStore) {
+  const warnings: string[] = [];
+  let loaded: unknown;
+  try {
+    loaded = await store.load((message) => warnings.push(message));
+  } catch (error) {
+    throw new ConfigError(errorMessage(error), { cause: error });
+  }
+  const { known, unknown, names } = splitUnknownSettings(loaded);
+  const file = checked(known, () => `Invalid setting in the config file ${store.location}`);
+  return { file, unknown, names, warnings };
+}
+
 /**
  * The configuration of a start (docs/usage/configuration.md): defaults, then the config file, then
  * flags and environment variables. `sources` names what sets each of those (`--tcp-port`).
@@ -36,15 +50,7 @@ export async function loadConfig(
   sources: ReadonlyMap<ConfigField, string> = new Map(),
 ): Promise<LoadedConfig> {
   const sourceOf = (field: ConfigField) => sources.get(field) ?? 'a flag or environment variable';
-  let loaded: unknown;
-  const warnings: string[] = [];
-  try {
-    loaded = await store.load((message) => warnings.push(message));
-  } catch (error) {
-    throw new ConfigError(errorMessage(error), { cause: error });
-  }
-  const { known, unknown, names } = splitUnknownSettings(loaded);
-  const file = checked(known, () => `Invalid setting in the config file ${store.location}`);
+  const { file, unknown, names, warnings } = await readConfigFile(store);
   const overrides = checked(overridesPatch, (field) =>
     field?.includes('.') ? `Invalid ${sourceOf(field as ConfigField)}` : 'Invalid setting',
   );

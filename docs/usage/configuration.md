@@ -71,6 +71,12 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
   running bridge keeps its settings, so `GET` shows the ones in use. The answer of `PUT` shows
   what the next start will use. The file keeps its own settings plus the patch, never values from
   flags or environment variables. If the file can't be written, nothing changes.
+- A save starts from the file as it is **now**, so changes made to it since the start (by hand,
+  `--save-config`, a setup script) stay. If the file can't be read or has an invalid setting, the
+  save is refused and says why, and nothing is written.
+- A changed `tcp.host` or `http.host` is checked by listening on it for a moment. A host this
+  machine can't listen on answers `400` with its field: the next start would fail on it. The same
+  check runs for `--save-config`.
 - Updates run one at a time, and every setting that differs from the one in use is logged under
   `[config]` as `tcp.port: 4449 → 4450 on the next start`.
 - `GET /api/v1/config?view=saved` reads what the next start will use (the answer of `PUT`, also after a reload), and `GET /api/v1/config/overrides` lists the settings a flag or variable sets, which the file can't change. A setting that differs between `GET` and `GET ?view=saved` is waiting for a restart.
