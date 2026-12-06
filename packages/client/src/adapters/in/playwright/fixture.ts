@@ -112,7 +112,6 @@ export interface Workers extends SpeechCaptureWorkerOptions {
 export interface Fixtures extends NativeInputFixtures, SpeechCaptureOptions {
   speech: SpeechCapture;
   speechClient: SpeechCapture & NativeInput;
-  speechFocus: undefined;
   speechKeyOptions: ReturnType<typeof keyGuard>;
 }
 
@@ -199,14 +198,15 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
       await use(() => speechClient.setFocus(page, { reload: true }));
     },
 
-    // Auto: focus the window once the session runs, so its speech belongs to the test's transcript,
-    // but is behind the cursor when the test starts.
-    speechFocus: [
-      async ({ speech, setFocus, speechCaptureFocus }, use) => {
-        if (speechCaptureFocus) await focusAndDrain(speech, setFocus);
-        await use(undefined);
-      },
-      { auto: true },
-    ],
+    // Focus the window once the session runs, so its speech belongs to the test's transcript, but
+    // is behind the cursor when the test starts. Overriding `page` (instead of an auto fixture that
+    // needs it) opens no browser page for a test that never asks for one and has
+    // `speechCaptureFocus: false`.
+    page: async ({ page, speech, speechClient, speechCaptureFocus }, use) => {
+      if (speechCaptureFocus) {
+        await focusAndDrain(speech, () => speechClient.setFocus(page, { reload: true }));
+      }
+      await use(page);
+    },
   });
 }

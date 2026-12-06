@@ -239,7 +239,7 @@ Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })
 |---|---|---|
 | `speechCaptureUrl` | Not set: the [Bridge URL](#bridge-url) order applies | The bridge's URL. |
 | `speechCaptureExposeNetwork` | Not set | Playwright's `exposeNetwork`: hosts of the test machine the VM's browser may reach, such as `'<loopback>'` ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)). |
-| `speechCaptureFocus` | `true` | Focus the browser window before each test. Set `false` where the bridge has no native input. |
+| `speechCaptureFocus` | `true` | Focus the browser window before each test. Set `false` where the bridge has no native input. With `false`, a test that doesn't use `page` opens no browser page. |
 | `speechCaptureGuard` | `true` | Send the keys of `pressKeys` / `recordKeys` only while the bridge's browser is in front ([Keys and the target window](#keys-and-the-target-window)). |
 | `speechCaptureAttach` | `'always'` | When to attach the transcript: `'always'`, `'on-failure'` or `'off'`. |
 
@@ -281,7 +281,7 @@ Combine your fixtures with the speech fixture through
 [`mergeTests`](https://playwright.dev/docs/test-fixtures#combine-custom-fixtures-from-multiple-modules).
 `page` is then the browser on the VM, so page objects and locators work as before. A fixture that
 signs in makes the screen reader talk, and that speech could satisfy the test's first assertion.
-Playwright sets it up after the fixture has [focused the browser](#focusing-the-browser), so wait
+Playwright sets it up after `page` has been created and the fixture has [focused the browser](#focusing-the-browser), so wait
 for the speech to pause and move the cursor past it. Here `appTest` is your `test`, whose `app`
 fixture signs in and holds the selectors:
 
