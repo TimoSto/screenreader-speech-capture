@@ -4,40 +4,14 @@ import {
   DEFAULT_CONFIG,
   mergeConfig,
   overriddenFields,
-  splitUnknownSettings,
-  validatePatch,
   type ConfigField,
-  type ConfigPatch,
 } from '../../domain/config/index.js';
-import { AppError, errorMessage } from '../../domain/errors.js';
-import { ConfigError, type LoadedConfig } from '../ports/in/load-config.js';
+import { ConfigError, errorMessage } from '../../domain/errors.js';
+import type { LoadedConfig } from '../ports/in/load-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
+import { checked, readConfigFile } from '../support/read-config-file.js';
 
 const show = (value: unknown) => JSON.stringify(value);
-
-/** `patch` checked, with an error that says where the bad setting came from. */
-function checked(patch: unknown, origin: (field: string | undefined) => string): ConfigPatch {
-  try {
-    return validatePatch(patch);
-  } catch (error) {
-    const field = error instanceof AppError ? (error.details?.field as string) : undefined;
-    throw new ConfigError(`${origin(field)}: ${errorMessage(error)}`, { cause: error });
-  }
-}
-
-/** The config file's own settings as they are now, checked. Rejects with a {@link ConfigError}. */
-export async function readConfigFile(store: ConfigStore) {
-  const warnings: string[] = [];
-  let loaded: unknown;
-  try {
-    loaded = await store.load((message) => warnings.push(message));
-  } catch (error) {
-    throw new ConfigError(errorMessage(error), { cause: error });
-  }
-  const { known, unknown, names } = splitUnknownSettings(loaded);
-  const file = checked(known, () => `Invalid setting in the config file ${store.location}`);
-  return { file, unknown, names, warnings };
-}
 
 /**
  * The configuration of a start (docs/usage/configuration.md): defaults, then the config file, then

@@ -37,3 +37,16 @@ export function errorMessage(error: unknown): string {
 export function errorDetail(error: unknown): string {
   return error instanceof Error ? (error.stack ?? String(error)) : String(error);
 }
+
+/** A setting from flags, the environment or the config file is invalid. Nothing was started. */
+export class ConfigError extends Error {
+  override readonly name = 'ConfigError';
+}
+
+/**
+ * A start failure whose message already says what to do (a busy port, an address this machine
+ * doesn't have): it is logged without a stack.
+ */
+export class StartupError extends Error {
+  override readonly name: string = 'StartupError';
+}

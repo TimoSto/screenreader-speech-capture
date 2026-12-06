@@ -6,7 +6,6 @@ import { flushConsole } from './adapters/in/cli/lifecycle.js';
 import { bridgeApiUrl } from './adapters/in/http/ui-mount.js';
 import { TcpListener } from './adapters/in/tcp/tcp-listener.js';
 import { ListenHostCheck } from './adapters/common/net/host-check.js';
-import { ListenError } from './adapters/common/net/listen.js';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
 import { FsConfigStore } from './adapters/out/fs-config/fs-config-store.js';
 import { flushTerminal } from './adapters/out/log/async-console.js';
@@ -17,9 +16,7 @@ import type { ManageSpeech } from './application/ports/in/manage-speech.js';
 import type { Logger } from './application/ports/out/logger.js';
 import { BridgeLifecycleService } from './application/services/bridge-lifecycle-service.js';
 import { ChildServicesService } from './application/services/child-services-service.js';
-import { loadConfig } from './application/services/config-loader.js';
-import { fallBackFromUnusableHosts } from './application/services/host-fallback.js';
-import { saveSettings } from './application/services/save-settings.js';
+import { ConfigBootstrapService } from './application/services/config-bootstrap-service.js';
 import { ConfigService } from './application/services/config-service.js';
 import { StatusService } from './application/services/status-service.js';
 import { TcpStartupService } from './application/services/tcp-startup-service.js';
@@ -28,17 +25,16 @@ import { buildNativeInput } from './composition/native-input.js';
 import { buildSpeech } from './composition/speech.js';
 import { readySummary } from './composition/summary.js';
 import { createLogging } from './composition/logging.js';
+import { warnOnlyLogger } from './composition/warn-logger.js';
 import { createOperatorPrompt } from './composition/prompt.js';
 import { tcpStartupHints } from './composition/tcp-startup-hints.js';
 import { createSupervisors } from './composition/services.js';
 import type { TestSeams } from './composition/test-seams.js';
 import { CaptureState } from './domain/capture-state.js';
 import type { ConfigField } from './domain/config/index.js';
-import { PortUnavailableError } from './application/ports/out/listener.js';
-import { errorDetail } from './domain/errors.js';
+import { errorDetail, StartupError } from './domain/errors.js';
 
-export { ConfigError } from './application/ports/in/load-config.js';
-export { AppError } from './domain/errors.js';
+export { AppError, ConfigError } from './domain/errors.js';
 
 interface BridgeOptions {
   version: string;
@@ -98,19 +94,14 @@ interface SaveConfigOptions {
 /** Saves settings to the config file without starting the bridge. Resolves with its location. */
 export async function saveConfig(options: SaveConfigOptions): Promise<string> {
   const store = new FsConfigStore(options.configFile ?? defaultConfigFile());
-  const quiet = () => undefined;
-  await saveSettings(options.settings, {
-    store,
-    pinned: options.envSources,
-    hostCheck: new ListenHostCheck(),
-    logger: { error: options.warn, warn: options.warn, info: quiet, debug: quiet },
-  });
+  const bootstrap = new ConfigBootstrapService({ store, hostCheck: new ListenHostCheck() });
+  await bootstrap.save(options.settings, options.envSources, warnOnlyLogger(options.warn));
   return store.location;
 }
 
 /** A busy port needs no stack: the message says what to do. Anything else is unexpected. */
 function describeStartFailure(error: unknown): string {
-  if (error instanceof ListenError || error instanceof PortUnavailableError) return error.message;
+  if (error instanceof StartupError) return error.message;
   return errorDetail(error);
 }
 
@@ -123,7 +114,9 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   const { version } = options;
   const seams = options.testSeams ?? {};
   const store = seams.configStore ?? new FsConfigStore(options.configFile ?? defaultConfigFile());
-  const loaded = await loadConfig(store, options.overrides, options.overrideSources);
+  const hostCheck = new ListenHostCheck();
+  const bootstrap = new ConfigBootstrapService({ store, hostCheck });
+  const loaded = await bootstrap.load(options.overrides, options.overrideSources);
   const { pinned, warnings } = loaded;
 
   const log = createLogging(loaded.config, {
@@ -135,10 +128,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   const configLogger = log.for('config');
   options.onLog?.(bridgeLogger);
   for (const warning of warnings) configLogger.warn(warning);
-  const config = await fallBackFromUnusableHosts(loaded.config, loaded.file, pinned, {
-    hostCheck: new ListenHostCheck(),
-    logger: configLogger,
-  });
+  const config = await bootstrap.useUsableHosts(loaded, configLogger);
 
   try {
     const clock = seams.clock ?? new SystemClock();
@@ -172,7 +162,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       logger: configLogger,
       active: config,
       pinned,
-      hostCheck: new ListenHostCheck(),
+      hostCheck,
     });
     const activeConfig = () => configService.get();
     const childServices = new ChildServicesService({ supervisors, config: activeConfig });

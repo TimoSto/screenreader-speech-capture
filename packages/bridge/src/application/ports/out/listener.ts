@@ -1,3 +1,5 @@
+import { StartupError } from '../../../domain/errors.js';
+
 /**
  * Driven port: a server the bridge opens at startup and closes at shutdown
  * (docs/usage/operations.md#startup, docs/usage/operations.md#shutdown).
@@ -28,7 +30,7 @@ export type PortUnavailableReason = 'in-use' | 'denied';
  * doesn't allow it (`EACCES`, for example a port in a Windows excluded port range). Startup may
  * ask for another TCP port then (docs/implementation/tcp-capture.md#listening-and-connections).
  */
-export class PortUnavailableError extends Error {
+export class PortUnavailableError extends StartupError {
   override readonly name = 'PortUnavailableError';
 
   constructor(
