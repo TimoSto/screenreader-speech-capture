@@ -5,11 +5,6 @@ import type {
   UnknownSettings,
 } from '../../../domain/config/index.js';
 
-/** A setting from flags, the environment or the config file is invalid. Nothing was started. */
-export class ConfigError extends Error {
-  override readonly name = 'ConfigError';
-}
-
 /** The configuration of a start, and what to say and keep about where it came from. */
 export interface LoadedConfig {
   /** The configuration to use: defaults, then the config file, then flags and variables. */

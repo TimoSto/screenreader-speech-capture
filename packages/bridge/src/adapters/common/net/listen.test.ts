@@ -1,5 +1,6 @@
 import net from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
+import { StartupError } from '../../../domain/errors.js';
 import { PortUnavailableError } from '../../../application/ports/out/listener.js';
 import { listen, listenFailure, ListenError } from './listen.js';
 
@@ -60,5 +61,12 @@ describe('listenFailure', () => {
     expect(error).toMatchObject({ code: 'EADDRNOTAVAIL' });
     expect(error.message).toBe('Cannot listen on 192.0.2.1:80: no such address');
     expect(listenFailure(errno(undefined), 'h', 1)).toBeInstanceOf(ListenError);
+  });
+});
+
+describe('start failures', () => {
+  it('are StartupErrors, whose message is logged without a stack', () => {
+    expect(new ListenError('x', 'EADDRNOTAVAIL')).toBeInstanceOf(StartupError);
+    expect(new PortUnavailableError('x', 1, 'in-use')).toBeInstanceOf(StartupError);
   });
 });

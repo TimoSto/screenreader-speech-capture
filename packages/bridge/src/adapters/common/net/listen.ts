@@ -1,4 +1,5 @@
 import type net from 'node:net';
+import { StartupError } from '../../../domain/errors.js';
 import {
   PortUnavailableError,
   type PortUnavailableReason,
@@ -9,7 +10,7 @@ import {
  * example `EADDRNOTAVAIL`: an address this machine doesn't have). A port that is in use or not
  * allowed is a `PortUnavailableError`.
  */
-export class ListenError extends Error {
+export class ListenError extends StartupError {
   override readonly name = 'ListenError';
 
   constructor(

@@ -6,9 +6,8 @@ import {
   type ConfigField,
   type ConfigPatch,
 } from '../../domain/config/index.js';
-import { AppError } from '../../domain/errors.js';
+import { AppError, ConfigError } from '../../domain/errors.js';
 import type { HostCheck } from '../ports/out/host-check.js';
-import { ConfigError } from '../ports/in/load-config.js';
 import { ConfigService } from './config-service.js';
 
 class FakeHostCheck implements HostCheck {
