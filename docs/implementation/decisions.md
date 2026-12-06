@@ -957,6 +957,13 @@ most of the adapter would stay custom with any framework:
 - the [access checks](#cross-site-reads-are-refused-user-regexes-are-not-limited), which run before
   any body is read.
 - one error body for every refusal, also on a raw upgrade socket.
+- only a `websocket` handshake is an upgrade. Node hands every request with an `Upgrade` header to
+  the `upgrade` listener (`h2c` too), so the listener serves any other protocol as a plain request
+  (RFC 9110 §7.8: a server may ignore the header). A socket that went through the listener is no
+  longer one of the server's HTTP connections, so `closeAllConnections` can't reach it: the HTTP
+  server tracks them and destroys them on stop, and a refused handshake is closed once its error
+  body is written. Otherwise a client that keeps its side open would hold shutdown until the
+  watchdog.
 - the SSE pacing (a 1 MiB cap for a reader that stops, `drain` and yields
   [during a replay](#the-sse-replay-follows-the-reader), one frame shared by all streams). Hono's
   `streamSSE` and `better-sse` hide the socket's buffer, so they lose the cap.

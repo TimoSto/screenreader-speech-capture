@@ -79,6 +79,55 @@ describe('HttpServer', () => {
     expect(raw).toContain('INVALID_REQUEST');
   });
 
+  describe('Upgrade header', () => {
+    const settings = { host: '127.0.0.1', port: 0, allowedHosts: [] };
+    const ui: UiHandler = (req, res) => {
+      res.end(`ui ${req.url}`);
+      return Promise.resolve();
+    };
+
+    async function rawRequest(port: number, upgrade: string): Promise<string> {
+      const net = await import('node:net');
+      const socket = net.connect(port, '127.0.0.1');
+      socket.write(
+        `GET /page HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade, HTTP2-Settings\r\n` +
+          `Upgrade: ${upgrade}\r\nHTTP2-Settings: AAMAAABkAAQAAP__\r\n\r\n`,
+      );
+      let raw = '';
+      for await (const chunk of socket) raw += String(chunk);
+      return raw;
+    }
+
+    it('serves a request that asks for h2c or another non-WebSocket upgrade as usual', async () => {
+      const { http } = server(ui);
+      const port = await http.start(settings);
+      for (const upgrade of ['h2c', 'foo/1, bar']) {
+        const raw = await rawRequest(port, upgrade);
+        expect(raw).toMatch(/^HTTP\/1\.1 200/);
+        expect(raw).toContain('ui /page');
+      }
+    });
+
+    it('closes the socket of a refused WebSocket upgrade, so stop() does not wait for it', async () => {
+      const { http } = server();
+      const port = await http.start(settings);
+      const net = await import('node:net');
+      // `allowHalfOpen`: the client doesn't close its side when the bridge ends its own.
+      const socket = net.connect({ port, host: '127.0.0.1', allowHalfOpen: true });
+      socket.on('error', () => undefined);
+      // The client keeps its side open after the refusal.
+      socket.write(
+        'GET /nope HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n' +
+          'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n',
+      );
+      await new Promise((resolve) => socket.once('data', resolve));
+      const started = Date.now();
+      await http.stop();
+      expect(Date.now() - started).toBeLessThan(500);
+      socket.destroy();
+    });
+  });
+
   describe('web UI', () => {
     const ui: UiHandler = (req, res) => {
       res.end(`ui ${req.url}`);
