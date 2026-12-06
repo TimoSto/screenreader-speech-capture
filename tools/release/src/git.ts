@@ -39,3 +39,28 @@ export function changedFilesSince(base: string): string[] {
     .split('\n')
     .filter((file) => file !== '');
 }
+
+/** True if the runtime `dependencies` of two package.json texts differ (a missing file is empty). */
+export function dependenciesDiffer(before: string | null, after: string | null): boolean {
+  const deps = (text: string | null): string =>
+    JSON.stringify(
+      (text ? (JSON.parse(text) as { dependencies?: unknown }) : {}).dependencies ?? {},
+    );
+  return deps(before) !== deps(after);
+}
+
+/** Of `dirs`, those whose package.json `dependencies` on HEAD differ from the merge base with `base`. */
+export function changedDependencyDirs(base: string, dirs: readonly string[]): string[] {
+  const mergeBase = git('merge-base', base, 'HEAD').trim();
+  const show = (rev: string, dir: string): string | null => {
+    try {
+      return execFileSync('git', ['show', `${rev}:${dir}/package.json`], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+    } catch {
+      return null;
+    }
+  };
+  return dirs.filter((dir) => dependenciesDiffer(show(mergeBase, dir), show('HEAD', dir)));
+}

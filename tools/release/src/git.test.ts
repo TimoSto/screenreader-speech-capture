@@ -3,7 +3,13 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { changedFilesSince, commitsSince, currentBranch, lastTaggedVersion } from './git.js';
+import {
+  changedFilesSince,
+  dependenciesDiffer,
+  commitsSince,
+  currentBranch,
+  lastTaggedVersion,
+} from './git.js';
 
 // The helpers run git in the current directory, so the tests move into a throwaway repository.
 let repo: string;
@@ -61,5 +67,18 @@ describe('git helpers', () => {
     expect(currentBranch()).toBe('topic');
     expect(changedFilesSince('main')).toEqual(['d.txt']);
     git('checkout', '-q', 'main');
+  });
+});
+
+describe('dependenciesDiffer', () => {
+  const pkg = (deps: object, dev: object = {}) =>
+    JSON.stringify({ dependencies: deps, devDependencies: dev });
+  it('compares runtime dependencies only', () => {
+    expect(dependenciesDiffer(pkg({ a: '1.0.0' }), pkg({ a: '1.0.1' }))).toBe(true);
+    expect(dependenciesDiffer(null, pkg({ a: '1.0.0' }))).toBe(true);
+    expect(dependenciesDiffer(pkg({ a: '1.0.0' }), pkg({ a: '1.0.0' }, { b: '2.0.0' }))).toBe(
+      false,
+    );
+    expect(dependenciesDiffer(null, null)).toBe(false);
   });
 });
