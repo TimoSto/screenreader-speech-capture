@@ -233,14 +233,12 @@ status.
   file). Whether a client works with a bridge depends only on `apiVersion`, not on the package
   versions.
 - Every answer under `/api/v1`, errors and the SSE stream included, carries the API version in
-  the `X-SR-Speech-Api-Version` response header (since 1.22). The client checks it on every
-  answer, before reading the body, instead of asking `GET /status` first. An answer without the
-  header comes from a bridge older than 1.22, which speaks major version 1.
+  the `X-SR-Speech-Api-Version` response header. The client checks it on every answer, before
+  reading the body, instead of asking `GET /status` first.
 - The client checks the version of every answer:
   - **different major version:** error (`IncompatibleBridgeError`, CLI exit code `2`),
   - **newer minor version:** works: minor versions only add.
-  - **older minor version:** every call the bridge has what it needs for works. A call that fails
-    because the bridge lacks something says so in its error, with both versions: `… this call needs
-    API 1.21 or later: update the bridge`. The error keeps its class, status and code. For a bridge
-    without the header, the client asks `GET /status` for the version after such a failure, never
-    otherwise.
+  - **older minor version:** works, except for what a call needs from a newer one
+    (`expectedTarget`, API 1.32, and `mark: false`, API 1.34): the client refuses to send keys with
+    `expectedTarget` to a bridge that doesn't know it (`WRONG_WINDOW`, `… update the bridge`), and
+    leaves out `mark: false`. Bridges before API 1.31, the oldest released, are not supported.

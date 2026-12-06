@@ -326,8 +326,8 @@ packages/client/src/
                        speech-stream + sse-parser (one connection to the live feed),
                        resilient-feed (the port's feed: reconnect, backoff, Last-Event-ID),
                        mappers (DTO ↔ domain), api-features (the version each feature came with),
-                       older-bridges (what it takes for an older bridge
-                       to keep the port's promises)
+                       older-bridges (what a call needs from a bridge of a
+                       newer minor API)
     out/clock/         system clock
   main.ts              composition root: createClientConfig(env) and SpeechCaptureClient, the only
                        place that knows the driven adapters

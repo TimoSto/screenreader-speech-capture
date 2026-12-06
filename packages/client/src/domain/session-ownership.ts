@@ -18,7 +18,7 @@ export function sessionOwnership(
   { sessions, currentId }: SessionList,
 ): SessionOwnership {
   const listed = sessions.find((s) => s.id === started.id);
-  // Before API 1.29 ids start again after a restart; `startSeq` tells the two apart.
+  // A session of the same id with another `startSeq` is not the one that was started.
   if (listed && listed.startSeq !== started.startSeq) return { state: 'restarted' };
   const current = sessions.find((s) => s.id === currentId);
   const own =

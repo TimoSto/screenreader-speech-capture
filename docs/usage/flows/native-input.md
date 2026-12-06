@@ -110,7 +110,7 @@ sequenceDiagram
 
 With `expectedTarget` the bridge checks the foreground window before every chord and stops at the
 first one that isn't of that browser. The client asks for the API version first, since a bridge
-before 1.25 would ignore the field. Details:
+before 1.32 would ignore the field. Details:
 [Requiring a target window](../native-input.md#requiring-a-target-window).
 
 ```mermaid

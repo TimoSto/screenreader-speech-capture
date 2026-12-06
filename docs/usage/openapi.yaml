@@ -399,7 +399,7 @@ paths:
               $ref: '#/components/schemas/ClickRequest'
       responses:
         '200':
-          description: 'The input was sent. With `capture`: `InputCapture`, with the speech it caused; without: `InputResult`. Before API 1.31, the answer without `capture` was `204`.'
+          description: 'The input was sent. With `capture`: `InputCapture`, with the speech it caused; without: `InputResult`.'
           content:
             application/json:
               schema:
@@ -428,7 +428,7 @@ paths:
               $ref: '#/components/schemas/KeysRequest'
       responses:
         '200':
-          description: 'The input was sent. With `capture`: `InputCapture`, with the speech it caused; without: `InputResult`. Before API 1.31, the answer without `capture` was `204`.'
+          description: 'The input was sent. With `capture`: `InputCapture`, with the speech it caused; without: `InputResult`.'
           content:
             application/json:
               schema:

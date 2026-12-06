@@ -43,7 +43,6 @@ import {
   type BridgeTransportOptions,
   type RequestOptions,
 } from './bridge-transport.js';
-import { API_SINCE } from './api-features.js';
 import { captureMs, inputTimeout, sequenceMs } from './input-timeouts.js';
 import {
   captureBody,
@@ -56,15 +55,7 @@ import {
   toSession,
   toStatus,
 } from './mappers.js';
-import {
-  activeSession,
-  CAPTURE_NEEDS,
-  checkKeyGuard,
-  dropUnknownMark,
-  INPUT_NEEDS,
-  keyNeeds,
-  refusesParameter,
-} from './older-bridges.js';
+import { checkKeyGuard, dropUnknownMark } from './older-bridges.js';
 import { cancellable } from './signals.js';
 import { resilientFeed } from './resilient-feed.js';
 import { streamSpeech } from './speech-stream.js';
@@ -81,12 +72,7 @@ export class FetchBridgeApi implements BridgeApi {
 
   status(call?: CallOptions): Promise<BridgeStatus> {
     return cancellable(call, async (cancel) =>
-      toStatus(
-        await this.#http.json(StatusSchema, 'GET', '/status', {
-          cancel,
-          needs: { answer: API_SINCE.inputStatus },
-        }),
-      ),
+      toStatus(await this.#http.json(StatusSchema, 'GET', '/status', { cancel })),
     );
   }
 
@@ -100,7 +86,6 @@ export class FetchBridgeApi implements BridgeApi {
       if (query.session !== undefined) params.set('session', String(query.session));
       const page = await this.#http.json(SpeechListSchema, 'GET', `/speech?${params.toString()}`, {
         cancel,
-        needs: { fields: activeSession(query.session) },
       });
       return {
         entries: page.entries.map(toEntry),
@@ -113,10 +98,7 @@ export class FetchBridgeApi implements BridgeApi {
   clear(session?: SessionRef | 'none', call?: CallOptions): Promise<void> {
     return cancellable(call, async (cancel) => {
       const query = session === undefined ? '' : `?session=${encodeURIComponent(String(session))}`;
-      await this.#http.request('DELETE', `/speech${query}`, {
-        cancel,
-        needs: { fields: activeSession(session) },
-      });
+      await this.#http.request('DELETE', `/speech${query}`, { cancel });
     });
   }
 
@@ -141,7 +123,7 @@ export class FetchBridgeApi implements BridgeApi {
         LatestMarkerSchema,
         'GET',
         `/markers/latest?${query.toString()}`,
-        { cancel, needs: { endpoint: API_SINCE.latestMarker, fields: activeSession(session) } },
+        { cancel },
       );
       return marker && toEntry(marker);
     });
@@ -159,7 +141,6 @@ export class FetchBridgeApi implements BridgeApi {
       const started = await this.#http.json(StartSessionResponseSchema, 'POST', '/sessions', {
         body,
         cancel,
-        needs: { endpoint: API_SINCE.sessions, answer: API_SINCE.replacedSession },
       });
       return { ...toSession(started), replaced: started.replaced && toSession(started.replaced) };
     });
@@ -168,23 +149,16 @@ export class FetchBridgeApi implements BridgeApi {
   endSession(session?: number, call?: CallOptions): Promise<boolean> {
     return cancellable(call, async (cancel) => {
       if (session === undefined) return this.#endCurrentSession(cancel);
-      // A bridge before API 1.25 ignores the id and ends whatever is current: look before asking.
-      if ((await this.listSessions({ signal: cancel })).currentId !== session) return false;
       const path = `/sessions/end?session=${String(session)}`;
       try {
         const response = await this.#http.request('POST', path, { cancel });
-        // A bridge that ignores the parameter answers as without it: the current session has ended.
-        if (response.status === 204) return true;
         const { ended } = await this.#http.body(EndSessionResponseSchema, response, 'POST', path, {
           cancel,
         });
         return ended !== null;
       } catch (error) {
-        if (!(error instanceof BridgeHttpError)) throw error;
         // A restarted bridge that never gave out the id.
-        if (error.status === 404) return false;
-        // API 1.25 and 1.26 refuse the parameter. The session was current a moment ago.
-        if (refusesParameter(error)) return this.#endCurrentSession(cancel);
+        if (error instanceof BridgeHttpError && error.status === 404) return false;
         throw error;
       }
     });
@@ -197,10 +171,7 @@ export class FetchBridgeApi implements BridgeApi {
 
   deleteSession(id: number, call?: CallOptions): Promise<void> {
     return cancellable(call, async (cancel) => {
-      await this.#http.request('DELETE', `/sessions?session=${String(id)}`, {
-        cancel,
-        needs: { endpoint: API_SINCE.deleteSession },
-      });
+      await this.#http.request('DELETE', `/sessions?session=${String(id)}`, { cancel });
     });
   }
 
@@ -211,7 +182,6 @@ export class FetchBridgeApi implements BridgeApi {
         cancel,
         timeoutMs: inputTimeout(),
         input: true,
-        needs: INPUT_NEEDS,
       }),
     );
   }
@@ -224,7 +194,6 @@ export class FetchBridgeApi implements BridgeApi {
         cancel,
         timeoutMs: inputTimeout(sequenceMs(request)),
         input: true,
-        needs: keyNeeds(INPUT_NEEDS, request.keys),
       });
     });
   }
@@ -244,7 +213,6 @@ export class FetchBridgeApi implements BridgeApi {
           body,
           cancel,
           timeoutMs: inputTimeout(2000),
-          needs: { endpoint: API_SINCE.focusWindow },
         })
         .then(toFocusedWindow);
     });
@@ -265,7 +233,6 @@ export class FetchBridgeApi implements BridgeApi {
           cancel,
           timeoutMs: inputTimeout(captureMs(request.capture)),
           input: true,
-          needs: CAPTURE_NEEDS,
         }),
       );
     });
@@ -284,7 +251,6 @@ export class FetchBridgeApi implements BridgeApi {
           cancel,
           timeoutMs: inputTimeout(sequenceMs(request) + captureMs(request.capture)),
           input: true,
-          needs: keyNeeds(CAPTURE_NEEDS, request.keys),
         }),
       );
     });
@@ -292,10 +258,7 @@ export class FetchBridgeApi implements BridgeApi {
 
   listSessions(call?: CallOptions): Promise<SessionList> {
     return cancellable(call, async (cancel) => {
-      const list = await this.#http.json(SessionListSchema, 'GET', '/sessions', {
-        cancel,
-        needs: { endpoint: API_SINCE.sessions, answer: API_SINCE.outsideEntries },
-      });
+      const list = await this.#http.json(SessionListSchema, 'GET', '/sessions', { cancel });
       return { sessions: list.sessions.map(toSession), currentId: list.currentId };
     });
   }
@@ -329,8 +292,6 @@ export class FetchBridgeApi implements BridgeApi {
   /** An input request without a capture. */
   async #input(path: string, options: RequestOptions): Promise<InputResult> {
     const response = await this.#http.request('POST', path, options);
-    // A bridge before API 1.31 answers without a body.
-    if (response.status === 204) return {};
     return toInputResult(await this.#http.body(InputResultSchema, response, 'POST', path, options));
   }
 }

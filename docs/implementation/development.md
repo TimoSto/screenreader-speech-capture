@@ -132,8 +132,7 @@ Checklists for the common changes. Each step links to where its rule lives.
    `AppError` ([Errors](architecture.md#errors)). A new driven dependency is a new out-port, wired in
    `main.ts` / `composition/`.
 3. Client: `BridgeApi` (port, its promise tested in `test/bridge-api-contract.ts`) and
-   `FetchBridgeApi` (checks the answer with the schema; `needs` names the feature an older bridge
-   lacks, with its API version in `domain/api-features.ts`, and a new answer field gets a default in
+   `FetchBridgeApi` (checks the answer with the schema; a new answer field gets a default in
    `mappers.ts`), the service, the in-port (a part of `SpeechCapture`, or `NativeInput`),
    `SpeechCaptureClient` in `main.ts` (forwarding by hand) and `index.ts` for new public types.
 4. Docs: the row in [HTTP API](../usage/http-api.md#endpoints) with "since API 1.x", the client's

@@ -10,14 +10,12 @@ import {
 } from '@screenreader-speech-capture/shared';
 import { checkApiVersion } from '../../../domain/api-version.js';
 import {
-  BridgeHttpError,
+  type BridgeHttpError,
   BridgeUnreachableError,
   INVALID_RESPONSE,
 } from '../../../domain/errors.js';
-import { isOlderApi } from './api-features.js';
 import { parseBody } from './check-body.js';
 import { httpError } from './http-error.js';
-import { neededFor, updateNeeded, type Needs } from './older-bridges.js';
 import { either } from './signals.js';
 
 /** A request that gets no answer in this time fails as unreachable (the bridge answers at once). */
@@ -34,8 +32,6 @@ export interface RequestOptions {
   cancel?: AbortSignal | undefined;
   /** Sends keys or a click: a failure without an answer may have sent them. */
   input?: boolean;
-  /** What the request needs from the bridge, to explain a failure of an older one. */
-  needs?: Needs;
 }
 
 export interface BridgeTransportOptions {
@@ -70,12 +66,7 @@ export class BridgeTransport {
     options?: RequestOptions,
   ): Promise<DtoOf<S>> {
     const response = await this.request(method, path, options);
-    try {
-      return await this.body(schema, response, method, path, options);
-    } catch (error) {
-      if (!(error instanceof BridgeHttpError)) throw error;
-      throw await this.#explain(error, response, options);
-    }
+    return this.body(schema, response, method, path, options);
   }
 
   /** The body of `response`, checked as {@link BridgeTransport.json} says. */
@@ -138,55 +129,16 @@ export class BridgeTransport {
         inputMayHaveBeenSent: options.input === true && !neverConnected(error),
       });
     }
-    // Every answer carries the bridge's API version (since 1.22): checked before the body, which
-    // another major version may shape differently (docs/usage/http-api.md#versioning). Without
-    // the header, the bridge is older than 1.22 and so speaks major 1.
+    // Every answer carries the bridge's API version: checked before the body, which another major
+    // version may shape differently (docs/usage/http-api.md#versioning).
     const version = response.headers.get(API_VERSION_HEADER);
     if (version !== null) checkApiVersion(version, API_VERSION);
     if (!response.ok) {
       const error = await toHttpError(response);
       cancel?.throwIfAborted();
-      throw await this.#explain(error, response, options);
+      throw error;
     }
     return response;
-  }
-
-  /**
-   * `error`, saying to update the bridge if that is why the request failed: it failed the way an
-   * older bridge fails it, and the bridge is older than what it needs.
-   */
-  async #explain(
-    error: BridgeHttpError,
-    response: Response,
-    options?: RequestOptions,
-  ): Promise<BridgeHttpError> {
-    const needed = neededFor(error, options?.needs);
-    if (needed === undefined) return error;
-    const bridge =
-      response.headers.get(API_VERSION_HEADER) ?? (await this.#askVersion(options?.cancel));
-    if (bridge === undefined || !isOlderApi(bridge, needed)) return error;
-    // A 2xx to an input request: the bridge sent the input; only its answer is unusable.
-    const sent =
-      options?.input === true && response.ok
-        ? '. The input was sent: check what happened before sending it again'
-        : '';
-    return updateNeeded(error, bridge, needed, sent);
-  }
-
-  /**
-   * The API version of a bridge that sends no header (before 1.22), `undefined` if it can't be
-   * read. Only the version is looked at: such a bridge's status doesn't match this contract.
-   */
-  async #askVersion(cancel: AbortSignal | undefined): Promise<string | undefined> {
-    try {
-      const response = await this.request('GET', '/status', { cancel });
-      const status = (await response.json()) as { bridge?: { apiVersion?: unknown } } | null;
-      const version = status?.bridge?.apiVersion;
-      return typeof version === 'string' ? version : undefined;
-    } catch {
-      cancel?.throwIfAborted();
-      return undefined;
-    }
   }
 
   base(): Promise<string> {

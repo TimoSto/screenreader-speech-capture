@@ -85,13 +85,6 @@ describe('NativeInputService', () => {
     expect(api.calls).toEqual(['click left 1,2', 'click right 3,4', 'keys h h delay=10']);
   });
 
-  it('still takes the deprecated delayMs, and delay over it', async () => {
-    const { api, service } = setup();
-    await service.pressKeys(['h', 'h'], { delayMs: 10 });
-    await service.recordKeys(['h', 'h'], { delay: 20, delayMs: 30, firstWithin: 0 });
-    expect(api.calls).toEqual(['keys h h delay=10', 'keys h h delay=20']);
-  });
-
   it('hands on the expected target of keys, and none for `any`', async () => {
     const { api, service } = setup();
     await service.pressKeys('a', { expectedTarget: 'mcp' });
@@ -274,8 +267,7 @@ describe('NativeInputService', () => {
 describe('the times of native input', () => {
   const invalid = [-1, NaN, Infinity];
   const captureTimes = ['quietFor', 'firstWithin', 'timeout', 'settle'] as const;
-  /** The pause between chords, under its name and its deprecated one. */
-  const delays = ['delay', 'delayMs'] as const;
+  const delays = ['delay'] as const;
 
   async function refused(
     option: string,

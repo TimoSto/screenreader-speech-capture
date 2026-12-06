@@ -29,11 +29,6 @@ export interface PressKeysOptions extends CallOptions {
    */
   delay?: number | undefined;
   /**
-   * The old name of `delay`, which wins if both are given.
-   * @deprecated Use `delay`.
-   */
-  delayMs?: number | undefined;
-  /**
    * Only send a chord while a window of this browser the bridge started is in front (API 1.32,
    * docs/usage/native-input.md#requiring-a-target-window). Otherwise, and where the bridge can't
    * tell, the call rejects with `BridgeHttpError` `WRONG_WINDOW`; `details.sentChords` says how

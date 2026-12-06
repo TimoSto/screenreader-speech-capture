@@ -388,7 +388,7 @@ delivered. `GET /speech/wait` doesn't do that: its `since` keeps its meaning of 
 
 ## The client checks the API version on every answer
 
-Every answer under `/api/v1` carries `X-SR-Speech-Api-Version` (API 1.22), and `FetchBridgeApi`
+Every answer under `/api/v1` carries `X-SR-Speech-Api-Version`, and `FetchBridgeApi`
 checks it before it reads the body. Before, the services asked `GET /status` once before their
 first request (`VersionGate`). For the library that was one request per process, but every CLI call
 is a new process, so every command paid a round trip for the check.
@@ -397,7 +397,7 @@ Checking the answer instead of asking first is as safe: the client only calls `/
 a bridge of another major version either still serves them compatibly (it serves both prefixes for
 a while, [Versioning](../usage/http-api.md#versioning)) or answers 404 there, so no request can do
 something else than intended. The header is checked before the body because another major version
-may shape it differently. A missing header means a bridge older than 1.22, which speaks major 1.
+may shape it differently.
 
 ## The client checks only the major API version
 
@@ -405,14 +405,12 @@ The client only refuses a bridge with another **major** API version. The package
 [released separately](development.md#releases), so a client does meet older and newer bridges. A
 newer minor version only adds. For an older one, the client once required a minimum
 (`MIN_BRIDGE_API`) and planned a check per function; that blocked calls an older bridge serves well.
-Instead it explains a failure after the fact: each request says which minor version it needs for the
-ways an older bridge fails it (an unknown endpoint, a refused value, an answer without a field), and
-only then, and only for a bridge that is older, the error says to update it
-([Versioning](../usage/http-api.md#versioning)). A call that works costs nothing extra.
-
-What this can't catch: a bridge before 1.25 ignores what it doesn't know and answers success. A check
-before every such call would cost a request on every working setup, for releases from before the
-first major version.
+Instead it only guards what an older bridge would get wrong silently: keys with `expectedTarget`
+(API 1.32) are not sent to a bridge that doesn't know it, and `mark: false` (API 1.34) is left out
+([Versioning](../usage/http-api.md#versioning)). The client once also explained other failures of
+older bridges; that went with the bridges before API 1.31, which no release ever had (versions
+below 1.0.0 promise no compatibility,
+[#361](https://github.com/TimoSto/screenreader-speech-capture/issues/361)).
 
 ## The speech log owns the buffer and session rules
 
@@ -442,9 +440,8 @@ come later if parallel workers become a real use case.
 
 Ending a session by id (API 1.27) is not a lock: anyone can still start or end sessions. It only
 keeps a client from ending a session it didn't mean. The bridge answers `200` with what it ended
-instead of an error, because "already gone" is a normal outcome of cleaning up. Bridges from before
-ignore the id (until 1.24) or refuse it (1.25, 1.26), so the client looks at the current session
-first and falls back to a plain end where the id is refused. The CLI keeps no state, so a bare
+instead of an error, because "already gone" is a normal outcome of cleaning up. The CLI keeps no
+state, so a bare
 `session end` still ends whatever is current.
 
 ## Deleting a session is a 400 for the current one, and sends no event
