@@ -41,8 +41,10 @@ describe.runIf(process.platform === 'win32')('Win32 through koffi (Windows only)
 
   it('finds a grandchild in the process tree of this process', async () => {
     const windowSystem = new Win32WindowSystem(await real());
-    // cmd -> node: a tree of depth two below this process.
-    const child = spawn('cmd', ['/c', `"${process.execPath}" -e "setInterval(()=>{},1000)"`], {
+    // node -> node: a tree of depth two below this process, without a shell (cmd's quoting).
+    const idle = 'setInterval(() => {}, 1000)';
+    const spawnIdle = `require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(idle)}], { stdio: 'ignore' })`;
+    const child = spawn(process.execPath, ['-e', `${spawnIdle}; ${idle}`], {
       stdio: 'ignore',
       windowsHide: true,
     });
