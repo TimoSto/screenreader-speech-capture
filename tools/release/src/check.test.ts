@@ -95,4 +95,37 @@ describe('checkPrTitle', () => {
     expect(checkPrTitle('fix(bridge): x', [bridgeSrc, test], config).warnings).toEqual([]);
     expect(checkPrTitle('refactor: x', [bridgeSrc, clientSrc], config).warnings).toEqual([]);
   });
+
+  it('warns about shared and UI source changes under a title that does not name the package', () => {
+    const ui = 'packages/ui/src/routes/+page.svelte';
+    const shared = checkPrTitle('fix(client): x', [clientSrc, sharedSrc], config);
+    expect(shared.warnings).toEqual([
+      expect.stringMatching(/packages\/shared\/src changed, but the title doesn't name `bridge`/),
+    ]);
+    const both = checkPrTitle('fix(client): x', [clientSrc, ui], config);
+    expect(both.warnings).toEqual([
+      expect.stringMatching(/packages\/ui\/src changed, but the title doesn't name `bridge`/),
+    ]);
+    expect(checkPrTitle('fix(bridge,client): x', [sharedSrc, ui], config).warnings).toEqual([]);
+    const tests = ['packages/shared/src/a.test.ts', 'packages/ui/src/lib/test/b.ts'];
+    expect(checkPrTitle('fix(client): x', [clientSrc, ...tests], config).warnings).toEqual([]);
+  });
+
+  it('warns when dependencies change under a title that releases nothing or skips the package', () => {
+    const chore = checkPrTitle('chore(deps): bump', ['packages/bridge/package.json'], config, [
+      'packages/bridge',
+    ]);
+    expect(chore.warnings).toEqual([
+      expect.stringMatching(/`dependencies` changed in packages\/bridge.*releases nothing/),
+    ]);
+    const shared = checkPrTitle('fix(client): x', [sharedSrc], config, ['packages/shared']);
+    expect(shared.warnings.join()).toMatch(/doesn't name `bridge`/);
+    expect(
+      checkPrTitle('fix(bridge): x', ['packages/bridge/package.json'], config, ['packages/bridge'])
+        .warnings,
+    ).toEqual([]);
+    expect(checkPrTitle('chore: x', [], config, ['packages/other'])).toMatchObject({
+      warnings: [],
+    });
+  });
 });

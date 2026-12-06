@@ -289,11 +289,15 @@ from the commit titles. PRs are squash-merged, so the commit title is the **PR t
 | `refactor`, `docs`, `test`, `chore`, `ci`, `build`, `revert` | no release |
 
 - Scopes: `bridge` and `client` select the packages. `shared`, `fake-speech`, `release`, `ui` and `deps`
-  are allowed but release nothing. `fix(bridge,client): …` releases both.
+  are allowed but release nothing (`packages/ui` ships in the bridge, so a UI change that should
+  be released names `bridge`). `fix(bridge,client): …` releases both.
 - A releasing title (`feat`, `fix`, `perf` or `!`) must name at least one package. A change in
   `packages/shared` names the packages it affects, since `shared` is bundled into both.
 - The check fails if a named package has no changes (in its directory or in `packages/shared`).
-  It warns if a package's `src` changed but the title doesn't name it.
+  It warns if the `src` of a package, of its extra directories (`packages/ui` for the bridge) or of
+  `packages/shared` changed (tests excluded) but the title doesn't name the package, and if a
+  package's runtime `dependencies` changed under a title that releases nothing (`chore(deps)`) or
+  doesn't name the package.
 
 **Versions** live only in git tags (`<npm name>@<version>`, e.g. `@screenreader-speech-capture/bridge@0.1.0`).
 Every package.json says `0.0.0-dev`. The `Determine versions` job runs in CI on every push and
