@@ -43,7 +43,7 @@ function setup(fail: Failures = {}) {
     },
     shutdown: {
       abort: (reason: AppError) =>
-        void calls.push(`end requests ${reason.code} while ${lifecycle.state()}`),
+        void calls.push(`end requests ${reason.kind} while ${lifecycle.state()}`),
     },
     readyMessage: (ports) => `ready on ${ports.tcp} and ${ports.http}`,
     logger,
@@ -107,7 +107,7 @@ describe('BridgeLifecycleService', () => {
     expect(lifecycle.stop()).toBe(first);
     await first;
     expect(calls).toEqual([
-      'end requests SERVICE_UNAVAILABLE while stopping',
+      'end requests unavailable while stopping',
       'stop http',
       'stop tcp',
       'stop services',

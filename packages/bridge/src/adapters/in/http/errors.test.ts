@@ -1,13 +1,15 @@
 import type http from 'node:http';
-import {
-  ERROR_CODES,
-  ERROR_STATUS,
-  type ErrorCode as ApiErrorCode,
-} from '@screenreader-speech-capture/shared';
+import { ERROR_STATUS, type ErrorCode as ApiErrorCode } from '@screenreader-speech-capture/shared';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
-import { AppError, type ErrorCode } from '../../../domain/errors.js';
-import { AccessDeniedError, BodyRefusedError, type HttpErrorCode, sendError } from './errors.js';
+import { AppError, type ErrorKind } from '../../../domain/errors.js';
+import {
+  AccessDeniedError,
+  BodyRefusedError,
+  type HttpErrorCode,
+  KIND_CODE,
+  sendError,
+} from './errors.js';
 
 /** Just enough of a response for `sendJson`. */
 class FakeResponse {
@@ -37,18 +39,12 @@ describe('error codes', () => {
   // The bridge raises every code of the API contract and no other one. A code missing on either
   // side fails `pnpm typecheck`.
   it('are, with those of the HTTP adapter, the ones of the API contract', () => {
-    expectTypeOf<ErrorCode | HttpErrorCode>().toEqualTypeOf<ApiErrorCode>();
+    expectTypeOf<(typeof KIND_CODE)[ErrorKind] | HttpErrorCode>().toEqualTypeOf<ApiErrorCode>();
   });
 });
 
 describe('sendError', () => {
-  const httpCodes: readonly string[] = [
-    'FORBIDDEN',
-    'PAYLOAD_TOO_LARGE',
-    'UNSUPPORTED_MEDIA_TYPE',
-    'INTERNAL',
-  ] satisfies HttpErrorCode[];
-  const appCodes = ERROR_CODES.filter((code): code is ErrorCode => !httpCodes.includes(code));
+  const kinds = Object.keys(KIND_CODE) as ErrorKind[];
 
   it('sends a refused request as FORBIDDEN', () => {
     const { res } = send(new AccessDeniedError('nope', { host: 'x' }));
@@ -67,14 +63,15 @@ describe('sendError', () => {
     expect(res.body).toEqual({ error: { code, message: `${field}: nope`, details: { field } } });
   });
 
-  it.each(appCodes)('sends %s with its status and message', (code) => {
-    const { res } = send(new AppError(code, 'nope'));
+  it.each(kinds)('sends the kind %s with the code, status and message of the contract', (kind) => {
+    const code = KIND_CODE[kind];
+    const { res } = send(new AppError(kind, 'nope'));
     expect(res.status).toBe(ERROR_STATUS[code]);
     expect(res.body).toEqual({ error: { code, message: 'nope' } });
   });
 
   it('keeps the details', () => {
-    const { res } = send(new AppError('INVALID_REQUEST', 'x: bad', { field: 'x' }));
+    const { res } = send(new AppError('invalid', 'x: bad', { field: 'x' }));
     expect(res.body).toEqual({
       error: { code: 'INVALID_REQUEST', message: 'x: bad', details: { field: 'x' } },
     });
@@ -91,7 +88,7 @@ describe('sendError', () => {
 
   it('closes a response whose headers were already sent', () => {
     const started = Object.assign(new FakeResponse(), { headersSent: true });
-    const { res } = send(new AppError('NOT_FOUND', 'gone'), started);
+    const { res } = send(new AppError('not-found', 'gone'), started);
     expect(res.destroyed).toBe(true);
     expect(res.status).toBeUndefined();
   });

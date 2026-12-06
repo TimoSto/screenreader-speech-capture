@@ -47,7 +47,7 @@ export class WindowFocusService implements FocusWindow {
     }
     const pid = this.#deps.supervisors[known.service].pid();
     if (pid === null) {
-      throw new AppError('NOT_FOUND', `${capitalize(known.name)} is not running`, { target });
+      throw new AppError('not-found', `${capitalize(known.name)} is not running`, { target });
     }
 
     return this.#deps.queue.exclusive(async (stop) => {
@@ -57,7 +57,7 @@ export class WindowFocusService implements FocusWindow {
       stop.throwIfAborted();
       if (!(await this.#deps.windows.bringToFront(window))) {
         throw new AppError(
-          'FOCUS_FAILED',
+          'focus-failed',
           `Windows did not bring "${window.title}" to the front (is the desktop locked, or ` +
             'does an elevated window have the focus?)',
         );
@@ -99,7 +99,7 @@ function notFound(known: { name: string }, target: string, title: string | undef
       ? `No window of ${known.name} has "${title}" in its title (a browser the bridge didn't start?)`
       : `${capitalize(known.name)} has no browser window yet (Playwright MCP opens its browser on ` +
         'the first browser tool call)';
-  return new AppError('NOT_FOUND', message, { target });
+  return new AppError('not-found', message, { target });
 }
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

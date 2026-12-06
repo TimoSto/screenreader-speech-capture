@@ -61,7 +61,7 @@ describe('SerialInputQueue', () => {
     expect(getEventListeners(shutdown.signal, 'abort')).toHaveLength(0);
     shutdown.abort(shuttingDown());
     await expect(queue.exclusive(() => Promise.resolve())).rejects.toMatchObject({
-      code: 'SERVICE_UNAVAILABLE',
+      kind: 'unavailable',
     });
   });
 });

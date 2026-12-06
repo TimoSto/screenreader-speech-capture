@@ -113,7 +113,7 @@ describe('ConfigService', () => {
   it('rejects an invalid patch with the field and changes nothing', async () => {
     const { config, store } = setup();
     await expect(config.update({ buffer: { maxEntries: 0 } })).rejects.toMatchObject({
-      code: 'INVALID_REQUEST',
+      kind: 'invalid',
       details: { field: 'buffer.maxEntries' },
     });
     expect(store.saved).toBeUndefined();

@@ -62,7 +62,7 @@ describe('RobotjsInputInjector', () => {
     expect(injector.unsupportedReason('numpadenter')).toContain('needs koffi');
     expect(injector.unsupportedReason('numpaddivide')).toContain('numpaddivide');
     expect(injector.unsupportedReason('numpad7')).toBeUndefined();
-    await expect(injector.keyTap('numpadenter')).rejects.toMatchObject({ code: 'INPUT_DISABLED' });
+    await expect(injector.keyTap('numpadenter')).rejects.toMatchObject({ kind: 'input-disabled' });
     expect(calls).toEqual([]);
   });
 

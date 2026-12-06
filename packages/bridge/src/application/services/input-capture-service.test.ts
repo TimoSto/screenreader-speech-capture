@@ -317,12 +317,12 @@ describe('InputCaptureService', () => {
     const { captures, injector } = setup();
     await expect(
       captures.pressKeys({ keys: 'h', capture: { quietForMs: 0 } }),
-    ).rejects.toMatchObject({ code: 'INVALID_REQUEST', details: { field: 'capture.quietForMs' } });
+    ).rejects.toMatchObject({ kind: 'invalid', details: { field: 'capture.quietForMs' } });
     await expect(
       captures.pressKeys({ keys: 'h', capture: { timeoutMs: 300_001 } }),
-    ).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
+    ).rejects.toMatchObject({ kind: 'invalid' });
     await expect(captures.pressKeys({ keys: 'Nope', capture: {} })).rejects.toMatchObject({
-      code: 'INVALID_REQUEST',
+      kind: 'invalid',
     });
     expect(injector.calls).toEqual([]);
   });
@@ -363,9 +363,9 @@ describe('InputCaptureService', () => {
     await clock.advance(100);
     shutdown.abort(shuttingDown());
     await clock.advance(0);
-    expect((result.error as AppError).code).toBe('SERVICE_UNAVAILABLE');
+    expect((result.error as AppError).kind).toBe('unavailable');
     await expect(captures.click({ x: 1, y: 1, capture: {} })).rejects.toMatchObject({
-      code: 'SERVICE_UNAVAILABLE',
+      kind: 'unavailable',
     });
   });
 

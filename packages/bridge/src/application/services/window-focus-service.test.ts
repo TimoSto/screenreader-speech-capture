@@ -96,11 +96,11 @@ describe('WindowFocusService', () => {
 
   it('marks nothing when no window is focused', async () => {
     const { windows, service, marked } = setup();
-    await expect(service.focus({ target: 'mcp' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(service.focus({ target: 'mcp' })).rejects.toMatchObject({ kind: 'not-found' });
     windows.addWindow(101, 'Checkout - Chromium');
     windows.refuse = true;
     await expect(service.focus({ target: 'mcp' })).rejects.toMatchObject({
-      code: 'FOCUS_FAILED',
+      kind: 'focus-failed',
     });
     expect(marked()).toEqual([]);
   });
@@ -152,18 +152,18 @@ describe('WindowFocusService', () => {
     windows.addWindow(999, 'sr-focus-x - Chromium'); // not the server's
     const result = settle(service.focus({ target: 'playwright', title: 'sr-focus-x' }));
     await clock.advance(TITLE_WAIT.timeoutMs);
-    expect(result.error).toMatchObject({ code: 'NOT_FOUND', details: { target: 'playwright' } });
+    expect(result.error).toMatchObject({ kind: 'not-found', details: { target: 'playwright' } });
     expect(windows.focused).toEqual([]);
   });
 
   it('answers NOT_FOUND when the service is not running or has no window', async () => {
     await expect(setup({ mcp: null }).service.focus({ target: 'mcp' })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'not-found',
       message: 'Playwright MCP is not running',
       details: { target: 'mcp' },
     });
     await expect(setup().service.focus({ target: 'mcp' })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'not-found',
       message: expect.stringContaining('no browser window yet') as string,
       details: { target: 'mcp' },
     });
@@ -174,14 +174,14 @@ describe('WindowFocusService', () => {
     windows.addWindow(101, 'Page - Chromium');
     windows.refuse = true;
     await expect(service.focus({ target: 'mcp' })).rejects.toMatchObject({
-      code: 'FOCUS_FAILED',
+      kind: 'focus-failed',
     });
   });
 
   it('checks the request', async () => {
     const { service } = setup();
     await expect(service.focus({ target: 'nope' as never })).rejects.toMatchObject({
-      code: 'INVALID_REQUEST',
+      kind: 'invalid',
       details: { field: 'target' },
     });
     await expect(service.focus({ target: 'mcp', title: '' })).rejects.toMatchObject({

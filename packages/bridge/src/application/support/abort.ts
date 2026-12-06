@@ -10,8 +10,7 @@ export function abortReason(signal: AbortSignal): Error {
  * The reason of the bridge's shutdown signal, which pending requests (waits, captures, input) end
  * with.
  */
-export const shuttingDown = () =>
-  new AppError('SERVICE_UNAVAILABLE', 'The bridge is shutting down');
+export const shuttingDown = () => new AppError('unavailable', 'The bridge is shutting down');
 
 /**
  * The signal of one request: aborts with the reason of the first of `signals` that aborts, or at

@@ -81,7 +81,7 @@ export class RobotjsInputInjector implements InputInjector {
   }
 
   #keyboardFor(key: KeyName): ExtendedKeyboard {
-    if (!this.#extended) throw new AppError('INPUT_DISABLED', noExtendedKeyboard(key));
+    if (!this.#extended) throw new AppError('input-disabled', noExtendedKeyboard(key));
     return this.#extended;
   }
 

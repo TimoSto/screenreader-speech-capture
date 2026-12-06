@@ -8,7 +8,7 @@ function fieldOf(fn: () => unknown): unknown {
     fn();
   } catch (error) {
     expect(error).toBeInstanceOf(AppError);
-    expect((error as AppError).code).toBe('INVALID_REQUEST');
+    expect((error as AppError).kind).toBe('invalid');
     return (error as AppError).details?.field;
   }
   throw new Error('expected an error');

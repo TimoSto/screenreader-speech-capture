@@ -35,7 +35,7 @@ export class DisabledWindowSystem implements WindowSystem {
 
   #fail(): Promise<never> {
     return Promise.reject(
-      new AppError('INPUT_DISABLED', `Windows can't be brought to the front: ${this.#reason}`),
+      new AppError('input-disabled', `Windows can't be brought to the front: ${this.#reason}`),
     );
   }
 }

@@ -162,7 +162,7 @@ describe('WaitForSpeechService', () => {
       const result = settle(waits.wait({ contains: 'two', since: 0, timeoutMs: 50 }));
       shutdown.abort(shuttingDown());
       await resume();
-      expect((result.error as AppError).code).toBe('SERVICE_UNAVAILABLE');
+      expect((result.error as AppError).kind).toBe('unavailable');
     });
   });
 
@@ -207,10 +207,10 @@ describe('WaitForSpeechService', () => {
     shutdown.abort(shuttingDown());
     await clock.advance(0);
     for (const { error } of pending) {
-      expect((error as AppError).code).toBe('SERVICE_UNAVAILABLE');
+      expect((error as AppError).kind).toBe('unavailable');
     }
     await expect(waits.wait({ contains: 'x', since: 0, timeoutMs: 1000 })).rejects.toMatchObject({
-      code: 'SERVICE_UNAVAILABLE',
+      kind: 'unavailable',
     });
   });
 
@@ -246,7 +246,7 @@ describe('WaitForSpeechService', () => {
   it('rejects invalid match options', async () => {
     const { waits } = setup();
     await expect(waits.wait({ since: 0, timeoutMs: 1000 })).rejects.toMatchObject({
-      code: 'INVALID_REQUEST',
+      kind: 'invalid',
     });
     await expect(waits.wait({ regex: '(', since: 0, timeoutMs: 1000 })).rejects.toMatchObject({
       details: { field: 'regex' },
@@ -274,7 +274,7 @@ describe('WaitForSpeechService', () => {
   it('rejects an unknown session with NOT_FOUND', async () => {
     const { waits } = setup();
     await expect(waits.wait({ contains: 'x', session: 'current' })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'not-found',
     });
   });
 });

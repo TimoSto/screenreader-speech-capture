@@ -40,7 +40,7 @@ export class DisabledInputInjector implements InputInjector {
 
   #fail(): Promise<never> {
     return Promise.reject(
-      new AppError('INPUT_DISABLED', `Native input is not available: ${this.#reason}`),
+      new AppError('input-disabled', `Native input is not available: ${this.#reason}`),
     );
   }
 }

@@ -23,7 +23,7 @@ import {
 
 const url = (query: string) => new URL(`http://bridge/x?${query}`);
 const refused = (field: string) =>
-  expect.objectContaining({ code: 'INVALID_REQUEST', details: { field } }) as Error;
+  expect.objectContaining({ kind: 'invalid', details: { field } }) as Error;
 
 describe('checkQuery', () => {
   it.each(['', '&', 'a=1', 'a=1&b=%20'])('accepts "%s"', (query) => {
@@ -66,7 +66,7 @@ describe('intParam', () => {
 
   it.each(['', '1.5', 'abc', '1e3', ' 1'])('rejects %s, naming the field', (value) => {
     expect(() => intParam(url(`n=${encodeURIComponent(value)}`), 'n')).toThrow(
-      expect.objectContaining({ code: 'INVALID_REQUEST', details: { field: 'n' } }) as Error,
+      expect.objectContaining({ kind: 'invalid', details: { field: 'n' } }) as Error,
     );
   });
 });
@@ -118,7 +118,7 @@ describe('sessionParam', () => {
     (value) => {
       expect(() => sessionParam(url(`session=${value}`))).toThrow(
         expect.objectContaining({
-          code: 'INVALID_REQUEST',
+          kind: 'invalid',
           details: { field: 'session' },
         }) as Error,
       );

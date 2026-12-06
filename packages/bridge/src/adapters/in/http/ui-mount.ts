@@ -67,7 +67,7 @@ export function createUiMount(dir: URL, logger: Logger): UiMount | undefined {
       try {
         handler = await loaded;
       } catch {
-        throw new AppError('SERVICE_UNAVAILABLE', 'The web UI failed to start');
+        throw new AppError('unavailable', 'The web UI failed to start');
       }
       // The bridge only speaks plain HTTP. adapter-node assumes https unless told otherwise, which
       // makes SvelteKit's CSRF check reject every same-origin body-less DELETE/POST (403).
