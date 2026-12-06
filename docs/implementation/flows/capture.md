@@ -61,6 +61,7 @@ sequenceDiagram
     P->>P: line cut, warning logged
     S->>P: connection closed
     P->>R: "Name…" (text left in the buffer is a final entry)
+    Note over S,P: a connection whose first bytes are a TLS record or an HTTP request line<br/>is closed and records nothing
 ```
 
 ## From line to readers

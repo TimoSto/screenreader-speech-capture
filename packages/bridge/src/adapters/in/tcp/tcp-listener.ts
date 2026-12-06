@@ -1,11 +1,14 @@
 import net from 'node:net';
 import type { RecordSpeech } from '../../../application/ports/in/record-speech.js';
 import type { TrackCapture } from '../../../application/ports/in/track-capture.js';
+import type { Clock } from '../../../application/ports/out/clock.js';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Config } from '../../../domain/config/index.js';
 import { listen } from '../../common/net/listen.js';
 import { describeAddress } from '../../common/net/reachable-urls.js';
 import { TextToSocketParser } from './text-to-socket-parser.js';
+
+const REJECTION_LOG_INTERVAL_MS = 60_000;
 
 export type TcpSettings = Config['tcp'];
 
@@ -25,11 +28,15 @@ export class TcpListener {
   readonly #recordSpeech: RecordSpeech;
   readonly #track: TrackCapture;
   readonly #logger: Logger;
+  readonly #clock: Clock;
+  /** When a rejected connection from an address was last logged. */
+  readonly #rejectionLogged = new Map<string, number>();
 
-  constructor(recordSpeech: RecordSpeech, track: TrackCapture, logger: Logger) {
+  constructor(recordSpeech: RecordSpeech, track: TrackCapture, logger: Logger, clock: Clock) {
     this.#recordSpeech = recordSpeech;
     this.#track = track;
     this.#logger = logger;
+    this.#clock = clock;
   }
 
   /** Starts listening. Resolves with the bound port (useful with port 0). */
@@ -59,6 +66,18 @@ export class TcpListener {
     this.#logger.info('stopped listening');
   }
 
+  /** One warning per address and minute, so a page can't flood the log. */
+  #warnRejected(id: number, address: string, reason: 'http' | 'tls'): void {
+    const now = this.#clock.now().getTime();
+    const last = this.#rejectionLogged.get(address);
+    if (last !== undefined && now - last < REJECTION_LOG_INTERVAL_MS) return;
+    this.#rejectionLogged.set(address, now);
+    const what = reason === 'http' ? 'an HTTP request' : 'a TLS handshake';
+    this.#logger.warn(
+      `connection ${id}: ${what} from ${address}, not speech; closed it and recorded nothing`,
+    );
+  }
+
   #accept(socket: net.Socket, settings: TcpSettings): void {
     this.#sockets.add(socket);
     const id = this.#nextConnectionId++;
@@ -77,6 +96,10 @@ export class TcpListener {
       line: (text) => this.#recordSpeech.record({ text, voice, connectionId: id, source: 'tcp' }),
       lineCut: (max) =>
         this.#logger.warn(`connection ${id}: line longer than ${max} bytes, cut it`),
+      rejected: (reason) => {
+        socket.destroy();
+        this.#warnRejected(id, socket.remoteAddress ?? 'unknown', reason);
+      },
     });
 
     socket.on('data', (chunk: Buffer) => parser.push(chunk));

@@ -7,11 +7,20 @@ export interface ParserEvents {
   line(text: string): void;
   /** A line was longer than `maxLineBytes` and was cut. */
   lineCut(maxLineBytes: number): void;
+  /**
+   * The connection is not a speech voice but a browser (or another HTTP/TLS client) talking to the
+   * port. The parser records nothing more of it.
+   */
+  rejected(reason: 'http' | 'tls'): void;
 }
 
 const LF = 0x0a;
 const CR = 0x0d;
 const HEADER = /^voice=(\S.*)$/;
+/** The first line of an HTTP request (also `PRI * HTTP/2.0`, a WebSocket handshake's `GET`). */
+const HTTP_REQUEST_LINE = /^[A-Z]+ \S+ HTTP\/\d(\.\d)?$/;
+/** A TLS record: handshake (0x16), then the major version 3. */
+const TLS_RECORD = [0x16, 0x03];
 
 /**
  * Parser for the `text-to-socket` wire format
@@ -26,6 +35,9 @@ export class TextToSocketParser {
   /** After a cut: drop bytes until the next `\n`. */
   #discarding = false;
   #firstLine = true;
+  /** Nothing has arrived yet: the first bytes may be a TLS record. */
+  #fresh = true;
+  #rejected = false;
 
   readonly #maxLineBytes: number;
   readonly #events: ParserEvents;
@@ -38,8 +50,16 @@ export class TextToSocketParser {
   }
 
   push(chunk: Uint8Array): void {
+    if (this.#rejected || chunk.length === 0) return;
+    if (this.#fresh && chunk.length >= TLS_RECORD.length) {
+      this.#fresh = false;
+      if (TLS_RECORD.every((byte, i) => chunk[i] === byte)) {
+        this.#reject('tls');
+        return;
+      }
+    }
     let start = 0;
-    while (start < chunk.length) {
+    while (start < chunk.length && !this.#rejected) {
       const newline = chunk.indexOf(LF, start);
       const end = newline === -1 ? chunk.length : newline;
       this.#append(chunk.subarray(start, end));
@@ -51,10 +71,17 @@ export class TextToSocketParser {
 
   /** The connection closed: text still in the buffer becomes a last line. */
   end(): void {
-    if (!this.#discarding && this.#pendingBytes > 0) this.#emit();
+    if (!this.#rejected && !this.#discarding && this.#pendingBytes > 0) this.#emit();
     this.#pending = [];
     this.#pendingBytes = 0;
     this.#discarding = false;
+  }
+
+  #reject(reason: 'http' | 'tls'): void {
+    this.#rejected = true;
+    this.#pending = [];
+    this.#pendingBytes = 0;
+    this.#events.rejected(reason);
   }
 
   #append(bytes: Uint8Array): void {
@@ -93,6 +120,10 @@ export class TextToSocketParser {
     const header = isFirst ? HEADER.exec(text) : null;
     if (header) {
       this.#events.header(header[1]!.trim());
+      return;
+    }
+    if (isFirst && HTTP_REQUEST_LINE.test(text)) {
+      this.#reject('http');
       return;
     }
     if (text.trim() === '') return;

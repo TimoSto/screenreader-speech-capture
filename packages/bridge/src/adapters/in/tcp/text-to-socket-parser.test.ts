@@ -7,6 +7,7 @@ function setup(encoding = 'utf-8', maxLineBytes = 1024) {
     header: (voice) => out.push(`header:${voice}`),
     line: (text) => out.push(text),
     lineCut: (max) => out.push(`cut:${max}`),
+    rejected: (reason) => out.push(`rejected:${reason}`),
   });
   const push = (...chunks: (string | number[])[]) => {
     for (const chunk of chunks) {
@@ -72,5 +73,52 @@ describe('TextToSocketParser', () => {
     push('Done\r\nno newline');
     parser.end();
     expect(out).toEqual(['Done', 'no newline']);
+  });
+
+  describe('connections that are not a voice', () => {
+    it.each([
+      'GET / HTTP/1.1\r\nHost: 127.0.0.1:4449\r\n\r\n',
+      'POST / HTTP/1.1\r\nContent-Length: 8\r\n\r\ninjected',
+      'GET /ws HTTP/1.1\r\nUpgrade: websocket\r\n\r\n',
+      'PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n',
+      'GET / HTTP/1.0\n',
+    ])('rejects an HTTP request and records none of it: %j', (request) => {
+      const { out, parser, push } = setup();
+      push(request);
+      parser.end();
+      expect(out).toEqual(['rejected:http']);
+    });
+
+    it('rejects a request that arrives in pieces', () => {
+      const { out, push } = setup();
+      push('PO', 'ST / HT', 'TP/1.1\r', '\nHost: x\r\n\r\nbody\r\n');
+      expect(out).toEqual(['rejected:http']);
+    });
+
+    it('rejects a TLS record', () => {
+      const { out, parser, push } = setup();
+      push([0x16, 0x03, 0x01, 0x02, 0x00, 0x01, 0x00, 0x01, 0xfc, 0x03, 0x03]);
+      push('more\n');
+      parser.end();
+      expect(out).toEqual(['rejected:tls']);
+    });
+
+    it('records speech after a voice header even if it looks like a request', () => {
+      const { out, push } = setup();
+      push('voice=Test\r\nGET / HTTP/1.1\r\n');
+      expect(out).toEqual(['header:Test', 'GET / HTTP/1.1']);
+    });
+
+    it('only checks the first line of a connection without a header', () => {
+      const { out, push } = setup();
+      push('Link\r\nGET / HTTP/1.1\r\nsee HTTP/1.1 spec\r\n');
+      expect(out).toEqual(['Link', 'GET / HTTP/1.1', 'see HTTP/1.1 spec']);
+    });
+
+    it('records ordinary speech that merely mentions HTTP', () => {
+      const { out, push } = setup();
+      push('GET request over HTTP/1.1, heading level 2\r\n');
+      expect(out).toEqual(['GET request over HTTP/1.1, heading level 2']);
+    });
   });
 });
