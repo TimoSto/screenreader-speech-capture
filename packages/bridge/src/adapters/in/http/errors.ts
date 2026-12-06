@@ -89,5 +89,8 @@ export function sendSocketError(socket: Duplex, error: unknown, logger: Logger):
       `content-length: ${Buffer.byteLength(data)}\r\n` +
       'connection: close\r\n\r\n' +
       data,
+    // Destroyed once written: a client that keeps its side open must not hold the socket (Node no
+    // longer counts it among the server's HTTP connections, so a stop would wait for it).
+    () => socket.destroy(),
   );
 }

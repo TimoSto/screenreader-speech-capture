@@ -178,3 +178,16 @@ it('answers /playwright and /playwright-mcp with 503 while the services are disa
     expect(error.message).toContain('disabled');
   }
 });
+
+it('serves a request that asks for an h2c upgrade like any other', async () => {
+  const bridge = await startTestBridge();
+  const headers = {
+    connection: 'Upgrade, HTTP2-Settings',
+    upgrade: 'h2c',
+    'http2-settings': 'AAMAAABkAAQAAP__',
+  };
+
+  const response = await request(`${bridge.url}/api/v1/status`, { headers });
+
+  expect(response.status).toBe(200);
+});

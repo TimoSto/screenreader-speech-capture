@@ -1,4 +1,5 @@
 import http from 'node:http';
+import type net from 'node:net';
 import type { Duplex } from 'node:stream';
 import { API_PREFIX, API_VERSION, API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
 import type { GetStatus } from '../../../application/ports/in/get-status.js';
@@ -65,6 +66,7 @@ const SSE_MAX_BUFFERED_BYTES = 1024 * 1024;
  */
 export class HttpServer {
   #server: http.Server | null = null;
+  readonly #upgradeSockets = new Set<Duplex>();
   #allowedHosts: readonly string[] = [];
   readonly #router = new Router(API_PREFIX);
   readonly #sse: SseHub;
@@ -94,21 +96,25 @@ export class HttpServer {
   /** Starts listening. Resolves with the bound port (useful with port 0). */
   async start(settings: HttpSettings): Promise<number> {
     if (this.#server) throw new Error('HTTP server is already running');
-    const server = http.createServer((req, res) => {
-      // Once the server is stopping, a response that finishes (a 503 for a pending wait, an
-      // ended SSE stream) also ends its keep-alive connection, so it doesn't have to be forced.
-      res.once('finish', () => {
-        if (this.#server !== server) req.socket.end();
-      });
-      // `handle` answers every error itself. This catch is the last line of defence: a rejection
-      // here would be unhandled and end the process.
-      this.#handle(req, res).catch((error: unknown) => {
-        this.#deps.logger.error(`request failed: ${errorDetail(error)}`);
-        res.destroy();
-      });
-    });
+    const server = http.createServer((req, res) => this.#dispatch(server, req, res));
     server.on('upgrade', (req: http.IncomingMessage, socket: Duplex, head: Buffer) => {
-      this.#upgrade(req, socket, head);
+      // Node hands every request with an `Upgrade` header to this listener, and a socket that
+      // went through it is no longer one of the server's HTTP connections (`closeAllConnections`
+      // skips it). Track it so `stop()` can destroy it.
+      this.#upgradeSockets.add(socket);
+      socket.once('close', () => this.#upgradeSockets.delete(socket));
+      if (isWebSocketUpgrade(req)) {
+        this.#upgrade(req, socket, head);
+        return;
+      }
+      // Only a WebSocket handshake is ours; a client may ask for any other protocol (`h2c`) and
+      // must get the normal answer (RFC 9110 §7.8: a server may ignore the header).
+      const res = new http.ServerResponse(req);
+      res.assignSocket(socket as net.Socket);
+      res.setHeader('connection', 'close');
+      res.once('finish', () => socket.end());
+      delete req.headers.upgrade;
+      this.#dispatch(server, req, res);
     });
     const port = await listen(server, settings.host, settings.port);
     server.on('error', (error) => this.#deps.logger.error(`HTTP server error: ${error.message}`));
@@ -139,11 +145,27 @@ export class HttpServer {
     this.#sse.close();
     // Upgraded sockets still count as the server's connections, so `close` waits for them.
     this.#proxy.closeTunnels();
+    // Refused handshakes and plain requests that came in as an upgrade: no tunnel owns them.
+    for (const socket of this.#upgradeSockets) socket.destroy();
     server.closeIdleConnections();
     const force = setTimeout(() => server.closeAllConnections(), CLOSE_GRACE_MS);
     await closed;
     clearTimeout(force);
     this.#deps.logger.info('stopped listening');
+  }
+
+  #dispatch(server: http.Server, req: http.IncomingMessage, res: http.ServerResponse): void {
+    // Once the server is stopping, a response that finishes (a 503 for a pending wait, an
+    // ended SSE stream) also ends its keep-alive connection, so it doesn't have to be forced.
+    res.once('finish', () => {
+      if (this.#server !== server) req.socket.end();
+    });
+    // `handle` answers every error itself. This catch is the last line of defence: a rejection
+    // here would be unhandled and end the process.
+    this.#handle(req, res).catch((error: unknown) => {
+      this.#deps.logger.error(`request failed: ${errorDetail(error)}`);
+      res.destroy();
+    });
   }
 
   async #handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
@@ -211,6 +233,14 @@ export class HttpServer {
 }
 
 /** Whether `pathname` is the API's (`/api/v1`, `/api/v1/…`). An unknown one is an API 404. */
+/** `Upgrade` is a comma-separated list of protocols, compared case-insensitively. */
+function isWebSocketUpgrade(req: http.IncomingMessage): boolean {
+  const header = req.headers.upgrade ?? '';
+  return header
+    .split(',')
+    .some((token) => token.trim().toLowerCase().split('/')[0] === 'websocket');
+}
+
 function isApiPath(pathname: string): boolean {
   return pathname === API_PREFIX || pathname.startsWith(`${API_PREFIX}/`);
 }
