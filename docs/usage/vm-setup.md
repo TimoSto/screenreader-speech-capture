@@ -20,6 +20,17 @@ powershell -ExecutionPolicy Bypass -File .\setup-vm.ps1
 The script runs under any execution policy and leaves it as it is. For commands you type yourself
 afterwards, see [Node.js in PowerShell](#nodejs-in-powershell).
 
+**`setup-vm.ps1 cannot be loaded. The file … is not digitally signed`:** you ran
+`./setup-vm.ps1` on a copy downloaded in a browser. Windows marks it as coming from the internet,
+and the `RemoteSigned` policy from [Node.js in PowerShell](#nodejs-in-powershell) refuses unsigned
+files with that mark. Either run it as above (`powershell -ExecutionPolicy Bypass -File
+.\setup-vm.ps1`), or remove the mark and run it directly:
+
+```powershell
+Unblock-File .\setup-vm.ps1
+./setup-vm.ps1
+```
+
 It asks for these, or takes them as parameters:
 
 | Question | Parameter | Left empty |
