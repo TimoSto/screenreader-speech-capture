@@ -22,7 +22,7 @@ On the agent's machine, with the [VM set up](vm-setup.md#checklist):
    client. In Claude Code (this project only; `--scope user` for all):
 
    ```bash
-   claude mcp add --transport http screenreader-vm http://<vm-ip>:5151/playwright-mcp
+   claude mcp add --transport http playwright-vm http://<vm-ip>:5151/playwright-mcp
    ```
 
 3. Optional: install the [agent skill](#agent-skill).

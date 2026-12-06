@@ -6,6 +6,7 @@
   import {
     clientCommands,
     firewallCommand,
+    mcpAddCommand,
     mcpClientConfig,
     playwrightInstall,
     type BridgeAddress,
@@ -87,7 +88,9 @@
   {#if mcp?.state === 'stopped'}
     <p>Playwright MCP is off. <a href={resolve('/settings')}>Turn it on in Settings.</a></p>
   {:else}
-    <p>Point the agent's MCP client at the bridge:</p>
+    <p>In Claude Code, add the bridge's MCP server:</p>
+    <CommandBlock label="the MCP add command" text={mcpAddCommand(address.url)} {onCopy} />
+    <p>Or point another MCP client's configuration at the bridge:</p>
     <CommandBlock label="the MCP configuration" text={mcpClientConfig(address.url)} {onCopy} />
   {/if}
   <p>

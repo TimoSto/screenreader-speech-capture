@@ -47,7 +47,7 @@
 <section class="part" aria-labelledby="machine-heading">
   <h2 id="machine-heading">Test machine</h2>
   <TestMachineInstructions
-    address={bridgeAddress(page.url, httpPort)}
+    address={bridgeAddress(page.url, httpPort, data.host)}
     local={data.local}
     loopbackOnly={data.http !== null && listensOnLoopbackOnly(data.http.host)}
     {httpPort}

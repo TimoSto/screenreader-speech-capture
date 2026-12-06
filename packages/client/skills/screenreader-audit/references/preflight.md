@@ -71,7 +71,7 @@ If no server in `claude mcp list` has the bridge URL plus `/playwright-mcp`, giv
 registration command with it filled in (streamable HTTP):
 
 ```bash
-claude mcp add --transport http screenreader-vm <bridge URL>/playwright-mcp
+claude mcp add --transport http playwright-vm <bridge URL>/playwright-mcp
 ```
 
 That adds it to this project only; `--scope user` adds it to every project. Then they restart the

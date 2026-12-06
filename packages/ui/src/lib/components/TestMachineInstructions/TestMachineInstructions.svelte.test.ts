@@ -31,12 +31,16 @@ describe('TestMachineInstructions', () => {
     await render(TestMachineInstructions, props({ onCopy }));
     await copy('the client commands').click();
     await copy('the test packages command').click();
+    await copy('the MCP add command').click();
     await copy('the MCP configuration').click();
     const copied = onCopy.mock.calls.map(([text]) => text);
     expect(copied[0]).toContain('config set url http://win-vm:5151');
     expect(copied[1]).toContain('@playwright/test@1.65.0');
-    expect(copied[2]).toContain('"type": "http"');
-    expect(copied[2]).toContain('"http://win-vm:5151/playwright-mcp"');
+    expect(copied[2]).toBe(
+      'claude mcp add --transport http playwright-vm http://win-vm:5151/playwright-mcp',
+    );
+    expect(copied[3]).toContain('"type": "http"');
+    expect(copied[3]).toContain('"http://win-vm:5151/playwright-mcp"');
   });
 
   it('needs no firewall rule from another machine', async () => {
@@ -68,6 +72,7 @@ describe('TestMachineInstructions', () => {
     const stopped = { ...playwright, state: 'stopped' as const };
     await render(TestMachineInstructions, props({ playwright: stopped, mcp: stopped }));
     expect(copy('the test packages command').elements()).toHaveLength(0);
+    expect(copy('the MCP add command').elements()).toHaveLength(0);
     expect(copy('the MCP configuration').elements()).toHaveLength(0);
     expect(page.getByRole('link', { name: 'Turn it on in Settings.' }).elements()).toHaveLength(2);
   });
@@ -75,6 +80,7 @@ describe('TestMachineInstructions', () => {
   it('leaves out the version while the status is unknown', async () => {
     await render(TestMachineInstructions, props({ playwright: null, mcp: null }));
     expect(copy('the test packages command').elements()).toHaveLength(0);
+    await expect.element(copy('the MCP add command')).toBeInTheDocument();
     await expect.element(copy('the MCP configuration')).toBeInTheDocument();
   });
 

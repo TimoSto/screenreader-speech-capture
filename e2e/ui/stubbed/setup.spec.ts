@@ -72,9 +72,11 @@ test('the instructions give the commands for Playwright and MCP while they are o
       'npm i -D --save-exact @screenreader-speech-capture/client @playwright/test@1.62.0 @types/node',
     ),
   ).toBeVisible();
-  // Opened over loopback, the address of the bridge's machine is left to fill in.
-  await expect(page.getByText('"url": "http://<vm-ip>:5151/playwright-mcp"')).toBeVisible();
+  // Opened over loopback, the address is the bridge's own host (which one depends on the machine).
+  await expect(page.getByText(/"url": "http:\/\/[^<"]+:5151\/playwright-mcp"/)).toBeVisible();
+  await expect(page.getByText('<vm-ip>')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Copy the test packages command' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy the MCP add command' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copy the MCP configuration' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Turn it on in Settings.' })).toHaveCount(0);
 });

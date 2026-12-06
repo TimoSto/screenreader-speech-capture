@@ -2,11 +2,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   bridgeAddress,
+  bridgeHost,
   clientCommands,
   firewallCommand,
   INSTALL_VOICE,
   VOICE_VERSION,
   listensOnLoopbackOnly,
+  mcpAddCommand,
   mcpClientConfig,
   playwrightInstall,
   voiceSetup,
@@ -52,11 +54,39 @@ describe('bridgeAddress', () => {
   );
 
   it.each(['localhost', '127.0.0.1', '[::1]', '0.0.0.0', 'a;b', '*'])(
-    'leaves the address open for %s, with the HTTP port',
+    'leaves the address open for %s while the bridge host is unknown',
     (hostname) => {
       expect(at(hostname)).toEqual({ url: 'http://<vm-ip>:5151', placeholder: true });
     },
   );
+});
+
+describe('bridgeAddress with the bridge host', () => {
+  it('uses the host and the HTTP port when the page is opened over loopback', () => {
+    const page = { hostname: 'localhost', origin: 'http://localhost:5151' };
+    expect(bridgeAddress(page, 5151, '192.168.1.20')).toEqual({
+      url: 'http://192.168.1.20:5151',
+      placeholder: false,
+    });
+    expect(bridgeAddress(page, 5151, 'fd00::5').url).toBe('http://[fd00::5]:5151');
+  });
+
+  it('still prefers the address of a page opened by the VM address', () => {
+    const page = { hostname: 'win-vm', origin: 'http://win-vm:5151' };
+    expect(bridgeAddress(page, 5151, '192.168.1.20').url).toBe('http://win-vm:5151');
+  });
+});
+
+describe('bridgeHost', () => {
+  it.each([
+    ['0.0.0.0', ['10.0.0.4', '192.168.1.20'], '10.0.0.4'],
+    ['::', ['10.0.0.4'], '10.0.0.4'],
+    ['0.0.0.0', [], 'localhost'],
+    ['127.0.0.1', ['10.0.0.4'], 'localhost'],
+    ['192.168.1.20', ['10.0.0.4'], '192.168.1.20'],
+  ])('%s with %j: %s', (httpHost, external, expected) => {
+    expect(bridgeHost(httpHost, external)).toBe(expected);
+  });
 });
 
 describe('listensOnLoopbackOnly', () => {
@@ -89,9 +119,21 @@ describe('commands for the test machine', () => {
     expect(firewallCommand(5151)).toMatch(/ -Profile Any `\n {2}-RemoteAddress <test-machine-ip>$/);
   });
 
+  it('adds the proxied path with Claude Code, as agents.md has it', () => {
+    const command = mcpAddCommand('http://<vm-ip>:5151');
+    expect(command).toBe(
+      'claude mcp add --transport http playwright-vm http://<vm-ip>:5151/playwright-mcp',
+    );
+    const agents = readFileSync(
+      new URL('../../../../../docs/usage/agents.md', import.meta.url),
+      'utf8',
+    ).replaceAll('\r\n', '\n');
+    expect(agents).toContain(command);
+  });
+
   it('points an MCP client at the proxied path', () => {
     expect(JSON.parse(mcpClientConfig('http://win-vm:5151'))).toEqual({
-      mcpServers: { 'screenreader-vm': { type: 'http', url: 'http://win-vm:5151/playwright-mcp' } },
+      mcpServers: { 'playwright-vm': { type: 'http', url: 'http://win-vm:5151/playwright-mcp' } },
     });
   });
 });
