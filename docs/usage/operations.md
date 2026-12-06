@@ -159,8 +159,9 @@ always starts in the same column:
 [bridge]            2026-11-07T14:03:11.497Z INFO  playwright running (1.4s)
 [bridge]            2026-11-07T14:03:11.623Z INFO  mcp running (1.6s)
 [bridge]            2026-11-07T14:03:11.624Z INFO  ready in 1.6s
+[bridge]            2026-11-07T14:03:11.624Z INFO    Web UI             http://192.168.122.57:5151, http://localhost:5151
 [bridge]            2026-11-07T14:03:11.624Z INFO    speech capture     127.0.0.1:4449 (windows-1252)
-[bridge]            2026-11-07T14:03:11.624Z INFO    HTTP API + web UI  http://192.168.122.57:5151, http://localhost:5151
+[bridge]            2026-11-07T14:03:11.624Z INFO    HTTP API           http://192.168.122.57:5151, http://localhost:5151
 [bridge]            2026-11-07T14:03:11.624Z INFO    Playwright server  ws://192.168.122.57:5151/playwright, ws://localhost:5151/playwright (1.65.1)
 [bridge]            2026-11-07T14:03:11.624Z INFO    Playwright MCP     http://192.168.122.57:5151/playwright-mcp, http://localhost:5151/playwright-mcp (0.0.86)
 [bridge]            2026-11-07T14:03:11.624Z INFO    native input       robotjs
@@ -171,8 +172,7 @@ always starts in the same column:
 
 The block after `ready in …` is the summary of what runs where, and the one place with the URLs.
 On `0.0.0.0` (the default `--http-host`) it lists the machine's IPv4 addresses, then `localhost`. Use
-its URLs: the `HTTP API` row for the client's [bridge URL](client.md#bridge-url) (`HTTP API + web
-UI` when the web UI is served), the `Playwright server` row (`ws://`) as the `wsEndpoint`, the
+its URLs: the `Web UI` row (first, when the web UI is served) to open the [web UI](web-ui.md) in a browser, the `HTTP API` row for the client's [bridge URL](client.md#bridge-url), the `Playwright server` row (`ws://`) as the `wsEndpoint`, the
 `Playwright MCP` row for MCP clients. A row reads `off (disabled in the config)` for a disabled
 service and `FAILED, see the log above` for one that did not start. Native input shows `off` when
 robotjs could not be loaded (a `WARN` line gives the reason).

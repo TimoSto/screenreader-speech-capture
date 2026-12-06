@@ -49,7 +49,8 @@ describe('readySummary', () => {
       },
       nativeInput: { available: false, reason: 'not here' },
     });
-    expect(text).toMatch(/HTTP API \+ web UI +http:\/\/127\.0\.0\.1:5151\n/);
+    expect(text.split('\n')[1]).toMatch(/^ {2}Web UI +http:\/\/127\.0\.0\.1:5151$/);
+    expect(text).toMatch(/\n {2}HTTP API +http:\/\/127\.0\.0\.1:5151\n/);
   });
 
   it('says so when a service failed or native input is off', () => {
