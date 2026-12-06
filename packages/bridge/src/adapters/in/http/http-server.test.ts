@@ -1,3 +1,4 @@
+import nodeHttp from 'node:http';
 import { API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
@@ -148,17 +149,39 @@ describe('HttpServer', () => {
       );
     });
 
-    it('refuses an API read another site makes the browser send, but not the UI', async () => {
+    it('refuses what another site makes the browser send, except a navigation to a UI page', async () => {
       const { http } = server(ui);
       const port = await http.start(settings);
-      const headers = { 'sec-fetch-site': 'cross-site' };
-      const api = await fetch(`http://127.0.0.1:${port}/api/v1/status`, { headers });
+      // `fetch` sets `Sec-Fetch-Mode` and `-Dest` itself, so these go through `node:http`.
+      const get = (path: string, headers: Record<string, string>) =>
+        new Promise<{ status: number; text: string }>((resolve, reject) => {
+          nodeHttp
+            .get({ host: '127.0.0.1', port, path, headers }, (res) => {
+              let text = '';
+              res.on('data', (chunk) => (text += String(chunk)));
+              res.on('end', () => resolve({ status: res.statusCode ?? 0, text }));
+            })
+            .on('error', reject);
+        });
+      const cross = { 'sec-fetch-site': 'cross-site' };
+      const navigation = { ...cross, 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
+
+      const api = await get('/api/v1/status', cross);
       expect(api.status).toBe(403);
-      expect(await api.json()).toMatchObject({
+      expect(JSON.parse(api.text)).toMatchObject({
         error: { code: 'FORBIDDEN', details: { fetchSite: 'cross-site' } },
       });
-      const page = await fetch(`http://127.0.0.1:${port}/ui/`, { headers });
-      expect(await page.text()).toBe('ui /ui/');
+      // The UI's data routes: the BFF calls the API without the browser's headers.
+      for (const path of ['/ui/api/speech/stream', '/ui/api/speech', '/ui/_app/remote/x/y']) {
+        expect((await get(path, cross)).status).toBe(403);
+        expect((await get(path, navigation)).status).toBe(403);
+      }
+      // A page, and a link from another site that opens it.
+      expect((await get('/ui/', navigation)).text).toBe('ui /ui/');
+      expect((await get('/ui/_app/immutable/entry.js', cross)).status).toBe(403);
+      // The UI's own requests.
+      const own = { 'sec-fetch-site': 'same-origin' };
+      expect((await get('/ui/api/speech', own)).text).toBe('ui /ui/api/speech');
     });
 
     it('leaves the API to the router, so an unknown API path is still a 404 error body', async () => {

@@ -1,7 +1,13 @@
 import type http from 'node:http';
 import { describe, expect, it } from 'vitest';
 import { AccessDeniedError } from './errors.js';
-import { type AccessRules, checkAccess } from './access.js';
+import {
+  type AccessOptions,
+  type AccessRules,
+  accessFor,
+  checkAccess,
+  surfaceOf,
+} from './access.js';
 
 const rules: AccessRules = { allowedHosts: [], ownHostnames: ['WIN-VM.lab.example'] };
 
@@ -92,8 +98,12 @@ describe('checkAccess', () => {
   });
 
   describe('Sec-Fetch-Site', () => {
-    const fetchSite = (value: string | undefined, crossSite?: 'refuse' | 'allow') => {
-      const headers: http.IncomingHttpHeaders = { host: '127.0.0.1:5151' };
+    const fetchSite = (
+      value: string | undefined,
+      crossSite?: AccessOptions['crossSite'],
+      more: http.IncomingHttpHeaders = {},
+    ) => {
+      const headers: http.IncomingHttpHeaders = { host: '127.0.0.1:5151', ...more };
       if (value !== undefined) headers['sec-fetch-site'] = value;
       try {
         checkAccess(request(headers), rules, crossSite ? { crossSite } : {});
@@ -117,6 +127,54 @@ describe('checkAccess', () => {
     it('lets a cross-site request through by default (the web UI)', () => {
       expect(fetchSite('cross-site')).toBeUndefined();
       expect(fetchSite('cross-site', 'allow')).toBeUndefined();
+    });
+
+    describe('navigations (the web UI pages)', () => {
+      const navigate = { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
+
+      it.each(['cross-site', 'same-site'])('lets a page navigation from %s through', (value) => {
+        expect(fetchSite(value, 'navigations', navigate)).toBeUndefined();
+      });
+
+      it.each([
+        { 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' },
+        { 'sec-fetch-mode': 'no-cors', 'sec-fetch-dest': 'image' },
+        { 'sec-fetch-mode': 'no-cors', 'sec-fetch-dest': 'script' },
+        { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'iframe' },
+        { 'sec-fetch-mode': 'navigate' },
+        {},
+      ])('refuses everything else from another site: %j', (more) => {
+        expect(fetchSite('cross-site', 'navigations', more)?.code).toBe('FORBIDDEN');
+      });
+
+      it.each(['same-origin', 'none', undefined])('accepts %s whatever the mode', (value) => {
+        expect(fetchSite(value, 'navigations', { 'sec-fetch-mode': 'cors' })).toBeUndefined();
+      });
+    });
+  });
+
+  describe('surfaces', () => {
+    it.each([
+      ['/api/v1', false, 'api'],
+      ['/api/v1/speech/stream', false, 'api'],
+      ['/api/v10', false, 'ui-page'],
+      ['/playwright', true, 'service'],
+      ['/ui/api/speech/stream', false, 'ui-data'],
+      ['/ui/api', false, 'ui-data'],
+      ['/ui/_app/remote/abc/def', false, 'ui-data'],
+      ['/ui/api-docs', false, 'ui-page'],
+      ['/ui/', false, 'ui-page'],
+      ['/ui/settings', false, 'ui-page'],
+      ['/ui/_app/immutable/entry.js', false, 'ui-page'],
+      ['/', false, 'ui-page'],
+    ] as const)('%s (service: %s) is %s', (path, isService, surface) => {
+      expect(surfaceOf(path, isService)).toBe(surface);
+    });
+
+    it("gives the UI data the API's cross-site rule and the pages a navigation-only one", () => {
+      expect(accessFor('ui-data')).toEqual(accessFor('api'));
+      expect(accessFor('ui-page').crossSite).toBe('navigations');
+      expect(accessFor('service').strictOrigin).toBe(true);
     });
   });
 });

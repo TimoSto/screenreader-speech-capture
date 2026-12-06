@@ -9,13 +9,17 @@ which the bridge passes through on `/playwright` and `/playwright-mcp`. Anyone w
 can:
 
 - read what the screen reader said and change the configuration,
-- **run programs on the VM**: Playwright's `run-server` accepts launch options from the client,
-  such as `executablePath` and `args`, so access to `/playwright` is effectively remote command execution,
-- control a browser through MCP, and the desktop through the native input endpoints.
+- **run programs on the VM**, through the native input endpoints: keys and clicks reach the real
+  desktop, so typing into the Run dialog is enough. The input endpoints are what makes access to
+  the port equal to control of the VM,
+- control a browser through the Playwright server and MCP: pages, cookies and logins of that
+  browser, and local files through `file://` URLs. The Playwright server drops the launch options
+  `args` and `executablePath` a client sends (the bridge doesn't start it with `--unsafe`), so it
+  doesn't run programs by itself.
 
 Whoever can change the configuration also picks which published `playwright` version the bridge
-installs and runs, older ones with known issues included. That adds nothing to the access that
-`/playwright` already gives. The package name is fixed, the version must be an exact version number, and
+installs and runs, older ones with known issues included. That adds nothing to the access the input
+endpoints already give. The package name is fixed, the version must be an exact version number, and
 npm install scripts are off, so no other package and no command line text gets in.
 
 Use it only on isolated test VMs or networks, such as a host-only virtual network, and limit the
@@ -73,17 +77,42 @@ bridge, or send a form to it. The bridge refuses both with `403 FORBIDDEN`:
 - **Fetch site:** a page can also make the browser send a read without any `Origin`, for example
   `<img src="http://127.0.0.1:5151/api/v1/speech/wait?regex=…">`. The page never sees the answer,
   but the bridge would still do the work: a regular expression such as `(.*)*!` blocks it for
-  minutes. So the API, `/playwright` and `/playwright-mcp` refuse every request whose
-  `Sec-Fetch-Site` header is `cross-site` or `same-site`. Browsers send that header on each
-  request and pages can't remove it. `same-site` counts too, because ports don't: a page on
-  `localhost:8080` is on the bridge's site. The web UI's own requests are `same-origin`, an
-  address typed into the browser is `none`, and clients outside a browser send no such header;
-  all of them pass. The web UI's pages themselves stay open to links from other sites.
+  minutes. So the API, `/playwright`, `/playwright-mcp` and the web UI's data routes (`/ui/api/…`
+  and the remote functions) refuse every request whose `Sec-Fetch-Site` header is `cross-site` or
+  `same-site`. The UI's data routes need their own rule: its server calls the API itself, so the
+  API never sees the browser's headers. `same-site` counts too, because ports don't: a page on
+  `localhost:8080` is on the bridge's site. The web UI's own requests are `same-origin`, an address
+  typed into the browser is `none`, and clients outside a browser send no such header; all of them
+  pass. The UI's pages stay open to a link from another site, but only to a page navigation:
+  anything else a foreign page makes the browser send (a script, an image, a frame) is refused.
 
-The Playwright server and MCP themselves listen on `127.0.0.1` (ports `3000` and `8931`), so other
-machines can only reach them through the bridge and its checks. A page in the VM's own browser
-can still reach those loopback ports directly. That is a known limit; the planned shared-secret
-token is the answer to it.
+**This only works where the browser sends the header.** Browsers send `Sec-Fetch-*` only to
+potentially trustworthy URLs: `https://`, `localhost` and loopback addresses. On plain HTTP to a
+LAN address or a host name (the normal remote setup) a cross-site read without `Origin` (an `<img>`,
+a `no-cors` request) **is not stopped**. What it can cost is work on the bridge, such as the
+regular expression above or an open event stream. It can't read an answer, and no read changes
+anything. `POST`, `PUT`, `DELETE` and WebSocket handshakes don't depend on the header: browsers
+always send `Origin` with them. The planned shared-secret token closes the rest. Until then, keep
+the bridge on a network where no browser opens untrusted pages, and don't use a browser on the
+VM for them.
+
+## The Playwright server and MCP on their loopback ports
+
+The Playwright server and MCP listen on `127.0.0.1` (ports `3000` and `8931`), so other machines can
+only reach them through the bridge and its checks. A page in the VM's own browser can reach those
+ports directly, and what they check themselves differs:
+
+- **Playwright server (`run-server`):** `Host` and a WebSocket's `Origin` must be `localhost`,
+  `127.0.0.1` or `[::1]`, on any port. A page from another site gets `403`; a page from a loopback
+  origin (the app under test, any local dev server, or a page injected into one) can drive a
+  browser, `file://` URLs included. It can't set `args` or `executablePath`.
+- **MCP:** only the `Host` check. It doesn't check `Origin`. A page on another site can't complete
+  a call, because the browser's CORS preflight for a JSON request is refused, but that comes from
+  the transport, not from a check of the server.
+
+That is a known limit. The planned shared-secret token doesn't cover these ports, since a page
+reaches them without the bridge; a random path for the Playwright server is planned
+([#446](https://github.com/TimoSto/screenreader-speech-capture/issues/446)).
 
 ## The web UI's Content Security Policy
 

@@ -1,5 +1,6 @@
 import type http from 'node:http';
 import net from 'node:net';
+import { API_PREFIX, UI_BASE_PATH } from '@screenreader-speech-capture/shared';
 import { AccessDeniedError } from './errors.js';
 
 // Protection against DNS rebinding and cross-site requests
@@ -29,10 +30,45 @@ export interface AccessOptions {
   strictOrigin?: boolean;
   /**
    * `refuse`: a request a browser sends for another site's page (`Sec-Fetch-Site` other than
-   * `same-origin` or `none`) is refused, reads included: the API and the services. `allow`: the
-   * web UI, which a link on another site may open.
+   * `same-origin` or `none`) is refused, reads included: the API, the services and the web UI's
+   * data routes. `navigations`: the same, except a top-level page navigation, which a link on
+   * another site may make: the web UI's pages. `allow`: no check.
    */
-  crossSite?: 'refuse' | 'allow';
+  crossSite?: 'refuse' | 'navigations' | 'allow';
+}
+
+/** The parts of the bridge's HTTP port that get different rules. */
+export type Surface = 'api' | 'service' | 'ui-data' | 'ui-page';
+
+/**
+ * Rules per surface. The web UI's data routes need the same as the API: its BFF calls the API from
+ * the server, so the API never sees the browser's headers and can't refuse for it.
+ */
+const SURFACE_ACCESS: Record<Surface, AccessOptions> = {
+  api: { crossSite: 'refuse' },
+  service: { strictOrigin: true, crossSite: 'refuse' },
+  'ui-data': { crossSite: 'refuse' },
+  'ui-page': { crossSite: 'navigations' },
+};
+
+export function accessFor(surface: Surface): AccessOptions {
+  return SURFACE_ACCESS[surface];
+}
+
+/** The UI's paths that carry data (`/ui/api/…`, the remote functions), not a page or an asset. */
+const UI_DATA_PATHS = [`${UI_BASE_PATH}/api`, `${UI_BASE_PATH}/_app/remote`];
+
+/**
+ * Which surface a path belongs to. Everything under the UI that isn't known to be a page counts
+ * as data only by its prefix, so a new data route under `/ui/api/` is covered without a list.
+ */
+export function surfaceOf(pathname: string, isService: boolean): Surface {
+  if (isService) return 'service';
+  if (pathname === API_PREFIX || pathname.startsWith(`${API_PREFIX}/`)) return 'api';
+  if (UI_DATA_PATHS.some((base) => pathname === base || pathname.startsWith(`${base}/`))) {
+    return 'ui-data';
+  }
+  return 'ui-page';
 }
 
 /**
@@ -58,7 +94,12 @@ export function checkAccess(
   }
 
   const fetchSite = req.headers['sec-fetch-site'];
-  if (crossSite === 'refuse' && fetchSite !== undefined && !OWN_FETCH_SITES.has(fetchSite)) {
+  if (
+    crossSite !== 'allow' &&
+    fetchSite !== undefined &&
+    !OWN_FETCH_SITES.has(fetchSite) &&
+    !(crossSite === 'navigations' && isPageNavigation(req))
+  ) {
     throw new AccessDeniedError('Requests from another site are not allowed', { fetchSite });
   }
 
@@ -70,6 +111,13 @@ export function checkAccess(
       origin,
     });
   }
+}
+
+/** A browser opening a page (a link, the address bar): not a script, an image or a frame. */
+function isPageNavigation(req: http.IncomingMessage): boolean {
+  return (
+    req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document'
+  );
 }
 
 /** The host name in a `Host` header (`name:port`, `[::1]:port`), `undefined` if it isn't one. */
