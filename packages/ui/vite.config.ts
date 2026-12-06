@@ -18,7 +18,9 @@ export default defineConfig({
         runes: ({ filename }) =>
           filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
       },
-      adapter: adapter(),
+      // Every variable adapter-node reads (ORIGIN, BODY_SIZE_LIMIT, …) carries this prefix, so a generic
+      // one on the host can't break the UI the bridge mounts (docs/implementation/decisions.md#the-uis-adapter-node-variables-carry-a-prefix).
+      adapter: adapter({ envPrefix: 'SR_UI_' }),
       // The bridge serves the UI under /ui; the API lives at /api/v1.
       paths: { base: '/ui' },
       // docs/usage/security.md#the-web-uis-content-security-policy. Scripts only from the UI itself

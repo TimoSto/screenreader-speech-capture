@@ -8,10 +8,10 @@ const SERVER = fileURLToPath(new URL('../../packages/bridge/dist/ui/index.js', i
 
 /** adapter-node variables of the developer's shell that would change the server. */
 const INHERITED = [
-  'SOCKET_PATH',
-  'PROTOCOL_HEADER',
-  'HOST_HEADER',
-  'PORT_HEADER',
+  'SR_UI_SOCKET_PATH',
+  'SR_UI_PROTOCOL_HEADER',
+  'SR_UI_HOST_HEADER',
+  'SR_UI_PORT_HEADER',
   'LISTEN_PID',
   'LISTEN_FDS',
 ];
@@ -48,7 +48,7 @@ export async function startUiServer(
   bridgeUrl: string,
   { host = '127.0.0.1', port: wanted }: UiServerOptions = {},
 ): Promise<UiServer> {
-  // The port is chosen before the start: the server needs its own origin (`ORIGIN`) for
+  // The port is chosen before the start: the server needs its own origin (`SR_UI_ORIGIN`) for
   // SvelteKit's CSRF check over plain HTTP.
   const port = wanted ?? (await freePort(host));
   const url = `http://${net.isIPv6(host) ? `[${host}]` : host}:${port}`;
@@ -60,12 +60,12 @@ export async function startUiServer(
     script: SERVER,
     env: {
       ...env,
-      HOST: host,
-      PORT: String(port),
-      ORIGIN: url,
+      SR_UI_HOST: host,
+      SR_UI_PORT: String(port),
+      SR_UI_ORIGIN: url,
       SR_BRIDGE_API_URL: bridgeUrl,
       // Seconds to wait for open requests (the speech stream) before closing them.
-      SHUTDOWN_TIMEOUT: '1',
+      SR_UI_SHUTDOWN_TIMEOUT: '1',
     },
     ready: (output) => (output.includes('Listening on') ? true : undefined),
   });

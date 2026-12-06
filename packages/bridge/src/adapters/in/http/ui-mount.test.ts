@@ -30,6 +30,29 @@ describe('mount', () => {
   });
 });
 
+describe('mount and the environment', () => {
+  it('does not read an unprefixed adapter-node variable', async () => {
+    const dir = mkdtempSync(`${tmpdir()}/ui-`);
+    // Stands in for adapter-node's handler, which throws on an invalid BODY_SIZE_LIMIT.
+    writeFileSync(
+      `${dir}/handler.js`,
+      `const prefix = 'SR_UI_';
+       if (Number.isNaN(Number(process.env[prefix + 'BODY_SIZE_LIMIT'] ?? 0))) throw new Error('bad limit');
+       export const handler = () => {};`,
+    );
+    const before = process.env.BODY_SIZE_LIMIT;
+    process.env.BODY_SIZE_LIMIT = 'abc';
+    try {
+      const logger = new MemoryLogger();
+      await createUiMount(pathToFileURL(`${dir}/`), logger)!.mount('http://127.0.0.1:1');
+      expect(logger.lines.filter((line) => line.startsWith('error'))).toEqual([]);
+    } finally {
+      if (before === undefined) delete process.env.BODY_SIZE_LIMIT;
+      else process.env.BODY_SIZE_LIMIT = before;
+    }
+  });
+});
+
 describe('the UI handler', () => {
   it('redirects the bare address to /ui/ and hands everything else to the app', async () => {
     const dir = mkdtempSync(`${tmpdir()}/ui-`);
@@ -67,8 +90,8 @@ describe('the UI handler', () => {
     const app = await call('/ui/settings');
     expect(app.body).toBe('app');
     // adapter-node would otherwise assume https and SvelteKit's CSRF check would refuse the UI's DELETEs.
-    expect(process.env.PROTOCOL_HEADER).toBeDefined();
-    expect(app.req.headers[process.env.PROTOCOL_HEADER!]).toBe('http');
+    expect(process.env.SR_UI_PROTOCOL_HEADER).toBeDefined();
+    expect(app.req.headers[process.env.SR_UI_PROTOCOL_HEADER!]).toBe('http');
     expect(app.req.headers[LOCAL_HEADER]).toBe('1');
 
     // From another machine the header is gone, even when the client sent one.
