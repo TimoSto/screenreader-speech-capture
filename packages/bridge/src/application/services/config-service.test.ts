@@ -7,17 +7,36 @@ import {
   type ConfigPatch,
 } from '../../domain/config/index.js';
 import { AppError } from '../../domain/errors.js';
+import type { HostCheck } from '../ports/out/host-check.js';
+import { ConfigError } from '../ports/in/load-config.js';
 import { ConfigService } from './config-service.js';
 
+class FakeHostCheck implements HostCheck {
+  readonly checked: string[] = [];
+  constructor(bad: string[]) {
+    this.bad = bad;
+  }
+  readonly bad: string[];
+  cannotListen(host: string) {
+    this.checked.push(host);
+    return Promise.resolve(this.bad.includes(host) ? `Cannot listen on ${host}:0` : undefined);
+  }
+}
+
 function setup(
-  options: { file?: ConfigPatch; overrides?: ConfigPatch; pinned?: ConfigField[] } = {},
+  options: {
+    file?: ConfigPatch;
+    overrides?: ConfigPatch;
+    pinned?: ConfigField[];
+    hostCheck?: HostCheck;
+  } = {},
 ) {
   const file = options.file ?? {};
   const store = new MemoryConfigStore(file);
   const logger = new MemoryLogger();
   const active = mergeConfig(mergeConfig(DEFAULT_CONFIG, file), options.overrides ?? {});
   const pinned = new Map((options.pinned ?? []).map((field) => [field, `--${field}`]));
-  const config = new ConfigService({ store, logger, active, file, pinned });
+  const config = new ConfigService({ store, logger, active, pinned, hostCheck: options.hostCheck });
   return { config, store, logger };
 }
 
@@ -26,6 +45,7 @@ describe('ConfigService', () => {
     const { config, store, logger } = setup({
       file: { log: { level: 'debug' } },
       overrides: { buffer: { maxEntries: 50 } },
+      pinned: ['buffer.maxEntries'],
     });
 
     const next = await config.update({ mcp: { port: 9000 } });
@@ -50,7 +70,6 @@ describe('ConfigService', () => {
       },
       logger,
       active: DEFAULT_CONFIG,
-      file: {},
     });
 
     await config.update({ mcp: { port: 9000 } });
@@ -59,13 +78,14 @@ describe('ConfigService', () => {
   });
 
   it('keeps the unknown settings of the file in every save', async () => {
-    const store = new MemoryConfigStore();
+    const store = new MemoryConfigStore({
+      log: { level: 'debug', colour: false },
+      auth: { token: 'x' },
+    });
     const config = new ConfigService({
       store,
       logger: new MemoryLogger(),
       active: DEFAULT_CONFIG,
-      file: { log: { level: 'debug' } },
-      unknownSettings: { log: { colour: false }, auth: { token: 'x' } },
     });
 
     await config.update({ mcp: { port: 9000 } });
@@ -162,16 +182,78 @@ describe('ConfigService', () => {
     expect(store.saved).toEqual({ http: { port: 6000 } });
   });
 
-  it('adopts a patch: saves it and uses it now', async () => {
-    const store = new MemoryConfigStore();
-    const logger = new MemoryLogger();
-    const config = new ConfigService({
-      store,
-      logger,
-      active: DEFAULT_CONFIG,
-      file: { log: { level: 'debug' } },
-      unknownSettings: { tcp: { keepAlive: true } },
+  it('saves on top of the file as it is now, not as it was at the start', async () => {
+    const { config, store } = setup({ file: { log: { level: 'debug' } } });
+    store.saved = { log: { level: 'debug' }, tcp: { port: 5000 }, auth: { token: 'x' } } as never;
+
+    const next = await config.update({ mcp: { port: 9000 } });
+
+    expect(store.saved).toEqual({
+      log: { level: 'debug' },
+      tcp: { port: 5000 },
+      mcp: { port: 9000 },
+      auth: { token: 'x' },
     });
+    expect(next.tcp.port).toBe(5000);
+    expect(config.getSaved().tcp.port).toBe(5000);
+    expect(config.get().tcp.port).toBe(4449);
+  });
+
+  it('checks the ports of a patch against the file as it is now', async () => {
+    const { config, store } = setup();
+    store.saved = { http: { port: 6000 } };
+
+    await expect(config.update({ tcp: { port: 6000 } })).rejects.toThrow(AppError);
+  });
+
+  it('keeps a flag or variable pinned to its value from the start', async () => {
+    const { config, store } = setup({ overrides: { tcp: { port: 7000 } }, pinned: ['tcp.port'] });
+    store.saved = { tcp: { port: 5000 } };
+
+    const next = await config.update({ mcp: { port: 9000 } });
+
+    expect(next.tcp.port).toBe(7000);
+    expect(store.saved).toEqual({ tcp: { port: 5000 }, mcp: { port: 9000 } });
+  });
+
+  it('refuses to save over a file that is not valid now, and writes nothing', async () => {
+    const { config, store } = setup();
+    store.saved = { tcp: { port: -1 } };
+
+    await expect(config.update({ mcp: { port: 9000 } })).rejects.toThrow(ConfigError);
+    expect(store.saved).toEqual({ tcp: { port: -1 } });
+    expect(config.getSaved().mcp.port).toBe(8931);
+  });
+
+  it('rejects a changed host this machine cannot listen on, naming the field', async () => {
+    const hostCheck = new FakeHostCheck(['203.0.113.9']);
+    const { config, store } = setup({ hostCheck });
+
+    await expect(config.update({ http: { host: '203.0.113.9' } })).rejects.toMatchObject({
+      details: { field: 'http.host' },
+    });
+    await expect(config.update({ tcp: { host: '203.0.113.9' } })).rejects.toMatchObject({
+      details: { field: 'tcp.host' },
+    });
+    expect(store.saved).toBeUndefined();
+
+    await config.update({ http: { host: '127.0.0.1' } });
+    expect(store.saved).toEqual({ http: { host: '127.0.0.1' } });
+  });
+
+  it('does not check a host the patch leaves as it is', async () => {
+    const hostCheck = new FakeHostCheck(['0.0.0.0']);
+    const { config } = setup({ hostCheck });
+
+    await config.update({ http: { host: DEFAULT_CONFIG.http.host }, mcp: { port: 9000 } });
+
+    expect(hostCheck.checked).toEqual([]);
+  });
+
+  it('adopts a patch: saves it and uses it now', async () => {
+    const store = new MemoryConfigStore({ log: { level: 'debug' }, tcp: { keepAlive: true } });
+    const logger = new MemoryLogger();
+    const config = new ConfigService({ store, logger, active: DEFAULT_CONFIG });
 
     const next = await config.adopt({ tcp: { port: 4450 } });
 

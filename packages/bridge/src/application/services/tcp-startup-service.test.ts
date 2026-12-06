@@ -28,7 +28,6 @@ function setup(
     store,
     logger,
     active: mergeConfig(DEFAULT_CONFIG, file),
-    file,
   });
   const listener = new FakePortListener(options.busy, options.denied);
   const prompt = new ScriptedPrompt(options.answers ?? []);

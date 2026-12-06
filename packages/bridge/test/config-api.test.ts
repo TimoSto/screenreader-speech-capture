@@ -29,6 +29,21 @@ describe('PUT /api/v1/config', () => {
     expect((await json<ErrorBodyDto>(text)).error.details).toEqual({ field: 'content-type' });
   });
 
+  it('keeps what the file got since the start, and rejects a host it cannot listen on', async () => {
+    const store = new MemoryConfigStore();
+    const bridge = await start({}, { store });
+    store.saved = { log: { level: 'debug' } };
+
+    const ok = await put(bridge, '/config', { buffer: { maxEntries: 5 } });
+    expect(ok.status).toBe(200);
+    expect(store.saved).toEqual({ log: { level: 'debug' }, buffer: { maxEntries: 5 } });
+
+    const bad = await put(bridge, '/config', { http: { host: '203.0.113.9' } });
+    expect(bad.status).toBe(400);
+    expect(JSON.stringify(await bad.json())).toContain('http.host');
+    expect(store.saved).toEqual({ log: { level: 'debug' }, buffer: { maxEntries: 5 } });
+  });
+
   it('saves settings for the next start and keeps the running ones', async () => {
     const store = new MemoryConfigStore();
     const bridge = await start({}, { store });

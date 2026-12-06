@@ -5,6 +5,7 @@ import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { flushConsole } from './adapters/in/cli/lifecycle.js';
 import { bridgeApiUrl } from './adapters/in/http/ui-mount.js';
 import { TcpListener } from './adapters/in/tcp/tcp-listener.js';
+import { ListenHostCheck } from './adapters/common/net/host-check.js';
 import { ListenError } from './adapters/common/net/listen.js';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
 import { FsConfigStore } from './adapters/out/fs-config/fs-config-store.js';
@@ -100,6 +101,7 @@ export async function saveConfig(options: SaveConfigOptions): Promise<string> {
   await saveSettings(options.settings, {
     store,
     pinned: options.envSources,
+    hostCheck: new ListenHostCheck(),
     logger: { error: options.warn, warn: options.warn, info: quiet, debug: quiet },
   });
   return store.location;
@@ -120,13 +122,11 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   const { version } = options;
   const seams = options.testSeams ?? {};
   const store = seams.configStore ?? new FsConfigStore(options.configFile ?? defaultConfigFile());
-  const {
-    config,
-    file: savedFile,
-    unknownSettings,
-    pinned,
-    warnings,
-  } = await loadConfig(store, options.overrides, options.overrideSources);
+  const { config, pinned, warnings } = await loadConfig(
+    store,
+    options.overrides,
+    options.overrideSources,
+  );
 
   const log = createLogging(config, {
     version,
@@ -169,9 +169,8 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       store,
       logger: configLogger,
       active: config,
-      file: savedFile,
-      unknownSettings,
       pinned,
+      hostCheck: new ListenHostCheck(),
     });
     const activeConfig = () => configService.get();
     const childServices = new ChildServicesService({ supervisors, config: activeConfig });
