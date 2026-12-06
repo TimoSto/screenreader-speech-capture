@@ -10,13 +10,16 @@
   https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/vm-setup.md#setup-script
 
 .PARAMETER BridgeVersion
-  Version of the bridge to install. Empty: the newest one.
+  Version of the bridge to install. Empty: the installed one, or the newest if there is none. The
+  word "newest" updates an installed bridge.
 
 .PARAMETER VoicePort
-  Port the socket voice sends to and the bridge listens on (default 4449).
+  Port the socket voice sends to and the bridge listens on. Empty: the one saved in the bridge's
+  config file, else 4449.
 
 .PARAMETER VoiceName
-  Name the screen reader lists the voice as (default "Text To Socket 127.0.0.1:<port>").
+  Name the screen reader lists the voice as. Empty: the name of the voice already registered for the
+  port, else "Text To Socket 127.0.0.1:<port>".
 
 .PARAMETER RemoteAddress
   IP address or subnet of the test machine, the only one the firewall rule lets in. Empty: no rule.
@@ -224,8 +227,23 @@ function Read-Setting([bool]$Given, [string]$Value, [string]$Prompt, [scriptbloc
   }
 }
 
-function ConvertTo-Port([string]$Text) {
-  if ($Text -eq '') { return $DefaultTcpPort }
+# The TCP port saved in the bridge's config file, or $null (no file, unreadable, no port). Never
+# throws: a broken file must not stop the setup.
+function Get-SavedTcpPort {
+  try {
+    $path = Join-Path $env:APPDATA 'screenreader-speech-capture\config.json'
+    if (-not (Test-Path -LiteralPath $path)) { return $null }
+    $config = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+    $port = [int]$config.tcp.port
+    if ($port -ge 1 -and $port -le 65535) { return $port }
+  } catch {
+    return $null
+  }
+  $null
+}
+
+function ConvertTo-Port([string]$Text, [int]$Default) {
+  if ($Text -eq '') { $Text = "$Default" }
   $port = 0
   if (-not [int]::TryParse($Text, [ref]$port) -or $port -lt 1 -or $port -gt 65535) {
     throw "'$Text' is not a port (1 to 65535)."
@@ -236,15 +254,30 @@ function ConvertTo-Port([string]$Text) {
   $port
 }
 
+# The name the voice "ssc<port>" is registered with, else the default name.
+function Get-DefaultVoiceName([int]$Port) {
+  try {
+    $key = Join-Path $TokenRoots[0] "ssc$Port"
+    if (Test-Path -LiteralPath $key) {
+      $name = (Get-ItemProperty -LiteralPath $key).'(default)'
+      if ($name) { return "$name" }
+    }
+  } catch {
+    # Falls through to the default name.
+  }
+  "Text To Socket ${VoiceHost}:$Port"
+}
+
 function ConvertTo-VoiceName([string]$Text, [int]$Port) {
-  if ($Text -eq '') { return "Text To Socket ${VoiceHost}:$Port" }
+  if ($Text -eq '') { return Get-DefaultVoiceName $Port }
   # The name passes through a .cmd file and rundll32.
   if ($Text -match '["%&|<>^!\\\x00-\x1f]') { throw 'The name must not contain " % & | < > ^ ! or \.' }
   $Text
 }
 
-function ConvertTo-Version([string]$Text) {
-  if ($Text -eq '') {
+function ConvertTo-Version([string]$Text, [string]$Installed) {
+  if ($Text -eq '' -and $Installed) { return $Installed }
+  if ($Text -eq '' -or $Text -eq 'newest') {
     $Text = (Invoke-Npm @('view', $BridgePackage, 'version') | Out-String).Trim()
     Write-Host "Newest bridge version: $Text"
   }
@@ -417,7 +450,11 @@ function Install-Bridge([string]$Version) {
   Add-Report 'done' "installed bridge $Version"
 }
 
-function Save-TcpPort([string]$Bridge, [int]$Port) {
+function Save-TcpPort([string]$Bridge, [int]$Port, $Saved) {
+  if ($Saved -eq $Port) {
+    Add-Report 'unchanged' "the bridge already listens for the voice on port $Port (config file)"
+    return
+  }
   & $Bridge --tcp-port $Port --save-config | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "Saving the TCP port failed (exit code $LASTEXITCODE)." }
   Add-Report 'done' "the bridge listens for the voice on port $Port (config file)"
@@ -513,12 +550,24 @@ try {
     if ((Read-Host 'Continue anyway? (y/N)') -ne 'y') { exit 1 }
   }
 
+  # A second run proposes what is there, so Enter changes nothing.
+  $savedPort = Get-SavedTcpPort
+  $installed = Get-InstalledBridgeVersion
+  if ($savedPort -or $installed) {
+    $found = @()
+    if ($savedPort) { $found += "TCP port $savedPort" }
+    if ($installed) { $found += "bridge $installed" }
+    Write-Host "Found an earlier setup: $($found -join ', '). Enter keeps what is shown in [brackets]."
+  }
+  $defaultPort = if ($savedPort) { $savedPort } else { $DefaultTcpPort }
   $port = Read-Setting $PSBoundParameters.ContainsKey('VoicePort') $VoicePort `
-    "Socket voice port [$DefaultTcpPort]" { param($t) ConvertTo-Port $t }
+    "Socket voice port [$defaultPort]" { param($t) ConvertTo-Port $t $defaultPort }
+  $defaultName = Get-DefaultVoiceName $port
   $name = Read-Setting $PSBoundParameters.ContainsKey('VoiceName') $VoiceName `
-    "Socket voice name [Text To Socket ${VoiceHost}:$port]" { param($t) ConvertTo-VoiceName $t $port }
+    "Socket voice name [$defaultName]" { param($t) ConvertTo-VoiceName $t $port }
+  $versionPrompt = if ($installed) { "Bridge version [installed $installed; 'newest' updates]" } else { 'Bridge version [newest]' }
   $version = Read-Setting $PSBoundParameters.ContainsKey('BridgeVersion') $BridgeVersion `
-    'Bridge version [newest]' { param($t) ConvertTo-Version $t }
+    $versionPrompt { param($t) ConvertTo-Version $t $installed }
   $address = Read-Setting $PSBoundParameters.ContainsKey('RemoteAddress') $RemoteAddress `
     'IP address or subnet of the test machine, for the firewall [empty: no rule]' { param($t) ConvertTo-Address $t }
 
@@ -540,7 +589,7 @@ try {
   Show-BlockRules
 
   if ($canSave) {
-    Save-TcpPort $bridge $port
+    Save-TcpPort $bridge $port $savedPort
   } else {
     Add-Report 'warning' "Bridge $version can't store the TCP port: if its config file sets another one than $port, change it there."
   }

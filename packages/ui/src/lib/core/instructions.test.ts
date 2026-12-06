@@ -189,6 +189,19 @@ describe('scripts/setup-vm.ps1', () => {
     expect(icon.readUInt32LE(last + 8) + icon.readUInt32LE(last + 12)).toBe(icon.length);
   });
 
+  it('proposes the saved port and the installed version on a second run', () => {
+    expect(script).toContain("'screenreader-speech-capture\\config.json'");
+    expect(script).toContain('[int]$config.tcp.port');
+    expect(script).toContain('Get-InstalledBridgeVersion');
+    expect(script).toContain('ConvertTo-Version $t $installed');
+  });
+
+  it('does not write the TCP port again when it is already saved', () => {
+    const save = /function Save-TcpPort[\s\S]*?\n}\n/.exec(script)![0];
+    expect(save.indexOf('$Saved -eq $Port')).toBeGreaterThan(-1);
+    expect(save.indexOf('$Saved -eq $Port')).toBeLessThan(save.indexOf('--save-config'));
+  });
+
   it('never changes or removes a firewall rule', () => {
     expect(script).not.toMatch(/(Set|Remove|Disable)-NetFirewall|netsh /);
   });

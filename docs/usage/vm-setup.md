@@ -35,9 +35,9 @@ It asks for these, or takes them as parameters:
 
 | Question | Parameter | Left empty |
 |---|---|---|
-| Socket voice port | `-VoicePort` | `4449` |
-| Socket voice name | `-VoiceName` | `Text To Socket 127.0.0.1:<port>` |
-| Bridge version | `-BridgeVersion` | the newest |
+| Socket voice port | `-VoicePort` | the port in the bridge's config file, else `4449` |
+| Socket voice name | `-VoiceName` | the name of the voice `ssc<port>` if it exists, else `Text To Socket 127.0.0.1:<port>` |
+| Bridge version | `-BridgeVersion` | the installed one, else the newest (`newest` updates) |
 | Test machine's address or subnet | `-RemoteAddress` | no firewall rule |
 
 Then it:
@@ -58,6 +58,12 @@ again with the same answers changes nothing. If you enter another account's pass
 voice is installed in that account's npm folder, which your screen reader must be able to read:
 better make your own account an administrator for the setup. It doesn't install Node.js or a screen
 reader, and it doesn't start the bridge at sign-in.
+
+**Running it again** is safe: it proposes what it finds (the saved port, the voice's name, the
+installed bridge version), so pressing Enter at every question changes nothing, and it writes the
+port to the config file only when it differs. Run it again to add the firewall rule later or to
+repair a missing voice or shortcut. To update the bridge, [install the new version](#updating-the-bridge)
+yourself; the script isn't needed.
 
 ## Checklist
 
@@ -216,10 +222,21 @@ installs Playwright and Chromium in the background, which takes a few minutes (t
 `[playwright-server]` and `[playwright-mcp]` output; `status --wait-ready --timeout 600000` waits
 for it), and prints the URLs it can be reached at. A global install, not `npx`: `npx` looks the package up on every start and picks up new versions
 without notice. The `npm warn install-scripts` line is expected
-([below](#the-install-scripts-warning)). Update by installing the new version the same way.
+([below](#the-install-scripts-warning)).
 
 Coming from `screenreader-speech-capture`? See
 [Migrating from older versions](#migrating-from-older-versions).
+
+### Updating the bridge
+
+Stop the bridge (close its window), install the new version the same way, and start it again:
+
+```powershell
+npm i -g @screenreader-speech-capture/bridge@<version>
+```
+
+The config file, the socket voice, the firewall rule and the desktop shortcut stay as they are, so
+the [setup script](#setup-script) isn't needed for an update.
 
 ## Socket voice setup
 
