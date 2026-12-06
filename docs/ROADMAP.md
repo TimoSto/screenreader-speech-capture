@@ -101,8 +101,8 @@ GitHub issues. This file only tracks milestones.
 
 ### M7 Distribution 🚧
 
-- [ ] CI: Windows runner (Linux CI exists since M1). Build, tests and API e2e run on it; the
-      robotjs input doesn't yet. The job `Real Playwright` runs there too: a bridge start with the
+- [x] CI: Windows runner (Linux CI exists since M1). Build, tests and API e2e run on it, with the
+      real koffi and robotjs modules (read-only) and the Ctrl+Break shutdown. The job `Real Playwright` runs there too: a bridge start with the
       Playwright server and Playwright MCP
 - [x] Releases from PR titles (independent versions, tags as the source of truth), manual npm
       publish from CI (stable from main, previews from branches)
@@ -193,7 +193,7 @@ Steps:
     - [x] `/playwright` and `/playwright-mcp` answer `503` while disabled
   - `lifecycle.test.ts`: the process
     - [x] `SIGTERM` answers a pending wait with `503`, ends streams, closes both ports and exits
-          with `0` (not on Windows)
+          with `0` (on Windows with Ctrl+Break, logged as `SIGBREAK`)
     - [x] After a restart `seq` and session ids go on rising: an old `since` or `Last-Event-ID` is
           `truncated`, an old session id `404`
     - [x] A port in use exits with `1`, an unknown flag with `2`, both saying why on stderr;

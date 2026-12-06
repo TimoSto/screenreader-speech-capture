@@ -87,8 +87,10 @@ project and links into `docs/`.
   (`composition/test-seams.ts`): fake clock, recording input injector and window system, short SSE
   ping, a temp Playwright dir. Test bridges run with Playwright and MCP off (`testOverrides`); the
   service tests pass `playwrightLaunch` / `mcpLaunch` to run `test/fixtures/fake-service.mjs`
-  instead, so nothing is installed. The robotjs adapter is tested with a fake robotjs module here,
-  and with the real one only on Windows.
+  instead, so nothing is installed. The robotjs adapter is tested with a fake robotjs module here.
+  The real native modules (koffi bindings, robotjs) are checked by `*.windows.test.ts` files next to
+  the adapters. They run only on Windows (`describe.runIf`), read-only: nothing is typed, clicked or
+  moved.
 - **Contract:** `adapters/in/http/dto/contract.test.ts` checks every DTO mapper's output against
   the schemas in `shared`; `shared/src/openapi/openapi.test.ts` fails when `openapi.yaml` drifts.
   The spec's endpoints are bound to the bridge's routes (`bridge/test/request-contract.test.ts`) and
@@ -255,7 +257,9 @@ takes `lit`'s); otherwise don't bundle it.
     the oldest version its `engines` accepts. A new floor changes `engines`, the tsdown `target` and
     the job's version,
   - `Windows` (on Windows, the bridge's platform): builds, then runs the bridge, client and shared
-    tests and the API e2e tests. The UI and tool tests run only in `Test`: the UI runs in the
+    tests and the API e2e tests, which include the real Windows shutdown (Ctrl+Break, see
+    [shutdown](../usage/operations.md#shutdown)) and the `*.windows.test.ts` tests of the native
+    adapters. The UI and tool tests run only in `Test`: the UI runs in the
     browser, the same on every platform, and its component tests often failed on the Windows runner,
   - `Peer range`: the packed client installed into a test project
     (`packages/client/test/consumer`) with the oldest and the current `@playwright/test` it accepts,
@@ -277,9 +281,6 @@ takes `lit`'s); otherwise don't bundle it.
     and the job's versions,
   - `Determine versions` (not for forks): shows what [publishing](#releases) the branch would
     release,
-  - on the Windows runner *(planned, [M7](../ROADMAP.md#m7-distribution-))*: the Windows-only
-    adapter (robotjs input). The bridge start with the Playwright server runs there already
-    (`Real Playwright`).
 - The **smoke test on a real VM** (NVDA + socket voice + Chrome) runs by hand before a release
   until there is a VM that CI can use.
 - **Releases** are published by hand with the `Publish` workflow (see [Releases](#releases)).

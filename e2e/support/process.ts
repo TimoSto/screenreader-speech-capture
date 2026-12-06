@@ -1,5 +1,6 @@
-import { spawn } from 'node:child_process';
+import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const READY_TIMEOUT_MS = 15_000;
 const STOP_TIMEOUT_MS = 5_000;
@@ -13,6 +14,11 @@ interface ServerOptions<T> {
   nodeArgs?: readonly string[];
   args?: readonly string[];
   env: NodeJS.ProcessEnv;
+  /**
+   * Windows only: ends the process with Ctrl+Break, as at a console, instead of killing it (there
+   * is no `SIGTERM` there). Ignored elsewhere.
+   */
+  graceful?: boolean;
   /** Gets the output so far; returns `undefined` until the server is ready. */
   ready: (output: string) => T | undefined;
 }
@@ -21,10 +27,22 @@ export interface ServerProcess<T> {
   /** What `ready` returned. */
   readonly ready: T;
   /**
-   * Stops the process: `SIGTERM`, then `SIGKILL` if it doesn't end in time. Returns how it ended
+   * Stops the process: `SIGTERM` (Ctrl+Break with `graceful` on Windows), then a kill if it
+   * doesn't end in time. Returns how it ended
    * and everything it printed; a further call returns the same.
    */
   stop(): Promise<ProcessResult>;
+}
+
+const CTRL_BREAK_HOST = fileURLToPath(new URL('./ctrl-break-host.mjs', import.meta.url));
+
+/** Ends the process, and on Windows its children (the host's bridge) too. */
+function forceKill(child: ChildProcess, tree: boolean): void {
+  if (tree && child.pid !== undefined) {
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']);
+  } else {
+    child.kill('SIGKILL');
+  }
 }
 
 /** Starts a server process and resolves once it is ready. A failed start leaves no process. */
@@ -34,13 +52,22 @@ export async function startProcess<T>({
   nodeArgs = [],
   args = [],
   env,
+  graceful = false,
   ready,
 }: ServerOptions<T>): Promise<ServerProcess<T>> {
   if (!existsSync(script)) throw new Error(`${script} is missing: run \`pnpm build\` first`);
-  const child = spawn(process.execPath, [...nodeArgs, script, ...args], {
-    env,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  const viaHost = graceful && process.platform === 'win32';
+  const child = viaHost
+    ? spawn(process.execPath, [CTRL_BREAK_HOST, ...nodeArgs, script, ...args], {
+        env,
+        // No console of its own: the bridge gets a new one, which the host can reach.
+        detached: true,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+    : spawn(process.execPath, [...nodeArgs, script, ...args], {
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
   let stdout = '';
   let stderr = '';
   // `close`, not `exit`: the output has been read to its end by then.
@@ -49,8 +76,9 @@ export async function startProcess<T>({
   );
 
   const stop = async () => {
-    child.kill('SIGTERM');
-    const kill = setTimeout(() => child.kill('SIGKILL'), STOP_TIMEOUT_MS);
+    if (viaHost) child.stdin?.end('break\n');
+    else child.kill('SIGTERM');
+    const kill = setTimeout(() => forceKill(child, viaHost), STOP_TIMEOUT_MS);
     const result = await closed;
     clearTimeout(kill);
     return result;

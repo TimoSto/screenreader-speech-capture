@@ -242,7 +242,7 @@ The shipped CLI, in journeys:
 | `config.test.ts`    | precedence, saving, restarts, invalid settings             |
 | `status.test.ts`    | `GET /status`                                              |
 | `http.test.ts`      | rules of every request: version header, errors, access     |
-| `lifecycle.test.ts` | the process: shutdown, restart, failed starts, flags, logs |
+| `lifecycle.test.ts` | the process: shutdown (`SIGTERM`; Ctrl+Break on Windows), restart, failed starts, flags, logs |
 | `stub-bridge.test.ts` | the [UI's stub](#ui-stubbed-bridge) behaves like the bridge |
 
 ### UI, real bridge

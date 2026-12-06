@@ -18,31 +18,39 @@ import {
 
 const SPOKEN = 'a line of speech';
 
-// Windows has no signals: there, ending a process kills it without a shutdown.
-it.skipIf(process.platform === 'win32')(
-  'SIGTERM answers a pending wait with 503, ends streams, closes both ports and exits with 0',
-  async () => {
-    const bridge = await startTestBridge({ args: ['--log-level', 'debug'] });
-    const stream = await openSpeechStream(bridge);
-    await stream.next(); // position
-    const wait = `${bridge.url}${API_PREFIX}/speech/wait?contains=never&timeoutMs=60000`;
-    const pending = fetch(wait);
-    await waitForLog(bridge, 'speech wait: waiting');
+// Windows has no SIGTERM: there the bridge gets Ctrl+Break (`graceful`), which it logs as SIGBREAK.
+const SHUTDOWN_SIGNAL = process.platform === 'win32' ? 'SIGBREAK' : 'SIGTERM';
 
-    const [{ code }, response] = await Promise.all([bridge.terminate(), pending]);
+it(`${SHUTDOWN_SIGNAL} answers a pending wait with 503, ends streams, closes both ports and exits with 0`, async () => {
+  const bridge = await startTestBridge({ args: ['--log-level', 'debug'], graceful: true });
+  const stream = await openSpeechStream(bridge);
+  await stream.next(); // position
+  const wait = `${bridge.url}${API_PREFIX}/speech/wait?contains=never&timeoutMs=60000`;
+  const pending = fetch(wait);
+  await waitForLog(bridge, 'speech wait: waiting');
 
-    await expectError(response, 503, 'SERVICE_UNAVAILABLE');
-    await expect(stream.next()).rejects.toThrow('The event stream ended');
-    expect(code).toBe(0);
-    for (const port of [bridge.tcpPort, Number(new URL(bridge.url).port)]) {
-      const connected = once(net.connect(port, '127.0.0.1'), 'connect');
-      await expect(connected).rejects.toMatchObject({ code: 'ECONNREFUSED' });
-    }
-    const log = await fs.readFile(bridge.logFile, 'utf8');
-    expect(log).toContain('stopping (SIGTERM)');
-    expect(log).toContain('stopped');
-  },
-);
+  const terminated = bridge.terminate();
+  // A reset instead of the 503 is a bridge that did not shut down gracefully: say what it said.
+  const response = await pending.catch(async (error: unknown) => {
+    const { code, stdout, stderr } = await terminated;
+    const log = await fs.readFile(bridge.logFile, 'utf8').catch(() => '');
+    throw new Error(
+      `${String(error)}: exit ${code}\nstdout:\n${stdout}\nstderr:\n${stderr}\nlog:\n${log}`,
+    );
+  });
+  const { code } = await terminated;
+
+  await expectError(response, 503, 'SERVICE_UNAVAILABLE');
+  await expect(stream.next()).rejects.toThrow('The event stream ended');
+  expect(code).toBe(0);
+  for (const port of [bridge.tcpPort, Number(new URL(bridge.url).port)]) {
+    const connected = once(net.connect(port, '127.0.0.1'), 'connect');
+    await expect(connected).rejects.toMatchObject({ code: 'ECONNREFUSED' });
+  }
+  const log = await fs.readFile(bridge.logFile, 'utf8');
+  expect(log).toContain(`stopping (${SHUTDOWN_SIGNAL})`);
+  expect(log).toContain('stopped');
+});
 
 it('after a restart, seq and session ids go on rising and old ones are recognised', async () => {
   const bridge = await startTestBridge();

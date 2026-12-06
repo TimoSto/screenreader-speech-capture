@@ -26,6 +26,11 @@ export interface BridgeOptions {
    * bridge reports native input as unavailable.
    */
   nativeInput?: keyof typeof NATIVE_INPUT;
+  /**
+   * On Windows, `terminate` and `stop` end the bridge with Ctrl+Break, as at a console, so it shuts
+   * down gracefully (`SIGBREAK`). Without it the process is killed. No effect elsewhere.
+   */
+  graceful?: boolean;
 }
 
 /** A call of the fake robotjs: its name, then its arguments. */
@@ -49,7 +54,7 @@ export interface BridgeProcess {
    */
   restart(options?: { keepHttpPort?: boolean }): Promise<BridgeProcess>;
   /**
-   * Ends the process with `SIGTERM` and returns its exit code and output. Its files stay until
+   * Ends the process with `SIGTERM` (Ctrl+Break with `graceful` on Windows) and returns its exit code and output. Its files stay until
    * `stop`.
    */
   terminate(): Promise<ProcessResult>;
@@ -143,6 +148,7 @@ async function launch(files: Files, options: BridgeOptions): Promise<BridgeProce
   const server = await startProcess({
     name: 'The bridge',
     ...command(files, options),
+    graceful: options.graceful ?? false,
     ready: readyPorts,
   });
   try {
