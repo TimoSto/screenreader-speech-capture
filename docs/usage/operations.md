@@ -44,7 +44,8 @@ first step of a CI job.
 
 The bridge stops gracefully on Ctrl+C (`SIGINT`), Ctrl+Break (`SIGBREAK`, Windows), closing the
 console window (`SIGHUP`) and `SIGTERM`. The bridge log names the signal
-(`[bridge] INFO stopping (SIGINT)`). The bridge:
+(`[bridge] INFO stopping (SIGINT)`). The e2e tests check it with `SIGTERM`, and on Windows with
+Ctrl+Break (`e2e/support/ctrl-break-host.mjs`). The bridge:
 
 1. stops accepting new HTTP and TCP connections and ends open SSE streams, `wait` requests and
    input requests (they get `503`; a key sequence sends no further chord),
