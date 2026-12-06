@@ -150,13 +150,13 @@ export class ServiceProxy {
 
   #portOf(route: ProxyRoute): number {
     const target = route.target();
-    if ('unavailable' in target) throw new AppError('SERVICE_UNAVAILABLE', target.unavailable);
+    if ('unavailable' in target) throw new AppError('unavailable', target.unavailable);
     return target.port;
   }
 
   #unreachable(route: ProxyRoute, error: Error): AppError {
     this.#logger.warn(`${route.name}: request failed: ${error.message}`);
-    return new AppError('SERVICE_UNAVAILABLE', `${route.name} did not answer: ${error.message}`);
+    return new AppError('unavailable', `${route.name} did not answer: ${error.message}`);
   }
 
   /** Keeps both sockets of a tunnel until either closes, then closes the other. */

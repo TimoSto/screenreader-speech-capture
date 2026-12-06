@@ -75,10 +75,10 @@ sequenceDiagram
     participant WS as WindowSystem<br/>(win32 on koffi)
 
     R->>W: focus({target: "playwright", title: "sr-focus-k3x9"})
-    W->>W: check target and title (INVALID_REQUEST)
+    W->>W: check target and title (invalid)
     W->>Sup: pid()
     alt not running
-        W-->>R: AppError NOT_FOUND
+        W-->>R: AppError not-found
     end
     W->>N: exclusive(…)
     loop until the title shows up (at most 2 s)
@@ -86,12 +86,12 @@ sequenceDiagram
         W->>W: first window of the tree with a title containing the marker
     end
     alt no window
-        W-->>R: AppError NOT_FOUND
+        W-->>R: AppError not-found
     end
     W->>WS: bringToFront(window): unless already in front, Alt tap,<br/>SetForegroundWindow, else AttachThreadInput and retry
     alt Windows refused
         WS-->>W: false
-        W-->>R: AppError FOCUS_FAILED
+        W-->>R: AppError focus-failed
     else
         WS-->>W: true
         W->>W: append marker "focus: playwright" to the SpeechLog

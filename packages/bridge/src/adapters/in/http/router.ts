@@ -56,7 +56,7 @@ export class Router {
       // The path only: a query can hold speech text. `details.endpoint` tells this 404 apart from
       // one for a session or window (docs/usage/http-api.md#errors).
       const endpoint = `${method} ${path}`;
-      throw new AppError('NOT_FOUND', `Unknown endpoint ${endpoint}`, { endpoint });
+      throw new AppError('not-found', `Unknown endpoint ${endpoint}`, { endpoint });
     }
     const { accepts, handler } = route;
     return async (context) => {

@@ -19,7 +19,7 @@ function setup(maxEntries = 100) {
   return { speech, sessions, say, published, logger };
 }
 
-const notFound = expect.objectContaining({ code: 'NOT_FOUND' }) as Error;
+const notFound = expect.objectContaining({ kind: 'not-found' }) as Error;
 
 beforeEach(() => (clock = new FakeClock(new Date('2026-11-12T09:00:00.000Z'))));
 
@@ -101,7 +101,7 @@ describe('SessionService', () => {
     [{ name: 'a', client: ' ' }, 'client'],
   ])('rejects %o, naming the field', (options, field) => {
     expect(() => setup().sessions.start(options)).toThrow(
-      expect.objectContaining({ code: 'INVALID_REQUEST', details: { field } }) as Error,
+      expect.objectContaining({ kind: 'invalid', details: { field } }) as Error,
     );
   });
 
@@ -140,7 +140,7 @@ describe('SpeechService with sessions', () => {
     expect(speech.list({ session: 'current' }).entries.map((e) => e.text)).toEqual(['b1']);
     expect(speech.list({ session: 1 }).entries.map((e) => e.text)).toEqual(['a1']);
     expect(() => speech.list({ session: 0 })).toThrow(
-      expect.objectContaining({ code: 'INVALID_REQUEST' }) as Error,
+      expect.objectContaining({ kind: 'invalid' }) as Error,
     );
   });
 

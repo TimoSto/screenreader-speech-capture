@@ -22,7 +22,7 @@ describe('intOption', () => {
     }
     expect(error).toBeInstanceOf(AppError);
     expect(error).toMatchObject({
-      code: 'INVALID_REQUEST',
+      kind: 'invalid',
       message: 'limit: must be an integer from 1 to 10',
       details: { field: 'limit' },
     });

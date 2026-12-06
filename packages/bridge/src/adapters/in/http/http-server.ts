@@ -197,12 +197,12 @@ export class HttpServer {
     socket.on('error', (error) => this.#deps.logger.debug(`upgrade: ${error.message}`));
     try {
       if (this.#server === null) {
-        throw new AppError('SERVICE_UNAVAILABLE', 'The bridge is shutting down');
+        throw new AppError('unavailable', 'The bridge is shutting down');
       }
       const url = parseUrl(req.url);
       const route = this.#proxy.match(url.pathname);
       if (route?.scheme !== 'ws') {
-        throw new AppError('NOT_FOUND', `No WebSocket endpoint at ${url.pathname}`, {
+        throw new AppError('not-found', `No WebSocket endpoint at ${url.pathname}`, {
           endpoint: `GET ${url.pathname}`,
         });
       }
@@ -247,6 +247,6 @@ function parseUrl(target: string | undefined): URL {
   try {
     return new URL(target ?? '/', 'http://bridge');
   } catch {
-    throw new AppError('INVALID_REQUEST', 'The request URL is not valid');
+    throw new AppError('invalid', 'The request URL is not valid');
   }
 }

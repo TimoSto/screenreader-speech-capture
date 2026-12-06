@@ -69,7 +69,7 @@ describe('NativeInputService', () => {
     const { service, injector } = setup();
     injector.unsupported.add('numpadenter');
     await expect(service.pressKeys({ keys: ['h', 'Insert+numpadEnter'] })).rejects.toMatchObject({
-      code: 'INPUT_DISABLED',
+      kind: 'input-disabled',
       message: 'no numpadenter here',
     });
     expect(injector.calls).toEqual([]);
@@ -116,10 +116,10 @@ describe('NativeInputService', () => {
   it('checks the whole request before sending anything', async () => {
     const { service, injector } = setup();
     await expect(service.pressKeys({ keys: ['a', 'Bogus'] })).rejects.toMatchObject({
-      code: 'INVALID_REQUEST',
+      kind: 'invalid',
     });
     await expect(service.pressKeys({ keys: [] })).rejects.toMatchObject({
-      code: 'INVALID_REQUEST',
+      kind: 'invalid',
     });
     await expect(service.pressKeys({ keys: 'a', delayMs: -1 })).rejects.toMatchObject({
       details: { field: 'delayMs' },
@@ -191,7 +191,7 @@ describe('NativeInputService', () => {
     let ran = false;
     await expect(
       service.pressKeys({ keys: 'Nope' }, { beforeInject: () => void (ran = true) }),
-    ).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
+    ).rejects.toMatchObject({ kind: 'invalid' });
     expect(ran).toBe(false);
   });
 });
@@ -356,7 +356,7 @@ describe('input whose client left', () => {
     await vi.waitFor(() => expect(injector.calls).toContain('sleep 50'));
     shutdown.abort(shuttingDown());
     for (const request of [running, queued, service.pressKeys({ keys: 'c' })]) {
-      await expect(request).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
+      await expect(request).rejects.toMatchObject({ kind: 'unavailable' });
     }
     expect(taps(injector.calls)).toEqual(['tap a']);
   });
@@ -391,7 +391,7 @@ describe('NativeInputService with an expected target', () => {
     const { service, injector, windows, logger } = setup();
     windows.addWindow(pid, 'Terminal');
     await expect(service.pressKeys({ keys: 'Enter', expectedTarget })).rejects.toMatchObject({
-      code: 'WRONG_WINDOW',
+      kind: 'wrong-window',
       details: {
         expectedTarget,
         sentChords: 0,
@@ -414,7 +414,7 @@ describe('NativeInputService with an expected target', () => {
     await expect(
       service.pressKeys({ keys: ['a', 'b', 'c'], expectedTarget: 'mcp' }),
     ).rejects.toMatchObject({
-      code: 'WRONG_WINDOW',
+      kind: 'wrong-window',
       details: { sentChords: 2, totalChords: 3 },
     });
     expect(injector.calls).toEqual(['tap a', 'sleep 50', 'tap b', 'sleep 50']);
@@ -428,7 +428,7 @@ describe('NativeInputService with an expected target', () => {
         { keys: 'a', expectedTarget: 'mcp' },
         { beforeInject: () => void (windows.windows = []) },
       ),
-    ).rejects.toMatchObject({ code: 'WRONG_WINDOW', details: { window: null } });
+    ).rejects.toMatchObject({ kind: 'wrong-window', details: { window: null } });
     expect(injector.calls).toEqual([]);
   });
 
@@ -455,7 +455,7 @@ describe('NativeInputService with an expected target', () => {
     breakIt(context);
     await expect(
       context.service.pressKeys({ keys: 'a', expectedTarget: 'mcp' }),
-    ).rejects.toMatchObject({ code: 'WRONG_WINDOW', details: { sentChords: 0 } });
+    ).rejects.toMatchObject({ kind: 'wrong-window', details: { sentChords: 0 } });
     expect(context.injector.calls).toEqual([]);
   });
 
@@ -519,7 +519,7 @@ describe('the marker of an input', () => {
     injector.unsupported.add('numpadenter');
     await expect(service.pressKeys({ keys: 'numpadEnter' })).rejects.toThrow();
     await expect(service.pressKeys({ keys: 'h', expectedTarget: 'mcp' })).rejects.toMatchObject({
-      code: 'WRONG_WINDOW',
+      kind: 'wrong-window',
     });
     await expect(
       service.click({ x: 1, y: 2, signal: AbortSignal.abort(new Error('gone')) }),

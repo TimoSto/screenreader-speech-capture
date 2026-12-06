@@ -315,13 +315,13 @@ describe('SpeechLog', () => {
     it('refuses an ended session, and has no current or unknown session to clear', () => {
       const log = new SpeechLog(10);
       expect(() => log.clearScope('current')).toThrow(
-        expect.objectContaining({ code: 'NOT_FOUND' }),
+        expect.objectContaining({ kind: 'not-found' }),
       );
       start(log, 'a');
       log.append(draft('a1'));
       start(log, 'b');
-      expect(() => log.clearScope(1)).toThrow(expect.objectContaining({ code: 'INVALID_REQUEST' }));
-      expect(() => log.clearScope(9)).toThrow(expect.objectContaining({ code: 'NOT_FOUND' }));
+      expect(() => log.clearScope(1)).toThrow(expect.objectContaining({ kind: 'invalid' }));
+      expect(() => log.clearScope(9)).toThrow(expect.objectContaining({ kind: 'not-found' }));
       expect(texts(log, 0)).toEqual(['a1']);
     });
   });
@@ -345,15 +345,11 @@ describe('SpeechLog', () => {
     it('refuses the current session, is a no-op for a forgotten one, 404 for an unknown id', () => {
       const log = new SpeechLog(10);
       start(log, 'a');
-      expect(() => log.deleteSession(1)).toThrow(
-        expect.objectContaining({ code: 'INVALID_REQUEST' }),
-      );
+      expect(() => log.deleteSession(1)).toThrow(expect.objectContaining({ kind: 'invalid' }));
       log.endSession(at(1));
       expect(() => log.deleteSession(1)).not.toThrow();
-      expect(() => log.deleteSession(2)).toThrow(expect.objectContaining({ code: 'NOT_FOUND' }));
-      expect(() => log.deleteSession(0)).toThrow(
-        expect.objectContaining({ code: 'INVALID_REQUEST' }),
-      );
+      expect(() => log.deleteSession(2)).toThrow(expect.objectContaining({ kind: 'not-found' }));
+      expect(() => log.deleteSession(0)).toThrow(expect.objectContaining({ kind: 'invalid' }));
     });
   });
 
@@ -365,7 +361,7 @@ describe('SpeechLog', () => {
     it('resolves current to the current id, NOT_FOUND when none is current', () => {
       const log = new SpeechLog(1);
       expect(() => log.resolveFilter('current')).toThrow(
-        expect.objectContaining({ code: 'NOT_FOUND', details: { session: 'current' } }) as Error,
+        expect.objectContaining({ kind: 'not-found', details: { session: 'current' } }) as Error,
       );
       start(log, 'a');
       expect(log.resolveFilter('current')).toBe(1);
@@ -395,14 +391,14 @@ describe('SpeechLog', () => {
       expect(log.resolveFilter(1)).toBe(1);
       expect(log.resolveFilter(2)).toBe(2);
       expect(() => log.resolveFilter(3)).toThrow(
-        expect.objectContaining({ code: 'NOT_FOUND', details: { session: 3 } }) as Error,
+        expect.objectContaining({ kind: 'not-found', details: { session: 3 } }) as Error,
       );
     });
 
     it.each([0, -1, 1.5])('is INVALID_REQUEST for %d', (id) => {
       expect(() => new SpeechLog(1).resolveFilter(id)).toThrow(
         expect.objectContaining({
-          code: 'INVALID_REQUEST',
+          kind: 'invalid',
           details: { field: 'session' },
         }) as Error,
       );
@@ -489,7 +485,7 @@ describe('SpeechLog', () => {
 });
 
 describe('SpeechLog of a run that started at 1000', () => {
-  const notFound = expect.objectContaining({ code: 'NOT_FOUND' }) as Error;
+  const notFound = expect.objectContaining({ kind: 'not-found' }) as Error;
 
   it('gives out session ids from the start of the run, like seq', () => {
     const log = new SpeechLog(10, 1_000);

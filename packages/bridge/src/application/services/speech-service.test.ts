@@ -73,7 +73,7 @@ describe('SpeechService', () => {
     expect(speech.list().entries.map((e) => e.seq)).toEqual([1, 2, 3]);
     for (const options of [{ limit: 0 }, { limit: API_LIMITS.list.max + 1 }, { since: -1 }]) {
       expect(() => speech.list(options)).toThrow(
-        expect.objectContaining({ code: 'INVALID_REQUEST' }) as Error,
+        expect.objectContaining({ kind: 'invalid' }) as Error,
       );
     }
   });

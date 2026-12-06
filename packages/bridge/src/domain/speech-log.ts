@@ -282,7 +282,7 @@ export class SpeechLog {
     if (filter === 'active') return this.#currentId ?? undefined;
     if (filter === 'current') {
       if (this.#currentId === null) {
-        throw new AppError('NOT_FOUND', 'No session is current', { session: filter });
+        throw new AppError('not-found', 'No session is current', { session: filter });
       }
       return this.#currentId;
     }
@@ -296,7 +296,7 @@ export class SpeechLog {
   /** `NOT_FOUND` unless this run gave out the session id. */
   #requireIssued(id: number): void {
     if (id < this.#runStart || id > this.#lastSessionId) {
-      throw new AppError('NOT_FOUND', `Session ${id} does not exist`, { session: id });
+      throw new AppError('not-found', `Session ${id} does not exist`, { session: id });
     }
   }
 

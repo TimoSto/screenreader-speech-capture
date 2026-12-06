@@ -15,7 +15,7 @@ describe('parseKeyChord', () => {
       try {
         parseKeyChord(chord);
       } catch (error) {
-        expect(error).toMatchObject({ code: 'INVALID_REQUEST', details: { field: 'keys' } });
+        expect(error).toMatchObject({ kind: 'invalid', details: { field: 'keys' } });
       }
     },
   );

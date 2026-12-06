@@ -572,6 +572,16 @@ which takes the domain's own rules from it. The price is that a change to that s
 a config file may hold. Two tests cover it: the domain's `ConfigPatch` has the schema's settings
 and types, and values at the settings' limits stay accepted.
 
+## Domain errors are kinds, the HTTP adapter maps them to codes
+
+`AppError` used to carry the API's wire codes (`INVALID_REQUEST`, `NOT_FOUND`, …), pinned to
+`ERROR_CODES` by a type test. The domain and application then spoke the HTTP API's language, and a
+second driving adapter would have inherited its vocabulary and its versioning. Now they raise a
+`kind` (`invalid`, `not-found`, `unavailable`, `input-disabled`, `focus-failed`, `wrong-window`) and
+`adapters/in/http/errors.ts` maps it with `KIND_CODE`, an exhaustive record, so a new kind fails
+`pnpm typecheck` until it has a code. The wire format did not change. `details` (`field`, `target`,
+`session`) is still the body's shape.
+
 ## The config file tolerates unknown settings
 
 A setting the bridge doesn't know used to stop the start. So a config file saved by a later 1.x

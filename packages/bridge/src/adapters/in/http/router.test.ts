@@ -18,7 +18,7 @@ describe('Router', () => {
     expect(() => router.find('POST', '/a')).toThrow('Unknown endpoint POST /a');
     expect(() => router.find('GET', '/a/')).toThrow(
       expect.objectContaining({
-        code: 'NOT_FOUND',
+        kind: 'not-found',
         details: { endpoint: 'GET /a/' },
       }) as Error,
     );
@@ -46,7 +46,7 @@ describe('Router', () => {
     const handler = vi.fn();
     const router = new Router().add('GET', '/a', accepts, handler);
     await expect(router.find('GET', '/a')(context(query))).rejects.toThrow(
-      expect.objectContaining({ code: 'INVALID_REQUEST', details: { field } }) as Error,
+      expect.objectContaining({ kind: 'invalid', details: { field } }) as Error,
     );
     expect(handler).not.toHaveBeenCalled();
   });

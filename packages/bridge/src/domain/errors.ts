@@ -1,23 +1,16 @@
 /**
- * Error codes of the application. The HTTP adapter maps them to status codes and adds its own
- * (`HttpErrorCode`). Together they must be `ERROR_CODES` of the API contract (packages/shared):
- * the bridge is the only producer of those codes. `adapters/in/http/errors.test.ts` checks it at
- * type level.
+ * What went wrong, in the application's own words. Driving adapters map a kind to their protocol:
+ * the HTTP adapter to the codes of the API contract (`adapters/in/http/errors.ts`).
  */
-export type ErrorCode =
-  | 'INVALID_REQUEST'
-  | 'NOT_FOUND'
-  | 'INPUT_DISABLED'
-  | 'FOCUS_FAILED'
-  | 'WRONG_WINDOW'
-  | 'SERVICE_UNAVAILABLE';
+export type ErrorKind =
+  'invalid' | 'not-found' | 'input-disabled' | 'focus-failed' | 'wrong-window' | 'unavailable';
 
-/** An expected error with a stable code, for example a bad request. */
+/** An expected error of a stable kind, for example a bad request. */
 export class AppError extends Error {
   override readonly name = 'AppError';
 
   constructor(
-    readonly code: ErrorCode,
+    readonly kind: ErrorKind,
     message: string,
     readonly details?: Record<string, unknown>,
   ) {
@@ -25,9 +18,9 @@ export class AppError extends Error {
   }
 }
 
-/** `INVALID_REQUEST` for one field. */
+/** `invalid` for one field. */
 export function invalidField(field: string, message: string): AppError {
-  return new AppError('INVALID_REQUEST', `${field}: ${message}`, { field });
+  return new AppError('invalid', `${field}: ${message}`, { field });
 }
 
 /** `error` as an `Error`: what is thrown need not be one. */

@@ -1,9 +1,23 @@
 import http from 'node:http';
 import type { Duplex } from 'node:stream';
-import { ERROR_STATUS, type ErrorBodyDto } from '@screenreader-speech-capture/shared';
+import {
+  ERROR_STATUS,
+  type ErrorBodyDto,
+  type ErrorCode as ApiErrorCode,
+} from '@screenreader-speech-capture/shared';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { AppError, errorDetail } from '../../../domain/errors.js';
+import { AppError, type ErrorKind, errorDetail } from '../../../domain/errors.js';
 import { sendJson } from './response.js';
+
+/** The code of the API contract for each kind of application error. */
+export const KIND_CODE: Record<ErrorKind, ApiErrorCode> = {
+  invalid: 'INVALID_REQUEST',
+  'not-found': 'NOT_FOUND',
+  unavailable: 'SERVICE_UNAVAILABLE',
+  'input-disabled': 'INPUT_DISABLED',
+  'focus-failed': 'FOCUS_FAILED',
+  'wrong-window': 'WRONG_WINDOW',
+};
 
 /**
  * The error codes only the HTTP API has: a request refused for where it comes from, for its media
@@ -47,8 +61,8 @@ export class BodyRefusedError extends Error {
 }
 
 /**
- * The error body every endpoint uses (docs/usage/http-api.md#errors) and its status. An `AppError`,
- * `AccessDeniedError` or `BodyRefusedError` keeps its code. Anything else is `INTERNAL`, with the details in the bridge log only.
+ * The error body every endpoint uses (docs/usage/http-api.md#errors) and its status. An `AppError` gets the code of its kind
+ * (`KIND_CODE`); `AccessDeniedError` and `BodyRefusedError` keep their code. Anything else is `INTERNAL`, with the details in the bridge log only.
  */
 function errorResponse(error: unknown, logger: Logger): { status: number; body: ErrorBodyDto } {
   let body: ErrorBodyDto;
@@ -57,7 +71,8 @@ function errorResponse(error: unknown, logger: Logger): { status: number; body: 
     error instanceof AccessDeniedError ||
     error instanceof BodyRefusedError
   ) {
-    body = { error: { code: error.code, message: error.message } };
+    const code = error instanceof AppError ? KIND_CODE[error.kind] : error.code;
+    body = { error: { code, message: error.message } };
     if (error.details !== undefined) body.error.details = error.details;
   } else {
     logger.error(`internal error: ${errorDetail(error)}`);

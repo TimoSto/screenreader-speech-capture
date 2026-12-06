@@ -190,7 +190,7 @@ export class NativeInputService implements SendNativeInput {
     const refuse = (reason: string, window?: ForegroundWindow | null): never => {
       const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
       logger.warn(`${text}: ${done}: ${reason}`);
-      throw new AppError('WRONG_WINDOW', `${done}: ${reason}`, {
+      throw new AppError('wrong-window', `${done}: ${reason}`, {
         expectedTarget: target,
         ...progress,
         ...(window === undefined ? {} : { window }),
@@ -207,7 +207,7 @@ export class NativeInputService implements SendNativeInput {
       if (window === null) return refuse('no window is in front', null);
       tree = await windows.processTree(root);
     } catch (error) {
-      if (error instanceof AppError && error.code === 'WRONG_WINDOW') throw error;
+      if (error instanceof AppError && error.kind === 'wrong-window') throw error;
       const reason = errorMessage(error);
       return refuse(`the window in front could not be checked (${reason})`);
     }
@@ -224,7 +224,7 @@ export class NativeInputService implements SendNativeInput {
   #checkSupported(chords: readonly KeyChord[]): void {
     for (const key of chords.flatMap((chord) => [...chord.modifiers, chord.key])) {
       const reason = this.#deps.injector.unsupportedReason(key);
-      if (reason !== undefined) throw new AppError('INPUT_DISABLED', reason);
+      if (reason !== undefined) throw new AppError('input-disabled', reason);
     }
   }
 
