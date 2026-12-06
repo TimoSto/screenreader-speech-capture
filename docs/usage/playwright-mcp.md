@@ -149,7 +149,7 @@ Point an MCP client at the bridge's `/playwright-mcp` path (streamable HTTP). In
 ```json
 {
   "mcpServers": {
-    "screenreader-vm": {
+    "playwright-vm": {
       "type": "http",
       "url": "http://my-test-vm:5151/playwright-mcp"
     }

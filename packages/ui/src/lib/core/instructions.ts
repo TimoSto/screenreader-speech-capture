@@ -52,20 +52,37 @@ const isLoopback = (host: string): boolean =>
   ['localhost', '::1', '[::1]'].includes(host) || /^127(\.\d+){3}$/.test(host);
 
 /**
+ * The host other machines reach the bridge by, for a page that was opened over loopback: the
+ * address `http.host` names, or, for a wildcard, the machine's first external IPv4 address.
+ * Nothing better than `localhost` (a loopback-only bridge, a machine with no network) is fine
+ * for development.
+ */
+export function bridgeHost(httpHost: string, externalIPv4: readonly string[]): string {
+  if (['0.0.0.0', '::', ''].includes(httpHost)) return externalIPv4[0] ?? 'localhost';
+  return isLoopback(httpHost) ? 'localhost' : httpHost;
+}
+
+/**
  * The address for the test machine: the one the page was opened with, which evidently reaches the
- * bridge. Opened over loopback (or by a name that doesn't belong in a command), the address is left
- * open and only the bridge's HTTP port is filled in.
+ * bridge. Opened over loopback (or by a name that doesn't belong in a command), it is the bridge's
+ * own host (`bridgeHost`) and HTTP port; `<vm-ip>` stays only while that host is unknown.
  */
 export function bridgeAddress(
   page: { hostname: string; origin: string },
   httpPort: number,
+  host: string | null = null,
 ): BridgeAddress {
   const { hostname, origin } = page;
   const plain =
     /^\[[0-9a-fA-F:.]+\]$/.test(hostname) || (hostname !== '*' && HOST_NAME_PATTERN.test(hostname));
   return plain && !isLoopback(hostname) && hostname !== '0.0.0.0'
     ? { url: origin, placeholder: false }
-    : { url: `http://<vm-ip>:${httpPort}`, placeholder: true };
+    : host === null
+      ? { url: `http://<vm-ip>:${httpPort}`, placeholder: true }
+      : {
+          url: `http://${host.includes(':') ? `[${host}]` : host}:${httpPort}`,
+          placeholder: false,
+        };
 }
 
 /** Whether `http.host` keeps other machines out. */
@@ -98,10 +115,18 @@ export function playwrightInstall(version: string): string {
   return `npm i -D --save-exact @screenreader-speech-capture/client @playwright/test@${version} @types/node`;
 }
 
+/** The name the bridge's Playwright MCP gets in an MCP client (docs/usage/agents.md#setup). */
+const MCP_SERVER_NAME = 'playwright-vm';
+
+/** Claude Code's command that adds the bridge's Playwright MCP. */
+export function mcpAddCommand(url: string): string {
+  return `claude mcp add --transport http ${MCP_SERVER_NAME} ${url}${PLAYWRIGHT_MCP_PATH}`;
+}
+
 /** The entry of an MCP client's configuration for the bridge's Playwright MCP. */
 export function mcpClientConfig(url: string): string {
   const server = { type: 'http', url: `${url}${PLAYWRIGHT_MCP_PATH}` };
-  return JSON.stringify({ mcpServers: { 'screenreader-vm': server } }, null, 2);
+  return JSON.stringify({ mcpServers: { [MCP_SERVER_NAME]: server } }, null, 2);
 }
 
 /** Puts text on the viewer's clipboard. */

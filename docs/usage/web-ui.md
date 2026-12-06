@@ -288,9 +288,12 @@ The short steps of [VM setup](vm-setup.md), filled with the bridge's values. Eac
 - **Screen reader:** selecting that voice in NVDA or JAWS, which makes the screen reader silent.
 - **Test machine:** the [client's bridge URL](client.md#bridge-url), the test packages with the
   bridge's [Playwright version](playwright-mcp.md#version) and the
+  `claude mcp add` command and the
   [MCP client entry](playwright-mcp.md#playwright-mcp). A service that is off points to
   [Settings](#playwright-and-mcp) instead. The URL is the page's own address. Opened as `localhost`
-  or another loopback address, it holds `<vm-ip>` to fill in, with the bridge's HTTP port. Opened on
+  or another loopback address, it is the bridge's own host (the address `http.host` names, or the
+  machine's first external IPv4 address for a wildcard, `localhost` if there is none) and HTTP port;
+  `<vm-ip>` to fill in only remains while the host is unknown. Opened on
   the VM, the page also shows the [firewall](vm-setup.md#firewall) command, with the test machine's
   address to fill in, and it warns when `http.host` keeps other machines out.
 
