@@ -281,7 +281,7 @@ Combine your fixtures with the speech fixture through
 [`mergeTests`](https://playwright.dev/docs/test-fixtures#combine-custom-fixtures-from-multiple-modules).
 `page` is then the browser on the VM, so page objects and locators work as before. A fixture that
 signs in makes the screen reader talk, and that speech could satisfy the test's first assertion.
-Playwright sets it up after `page` has been created and the fixture has [focused the browser](#focusing-the-browser), so wait
+Playwright sets it up after the fixture has [focused the browser](#focusing-the-browser), so wait
 for the speech to pause and move the cursor past it. Here `appTest` is your `test`, whose `app`
 fixture signs in and holds the selectors:
 
@@ -316,6 +316,12 @@ The [example project](../../examples/playwright) has this as `tests/existing-fix
 Put `speechTest` first. Where both sides define something, the later argument of `mergeTests` wins,
 and automatic fixtures (`auto: true`) are set up in the order of the arguments: an automatic
 sign-in listed first runs before the test's [session](#sessions-and-the-transcript) starts.
+
+An exception is a fixture that **overrides `page`**. Playwright chains such overrides in the order of
+`mergeTests`, and each one gets the previous one as its `page`. The speech fixture focuses the browser in
+its override, so list it **after** yours (`mergeTests(appTest, speechTest)`): your setup then runs
+before the focusing, and the focusing's drain also covers the speech your setup caused. Listed first,
+your setup runs after the focusing, and its speech can satisfy the test's first assertion.
 
 Some fixtures merge without an error and still don't work:
 
