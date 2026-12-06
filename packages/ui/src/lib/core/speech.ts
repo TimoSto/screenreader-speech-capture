@@ -16,6 +16,11 @@ export type SpeechFeedHandlers = {
   onEntries(entries: readonly SpeechEntryDto[]): void;
   /** The bridge wiped its buffer. */
   onClear(): void;
+  /**
+   * The bridge no longer has entries the log would have shown next: dropped from a full buffer,
+   * or cleared or from an earlier run while the connection was down.
+   */
+  onTruncated(): void;
   onState(state: FeedState): void;
 };
 

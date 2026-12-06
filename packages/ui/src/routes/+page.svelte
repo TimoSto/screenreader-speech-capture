@@ -108,6 +108,8 @@
         {heading}
         local={data.local}
         entries={speechStore.entries}
+        gaps={speechStore.gaps}
+        gapPending={speechStore.gapPending}
         connection={speechStore.connection}
         {canMark}
         onAddMarker={(label: string) => speechStore.addMarker(label)}

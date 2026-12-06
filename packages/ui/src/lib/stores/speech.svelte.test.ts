@@ -157,6 +157,22 @@ describe('createSpeechStore', () => {
     await expect(store.clear(4)).rejects.toThrow('refused');
   });
 
+  it('marks a gap before the next entry after truncated', () => {
+    const { feed, api, opened } = fakes();
+    const store = createSpeechStore(feed, api);
+    store.open(3, true);
+    opened[0].handlers.onTruncated();
+    expect(store.gapPending).toBe(false);
+    opened[0].handlers.onEntry(entry(1));
+    opened[0].handlers.onTruncated();
+    expect(store.gapPending).toBe(true);
+    opened[0].handlers.onEntry(entry(9));
+    expect(store.gaps).toEqual([9]);
+    expect(store.gapPending).toBe(false);
+    opened[0].handlers.onClear();
+    expect(store.gaps).toEqual([]);
+  });
+
   it('passes on the reason a marker was refused', async () => {
     const { feed, api } = fakes();
     const store = createSpeechStore(feed, api);

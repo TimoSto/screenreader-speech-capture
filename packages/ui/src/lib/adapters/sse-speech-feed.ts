@@ -47,6 +47,7 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
     );
     this.#report(source, (state) => handlers.onState(state));
     source.addEventListener('clear', () => handlers.onClear());
+    source.addEventListener('truncated', () => handlers.onTruncated());
     return () => source.close();
   }
 

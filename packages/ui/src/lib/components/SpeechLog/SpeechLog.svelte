@@ -22,6 +22,10 @@
     local?: boolean;
     /** Oldest first. */
     entries: readonly SpeechEntryDto[];
+    /** `seq`s of the entries a gap row precedes (the bridge no longer had what came before). */
+    gaps?: readonly number[];
+    /** A gap came after the last entry; its row shows at the end. */
+    gapPending?: boolean;
     connection: FeedState;
     /** Whether a marker added now shows up in this log (see `canAddMarker`). */
     canMark: boolean;
@@ -42,6 +46,8 @@
     heading,
     local = false,
     entries,
+    gaps = [],
+    gapPending = false,
     connection,
     canMark,
     onAddMarker,
@@ -162,7 +168,7 @@
     tabindex={local ? -1 : 0}
   >
     <!-- Always there, so its header row doesn't come and go while another scope loads. -->
-    <SpeechTable {entries} />
+    <SpeechTable {entries} {gaps} {gapPending} />
     {#if entries.length === 0}
       <div class="empty">
         <md-icon aria-hidden="true">mic</md-icon>

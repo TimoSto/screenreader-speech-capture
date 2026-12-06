@@ -5,6 +5,10 @@ import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
 /** The speech of one scope: streamed from `open` until the returned function is called. */
 export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
   let entries = $state.raw<SpeechEntryDto[]>([]);
+  /** `seq`s of the rows that follow a gap: entries the bridge no longer had (`truncated`). */
+  let gaps = $state.raw<readonly number[]>([]);
+  /** A gap that came before the next entry; the row it precedes has not arrived yet. */
+  let gapPending = $state(false);
   let connection = $state<FeedState>('connecting');
   let close: (() => void) | null = null;
 
@@ -23,6 +27,10 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
       lastSeq = entry.seq;
     }
     if (fresh.length === 0) return;
+    if (gapPending) {
+      gaps = [...gaps, fresh[0].seq];
+      gapPending = false;
+    }
     const next = [...entries, ...fresh];
     entries = next.length > MAX_ROWS ? next.slice(next.length - MAX_ROWS) : next;
   }
@@ -30,6 +38,12 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
   return {
     get entries() {
       return entries;
+    },
+    get gaps() {
+      return gaps;
+    },
+    get gapPending() {
+      return gapPending;
     },
     get connection() {
       return connection;
@@ -43,12 +57,20 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
     open(scope: SessionScope, live: boolean): () => void {
       stop();
       entries = [];
+      gaps = [];
+      gapPending = false;
       connection = 'connecting';
       close = feed.open(scope, live, {
         onEntry: (entry) => append([entry]),
         onEntries: append,
         onClear() {
           entries = [];
+          gaps = [];
+          gapPending = false;
+        },
+        onTruncated() {
+          // Nothing to mark before the first row, or twice in a row.
+          if (entries.length > 0) gapPending = true;
         },
         onState(state) {
           connection = state;
