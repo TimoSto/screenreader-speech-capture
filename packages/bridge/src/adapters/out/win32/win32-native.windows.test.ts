@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
+import type { Win32 } from './win32.js';
 import { bindWin32, type KoffiApi } from './win32-bindings.js';
 import { bindExtendedKeyboard } from './win32-extended-keyboard.js';
 import { Win32WindowSystem } from './win32-window-system.js';
@@ -10,12 +11,20 @@ async function loadKoffi(): Promise<KoffiApi> {
   return module.default ?? module;
 }
 
+let bound: Promise<Win32> | undefined;
+
+/**
+ * The real bindings, made once: koffi type names (`PROCESSENTRY32W`, `EnumWindowsProc`) are global
+ * to the process, so a second `bindWin32` throws "Duplicate type name". The bridge binds once too.
+ */
+const real = (): Promise<Win32> => (bound ??= loadKoffi().then(bindWin32));
+
 // The real Win32 calls through the real koffi: the unit tests only see fakes, so a wrong
 // signature or a missing symbol shows up here (docs/implementation/development.md#ci--releases).
 // Read-only: nothing is typed, clicked or moved on the machine.
 describe.runIf(process.platform === 'win32')('Win32 through koffi (Windows only)', () => {
   it('binds every call and reads the process list, the windows and the foreground', async () => {
-    const win32 = bindWin32(await loadKoffi());
+    const win32 = await real();
 
     const own = win32.processes().find(({ pid }) => pid === process.pid);
     expect(own?.parentPid).toBe(process.ppid);
@@ -31,7 +40,7 @@ describe.runIf(process.platform === 'win32')('Win32 through koffi (Windows only)
   });
 
   it('finds a grandchild in the process tree of this process', async () => {
-    const windowSystem = new Win32WindowSystem(bindWin32(await loadKoffi()));
+    const windowSystem = new Win32WindowSystem(await real());
     // cmd -> node: a tree of depth two below this process.
     const child = spawn('cmd', ['/c', `"${process.execPath}" -e "setInterval(()=>{},1000)"`], {
       stdio: 'ignore',
