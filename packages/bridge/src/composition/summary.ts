@@ -25,13 +25,13 @@ interface SummaryInput {
  */
 export function readySummary(input: SummaryInput): string {
   const { config, ports, services } = input;
-  const rows: [string, string][] = [
+  const httpUrls = reachableUrls('http', config.http.host, ports.http).join(', ');
+  const rows: [string, string][] = [];
+  if (input.webUi) rows.push(['Web UI', httpUrls]);
+  rows.push(
     ['speech capture', `${describeAddress(config.tcp.host, ports.tcp)} (${config.tcp.encoding})`],
-    [
-      input.webUi ? 'HTTP API + web UI' : 'HTTP API',
-      reachableUrls('http', config.http.host, ports.http).join(', '),
-    ],
-  ];
+    ['HTTP API', httpUrls],
+  );
   for (const name of SERVICE_NAMES) {
     const { path, scheme } = SERVICE_ROUTES[name];
     const { state, version } = services[name];
