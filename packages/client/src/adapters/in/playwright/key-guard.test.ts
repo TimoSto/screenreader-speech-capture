@@ -16,7 +16,7 @@ describe('keyGuard', () => {
     const bridge = speech();
     const options = keyGuard(bridge, true);
     expect(await options()).toEqual({ expectedTarget: 'playwright' });
-    expect(await options({ delayMs: 5 })).toEqual({ delayMs: 5, expectedTarget: 'playwright' });
+    expect(await options({ delay: 5 })).toEqual({ delay: 5, expectedTarget: 'playwright' });
     expect(bridge.asked.count).toBe(1);
   });
 
@@ -28,7 +28,7 @@ describe('keyGuard', () => {
 
   it('adds nothing when turned off', async () => {
     const bridge = speech();
-    expect(await keyGuard(bridge, false)({ delayMs: 5 })).toEqual({ delayMs: 5 });
+    expect(await keyGuard(bridge, false)({ delay: 5 })).toEqual({ delay: 5 });
     expect(bridge.asked.count).toBe(0);
   });
 

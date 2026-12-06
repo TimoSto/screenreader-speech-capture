@@ -207,9 +207,8 @@ sequenceDiagram
 Every answer under `/api/v1` (errors and the SSE stream included) carries the API version in the
 `X-SR-Speech-Api-Version` header. The client checks it before it reads the body, so it needs no
 extra request. Another major version stops it; another minor version works as far as the bridge
-has what a call needs, and a call it fails for that says to update the bridge. An answer without the
-header comes from a bridge older than API 1.22, which speaks major version 1: only after such a
-failure does the client ask it for its version. Details: [Versioning](../http-api.md#versioning).
+has what a call needs (keys with `expectedTarget` are refused by a bridge that doesn't know it).
+Details: [Versioning](../http-api.md#versioning).
 
 ```mermaid
 sequenceDiagram
@@ -220,15 +219,13 @@ sequenceDiagram
     T->>C: waitForOutput("Submit")
     C->>B: GET /api/v1/speech?since=…
     B-->>C: 200, X-SR-Speech-Api-Version: 1.28
-    alt same major version (or no header)
+    alt same major version
         Note over C: read the body
     else other major version (e.g. "2.0")
         C-->>T: IncompatibleBridgeError (CLI: exit code 2)
     end
-    T->>C: setFocus(page) against an old bridge
-    C->>B: POST /api/v1/input/focus
-    B-->>C: 404 NOT_FOUND (unknown endpoint), no header
+    T->>C: pressKeys("a", { expectedTarget: "mcp" }) against API 1.31
     C->>B: GET /api/v1/status
-    B-->>C: bridge.apiVersion "1.18"
-    Note over C: needs 1.21: BridgeHttpError,<br/>"… update the bridge"<br/>(setFocus then falls back to a click)
+    B-->>C: 200, X-SR-Speech-Api-Version: 1.31
+    Note over C: needs 1.32: BridgeHttpError WRONG_WINDOW,<br/>"… update the bridge", no key sent
 ```

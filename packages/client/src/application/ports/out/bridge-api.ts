@@ -106,8 +106,7 @@ export interface BridgeApi {
   /**
    * `POST /api/v1/sessions/end` (API 1.3). Without `session`: ends the current session, `true`.
    * With it: ends only that session, `false` if it isn't current, also for an id this bridge run
-   * never gave out. Holds for a bridge that can't check the id itself (before API 1.27) too,
-   * except that a session started in that instant may be ended there.
+   * never gave out.
    */
   endSession(session?: number, call?: CallOptions): Promise<boolean>;
   /** Deletes an ended session and its speech (API 1.16). */

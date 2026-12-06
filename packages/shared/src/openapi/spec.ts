@@ -525,7 +525,7 @@ dropped from the full buffer or cleared.
         '200': {
           description:
             'The input was sent. With `capture`: `InputCapture`, with the speech it caused; ' +
-            'without: `InputResult`. Before API 1.31, the answer without `capture` was `204`.',
+            'without: `InputResult`.',
           content: {
             'application/json': {
               schema: {
@@ -574,7 +574,7 @@ dropped from the full buffer or cleared.
         '200': {
           description:
             'The input was sent. With `capture`: `InputCapture`, with the speech it caused; ' +
-            'without: `InputResult`. Before API 1.31, the answer without `capture` was `204`.',
+            'without: `InputResult`.',
           content: {
             'application/json': {
               schema: {

@@ -217,7 +217,7 @@ that tree, so a browser's dialogs count, even one a child process of the browser
   (`Insert+F7`): send keys meant for them without `expectedTarget`.
 - A click has no such option: it goes to the window at its point, not to the one in front.
 
-A bridge before API 1.25 ignores the field and sends the keys anywhere. The client therefore asks
+A bridge before API 1.32 ignores the field and sends the keys anywhere. The client therefore asks
 for the bridge's API version first and sends nothing to one before 1.32. Other callers check
 `bridge.apiVersion` of `GET /status` themselves.
 

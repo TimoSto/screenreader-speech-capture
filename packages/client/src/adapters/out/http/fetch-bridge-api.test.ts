@@ -1,6 +1,6 @@
 import { getEventListeners } from 'node:events';
 import type { SessionDto, SpeechEntryDto, StatusDto } from '@screenreader-speech-capture/shared';
-import { API_VERSION, API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
+import { API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   BridgeHttpError,
@@ -174,48 +174,20 @@ describe('FetchBridgeApi requests', () => {
     ]);
   });
 
-  /** A bridge with session `currentId` current, answering an end by id with `answer`. */
-  const sessionBridge = (answer: (call: Call) => Response, currentId: number | null = 7) =>
-    fakeFetch((call) =>
-      call.method === 'GET' ? json({ sessions: [], currentId, outsideEntries: 0 }) : answer(call),
-    );
+  const sessionBridge = (answer: (call: Call) => Response) => fakeFetch(answer);
   const made = (calls: Call[]) =>
     calls.map((c) => `${c.method} ${c.url.replace('http://vm:5151/api/v1', '')}`);
-  const noContent = () => new Response(null, { status: 204 });
   const error = (status: number, code: string, message: string) =>
     json({ error: { code, message, details: { field: 'session' } } }, status);
 
   it.each<[string, () => Response, boolean]>([
     ['ended', () => json({ ended: sessionDto }), true],
     ['no longer current', () => json({ ended: null }), false],
-    // A bridge before 1.25 ignores the id and ends the current session.
-    ['ended by an old bridge', noContent, true],
     ['unknown to a restarted bridge', () => error(404, 'NOT_FOUND', 'No such session'), false],
   ])('ends a session by id: %s', async (_name, answer, ended) => {
     const { fetch, calls } = sessionBridge(answer);
     expect(await api(fetch).endSession(7)).toBe(ended);
-    expect(made(calls)).toEqual(['GET /sessions', 'POST /sessions/end?session=7']);
-  });
-
-  it.each([6, null])('ends nothing while %s is current', async (currentId) => {
-    // Not sent, so even a bridge that ignores the id keeps the other session.
-    const { fetch, calls } = sessionBridge(noContent, currentId);
-    expect(await api(fetch).endSession(7)).toBe(false);
-    expect(made(calls)).toEqual(['GET /sessions']);
-  });
-
-  it('ends without the id where the bridge refuses the parameter (1.25 and 1.26)', async () => {
-    const { fetch, calls } = sessionBridge(({ url }) =>
-      url.includes('?')
-        ? error(400, 'INVALID_REQUEST', 'session: unknown query parameter (this endpoint ...)')
-        : noContent(),
-    );
-    expect(await api(fetch).endSession(7)).toBe(true);
-    expect(made(calls)).toEqual([
-      'GET /sessions',
-      'POST /sessions/end?session=7',
-      'POST /sessions/end',
-    ]);
+    expect(made(calls)).toEqual(['POST /sessions/end?session=7']);
   });
 
   it('passes on other errors of an end by id', async () => {
@@ -234,7 +206,7 @@ describe('FetchBridgeApi requests', () => {
   });
 
   it('posts native clicks and key presses', async () => {
-    const { fetch, calls } = fakeFetch(() => new Response(null, { status: 204 }));
+    const { fetch, calls } = fakeFetch(() => json({}));
     const bridge = api(fetch);
     await bridge.click({ x: 640, y: 12 });
     await bridge.click({ x: -5, y: 3, button: 'right' });
@@ -312,8 +284,6 @@ describe('FetchBridgeApi requests', () => {
     ['a window', () => json({ window: front }), { window: front }],
     ['no window in front', () => json({ window: null }), { window: null }],
     ['a bridge that cannot tell', () => json({}), {}],
-    // A bridge before API 1.31 answers without a body.
-    ['an old bridge', () => new Response(null, { status: 204 }), {}],
   ])('reads the answer to input: %s', async (_name, answer, result) => {
     const bridge = api(fakeFetch(answer).fetch);
     await expect(bridge.click({ x: 1, y: 2 })).resolves.toStrictEqual(result);
@@ -434,7 +404,7 @@ describe('FetchBridgeApi requests', () => {
     expect((await api(fakeFetch(() => v1).fetch).status()).bridge.apiVersion).toBe('1.0');
   });
 
-  it('accepts an answer without the header: a bridge before API 1.22 speaks major 1', async () => {
+  it('accepts an answer without the version header (a proxy may drop it)', async () => {
     const { fetch } = fakeFetch(() => json(statusDto('1.0')));
     await expect(api(fetch).status()).resolves.toBeTruthy();
   });
@@ -655,7 +625,7 @@ describe('FetchBridgeApi cancelled calls', () => {
 });
 
 describe('FetchBridgeApi input requests', () => {
-  const sent = () => new Response(null, { status: 204 });
+  const sent = () => json({});
   const captured = () =>
     json({ status: 'silent', startSeq: 0, entries: [], omitted: 0, truncated: false });
   const keys = (count: number) => Array.from({ length: count }, () => 'h');
@@ -786,146 +756,25 @@ describe('FetchBridgeApi input requests', () => {
   });
 });
 
-describe('FetchBridgeApi against an older bridge', () => {
-  /** An answer of a bridge on `version`; `null`: before 1.22, which sends no version header. */
-  const answer = (version: string | null, status: number, body?: unknown) =>
-    new Response(body === undefined ? null : JSON.stringify(body), {
-      status,
-      headers: version === null ? {} : { [API_VERSION_HEADER]: version },
-    });
+describe('FetchBridgeApi with a bridge that cannot focus', () => {
   const unknownEndpoint = {
     error: { code: 'NOT_FOUND', message: 'Unknown endpoint POST /api/v1/input/focus' },
   };
 
-  /** A bridge that answers `respond`, and `GET /status` with its version. */
-  function bridge(version: string | null, respond: () => Response, statusBody?: () => Response) {
-    return fakeFetch((call) =>
-      call.url.endsWith('/status')
-        ? (statusBody?.() ?? answer(version, 200, { bridge: { apiVersion: version ?? '1.18' } }))
-        : respond(),
-    );
-  }
-
-  const failure = async (request: Promise<unknown>) => {
-    const error = await request.catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(BridgeHttpError);
-    return error as BridgeHttpError;
-  };
-
-  it('says to update a bridge that lacks the endpoint, with both versions', async () => {
-    const { fetch, calls } = bridge('1.20', () => answer('1.20', 404, unknownEndpoint));
-    const error = await failure(api(fetch).focusWindow({ target: 'mcp' }));
-    expect(error).toMatchObject({ status: 404, code: 'NOT_FOUND' });
-    expect(error.message).toContain(
-      `The bridge speaks API 1.20, this client API ${API_VERSION}, and this call needs API ` +
-        '1.21 or later: update the bridge',
-    );
-    expect(calls).toHaveLength(1);
-  });
-
-  it('asks a bridge without a version header for its version, once', async () => {
-    const { fetch, calls } = bridge(null, () => answer(null, 404, unknownEndpoint));
-    const error = await failure(api(fetch).focusWindow({ target: 'mcp' }));
-    expect(error.message).toContain('The bridge speaks API 1.18');
-    expect(calls.map((call) => call.url.split('/api/v1')[1])).toEqual(['/input/focus', '/status']);
-  });
-
-  it('says nothing when the bridge without a header is new enough', async () => {
-    const { fetch } = bridge(
-      null,
-      () => answer(null, 404, unknownEndpoint),
-      () => answer(null, 200, { bridge: { apiVersion: '1.21' } }),
-    );
-    const error = await failure(api(fetch).focusWindow({ target: 'mcp' }));
-    expect(error.message).not.toContain('update the bridge');
-  });
-
-  it.each<[string, () => Response]>([
-    ['fails', () => answer(null, 500)],
-    ['is not JSON', () => new Response('<html>')],
-    ['has no version', () => answer(null, 200, { bridge: {} })],
-  ])('keeps the error when asking for the version %s', async (_name, statusBody) => {
-    const { fetch } = bridge(null, () => answer(null, 404, unknownEndpoint), statusBody);
-    const error = await failure(api(fetch).focusWindow({ target: 'mcp' }));
-    expect(error.message).toBe(`${unknownEndpoint.error.message} (HTTP 404, NOT_FOUND)`);
-  });
-
-  it('leaves a 404 of a new enough bridge alone, without asking anything', async () => {
-    const { fetch, calls } = bridge(API_VERSION, () => answer(API_VERSION, 404, unknownEndpoint));
-    const error = await failure(api(fetch).focusWindow({ target: 'mcp' }));
-    expect(error.message).not.toContain('update the bridge');
-    expect(calls).toHaveLength(1);
-  });
-
-  const refused = (field: string) => ({
-    error: { code: 'INVALID_REQUEST', message: `${field}: bad`, details: { field } },
-  });
-
-  it.each<[string, (b: FetchBridgeApi) => Promise<unknown>]>([
-    ['a read', (b) => b.listSpeech({ since: 0, session: 'active' })],
-    ['a clear', (b) => b.clear('active')],
-    ['a marker lookup', (b) => b.latestMarker('m', 'active')],
-  ])('explains the refused session=active of %s', async (_name, request) => {
-    const { fetch } = bridge('1.22', () => answer('1.22', 400, refused('session')));
-    expect((await failure(request(api(fetch)))).message).toContain('needs API 1.23 or later');
-  });
-
-  it('leaves the refusal of another field alone', async () => {
-    const { fetch } = bridge('1.22', () => answer('1.22', 400, refused('since')));
-    const error = await failure(api(fetch).listSpeech({ since: 0, session: 'active' }));
-    expect(error.message).toBe('since: bad (HTTP 400, INVALID_REQUEST)');
-  });
-
-  it.each<[string, (b: FetchBridgeApi) => Promise<unknown>]>([
-    ['a key press', (b) => b.pressKeys({ keys: 'numpad7' })],
-    ['a sequence', (b) => b.pressKeys({ keys: ['h', 'Insert+NumpadDelete'] })],
-    ['a capture', (b) => b.captureKeys({ keys: 'numpadEnter', capture: {} })],
-  ])('says that the numpad keys of %s need a newer bridge', async (_name, request) => {
-    const { fetch } = bridge('1.29', () => answer('1.29', 400, refused('keys')));
-    const error = await failure(request(api(fetch)));
-    expect(error.message).toContain('needs API 1.30 or later: update the bridge');
-  });
-
-  it('leaves refused keys without a numpad key alone', async () => {
-    const { fetch } = bridge('1.29', () => answer('1.29', 400, refused('keys')));
-    const error = await failure(api(fetch).pressKeys({ keys: ['h', 'Hyper+T'] }));
-    expect(error.message).toBe('keys: bad (HTTP 400, INVALID_REQUEST)');
-  });
-
-  it('says that input was sent when an old bridge answers a capture without one', async () => {
-    // Before 1.19 `capture` is ignored: the keys are sent and the answer is empty.
-    const { fetch } = bridge(null, () => answer(null, 204));
-    const error = await failure(api(fetch).captureKeys({ keys: 'h', capture: {} }));
-    expect(error.code).toBe('INVALID_RESPONSE');
-    expect(error.message).toContain('needs API 1.19 or later: update the bridge');
-    expect(error.message).toContain('The input was sent');
-  });
-
-  it('explains a status an old bridge sends without newer fields', async () => {
-    const old: Partial<StatusDto> = statusDto('1.18');
-    delete old.input;
-    const { fetch, calls } = fakeFetch(() => answer(null, 200, old));
-    const error = await failure(api(fetch).status());
-    expect(error.message).toContain('needs API 1.24 or later: update the bridge');
-    expect(error.message).not.toContain('input was sent');
-    expect(calls).toHaveLength(2);
-  });
-
   it('leaves what a proxy answers alone', async () => {
     const { fetch, calls } = fakeFetch(() => new Response('<html>', { status: 404 }));
-    const error = await failure(api(fetch).focusWindow({ target: 'mcp' }));
-    expect(error.code).toBe('HTTP_ERROR');
-    expect(calls).toHaveLength(1);
-  });
-
-  it('asks nothing more when a call works', async () => {
-    const { fetch, calls } = bridge(null, () => answer(null, 204));
-    await api(fetch).pressKeys({ keys: 'h' });
+    const error = await api(fetch)
+      .focusWindow({ target: 'mcp' })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(BridgeHttpError);
+    expect((error as BridgeHttpError).code).toBe('HTTP_ERROR');
     expect(calls).toHaveLength(1);
   });
 
   it('lets the focus fall back to a click on a bridge that cannot focus', async () => {
-    const { fetch } = bridge(null, () => answer(null, 404, unknownEndpoint));
+    const { fetch } = fakeFetch(
+      () => new Response(JSON.stringify(unknownEndpoint), { status: 404 }),
+    );
     const input = new NativeInputService({
       api: api(fetch),
       cursor: new SpeechCursor(),
