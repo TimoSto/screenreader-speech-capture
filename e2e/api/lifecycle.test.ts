@@ -29,7 +29,16 @@ it(`${SHUTDOWN_SIGNAL} answers a pending wait with 503, ends streams, closes bot
   const pending = fetch(wait);
   await waitForLog(bridge, 'speech wait: waiting');
 
-  const [{ code }, response] = await Promise.all([bridge.terminate(), pending]);
+  const terminated = bridge.terminate();
+  // A reset instead of the 503 is a bridge that did not shut down gracefully: say what it said.
+  const response = await pending.catch(async (error: unknown) => {
+    const { code, stdout, stderr } = await terminated;
+    const log = await fs.readFile(bridge.logFile, 'utf8').catch(() => '');
+    throw new Error(
+      `${String(error)}: exit ${code}\nstdout:\n${stdout}\nstderr:\n${stderr}\nlog:\n${log}`,
+    );
+  });
+  const { code } = await terminated;
 
   await expectError(response, 503, 'SERVICE_UNAVAILABLE');
   await expect(stream.next()).rejects.toThrow('The event stream ended');
