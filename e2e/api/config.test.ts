@@ -109,6 +109,13 @@ it('PUT /config rejects a host the bridge cannot listen on and saves nothing', a
   expect(await fs.readFile(bridge.configFile, 'utf8')).toBe(file);
 });
 
+it('starts on the default host when the saved one cannot be bound, and keeps the file', async () => {
+  const bridge = await startTestBridge({ config: { tcp: { host: '203.0.113.9' } } });
+
+  expect((await getConfig(bridge)).tcp.host).toBe('127.0.0.1');
+  expect(await readJson(bridge.configFile)).toEqual({ tcp: { host: '203.0.113.9' } });
+});
+
 it('starts with settings it does not know in the file and keeps them on a save', async () => {
   const bridge = await startTestBridge({
     config: { buffer: { maxEntries: 42, maxBytes: 1 }, auth: { token: 'secret' } },

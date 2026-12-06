@@ -87,6 +87,13 @@ it('a start on a port in use exits with 1 and says why on stderr', async () => {
   }
 });
 
+it('a start on a host that cannot be bound exits with 1 when a flag sets it', async () => {
+  const { code, stderr } = await runBridge({ args: ['--tcp-host', '203.0.113.9'] });
+
+  expect(code).toBe(1);
+  expect(stderr).toContain('Cannot listen on 203.0.113.9');
+});
+
 it('an unknown flag exits with 2 and says why on stderr', async () => {
   const { code, stderr } = await runBridge({ args: ['--no-such-flag'] });
 
