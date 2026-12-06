@@ -1,0 +1,10 @@
+{
+  "name": "@screenreader-speech-capture/pack-smoke",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Installs the packed bridge globally into a temporary prefix and starts it, as a user would.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

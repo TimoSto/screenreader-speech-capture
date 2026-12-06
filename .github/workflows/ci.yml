@@ -172,6 +172,29 @@ jobs:
       - run: pnpm test --project bridge --project client --project shared
       - run: pnpm e2e:api
 
+  # The bridge as a user gets it: packed, installed globally outside the workspace and started
+  # (docs/implementation/development.md#ci--releases). Catches a missing dependency, a wrong
+  # `files` or `bin`, and a broken `dist/ui` before a VM does.
+  packed-bridge:
+    name: Packed bridge (${{ matrix.os }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @screenreader-speech-capture/bridge exec publint --strict
+      - run: pnpm pack-smoke
+
   # The client accepts a range of Playwright versions: installs the packed client with the oldest
   # and the current one, as a test project would (docs/implementation/development.md#ci--releases).
   peer-range:

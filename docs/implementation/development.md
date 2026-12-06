@@ -279,6 +279,11 @@ takes `lit`'s); otherwise don't bundle it.
     `engines` floor on, and its library and CLI run against a real bridge
     (`packages/client/test/consumer/smoke.mjs`). A new floor changes `engines`, the tsdown `target`
     and the job's versions,
+  - `Packed bridge` (Linux and Windows): `publint --strict` on the bridge, then `pnpm pack-smoke`
+    (`tools/pack-smoke`): packs it, installs the tarball with `npm install -g` into a temporary
+    prefix outside the workspace, checks `bin`, runs `--version`, starts it on loopback without
+    services and requests `/api/v1/status`, `/ui/`, `/ui/settings` and `/ui/setup`. The Publish
+    workflow runs the same check on the bridge's tarball before staging it,
   - `Determine versions` (not for forks): shows what [publishing](#releases) the branch would
     release,
 - The **smoke test on a real VM** (NVDA + socket voice + Chrome) runs by hand before a release
