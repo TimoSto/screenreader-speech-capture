@@ -239,7 +239,7 @@ Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })
 |---|---|---|
 | `speechCaptureUrl` | Not set: the [Bridge URL](#bridge-url) order applies | The bridge's URL. |
 | `speechCaptureExposeNetwork` | Not set | Playwright's `exposeNetwork`: hosts of the test machine the VM's browser may reach, such as `'<loopback>'` ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)). |
-| `speechCaptureFocus` | `true` | Focus the browser window before each test. Set `false` where the bridge has no native input. |
+| `speechCaptureFocus` | `true` | Focus the browser window before each test. Set `false` where the bridge has no native input. With `false`, a test that doesn't use `page` opens no browser page. |
 | `speechCaptureGuard` | `true` | Send the keys of `pressKeys` / `recordKeys` only while the bridge's browser is in front ([Keys and the target window](#keys-and-the-target-window)). |
 | `speechCaptureAttach` | `'always'` | When to attach the transcript: `'always'`, `'on-failure'` or `'off'`. |
 
@@ -316,6 +316,12 @@ The [example project](../../examples/playwright) has this as `tests/existing-fix
 Put `speechTest` first. Where both sides define something, the later argument of `mergeTests` wins,
 and automatic fixtures (`auto: true`) are set up in the order of the arguments: an automatic
 sign-in listed first runs before the test's [session](#sessions-and-the-transcript) starts.
+
+An exception is a fixture that **overrides `page`**. Playwright chains such overrides in the order of
+`mergeTests`, and each one gets the previous one as its `page`. The speech fixture focuses the browser in
+its override, so list it **after** yours (`mergeTests(appTest, speechTest)`): your setup then runs
+before the focusing, and the focusing's drain also covers the speech your setup caused. Listed first,
+your setup runs after the focusing, and its speech can satisfy the test's first assertion.
 
 Some fixtures merge without an error and still don't work:
 

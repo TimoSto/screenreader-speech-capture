@@ -259,6 +259,13 @@ takes `lit`'s); otherwise don't bundle it.
     bridge with that `--playwright-version`. A Playwright upgrade changes the client's and the
     example's `devDependencies`, `DEFAULT_PLAYWRIGHT_VERSION` and the job's second version
     (`packages/client/test/package.test.ts` checks that they agree),
+  - `Real Playwright` (Linux and Windows): the one job that installs, starts and proxies the real
+    Playwright server and Playwright MCP. It starts the built bridge with both services, waits until
+    they run (`consumer/wait-ready.mjs`; the first start downloads them, cached afterwards) and runs
+    the packed client's fixture (`consumer/real/real.spec.ts`): headless, `speechCaptureFocus:
+    false`, speech from a socket like the voice's, a page through `/playwright` and MCP's
+    `initialize` through `/playwright-mcp`. It runs the current Playwright only; a new peer-range
+    floor still needs one manual run against a bridge with that `--playwright-version`,
   - `Client on Node`: the client accepts older Node versions than the bridge and the tooling, so
     the same packed client is installed and type-checked on the latest release of each line from its
     `engines` floor on, and its library and CLI run against a real bridge
@@ -267,7 +274,8 @@ takes `lit`'s); otherwise don't bundle it.
   - `Determine versions` (not for forks): shows what [publishing](#releases) the branch would
     release,
   - on the Windows runner *(planned, [M7](../ROADMAP.md#m7-distribution-))*: the Windows-only
-    adapter (robotjs input) and a bridge start with the Playwright server.
+    adapter (robotjs input). The bridge start with the Playwright server runs there already
+    (`Real Playwright`).
 - The **smoke test on a real VM** (NVDA + socket voice + Chrome) runs by hand before a release
   until there is a VM that CI can use.
 - **Releases** are published by hand with the `Publish` workflow (see [Releases](#releases)).

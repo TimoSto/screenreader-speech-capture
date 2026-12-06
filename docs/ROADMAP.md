@@ -102,7 +102,8 @@ GitHub issues. This file only tracks milestones.
 ### M7 Distribution 🚧
 
 - [ ] CI: Windows runner (Linux CI exists since M1). Build, tests and API e2e run on it; the
-      robotjs input and a bridge start with the Playwright server don't yet
+      robotjs input doesn't yet. The job `Real Playwright` runs there too: a bridge start with the
+      Playwright server and Playwright MCP
 - [x] Releases from PR titles (independent versions, tags as the source of truth), manual npm
       publish from CI (stable from main, previews from branches)
 - [x] Smoke test on a real VM (NVDA + socket voice + Chrome), with [VM setup](usage/vm-setup.md)'s
@@ -201,7 +202,11 @@ Steps:
           unless `--console-speech`
   - [x] Native input against a recording fake of robotjs
         ([no native input](../e2e/README.md#rules)): keys with and without capture, click, focus
-  - Not here: running Playwright and MCP services, which need downloads
+  - Not here: running Playwright and MCP services, which need downloads. The CI job
+    `Real Playwright` does (below)
+  - [x] CI job `Real Playwright` (Linux and Windows): the built bridge with its real Playwright
+        server and Playwright MCP, and the client's fixture run for real
+        (`packages/client/test/consumer/real/`)
 - [x] UI tests against the real bridge (`e2e/ui/bridge/`)
   - [x] CI job `E2E UI`, on the `dist` that the `Build` job uploads (Playwright report on failure)
   - [x] Harness: the standalone UI server and the fixtures
