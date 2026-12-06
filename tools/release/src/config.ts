@@ -25,6 +25,11 @@ export interface ReleaseConfig {
   sharedDirs: string[];
   /** Scopes that are allowed but never release anything on their own. */
   otherScopes: string[];
+  /**
+   * Scopes of tooling that ships in no package. A `fix`/`feat` title naming only these needs no
+   * package and releases nothing.
+   */
+  unshippedScopes: string[];
 }
 
 export const config: ReleaseConfig = raw;

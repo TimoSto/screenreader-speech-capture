@@ -291,7 +291,9 @@ from the commit titles. PRs are squash-merged, so the commit title is the **PR t
 - Scopes: `bridge` and `client` select the packages. `shared`, `fake-speech`, `release`, `ui` and `deps`
   are allowed but release nothing (`packages/ui` ships in the bridge, so a UI change that should
   be released names `bridge`). `fix(bridge,client): …` releases both.
-- A releasing title (`feat`, `fix`, `perf` or `!`) must name at least one package. A change in
+- A releasing title (`feat`, `fix`, `perf` or `!`) must name at least one package, unless it names
+  only tooling scopes that no package ships (`release`, `fake-speech`): `fix(release): …` is allowed
+  and releases nothing (`unshippedScopes` in `tools/release/release.config.json`). A change in
   `packages/shared` names the packages it affects, since `shared` is bundled into both.
 - The check fails if a named package has no changes (in its directory or in `packages/shared`).
   It warns if the `src` of a package, of its extra directories (`packages/ui` for the bridge) or of

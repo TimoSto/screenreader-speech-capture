@@ -14,7 +14,8 @@ const config: ReleaseConfig = {
     { scope: 'client', name: '@screenreader-speech-capture/client', dir: 'packages/client' },
   ],
   sharedDirs: ['packages/shared'],
-  otherScopes: ['shared', 'fake-speech', 'deps'],
+  otherScopes: ['shared', 'fake-speech', 'release', 'deps'],
+  unshippedScopes: ['fake-speech', 'release'],
 };
 
 const bridgeSrc = 'packages/bridge/src/main.ts';
@@ -127,5 +128,18 @@ describe('checkPrTitle', () => {
     expect(checkPrTitle('chore: x', [], config, ['packages/other'])).toMatchObject({
       warnings: [],
     });
+  });
+
+  it('lets fix and feat name only tooling scopes, releasing nothing', () => {
+    const file = 'tools/release/src/check.ts';
+    for (const title of ['fix(release): x', 'feat(release,fake-speech): x', 'fix(release)!: x']) {
+      expect(checkPrTitle(title, [file], config)).toEqual({
+        errors: [],
+        warnings: [],
+        effects: { bridge: '–', client: '–' },
+      });
+    }
+    expect(checkPrTitle('fix(shared): x', [sharedSrc], config).errors).toHaveLength(1);
+    expect(checkPrTitle('fix(release,shared): x', [sharedSrc], config).errors).toHaveLength(1);
   });
 });

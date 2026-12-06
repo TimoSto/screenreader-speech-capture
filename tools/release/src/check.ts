@@ -46,7 +46,10 @@ export function checkPrTitle(
     }
   }
 
-  const bump = bumpOf(parsed);
+  // `fix(release): …` changes tooling that no package ships, so it releases nothing.
+  const toolingOnly =
+    parsed.scopes.length > 0 && parsed.scopes.every((s) => config.unshippedScopes.includes(s));
+  const bump = toolingOnly ? null : bumpOf(parsed);
   const named = config.packages.filter((p) => parsed.scopes.includes(p.scope));
   if (bump !== null && named.length === 0) {
     errors.push(

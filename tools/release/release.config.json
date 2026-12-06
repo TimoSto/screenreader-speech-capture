@@ -14,5 +14,6 @@
     }
   ],
   "sharedDirs": ["packages/shared"],
-  "otherScopes": ["shared", "fake-speech", "release", "ui", "deps"]
+  "otherScopes": ["shared", "fake-speech", "release", "ui", "deps"],
+  "unshippedScopes": ["fake-speech", "release"]
 }
