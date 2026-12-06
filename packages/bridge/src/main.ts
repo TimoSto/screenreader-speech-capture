@@ -18,6 +18,7 @@ import type { Logger } from './application/ports/out/logger.js';
 import { BridgeLifecycleService } from './application/services/bridge-lifecycle-service.js';
 import { ChildServicesService } from './application/services/child-services-service.js';
 import { loadConfig } from './application/services/config-loader.js';
+import { fallBackFromUnusableHosts } from './application/services/host-fallback.js';
 import { saveSettings } from './application/services/save-settings.js';
 import { ConfigService } from './application/services/config-service.js';
 import { StatusService } from './application/services/status-service.js';
@@ -122,13 +123,10 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   const { version } = options;
   const seams = options.testSeams ?? {};
   const store = seams.configStore ?? new FsConfigStore(options.configFile ?? defaultConfigFile());
-  const { config, pinned, warnings } = await loadConfig(
-    store,
-    options.overrides,
-    options.overrideSources,
-  );
+  const loaded = await loadConfig(store, options.overrides, options.overrideSources);
+  const { pinned, warnings } = loaded;
 
-  const log = createLogging(config, {
+  const log = createLogging(loaded.config, {
     version,
     configLocation: store.location,
     sinks: seams.sinks,
@@ -137,6 +135,10 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   const configLogger = log.for('config');
   options.onLog?.(bridgeLogger);
   for (const warning of warnings) configLogger.warn(warning);
+  const config = await fallBackFromUnusableHosts(loaded.config, loaded.file, pinned, {
+    hostCheck: new ListenHostCheck(),
+    logger: configLogger,
+  });
 
   try {
     const clock = seams.clock ?? new SystemClock();

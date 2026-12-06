@@ -76,7 +76,8 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
   save is refused and says why, and nothing is written.
 - A changed `tcp.host` or `http.host` is checked by listening on it for a moment. A host this
   machine can't listen on answers `400` with its field: the next start would fail on it. The same
-  check runs for `--save-config`.
+  check runs for `--save-config`. If a saved host stops working later (a changed VM address),
+  the bridge doesn't exit: see [A saved host that can't be bound](#a-saved-host-that-cant-be-bound).
 - Updates run one at a time, and every setting that differs from the one in use is logged under
   `[config]` as `tcp.port: 4449 → 4450 on the next start`.
 - `GET /api/v1/config?view=saved` reads what the next start will use (the answer of `PUT`, also after a reload), and `GET /api/v1/config/overrides` lists the settings a flag or variable sets, which the file can't change. A setting that differs between `GET` and `GET ?view=saved` is waiting for a restart.
@@ -109,6 +110,14 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
 | `-h`, `--help` / `-v`, `--version` | | Show the options / the version. |
 
 ### Saving flags to the config file
+
+### A saved host that can't be bound
+
+At start, a `tcp.host` or `http.host` from the config file that this machine can't listen on is
+replaced by its default (`127.0.0.1`, `0.0.0.0`) for that run, and the bridge logs a warning under
+`[config]` naming the field and the cause. The file is not changed: correct the host there, with
+`PUT /api/v1/config` or with `--save-config`. `GET /api/v1/config` shows the host in use. A host set
+by a flag or an environment variable is not replaced: the start fails, as for any explicit setting.
 
 `--save-config` writes the settings given as flags to the config file (`--config` selects it) and
 exits without starting the bridge:
