@@ -2,6 +2,12 @@
 // The bridge and the UI don't import each other; both import these names, so a rename can't turn
 // one side off unnoticed.
 
+/**
+ * Where the bridge serves the UI: the SvelteKit `paths.base` of `packages/ui/vite.config.ts`, which
+ * has to stay the same.
+ */
+export const UI_BASE_PATH = '/ui';
+
 /** The environment variable the UI's BFF reads the bridge's address from. */
 export const BRIDGE_API_URL_ENV = 'SR_BRIDGE_API_URL';
 

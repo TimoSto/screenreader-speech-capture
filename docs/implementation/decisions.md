@@ -488,7 +488,7 @@ the bridge's HTTP port, on `/playwright` and `/playwright-mcp`. Before, they lis
 API on `http.host` (by default every interface), and MCP had its host check turned off
 (`--allowed-hosts *`). The API checks `Host` and `Origin` against DNS rebinding and cross-site
 requests from the pages the VM's browser opens, but the far more powerful Playwright server
-(remote command execution) had no such check. Now one place applies one set of rules to all three,
+(a browser under remote control) had no such check. Now one place applies one set of rules to all three,
 the firewall needs only one port, and the planned shared-secret token will have one place to go.
 
 The paths are fixed, not secret. The loopback ports stay reachable from inside the VM, so a page
@@ -501,12 +501,27 @@ then the bridge only claims to protect what goes through it.
 `GET /speech/wait?regex=` runs the caller's regular expression on the bridge's only thread, so a
 pattern with catastrophic backtracking stops the bridge. Reads skip the `Origin` check, and a page
 in any browser that reaches the bridge could send one with an `<img src>`. The bridge now refuses
-API and service requests whose `Sec-Fetch-Site` is `cross-site` or `same-site`
+requests whose `Sec-Fetch-Site` is `cross-site` or `same-site`
 ([Host and origin](../usage/security.md#host-and-origin)). That closes every read a foreign page
 triggers, not only this one, and costs one header check.
 
-The regex itself gets no time limit. Whoever can still send one reaches `/playwright` too, which is
-remote command execution; a limit would need a worker or `vm` behind a new port for no real gain.
+Two limits:
+
+- Browsers send `Sec-Fetch-*` only to potentially trustworthy URLs (HTTPS, loopback). On plain HTTP
+  to a LAN address the header is missing and the check lets the request through, so this protects
+  loopback and nothing more; the shared-secret token is what closes the rest
+  ([#531](https://github.com/TimoSto/screenreader-speech-capture/issues/531)). Unit tests that set
+  the header by hand can't show this, so `e2e/ui` tests the browser's own headers.
+- The rules are one per surface (`access.ts`: API, services, the UI's data routes, the UI's pages),
+  not two booleans. The UI's server calls the API without the browser's headers, so a rule the API
+  enforces is only enforced for the UI's data routes if the UI's routes enforce it too
+  ([#533](https://github.com/TimoSto/screenreader-speech-capture/issues/533)). The UI's pages
+  accept a cross-site page navigation (a link) and nothing else.
+
+The regex itself gets no time limit: a limit would need a worker or `vm` and a different failure
+mode for callers who write their own patterns. Whoever can still send one holds the input
+endpoints, which run programs on the VM. A token would make the regex a matter for authenticated
+callers only.
 
 ## The API contract is valibot schemas
 
