@@ -142,7 +142,7 @@ export class NativeInputService implements SendNativeInput {
           await this.#press(chord);
           sent++;
         }
-        this.#deps.logger.info(text);
+        this.#deps.logger.debug(text);
         return before;
       },
       caller,
