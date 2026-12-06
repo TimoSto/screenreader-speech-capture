@@ -659,6 +659,14 @@ label.
 bundles what the server code imports (`ssr.noExternal`), and `packages/bridge/tsdown.config.ts` fails the
 build when a bare import is left in `ui/build/server`.
 
+## The UI's adapter-node variables carry a prefix
+
+The built handler reads `ORIGIN`, `ADDRESS_HEADER`, `HOST_HEADER`, `BODY_SIZE_LIMIT` and the like from
+`process.env` when it loads, and an invalid value throws. Inside the bridge process, a generic variable on
+a VM or CI host would break the UI with no obvious cause. So the adapter in `packages/ui/vite.config.ts`
+sets `envPrefix: 'SR_UI_'`: the handler reads only `SR_UI_*` (`ui-mount.ts` sets `SR_UI_PROTOCOL_HEADER`;
+a standalone UI server takes `SR_UI_ORIGIN`, `SR_UI_HOST`, `SR_UI_PORT`, …).
+
 ## The speech table follows live scopes over SSE and reads ended sessions once
 
 The bridge's stream (`GET /speech/stream`) only sends *new* entries unless the client reconnects with

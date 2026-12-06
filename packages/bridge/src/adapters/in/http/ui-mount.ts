@@ -10,14 +10,17 @@ import { AppError, errorMessage } from '../../../domain/errors.js';
 import { hostPort, isOwnAddress, isWildcard } from '../../common/net/reachable-urls.js';
 import type { UiHandler } from './ui-handler.js';
 
-/** The header adapter-node reads the request's protocol from (`PROTOCOL_HEADER`). */
+/** The header adapter-node reads the request's protocol from (`SR_UI_PROTOCOL_HEADER`). */
 const PROTOCOL_HEADER = 'x-sr-bridge-protocol';
+
+/** adapter-node's `PROTOCOL_HEADER` setting, under the UI build's `envPrefix` (`packages/ui/vite.config.ts`). */
+const PROTOCOL_HEADER_ENV = 'SR_UI_PROTOCOL_HEADER';
 
 /**
  * The variables {@link UiMount.mount} sets for the UI. Child services don't inherit them
  * (`adapters/out/process`).
  */
-export const UI_ENV_NAMES = [BRIDGE_API_URL_ENV, 'PROTOCOL_HEADER'] as const;
+export const UI_ENV_NAMES = [BRIDGE_API_URL_ENV, PROTOCOL_HEADER_ENV] as const;
 
 /** The `adapter-node` handler of the SvelteKit app (`packages/ui`, copied to `dist/ui`). */
 type NodeHandler = (req: http.IncomingMessage, res: http.ServerResponse, next: () => void) => void;
@@ -79,7 +82,7 @@ export function createUiMount(dir: URL, logger: Logger): UiMount | undefined {
     async mount(apiUrl) {
       try {
         process.env[BRIDGE_API_URL_ENV] = apiUrl;
-        process.env.PROTOCOL_HEADER = PROTOCOL_HEADER;
+        process.env[PROTOCOL_HEADER_ENV] = PROTOCOL_HEADER;
         (globalThis as Record<symbol, unknown>)[UI_LOGGER_KEY] = logger;
         const module = (await import(file.href)) as { handler?: unknown };
         if (typeof module.handler !== 'function') throw new Error('handler.js has no `handler`');
