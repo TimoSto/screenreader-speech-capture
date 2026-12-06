@@ -64,8 +64,7 @@ The times of `recordKeys` and `recordClick` (`settle` too) and the `delay` of `p
 the bridge limits them ([limits](native-input.md#capturing-the-speech-an-input-causes)). A value
 outside the bridge's range is its `400` (`BridgeHttpError`).
 
-No time option carries a unit in its name. `delayMs` is the old name of `delay`: it still works,
-is deprecated, and `delay` wins if both are given.
+No time option carries a unit in its name.
 
 A `timeout` is how long the call waits for speech (`waitForReady`: for the bridge), not a limit on
 the whole call. Every request to the bridge has its own limit, mostly 10 s (input:

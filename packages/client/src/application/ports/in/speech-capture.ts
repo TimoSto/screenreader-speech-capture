@@ -7,7 +7,7 @@ import type { SpeechMatch } from '../../../domain/text-match.js';
 export interface ClearOptions extends CallOptions {
   /**
    * Clear only this scope: the current session (its id or `'current'`) or `'none'` (the speech
-   * outside any session). The session keeps running. Needs bridge API 1.17. `'active'`: the
+   * outside any session). The session keeps running. `'active'`: the
    * current session, or everything when none is current.
    */
   session?: SessionRef | 'none' | undefined;
@@ -227,12 +227,11 @@ export interface SpeechSessions {
    * Ends the current session. Speech after this belongs to no session. With `session`, ends it only
    * if it has that id, so another client's session keeps running: resolves `false` if it isn't
    * current and nothing was ended. Without `session` it resolves `true`, whether or not a session
-   * was current. A bridge before API 1.27 can't check the id itself: the client looks first, which
-   * leaves a short moment in which another session can start.
+   * was current.
    */
   endSession(options?: EndSessionOptions): Promise<boolean>;
   /**
-   * Deletes an ended session and its speech from the bridge's buffer (needs bridge API 1.16).
+   * Deletes an ended session and its speech from the bridge's buffer.
    * Rejects with `BridgeHttpError` (`INVALID_REQUEST`) for the current session and `NOT_FOUND` for
    * an id this bridge run never gave out. The cursor stays where it is.
    */
@@ -246,7 +245,7 @@ export interface SpeechMarkers {
   /** Inserts a marker. Its `seq` can be used as `since`. */
   mark(label: string, options?: CallOptions): Promise<SpeechEntry>;
   /**
-   * The newest marker with this label (API 1.20), so a step marked in another process can be read
+   * The newest marker with this label, so a step marked in another process can be read
    * from its `seq`. With `session`, only in that session (`'current'`: the current one); all
    * entries without it. `undefined` if there is none, also when it was dropped or cleared.
    */
