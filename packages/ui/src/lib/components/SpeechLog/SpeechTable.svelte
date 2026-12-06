@@ -6,9 +6,13 @@
   type Props = {
     /** Oldest first. */
     entries: readonly SpeechEntryDto[];
+    /** `seq`s of the entries a gap row comes before. */
+    gaps?: readonly number[];
+    /** A gap row after the last entry. */
+    gapPending?: boolean;
   };
 
-  let { entries }: Props = $props();
+  let { entries, gaps = [], gapPending = false }: Props = $props();
 
   const helpId = $props.id();
 
@@ -25,6 +29,12 @@
 
 <!-- Hidden: only read as the table's description, not as text of its own. -->
 <p id={helpId} hidden>{SEQ_HELP}</p>
+
+{#snippet gap()}
+  <tr class="gap">
+    <td colspan="3">Entries missing here: the bridge no longer has them.</td>
+  </tr>
+{/snippet}
 
 <table aria-label="Speech" aria-describedby={helpId}>
   <thead>
@@ -45,6 +55,9 @@
   </thead>
   <tbody>
     {#each entries as entry (entry.seq)}
+      {#if gaps.includes(entry.seq)}
+        {@render gap()}
+      {/if}
       <tr class:fresh={fresh(entry)} class:marker={entry.kind === 'marker'}>
         <td class="time mono">{formatReceivedTime(entry.receivedAt)}</td>
         <td class="text">
@@ -61,6 +74,9 @@
         <td class="seq mono">#{entry.seq}</td>
       </tr>
     {/each}
+    {#if gapPending}
+      {@render gap()}
+    {/if}
   </tbody>
 </table>
 
@@ -154,6 +170,14 @@
     /* Not `outline`: on the light theme's log that is just under 4.5:1. */
     color: var(--md-sys-color-on-surface-variant);
     font-size: var(--md-sys-typescale-label-small-size);
+  }
+
+  tr.gap td {
+    padding: 6px 24px;
+    border-block: 1px dashed var(--md-sys-color-outline-variant);
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: var(--md-sys-typescale-label-small-size);
+    text-align: center;
   }
 
   tr.fresh {

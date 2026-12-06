@@ -130,8 +130,11 @@ Planned, not implemented yet *(planned, [M5](../ROADMAP.md#m5-web-ui-))*:
   plain text.
 - **Wipe everything** (`DELETE /api/v1/speech`, with a confirmation that names how many sessions
   it removes). Tests and agents don't need it: they start sessions.
-- The gap to the previous entry, a `voice` / `connectionId` badge when there are several voices,
-  and a gap row when the bridge reports `truncated: true`.
+- The gap to the previous entry and a `voice` / `connectionId` badge when there are several voices.
+
+A live log shows a dashed **gap row** ("Entries missing here") where the stream reported
+`truncated`: entries dropped from a full buffer, or lost to a clear or a bridge restart while the
+connection was down. The rows above it stay; the ones the bridge no longer has are not shown.
 
 ## Actions
 
