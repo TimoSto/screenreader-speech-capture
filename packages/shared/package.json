@@ -9,7 +9,8 @@
     "./rules": "./src/rules/index.ts",
     "./platform-paths": "./src/platform-paths.ts",
     "./config-file": "./src/config-file.ts",
-    "./openapi-spec": "./src/openapi/spec.ts"
+    "./openapi-spec": "./src/openapi/spec.ts",
+    "./openapi-routes": "./src/openapi/routes.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

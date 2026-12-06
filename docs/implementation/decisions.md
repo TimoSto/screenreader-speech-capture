@@ -33,6 +33,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
 - [The bridge refuses what it would ignore](#the-bridge-refuses-what-it-would-ignore) ([#318](https://github.com/TimoSto/screenreader-speech-capture/pull/318))
 - [Cross-site reads are refused, user regexes are not limited](#cross-site-reads-are-refused-user-regexes-are-not-limited) ([#443](https://github.com/TimoSto/screenreader-speech-capture/pull/443))
+- [The routes are declared in the spec and checked by tests](#the-routes-are-declared-in-the-spec-and-checked-by-tests)
 
 **Capture, buffer and live feed**
 
@@ -1108,3 +1109,16 @@ Roboto Flex and Roboto Mono come in the latin and latin-ext subsets, woff2 only
 subsets (Cyrillic, Greek, Vietnamese) and the woff copies were about two thirds of these two fonts.
 Text in another script, as speech in Russian can be, shows in the next font of the stack
 (`system-ui`, `monospace`). That looks a little different, but reads the same.
+
+## The routes are declared in the spec and checked by tests
+
+Method, path and answer schema of an endpoint are written in `shared/src/openapi/spec.ts`, in the
+bridge's routes, in the client's `FetchBridgeApi` and in the UI server's `bridge-api.ts`. They are
+not generated from one route table in `shared`: the handlers can't live there, the spec's entries
+are mostly prose, parameters and error answers, and the two callers build their paths and handle
+errors differently, so a table would have been a fifth place with its own format. Tests bind them
+instead: the bridge's routes accept exactly what the spec documents, and each call of the client
+and the UI server goes to an endpoint of the spec and reads the answer with a schema its success
+responses name (`shared/src/openapi/routes.ts` lists them for the tests). Nothing checks the schema
+a bridge handler answers with; the answers are checked by the integration tests and by the callers'
+own checks. Revisit a table if a new endpoint keeps needing the same edit in all four places.

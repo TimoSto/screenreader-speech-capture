@@ -91,6 +91,11 @@ project and links into `docs/`.
   and with the real one only on Windows.
 - **Contract:** `adapters/in/http/dto/contract.test.ts` checks every DTO mapper's output against
   the schemas in `shared`; `shared/src/openapi/openapi.test.ts` fails when `openapi.yaml` drifts.
+  The spec's endpoints are bound to the bridge's routes (`bridge/test/request-contract.test.ts`) and
+  to the calls of the client and the UI server (`client/test/route-spec.test.ts`,
+  `ui/src/lib/server/bridge-route-spec.test.ts`): each call goes to an endpoint of the spec and
+  reads its answer with a schema its 2xx responses name
+  ([decision](decisions.md#the-routes-are-declared-in-the-spec-and-checked-by-tests)).
 - **Client:** unit tests use `packages/client/test/fakes.ts` (a fake bridge and a virtual clock), so
   the cursor, waits, reconnects and timeouts run without sockets or real time.
   `test/bridge.test.ts` runs the library against a real bridge through the bridge's test helpers,
