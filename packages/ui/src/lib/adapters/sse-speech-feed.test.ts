@@ -50,6 +50,7 @@ function handlers() {
     onEntry: (e) => calls.push(`entry ${e.seq}`),
     onEntries: (es) => calls.push(`entries ${es.map((e) => e.seq).join(',')}`),
     onClear: () => calls.push('clear'),
+    onTruncated: () => calls.push('truncated'),
     onState: (s) => calls.push(`state ${s}`),
   };
   return { h, calls };
@@ -87,11 +88,12 @@ describe('SseSpeechFeed, live scope', () => {
     expect(calls).toEqual(['state connecting', 'entry 1', 'entry 2']);
   });
 
-  it('relays clear', () => {
+  it('relays clear and truncated', () => {
     const { h, calls } = handlers();
     feed.open(3, true, h);
     source().emit('clear');
-    expect(calls).toEqual(['state connecting', 'clear']);
+    source().emit('truncated');
+    expect(calls).toEqual(['state connecting', 'clear', 'truncated']);
   });
 
   it('shows a drop as reconnecting and a refused stream as failed', () => {
