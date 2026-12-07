@@ -130,7 +130,8 @@ packages/bridge/src/
       routes/        one file per resource → driving ports
       sse/           open SSE streams (SseHub) and the frame format
       proxy/         passes /playwright and /playwright-mcp through to the child services
-                     on loopback (HTTP streams and WebSocket tunnels); their routes
+                     on loopback (HTTP streams and WebSocket tunnels); `service-routes.ts`:
+                     each service's path and scheme
       dto/           domain → API contract mappers, one file per resource
     common/net/      the child services' loopback host, listen helper (PortUnavailableError for a port in use or not allowed,
                      else ListenError), port probe, reachable URLs of a listener,

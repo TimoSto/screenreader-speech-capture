@@ -20,15 +20,21 @@ export interface ServiceSettings {
 }
 
 /**
- * A service's port and version from the config: the Playwright server in the configured version,
- * MCP in the bundled one. Where it listens is the composition root's choice (loopback).
+ * A service's settings from the config: the Playwright server in the configured version, MCP in
+ * the bundled one. Each listens on the loopback address, whatever interface the HTTP API listens
+ * on: clients reach the services only through the bridge
+ * (docs/implementation/decisions.md#the-bridge-is-the-single-way-in).
  */
-export function serviceSettings(name: ServiceName, config: Config): Omit<ServiceSettings, 'host'> {
+export function serviceSettings(
+  name: ServiceName,
+  config: Config,
+  loopbackHost: string,
+): ServiceSettings {
   if (name === 'playwright') {
     const { port, version } = config.playwright;
-    return { port, version };
+    return { host: loopbackHost, port, version };
   }
-  return { port: config.mcp.port, version: null };
+  return { host: loopbackHost, port: config.mcp.port, version: null };
 }
 
 /** The settings with the version resolved (the configured one or the default). */

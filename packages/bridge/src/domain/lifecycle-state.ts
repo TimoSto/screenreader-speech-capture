@@ -1,4 +1,4 @@
-/** The bridge's state, as `GET /api/v1/status` reports it (`bridge.state`). */
+/** The bridge's state, which the status reports. */
 export type BridgeState = 'starting' | 'ready' | 'stopping';
 
 /**
@@ -16,13 +16,13 @@ export class LifecycleState {
    * Startup is complete. Ignored once the bridge is stopping: a shutdown is never undone.
    * Returns whether the bridge became ready.
    */
-  ready(): boolean {
+  markReady(): boolean {
     if (this.#state !== 'starting') return false;
     this.#state = 'ready';
     return true;
   }
 
-  stopping(): void {
+  beginStopping(): void {
     this.#state = 'stopping';
   }
 }

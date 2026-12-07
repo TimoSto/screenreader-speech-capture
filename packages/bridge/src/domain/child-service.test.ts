@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { nextAfterCrash, reachability, RESTART_POLICY, serviceSettings } from './child-service.js';
+import {
+  nextAfterCrash,
+  reachability,
+  RESTART_POLICY,
+  SERVICE_NAMES,
+  serviceSettings,
+} from './child-service.js';
 import { DEFAULT_CONFIG, mergeConfig } from './config/index.js';
 
 describe('nextAfterCrash', () => {
@@ -50,21 +56,30 @@ describe('reachability', () => {
 
 describe('serviceSettings', () => {
   const config = mergeConfig(DEFAULT_CONFIG, {
+    http: { host: '0.0.0.0' },
     playwright: { port: 3100, version: '1.66.0' },
     mcp: { port: 8900 },
   });
 
   it('runs the Playwright server in the configured version', () => {
-    expect(serviceSettings('playwright', config)).toEqual({
+    expect(serviceSettings('playwright', config, '127.0.0.1')).toEqual({
+      host: '127.0.0.1',
       port: 3100,
       version: '1.66.0',
     });
   });
 
   it('runs MCP in the bundled version', () => {
-    expect(serviceSettings('mcp', config)).toEqual({
+    expect(serviceSettings('mcp', config, '127.0.0.1')).toEqual({
+      host: '127.0.0.1',
       port: 8900,
       version: null,
     });
+  });
+
+  it('runs every service on loopback, whatever interface the HTTP API listens on', () => {
+    for (const name of SERVICE_NAMES) {
+      expect(serviceSettings(name, config, '::1').host).toBe('::1');
+    }
   });
 });

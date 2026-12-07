@@ -8,22 +8,9 @@ import type { ServiceProgram } from '../adapters/out/process/types.js';
 import type { Clock } from '../application/ports/out/clock.js';
 import { SupervisedService } from '../application/services/supervised-service.js';
 import type { ProcessSupervisor } from '../application/contracts/process-supervisor.js';
-import {
-  serviceSettings,
-  type ServiceName,
-  type ServiceSettings,
-} from '../domain/child-service.js';
+import { serviceSettings, type ServiceName } from '../domain/child-service.js';
 import type { Config } from '../domain/config/index.js';
 import type { TestSeams } from './test-seams.js';
-
-/**
- * A supervisor's settings: port and version from the config, and always loopback, whatever
- * interface the HTTP API listens on. Clients reach the services only through the bridge
- * (docs/implementation/decisions.md#the-bridge-is-the-single-way-in).
- */
-export function supervisorSettings(name: ServiceName, config: Config): ServiceSettings {
-  return { host: CHILD_HOST, ...serviceSettings(name, config) };
-}
 
 type ServiceOptions = Pick<TestSeams, 'playwrightDir' | 'playwrightLaunch' | 'mcpLaunch'>;
 
@@ -38,7 +25,7 @@ export function createSupervisors(
   const supervise = (name: ServiceName, program: ServiceProgram) =>
     new SupervisedService({
       name,
-      settings: supervisorSettings(name, config),
+      settings: serviceSettings(name, config, CHILD_HOST),
       ...program,
       clock,
       logger,

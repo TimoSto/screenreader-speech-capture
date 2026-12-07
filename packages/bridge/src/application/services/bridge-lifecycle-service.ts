@@ -9,7 +9,7 @@ import { errorDetail } from '../../domain/errors.js';
 
 interface BridgeLifecycleServiceDeps {
   /** The bridge's state, which this service moves on; the status reads it. */
-  state: Pick<LifecycleState, 'ready' | 'stopping'>;
+  state: Pick<LifecycleState, 'markReady' | 'beginStopping'>;
   /** Starts and stops speech capture on the TCP port. */
   tcp: TcpStartup;
   http: Listener;
@@ -49,7 +49,7 @@ export class BridgeLifecycleService implements BridgeLifecycle {
     // Not awaited: an install takes a while, and the API answers meanwhile.
     void this.#deps.childServices.startEnabled().then(() => {
       // Not once a shutdown has begun.
-      if (this.#deps.state.ready()) this.#deps.logger.info(this.#deps.readyMessage(ports));
+      if (this.#deps.state.markReady()) this.#deps.logger.info(this.#deps.readyMessage(ports));
     });
     return ports;
   }
@@ -73,7 +73,7 @@ export class BridgeLifecycleService implements BridgeLifecycle {
 
   async #shutdown(reason: string | undefined): Promise<void> {
     const { state, shutdown, tcp, http, childServices, logger } = this.#deps;
-    state.stopping();
+    state.beginStopping();
     logger.info(reason === undefined ? 'stopping' : `stopping (${reason})`);
     // Pending waits, captures and input answer 503 before the HTTP server closes their connections.
     shutdown.abort(shuttingDown());
