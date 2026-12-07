@@ -1029,6 +1029,13 @@ Not dependency-cruiser or eslint-plugin-boundaries: either would mean a second h
 rules or a resolver dependency that slows lint. The local rule is about 100 lines of path
 arithmetic, needs no dependency and reports in the editor like the other rules.
 
+Import cycles are a local rule too, `architecture/no-cycle`, and not `import-x/no-cycle`, for the
+same reasons: it shares the layer rule's resolver instead of a resolver plugin, and it costs
+under a second of `eslint .`. It follows value imports only. A cycle of type imports is erased
+before anything runs, so the rule allows it. Test files are exempt from the architecture rules
+because they wire real in-memory adapters, and nothing imports a test file, so a test can't be
+part of a cycle.
+
 ## Contracts between services live in `application/contracts`, not in the ports
 
 Some interfaces are implemented by one service and used by another: `ProcessSupervisor`

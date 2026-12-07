@@ -17,7 +17,8 @@ const IMPORTS = 'no-restricted-imports';
 const GLOBALS = 'no-restricted-globals';
 const PROPERTIES = 'no-restricted-properties';
 const SYNTAX = 'no-restricted-syntax';
-const RULES = new Set([LAYERS, IMPORTS, GLOBALS, PROPERTIES, SYNTAX]);
+const NO_CYCLE = 'architecture/no-cycle';
+const RULES = new Set([LAYERS, IMPORTS, GLOBALS, PROPERTIES, SYNTAX, NO_CYCLE]);
 
 interface Case {
   file: string;
@@ -33,7 +34,7 @@ const ui = (file: string) => `packages/ui/src/${file}`;
 
 const cases: Record<string, Case[]> = {
   'the hexagon layers (bridge and client)': [
-    { file: bridge('domain/session.ts'), code: "import './speech-log.js';", rules: [] },
+    { file: bridge('domain/session.ts'), code: "import './label.js';", rules: [] },
     {
       file: bridge('domain/session.ts'),
       code: `import { API_LIMITS } from '${SHARED}/rules';`,
@@ -49,15 +50,23 @@ const cases: Record<string, Case[]> = {
       code: "import '../adapters/out/clock/x.js';",
       rules: [LAYERS],
     },
-    { file: bridge('domain/session.ts'), code: "import '../main.js';", rules: [LAYERS] },
-    { file: bridge('domain/session.ts'), code: "import '../bin/cli.js';", rules: [LAYERS] },
+    { file: bridge('domain/session.ts'), code: "import '../main.js';", rules: [LAYERS, NO_CYCLE] },
+    {
+      file: bridge('domain/session.ts'),
+      code: "import '../bin/cli.js';",
+      rules: [LAYERS, NO_CYCLE],
+    },
     {
       file: bridge('domain/session.ts'),
       code: "export * from '../composition/x.js';",
       rules: [LAYERS],
     },
     { file: client('domain/run-label.ts'), code: "import '../index.js';", rules: [LAYERS] },
-    { file: client('domain/run-label.ts'), code: "import '../playwright.js';", rules: [LAYERS] },
+    {
+      file: client('domain/run-label.ts'),
+      code: "import '../playwright.js';",
+      rules: [LAYERS, NO_CYCLE],
+    },
     { file: bridge('domain/x.mts'), code: "import '../adapters/x.js';", rules: [LAYERS] },
     { file: bridge('domain/x.cts'), code: "import '../adapters/x.js';", rules: [LAYERS] },
     { file: bridge('application/services/x.ts'), code: "import '../../domain/x.js';", rules: [] },
@@ -325,7 +334,7 @@ const cases: Record<string, Case[]> = {
     {
       file: 'packages/shared/src/rules/limits.ts',
       code: "import '../speech.js';",
-      rules: [IMPORTS, LAYERS],
+      rules: [IMPORTS, LAYERS, NO_CYCLE],
     },
     { file: 'packages/shared/src/speech.ts', code: "import 'node:path';", rules: [IMPORTS] },
     {
@@ -517,6 +526,36 @@ const cases: Record<string, Case[]> = {
     { file: ui('lib/core/x.ts'), code: 'export const m = import.meta.url;', rules: [SYNTAX] },
     { file: ui('lib/adapters/x.ts'), code: 'export const d = new Date();', rules: [] },
     { file: ui('lib/adapters/x.ts'), code: 'class A { private x = 1; }', rules: [SYNTAX] },
+  ],
+  // `require` is no way around the layers.
+  'require()': [
+    {
+      file: bridge('adapters/out/x/y.ts'),
+      code: "require('../../../application/services/x.js');",
+      rules: [LAYERS],
+    },
+    { file: bridge('adapters/out/x/y.ts'), code: "require('./z.js');", rules: [] },
+  ],
+  // Each case imports a real file that already imports the linted one (value imports).
+  'import cycles': [
+    { file: bridge('domain/session.ts'), code: "import './speech-log.js';", rules: [NO_CYCLE] },
+    {
+      file: client('domain/errors.ts'),
+      code: "import { x } from './native-input.js';",
+      rules: [NO_CYCLE],
+    },
+    {
+      file: client('domain/errors.ts'),
+      code: "import type { X } from './native-input.js';",
+      rules: [],
+    },
+    {
+      file: 'packages/shared/src/rules/error-text.ts',
+      code: "export * from './index.js';",
+      rules: [NO_CYCLE],
+    },
+    { file: ui('lib/core/config.ts'), code: "import './settings.js';", rules: [NO_CYCLE] },
+    { file: bridge('domain/session.test.ts'), code: "import './speech-log.js';", rules: [] },
   ],
   e2e: [
     { file: 'e2e/api/x.ts', code: "import '../../packages/bridge/src/main.js';", rules: [IMPORTS] },

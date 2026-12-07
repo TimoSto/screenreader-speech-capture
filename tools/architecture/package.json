@@ -2,13 +2,15 @@
   "name": "@screenreader-speech-capture/architecture",
   "version": "0.0.0",
   "private": true,
-  "description": "The ESLint rule that checks the layers (architecture/layers) and the test that pins every architecture rule.",
+  "description": "The ESLint rules that check the layers (architecture/layers) and import cycles (architecture/no-cycle), and the test that pins every architecture rule.",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/estree": "1.0.10",
-    "eslint": "10.16.0"
+    "eslint": "10.16.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
   }
 }

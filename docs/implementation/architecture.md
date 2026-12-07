@@ -198,7 +198,7 @@ A driven adapter imports its own folder and, of the other driven adapters, only 
 only the HTTP server's interfaces for what it hosts (`http/pass-through.ts`, `http/ui-handler.ts`):
 the proxy and the web UI depend on their host, never the reverse.
 
-ESLint enforces all of this, in `eslint.config.js`, with two rules:
+ESLint enforces all of this, in `eslint.config.js`, with three rules:
 
 - **`architecture/layers`** (`tools/architecture/src/layers-rule.js`) checks the imports of a
   package's own files. It resolves every relative and `#lib` import to a path and allows only the
@@ -206,6 +206,12 @@ ESLint enforces all of this, in `eslint.config.js`, with two rules:
   the package is an error (other packages are imported by name). A file in a folder that no layer
   names may import none of its package's files: a new folder must be given a layer first
   ([decision](decisions.md#layers-are-an-allowlist-of-folders-checked-on-resolved-paths)).
+  `require('…')` is checked like an import.
+- **`architecture/no-cycle`** (`tools/architecture/src/cycle-rule.js`) forbids import cycles
+  between the files of a package. In a cycle, which module runs first depends on which is
+  imported first, so a value can be read before it is set. Only value imports count: type
+  imports are erased, and `import()` runs after the modules are set up. Services may import each
+  other, so this rule is what keeps them from depending on each other in a circle.
 - **`no-restricted-imports`** checks package names. In the domain and the application only
   `shared/rules` is allowed: no Node built-in with or without the `node:` prefix, no npm package.
   The bridge and the client don't import each other.

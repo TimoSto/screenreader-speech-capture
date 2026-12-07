@@ -390,6 +390,12 @@ importers:
       eslint:
         specifier: 10.16.0
         version: 10.16.0
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      typescript-eslint:
+        specifier: 8.74.0
+        version: 8.74.0(eslint@10.16.0)(typescript@6.0.3)
 
   tools/fake-speech: {}
 

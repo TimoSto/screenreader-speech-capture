@@ -565,6 +565,13 @@ const architecture = [
   ...sharedLayers,
   ...uiLayers,
   {
+    // No value-import cycles within a package (tools/architecture/src/cycle-rule.js). Tests are
+    // exempt: nothing imports a test file, so it can't be part of a cycle.
+    files: [`packages/*/src/**/*.${TS}`],
+    ignores: ['**/*.test.ts'],
+    rules: { 'architecture/no-cycle': 'error' },
+  },
+  {
     files: ['e2e/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [e2eImports] }] },
   },
@@ -614,6 +621,8 @@ export default tseslint.config(
       '**/.svelte-kit/**',
       // Design reference (mockups, tokens), not app code.
       'docs/implementation/web-ui-design/**',
+      // Files the import-cycle rule's test reads; some import each other on purpose.
+      'tools/architecture/test/fixtures/**',
     ],
   },
   js.configs.recommended,
