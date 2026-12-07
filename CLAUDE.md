@@ -103,9 +103,13 @@ nothing of its package: **a new folder needs an entry in the layers of `eslint.c
 `platform-paths`, `config-file` and `openapi/`) stays free of Node built-ins. Domain/application (and
 `shared/rules`) also may not use the timer globals, `Date.now()` / `new Date()` / `Date()`,
 `AbortSignal.timeout`, `Math.random`, `import()`, `import.meta` or the I/O globals (`process`,
-`fetch`, `console`, `crypto`, `global`, `globalThis`, …; `innerLayerGlobals`): time and timers
-come through the `Clock` port, randomness from the composition root. Test files (`*.test.ts`) are
-exempt. `tools/architecture/src/architecture.test.ts` pins every rule with lint cases; extend it
+`fetch`, `console`, `crypto`, `global`, `globalThis`, …; `innerLayerGlobals`, `innerLayerSyntax`):
+time and timers come through the `Clock` port, randomness from the composition root. In the bridge
+only `domain/config` may cast to `Config` or `CheckedConfigPatch` (`as` / `<…>`): get one from
+`mergeConfig`, `validatePatch` or `settingsOf`. `no-restricted-syntax` is set only in
+`syntaxBlocks` (a later block's list replaces an earlier one): a new selector for some folders is a
+new block there, carved out of the others, and `architecture.test.ts` fails on any other block
+that sets it. Test files (`*.test.ts`) are exempt. `tools/architecture/src/architecture.test.ts` pins every rule with lint cases; extend it
 when a rule changes. When adding a feature, add a port and
 
 `packages/ui` has its own layer rules (`uiLayers`: `lib/core` pure, `lib/adapters` the only place for `fetch`/SSE, stores and components never do I/O, `lib/server` is the BFF); see `docs/implementation/architecture.md#the-web-ui-a-sveltekit-bff`.
