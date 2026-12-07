@@ -22,6 +22,11 @@ interface PlaywrightServerOptions {
   hiddenEnv?: readonly string[];
 }
 
+/** The arguments of `playwright run-server` on `host` (the runner's) and `port`. */
+export function runServerArgs(cli: string, host: string, port: number): string[] {
+  return [cli, 'run-server', '--port', String(port), '--host', host];
+}
+
 /** `playwright run-server` in the configured version, as a child service. */
 export function playwrightServer(options: PlaywrightServerOptions): ServiceProgram {
   const { cacheRoot } = options;
@@ -34,10 +39,7 @@ export function playwrightServer(options: PlaywrightServerOptions): ServiceProgr
       logger: output,
       signal,
     });
-    return {
-      command: process.execPath,
-      args: [cli, 'run-server', '--port', String(port), '--host', host],
-    };
+    return { command: process.execPath, args: runServerArgs(cli, host, port) };
   };
   return {
     runner: childProcessRunner({

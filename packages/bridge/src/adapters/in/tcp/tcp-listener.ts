@@ -47,7 +47,8 @@ export class TcpListener {
     server.on('error', (error) => this.#logger.error(`TCP listener error: ${error.message}`));
     this.#server = server;
     this.#track.listening({ host: settings.host, port, encoding: settings.encoding });
-    // `debug`: the summary logged when the bridge is ready has the address (composition/summary.ts).
+    // `debug`: the summary logged when the bridge is ready has the address
+    // (adapters/out/log/ready-summary.ts).
     this.#logger.debug(
       `listening on ${describeAddress(settings.host, port)}, encoding ${settings.encoding}`,
     );

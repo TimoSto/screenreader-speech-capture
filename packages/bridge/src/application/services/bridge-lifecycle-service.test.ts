@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../test/fakes.js';
+import { LifecycleState } from '../../domain/lifecycle-state.js';
 import type { AppError } from '../../domain/errors.js';
 import type { Listener } from '../ports/out/listener.js';
 import { BridgeLifecycleService } from './bridge-lifecycle-service.js';
@@ -17,6 +18,7 @@ function setup(fail: Failures = {}) {
   let servicesStarted!: () => void;
   let uiLoaded!: () => void;
   const logger = new MemoryLogger();
+  const state = new LifecycleState();
   const run = (action: 'start' | 'stop', part: Part) => {
     calls.push(`${action} ${part}`);
     return fail[action]?.includes(part)
@@ -27,7 +29,8 @@ function setup(fail: Failures = {}) {
     start: () => run('start', part).then(() => port),
     stop: () => run('stop', part),
   });
-  const lifecycle: BridgeLifecycleService = new BridgeLifecycleService({
+  const lifecycle = new BridgeLifecycleService({
+    state,
     tcp: listener('tcp', 4449),
     http: listener('http', 5151),
     httpListening: (port) => {
@@ -43,7 +46,7 @@ function setup(fail: Failures = {}) {
     },
     shutdown: {
       abort: (reason: AppError) =>
-        void calls.push(`end requests ${reason.kind} while ${lifecycle.state()}`),
+        void calls.push(`end requests ${reason.kind} while ${state.current()}`),
     },
     readyMessage: (ports) => `ready on ${ports.tcp} and ${ports.http}`,
     logger,
@@ -52,6 +55,7 @@ function setup(fail: Failures = {}) {
     calls,
     logger,
     lifecycle,
+    state,
     uiLoaded: () => uiLoaded(),
     servicesStarted: () => servicesStarted(),
     /** Starts the bridge and lets the UI load at once. */
@@ -90,14 +94,14 @@ describe('BridgeLifecycleService', () => {
   });
 
   it('is ready once the child services have settled', async () => {
-    const { lifecycle, start, servicesStarted, logger } = setup();
-    expect(lifecycle.state()).toBe('starting');
+    const { state, start, servicesStarted, logger } = setup();
+    expect(state.current()).toBe('starting');
     await start();
     await flush();
-    expect(lifecycle.state()).toBe('starting');
+    expect(state.current()).toBe('starting');
     servicesStarted();
     await flush();
-    expect(lifecycle.state()).toBe('ready');
+    expect(state.current()).toBe('ready');
     expect(logger.lines).toContain('info ready on 4449 and 5151');
   });
 
@@ -115,12 +119,13 @@ describe('BridgeLifecycleService', () => {
   });
 
   it('does not report ready after a stop has begun', async () => {
-    const { lifecycle, start, servicesStarted } = setup();
+    const { lifecycle, state, start, servicesStarted, logger } = setup();
     await start();
     await lifecycle.stop();
     servicesStarted();
     await flush();
-    expect(lifecycle.state()).toBe('stopping');
+    expect(state.current()).toBe('stopping');
+    expect(logger.lines).not.toContain('info ready on 4449 and 5151');
   });
 
   it('stops every part even if one fails, then rethrows', async () => {

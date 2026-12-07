@@ -7,8 +7,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { eventually } from '../../../../test/helpers.js';
 import type { RunningProcess } from '../../../application/ports/out/process-runner.js';
+import { CHILD_HOST } from '../../common/net/child-host.js';
 import { childProcessRunner } from './child-process-runner.js';
-import type { Command } from './types.js';
+import type { Command, ListenSettings } from './types.js';
 import { FAKE_SERVICE, alive } from '../../../../test/processes.js';
 
 const processes: RunningProcess[] = [];
@@ -32,10 +33,7 @@ async function run(command: Command, hiddenEnv?: readonly string[]) {
     output,
     hiddenEnv,
   });
-  const spawn = await runner.prepare(
-    { host: '127.0.0.1', port: 1, version: '1' },
-    new AbortController().signal,
-  );
+  const spawn = await runner.prepare({ port: 1, version: '1' }, new AbortController().signal);
   const child = spawn();
   processes.push(child);
   return { runner, child, output };
@@ -48,6 +46,20 @@ const printed = (output: MemoryLogger, text: string) =>
   );
 
 describe('childProcessRunner', () => {
+  it('has the program listen on the host it probes, loopback', async () => {
+    const prepared: ListenSettings[] = [];
+    const runner = childProcessRunner({
+      prepare: (settings) => {
+        prepared.push(settings);
+        return Promise.resolve(fake());
+      },
+      output: new MemoryLogger(),
+    });
+    await runner.prepare({ port: 3100, version: '1' }, new AbortController().signal);
+    expect(prepared).toEqual([{ host: CHILD_HOST, port: 3100, version: '1' }]);
+    expect(CHILD_HOST).toBe('127.0.0.1');
+  });
+
   it("writes the child's output to the log", async () => {
     const { output, child } = await run(fake());
     await printed(output, 'info Listening on');
@@ -104,13 +116,13 @@ describe('childProcessRunner', () => {
     expect(alive(grandchild)).toBe(false);
   });
 
-  it('tells whether a port is open', async () => {
-    const server = net.createServer().listen(0, '127.0.0.1');
+  it('tells whether a port is open on the loopback host', async () => {
+    const server = net.createServer().listen(0, CHILD_HOST);
     await once(server, 'listening');
     const { port } = server.address() as net.AddressInfo;
     const { runner } = await run(fake());
     try {
-      await expect(runner.portOpen('127.0.0.1', port)).resolves.toBe(true);
+      await expect(runner.portOpen(port)).resolves.toBe(true);
     } finally {
       server.close();
     }

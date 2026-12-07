@@ -4,19 +4,16 @@ import { type Duplex, pipeline } from 'node:stream';
 import type { Logger } from '../../../../application/ports/out/logger.js';
 import type { Reachability } from '../../../../domain/child-service.js';
 import { CHILD_HOST } from '../../../common/net/child-host.js';
+import type { ServiceRoute } from '../../../common/net/service-route.js';
 import { AppError } from '../../../../domain/errors.js';
 import { sendError, sendSocketError } from '../errors.js';
 
 /** A child service the bridge passes through on its HTTP port (docs/usage/playwright-mcp.md). */
-export interface ProxyRoute {
+export interface ProxyRoute extends ServiceRoute {
   /** For log lines and errors, for example `playwright`. */
   readonly name: string;
-  /** The path on the bridge, for example `/playwright`. Matched exactly; the query is kept. */
-  readonly path: string;
   /** The path on the child service the request goes to, for example `/mcp`. */
   readonly upstreamPath: string;
-  /** `ws`: clients connect with a WebSocket (the Playwright server); `http`: plain requests. */
-  readonly scheme: 'ws' | 'http';
   /** The child's port on {@link CHILD_HOST} while it runs, otherwise why it can't be reached. */
   target(): Reachability;
 }

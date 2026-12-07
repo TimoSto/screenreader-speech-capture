@@ -5,6 +5,7 @@ import type {
   ProcessRunner,
   RunningProcess,
 } from '../../../application/ports/out/process-runner.js';
+import { CHILD_HOST } from '../../common/net/child-host.js';
 import { portOpen } from '../../common/net/port-probe.js';
 import { childEnv, killTree, pipeLines, trackTree, treeSpawnOptions } from './process-tree.js';
 import type { Command, Prepare } from './types.js';
@@ -36,13 +37,17 @@ function run(command: Command, { output, hiddenEnv }: ChildProcessRunnerOptions)
   return { pid: child.pid ?? null, exited, kill: () => killTree(child) };
 }
 
-/** Runs a child service as processes without a shell. `kill` ends the whole process tree. */
+/**
+ * Runs a child service as processes without a shell. `kill` ends the whole process tree. The one
+ * home of where a child listens: the program gets {@link CHILD_HOST} to bind to, and the port is
+ * probed there (docs/implementation/decisions.md#the-bridge-is-the-single-way-in).
+ */
 export function childProcessRunner(options: ChildProcessRunnerOptions): ProcessRunner {
   return {
     prepare: async (settings, signal) => {
-      const command = await options.prepare(settings, signal);
+      const command = await options.prepare({ ...settings, host: CHILD_HOST }, signal);
       return () => run(command, options);
     },
-    portOpen,
+    portOpen: (port) => portOpen(CHILD_HOST, port),
   };
 }

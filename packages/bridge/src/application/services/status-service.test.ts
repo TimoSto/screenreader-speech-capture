@@ -3,7 +3,7 @@ import { SERVICE_NAMES } from '../../domain/child-service.js';
 import { DEFAULT_CONFIG } from '../../domain/config/index.js';
 import type { CaptureStatus } from '../../domain/capture-state.js';
 import { SpeechLog } from '../../domain/speech-log.js';
-import type { BridgeState } from '../ports/in/get-status.js';
+import type { BridgeState } from '../../domain/lifecycle-state.js';
 import { StatusService } from './status-service.js';
 
 const STARTED_AT = new Date('2026-11-07T13:00:00.000Z');
@@ -12,7 +12,7 @@ function setup(capture: CaptureStatus) {
   const log = new SpeechLog(10);
   const bridge = { state: 'starting' as BridgeState };
   const status = new StatusService({
-    state: () => bridge.state,
+    state: { current: () => bridge.state },
     capture: { captureStatus: () => capture },
     log,
     supervisors: {

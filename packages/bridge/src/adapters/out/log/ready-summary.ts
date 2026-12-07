@@ -1,13 +1,15 @@
-import { describeAddress, reachableUrls } from '../adapters/common/net/reachable-urls.js';
-import type { BoundPorts } from '../application/ports/in/lifecycle.js';
-import type { Status } from '../application/ports/in/get-status.js';
-import { SERVICE_NAMES, SERVICE_TITLES } from '../domain/child-service.js';
-import type { Availability } from '../domain/availability.js';
-import type { Config } from '../domain/config/index.js';
-import { SERVICE_ROUTES } from './service-routes.js';
+import { describeAddress, reachableUrls } from '../../common/net/reachable-urls.js';
+import type { ServiceRoute } from '../../common/net/service-route.js';
+import type { BoundPorts } from '../../../application/ports/in/lifecycle.js';
+import type { Status } from '../../../application/ports/in/get-status.js';
+import { SERVICE_NAMES, SERVICE_TITLES, type ServiceName } from '../../../domain/child-service.js';
+import type { Availability } from '../../../domain/availability.js';
+import type { Config } from '../../../domain/config/index.js';
 
 interface SummaryInput {
   config: Config;
+  /** Each child service's path and scheme on the HTTP port (the proxy's routes). */
+  routes: Readonly<Record<ServiceName, ServiceRoute>>;
   ports: BoundPorts;
   services: Status['services'];
   /** Whether the web UI is served on the HTTP port. */
@@ -21,7 +23,8 @@ interface SummaryInput {
 /**
  * The block logged when the bridge is ready: what listens where, and which child services run.
  * It is the one place to look for the URLs to use and for a component that did not start
- * (docs/usage/operations.md#line-format).
+ * (docs/usage/operations.md#line-format). The composition root hands it to the lifecycle as its
+ * `ReadyMessage`.
  */
 export function readySummary(input: SummaryInput): string {
   const { config, ports, services } = input;
@@ -33,7 +36,7 @@ export function readySummary(input: SummaryInput): string {
     ['HTTP API', httpUrls],
   );
   for (const name of SERVICE_NAMES) {
-    const { path, scheme } = SERVICE_ROUTES[name];
+    const { path, scheme } = input.routes[name];
     const { state, version } = services[name];
     const urls = reachableUrls(scheme, config.http.host, ports.http)
       .map((url) => `${url}${path}`)

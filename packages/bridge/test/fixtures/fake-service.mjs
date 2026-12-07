@@ -1,5 +1,6 @@
 // Stands in for a child service (Playwright server) in tests. Usage:
-//   node fake-service.mjs --port <n> [--http] [--exit <code>] [--pid <file>] [--grandchild <pid file>]
+//   node fake-service.mjs --port <n> [--host <address>] [--http] [--exit <code>] [--pid <file>] [--grandchild <pid file>]
+// --host: the address to listen on (default 127.0.0.1).
 // --http: speak HTTP (the proxy tests). A POST is answered with `{ method, url, headers, body }`
 //   as JSON, a GET with an event stream that stays open after its first event, and a WebSocket
 //   upgrade with `101` (its `x-seen-*` headers show what arrived), then echoes every byte.
@@ -16,6 +17,7 @@ import { parseArgs } from 'node:util';
 const { values } = parseArgs({
   options: {
     port: { type: 'string' },
+    host: { type: 'string', default: '127.0.0.1' },
     exit: { type: 'string' },
     grandchild: { type: 'string' },
     pid: { type: 'string' },
@@ -40,7 +42,7 @@ if (values.grandchild !== undefined) {
 }
 
 const server = values.http ? httpServer() : net.createServer((socket) => socket.end());
-server.listen(Number(values.port), '127.0.0.1', () => {
+server.listen(Number(values.port), values.host, () => {
   console.log(`Listening on ${server.address().port}`);
 });
 

@@ -1,7 +1,6 @@
 // Real child processes in tests. No bridge and no hooks, so a unit test can import it too.
 import path from 'node:path';
-import type { Prepare } from '../src/adapters/out/process/types.js';
-import type { ResolvedSettings } from '../src/domain/child-service.js';
+import type { ListenSettings, Prepare } from '../src/adapters/out/process/types.js';
 
 /** Stands in for the Playwright server and Playwright MCP (see the file for its flags). */
 export const FAKE_SERVICE = path.resolve(import.meta.dirname, 'fixtures/fake-service.mjs');
@@ -27,7 +26,7 @@ export function fakeLaunch({
 }: {
   pidFile?: string | undefined;
   args?: readonly string[];
-  started?: ResolvedSettings[];
+  started?: ListenSettings[];
 } = {}): Prepare {
   return (settings) => {
     started?.push(settings);
@@ -35,7 +34,7 @@ export function fakeLaunch({
       command: process.execPath,
       args: [
         FAKE_SERVICE,
-        ...['--port', String(settings.port)],
+        ...['--host', settings.host, '--port', String(settings.port)],
         ...(pidFile === undefined ? [] : ['--pid', pidFile]),
         ...args,
       ],

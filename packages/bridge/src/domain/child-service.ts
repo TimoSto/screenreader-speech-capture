@@ -1,4 +1,5 @@
 // Child services the bridge supervises (docs/usage/operations.md#child-service-crashes).
+import type { Config } from './config/index.js';
 
 /** The child services, by the config section each follows. */
 export type ServiceName = 'playwright' | 'mcp';
@@ -11,16 +12,30 @@ export const SERVICE_TITLES: Readonly<Record<ServiceName, string>> = {
   mcp: 'Playwright MCP',
 };
 
-/** Where and which version a child service runs. `version: null` = the bundled default. */
+/**
+ * Which port and version a child service runs on. `version: null` = the bundled default. Where it
+ * listens is not a setting: always on loopback
+ * (docs/implementation/decisions.md#the-bridge-is-the-single-way-in).
+ */
 export interface ServiceSettings {
-  readonly host: string;
   readonly port: number;
   readonly version: string | null;
 }
 
+/**
+ * A service's settings from the config: the Playwright server in the configured version, MCP in
+ * the bundled one.
+ */
+export function serviceSettings(name: ServiceName, config: Config): ServiceSettings {
+  if (name === 'playwright') {
+    const { port, version } = config.playwright;
+    return { port, version };
+  }
+  return { port: config.mcp.port, version: null };
+}
+
 /** The settings with the version resolved (the configured one or the default). */
 export interface ResolvedSettings {
-  readonly host: string;
   readonly port: number;
   readonly version: string;
 }

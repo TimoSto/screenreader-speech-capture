@@ -7,9 +7,8 @@ import type { ServiceProgram } from '../adapters/out/process/types.js';
 import type { Clock } from '../application/ports/out/clock.js';
 import { SupervisedService } from '../application/services/supervised-service.js';
 import type { ProcessSupervisor } from '../application/contracts/process-supervisor.js';
-import type { ServiceName } from '../domain/child-service.js';
+import { serviceSettings, type ServiceName } from '../domain/child-service.js';
 import type { Config } from '../domain/config/index.js';
-import { serviceSettings } from './service-settings.js';
 import type { TestSeams } from './test-seams.js';
 
 type ServiceOptions = Pick<TestSeams, 'playwrightDir' | 'playwrightLaunch' | 'mcpLaunch'>;

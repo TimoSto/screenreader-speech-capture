@@ -106,7 +106,8 @@ packages/bridge/src/
     ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessRunner, InputInjector,
                      WindowSystem, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
-                     PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock
+                     PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
+                     ReadyMessage (the summary logged once the bridge is ready)
     services/        use-case implementations (only depend on domain + ports): SpeechService,
                      SessionService, WaitForSpeechService, NativeInputService,
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
@@ -130,16 +131,19 @@ packages/bridge/src/
       routes/        one file per resource → driving ports
       sse/           open SSE streams (SseHub) and the frame format
       proxy/         passes /playwright and /playwright-mcp through to the child services
-                     on loopback (HTTP streams and WebSocket tunnels)
+                     on loopback (HTTP streams and WebSocket tunnels); `service-routes.ts`:
+                     each service's path and scheme
       dto/           domain → API contract mappers, one file per resource
-    common/net/      the child services' loopback host, listen helper (PortUnavailableError for a port in use or not allowed,
-                     else ListenError), port probe, reachable URLs of a listener,
+    common/net/      the child services' loopback host and the shape of their routes on the
+                     HTTP port, listen helper (PortUnavailableError for a port in use or not
+                     allowed, else ListenError), port probe, reachable URLs of a listener,
                      used by in and out adapters
     in/cli/          flags / env → startup overrides (win over the config file)
     out/memory/      in-process event bus
     out/fs-config/   config.json in %APPDATA%
     out/process/     ProcessRunner on child processes: prepare, spawn, port check,
-                     process-tree kill (SupervisedService holds the readiness and restart rules)
+                     process-tree kill (SupervisedService holds the readiness and restart rules);
+                     the runner chooses the loopback host the program binds to and probes it
     out/npm/         per-version npm install into a temp folder, renamed when complete
     out/playwright/  the Playwright server as such a program (installs the configured version)
     out/mcp/         Playwright MCP as such a program
@@ -148,21 +152,24 @@ packages/bridge/src/
                      the numpad keys robotjs can't send
     out/input/       DisabledInputInjector, DisabledWindowSystem: answer INPUT_DISABLED with the
                      reason (no foreground window to tell); the ExtendedKeyboard interface
-    out/log/         bridge log: console + file, prefixes, colours, rotation
+    out/log/         bridge log: console + file, prefixes, colours, rotation; the ready summary
+                     (the lifecycle's ReadyMessage)
     out/clock/       system clock
     out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
   main.ts            composition root: startBridge, the only place adapters are wired to ports
-  composition/       its helpers: logging, building the speech core, native input, the HTTP
-                     server, the supervisors and proxy routes, loading robotjs / koffi, the
-                     ready summary, `TestSeams` (what tests may replace).
+  composition/       its helpers: logging, building the speech core, TCP capture, native
+                     input, the HTTP server, the supervisors and proxy routes, loading
+                     robotjs / koffi, `TestSeams` (what tests may replace).
                      Rules belong in the services; this only constructs and connects
   bin/cli.ts         executable: parses argv and handles signals (adapters/in/cli), starts
                      main.ts, which also gives it the forced kill and the output flush
 ```
 
 The bridge has two lifecycle pieces, on different sides of the hexagon. `BridgeLifecycleService`
-owns what starting and stopping the bridge means (the order, the state, one shutdown).
+owns what starting and stopping the bridge means (the order, the state, one shutdown). It moves the
+state on in the domain's `LifecycleState`, which `StatusService` reads, so neither service needs
+the other.
 `adapters/in/cli/lifecycle.ts` is about the process: it turns OS signals and crashes into a call of
 `stop()`, puts a time limit on it and picks the exit code.
 

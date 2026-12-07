@@ -17,6 +17,11 @@ export function bundledMcp(): { version: string; cli: string } {
   return { version, cli: path.join(path.dirname(manifest), 'cli.js') };
 }
 
+/** The arguments of MCP's `cli.js` on `host` (the runner's) and `port`. */
+export function mcpArgs(cli: string, host: string, port: number): string[] {
+  return [cli, '--port', String(port), '--host', host, '--browser', 'chromium', '--isolated'];
+}
+
 interface PlaywrightMcpOptions {
   /** `[playwright-mcp]` log. */
   output: Logger;
@@ -46,10 +51,7 @@ export function playwrightMcp(options: PlaywrightMcpOptions): ServiceProgram {
         signal,
       },
     );
-    return {
-      command: process.execPath,
-      args: [cli, '--port', String(port), '--host', host, '--browser', 'chromium', '--isolated'],
-    };
+    return { command: process.execPath, args: mcpArgs(cli, host, port) };
   };
   return {
     runner: childProcessRunner({
