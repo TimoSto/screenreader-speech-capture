@@ -1,4 +1,4 @@
-import type { ServiceStatus } from '../../domain/child-service.js';
+import type { ServiceStatus } from '../../../domain/child-service.js';
 
 /**
  * One supervised child service (docs/usage/operations.md#child-service-crashes): installs it if

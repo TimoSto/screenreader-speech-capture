@@ -6,7 +6,7 @@ import { playwrightServer } from '../adapters/out/playwright/playwright-server.j
 import type { ServiceProgram } from '../adapters/out/process/types.js';
 import type { Clock } from '../application/ports/out/clock.js';
 import { SupervisedService } from '../application/services/supervised-service.js';
-import type { ProcessSupervisor } from '../application/support/process-supervisor.js';
+import type { ProcessSupervisor } from '../application/ports/internal/process-supervisor.js';
 import type { ServiceName } from '../domain/child-service.js';
 import type { Config } from '../domain/config/index.js';
 import { serviceSettings } from './service-settings.js';

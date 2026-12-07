@@ -31,12 +31,12 @@ function setup({ hang = false } = {}) {
     [201, 200],
   ]);
   const pids: Record<'mcp' | 'playwright', number | null> = { mcp: 100, playwright: 200 };
-  const supervisors = { mcp: { pid: () => pids.mcp }, playwright: { pid: () => pids.playwright } };
+  const processes = { pid: (name: 'mcp' | 'playwright') => pids[name] };
   const shutdown = new AbortController();
   const service = new NativeInputService({
     injector,
     windows,
-    supervisors,
+    processes,
     clock,
     log,
     logger,

@@ -1,9 +1,9 @@
 import { AppError, errorMessage } from '../../domain/errors.js';
-import type { TcpStartup } from '../support/tcp-startup.js';
+import type { TcpStartup } from '../ports/internal/tcp-startup.js';
 import { PortUnavailableError, type PortListener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { OperatorPrompt } from '../ports/out/operator-prompt.js';
-import type { StartupConfig } from '../support/startup-config.js';
+import type { StartupConfig } from '../ports/internal/startup-config.js';
 
 /**
  * Texts for messages about how else to set the port. The composition root supplies them, as it

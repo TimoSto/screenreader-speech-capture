@@ -148,15 +148,6 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
         bridgeLogger.error(`event listener failed: ${errorDetail(error)}`),
     });
     const supervisors = createSupervisors(config, seams, log, clock);
-    const { injector, windows, input, captures, focus } = await buildNativeInput({
-      seams,
-      log,
-      clock,
-      speechLog,
-      events,
-      supervisors,
-      shutdown: shutdown.signal,
-    });
     const configService = new ConfigService({
       store,
       logger: configLogger,
@@ -166,6 +157,15 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     });
     const activeConfig = () => configService.get();
     const childServices = new ChildServicesService({ supervisors, config: activeConfig });
+    const { injector, windows, input, captures, focus } = await buildNativeInput({
+      seams,
+      log,
+      clock,
+      speechLog,
+      events,
+      processes: childServices,
+      shutdown: shutdown.signal,
+    });
 
     const captureState = new CaptureState(() => clock.now());
     const tcp = new TcpListener(speech, captureState, log.for('speech-capture'), clock);

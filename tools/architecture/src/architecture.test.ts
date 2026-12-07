@@ -104,6 +104,33 @@ const cases: Record<string, Case[]> = {
       rules: [LAYERS],
     },
     { file: bridge('adapters/common/net/x.ts'), code: "import '../../out/x.js';", rules: [LAYERS] },
+    // ports/internal: the contracts between services, which no adapter sees.
+    {
+      file: bridge('application/services/x.ts'),
+      code: "import '../ports/internal/x.js';",
+      rules: [],
+    },
+    { file: bridge('application/ports/internal/x.ts'), code: "import '../out/x.js';", rules: [] },
+    {
+      file: bridge('composition/x.ts'),
+      code: "import '../application/ports/internal/x.js';",
+      rules: [],
+    },
+    {
+      file: bridge('adapters/in/http/x.ts'),
+      code: "import '../../../application/ports/internal/x.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('adapters/out/clock/x.ts'),
+      code: "import '../../../application/ports/internal/x.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('adapters/common/net/x.ts'),
+      code: "import '../../../application/ports/internal/x.js';",
+      rules: [LAYERS],
+    },
     // Driven adapters: their own folder and the shared ones, no other.
     { file: bridge('adapters/out/clock/x.ts'), code: "import './y.js';", rules: [] },
     { file: bridge('adapters/out/clock/sub/x.ts'), code: "import '../y.js';", rules: [] },

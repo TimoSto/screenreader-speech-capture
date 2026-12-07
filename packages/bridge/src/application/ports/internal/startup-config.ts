@@ -1,4 +1,4 @@
-import type { Config, ConfigPatch } from '../../domain/config/index.js';
+import type { Config, ConfigPatch } from '../../../domain/config/index.js';
 
 /**
  * What startup may do to the configuration, before the HTTP API answers. Services only: adapters

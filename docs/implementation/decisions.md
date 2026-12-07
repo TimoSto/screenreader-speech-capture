@@ -966,6 +966,20 @@ Not dependency-cruiser or eslint-plugin-boundaries: either would mean a second h
 rules or a resolver dependency that slows lint. The local rule is about 100 lines of path
 arithmetic, needs no dependency and reports in the editor like the other rules.
 
+## Contracts between services are ports in `ports/internal`
+
+Some interfaces are implemented by one service and used by another: `ProcessSupervisor`
+(`SupervisedService`), `ChildServices` and `ServiceProcesses` (`ChildServicesService`), `TcpStartup`,
+`StartupConfig` and `InputQueue`. They used to sit in `application/support/` with the helpers. That
+kept adapters away from them, since adapters may not import `support/`, but it hid them as ports:
+the folder said "helpers", and new contracts had no clear home.
+
+They are now declared ports in `application/ports/internal/`. The layer rules let services and the
+composition root import them, while adapters may import only `ports/in` and `ports/out`. So an
+adapter still can't reach `StartupConfig` (which may change the configuration in use) or drive the
+supervisors past `ManageConfig` and `BridgeLifecycle`. Moving them to `ports/in` would have made
+that a convention instead of a lint error. `support/` holds only helpers now.
+
 ## Private members are ECMAScript `#private`
 
 Classes used both TypeScript `private` and `#private`, sometimes in the same class. `private` holds

@@ -107,6 +107,10 @@ packages/bridge/src/
                      WindowSystem, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
                      PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock
+    ports/internal/  the contracts between services, which adapters may not import
+                     (decisions.md#contracts-between-services-are-ports-in-portsinternal):
+                     ProcessSupervisor, ChildServices (start, stop), ServiceProcesses (the pid of
+                     a child service), TcpStartup, StartupConfig, InputQueue
     services/        use-case implementations (only depend on domain + ports): SpeechService,
                      SessionService, WaitForSpeechService, NativeInputService,
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
@@ -117,9 +121,7 @@ packages/bridge/src/
     support/         helpers several services use: option checks, abort helpers (linked and
                      shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
                      replay then live events, paced, no gap: watch; followUntil adds the end and
-                     the timer: wait, capture), SerialInputQueue (InputQueue); and the
-                     contracts between services StartupConfig, ProcessSupervisor, TcpStartup
-                     and ChildServices (start, stop)
+                     the timer: wait, capture), SerialInputQueue (the InputQueue)
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture
@@ -199,7 +201,8 @@ that every rule still fires: a rule that stops matching would otherwise look lik
 
 In the bridge, a type that both in-ports and out-ports need lives in the domain, so neither folder
 imports the other. A service may use another's in-port (`InputCaptureService` drives
-`SendNativeInput`); a contract that only services use lives in `application/support`.
+`SendNativeInput`); a contract that only services use is a port in `application/ports/internal`,
+which adapters may not import.
 
 **Extending:**
 
