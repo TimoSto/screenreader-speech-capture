@@ -120,8 +120,9 @@ export class HttpServer {
     server.on('error', (error) => this.#deps.logger.error(`HTTP server error: ${error.message}`));
     this.#server = server;
     this.#allowedHosts = settings.allowedHosts;
-    // `debug` only: the ready summary (adapters/in/cli/ready-summary.ts) logs the same URLs. On 0.0.0.0 these
-    // lines name the addresses clients can use (docs/usage/operations.md#line-format).
+    // `debug` only: the ready summary (adapters/out/log/ready-summary.ts) logs the same URLs.
+    // On 0.0.0.0 these lines name the addresses clients can use
+    // (docs/usage/operations.md#line-format).
     this.#deps.logger.debug(`listening on ${describeListener('http', settings.host, port)}`);
     if (this.#deps.ui) {
       this.#deps.logger.debug(`web UI at ${describeListener('http', settings.host, port)}`);

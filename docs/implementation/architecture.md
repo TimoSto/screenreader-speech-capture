@@ -106,7 +106,8 @@ packages/bridge/src/
     ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessRunner, InputInjector,
                      WindowSystem, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
-                     PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock
+                     PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
+                     ReadyMessage (the summary logged once the bridge is ready)
     services/        use-case implementations (only depend on domain + ports): SpeechService,
                      SessionService, WaitForSpeechService, NativeInputService,
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
@@ -133,11 +134,11 @@ packages/bridge/src/
                      on loopback (HTTP streams and WebSocket tunnels); `service-routes.ts`:
                      each service's path and scheme
       dto/           domain → API contract mappers, one file per resource
-    common/net/      the child services' loopback host, listen helper (PortUnavailableError for a port in use or not allowed,
-                     else ListenError), port probe, reachable URLs of a listener,
+    common/net/      the child services' loopback host and the shape of their routes on the
+                     HTTP port, listen helper (PortUnavailableError for a port in use or not
+                     allowed, else ListenError), port probe, reachable URLs of a listener,
                      used by in and out adapters
-    in/cli/          flags / env → startup overrides (win over the config file), the ready
-                     summary logged once the bridge is ready
+    in/cli/          flags / env → startup overrides (win over the config file)
     out/memory/      in-process event bus
     out/fs-config/   config.json in %APPDATA%
     out/process/     ProcessRunner on child processes: prepare, spawn, port check,
@@ -151,7 +152,8 @@ packages/bridge/src/
                      the numpad keys robotjs can't send
     out/input/       DisabledInputInjector, DisabledWindowSystem: answer INPUT_DISABLED with the
                      reason (no foreground window to tell); the ExtendedKeyboard interface
-    out/log/         bridge log: console + file, prefixes, colours, rotation
+    out/log/         bridge log: console + file, prefixes, colours, rotation; the ready summary
+                     (the lifecycle's ReadyMessage)
     out/clock/       system clock
     out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`

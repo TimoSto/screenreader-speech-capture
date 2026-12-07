@@ -3,11 +3,11 @@
 import { setMaxListeners } from 'node:events';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { flushConsole } from './adapters/in/cli/lifecycle.js';
-import { readySummary } from './adapters/in/cli/ready-summary.js';
 import { SERVICE_ROUTES } from './adapters/in/http/proxy/service-routes.js';
 import { bridgeApiUrl } from './adapters/in/http/ui-mount.js';
 import { ListenHostCheck } from './adapters/common/net/host-check.js';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
+import { readySummary } from './adapters/out/log/ready-summary.js';
 import { FsConfigStore } from './adapters/out/fs-config/fs-config-store.js';
 import { flushTerminal } from './adapters/out/log/async-console.js';
 import { defaultConfigFile } from './adapters/out/platform/paths.js';
@@ -173,8 +173,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       pinned,
       speech,
       clock,
-      log,
-      configLogger,
+      logs: { capture: log.for('speech-capture'), config: configLogger },
       seams,
       cancelStart: options.cancelStart,
     });

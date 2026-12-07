@@ -22,7 +22,10 @@ export interface ServiceSettings {
   readonly version: string | null;
 }
 
-/** A service's settings from the config: the Playwright server in the configured version, MCP in the bundled one. */
+/**
+ * A service's settings from the config: the Playwright server in the configured version, MCP in
+ * the bundled one.
+ */
 export function serviceSettings(name: ServiceName, config: Config): ServiceSettings {
   if (name === 'playwright') {
     const { port, version } = config.playwright;

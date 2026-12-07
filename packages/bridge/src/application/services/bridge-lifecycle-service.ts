@@ -3,6 +3,7 @@ import type { ChildServices } from '../contracts/child-services.js';
 import type { TcpStartup } from '../contracts/tcp-startup.js';
 import type { Listener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
+import type { ReadyMessage } from '../ports/out/ready-message.js';
 import { shuttingDown } from '../support/abort.js';
 import type { LifecycleState } from '../../domain/lifecycle-state.js';
 import { errorDetail } from '../../domain/errors.js';
@@ -25,7 +26,7 @@ interface BridgeLifecycleServiceDeps {
    */
   shutdown: Pick<AbortController, 'abort'>;
   /** The message logged when the bridge is ready: a summary of what runs where. */
-  readyMessage: (ports: BoundPorts) => string;
+  readyMessage: ReadyMessage;
   /** `[bridge]` log. */
   logger: Logger;
 }

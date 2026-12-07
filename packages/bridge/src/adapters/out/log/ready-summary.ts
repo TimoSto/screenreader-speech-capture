@@ -1,15 +1,10 @@
 import { describeAddress, reachableUrls } from '../../common/net/reachable-urls.js';
+import type { ServiceRoute } from '../../common/net/service-route.js';
 import type { BoundPorts } from '../../../application/ports/in/lifecycle.js';
 import type { Status } from '../../../application/ports/in/get-status.js';
 import { SERVICE_NAMES, SERVICE_TITLES, type ServiceName } from '../../../domain/child-service.js';
 import type { Availability } from '../../../domain/availability.js';
 import type { Config } from '../../../domain/config/index.js';
-
-/** Where a child service is reached on the HTTP port. */
-interface ServiceRoute {
-  readonly path: string;
-  readonly scheme: 'ws' | 'http';
-}
 
 interface SummaryInput {
   config: Config;
@@ -28,7 +23,8 @@ interface SummaryInput {
 /**
  * The block logged when the bridge is ready: what listens where, and which child services run.
  * It is the one place to look for the URLs to use and for a component that did not start
- * (docs/usage/operations.md#line-format).
+ * (docs/usage/operations.md#line-format). The composition root hands it to the lifecycle as its
+ * `ReadyMessage`.
  */
 export function readySummary(input: SummaryInput): string {
   const { config, ports, services } = input;

@@ -1,5 +1,4 @@
 import { TcpListener } from '../adapters/in/tcp/tcp-listener.js';
-import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import type { StartupConfig } from '../application/contracts/startup-config.js';
 import type { TcpStartup } from '../application/contracts/tcp-startup.js';
 import type { RecordSpeech } from '../application/ports/in/record-speech.js';
@@ -22,9 +21,12 @@ interface TcpCaptureOptions {
   pinned: ReadonlyMap<ConfigField, string>;
   speech: RecordSpeech;
   clock: Clock;
-  log: BridgeLog;
-  /** `[config]` log, where the prompt warns. */
-  configLogger: Logger;
+  logs: {
+    /** `[speech-capture]` log of the listener. */
+    capture: Logger;
+    /** `[config]` log of the startup, where the prompt warns too. */
+    config: Logger;
+  };
   seams: Pick<TestSeams, 'prompt'>;
   /** Aborted to give up a pending question on the console. */
   cancelStart: AbortSignal | undefined;
@@ -38,17 +40,12 @@ export function buildTcpCapture(options: TcpCaptureOptions): {
   captureState: CaptureState;
   tcpStartup: TcpStartup;
 } {
-  const { config, clock, configLogger, seams } = options;
+  const { config, clock, logs, seams } = options;
   const captureState = new CaptureState(() => clock.now());
-  const tcp = new TcpListener(
-    options.speech,
-    captureState,
-    options.log.for('speech-capture'),
-    clock,
-  );
+  const tcp = new TcpListener(options.speech, captureState, logs.capture, clock);
   const prompt =
     seams.prompt === undefined
-      ? createOperatorPrompt((message) => configLogger.warn(message), options.cancelStart)
+      ? createOperatorPrompt((message) => logs.config.warn(message), options.cancelStart)
       : seams.prompt;
   const tcpStartup = new TcpStartupService({
     listener: {
@@ -59,7 +56,7 @@ export function buildTcpCapture(options: TcpCaptureOptions): {
     hints: tcpStartupHints(options.configLocation, options.pinned.get('tcp.port')),
     ...(prompt === null || prompt === undefined ? {} : { prompt }),
     configLocation: options.configLocation,
-    logger: configLogger,
+    logger: logs.config,
   });
   return { captureState, tcpStartup };
 }
