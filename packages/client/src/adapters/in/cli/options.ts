@@ -112,7 +112,7 @@ export function pinnedSession(raw: string | undefined): number | undefined {
 /**
  * The session `speech`, `text` and `wait` read: `--session <id|current>`, nothing with `--all`,
  * otherwise the `pinned` one, otherwise `active`: the current session, or the whole buffer when
- * none is current, resolved by the bridge in the same request (API 1.23). An explicit `--session
+ * none is current, resolved by the bridge in the same request. An explicit `--session
  * current` stays `'current'`: with none current that is the bridge's `NOT_FOUND`. `pinned` is
  * only checked when it is the one that counts.
  */

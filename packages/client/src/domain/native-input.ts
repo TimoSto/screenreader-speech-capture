@@ -1,5 +1,6 @@
 import type { FOCUS_TARGETS, MOUSE_BUTTONS } from '@screenreader-speech-capture/shared/rules';
 import { FocusError } from './errors.js';
+import type { SpeechEntry } from './speech-entry.js';
 
 /** A point on the screen in physical pixels (what the bridge's native click takes). */
 export interface ScreenPoint {
@@ -30,14 +31,34 @@ export interface ForegroundWindow {
   pid: number;
 }
 
-/** What the bridge says about input it sent (API 1.31). */
+/** What the bridge says about input it sent. */
 export interface InputResult {
   /**
    * The window that was in front right before the input, so the one that got it unless it changed
-   * since. `null`: no window was in front. Missing: the bridge can't tell (not Windows, older than
-   * API 1.31). See docs/usage/native-input.md#which-window-received-the-input.
+   * since. `null`: no window was in front. Missing: the bridge can't tell (not Windows). See docs/usage/native-input.md#which-window-received-the-input.
    */
   window?: ForegroundWindow | null | undefined;
+}
+
+/** How the bridge records the speech an input causes (the `capture` of an input request). */
+export interface CaptureRequest {
+  quietForMs?: number | undefined;
+  firstWithinMs?: number | undefined;
+  timeoutMs?: number | undefined;
+  settleMs?: number | undefined;
+}
+
+/** The answer of an input request with `capture`. */
+export interface InputCapture extends InputResult {
+  status: 'silent' | 'no-speech' | 'timeout';
+  /** The newest `seq` right before the input. */
+  startSeq: number;
+  /** The speech after `startSeq` (no markers), oldest first: the first ones if `omitted`. */
+  entries: SpeechEntry[];
+  /** Later speech entries the bridge left out. */
+  omitted: number;
+  /** Entries after `startSeq` were dropped because the bridge's buffer was full. */
+  truncated: boolean;
 }
 
 /**

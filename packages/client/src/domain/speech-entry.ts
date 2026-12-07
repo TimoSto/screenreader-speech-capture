@@ -20,6 +20,15 @@ export interface SpeechEntry {
   sessionId: number | null;
 }
 
+/** One page of `GET /api/v1/speech`. */
+export interface SpeechPage {
+  entries: SpeechEntry[];
+  /** Entries after `since` are missing: a full buffer, or `since` is from another run. */
+  truncated: boolean;
+  /** More entries follow: ask again with the last entry's `seq` as `since`. */
+  hasMore: boolean;
+}
+
 export const isSpeech = (entry: SpeechEntry): boolean => entry.kind === 'speech';
 
 /**
