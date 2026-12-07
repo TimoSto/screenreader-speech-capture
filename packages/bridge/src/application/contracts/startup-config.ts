@@ -8,7 +8,7 @@ export interface StartupConfig {
   /** The configuration in use. */
   get(): Config;
   /**
-   * Throws an `INVALID_REQUEST` `AppError` naming the field if `patch` is not valid on top of the
+   * Throws an `invalid` `AppError` naming the field if `patch` is not valid on top of the
    * saved configuration (field rules, distinct ports). Saves nothing.
    */
   check(patch: ConfigPatch): void;

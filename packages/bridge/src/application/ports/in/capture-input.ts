@@ -47,7 +47,7 @@ export interface InputCaptureResult extends SentInput {
  * Native input that also records the speech it causes. This happens on the bridge, where both the
  * speech and the input are: the start is read in the input queue right before the input, and
  * silence is timed from when the bridge received the speech. Rejects like `SendNativeInput`, with
- * `INVALID_REQUEST` for bad capture options, `SERVICE_UNAVAILABLE` on shutdown, or the signal's
+ * `invalid` for bad capture options, `unavailable` on shutdown, or the signal's
  * reason when aborted.
  */
 export interface CaptureInput {

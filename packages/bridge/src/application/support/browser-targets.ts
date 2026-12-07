@@ -13,7 +13,7 @@ export const BROWSER_TARGETS: Readonly<Record<FocusTarget, TargetService>> = {
   playwright: { service: 'playwright', name: `the ${SERVICE_TITLES.playwright}` },
 };
 
-/** The browser a request names in `field`; `INVALID_REQUEST` for any other value. */
+/** The browser a request names in `field`; `invalid` for any other value. */
 export function parseTarget(field: string, value: string): TargetService {
   if (!Object.hasOwn(BROWSER_TARGETS, value))
     throw invalidField(field, 'must be mcp or playwright');

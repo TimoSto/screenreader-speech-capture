@@ -92,7 +92,7 @@ export class SpeechLog {
 
   /**
    * Stores an entry in the current session (if any) and returns it with its `seq`. A marker's text
-   * is a label (`markerLabel`): trimmed, `INVALID_REQUEST` if empty or too long.
+   * is a label (`markerLabel`): trimmed, `invalid` if empty or too long.
    */
   append(draft: SpeechDraft): SpeechEntry {
     const text = draft.kind === 'marker' ? markerLabel(draft.text) : draft.text;
@@ -143,8 +143,8 @@ export class SpeechLog {
 
   /**
    * Removes the entries (and markers) of the current session or of the entries outside sessions
-   * (`none`), and returns that scope's id (`null`: outside). The session stays current. `NOT_FOUND`
-   * for `current` with none current or an id never given out, `INVALID_REQUEST` for an ended
+   * (`none`), and returns that scope's id (`null`: outside). The session stays current. `not-found`
+   * for `current` with none current or an id never given out, `invalid` for an ended
    * session (delete it with `deleteSession` instead). `seq` keeps counting.
    */
   clearScope(filter: SessionFilter): number | null {
@@ -186,7 +186,7 @@ export class SpeechLog {
 
   /**
    * Ends the current session, if any, and starts a new current one. Its `name`, `run` and `client`
-   * are labels (`sessionLabel`): trimmed, `INVALID_REQUEST` if empty or too long.
+   * are labels (`sessionLabel`): trimmed, `invalid` if empty or too long.
    */
   startSession(session: NewSession): SessionStart {
     const name = sessionLabel('name', session.name);
@@ -212,7 +212,7 @@ export class SpeechLog {
 
   /**
    * Ends the current session and returns it, `null` if none was current. With `id`, ends it only if
-   * that session is current, and otherwise returns `null`. Throws `NOT_FOUND` for an id this run
+   * that session is current, and otherwise returns `null`. Throws `not-found` for an id this run
    * never gave out.
    */
   endSession(endedAt: Date, id?: number): SessionSummary | null {
@@ -235,8 +235,8 @@ export class SpeechLog {
   }
 
   /**
-   * Removes an ended session and its entries from the buffer. `INVALID_REQUEST` for the current
-   * session (end it first), `NOT_FOUND` for an id never given out. Deleting an ended session that
+   * Removes an ended session and its entries from the buffer. `invalid` for the current
+   * session (end it first), `not-found` for an id never given out. Deleting an ended session that
    * is already forgotten (all its entries were dropped) is not an error: there is nothing to do.
    */
   deleteSession(id: number): void {
@@ -272,8 +272,8 @@ export class SpeechLog {
   /**
    * The scope a read is limited to: a session id, `null` for the entries outside sessions (`none`),
    * or `undefined` for everything (no filter). `current` and `active` become the current session's
-   * id now. When none is current, `active` means everything and `current` throws `NOT_FOUND`. An id
-   * this run never gave out throws `NOT_FOUND` too. An ended session whose entries were all dropped
+   * id now. When none is current, `active` means everything and `current` throws `not-found`. An id
+   * this run never gave out throws `not-found` too. An ended session whose entries were all dropped
    * is accepted: it just has no entries.
    */
   resolveFilter(filter: SessionFilter | undefined): number | null | undefined {
@@ -293,7 +293,7 @@ export class SpeechLog {
     return filter;
   }
 
-  /** `NOT_FOUND` unless this run gave out the session id. */
+  /** `not-found` unless this run gave out the session id. */
   #requireIssued(id: number): void {
     if (id < this.#runStart || id > this.#lastSessionId) {
       throw new AppError('not-found', `Session ${id} does not exist`, { session: id });
