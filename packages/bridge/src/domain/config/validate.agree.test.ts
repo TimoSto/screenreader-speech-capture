@@ -53,9 +53,8 @@ const settings = Object.entries(CONFIG_RULES).flatMap(([section, rules]) =>
   ),
 );
 
-// The `field` compared here is the first error each reader finds. `validatePatch` copies the order
-// of valibot's `v.strictObject` (known keys in the table's order, then unknown keys): if a valibot
-// upgrade fails this test on `field` alone, valibot changed its order, not the rules.
+// Each patch here breaks at most one thing, so both readers can only name that field. Which field
+// comes first when several are wrong is the domain's own rule (`validate.test.ts`), not valibot's.
 describe('the domain check and ConfigPatchSchema', () => {
   it.each(settings)('agree on every value of %s.%s', (section, key, rule) => {
     for (const value of [...ANY, ...edges(rule)]) {

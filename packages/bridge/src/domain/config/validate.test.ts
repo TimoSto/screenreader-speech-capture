@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AppError } from '../errors.js';
+import { DEFAULT_CONFIG } from './defaults.js';
 import { validatePatch } from './validate.js';
 
 /** The error `fn` throws: `invalid`, with its field and message. */
@@ -55,6 +56,12 @@ describe('validatePatch', () => {
     [{ mcp: { version: '0.0.85' } }, 'mcp.version'],
   ])('rejects %j (field %s)', (patch, field) => {
     expect(fieldOf(patch)).toBe(field);
+  });
+
+  // `settingsOf` takes any `Config`'s values as checked, and `DEFAULT_CONFIG` is the one `Config`
+  // not made by `mergeConfig`: it must hold to the rules too.
+  it('accepts the defaults', () => {
+    expect(validatePatch(DEFAULT_CONFIG)).toEqual(DEFAULT_CONFIG);
   });
 
   it('rejects anything but an object', () => {

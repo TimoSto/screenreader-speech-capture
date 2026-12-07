@@ -149,6 +149,17 @@ const innerLayerGlobals = {
     ...privateMembers,
   ],
 };
+/**
+ * `CheckedConfigPatch` says `validatePatch` checked a patch. A cast to it outside the domain's
+ * config makes that true by assertion: a patch from outside could reach a `Config` unchecked
+ * (docs/implementation/decisions.md#the-config-rules-are-one-table-read-twice).
+ */
+const castToCheckedPatch = {
+  selector:
+    ":matches(TSAsExpression, TSTypeAssertion) > TSTypeReference.typeAnnotation:matches([typeName.name='CheckedConfigPatch'], [typeName.right.name='CheckedConfigPatch'])",
+  message:
+    'Only domain/config may assert a CheckedConfigPatch. Get one from validatePatch or settingsOf.',
+};
 /** Browser-safe code: no Node-only globals. */
 /** @type {Record<string, [string, ...unknown[]]>} */
 const sharedGlobals = {
@@ -498,6 +509,20 @@ const architecture = [
   },
   ...perPackage('domain', [innerLayerImports], innerLayerGlobals),
   ...perPackage('application', [innerLayerImports], innerLayerGlobals),
+  // The bridge outside `domain/config` may not cast to `CheckedConfigPatch`. A later block's
+  // `no-restricted-syntax` replaces an earlier one, so each block repeats its layer's selectors.
+  {
+    files: [`packages/bridge/src/**/*.${TS}`],
+    ignores: ['**/*.test.ts', 'packages/bridge/src/{domain,application}/**'],
+    rules: { 'no-restricted-syntax': ['error', ...privateMembers, castToCheckedPatch] },
+  },
+  {
+    files: [`packages/bridge/src/{domain,application}/**/*.${TS}`],
+    ignores: ['**/*.test.ts', 'packages/bridge/src/domain/config/**'],
+    rules: {
+      'no-restricted-syntax': [...innerLayerGlobals['no-restricted-syntax'], castToCheckedPatch],
+    },
+  },
   {
     // shared is consumed by the UI too, so it stays free of Node built-ins. Its Node-only entries
     // (platform-paths, config-file, the OpenAPI generator) are the exception.

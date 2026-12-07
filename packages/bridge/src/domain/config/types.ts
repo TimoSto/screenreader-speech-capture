@@ -45,8 +45,12 @@ declare const checkedBrand: unique symbol;
 
 /**
  * A `ConfigPatch` known to hold only valid settings: `validatePatch` returned it, or its values
- * come from a `Config`. Only that may change a `Config` (`mergeConfig`); a plain object or a
- * parsed file can't be passed for one without the check.
+ * come from a `Config` (`settingsOf`). Only that may change a `Config` (`mergeConfig`); a plain
+ * object or a parsed file can't be passed for one without the check.
+ *
+ * `Config` itself carries no brand: `settingsOf` relies on every `Config` coming from
+ * `DEFAULT_CONFIG` (tested against the rules) through `mergeConfig`. Only `domain/config` may
+ * cast to this type (lint).
  */
 export type CheckedConfigPatch = ConfigPatch & { readonly [checkedBrand]: true };
 

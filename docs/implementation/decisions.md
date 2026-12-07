@@ -578,7 +578,8 @@ from it (so `docs/usage/openapi.yaml` follows), and the bridge's domain checks t
 flags and environment variables and `PUT /config` with it (`validatePatch`,
 `domain/config/validate.ts`). `mergeConfig` takes only a `CheckedConfigPatch`, a branded type that
 `validatePatch` returns (and `settingsOf`, for values taken from a `Config`), so unchecked data
-can't reach a `Config` without the compiler noticing.
+can't reach a `Config` without the compiler noticing. Lint lets only `domain/config` cast to it, and
+a test checks `DEFAULT_CONFIG` against the rules, since `settingsOf` trusts any `Config`.
 
 This is not the setup [#138](https://github.com/TimoSto/screenreader-speech-capture/pull/138)
 removed. There the domain had its own `checks.ts` and `schema.ts`, two definitions of every setting
