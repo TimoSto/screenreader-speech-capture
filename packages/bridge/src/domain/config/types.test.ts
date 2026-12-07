@@ -5,7 +5,7 @@ import type {
   ConfigRuleValue,
 } from '@screenreader-speech-capture/shared/rules';
 import { describe, expectTypeOf, it } from 'vitest';
-import type { Config, ConfigField, ConfigPatch } from './types.js';
+import type { Config, ConfigField, ConfigPatch, ConfigSettings } from './types.js';
 
 /** A type without `readonly`, and without the `?` and `undefined` of a setting left out. */
 type Plain<T> = T extends readonly (infer Item)[]
@@ -32,7 +32,15 @@ describe('ConfigPatch', () => {
 describe('CONFIG_RULES', () => {
   // `validatePatch` checks with the table: a setting without a rule would be refused.
   it('has a rule for every setting and nothing else, with its type', () => {
-    expectTypeOf<Plain<RulesConfig>>().toEqualTypeOf<Plain<Config>>();
+    expectTypeOf<Plain<RulesConfig>>().toEqualTypeOf<Plain<ConfigSettings>>();
+  });
+});
+
+describe('Config', () => {
+  // Only `mergeConfig` and `DEFAULT_CONFIG` make one, so `settingsOf` may trust its settings.
+  it('is not made from a plain object of settings', () => {
+    expectTypeOf<ConfigSettings>().not.toExtend<Config>();
+    expectTypeOf<Config>().toExtend<ConfigSettings>();
   });
 });
 

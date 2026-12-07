@@ -28,10 +28,7 @@ export function fromFields(fields: Map<ConfigField, unknown>): ConfigPatch {
   return result;
 }
 
-/**
- * `fields` of `config`, as a patch. Checked because a `Config` is `DEFAULT_CONFIG` with checked
- * patches merged on top (see `CheckedConfigPatch`).
- */
+/** `fields` of `config`, as a patch. Checked because a `Config`'s settings are (its brand). */
 export function settingsOf(config: Config, fields: Iterable<ConfigField>): CheckedConfigPatch {
   const all = configFields(config);
   const picked = new Map([...fields].map((field) => [field, all.get(field)]));

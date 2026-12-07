@@ -150,15 +150,16 @@ const innerLayerGlobals = {
   ],
 };
 /**
- * `CheckedConfigPatch` says `validatePatch` checked a patch. A cast to it outside the domain's
- * config makes that true by assertion: a patch from outside could reach a `Config` unchecked
- * (docs/implementation/decisions.md#the-config-rules-are-one-table-read-twice).
+ * `Config` and `CheckedConfigPatch` say their settings were checked against the rules. A cast to
+ * one outside the domain's config makes that true by assertion: settings from outside could reach
+ * a `Config` unchecked (docs/implementation/decisions.md#the-config-rules-are-one-table-read-twice).
+ * The rule goes by the name, so it catches a slip, not an alias (`as C`) or `ReturnType<…>`.
  */
-const castToCheckedPatch = {
+const castToCheckedConfig = {
   selector:
-    ":matches(TSAsExpression, TSTypeAssertion) > TSTypeReference.typeAnnotation:matches([typeName.name='CheckedConfigPatch'], [typeName.right.name='CheckedConfigPatch'])",
+    ':matches(TSAsExpression, TSTypeAssertion) > TSTypeReference.typeAnnotation:matches([typeName.name=/^(Config|CheckedConfigPatch)$/], [typeName.right.name=/^(Config|CheckedConfigPatch)$/])',
   message:
-    'Only domain/config may assert a CheckedConfigPatch. Get one from validatePatch or settingsOf.',
+    'Only domain/config may assert a Config or CheckedConfigPatch. Get one from mergeConfig, validatePatch or settingsOf.',
 };
 /** Browser-safe code: no Node-only globals. */
 /** @type {Record<string, [string, ...unknown[]]>} */
@@ -509,18 +510,18 @@ const architecture = [
   },
   ...perPackage('domain', [innerLayerImports], innerLayerGlobals),
   ...perPackage('application', [innerLayerImports], innerLayerGlobals),
-  // The bridge outside `domain/config` may not cast to `CheckedConfigPatch`. A later block's
+  // The bridge outside `domain/config` may not cast to `Config` or `CheckedConfigPatch`. A later block's
   // `no-restricted-syntax` replaces an earlier one, so each block repeats its layer's selectors.
   {
     files: [`packages/bridge/src/**/*.${TS}`],
     ignores: ['**/*.test.ts', 'packages/bridge/src/{domain,application}/**'],
-    rules: { 'no-restricted-syntax': ['error', ...privateMembers, castToCheckedPatch] },
+    rules: { 'no-restricted-syntax': ['error', ...privateMembers, castToCheckedConfig] },
   },
   {
     files: [`packages/bridge/src/{domain,application}/**/*.${TS}`],
     ignores: ['**/*.test.ts', 'packages/bridge/src/domain/config/**'],
     rules: {
-      'no-restricted-syntax': [...innerLayerGlobals['no-restricted-syntax'], castToCheckedPatch],
+      'no-restricted-syntax': [...innerLayerGlobals['no-restricted-syntax'], castToCheckedConfig],
     },
   },
   {

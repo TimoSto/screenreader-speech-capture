@@ -576,10 +576,14 @@ kind (`int` with its range, `text`, `encoding`, `version`, `hostNames`, `oneOf`,
 whether `null` is allowed. Two readers turn it into a check: `config.ts` builds the API's schemas
 from it (so `docs/usage/openapi.yaml` follows), and the bridge's domain checks the config file,
 flags and environment variables and `PUT /config` with it (`validatePatch`,
-`domain/config/validate.ts`). `mergeConfig` takes only a `CheckedConfigPatch`, a branded type that
-`validatePatch` returns (and `settingsOf`, for values taken from a `Config`), so unchecked data
-can't reach a `Config` without the compiler noticing. Lint lets only `domain/config` cast to it, and
-a test checks `DEFAULT_CONFIG` against the rules, since `settingsOf` trusts any `Config`.
+`domain/config/validate.ts`). `Config` and `CheckedConfigPatch` carry one brand, "each setting
+checked against the rules" (not that they fit together: that is `assertDistinctPorts`).
+`validatePatch` makes a checked patch, `mergeConfig` makes a `Config` from a `Config` and a checked
+patch, and `settingsOf` takes a checked patch from a `Config`; `DEFAULT_CONFIG`, the one `Config`
+asserted by hand, is checked against the rules by a test. So a literal, a parsed file or a request
+body can't become a `Config` without the compiler noticing. Lint lets only `domain/config` cast to
+either type. The brand guards against slips, not intent: it survives an object spread
+(`{ ...config, tcp: … }`), and lint goes by the name, so an alias or `ReturnType<…>` passes it.
 
 This is not the setup [#138](https://github.com/TimoSto/screenreader-speech-capture/pull/138)
 removed. There the domain had its own `checks.ts` and `schema.ts`, two definitions of every setting
@@ -592,7 +596,10 @@ the domain imports only `shared/rules`. Where the readers can still differ is in
 
 - `validate.agree.test.ts` runs every setting with the values near its kind's edges and the wrong
   types through both readers and requires the same verdict and field. Where the domain is stricter
-  on purpose is listed there: valibot's `v.strictObject` takes an array as a section.
+  on purpose is listed there: valibot's `v.strictObject` takes an empty array as an empty section.
+  `PUT /config` and flags now refuse that; the config file may still hold one, since earlier
+  releases accepted it ([The config file tolerates unknown settings](#the-config-file-tolerates-unknown-settings)),
+  so `splitUnknownSettings` leaves such a section out.
 - A type test requires a rule for every setting of `Config` and nothing else, with its type.
 - A type test (`shared/src/config-kinds.test.ts`) requires the schema valibot builds for each kind
   to output what `ConfigRuleValue` says, since the DTO types are built from `ConfigRuleValue`.
@@ -628,7 +635,9 @@ there the caller gets the error at once and nothing is lost.
 
 Only names are tolerated, not values. So a later 1.x adds a new setting under a new key and doesn't
 widen what an existing key takes (a new log level, a larger range): an older bridge would refuse the
-file.
+file. The same holds the other way: a release doesn't narrow what a file may hold. When the config
+check moved into the domain ([#589](https://github.com/TimoSto/screenreader-speech-capture/issues/589)),
+an empty array as a section, which the schema had taken for an empty one, stayed allowed in the file.
 
 ## The socket voice stays the only capture source
 

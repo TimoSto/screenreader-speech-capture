@@ -438,7 +438,7 @@ const cases: Record<string, Case[]> = {
     },
     { file: bridge('adapters/in/tcp/x.ts'), code: 'class A { public x = 1; }', rules: [] },
   ],
-  'checked config patches (only domain/config asserts one)': [
+  'checked config (only domain/config asserts a Config or CheckedConfigPatch)': [
     ...[
       'application/services/x.ts',
       'application/support/x.ts',
@@ -449,7 +449,20 @@ const cases: Record<string, Case[]> = {
     ].flatMap((file) => [
       { file: bridge(file), code: 'export const p = {} as CheckedConfigPatch;', rules: [SYNTAX] },
       { file: bridge(file), code: 'export const p = <CheckedConfigPatch>{};', rules: [SYNTAX] },
+      { file: bridge(file), code: 'export const c = {} as Config;', rules: [SYNTAX] },
     ]),
+    {
+      file: bridge('adapters/out/x.ts'),
+      code: 'export const c = {} as config.Config;',
+      rules: [SYNTAX],
+    },
+    { file: bridge('domain/config/x.ts'), code: 'export const c = {} as Config;', rules: [] },
+    // Only the checked types: other names that end in Config are free.
+    {
+      file: bridge('application/x.ts'),
+      code: 'export const c = {} as ConfigSettings | ClientConfig;',
+      rules: [],
+    },
     {
       file: bridge('application/x.ts'),
       code: 'export const p = {} as config.CheckedConfigPatch;',

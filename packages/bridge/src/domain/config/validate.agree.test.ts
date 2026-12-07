@@ -77,7 +77,9 @@ describe('the domain check and ConfigPatchSchema', () => {
     }
   });
 
-  // Where the domain is stricter: valibot's `strictObject` takes an array as an object.
+  // Where the domain is stricter: valibot's `strictObject` takes an empty array as an empty
+  // section. `PUT /config` and flags refuse it now; the config file still may hold one
+  // (`splitUnknownSettings` leaves it out).
   it.each([{ tcp: [] }, { log: [] }])('differ on purpose for %j', (patch) => {
     expect(schema(patch).ok).toBe(true);
     expect(domain(patch).ok).toBe(false);

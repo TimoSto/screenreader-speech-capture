@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG } from './defaults.js';
 import { isPlainObject } from './plain-object.js';
-import type { ConfigPatch } from './types.js';
+import type { ConfigPatch, ConfigSettings } from './types.js';
 
 // The config file may hold settings this bridge doesn't know, saved by a later release before a
 // downgrade (docs/implementation/decisions.md#the-config-file-tolerates-unknown-settings). They
@@ -20,7 +20,8 @@ export interface SplitSettings {
 /**
  * Splits off the sections and settings a bridge doesn't know. Only the names decide: anything
  * that isn't an object (the file, a known section) and the values of known settings stay in
- * `known`, so the usual check still refuses them.
+ * `known`, so the usual check still refuses them. A known section that is an empty list is left
+ * out, as an empty section: releases before #589 took it for one, so a file may hold it.
  */
 export function splitUnknownSettings(file: unknown): SplitSettings {
   if (!isPlainObject(file)) return { known: file, unknown: {}, names: [] };
@@ -35,11 +36,12 @@ export function splitUnknownSettings(file: unknown): SplitSettings {
       names.push(section);
       continue;
     }
+    if (Array.isArray(values) && values.length === 0) continue;
     if (!isPlainObject(values)) {
       known.push([section, values]);
       continue;
     }
-    const settings: object = DEFAULT_CONFIG[section as keyof typeof DEFAULT_CONFIG];
+    const settings: object = DEFAULT_CONFIG[section as keyof ConfigSettings];
     const entries = Object.entries(values);
     known.push([
       section,

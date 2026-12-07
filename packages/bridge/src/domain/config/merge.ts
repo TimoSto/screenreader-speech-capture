@@ -1,13 +1,19 @@
 import { invalidField } from '../errors.js';
 import { configFields, fromFields } from './fields.js';
-import type { CheckedConfigPatch, Config, ConfigField, SectionPatch } from './types.js';
+import type {
+  CheckedConfigPatch,
+  Config,
+  ConfigField,
+  ConfigSettings,
+  SectionPatch,
+} from './types.js';
 
 /**
  * `patch` on top of `base`. The patch must be checked (`validatePatch`, `settingsOf`): the type
  * says so, so data from outside can't reach a `Config` without the check.
  */
 export function mergeConfig(base: Config, patch: CheckedConfigPatch): Config {
-  return {
+  const merged: ConfigSettings = {
     tcp: mergeSection(base.tcp, patch.tcp),
     http: mergeSection(base.http, patch.http),
     playwright: mergeSection(base.playwright, patch.playwright),
@@ -15,6 +21,8 @@ export function mergeConfig(base: Config, patch: CheckedConfigPatch): Config {
     buffer: mergeSection(base.buffer, patch.buffer),
     log: mergeSection(base.log, patch.log),
   };
+  // Checked settings on top of checked settings: the brand carries over.
+  return merged as Config;
 }
 
 /** `patch`'s settings on top of `base`; one left out or `undefined` keeps its value. */
