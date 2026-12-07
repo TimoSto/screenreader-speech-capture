@@ -1,10 +1,10 @@
+import { toError } from '@screenreader-speech-capture/shared/rules';
 import { SeqCursor } from '../../domain/seq-cursor.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type { WatchEvent, WatchListener } from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason } from './abort.js';
-import { toError } from '../../domain/errors.js';
 
 /** Entries a replay reads from the log at a time. */
 export const REPLAY_PAGE = 500;

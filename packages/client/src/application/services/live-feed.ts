@@ -1,5 +1,5 @@
+import { toError } from '@screenreader-speech-capture/shared/rules';
 import type { SpeechFeedEvent } from '../../domain/feed-event.js';
-import { toError } from '../../domain/errors.js';
 import { isSpeech, type SpeechEntry } from '../../domain/speech-entry.js';
 import type { OnSpeechOptions } from '../ports/in/speech-capture.js';
 import type { BridgeApi } from '../ports/out/bridge-api.js';

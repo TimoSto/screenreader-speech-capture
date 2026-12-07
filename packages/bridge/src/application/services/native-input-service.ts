@@ -1,5 +1,10 @@
-import { API_LIMITS, MOUSE_BUTTONS } from '@screenreader-speech-capture/shared/rules';
-import { AppError, invalidField, errorMessage, toError } from '../../domain/errors.js';
+import {
+  API_LIMITS,
+  MOUSE_BUTTONS,
+  errorMessage,
+  toError,
+} from '@screenreader-speech-capture/shared/rules';
+import { AppError, invalidField } from '../../domain/errors.js';
 import { type KeyChord, type KeyName, parseKeyChord } from '../../domain/key-chord.js';
 import {
   type FocusTarget,

@@ -1,3 +1,4 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import {
   nextAfterCrash,
   type ResolvedSettings,
@@ -10,7 +11,6 @@ import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ProcessExit, ProcessRunner, RunningProcess } from '../ports/out/process-runner.js';
 import type { ProcessSupervisor } from '../contracts/process-supervisor.js';
-import { errorMessage } from '../../domain/errors.js';
 
 interface SupervisedServiceDeps {
   /** Service name for the `[bridge]` log and hints, for example `playwright`. */

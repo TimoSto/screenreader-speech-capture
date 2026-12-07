@@ -1,3 +1,4 @@
+import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import type { BoundPorts, BridgeLifecycle } from '../ports/in/lifecycle.js';
 import type { ChildServices } from '../contracts/child-services.js';
 import type { TcpStartup } from '../contracts/tcp-startup.js';
@@ -6,7 +7,6 @@ import type { Logger } from '../ports/out/logger.js';
 import type { ReadyMessage } from '../ports/out/ready-message.js';
 import { shuttingDown } from '../support/abort.js';
 import type { LifecycleState } from '../../domain/lifecycle-state.js';
-import { errorDetail } from '../../domain/errors.js';
 
 interface BridgeLifecycleServiceDeps {
   /** The bridge's state, which this service moves on; the status reads it. */

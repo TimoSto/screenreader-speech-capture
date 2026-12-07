@@ -69,6 +69,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client's model is data-shaped](#the-clients-model-is-data-shaped) ([#452](https://github.com/TimoSto/screenreader-speech-capture/pull/452))
 - [The core uses the contract's rules, not its wire format](#the-core-uses-the-contracts-rules-not-its-wire-format) ([#351](https://github.com/TimoSto/screenreader-speech-capture/pull/351))
 - [The config rules are one table, read twice](#the-config-rules-are-one-table-read-twice) ([#589](https://github.com/TimoSto/screenreader-speech-capture/issues/589))
+- [The error texts live in `shared/rules`](#the-error-texts-live-in-sharedrules) ([#593](https://github.com/TimoSto/screenreader-speech-capture/issues/593))
 - [The HTTP server hosts the proxy and the web UI](#the-http-server-hosts-the-proxy-and-the-web-ui) ([#591](https://github.com/TimoSto/screenreader-speech-capture/issues/591))
 - [Private members are ECMAScript `#private`](#private-members-are-ecmascript-private) ([#494](https://github.com/TimoSto/screenreader-speech-capture/pull/494))
 - [The command lines have no CLI framework](#the-command-lines-have-no-cli-framework) ([#500](https://github.com/TimoSto/screenreader-speech-capture/pull/500))
@@ -250,6 +251,15 @@ mapper: it maps field by field, so a field the contract gains reaches the model 
 and it fills what an older bridge leaves out where `null` says the same (`sessionId`, `lastError`).
 `tcp.lastSpeechAt` and the input's `window` stay optional: there `null` is a fact ("no speech yet",
 "no window in front") that an older bridge can't state.
+
+So bridge and client each declare a `SpeechEntry`, a `Session` and the windows: the bridge's with
+`Date` and read-only fields, the client's with ISO strings. Sharing one type would make the contract
+package the model of both hexagons. What two copies risk is drift, and
+`client/test/model-contract.test.ts` stops it
+([#593](https://github.com/TimoSto/screenreader-speech-capture/issues/593)): a type test requires
+each client type to be the bridge's with dates as strings, and a round trip (bridge model, the
+bridge's mapper, the schema check, the client's mapper) must give the client value with the same
+facts. The rules on these types are not copied: they are in `shared/rules`.
 
 ## The UI's view model is the DTOs
 
@@ -613,6 +623,15 @@ unknown setting in a `PUT`, the request check answers first, with its own messag
 of the file are [set aside before the check](#the-config-file-tolerates-unknown-settings). A change
 to the table still changes what a config file may hold; values at the settings' limits stay
 accepted (`validate.test.ts`).
+
+## The error texts live in `shared/rules`
+
+`toError`, `errorMessage` and `errorDetail` turn what was thrown into an `Error` or text. Bridge and
+client each had them in `domain/errors.ts`, and the UI's BFF a copy of `errorMessage`. They are not
+part of the API contract, but they have no dependencies, every core needs them, and `shared/rules`
+is the one entry all cores may import, so they are in `shared/src/rules/error-text.ts` and every
+layer imports them from there. The domains don't re-export them: one home, no wrappers. Anything
+that is more than these three lines (an error class, a kind) stays in the hexagon that owns it.
 
 ## Domain errors are kinds, the HTTP adapter maps them to codes
 

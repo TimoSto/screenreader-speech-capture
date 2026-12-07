@@ -1,10 +1,10 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { DisabledWindowSystem } from '../adapters/out/input/disabled-window-system.js';
 import { bindWin32 } from '../adapters/out/win32/win32-bindings.js';
 import { Win32WindowSystem } from '../adapters/out/win32/win32-window-system.js';
 import type { Logger } from '../application/ports/out/logger.js';
 import type { WindowSystem } from '../application/ports/out/window-system.js';
 import { loadKoffi } from './koffi.js';
-import { errorMessage } from '../domain/errors.js';
 
 /**
  * Loads `koffi`, an optional dependency, and binds the Win32 calls that bring a window to the

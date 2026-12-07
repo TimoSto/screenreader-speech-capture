@@ -1,3 +1,4 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { existsSync } from 'node:fs';
 import type http from 'node:http';
 import {
@@ -8,7 +9,7 @@ import {
   UI_LOGGER_KEY,
 } from '@screenreader-speech-capture/shared';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { AppError, errorMessage } from '../../../domain/errors.js';
+import { AppError } from '../../../domain/errors.js';
 import { hostPort, isOwnAddress, isWildcard } from '../../common/net/reachable-urls.js';
 import type { UiHandler } from '../http/ui-handler.js';
 

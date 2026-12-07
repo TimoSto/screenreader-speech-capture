@@ -1,5 +1,6 @@
 // Composition root, with the helpers in composition/: the only place that knows the concrete
 // adapters (docs/implementation/architecture.md).
+import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import { setMaxListeners } from 'node:events';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { flushConsole } from './adapters/in/cli/lifecycle.js';
@@ -31,7 +32,7 @@ import type { TestSeams } from './composition/test-seams.js';
 import { LifecycleState } from './domain/lifecycle-state.js';
 import type { CaptureState } from './domain/capture-state.js';
 import type { ConfigField } from './domain/config/index.js';
-import { errorDetail, StartupError } from './domain/errors.js';
+import { StartupError } from './domain/errors.js';
 
 export { AppError, ConfigError } from './domain/errors.js';
 

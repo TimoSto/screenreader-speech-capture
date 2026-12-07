@@ -1,6 +1,6 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import net from 'node:net';
 import type { HostCheck } from '../../../application/ports/out/host-check.js';
-import { errorMessage } from '../../../domain/errors.js';
 import { listen } from './listen.js';
 
 /** Checks a host by listening on it, on a port the system picks, for a moment. */

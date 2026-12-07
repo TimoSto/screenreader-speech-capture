@@ -1,7 +1,8 @@
+import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import { MarkerRequestSchema } from '@screenreader-speech-capture/shared';
 import type { ManageSpeech } from '../../../../application/ports/in/manage-speech.js';
 import type { Logger } from '../../../../application/ports/out/logger.js';
-import { invalidField, errorDetail } from '../../../../domain/errors.js';
+import { invalidField } from '../../../../domain/errors.js';
 import type { WaitForSpeech } from '../../../../application/ports/in/wait-for-speech.js';
 import {
   toLatestMarkerDto,

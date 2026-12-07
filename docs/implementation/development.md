@@ -98,6 +98,11 @@ project and links into `docs/`.
   `ui/src/lib/server/bridge-route-spec.test.ts`): each call goes to an endpoint of the spec and
   reads its answer with a schema its 2xx responses name
   ([decision](decisions.md#the-routes-are-declared-in-the-spec-and-checked-by-tests)).
+  `client/test/model-contract.test.ts` links the two models: a bridge model value, mapped to its DTO
+  by the bridge and back by the client, must give the client value with the same facts, and the
+  types that describe the same thing (speech entry, session, service status, windows) must have the
+  same fields, dates as strings
+  ([decision](decisions.md#the-clients-model-is-data-shaped)).
 - **Client:** unit tests use `packages/client/test/fakes.ts` (a fake bridge and a virtual clock), so
   the cursor, waits, reconnects and timeouts run without sockets or real time.
   `test/bridge.test.ts` runs the library against a real bridge through the bridge's test helpers,

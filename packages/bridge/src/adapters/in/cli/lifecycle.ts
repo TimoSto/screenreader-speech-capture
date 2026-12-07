@@ -1,5 +1,5 @@
+import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { errorDetail } from '../../../domain/errors.js';
 
 /** What the lifecycle needs from a running bridge. */
 export interface StoppableBridge {

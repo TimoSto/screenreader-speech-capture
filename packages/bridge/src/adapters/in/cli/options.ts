@@ -1,6 +1,6 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { parseArgs } from 'node:util';
 import type { ConfigField } from '../../../domain/config/index.js';
-import { errorMessage } from '../../../domain/errors.js';
 
 // Flags and environment variables (docs/usage/configuration.md#cli-flags). Values are only parsed
 // here; the configuration checks their ranges and names the flag in its error.

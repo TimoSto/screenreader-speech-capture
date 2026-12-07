@@ -1,8 +1,8 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import fs from 'node:fs/promises';
 import { parseJson, replaceFile } from '@screenreader-speech-capture/shared/config-file';
 import type { ConfigStore } from '../../../application/ports/out/config-store.js';
 import type { ConfigPatch } from '../../../domain/config/index.js';
-import { errorMessage } from '../../../domain/errors.js';
 
 /**
  * The config file (docs/usage/configuration.md): JSON with the settings saved so far. Only the

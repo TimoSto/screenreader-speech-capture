@@ -1,9 +1,10 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { parseArgs } from 'node:util';
 import type { NativeInput } from '../../../application/ports/in/native-input.js';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import { EXIT, type CliIo, type Context } from './command.js';
 import { COMMANDS } from './commands/index.js';
-import { ClientConfigError, errorMessage } from '../../../domain/errors.js';
+import { ClientConfigError } from '../../../domain/errors.js';
 import { reportError } from './errors.js';
 import { commandHelp, helpText } from './help.js';
 import { helpJson } from './help-json.js';
