@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { AppError } from '../errors.js';
 import { DEFAULT_CONFIG } from './defaults.js';
 import { assertDistinctPorts, mergeConfig, mergePatch } from './merge.js';
+import { validatePatch } from './validate.js';
 
 function fieldOf(fn: () => unknown): unknown {
   try {
@@ -15,12 +16,22 @@ function fieldOf(fn: () => unknown): unknown {
 }
 
 describe('mergeConfig', () => {
+  it('takes only a checked patch', () => {
+    // A plain object hasn't been through `validatePatch`, so the compiler refuses it.
+    // @ts-expect-error -- not a CheckedConfigPatch
+    expectTypeOf(mergeConfig).toBeCallableWith(DEFAULT_CONFIG, { tcp: { port: -1 } });
+    expectTypeOf(mergeConfig).toBeCallableWith(DEFAULT_CONFIG, validatePatch({}));
+  });
+
   it('returns the base for an empty patch', () => {
-    expect(mergeConfig(DEFAULT_CONFIG, {})).toEqual(DEFAULT_CONFIG);
+    expect(mergeConfig(DEFAULT_CONFIG, validatePatch({}))).toEqual(DEFAULT_CONFIG);
   });
 
   it('merges per section and keeps the other values', () => {
-    const merged = mergeConfig(DEFAULT_CONFIG, { tcp: { port: 5000 }, log: { level: 'debug' } });
+    const merged = mergeConfig(
+      DEFAULT_CONFIG,
+      validatePatch({ tcp: { port: 5000 }, log: { level: 'debug' } }),
+    );
     expect(merged.tcp).toEqual({ ...DEFAULT_CONFIG.tcp, port: 5000 });
     expect(merged.log.level).toBe('debug');
     expect(merged.http).toEqual(DEFAULT_CONFIG.http);
@@ -28,13 +39,13 @@ describe('mergeConfig', () => {
 
   it("does not share the caller's arrays", () => {
     const allowedHosts = ['vm'];
-    const merged = mergeConfig(DEFAULT_CONFIG, { http: { allowedHosts } });
+    const merged = mergeConfig(DEFAULT_CONFIG, validatePatch({ http: { allowedHosts } }));
     allowedHosts.push('other');
     expect(merged.http.allowedHosts).toEqual(['vm']);
   });
 
   it('does not change the base', () => {
-    mergeConfig(DEFAULT_CONFIG, { tcp: { port: 5000 } });
+    mergeConfig(DEFAULT_CONFIG, validatePatch({ tcp: { port: 5000 } }));
     expect(DEFAULT_CONFIG.tcp.port).toBe(4449);
   });
 });
@@ -42,7 +53,10 @@ describe('mergeConfig', () => {
 describe('mergePatch', () => {
   it('puts the patch on top of the base, per setting', () => {
     expect(
-      mergePatch({ tcp: { port: 1, host: 'a' }, log: { level: 'debug' } }, { tcp: { port: 2 } }),
+      mergePatch(
+        validatePatch({ tcp: { port: 1, host: 'a' }, log: { level: 'debug' } }),
+        validatePatch({ tcp: { port: 2 } }),
+      ),
     ).toEqual({ tcp: { port: 2, host: 'a' }, log: { level: 'debug' } });
   });
 });
@@ -50,19 +64,22 @@ describe('mergePatch', () => {
 describe('assertDistinctPorts', () => {
   it('accepts the defaults and ignores port 0', () => {
     expect(() => assertDistinctPorts(DEFAULT_CONFIG)).not.toThrow();
-    const zero = mergeConfig(DEFAULT_CONFIG, { tcp: { port: 0 }, http: { port: 0 } });
+    const zero = mergeConfig(
+      DEFAULT_CONFIG,
+      validatePatch({ tcp: { port: 0 }, http: { port: 0 } }),
+    );
     expect(() => assertDistinctPorts(zero)).not.toThrow();
   });
 
   it('names the second field that reuses a port', () => {
-    const clash = mergeConfig(DEFAULT_CONFIG, { mcp: { port: 3000 } });
+    const clash = mergeConfig(DEFAULT_CONFIG, validatePatch({ mcp: { port: 3000 } }));
     expect(fieldOf(() => assertDistinctPorts(clash))).toBe('mcp.port');
-    const withBridge = mergeConfig(DEFAULT_CONFIG, { playwright: { port: 5151 } });
+    const withBridge = mergeConfig(DEFAULT_CONFIG, validatePatch({ playwright: { port: 5151 } }));
     expect(fieldOf(() => assertDistinctPorts(withBridge))).toBe('playwright.port');
   });
 
   it('names the changed field, whichever comes first', () => {
-    const clash = mergeConfig(DEFAULT_CONFIG, { tcp: { port: 5151 } });
+    const clash = mergeConfig(DEFAULT_CONFIG, validatePatch({ tcp: { port: 5151 } }));
     expect(fieldOf(() => assertDistinctPorts(clash))).toBe('http.port');
     expect(fieldOf(() => assertDistinctPorts(clash, 'tcp.port'))).toBe('tcp.port');
     expect(() => assertDistinctPorts(clash, 'tcp.port')).toThrow(
@@ -71,7 +88,10 @@ describe('assertDistinctPorts', () => {
   });
 
   it('ignores a disabled service', () => {
-    const config = mergeConfig(DEFAULT_CONFIG, { mcp: { port: 3000, enabled: false } });
+    const config = mergeConfig(
+      DEFAULT_CONFIG,
+      validatePatch({ mcp: { port: 3000, enabled: false } }),
+    );
     expect(() => assertDistinctPorts(config)).not.toThrow();
   });
 });

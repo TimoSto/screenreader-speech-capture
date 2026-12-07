@@ -1,12 +1,12 @@
 import { invalidField } from '../errors.js';
 import { configFields, fromFields } from './fields.js';
-import type { Config, ConfigField, ConfigPatch, SectionPatch } from './types.js';
+import type { CheckedConfigPatch, Config, ConfigField, SectionPatch } from './types.js';
 
 /**
- * `patch` on top of `base`. The patch is checked (`validatePatch`): data from outside comes in
- * only through that.
+ * `patch` on top of `base`. The patch must be checked (`validatePatch`, `settingsOf`): the type
+ * says so, so data from outside can't reach a `Config` without the check.
  */
-export function mergeConfig(base: Config, patch: ConfigPatch): Config {
+export function mergeConfig(base: Config, patch: CheckedConfigPatch): Config {
   return {
     tcp: mergeSection(base.tcp, patch.tcp),
     http: mergeSection(base.http, patch.http),
@@ -30,9 +30,15 @@ function mergeSection<T extends object>(base: T, patch: SectionPatch<T> | undefi
   return merged;
 }
 
-/** `patch` on top of `base`, both partial configurations (for the config file's content). */
-export function mergePatch(base: ConfigPatch, patch: ConfigPatch): ConfigPatch {
-  return fromFields(new Map([...configFields(base), ...configFields(patch)]));
+/**
+ * `patch` on top of `base`, both partial configurations (for the config file's content). Two
+ * checked patches make a checked one: each setting is checked on its own.
+ */
+export function mergePatch(
+  base: CheckedConfigPatch,
+  patch: CheckedConfigPatch,
+): CheckedConfigPatch {
+  return fromFields(new Map([...configFields(base), ...configFields(patch)])) as CheckedConfigPatch;
 }
 
 /**

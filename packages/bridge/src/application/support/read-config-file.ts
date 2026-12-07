@@ -1,7 +1,7 @@
 import {
   splitUnknownSettings,
   validatePatch,
-  type ConfigPatch,
+  type CheckedConfigPatch,
 } from '../../domain/config/index.js';
 import { AppError, ConfigError, errorMessage } from '../../domain/errors.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
@@ -10,7 +10,7 @@ import type { ConfigStore } from '../ports/out/config-store.js';
 export function checked(
   patch: unknown,
   origin: (field: string | undefined) => string,
-): ConfigPatch {
+): CheckedConfigPatch {
   try {
     return validatePatch(patch);
   } catch (error) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nextAfterCrash, reachability, RESTART_POLICY, serviceSettings } from './child-service.js';
-import { DEFAULT_CONFIG, mergeConfig } from './config/index.js';
+import { DEFAULT_CONFIG, mergeConfig, validatePatch } from './config/index.js';
 
 describe('nextAfterCrash', () => {
   it('restarts with a growing delay: 1 s, 2 s, 4 s, 8 s', () => {
@@ -49,10 +49,13 @@ describe('reachability', () => {
 });
 
 describe('serviceSettings', () => {
-  const config = mergeConfig(DEFAULT_CONFIG, {
-    playwright: { port: 3100, version: '1.66.0' },
-    mcp: { port: 8900 },
-  });
+  const config = mergeConfig(
+    DEFAULT_CONFIG,
+    validatePatch({
+      playwright: { port: 3100, version: '1.66.0' },
+      mcp: { port: 8900 },
+    }),
+  );
 
   it('runs the Playwright server in the configured version', () => {
     expect(serviceSettings('playwright', config)).toEqual({

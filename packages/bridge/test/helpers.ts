@@ -6,8 +6,8 @@ import {
   mergeConfig,
   mergePatch,
   validatePatch,
+  type CheckedConfigPatch,
   type Config,
-  type ConfigPatch,
 } from '../src/domain/config/index.js';
 import type { TestSeams } from '../src/composition/test-seams.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
@@ -18,15 +18,15 @@ import { DisabledWindowSystem } from '../src/adapters/out/input/disabled-window-
 import { MemoryConfigStore, RecordingInputInjector } from './fakes.js';
 
 /** Free loopback ports, plus `patch`: what tests pass like flags. */
-export function testOverrides(patch: unknown = {}): ConfigPatch {
+export function testOverrides(patch: unknown = {}): CheckedConfigPatch {
   return mergePatch(
-    {
+    validatePatch({
       tcp: { port: 0 },
       http: { host: '127.0.0.1', port: 0 },
       // No real Playwright or MCP install in tests; service tests enable them with a fake launch.
       playwright: { enabled: false },
       mcp: { enabled: false },
-    },
+    }),
     validatePatch(patch),
   );
 }

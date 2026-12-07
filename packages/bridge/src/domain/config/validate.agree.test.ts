@@ -53,6 +53,9 @@ const settings = Object.entries(CONFIG_RULES).flatMap(([section, rules]) =>
   ),
 );
 
+// The `field` compared here is the first error each reader finds. `validatePatch` copies the order
+// of valibot's `v.strictObject` (known keys in the table's order, then unknown keys): if a valibot
+// upgrade fails this test on `field` alone, valibot changed its order, not the rules.
 describe('the domain check and ConfigPatchSchema', () => {
   it.each(settings)('agree on every value of %s.%s', (section, key, rule) => {
     for (const value of [...ANY, ...edges(rule)]) {

@@ -41,6 +41,15 @@ export interface Config {
 
 export type ConfigPatch = { readonly [K in keyof Config]?: Partial<Config[K]> };
 
+declare const checkedBrand: unique symbol;
+
+/**
+ * A `ConfigPatch` known to hold only valid settings: `validatePatch` returned it, or its values
+ * come from a `Config`. Only that may change a `Config` (`mergeConfig`); a plain object or a
+ * parsed file can't be passed for one without the check.
+ */
+export type CheckedConfigPatch = ConfigPatch & { readonly [checkedBrand]: true };
+
 /** A `ConfigPatch` as it comes in (`validatePatch`): a section or setting left out may also be `undefined`. */
 export type LooseConfigPatch = {
   readonly [S in keyof Config]?: SectionPatch<Config[S]> | undefined;

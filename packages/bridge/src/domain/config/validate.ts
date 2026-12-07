@@ -9,7 +9,7 @@ import {
 import { invalidField } from '../errors.js';
 import { configFields, fromFields } from './fields.js';
 import { isPlainObject } from './plain-object.js';
-import type { ConfigPatch } from './types.js';
+import type { CheckedConfigPatch } from './types.js';
 
 /**
  * Checks a partial configuration (a request body, the config file, flags and environment
@@ -18,14 +18,15 @@ import type { ConfigPatch } from './types.js';
  * table's order, then an unknown one, section by section
  * (docs/implementation/decisions.md#the-config-rules-are-one-table-read-twice).
  */
-export function validatePatch(patch: unknown): ConfigPatch {
-  if (patch === undefined || patch === null) return {};
+export function validatePatch(patch: unknown): CheckedConfigPatch {
+  if (patch === undefined || patch === null) return {} as CheckedConfigPatch;
   if (!isPlainObject(patch)) throw invalidField('config', 'must be an object');
   checkEntries(patch, CONFIG_RULES, '', (section, values, rules) => {
     if (!isPlainObject(values)) throw invalidField(section, 'must be an object');
     checkEntries(values, rules, `${section}.`, checkValue);
   });
-  return fromFields(configFields(patch));
+  // Checked above; the brand is set here and nowhere outside the domain's config.
+  return fromFields(configFields(patch)) as CheckedConfigPatch;
 }
 
 /**
@@ -92,6 +93,11 @@ function checkValue(field: string, value: unknown, rule: ConfigRule): void {
       if (bad !== -1)
         throw fail('must be a host name without port or scheme, or *', `${field}.${bad}`);
       return;
+    }
+    default: {
+      // A new kind without a case here would accept anything: the compiler refuses it.
+      const unchecked: never = rule;
+      return unchecked;
     }
   }
 }

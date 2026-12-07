@@ -576,7 +576,9 @@ kind (`int` with its range, `text`, `encoding`, `version`, `hostNames`, `oneOf`,
 whether `null` is allowed. Two readers turn it into a check: `config.ts` builds the API's schemas
 from it (so `docs/usage/openapi.yaml` follows), and the bridge's domain checks the config file,
 flags and environment variables and `PUT /config` with it (`validatePatch`,
-`domain/config/validate.ts`). `mergeConfig` takes only a checked `ConfigPatch`.
+`domain/config/validate.ts`). `mergeConfig` takes only a `CheckedConfigPatch`, a branded type that
+`validatePatch` returns (and `settingsOf`, for values taken from a `Config`), so unchecked data
+can't reach a `Config` without the compiler noticing.
 
 This is not the setup [#138](https://github.com/TimoSto/screenreader-speech-capture/pull/138)
 removed. There the domain had its own `checks.ts` and `schema.ts`, two definitions of every setting
@@ -591,6 +593,9 @@ the domain imports only `shared/rules`. Where the readers can still differ is in
   types through both readers and requires the same verdict and field. Where the domain is stricter
   on purpose is listed there: valibot's `v.strictObject` takes an array as a section.
 - A type test requires a rule for every setting of `Config` and nothing else, with its type.
+- A type test (`shared/src/config-kinds.test.ts`) requires the schema valibot builds for each kind
+  to output what `ConfigRuleValue` says, since the DTO types are built from `ConfigRuleValue`.
+- Both readers switch over the kinds exhaustively: a new kind without a check doesn't compile.
 - `pnpm openapi` and the freeze test catch a schema that changes.
 
 The domain words its messages (`tcp.port: must be a whole number from 0 to 65535`), like

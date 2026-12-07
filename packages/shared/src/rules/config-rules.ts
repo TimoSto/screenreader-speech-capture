@@ -8,7 +8,11 @@ import { LOG_LEVELS } from './vocabulary.js';
 /** Not empty and not only blanks. */
 export const NOT_BLANK_PATTERN = /\S/;
 
-/** A `TextDecoder` label other than UTF-16 (the framing splits the bytes on 0x0A first). */
+/**
+ * A `TextDecoder` label other than UTF-16 (the framing splits the bytes on 0x0A first). Which
+ * labels exist depends on the runtime's ICU data: Node's official builds have them all, a Node
+ * built with `small-icu` or a browser may know fewer, so the UI can refuse a label the bridge takes.
+ */
 export function isSupportedEncoding(label: string): boolean {
   try {
     return !new TextDecoder(label).encoding.startsWith('utf-16');

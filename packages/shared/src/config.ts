@@ -1,31 +1,12 @@
 import * as v from 'valibot';
-import {
-  CONFIG_RULES,
-  isSupportedEncoding,
-  NOT_BLANK_PATTERN,
-  type ConfigRule,
-  type ConfigRuleValue,
-} from './rules/config-rules.js';
-import { EXACT_VERSION_PATTERN, HOST_NAME_PATTERN } from './rules/limits.js';
+import { KIND_SCHEMAS } from './config-kinds.js';
+import { CONFIG_RULES, type ConfigRule, type ConfigRuleValue } from './rules/config-rules.js';
 
-/** The schema of a setting with `rule`, for one kind of `CONFIG_RULES`. */
+/** The schema of a setting with `rule`. */
 function kindSchema(rule: ConfigRule): v.GenericSchema {
-  switch (rule.kind) {
-    case 'int':
-      return v.pipe(v.number(), v.integer(), v.minValue(rule.min), v.maxValue(rule.max));
-    case 'boolean':
-      return v.boolean();
-    case 'text':
-      return v.pipe(v.string(), v.regex(NOT_BLANK_PATTERN), v.description('Not empty or blank.'));
-    case 'encoding':
-      return v.pipe(v.string(), v.check(isSupportedEncoding));
-    case 'version':
-      return v.pipe(v.string(), v.regex(EXACT_VERSION_PATTERN));
-    case 'hostNames':
-      return v.array(v.pipe(v.string(), v.regex(HOST_NAME_PATTERN)));
-    case 'oneOf':
-      return v.picklist(rule.values);
-  }
+  // `rule.kind` picks the builder, so the rule is the one it takes.
+  const build = KIND_SCHEMAS[rule.kind] as (rule: ConfigRule) => v.GenericSchema;
+  return build(rule);
 }
 
 type SectionSchema<S extends Record<string, ConfigRule>> = {
