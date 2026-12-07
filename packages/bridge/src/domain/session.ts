@@ -58,7 +58,7 @@ export function summarize(session: Session, stats: SessionStats): SessionSummary
   };
 }
 
-/** `name` (required) or `run` (optional), trimmed. `INVALID_REQUEST` if empty or too long. */
+/** `name` (required) or `run` (optional), trimmed. `invalid` if empty or too long. */
 export function sessionLabel(field: 'name' | 'run' | 'client', value: string): string {
   return trimmedLabel(field, value, API_LIMITS.sessionLabelLength);
 }

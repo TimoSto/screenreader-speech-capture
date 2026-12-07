@@ -2,7 +2,7 @@ import { invalidField } from '../../domain/errors.js';
 
 /**
  * A numeric use-case option: `fallback` if it is missing, otherwise checked to be an integer
- * from `min` to `max` (`INVALID_REQUEST` for `field` if not).
+ * from `min` to `max` (`invalid` for `field` if not).
  */
 export function intOption(
   field: string,

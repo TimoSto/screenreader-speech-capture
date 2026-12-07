@@ -45,7 +45,7 @@ export interface WatchOptions {
 /** The speech buffer's use cases as the HTTP API uses them: read, watch, clear and mark. */
 export interface ManageSpeech {
   /**
-   * Throws `INVALID_REQUEST` for a `since` or `limit` out of range, and `NOT_FOUND`
+   * Throws `invalid` for a `since` or `limit` out of range, and `not-found`
    * for a session that never existed or `current` when none is current.
    */
   list(options?: ListOptions): SpeechPage;
@@ -55,7 +55,7 @@ export interface ManageSpeech {
    * `Last-Event-ID`), with nothing missed or repeated in between. If some of them were already
    * dropped, or `since` is from another run, a `truncated` event comes first. With a `since`
    * above every `seq` the bridge has handed out (after the clock went back), the whole buffer
-   * follows it. Without `since`, the first event is `position`. Throws `NOT_FOUND` for an
+   * follows it. Without `since`, the first event is `position`. Throws `not-found` for an
    * unknown session, before calling `listener`.
    *
    * With `pace`, the replay may go on after `watch` returns. It reads the buffer until it has
@@ -68,17 +68,17 @@ export interface ManageSpeech {
    * Without `session`, wipes the buffer and the ended sessions. With `current`, the current
    * session's id or `none`, drops only the entries and markers of that scope; a current session
    * stays current. `active` means `current`, or everything when no session is current. Throws
-   * `INVALID_REQUEST` for an ended session, and `NOT_FOUND` for `current` when none is current or
+   * `invalid` for an ended session, and `not-found` for `current` when none is current or
    * for an id this run never gave out. Publishes a `clear` event (with `sessionId` for a scope).
    * `seq` keeps counting.
    */
   clear(session?: SessionFilter): void;
-  /** Inserts a marker. `INVALID_REQUEST` for an empty or too long label. */
+  /** Inserts a marker. `invalid` for an empty or too long label. */
   addMarker(label: string): SpeechEntry;
   /**
    * The newest marker whose text is `label` (trimmed), in the scope of `session` (all entries
    * without it), `null` if there is none. Throws like `addMarker` for a bad label, and
-   * `NOT_FOUND` like `list` for the session.
+   * `not-found` like `list` for the session.
    */
   latestMarker(label: string, session?: SessionFilter): SpeechEntry | null;
 }

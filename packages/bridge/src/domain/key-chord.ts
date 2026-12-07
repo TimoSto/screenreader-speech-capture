@@ -8,7 +8,7 @@ export type { KeyChord, KeyName } from '@screenreader-speech-capture/shared/rule
 
 /**
  * Parses `Insert+T` or `Control+Shift+Home` (docs/usage/native-input.md#key-names). Throws
- * `INVALID_REQUEST` for the field `keys` if the chord is invalid. The domain knows no names of the
+ * `invalid` for the field `keys` if the chord is invalid. The domain knows no names of the
  * input library: the injector maps them.
  */
 export function parseKeyChord(chord: string): KeyChord {

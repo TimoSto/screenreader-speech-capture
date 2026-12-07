@@ -178,7 +178,7 @@ export class NativeInputService implements SendNativeInput {
 
   /**
    * The window in front, if it belongs to the process tree of `target`'s service. Rejects with
-   * `WRONG_WINDOW` otherwise, also where that can't be told.
+   * `wrong-window` otherwise, also where that can't be told.
    */
   async #requireTarget(
     target: FocusTarget,

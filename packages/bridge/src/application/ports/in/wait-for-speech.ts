@@ -40,8 +40,8 @@ export type WaitResult =
 export interface WaitForSpeech {
   /**
    * Resolves with the first matching speech entry, or with `timeout` when none arrived in
-   * time. Rejects with `INVALID_REQUEST` for bad match or range options, `NOT_FOUND` for an
-   * unknown session, `SERVICE_UNAVAILABLE` on shutdown, or the signal's reason when aborted.
+   * time. Rejects with `invalid` for bad match or range options, `not-found` for an
+   * unknown session, `unavailable` on shutdown, or the signal's reason when aborted.
    */
   wait(options: WaitOptions): Promise<WaitResult>;
 }

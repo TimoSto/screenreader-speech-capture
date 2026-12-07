@@ -15,7 +15,7 @@ export interface AppWindow {
  * front (docs/usage/native-input.md#bringing-the-browser-to-the-front) and for naming the window
  * input goes to (docs/usage/native-input.md#which-window-received-the-input). Only facts, no
  * rules: which window to pick is the application's. Where it can't work (not Windows, `koffi` not
- * loaded), every method but `foregroundWindow` rejects with an `INPUT_DISABLED` `AppError`.
+ * loaded), every method but `foregroundWindow` rejects with an `input-disabled` `AppError`.
  */
 export interface WindowSystem {
   /** Whether windows can be brought to the front here (`GET /status`, `input.focus`). */

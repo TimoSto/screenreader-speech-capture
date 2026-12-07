@@ -17,7 +17,7 @@ export interface PrepareConfig {
   /**
    * Saves `patch` to the config file without starting the bridge (`--save-config`), with the
    * checks of `PUT /api/v1/config`. `pinned` are the settings an environment variable sets.
-   * Rejects with a `ConfigError`, with `INVALID_REQUEST` naming an invalid setting, or with the
+   * Rejects with a `ConfigError`, with `invalid` naming an invalid setting, or with the
    * error of writing the file.
    */
   save(patch: unknown, pinned: ReadonlyMap<ConfigField, string>, logger: Logger): Promise<void>;

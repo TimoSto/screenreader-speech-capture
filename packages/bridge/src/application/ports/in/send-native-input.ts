@@ -60,8 +60,8 @@ export interface InputHooks {
 /**
  * Native input on the machine the bridge runs on (docs/usage/native-input.md). Requests run one
  * after the other. A request stopped by its `signal` or by the bridge shutting down
- * (`SERVICE_UNAVAILABLE`) rejects with that reason. Part of a sequence may have been sent by then.
- * The same is true when a request with an `expectedTarget` rejects with `WRONG_WINDOW`.
+ * (`unavailable`) rejects with that reason. Part of a sequence may have been sent by then.
+ * The same is true when a request with an `expectedTarget` rejects with `wrong-window`.
  */
 export interface SendNativeInput {
   click(request: ClickRequest, hooks?: InputHooks): Promise<SentInput>;
