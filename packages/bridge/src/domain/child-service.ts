@@ -1,4 +1,5 @@
 // Child services the bridge supervises (docs/usage/operations.md#child-service-crashes).
+import type { Config } from './config/index.js';
 
 /** The child services, by the config section each follows. */
 export type ServiceName = 'playwright' | 'mcp';
@@ -16,6 +17,18 @@ export interface ServiceSettings {
   readonly host: string;
   readonly port: number;
   readonly version: string | null;
+}
+
+/**
+ * A service's settings from the config: the Playwright server in the configured version, MCP in
+ * the bundled one. `host`: where the services listen (loopback; the composition root names it).
+ */
+export function serviceSettings(name: ServiceName, config: Config, host: string): ServiceSettings {
+  if (name === 'playwright') {
+    const { port, version } = config.playwright;
+    return { host, port, version };
+  }
+  return { host, port: config.mcp.port, version: null };
 }
 
 /** The settings with the version resolved (the configured one or the default). */

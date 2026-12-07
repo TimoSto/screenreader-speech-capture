@@ -1,3 +1,4 @@
+import { CHILD_HOST } from '../adapters/common/net/child-host.js';
 import { UI_ENV_NAMES } from '../adapters/in/http/ui-mount.js';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import { playwrightMcp } from '../adapters/out/mcp/playwright-mcp.js';
@@ -7,9 +8,8 @@ import type { ServiceProgram } from '../adapters/out/process/types.js';
 import type { Clock } from '../application/ports/out/clock.js';
 import { SupervisedService } from '../application/services/supervised-service.js';
 import type { ProcessSupervisor } from '../application/contracts/process-supervisor.js';
-import type { ServiceName } from '../domain/child-service.js';
+import { serviceSettings, type ServiceName } from '../domain/child-service.js';
 import type { Config } from '../domain/config/index.js';
-import { serviceSettings } from './service-settings.js';
 import type { TestSeams } from './test-seams.js';
 
 type ServiceOptions = Pick<TestSeams, 'playwrightDir' | 'playwrightLaunch' | 'mcpLaunch'>;
@@ -25,7 +25,7 @@ export function createSupervisors(
   const supervise = (name: ServiceName, program: ServiceProgram) =>
     new SupervisedService({
       name,
-      settings: serviceSettings(name, config),
+      settings: serviceSettings(name, config, CHILD_HOST),
       ...program,
       clock,
       logger,

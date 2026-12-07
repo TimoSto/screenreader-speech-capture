@@ -130,12 +130,13 @@ packages/bridge/src/
       routes/        one file per resource → driving ports
       sse/           open SSE streams (SseHub) and the frame format
       proxy/         passes /playwright and /playwright-mcp through to the child services
-                     on loopback (HTTP streams and WebSocket tunnels)
+                     on loopback (HTTP streams and WebSocket tunnels); their routes
       dto/           domain → API contract mappers, one file per resource
     common/net/      the child services' loopback host, listen helper (PortUnavailableError for a port in use or not allowed,
                      else ListenError), port probe, reachable URLs of a listener,
                      used by in and out adapters
-    in/cli/          flags / env → startup overrides (win over the config file)
+    in/cli/          flags / env → startup overrides (win over the config file), the ready
+                     summary logged once the bridge is ready
     out/memory/      in-process event bus
     out/fs-config/   config.json in %APPDATA%
     out/process/     ProcessRunner on child processes: prepare, spawn, port check,
@@ -153,16 +154,18 @@ packages/bridge/src/
     out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
   main.ts            composition root: startBridge, the only place adapters are wired to ports
-  composition/       its helpers: logging, building the speech core, native input, the HTTP
-                     server, the supervisors and proxy routes, loading robotjs / koffi, the
-                     ready summary, `TestSeams` (what tests may replace).
+  composition/       its helpers: logging, building the speech core, TCP capture, native
+                     input, the HTTP server, the supervisors and proxy routes, loading
+                     robotjs / koffi, `TestSeams` (what tests may replace).
                      Rules belong in the services; this only constructs and connects
   bin/cli.ts         executable: parses argv and handles signals (adapters/in/cli), starts
                      main.ts, which also gives it the forced kill and the output flush
 ```
 
 The bridge has two lifecycle pieces, on different sides of the hexagon. `BridgeLifecycleService`
-owns what starting and stopping the bridge means (the order, the state, one shutdown).
+owns what starting and stopping the bridge means (the order, the state, one shutdown). It moves the
+state on in the domain's `LifecycleState`, which `StatusService` reads, so neither service needs
+the other.
 `adapters/in/cli/lifecycle.ts` is about the process: it turns OS signals and crashes into a call of
 `stop()`, puts a time limit on it and picks the exit code.
 

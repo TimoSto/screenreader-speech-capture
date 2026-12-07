@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ServiceStatus } from '../domain/child-service.js';
-import { DEFAULT_CONFIG, mergeConfig } from '../domain/config/index.js';
-import { readySummary } from './summary.js';
+import type { ServiceStatus } from '../../../domain/child-service.js';
+import { DEFAULT_CONFIG, mergeConfig } from '../../../domain/config/index.js';
+import { readySummary } from './ready-summary.js';
 
 const service = (state: ServiceStatus['state'], version: string): ServiceStatus => ({
   state,

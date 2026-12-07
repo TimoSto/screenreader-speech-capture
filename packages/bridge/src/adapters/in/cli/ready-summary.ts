@@ -1,10 +1,10 @@
-import { describeAddress, reachableUrls } from '../adapters/common/net/reachable-urls.js';
-import type { BoundPorts } from '../application/ports/in/lifecycle.js';
-import type { Status } from '../application/ports/in/get-status.js';
-import { SERVICE_NAMES, SERVICE_TITLES } from '../domain/child-service.js';
-import type { Availability } from '../domain/availability.js';
-import type { Config } from '../domain/config/index.js';
-import { SERVICE_ROUTES } from './service-routes.js';
+import { describeAddress, reachableUrls } from '../../common/net/reachable-urls.js';
+import type { BoundPorts } from '../../../application/ports/in/lifecycle.js';
+import type { Status } from '../../../application/ports/in/get-status.js';
+import { SERVICE_NAMES, SERVICE_TITLES } from '../../../domain/child-service.js';
+import type { Availability } from '../../../domain/availability.js';
+import type { Config } from '../../../domain/config/index.js';
+import { SERVICE_ROUTES } from '../http/proxy/service-routes.js';
 
 interface SummaryInput {
   config: Config;

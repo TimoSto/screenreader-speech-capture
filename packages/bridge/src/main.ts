@@ -3,8 +3,8 @@
 import { setMaxListeners } from 'node:events';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { flushConsole } from './adapters/in/cli/lifecycle.js';
+import { readySummary } from './adapters/in/cli/ready-summary.js';
 import { bridgeApiUrl } from './adapters/in/http/ui-mount.js';
-import { TcpListener } from './adapters/in/tcp/tcp-listener.js';
 import { ListenHostCheck } from './adapters/common/net/host-check.js';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
 import { FsConfigStore } from './adapters/out/fs-config/fs-config-store.js';
@@ -19,18 +19,16 @@ import { ChildServicesService } from './application/services/child-services-serv
 import { ConfigBootstrapService } from './application/services/config-bootstrap-service.js';
 import { ConfigService } from './application/services/config-service.js';
 import { StatusService } from './application/services/status-service.js';
-import { TcpStartupService } from './application/services/tcp-startup-service.js';
 import { buildHttp } from './composition/http.js';
 import { buildNativeInput } from './composition/native-input.js';
 import { buildSpeech } from './composition/speech.js';
-import { readySummary } from './composition/summary.js';
 import { createLogging } from './composition/logging.js';
 import { warnOnlyLogger } from './composition/warn-logger.js';
-import { createOperatorPrompt } from './composition/prompt.js';
-import { tcpStartupHints } from './composition/tcp-startup-hints.js';
 import { createSupervisors } from './composition/services.js';
+import { buildTcpCapture } from './composition/tcp.js';
 import type { TestSeams } from './composition/test-seams.js';
-import { CaptureState } from './domain/capture-state.js';
+import { LifecycleState } from './domain/bridge-state.js';
+import type { CaptureState } from './domain/capture-state.js';
 import type { ConfigField } from './domain/config/index.js';
 import { errorDetail, StartupError } from './domain/errors.js';
 
@@ -167,28 +165,21 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       shutdown: shutdown.signal,
     });
 
-    const captureState = new CaptureState(() => clock.now());
-    const tcp = new TcpListener(speech, captureState, log.for('speech-capture'), clock);
-    const prompt =
-      seams.prompt === undefined
-        ? createOperatorPrompt((message) => configLogger.warn(message), options.cancelStart)
-        : seams.prompt;
-    const tcpStartup = new TcpStartupService({
-      listener: {
-        start: (port) => tcp.start({ ...config.tcp, port }),
-        stop: () => tcp.stop(),
-      },
-      config: configService,
-      hints: tcpStartupHints(store.location, pinned.get('tcp.port')),
-      ...(prompt === null || prompt === undefined ? {} : { prompt }),
+    const { captureState, tcpStartup } = buildTcpCapture({
+      config,
+      startupConfig: configService,
       configLocation: store.location,
-      logger: configLogger,
+      pinned,
+      speech,
+      clock,
+      log,
+      configLogger,
+      seams,
+      cancelStart: options.cancelStart,
     });
-    // The status reports the lifecycle's state, and the lifecycle's ready summary reads the
-    // status: bound once the lifecycle is built below, `starting` until then.
-    const bound: { lifecycle?: BridgeLifecycleService } = {};
+    const lifecycleState = new LifecycleState();
     const status = new StatusService({
-      state: () => bound.lifecycle?.state() ?? 'starting',
+      state: lifecycleState,
       capture: captureState,
       log: speechLog,
       supervisors,
@@ -216,6 +207,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     });
 
     const lifecycle = new BridgeLifecycleService({
+      state: lifecycleState,
       tcp: tcpStartup,
       http: { start: () => http.start(config.http), stop: () => http.stop() },
       httpListening: async (port) => ui?.mount(bridgeApiUrl(config.http.host, port)),
@@ -232,7 +224,6 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
         }),
       logger: bridgeLogger,
     });
-    bound.lifecycle = lifecycle;
     const ports = await lifecycle.start();
 
     return {

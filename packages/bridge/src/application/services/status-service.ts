@@ -1,15 +1,16 @@
 import { SERVICE_NAMES, type ServiceName, type ServiceStatus } from '../../domain/child-service.js';
+import type { LifecycleState } from '../../domain/bridge-state.js';
 import type { CaptureState } from '../../domain/capture-state.js';
 import type { Config } from '../../domain/config/index.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
-import type { BridgeState, GetStatus, Status } from '../ports/in/get-status.js';
+import type { GetStatus, Status } from '../ports/in/get-status.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
 import type { ProcessSupervisor } from '../contracts/process-supervisor.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
 
 interface StatusServiceDeps {
-  /** The bridge's state (changed by `BridgeLifecycleService`). */
-  state: () => BridgeState;
+  /** The bridge's state (moved on by `BridgeLifecycleService`). */
+  state: Pick<LifecycleState, 'current'>;
   capture: Pick<CaptureState, 'captureStatus'>;
   log: Pick<SpeechLog, 'stats' | 'sessions' | 'currentSession' | 'lastSpeechAt'>;
   supervisors: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'status'>>>;
@@ -56,7 +57,7 @@ export class StatusService implements GetStatus {
       bridge: {
         version,
         apiVersion,
-        state: state(),
+        state: state.current(),
         startedAt,
       },
       tcp: {
