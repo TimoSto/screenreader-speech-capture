@@ -8,11 +8,7 @@ import type { ServiceRoute } from '../../common/net/service-route.js';
  */
 export type FailRequest = (error: unknown) => void;
 
-/**
- * A path the HTTP server passes through to a service instead of answering it, with what does so
- * bound to it: the server can only forward a request to the route it matched.
- */
-export interface PassThroughRoute extends ServiceRoute {
+interface RouteBase extends Pick<ServiceRoute, 'path'> {
   /** For log lines and errors, for example `playwright`. */
   readonly name: string;
   /**
@@ -20,9 +16,19 @@ export interface PassThroughRoute extends ServiceRoute {
    * before the answer's head goes to `fail`.
    */
   forward(req: http.IncomingMessage, res: http.ServerResponse, url: URL, fail: FailRequest): void;
+}
+
+/** A route clients reach with plain requests only (Playwright MCP). */
+export interface HttpPassThroughRoute extends RouteBase {
+  readonly scheme: 'http';
+}
+
+/** A route clients reach with a WebSocket (the Playwright server); plain requests go on too. */
+export interface WsPassThroughRoute extends RouteBase {
+  readonly scheme: 'ws';
   /**
-   * Turns a WebSocket handshake into a tunnel (`ws` routes only). May throw before anything is
-   * sent; a failure before the tunnel is up goes to `fail`.
+   * Turns a WebSocket handshake into a tunnel. May throw before anything is sent; a failure
+   * before the tunnel is up goes to `fail`.
    */
   upgrade(
     req: http.IncomingMessage,
@@ -32,6 +38,13 @@ export interface PassThroughRoute extends ServiceRoute {
     fail: FailRequest,
   ): void;
 }
+
+/**
+ * A path the HTTP server passes through to a service instead of answering it, with what does so
+ * bound to it: the server can only forward a request to the route it matched, and only a `ws`
+ * route takes a WebSocket handshake.
+ */
+export type PassThroughRoute = HttpPassThroughRoute | WsPassThroughRoute;
 
 /**
  * Paths the HTTP server passes through instead of answering (docs/usage/playwright-mcp.md). The

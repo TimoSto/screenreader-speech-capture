@@ -115,7 +115,9 @@ describe('ServiceProxy.upgrade', () => {
     const client = new PassThrough();
     const req = { method: 'GET', rawHeaders: ['Upgrade', 'websocket'] } as http.IncomingMessage;
 
-    proxy.match('/pw')!.upgrade(req, client, Buffer.alloc(0), new URL('http://x/pw'), (error) => {
+    const route = proxy.match('/pw');
+    if (route?.scheme !== 'ws') throw new Error('/pw is not a ws route');
+    route.upgrade(req, client, Buffer.alloc(0), new URL('http://x/pw'), (error) => {
       throw error;
     });
     client.destroy();

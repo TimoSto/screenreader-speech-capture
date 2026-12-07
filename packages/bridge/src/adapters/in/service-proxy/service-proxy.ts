@@ -46,14 +46,7 @@ export class ServiceProxy implements PassThrough {
 
   constructor(services: readonly ProxyRoute[], logger: Logger) {
     this.#logger = logger;
-    this.routes = services.map((service) => ({
-      name: service.name,
-      path: service.path,
-      scheme: service.scheme,
-      forward: (req, res, url, fail) => this.#forward(service, req, res, url, fail),
-      upgrade: (req, socket, head, url, fail) =>
-        this.#upgrade(service, req, socket, head, url, fail),
-    }));
+    this.routes = services.map((service) => this.#bind(service));
   }
 
   /** The route for a request path, `undefined` if it isn't one of the services. */
@@ -158,6 +151,22 @@ export class ServiceProxy implements PassThrough {
     // The client leaves before (or after) the tunnel is up: don't keep the upstream socket.
     socket.once('close', () => upstream.destroy());
     socket.on('error', () => upstream.destroy());
+  }
+
+  /** The service's route as the server sees it, its calls bound to the service. */
+  #bind(service: ProxyRoute): PassThroughRoute {
+    const base = {
+      name: service.name,
+      path: service.path,
+      forward: (...args: Parameters<PassThroughRoute['forward']>) =>
+        this.#forward(service, ...args),
+    };
+    if (service.scheme === 'http') return { ...base, scheme: 'http' };
+    return {
+      ...base,
+      scheme: 'ws',
+      upgrade: (...args) => this.#upgrade(service, ...args),
+    };
   }
 
   #portOf(route: ProxyRoute): number {

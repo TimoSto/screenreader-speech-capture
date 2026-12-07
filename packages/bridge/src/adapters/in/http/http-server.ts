@@ -53,7 +53,7 @@ interface HttpServerDeps extends HttpApiPorts {
   /**
    * Child services passed through on their own paths (docs/usage/playwright-mcp.md). Default: none.
    */
-  proxy?: PassThrough;
+  passThrough?: PassThrough;
   /** The web UI, for everything outside the API and the proxied paths. Default: none (404). */
   ui?: UiHandler;
 }
@@ -131,7 +131,7 @@ export class HttpServer {
     if (this.#deps.ui) {
       this.#deps.logger.debug(`web UI at ${describeListener('http', settings.host, port)}`);
     }
-    for (const route of this.#deps.proxy?.routes ?? []) {
+    for (const route of this.#deps.passThrough?.routes ?? []) {
       const at = describeListener(route.scheme, settings.host, port, route.path);
       this.#deps.logger.debug(`${route.name} at ${at}`);
     }
@@ -149,7 +149,7 @@ export class HttpServer {
     const closed = new Promise<void>((resolve) => server.close(() => resolve()));
     this.#sse.close();
     // Upgraded sockets still count as the server's connections, so `close` waits for them.
-    this.#deps.proxy?.closeTunnels();
+    this.#deps.passThrough?.closeTunnels();
     // Refused handshakes and plain requests that came in as an upgrade: no tunnel owns them.
     for (const socket of this.#upgradeSockets) socket.destroy();
     server.closeIdleConnections();
@@ -184,7 +184,7 @@ export class HttpServer {
       path = url.pathname;
       // On every API answer, errors and streams included: the client checks it on each one.
       if (isApiPath(url.pathname)) res.setHeader(API_VERSION_HEADER, API_VERSION);
-      const route = this.#deps.proxy?.match(url.pathname);
+      const route = this.#deps.passThrough?.match(url.pathname);
       this.#checkAccess(req, accessFor(surfaceOf(url.pathname, route !== undefined)));
       if (route) route.forward(req, res, url, (error) => sendError(res, error, this.#deps.logger));
       else if (this.#deps.ui && !isApiPath(url.pathname)) await this.#deps.ui(req, res);
@@ -205,7 +205,7 @@ export class HttpServer {
         throw new AppError('unavailable', 'The bridge is shutting down');
       }
       const url = parseUrl(req.url);
-      const route = this.#deps.proxy?.match(url.pathname);
+      const route = this.#deps.passThrough?.match(url.pathname);
       if (route?.scheme !== 'ws') {
         throw new AppError('not-found', `No WebSocket endpoint at ${url.pathname}`, {
           endpoint: `GET ${url.pathname}`,

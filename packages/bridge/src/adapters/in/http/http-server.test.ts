@@ -17,7 +17,7 @@ const unused = {} as never;
 const servers: HttpServer[] = [];
 afterEach(() => Promise.all(servers.splice(0).map((s) => s.stop())));
 
-function server(ui?: UiHandler, proxy?: PassThrough) {
+function server(ui?: UiHandler, passThrough?: PassThrough) {
   const logger = new MemoryLogger();
   const http = new HttpServer({
     speech: unused,
@@ -30,7 +30,7 @@ function server(ui?: UiHandler, proxy?: PassThrough) {
     focus: unused,
     logger,
     ...(ui ? { ui } : {}),
-    ...(proxy ? { proxy } : {}),
+    ...(passThrough ? { passThrough } : {}),
   });
   servers.push(http);
   return { http, logger };
@@ -235,22 +235,28 @@ describe('HttpServer', () => {
     function fakeProxy(scheme: 'ws' | 'http', failure?: 'throws' | 'fails') {
       const calls: string[] = [];
       const unavailable = new AppError('unavailable', 'svc is not running');
-      const route: PassThroughRoute = {
+      const base = {
         name: 'svc',
         path: '/svc',
-        scheme,
-        forward: (_req, res, url, fail) => {
+        forward: (...[, res, url, fail]: Parameters<PassThroughRoute['forward']>) => {
           if (failure === 'throws') throw unavailable;
           if (failure === 'fails') return fail(unavailable);
           calls.push(`forward ${url.pathname}${url.search}`);
           res.end('from svc');
         },
-        upgrade: (_req, socket, _head, _url, fail) => {
-          if (failure === 'fails') return fail(unavailable);
-          calls.push('upgrade');
-          socket.end('HTTP/1.1 101 Switching Protocols\r\n\r\n');
-        },
       };
+      const route: PassThroughRoute =
+        scheme === 'http'
+          ? { ...base, scheme }
+          : {
+              ...base,
+              scheme,
+              upgrade: (_req, socket, _head, _url, fail) => {
+                if (failure === 'fails') return fail(unavailable);
+                calls.push('upgrade');
+                socket.end('HTTP/1.1 101 Switching Protocols\r\n\r\n');
+              },
+            };
       const proxy: PassThrough = {
         routes: [route],
         match: (pathname) => (pathname === route.path ? route : undefined),

@@ -96,7 +96,8 @@ re-exports it). Only `main.ts` knows the client's driven adapters; `playwright.t
 `tools/architecture/src/layers-rule.js`) resolves every relative and `#lib` import and allows only
 the folders listed for the file's layer: domain → domain; application → domain, application; ports →
 domain, ports; `in`/`out` adapters → domain, ports, their own folder, `adapters/common` (plus
-`sharedDrivenAdapters` / `sharedDrivingAdapters`: the few files of another adapter one may use); only the
+`sharedDrivenAdapters` / `sharedDrivingAdapters`: the folders (driven) or files (driving) of another
+adapter one may use); only the
 composition root and the entry points (`bin/`, the client's `index.ts`/`playwright.ts`) reach
 `main.ts`. A path leaving the package is an error, and a file in a folder no layer names may import
 nothing of its package: **a new folder needs an entry in the layers of `eslint.config.js`**.

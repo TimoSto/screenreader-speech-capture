@@ -26,7 +26,7 @@ export function buildHttp(options: HttpOptions): { http: HttpServer; ui: UiMount
     ...options.ports,
     logger: log.for('http-api'),
     hostnames: [hostname()],
-    proxy: new ServiceProxy(proxyRoutes(options.childServices), log.for('service-proxy')),
+    passThrough: new ServiceProxy(proxyRoutes(options.childServices), log.for('service-proxy')),
     ...(ui ? { ui: ui.handler } : {}),
     ...(seams.ssePingMs === undefined ? {} : { pingMs: seams.ssePingMs }),
   });
