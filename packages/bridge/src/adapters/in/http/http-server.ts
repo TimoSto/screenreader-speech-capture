@@ -184,10 +184,9 @@ export class HttpServer {
       path = url.pathname;
       // On every API answer, errors and streams included: the client checks it on each one.
       if (isApiPath(url.pathname)) res.setHeader(API_VERSION_HEADER, API_VERSION);
-      const proxy = this.#deps.proxy;
-      const route = proxy?.match(url.pathname);
+      const route = this.#deps.proxy?.match(url.pathname);
       this.#checkAccess(req, accessFor(surfaceOf(url.pathname, route !== undefined)));
-      if (proxy && route) proxy.forward(route, req, res, url);
+      if (route) route.forward(req, res, url, (error) => sendError(res, error, this.#deps.logger));
       else if (this.#deps.ui && !isApiPath(url.pathname)) await this.#deps.ui(req, res);
       else await this.#router.find(method, url.pathname)({ req, res, url });
     } catch (error) {
@@ -206,16 +205,17 @@ export class HttpServer {
         throw new AppError('unavailable', 'The bridge is shutting down');
       }
       const url = parseUrl(req.url);
-      const proxy = this.#deps.proxy;
-      const route = proxy?.match(url.pathname);
-      if (!proxy || route?.scheme !== 'ws') {
+      const route = this.#deps.proxy?.match(url.pathname);
+      if (route?.scheme !== 'ws') {
         throw new AppError('not-found', `No WebSocket endpoint at ${url.pathname}`, {
           endpoint: `GET ${url.pathname}`,
         });
       }
       this.#checkAccess(req, accessFor('service'));
       this.#deps.logger.debug(`upgrade ${url.pathname} → ${route.name}`);
-      proxy.upgrade(route, req, socket, head, url);
+      route.upgrade(req, socket, head, url, (error) =>
+        sendSocketError(socket, error, this.#deps.logger),
+      );
     } catch (error) {
       sendSocketError(socket, error, this.#deps.logger);
     }

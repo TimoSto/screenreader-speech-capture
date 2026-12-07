@@ -1,4 +1,4 @@
-import { LOCAL_HEADER, UI_LOGGER_KEY } from '@screenreader-speech-capture/shared';
+import { LOCAL_HEADER, UI_ENV_NAMES, UI_LOGGER_KEY } from '@screenreader-speech-capture/shared';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import type http from 'node:http';
 import { tmpdir } from 'node:os';
@@ -31,6 +31,27 @@ describe('mount', () => {
 });
 
 describe('mount and the environment', () => {
+  // The child services don't inherit the names in UI_ENV_NAMES; one missing there would leak.
+  it('sets exactly the variables UI_ENV_NAMES lists', async () => {
+    const dir = mkdtempSync(`${tmpdir()}/ui-`);
+    writeFileSync(`${dir}/handler.js`, 'export const handler = () => {};');
+    const saved = Object.fromEntries(UI_ENV_NAMES.map((name) => [name, process.env[name]]));
+    for (const name of UI_ENV_NAMES) delete process.env[name];
+    const before = { ...process.env };
+    try {
+      await createUiMount(pathToFileURL(`${dir}/`), new MemoryLogger())!.mount(
+        'http://127.0.0.1:1',
+      );
+      const changed = Object.keys(process.env).filter((name) => process.env[name] !== before[name]);
+      expect(changed.sort()).toEqual([...UI_ENV_NAMES].sort());
+    } finally {
+      for (const [name, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
+  });
+
   it('does not read an unprefixed adapter-node variable', async () => {
     const dir = mkdtempSync(`${tmpdir()}/ui-`);
     // Stands in for adapter-node's handler, which throws on an invalid BODY_SIZE_LIMIT.

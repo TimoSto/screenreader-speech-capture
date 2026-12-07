@@ -1,4 +1,5 @@
 import nodeHttp from 'node:http';
+import net from 'node:net';
 import { API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
@@ -74,7 +75,6 @@ describe('HttpServer', () => {
   it('answers a request URL that does not parse with INVALID_REQUEST', async () => {
     const { http } = server();
     const port = await http.start({ host: '127.0.0.1', port: 0, allowedHosts: [] });
-    const net = await import('node:net');
     const socket = net.connect(port, '127.0.0.1');
     socket.end('GET http://[ HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n');
     let raw = '';
@@ -91,7 +91,6 @@ describe('HttpServer', () => {
     };
 
     async function rawRequest(port: number, upgrade: string): Promise<string> {
-      const net = await import('node:net');
       const socket = net.connect(port, '127.0.0.1');
       socket.write(
         `GET /page HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade, HTTP2-Settings\r\n` +
@@ -115,7 +114,6 @@ describe('HttpServer', () => {
     it('closes the socket of a refused WebSocket upgrade, so stop() does not wait for it', async () => {
       const { http } = server();
       const port = await http.start(settings);
-      const net = await import('node:net');
       // `allowHalfOpen`: the client doesn't close its side when the bridge ends its own.
       const socket = net.connect({ port, host: '127.0.0.1', allowHalfOpen: true });
       socket.on('error', () => undefined);
@@ -200,7 +198,6 @@ describe('HttpServer', () => {
     it('applies the Host rules to the UI too', async () => {
       const { http } = server(ui);
       const port = await http.start(settings);
-      const net = await import('node:net');
       const socket = net.connect(port, '127.0.0.1');
       socket.end('GET / HTTP/1.1\r\nHost: evil.example\r\nConnection: close\r\n\r\n');
       let raw = '';
@@ -231,22 +228,32 @@ describe('HttpServer', () => {
       return Promise.resolve();
     };
 
-    /** Answers `/svc` itself and records what the server hands it. */
-    function fakeProxy(scheme: 'ws' | 'http', fail = false) {
-      const route: PassThroughRoute = { name: 'svc', path: '/svc', scheme };
+    /**
+     * Answers `/svc` itself and records what the server hands it. `throws`: fails before anything
+     * is sent; `fails`: hands the failure to the server's callback.
+     */
+    function fakeProxy(scheme: 'ws' | 'http', failure?: 'throws' | 'fails') {
       const calls: string[] = [];
-      const proxy: PassThrough = {
-        routes: [route],
-        match: (pathname) => (pathname === route.path ? route : undefined),
-        forward: (_route, _req, res, url) => {
-          if (fail) throw new AppError('unavailable', 'svc is not running');
+      const unavailable = new AppError('unavailable', 'svc is not running');
+      const route: PassThroughRoute = {
+        name: 'svc',
+        path: '/svc',
+        scheme,
+        forward: (_req, res, url, fail) => {
+          if (failure === 'throws') throw unavailable;
+          if (failure === 'fails') return fail(unavailable);
           calls.push(`forward ${url.pathname}${url.search}`);
           res.end('from svc');
         },
-        upgrade: (_route, _req, socket) => {
+        upgrade: (_req, socket, _head, _url, fail) => {
+          if (failure === 'fails') return fail(unavailable);
           calls.push('upgrade');
           socket.end('HTTP/1.1 101 Switching Protocols\r\n\r\n');
         },
+      };
+      const proxy: PassThrough = {
+        routes: [route],
+        match: (pathname) => (pathname === route.path ? route : undefined),
         closeTunnels: () => calls.push('closeTunnels'),
       };
       return { proxy, calls };
@@ -274,17 +281,19 @@ describe('HttpServer', () => {
       expect(calls).toEqual([]);
     });
 
-    it('answers what forward throws as an API error', async () => {
-      const { proxy } = fakeProxy('http', true);
-      const { http } = server(undefined, proxy);
-      const port = await http.start(settings);
-      const res = await fetch(`http://127.0.0.1:${port}/svc`);
-      expect(res.status).toBe(503);
-      expect(await res.json()).toMatchObject({ error: { code: 'SERVICE_UNAVAILABLE' } });
-    });
+    it.each(['throws', 'fails'] as const)(
+      'answers what forward %s as an API error',
+      async (failure) => {
+        const { proxy } = fakeProxy('http', failure);
+        const { http } = server(undefined, proxy);
+        const port = await http.start(settings);
+        const res = await fetch(`http://127.0.0.1:${port}/svc`);
+        expect(res.status).toBe(503);
+        expect(await res.json()).toMatchObject({ error: { code: 'SERVICE_UNAVAILABLE' } });
+      },
+    );
 
     async function handshake(port: number, path: string): Promise<string> {
-      const net = await import('node:net');
       const socket = net.connect(port, '127.0.0.1');
       socket.write(
         `GET ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\n` +
@@ -309,6 +318,15 @@ describe('HttpServer', () => {
       const httpPort = await withHttp.http.start(settings);
       expect(await handshake(httpPort, '/svc')).toMatch(/^HTTP\/1\.1 404/);
       expect(plain.calls).toEqual([]);
+    });
+
+    it('answers a failed upgrade on the socket as an API error', async () => {
+      const { proxy } = fakeProxy('ws', 'fails');
+      const { http } = server(undefined, proxy);
+      const port = await http.start(settings);
+      const answer = await handshake(port, '/svc');
+      expect(answer).toMatch(/^HTTP\/1\.1 503/);
+      expect(answer).toContain('SERVICE_UNAVAILABLE');
     });
 
     it('closes the tunnels when it stops', async () => {

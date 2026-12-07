@@ -7,6 +7,7 @@ export type LogPrefix =
   | 'config'
   | 'speech-capture'
   | 'http-api'
+  | 'service-proxy'
   | 'web-ui'
   | 'native-input'
   | 'playwright-server'
@@ -20,6 +21,7 @@ const PREFIX_COLOURS: Record<LogPrefix, string> = {
   config: `${ESC}90m`, // grey
   'speech-capture': `${ESC}32m`, // green
   'http-api': `${ESC}34m`, // blue
+  'service-proxy': `${ESC}95m`, // bright magenta
   'web-ui': `${ESC}96m`, // bright cyan
   'native-input': `${ESC}35m`, // magenta
   'playwright-server': `${ESC}36m`, // cyan

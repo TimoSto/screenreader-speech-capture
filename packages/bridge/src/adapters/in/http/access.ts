@@ -1,6 +1,6 @@
 import type http from 'node:http';
 import net from 'node:net';
-import { API_PREFIX, UI_BASE_PATH } from '@screenreader-speech-capture/shared';
+import { API_PREFIX, UI_DATA_PATHS } from '@screenreader-speech-capture/shared';
 import { AccessDeniedError } from './errors.js';
 
 // Protection against DNS rebinding and cross-site requests
@@ -54,9 +54,6 @@ const SURFACE_ACCESS: Record<Surface, AccessOptions> = {
 export function accessFor(surface: Surface): AccessOptions {
   return SURFACE_ACCESS[surface];
 }
-
-/** The UI's paths that carry data (`/ui/api/…`, the remote functions), not a page or an asset. */
-const UI_DATA_PATHS = [`${UI_BASE_PATH}/api`, `${UI_BASE_PATH}/_app/remote`];
 
 /**
  * Which surface a path belongs to. Everything under the UI that isn't known to be a page counts

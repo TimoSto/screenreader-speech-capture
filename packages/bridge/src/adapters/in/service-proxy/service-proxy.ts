@@ -4,12 +4,14 @@ import { type Duplex, pipeline } from 'node:stream';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Reachability } from '../../../domain/child-service.js';
 import { CHILD_HOST } from '../../common/net/child-host.js';
+import type { ServiceRoute } from '../../common/net/service-route.js';
 import { AppError } from '../../../domain/errors.js';
-import { sendError, sendSocketError } from '../http/errors.js';
-import type { PassThrough, PassThroughRoute } from '../http/pass-through.js';
+import type { FailRequest, PassThrough, PassThroughRoute } from '../http/pass-through.js';
 
 /** A child service the bridge passes through on its HTTP port (docs/usage/playwright-mcp.md). */
-export interface ProxyRoute extends PassThroughRoute {
+export interface ProxyRoute extends ServiceRoute {
+  /** For log lines and errors, for example `playwright`. */
+  readonly name: string;
   /** The path on the child service the request goes to, for example `/mcp`. */
   readonly upstreamPath: string;
   /** The child's port on {@link CHILD_HOST} while it runs, otherwise why it can't be reached. */
@@ -35,32 +37,45 @@ const HOP_BY_HOP = new Set([
  * requests are streamed both ways, so MCP's event streams work; a WebSocket upgrade becomes a
  * tunnel between the two sockets.
  */
-export class ServiceProxy implements PassThrough<ProxyRoute> {
+export class ServiceProxy implements PassThrough {
   /** Open WebSocket tunnels, both sockets of each. `closeTunnels()` ends them on shutdown. */
   readonly #tunnels = new Set<Duplex>();
 
-  readonly #routes: readonly ProxyRoute[];
   readonly #logger: Logger;
+  readonly routes: readonly PassThroughRoute[];
 
-  constructor(routes: readonly ProxyRoute[], logger: Logger) {
-    this.#routes = routes;
+  constructor(services: readonly ProxyRoute[], logger: Logger) {
     this.#logger = logger;
-  }
-
-  get routes(): readonly ProxyRoute[] {
-    return this.#routes;
+    this.routes = services.map((service) => ({
+      name: service.name,
+      path: service.path,
+      scheme: service.scheme,
+      forward: (req, res, url, fail) => this.#forward(service, req, res, url, fail),
+      upgrade: (req, socket, head, url, fail) =>
+        this.#upgrade(service, req, socket, head, url, fail),
+    }));
   }
 
   /** The route for a request path, `undefined` if it isn't one of the services. */
-  match(pathname: string): ProxyRoute | undefined {
-    return this.#routes.find((route) => route.path === pathname);
+  match(pathname: string): PassThroughRoute | undefined {
+    return this.routes.find((route) => route.path === pathname);
+  }
+
+  closeTunnels(): void {
+    for (const socket of this.#tunnels) socket.destroy();
   }
 
   /**
    * Sends the request to the service and its answer back. Throws `SERVICE_UNAVAILABLE` before
-   * anything is sent if the service isn't running; later failures are answered here.
+   * anything is sent if the service isn't running; a service that can't be reached goes to `fail`.
    */
-  forward(route: ProxyRoute, req: http.IncomingMessage, res: http.ServerResponse, url: URL): void {
+  #forward(
+    route: ProxyRoute,
+    req: http.IncomingMessage,
+    res: http.ServerResponse,
+    url: URL,
+    fail: FailRequest,
+  ): void {
     const port = this.#portOf(route);
     const headers: http.OutgoingHttpHeaders = {};
     for (const [name, value] of Object.entries(req.headers)) {
@@ -93,7 +108,7 @@ export class ServiceProxy implements PassThrough<ProxyRoute> {
         res.destroy();
         return;
       }
-      sendError(res, this.#unreachable(route, error), this.#logger);
+      fail(this.#unreachable(route, error));
     });
     // The client went away (or the bridge stops): end the request to the service too.
     res.on('close', () => {
@@ -103,15 +118,16 @@ export class ServiceProxy implements PassThrough<ProxyRoute> {
   }
 
   /**
-   * Turns a WebSocket upgrade into a tunnel to the service. Answers on `socket` itself when the
-   * service isn't running or can't be reached.
+   * Turns a WebSocket upgrade into a tunnel to the service. Throws `SERVICE_UNAVAILABLE` if the
+   * service isn't running; a service that can't be reached goes to `fail`.
    */
-  upgrade(
+  #upgrade(
     route: ProxyRoute,
     req: http.IncomingMessage,
     socket: Duplex,
     head: Buffer,
     url: URL,
+    fail: FailRequest,
   ): void {
     const port = this.#portOf(route);
     const lines = [`${req.method ?? 'GET'} ${route.upstreamPath}${url.search} HTTP/1.1`];
@@ -137,15 +153,11 @@ export class ServiceProxy implements PassThrough<ProxyRoute> {
         socket.destroy();
         return;
       }
-      sendSocketError(socket, this.#unreachable(route, error), this.#logger);
+      fail(this.#unreachable(route, error));
     });
     // The client leaves before (or after) the tunnel is up: don't keep the upstream socket.
     socket.once('close', () => upstream.destroy());
     socket.on('error', () => upstream.destroy());
-  }
-
-  closeTunnels(): void {
-    for (const socket of this.#tunnels) socket.destroy();
   }
 
   #portOf(route: ProxyRoute): number {

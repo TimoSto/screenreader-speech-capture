@@ -8,6 +8,13 @@
  */
 export const UI_BASE_PATH = '/ui';
 
+/**
+ * The UI's paths that carry data, not a page or an asset: its endpoints (`src/routes/api`) and
+ * SvelteKit's remote functions. The bridge refuses cross-site reads of them like the API's
+ * (docs/usage/security.md#host-and-origin); a UI endpoint outside them would be treated as a page.
+ */
+export const UI_DATA_PATHS = [`${UI_BASE_PATH}/api`, `${UI_BASE_PATH}/_app/remote`] as const;
+
 /** The environment variable the UI's BFF reads the bridge's address from. */
 export const BRIDGE_API_URL_ENV = 'SR_BRIDGE_API_URL';
 

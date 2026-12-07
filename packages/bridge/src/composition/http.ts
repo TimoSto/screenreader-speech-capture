@@ -22,12 +22,11 @@ const SHIPPED_UI_DIR = new URL('./ui/', import.meta.url);
 export function buildHttp(options: HttpOptions): { http: HttpServer; ui: UiMount | undefined } {
   const { seams, log } = options;
   const ui = createUiMount(seams.uiDir ?? SHIPPED_UI_DIR, log.for('web-ui'));
-  const logger = log.for('http-api');
   const http = new HttpServer({
     ...options.ports,
-    logger,
+    logger: log.for('http-api'),
     hostnames: [hostname()],
-    proxy: new ServiceProxy(proxyRoutes(options.childServices), logger),
+    proxy: new ServiceProxy(proxyRoutes(options.childServices), log.for('service-proxy')),
     ...(ui ? { ui: ui.handler } : {}),
     ...(seams.ssePingMs === undefined ? {} : { pingMs: seams.ssePingMs }),
   });

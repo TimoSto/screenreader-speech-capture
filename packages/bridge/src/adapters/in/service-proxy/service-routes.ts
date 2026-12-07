@@ -1,14 +1,11 @@
-import { PLAYWRIGHT_MCP_PATH, PLAYWRIGHT_PATH } from '@screenreader-speech-capture/shared';
-import type { ProxyRoute } from './service-proxy.js';
 import type { ServiceName } from '../../../domain/child-service.js';
 
 /**
- * The child services' paths on the bridge's HTTP port (docs/usage/playwright-mcp.md): the
- * Playwright server's WebSocket at `/`, MCP's streamable HTTP at `/mcp`.
+ * The path on each child service the proxy sends its requests to: the Playwright server's
+ * WebSocket at `/`, MCP's streamable HTTP at `/mcp`. Their paths on the bridge are
+ * `SERVICE_ROUTES` (`adapters/common/net/service-route.ts`).
  */
-export const SERVICE_ROUTES: Readonly<
-  Record<ServiceName, Pick<ProxyRoute, 'path' | 'upstreamPath' | 'scheme'>>
-> = {
-  playwright: { path: PLAYWRIGHT_PATH, upstreamPath: '/', scheme: 'ws' },
-  mcp: { path: PLAYWRIGHT_MCP_PATH, upstreamPath: '/mcp', scheme: 'http' },
+export const UPSTREAM_PATHS: Readonly<Record<ServiceName, string>> = {
+  playwright: '/',
+  mcp: '/mcp',
 };
