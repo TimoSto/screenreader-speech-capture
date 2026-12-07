@@ -17,7 +17,7 @@ import { type AccessOptions, accessFor, checkAccess, surfaceOf } from './access.
 import { listen } from '../../common/net/listen.js';
 import { describeListener } from '../../common/net/reachable-urls.js';
 import { sendError, sendSocketError } from './errors.js';
-import { type ProxyRoute, ServiceProxy } from './proxy/service-proxy.js';
+import type { PassThrough } from './pass-through.js';
 import { Router } from './router.js';
 import type { UiHandler } from './ui-handler.js';
 import { configRoutes } from './routes/config-routes.js';
@@ -29,8 +29,8 @@ import { SseHub } from './sse/sse-hub.js';
 
 export type HttpSettings = Config['http'];
 
-/** The driving ports the API calls, plus the logger. */
-interface HttpServerDeps {
+/** The driving ports the API calls. */
+export interface HttpApiPorts {
   speech: ManageSpeech;
   waits: WaitForSpeech;
   status: GetStatus;
@@ -41,6 +41,10 @@ interface HttpServerDeps {
   captures: CaptureInput;
   /** Brings a browser window the bridge started to the front. */
   focus: FocusWindow;
+}
+
+/** The API's ports, the logger and what the server hosts beside the API. */
+interface HttpServerDeps extends HttpApiPorts {
   logger: Logger;
   /** Interval of the SSE `: ping` comment. Default 15 s. */
   pingMs?: number;
@@ -49,7 +53,7 @@ interface HttpServerDeps {
   /**
    * Child services passed through on their own paths (docs/usage/playwright-mcp.md). Default: none.
    */
-  proxies?: readonly ProxyRoute[];
+  proxy?: PassThrough;
   /** The web UI, for everything outside the API and the proxied paths. Default: none (404). */
   ui?: UiHandler;
 }
@@ -61,8 +65,10 @@ const CLOSE_GRACE_MS = 1000;
 const SSE_MAX_BUFFERED_BYTES = 1024 * 1024;
 
 /**
- * Driving adapter for the REST + SSE API (docs/usage/http-api.md), on plain `node:http`. Its
- * address is set at start; a new one takes effect on the next start of the bridge.
+ * Driving adapter for the REST + SSE API (docs/usage/http-api.md), on plain `node:http`. It also
+ * hosts the bridge's other driving adapters on its port: the child services' proxy and the web UI.
+ * It owns what they share: the socket, the access rules and the error format. Its address is set
+ * at start; a new one takes effect on the next start of the bridge.
  */
 export class HttpServer {
   #server: http.Server | null = null;
@@ -70,14 +76,12 @@ export class HttpServer {
   #allowedHosts: readonly string[] = [];
   readonly #router = new Router(API_PREFIX);
   readonly #sse: SseHub;
-  readonly #proxy: ServiceProxy;
 
   readonly #deps: HttpServerDeps;
 
   constructor(deps: HttpServerDeps) {
     this.#deps = deps;
 
-    this.#proxy = new ServiceProxy(deps.proxies ?? [], deps.logger);
     this.#sse = new SseHub({
       pingMs: deps.pingMs ?? 15_000,
       maxBufferedBytes: SSE_MAX_BUFFERED_BYTES,
@@ -127,7 +131,7 @@ export class HttpServer {
     if (this.#deps.ui) {
       this.#deps.logger.debug(`web UI at ${describeListener('http', settings.host, port)}`);
     }
-    for (const route of this.#deps.proxies ?? []) {
+    for (const route of this.#deps.proxy?.routes ?? []) {
       const at = describeListener(route.scheme, settings.host, port, route.path);
       this.#deps.logger.debug(`${route.name} at ${at}`);
     }
@@ -145,7 +149,7 @@ export class HttpServer {
     const closed = new Promise<void>((resolve) => server.close(() => resolve()));
     this.#sse.close();
     // Upgraded sockets still count as the server's connections, so `close` waits for them.
-    this.#proxy.closeTunnels();
+    this.#deps.proxy?.closeTunnels();
     // Refused handshakes and plain requests that came in as an upgrade: no tunnel owns them.
     for (const socket of this.#upgradeSockets) socket.destroy();
     server.closeIdleConnections();
@@ -180,9 +184,10 @@ export class HttpServer {
       path = url.pathname;
       // On every API answer, errors and streams included: the client checks it on each one.
       if (isApiPath(url.pathname)) res.setHeader(API_VERSION_HEADER, API_VERSION);
-      const route = this.#proxy.match(url.pathname);
+      const proxy = this.#deps.proxy;
+      const route = proxy?.match(url.pathname);
       this.#checkAccess(req, accessFor(surfaceOf(url.pathname, route !== undefined)));
-      if (route) this.#proxy.forward(route, req, res, url);
+      if (proxy && route) proxy.forward(route, req, res, url);
       else if (this.#deps.ui && !isApiPath(url.pathname)) await this.#deps.ui(req, res);
       else await this.#router.find(method, url.pathname)({ req, res, url });
     } catch (error) {
@@ -201,15 +206,16 @@ export class HttpServer {
         throw new AppError('unavailable', 'The bridge is shutting down');
       }
       const url = parseUrl(req.url);
-      const route = this.#proxy.match(url.pathname);
-      if (route?.scheme !== 'ws') {
+      const proxy = this.#deps.proxy;
+      const route = proxy?.match(url.pathname);
+      if (!proxy || route?.scheme !== 'ws') {
         throw new AppError('not-found', `No WebSocket endpoint at ${url.pathname}`, {
           endpoint: `GET ${url.pathname}`,
         });
       }
       this.#checkAccess(req, accessFor('service'));
       this.#deps.logger.debug(`upgrade ${url.pathname} → ${route.name}`);
-      this.#proxy.upgrade(route, req, socket, head, url);
+      proxy.upgrade(route, req, socket, head, url);
     } catch (error) {
       sendSocketError(socket, error, this.#deps.logger);
     }

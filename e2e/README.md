@@ -114,7 +114,7 @@ Every spec of `ui/bridge` runs **twice**, in two Playwright projects. Both use t
 | `mounted`    | the `/ui/` that **the bridge mounts** on its HTTP port                  | what ships                       |
 | `standalone` | a **UI server of its own** (`support/ui-server.ts`, with `SR_UI_ORIGIN` set) | the UI seen from another machine |
 
-The bridge loads its UI with code of its own (`ui-mount.ts`), which tells it the protocol and
+The bridge loads its UI with code of its own (`adapters/in/web-ui/ui-mount.ts`), which tells it the protocol and
 whether a page is opened on the bridge's machine. In a test it always is, so the mounted UI hides the
 speech from the screen reader
 ([accessibility](../docs/usage/web-ui.md#accessibility-of-the-ui-itself)): the log is no region and

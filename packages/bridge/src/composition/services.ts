@@ -1,4 +1,4 @@
-import { UI_ENV_NAMES } from '../adapters/in/http/ui-mount.js';
+import { UI_ENV_NAMES } from '@screenreader-speech-capture/shared';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import { playwrightMcp } from '../adapters/out/mcp/playwright-mcp.js';
 import { defaultPlaywrightDir } from '../adapters/out/platform/paths.js';

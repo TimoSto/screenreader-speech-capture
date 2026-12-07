@@ -1,17 +1,15 @@
 import http from 'node:http';
 import net from 'node:net';
 import { type Duplex, pipeline } from 'node:stream';
-import type { Logger } from '../../../../application/ports/out/logger.js';
-import type { Reachability } from '../../../../domain/child-service.js';
-import { CHILD_HOST } from '../../../common/net/child-host.js';
-import type { ServiceRoute } from '../../../common/net/service-route.js';
-import { AppError } from '../../../../domain/errors.js';
-import { sendError, sendSocketError } from '../errors.js';
+import type { Logger } from '../../../application/ports/out/logger.js';
+import type { Reachability } from '../../../domain/child-service.js';
+import { CHILD_HOST } from '../../common/net/child-host.js';
+import { AppError } from '../../../domain/errors.js';
+import { sendError, sendSocketError } from '../http/errors.js';
+import type { PassThrough, PassThroughRoute } from '../http/pass-through.js';
 
 /** A child service the bridge passes through on its HTTP port (docs/usage/playwright-mcp.md). */
-export interface ProxyRoute extends ServiceRoute {
-  /** For log lines and errors, for example `playwright`. */
-  readonly name: string;
+export interface ProxyRoute extends PassThroughRoute {
   /** The path on the child service the request goes to, for example `/mcp`. */
   readonly upstreamPath: string;
   /** The child's port on {@link CHILD_HOST} while it runs, otherwise why it can't be reached. */
@@ -32,11 +30,12 @@ const HOP_BY_HOP = new Set([
 ]);
 
 /**
- * Passes requests on to the child services (docs/usage/security.md#host-and-origin: the access
- * check runs before, in `HttpServer`). Plain requests are streamed both ways, so MCP's event
- * streams work; a WebSocket upgrade becomes a tunnel between the two sockets.
+ * Driving adapter that passes requests on to the child services, on the HTTP server's port
+ * (docs/usage/security.md#host-and-origin: the access check runs before, in `HttpServer`). Plain
+ * requests are streamed both ways, so MCP's event streams work; a WebSocket upgrade becomes a
+ * tunnel between the two sockets.
  */
-export class ServiceProxy {
+export class ServiceProxy implements PassThrough<ProxyRoute> {
   /** Open WebSocket tunnels, both sockets of each. `closeTunnels()` ends them on shutdown. */
   readonly #tunnels = new Set<Duplex>();
 
@@ -46,6 +45,10 @@ export class ServiceProxy {
   constructor(routes: readonly ProxyRoute[], logger: Logger) {
     this.#routes = routes;
     this.#logger = logger;
+  }
+
+  get routes(): readonly ProxyRoute[] {
+    return this.#routes;
   }
 
   /** The route for a request path, `undefined` if it isn't one of the services. */

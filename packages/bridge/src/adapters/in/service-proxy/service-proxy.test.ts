@@ -3,7 +3,7 @@ import net from 'node:net';
 import { PassThrough } from 'node:stream';
 import { once } from 'node:events';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MemoryLogger } from '../../../../../test/fakes.js';
+import { MemoryLogger } from '../../../../test/fakes.js';
 import { ServiceProxy } from './service-proxy.js';
 
 const servers: net.Server[] = [];

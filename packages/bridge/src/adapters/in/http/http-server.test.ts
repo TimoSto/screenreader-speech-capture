@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { accepts } from '../../../../test/helpers.js';
 import { PortUnavailableError } from '../../../application/ports/out/listener.js';
+import { AppError } from '../../../domain/errors.js';
 import { HttpServer } from './http-server.js';
+import type { PassThrough, PassThroughRoute } from './pass-through.js';
 import type { UiHandler } from './ui-handler.js';
 
 // The routes are covered by the integration tests (test/http-api.test.ts). Here: the server's
@@ -14,7 +16,7 @@ const unused = {} as never;
 const servers: HttpServer[] = [];
 afterEach(() => Promise.all(servers.splice(0).map((s) => s.stop())));
 
-function server(ui?: UiHandler) {
+function server(ui?: UiHandler, proxy?: PassThrough) {
   const logger = new MemoryLogger();
   const http = new HttpServer({
     speech: unused,
@@ -27,6 +29,7 @@ function server(ui?: UiHandler) {
     focus: unused,
     logger,
     ...(ui ? { ui } : {}),
+    ...(proxy ? { proxy } : {}),
   });
   servers.push(http);
   return { http, logger };
@@ -218,6 +221,102 @@ describe('HttpServer', () => {
       const { http } = server();
       const port = await http.start(settings);
       expect((await fetch(`http://127.0.0.1:${port}/`)).status).toBe(404);
+    });
+  });
+
+  describe('pass-through', () => {
+    const settings = { host: '127.0.0.1', port: 0, allowedHosts: [] };
+    const ui: UiHandler = (req, res) => {
+      res.end(`ui ${req.url}`);
+      return Promise.resolve();
+    };
+
+    /** Answers `/svc` itself and records what the server hands it. */
+    function fakeProxy(scheme: 'ws' | 'http', fail = false) {
+      const route: PassThroughRoute = { name: 'svc', path: '/svc', scheme };
+      const calls: string[] = [];
+      const proxy: PassThrough = {
+        routes: [route],
+        match: (pathname) => (pathname === route.path ? route : undefined),
+        forward: (_route, _req, res, url) => {
+          if (fail) throw new AppError('unavailable', 'svc is not running');
+          calls.push(`forward ${url.pathname}${url.search}`);
+          res.end('from svc');
+        },
+        upgrade: (_route, _req, socket) => {
+          calls.push('upgrade');
+          socket.end('HTTP/1.1 101 Switching Protocols\r\n\r\n');
+        },
+        closeTunnels: () => calls.push('closeTunnels'),
+      };
+      return { proxy, calls };
+    }
+
+    it('hands its paths to the proxy before the UI, and logs where they are', async () => {
+      const { proxy, calls } = fakeProxy('http');
+      const { http, logger } = server(ui, proxy);
+      const port = await http.start(settings);
+      expect(await (await fetch(`http://127.0.0.1:${port}/svc?a=1`)).text()).toBe('from svc');
+      expect(await (await fetch(`http://127.0.0.1:${port}/svc/x`)).text()).toBe('ui /svc/x');
+      expect(calls).toEqual(['forward /svc?a=1']);
+      expect(logger.lines).toContain(`debug svc at http://127.0.0.1:${port}/svc`);
+    });
+
+    it('checks access first: a foreign origin never reaches the proxy', async () => {
+      const { proxy, calls } = fakeProxy('http');
+      const { http } = server(undefined, proxy);
+      const port = await http.start(settings);
+      // A safe method too: the services refuse a foreign origin for every method.
+      const res = await fetch(`http://127.0.0.1:${port}/svc`, {
+        headers: { origin: 'http://evil.example' },
+      });
+      expect(res.status).toBe(403);
+      expect(calls).toEqual([]);
+    });
+
+    it('answers what forward throws as an API error', async () => {
+      const { proxy } = fakeProxy('http', true);
+      const { http } = server(undefined, proxy);
+      const port = await http.start(settings);
+      const res = await fetch(`http://127.0.0.1:${port}/svc`);
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ error: { code: 'SERVICE_UNAVAILABLE' } });
+    });
+
+    async function handshake(port: number, path: string): Promise<string> {
+      const net = await import('node:net');
+      const socket = net.connect(port, '127.0.0.1');
+      socket.write(
+        `GET ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\n` +
+          'Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\n' +
+          'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n',
+      );
+      let raw = '';
+      for await (const chunk of socket) raw += String(chunk);
+      return raw;
+    }
+
+    it('passes a WebSocket handshake on only for a ws route', async () => {
+      const ws = fakeProxy('ws');
+      const withWs = server(undefined, ws.proxy);
+      const wsPort = await withWs.http.start(settings);
+      expect(await handshake(wsPort, '/svc')).toMatch(/^HTTP\/1\.1 101/);
+      expect(await handshake(wsPort, '/other')).toMatch(/^HTTP\/1\.1 404/);
+      expect(ws.calls).toEqual(['upgrade']);
+
+      const plain = fakeProxy('http');
+      const withHttp = server(undefined, plain.proxy);
+      const httpPort = await withHttp.http.start(settings);
+      expect(await handshake(httpPort, '/svc')).toMatch(/^HTTP\/1\.1 404/);
+      expect(plain.calls).toEqual([]);
+    });
+
+    it('closes the tunnels when it stops', async () => {
+      const { proxy, calls } = fakeProxy('ws');
+      const { http } = server(undefined, proxy);
+      await http.start(settings);
+      await http.stop();
+      expect(calls).toEqual(['closeTunnels']);
     });
   });
 });

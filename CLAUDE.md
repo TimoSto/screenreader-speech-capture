@@ -17,7 +17,7 @@ installs and runs the configured Playwright version, `adapters/out/mcp` runs the
 dependency). Native input (M4) is real too: `NativeInputService` + `InputInjector` port in the
 bridge (robotjs adapter, optional dependency, `DisabledInputInjector` fallback), `NativeInput` in
 the client. M5 has started: `packages/ui` is a SvelteKit BFF (adapter-node) that the bridge mounts on
-its HTTP port and ships in `dist/ui` (`adapters/in/http/ui-mount.ts`); the Monitor (sessions and
+its HTTP port and ships in `dist/ui` (`adapters/in/web-ui/ui-mount.ts`); the Monitor (sessions and
 live log), Settings and Setup pages exist, the rest of `docs/usage/web-ui.md` is planned.
 
 ## Commands
@@ -74,7 +74,8 @@ details in `docs/implementation/architecture.md`). The bridge:
   and adapters may not import them), `application/services/` (use-case implementations depending
   only on domain + ports), `application/support/` (helpers several services use; adapters may
   not import it).
-- `adapters/in/` (tcp, http, cli), `adapters/out/` (memory, fs-config, log, clock, terminal,
+- `adapters/in/` (tcp, http, service-proxy, web-ui, cli; `HttpServer` hosts the proxy and the UI
+  on its port through its `PassThrough` and `UiHandler` interfaces), `adapters/out/` (memory, fs-config, log, clock, terminal,
   process, npm, playwright, mcp, input, robotjs, win32, platform) and `adapters/common/` (net:
   addresses both sides use).
 - The composition root: `main.ts` (a thin `startBridge`) plus `composition/` (logging,

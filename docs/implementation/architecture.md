@@ -126,14 +126,17 @@ packages/bridge/src/
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture
-    in/http/         server, router, request/response helpers; hands every other path to the UI,
-                     which ui-mount loads (the SvelteKit app)
+    in/http/         the API, and the host of the port: server (HttpApiPorts), router,
+                     request/response helpers, access rules and error format; hands the services'
+                     paths to a PassThrough (the proxy) and every other path to a UiHandler (the
+                     web UI) (decisions.md#the-http-server-hosts-the-proxy-and-the-web-ui)
       routes/        one file per resource → driving ports
       sse/           open SSE streams (SseHub) and the frame format
-      proxy/         passes /playwright and /playwright-mcp through to the child services
+      dto/           domain → API contract mappers, one file per resource
+    in/service-proxy/ passes /playwright and /playwright-mcp through to the child services
                      on loopback (HTTP streams and WebSocket tunnels); `service-routes.ts`:
                      each service's path and scheme
-      dto/           domain → API contract mappers, one file per resource
+    in/web-ui/       ui-mount: loads the SvelteKit app (dist/ui) and hands it its requests
     common/net/      the child services' loopback host and the shape of their routes on the
                      HTTP port, listen helper (PortUnavailableError for a port in use or not
                      allowed, else ListenError), port probe, reachable URLs of a listener,
@@ -506,7 +509,7 @@ The copy leaves out the source maps, the server build's fonts (only the client's
 Vite licence reports ([Third-party notices](development.md#third-party-notices)). It has no runtime
 dependencies: all UI dependencies are dev dependencies, so `adapter-node` bundles them.
 
-At start `createUiMount` (`adapters/in/http/ui-mount.ts`) checks for `ui/handler.js` next to the
+At start `createUiMount` (`adapters/in/web-ui/ui-mount.ts`) checks for `ui/handler.js` next to the
 bundled `cli.mjs`. If it is there, the composition root passes its `UiHandler` to `HttpServer`; if not
 (running from source, as in tests), there is no UI and the paths answer `404`. `HttpServer` sends a request to the UI when it is
 not the API (`/api/v1…`) and no proxied service (`/playwright`, `/playwright-mcp`) claims it. The
