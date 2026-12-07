@@ -14,6 +14,7 @@ import { finiteDuration } from '../../domain/duration.js';
 import {
   BridgeHttpError,
   FocusError,
+  silenceFailure,
   SpeechTimeoutError,
   type BridgeErrorKind,
 } from '../../domain/errors.js';
@@ -29,7 +30,6 @@ import type {
   SetFocusOptions,
 } from '../ports/in/native-input.js';
 import type { BridgeApi, CaptureRequest, InputCapture, KeyPress } from '../ports/out/bridge-api.js';
-import { silenceFailure } from './silence.js';
 
 interface NativeInputServiceDeps {
   api: Pick<
