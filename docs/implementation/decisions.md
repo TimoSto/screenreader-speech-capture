@@ -68,6 +68,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client's port knows no HTTP](#the-clients-port-knows-no-http) ([#451](https://github.com/TimoSto/screenreader-speech-capture/pull/451))
 - [The client's model is data-shaped](#the-clients-model-is-data-shaped) ([#452](https://github.com/TimoSto/screenreader-speech-capture/pull/452))
 - [The core uses the contract's rules, not its wire format](#the-core-uses-the-contracts-rules-not-its-wire-format) ([#351](https://github.com/TimoSto/screenreader-speech-capture/pull/351))
+- [The config rules are one table, read twice](#the-config-rules-are-one-table-read-twice) ([#589](https://github.com/TimoSto/screenreader-speech-capture/issues/589))
 - [Private members are ECMAScript `#private`](#private-members-are-ecmascript-private) ([#494](https://github.com/TimoSto/screenreader-speech-capture/pull/494))
 - [The command lines have no CLI framework](#the-command-lines-have-no-cli-framework) ([#500](https://github.com/TimoSto/screenreader-speech-capture/pull/500))
 
@@ -551,11 +552,8 @@ the tests check every `--json` output against it, and `--help --json` turns it i
 runtime with `@valibot/to-json-schema`, which is bundled into the CLI like valibot. So what an agent
 reads about an output can't drift from what the command prints.
 
-The config is the exception: the bridge validates `PUT /config` and the config file with the shared
-`ConfigPatchSchema` (`mergeConfig`) and adds no rules of its own, so the contract and the
-enforcement cannot drift. The error `field` is the schema's dotted path; the message is valibot's
-(for an unknown setting in a `PUT`, the request check answers first, with its own message). Unknown
-settings of the file are [set aside before the check](#the-config-file-tolerates-unknown-settings).
+The config is checked differently: the bridge's domain reads the same rules table as the schema
+([The config rules are one table, read twice](#the-config-rules-are-one-table-read-twice)).
 
 ## The core uses the contract's rules, not its wire format
 
@@ -566,11 +564,41 @@ the core from using any DTO, so an API change could reach the model. So the rule
 entry without dependencies (`shared/rules`, the folder `shared/src/rules`), the schemas build on
 it, and lint lets both cores import nothing else.
 
-One exception, listed in `eslint.config.js`: `domain/config/merge.ts` validates the settings with
-`ConfigPatchSchema`. Without it the config rules would be written twice, or move into an adapter,
-which takes the domain's own rules from it. The price is that a change to that schema changes what
-a config file may hold. Two tests cover it: the domain's `ConfigPatch` has the schema's settings
-and types, and values at the settings' limits stay accepted.
+There is no exception. Until [#589](https://github.com/TimoSto/screenreader-speech-capture/issues/589)
+the bridge's `domain/config/merge.ts` checked the settings with `ConfigPatchSchema`, the one file
+lint let import a schema; the config rules now have their own table in `shared/rules`
+([The config rules are one table, read twice](#the-config-rules-are-one-table-read-twice)).
+
+## The config rules are one table, read twice
+
+`CONFIG_RULES` (`shared/src/rules/config-rules.ts`) says what each setting may hold, as data: a
+kind (`int` with its range, `text`, `encoding`, `version`, `hostNames`, `oneOf`, `boolean`) and
+whether `null` is allowed. Two readers turn it into a check: `config.ts` builds the API's schemas
+from it (so `docs/usage/openapi.yaml` follows), and the bridge's domain checks the config file,
+flags and environment variables and `PUT /config` with it (`validatePatch`,
+`domain/config/validate.ts`). `mergeConfig` takes only a checked `ConfigPatch`.
+
+This is not the setup [#138](https://github.com/TimoSto/screenreader-speech-capture/pull/138)
+removed. There the domain had its own `checks.ts` and `schema.ts`, two definitions of every setting
+kept in step by an equivalence test, so a limit could change in one and not the other. Then
+[#351](https://github.com/TimoSto/screenreader-speech-capture/pull/351) let the domain validate with
+`ConfigPatchSchema` itself: one definition, but the domain imported the wire format, the only
+exception to the rule above. With the table every limit, pattern and value list has one home, and
+the domain imports only `shared/rules`. Where the readers can still differ is in what a kind means
+(the integer check, a blank string), and that is about seven kinds, not seventeen settings:
+
+- `validate.agree.test.ts` runs every setting with the values near its kind's edges and the wrong
+  types through both readers and requires the same verdict and field. Where the domain is stricter
+  on purpose is listed there: valibot's `v.strictObject` takes an array as a section.
+- A type test requires a rule for every setting of `Config` and nothing else, with its type.
+- `pnpm openapi` and the freeze test catch a schema that changes.
+
+The domain words its messages (`tcp.port: must be a whole number from 0 to 65535`), like
+`typedBody` does for the other requests; the `field` is the setting's dotted path, as before. For an
+unknown setting in a `PUT`, the request check answers first, with its own message. Unknown settings
+of the file are [set aside before the check](#the-config-file-tolerates-unknown-settings). A change
+to the table still changes what a config file may hold; values at the settings' limits stay
+accepted (`validate.test.ts`).
 
 ## Domain errors are kinds, the HTTP adapter maps them to codes
 

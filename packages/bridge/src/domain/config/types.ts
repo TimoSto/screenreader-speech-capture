@@ -41,10 +41,7 @@ export interface Config {
 
 export type ConfigPatch = { readonly [K in keyof Config]?: Partial<Config[K]> };
 
-/**
- * A `ConfigPatch` as the schema (`ConfigPatchSchema`) returns it: a section or setting left out
- * may also be `undefined`.
- */
+/** A `ConfigPatch` as it comes in (`validatePatch`): a section or setting left out may also be `undefined`. */
 export type LooseConfigPatch = {
   readonly [S in keyof Config]?: SectionPatch<Config[S]> | undefined;
 };

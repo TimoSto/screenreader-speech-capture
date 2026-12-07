@@ -234,14 +234,14 @@ const cases: Record<string, Case[]> = {
       rules: [IMPORTS],
     },
     {
-      file: bridge('domain/config/merge.ts'),
-      code: `import { checkDto } from '${SHARED}';`,
-      rules: [],
+      file: bridge('domain/config/validate.ts'),
+      code: `import { checkDto, ConfigPatchSchema } from '${SHARED}';`,
+      rules: [IMPORTS],
     },
     {
-      file: bridge('domain/config/merge.ts'),
-      code: `import { StatusSchema } from '${SHARED}';`,
-      rules: [IMPORTS],
+      file: bridge('domain/config/validate.ts'),
+      code: `import { CONFIG_RULES } from '${SHARED}/rules';`,
+      rules: [],
     },
     {
       file: bridge('adapters/out/x.ts'),

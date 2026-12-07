@@ -92,7 +92,7 @@ packages/bridge/src/
                      change; speech-buffer and seq-queue are its data structures), SeqCursor (a follower's position: no
                      duplicate between replay and live), SpeechEntry, SpeechEvent, Session,
                      CaptureState (listener and connections for the status), Config (defaults,
-                     merge = validation), child services (settings, reachability, crash policy),
+                     validation with `CONFIG_RULES`, merge), child services (settings, reachability, crash policy),
                      KeyChord (key-name parsing), text-match (wait matching), capture and settle
                      windows (when a capture ends), LastSeen (what a timed-out wait answers
                      with), availability (input / focus on or off and why), native input
@@ -175,9 +175,8 @@ the other.
 
 **Dependency rule:** `adapters → application → domain`. The domain imports only `shared`, the application
 imports only the domain, `shared` and its own ports, and the adapters implement or call the ports. Of
-`shared`, domain and application get only `shared/rules` (limits and rules, no DTOs or schemas),
-except the bridge's config check
-([decision](decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format)). Only the
+`shared`, domain and application get only `shared/rules` (limits and rules, no DTOs or schemas;
+[decision](decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format)). Only the
 composition root (`main.ts` + `composition/` in the bridge, `main.ts` in the client) knows the
 concrete adapters (the client's other entry points, `playwright.ts` and `bin/cli.ts`, wire their
 [driving adapter](#client-hexagonal) to what `main.ts` exports). Adapters don't import the concrete services, the composition root or

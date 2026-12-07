@@ -1,0 +1,81 @@
+// What each setting of the bridge configuration may hold (docs/usage/configuration.md). One
+// table, read by two: the API's schemas (`config.ts`) and the bridge's domain, which checks the
+// config file, flags and `PUT /config` with it
+// (docs/implementation/decisions.md#the-config-rules-are-one-table-read-twice).
+import { CONFIG_LIMITS } from './limits.js';
+import { LOG_LEVELS } from './vocabulary.js';
+
+/** Not empty and not only blanks. */
+export const NOT_BLANK_PATTERN = /\S/;
+
+/** A `TextDecoder` label other than UTF-16 (the framing splits the bytes on 0x0A first). */
+export function isSupportedEncoding(label: string): boolean {
+  try {
+    return !new TextDecoder(label).encoding.startsWith('utf-16');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What one setting may hold. `nullable` also allows `null`.
+ *
+ * - `int`: a whole number from `min` to `max`.
+ * - `boolean`.
+ * - `text`: a string that is not blank (`NOT_BLANK_PATTERN`).
+ * - `encoding`: a string that `isSupportedEncoding` accepts.
+ * - `version`: an exact npm version (`EXACT_VERSION_PATTERN`).
+ * - `hostNames`: an array of host names (`HOST_NAME_PATTERN`).
+ * - `oneOf`: one of `values`.
+ */
+export type ConfigRule = (
+  | { readonly kind: 'int'; readonly min: number; readonly max: number }
+  | { readonly kind: 'boolean' }
+  | { readonly kind: 'text' }
+  | { readonly kind: 'encoding' }
+  | { readonly kind: 'version' }
+  | { readonly kind: 'hostNames' }
+  | { readonly kind: 'oneOf'; readonly values: readonly [string, ...string[]] }
+) & { readonly nullable?: true };
+
+/** The value a setting with `rule` holds. */
+export type ConfigRuleValue<R extends ConfigRule> =
+  | (R extends { kind: 'int' }
+      ? number
+      : R extends { kind: 'boolean' }
+        ? boolean
+        : R extends { kind: 'hostNames' }
+          ? string[]
+          : R extends { kind: 'oneOf'; values: readonly (infer V)[] }
+            ? V
+            : string)
+  | (R extends { nullable: true } ? null : never);
+
+const text = { kind: 'text' } as const;
+const boolean = { kind: 'boolean' } as const;
+const port = { kind: 'int', ...CONFIG_LIMITS.port } as const;
+const childPort = { kind: 'int', ...CONFIG_LIMITS.childPort } as const;
+
+/**
+ * Every setting by section, in the order of the API's schemas (`docs/usage/openapi.yaml` keeps it).
+ * Plain data: what a kind means is up to its readers.
+ */
+export const CONFIG_RULES = {
+  tcp: {
+    host: text,
+    port,
+    encoding: { kind: 'encoding' },
+    maxLineBytes: { kind: 'int', ...CONFIG_LIMITS.maxLineBytes },
+  },
+  http: { host: text, port, allowedHosts: { kind: 'hostNames' } },
+  playwright: { enabled: boolean, port: childPort, version: { kind: 'version', nullable: true } },
+  mcp: { enabled: boolean, port: childPort },
+  buffer: { maxEntries: { kind: 'int', ...CONFIG_LIMITS.maxEntries } },
+  log: {
+    level: { kind: 'oneOf', values: LOG_LEVELS },
+    file: { kind: 'text', nullable: true },
+    consoleSpeech: boolean,
+  },
+} as const satisfies Record<string, Record<string, ConfigRule>>;
+
+export type ConfigRules = typeof CONFIG_RULES;

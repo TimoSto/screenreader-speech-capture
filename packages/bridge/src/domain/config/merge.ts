@@ -1,44 +1,20 @@
-import { checkDto, ConfigPatchSchema } from '@screenreader-speech-capture/shared';
 import { invalidField } from '../errors.js';
 import { configFields, fromFields } from './fields.js';
-import { isPlainObject } from './plain-object.js';
-import type { Config, ConfigField, ConfigPatch, LooseConfigPatch, SectionPatch } from './types.js';
+import type { Config, ConfigField, ConfigPatch, SectionPatch } from './types.js';
 
 /**
- * Applies a partial configuration to `base` after checking it like `validatePatch`.
- * Throws `invalid` naming the first invalid or unknown field (`details.field`).
+ * `patch` on top of `base`. The patch is checked (`validatePatch`): data from outside comes in
+ * only through that.
  */
-export function mergeConfig(base: Config, patch: unknown): Config {
-  if (patch === undefined || patch === null) return base;
-  const checked = checkPatch(patch);
+export function mergeConfig(base: Config, patch: ConfigPatch): Config {
   return {
-    tcp: mergeSection(base.tcp, checked.tcp),
-    http: mergeSection(base.http, checked.http),
-    playwright: mergeSection(base.playwright, checked.playwright),
-    mcp: mergeSection(base.mcp, checked.mcp),
-    buffer: mergeSection(base.buffer, checked.buffer),
-    log: mergeSection(base.log, checked.log),
+    tcp: mergeSection(base.tcp, patch.tcp),
+    http: mergeSection(base.http, patch.http),
+    playwright: mergeSection(base.playwright, patch.playwright),
+    mcp: mergeSection(base.mcp, patch.mcp),
+    buffer: mergeSection(base.buffer, patch.buffer),
+    log: mergeSection(base.log, patch.log),
   };
-}
-
-/**
- * Checks a partial configuration (a request body, the config file) and returns it without
- * `undefined` values. Throws `invalid` naming the field.
- */
-export function validatePatch(patch: unknown): ConfigPatch {
-  return fromFields(configFields(checkPatch(patch)));
-}
-
-/**
- * Checks a partial configuration against the shared `ConfigPatchSchema`, the only place that
- * knows the rules. Throws `invalid` naming the first invalid or unknown field.
- */
-function checkPatch(patch: unknown): LooseConfigPatch {
-  if (patch === undefined || patch === null) return {};
-  if (!isPlainObject(patch)) throw invalidField('config', 'must be an object');
-  const checked = checkDto(ConfigPatchSchema, patch);
-  if (!checked.ok) throw invalidField(checked.field, checked.message);
-  return checked.value;
 }
 
 /** `patch`'s settings on top of `base`; one left out or `undefined` keeps its value. */

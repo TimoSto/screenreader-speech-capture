@@ -22,22 +22,6 @@ const innerLayerImports = {
   message:
     'The domain and application layers do no I/O and use no packages except shared/rules (not the DTOs and schemas). Put this in an adapter.',
 };
-/**
- * `domain/config/merge.ts` is the one file of the bridge's core that reads the wire format: it
- * validates the settings with the API's own schema
- * (docs/implementation/decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format).
- */
-const configValidationImports = [
-  {
-    regex: `^(?!\\.{1,2}/|${SHARED}(/rules)?$)`,
-    message: innerLayerImports.message,
-  },
-  {
-    regex: `^${SHARED}$`,
-    allowImportNames: ['checkDto', 'ConfigPatchSchema'],
-    message: 'Only the config check may come from the wire format. Rules are in shared/rules.',
-  },
-];
 /** `shared/rules` is what the bridge's core imports, so it brings nothing else along. */
 const onlyOtherRules = {
   regex: '^(?!\\./)',
@@ -514,15 +498,6 @@ const architecture = [
   },
   ...perPackage('domain', [innerLayerImports], innerLayerGlobals),
   ...perPackage('application', [innerLayerImports], innerLayerGlobals),
-  {
-    files: ['packages/bridge/src/domain/config/merge.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [...configValidationImports, otherPackage.bridge] },
-      ],
-    },
-  },
   {
     // shared is consumed by the UI too, so it stays free of Node built-ins. Its Node-only entries
     // (platform-paths, config-file, the OpenAPI generator) are the exception.

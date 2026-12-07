@@ -71,7 +71,7 @@ describe('loadConfig', () => {
     const error = await loadConfig(store, {}, sources).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ConfigError);
     expect((error as Error).message).toBe(
-      'Invalid setting in the config file memory:config.json: tcp.port: Invalid value: Expected >=0 but received -1',
+      'Invalid setting in the config file memory:config.json: tcp.port: must be a whole number from 0 to 65535',
     );
   });
 

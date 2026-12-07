@@ -42,7 +42,9 @@ Last checked against the code on 2026-12-05:
   `MAX_BODY_BYTES`, `errorResponse` and 30 `*Deps` / `*Options` types used only in their own file.
 - Config validated once: the bridge uses the shared valibot `ConfigPatchSchema` instead of its own
   `checks.ts` / `schema.ts` and the equivalence test. Child-service ports (min 1) now live in the
-  schema, see [Decisions](decisions.md).
+  schema, see [Decisions](decisions.md). Later both read one rules table, so the domain no longer
+  imports the schema ([#589](https://github.com/TimoSto/screenreader-speech-capture/issues/589),
+  [decision](decisions.md#the-config-rules-are-one-table-read-twice)).
 - Live `PUT /config` re-apply: settings now apply on the next start, see
   [Decisions](decisions.md#settings-apply-on-the-next-start).
 - Client `seen` cap: timeout errors from the client's waits and `waitForSilence` keep the last
