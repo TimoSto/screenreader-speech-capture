@@ -1,5 +1,4 @@
 import { API_LIMITS, MOUSE_BUTTONS } from '@screenreader-speech-capture/shared/rules';
-import type { ServiceName } from '../../domain/child-service.js';
 import { AppError, invalidField, errorMessage, toError } from '../../domain/errors.js';
 import { type KeyChord, type KeyName, parseKeyChord } from '../../domain/key-chord.js';
 import {
@@ -17,7 +16,7 @@ import type {
 import type { Clock } from '../ports/out/clock.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { ProcessSupervisor } from '../support/process-supervisor.js';
+import type { ServiceProcesses } from '../contracts/service-processes.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
 import { BROWSER_TARGETS, parseTarget } from '../support/browser-targets.js';
 import { intOption } from '../support/int-option.js';
@@ -29,8 +28,8 @@ interface NativeInputServiceDeps {
   injector: InputInjector;
   /** Names the window the input goes to, and tells whose it is. */
   windows: Pick<WindowSystem, 'foregroundWindow' | 'processTree'>;
-  /** The supervisors of the services whose browsers an input may require. */
-  supervisors: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'pid'>>>;
+  /** The processes of the services whose browsers an input may require. */
+  processes: ServiceProcesses;
   clock: Pick<Clock, 'now' | 'sleep'>;
   /** Gets a marker for every request that sends input. */
   log: Pick<SpeechLog, 'append'>;
@@ -185,7 +184,7 @@ export class NativeInputService implements SendNativeInput {
     progress: { sentChords: number; totalChords: number },
     text: string,
   ): Promise<ForegroundWindow> {
-    const { windows, supervisors, logger } = this.#deps;
+    const { windows, processes, logger } = this.#deps;
     const { service, name } = BROWSER_TARGETS[target];
     const refuse = (reason: string, window?: ForegroundWindow | null): never => {
       const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
@@ -197,7 +196,7 @@ export class NativeInputService implements SendNativeInput {
       });
     };
 
-    const root = supervisors[service].pid();
+    const root = processes.pid(service);
     if (root === null) return refuse(`${name} is not running`);
     let window: ForegroundWindow | null | undefined;
     let tree: Set<number>;

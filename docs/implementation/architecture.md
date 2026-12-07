@@ -114,12 +114,14 @@ packages/bridge/src/
                      another TCP port when the configured one can't be used), TranscriptService
                      (speech lines to the log at debug), SupervisedService (one child service:
                      readiness, restarts with backoff)
+    contracts/       the interfaces between services, which ports and adapters may not import
+                     (decisions.md#contracts-between-services-live-in-applicationcontracts-not-in-the-ports):
+                     ProcessSupervisor, ChildServices (start, stop), ServiceProcesses (the pid of
+                     a child service), TcpStartup, StartupConfig
     support/         helpers several services use: option checks, abort helpers (linked and
                      shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
                      replay then live events, paced, no gap: watch; followUntil adds the end and
-                     the timer: wait, capture), SerialInputQueue (InputQueue); and the
-                     contracts between services StartupConfig, ProcessSupervisor, TcpStartup
-                     and ChildServices (start, stop)
+                     the timer: wait, capture), SerialInputQueue (the InputQueue)
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture
@@ -199,7 +201,8 @@ that every rule still fires: a rule that stops matching would otherwise look lik
 
 In the bridge, a type that both in-ports and out-ports need lives in the domain, so neither folder
 imports the other. A service may use another's in-port (`InputCaptureService` drives
-`SendNativeInput`); a contract that only services use lives in `application/support`.
+`SendNativeInput`); an interface that only services use is in `application/contracts`, which
+ports and adapters may not import.
 
 **Extending:**
 
@@ -523,6 +526,7 @@ which both sides import. The child services don't inherit the variables the moun
 | Pure model                        | `domain/`                      | `domain/`                      | `lib/core/`                              |
 | Ports                             | `application/ports/`           | `application/ports/`           | the interfaces in `lib/core/`            |
 | Use cases and state               | `application/services/`        | `application/services/`        | `lib/stores/`                            |
+| Interfaces between services       | `application/contracts/`       | none                           | none                                     |
 | Helpers of the use cases          | `application/support/`         | in `application/services/`     | none                                     |
 | Driving side                      | `adapters/in/`                 | `adapters/in/`                 | `lib/components/`, the pages in `routes/` |
 | Driven side                       | `adapters/out/`                | `adapters/out/`                | `lib/adapters/`                          |

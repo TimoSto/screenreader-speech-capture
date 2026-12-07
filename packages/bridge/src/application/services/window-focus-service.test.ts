@@ -27,9 +27,11 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   ]);
   const logger = new MemoryLogger();
   const injector = new RecordingInputInjector();
-  const supervisors = {
-    mcp: { pid: () => (pids.mcp === undefined ? MCP : pids.mcp) },
-    playwright: { pid: () => (pids.playwright === undefined ? SERVER : pids.playwright) },
+  const processes = {
+    pid: (name: 'mcp' | 'playwright') => {
+      const pid = pids[name];
+      return pid === undefined ? (name === 'mcp' ? MCP : SERVER) : pid;
+    },
   };
   const { signal: shutdown } = new AbortController();
   const queue = new SerialInputQueue({ shutdown, logger });
@@ -37,7 +39,7 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   const input = new NativeInputService({
     injector,
     windows,
-    supervisors,
+    processes,
     clock,
     log,
     logger,
@@ -46,7 +48,7 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   const service = new WindowFocusService({
     windows,
     queue,
-    supervisors,
+    processes,
     clock,
     log,
     logger,

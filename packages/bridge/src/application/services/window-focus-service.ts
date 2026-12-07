@@ -1,11 +1,10 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
-import type { ServiceName } from '../../domain/child-service.js';
 import { AppError, invalidField } from '../../domain/errors.js';
 import { findTargetWindow } from '../../domain/native-input.js';
 import type { FocusedWindow, FocusRequest, FocusWindow } from '../ports/in/focus-window.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { ProcessSupervisor } from '../support/process-supervisor.js';
+import type { ServiceProcesses } from '../contracts/service-processes.js';
 import type { AppWindow, WindowSystem } from '../ports/out/window-system.js';
 import { parseTarget } from '../support/browser-targets.js';
 import { addInputMarker } from '../support/input-marker.js';
@@ -16,8 +15,8 @@ interface WindowFocusServiceDeps {
   windows: WindowSystem;
   /** The input queue: a focus and a key press never interleave. */
   queue: InputQueue;
-  /** The supervisors of the services whose browsers can be focused. */
-  supervisors: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'pid'>>>;
+  /** The processes of the services whose browsers can be focused. */
+  processes: ServiceProcesses;
   clock: Pick<Clock, 'now' | 'sleep'>;
   /** Gets a marker for every focus that worked. */
   log: Pick<SpeechLog, 'append'>;
@@ -45,7 +44,7 @@ export class WindowFocusService implements FocusWindow {
     if (title !== undefined && (title === '' || title.length > API_LIMITS.input.focusTitleLength)) {
       throw invalidField('title', `must be 1 to ${API_LIMITS.input.focusTitleLength} characters`);
     }
-    const pid = this.#deps.supervisors[known.service].pid();
+    const pid = this.#deps.processes.pid(known.service);
     if (pid === null) {
       throw new AppError('not-found', `${capitalize(known.name)} is not running`, { target });
     }

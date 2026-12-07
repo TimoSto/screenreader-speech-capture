@@ -6,8 +6,9 @@ import {
 } from '../../domain/child-service.js';
 import type { Config } from '../../domain/config/index.js';
 import type { ServiceReachability } from '../ports/in/service-reachability.js';
-import type { ChildServices } from '../support/child-services.js';
-import type { ProcessSupervisor } from '../support/process-supervisor.js';
+import type { ChildServices } from '../contracts/child-services.js';
+import type { ProcessSupervisor } from '../contracts/process-supervisor.js';
+import type { ServiceProcesses } from '../contracts/service-processes.js';
 
 interface ChildServicesServiceDeps {
   supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;
@@ -16,7 +17,7 @@ interface ChildServicesServiceDeps {
 }
 
 /** Runs the Playwright server and Playwright MCP as the configuration says. */
-export class ChildServicesService implements ChildServices, ServiceReachability {
+export class ChildServicesService implements ChildServices, ServiceProcesses, ServiceReachability {
   readonly #deps: ChildServicesServiceDeps;
 
   constructor(deps: ChildServicesServiceDeps) {
@@ -43,6 +44,10 @@ export class ChildServicesService implements ChildServices, ServiceReachability 
 
   reachability(name: ServiceName): Reachability {
     return reachability(name, this.#supervisor(name).status(), this.#deps.config()[name].enabled);
+  }
+
+  pid(name: ServiceName): number | null {
+    return this.#supervisor(name).pid();
   }
 
   #supervisor(name: ServiceName): ProcessSupervisor {

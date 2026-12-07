@@ -69,9 +69,11 @@ details in `docs/implementation/architecture.md`). The bridge:
 - `domain/` — pure model (`SpeechLog`: the buffer and the sessions with their rules; speech
   entries, config, text matching, errors). No I/O, imports nothing from outer layers.
 - `application/ports/in/` (use cases), `application/ports/out/` (driven ports: event bus,
-  clock, config store, logger, process runner), `application/services/` (use-case
-  implementations depending only on domain + ports), `application/support/` (helpers several
-  services use and the contracts between services; adapters may not import it).
+  clock, config store, logger, process runner), `application/contracts/` (the interfaces
+  between services: supervisor, child services, TCP startup, startup config; not ports, so ports
+  and adapters may not import them), `application/services/` (use-case implementations depending
+  only on domain + ports), `application/support/` (helpers several services use; adapters may
+  not import it).
 - `adapters/in/` (tcp, http, cli), `adapters/out/` (memory, fs-config, log, clock, terminal,
   process, npm, playwright, mcp, input, robotjs, win32, platform) and `adapters/common/` (net:
   addresses both sides use).

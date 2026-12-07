@@ -54,4 +54,11 @@ describe('ChildServicesService', () => {
     use(config({ mcp: { enabled: false } }));
     expect(services.reachability('mcp')).toEqual({ unavailable: 'Playwright MCP is disabled' });
   });
+
+  it("gives each service's process id", () => {
+    const { services, supervisors } = setup();
+    supervisors.mcp.processId = 100;
+    expect(services.pid('mcp')).toBe(100);
+    expect(services.pid('playwright')).toBeNull();
+  });
 });

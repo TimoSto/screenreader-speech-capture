@@ -256,17 +256,17 @@ const hexagonLayers = [
   hexagonLayer(
     `application/ports/**/*.${TS}`,
     ['domain', 'application/ports'],
-    'Ports are the contract of the services. They must not import the services or their helpers.',
+    'Ports are the boundary of the application. They must not import the services, their helpers or the contracts between them (application/contracts).',
   ),
   hexagonLayer(
     `adapters/in/**/*.${TS}`,
     ['domain', 'application/ports', 'adapters/in', 'adapters/common'],
-    'Driving adapters talk to the application through ports (not services) and never import driven adapters. Wire them in the composition root.',
+    'Driving adapters talk to the application through ports (not services, not the contracts between services) and never import driven adapters. Wire them in the composition root.',
   ),
   hexagonLayer(
     `adapters/out/**/*.${TS}`,
     ['domain', 'application/ports', 'adapters/common', ...sharedDrivenAdapters],
-    'Driven adapters implement ports; they import no services, no driving adapters and, of the other driven adapters, only the shared folders (sharedDrivenAdapters). Wire the rest in the composition root.',
+    'Driven adapters implement ports; they import no services, no contracts between services, no driving adapters and, of the other driven adapters, only the shared folders (sharedDrivenAdapters). Wire the rest in the composition root.',
     { ownFolderIn: 'src/adapters/out' },
   ),
   hexagonLayer(
