@@ -14,7 +14,8 @@ export const SERVICE_TITLES: Readonly<Record<ServiceName, string>> = {
 
 /**
  * Which port and version a child service runs on. `version: null` = the bundled default. Where it
- * listens is not a setting: always on loopback (`adapters/common/net/child-host.ts`).
+ * listens is not a setting: always on loopback
+ * (docs/implementation/decisions.md#the-bridge-is-the-single-way-in).
  */
 export interface ServiceSettings {
   readonly port: number;

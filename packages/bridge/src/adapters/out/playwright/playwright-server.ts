@@ -1,5 +1,4 @@
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { CHILD_HOST } from '../../common/net/child-host.js';
 import { childProcessRunner } from '../process/child-process-runner.js';
 import type { Prepare, ServiceProgram } from '../process/types.js';
 import { listeningLine, quietOutput } from '../process/quiet-output.js';
@@ -23,19 +22,16 @@ interface PlaywrightServerOptions {
   hiddenEnv?: readonly string[];
 }
 
-/**
- * The arguments of `playwright run-server`: on loopback only, whatever interface the HTTP API
- * listens on (docs/implementation/decisions.md#the-bridge-is-the-single-way-in).
- */
-export function runServerArgs(cli: string, port: number): string[] {
-  return [cli, 'run-server', '--port', String(port), '--host', CHILD_HOST];
+/** The arguments of `playwright run-server` on `host` (the runner's) and `port`. */
+export function runServerArgs(cli: string, host: string, port: number): string[] {
+  return [cli, 'run-server', '--port', String(port), '--host', host];
 }
 
 /** `playwright run-server` in the configured version, as a child service. */
 export function playwrightServer(options: PlaywrightServerOptions): ServiceProgram {
   const { cacheRoot } = options;
   const output = quietOutput(options.output, listeningLine);
-  const prepare: Prepare = async ({ port, version }, signal) => {
+  const prepare: Prepare = async ({ host, port, version }, signal) => {
     const cli = await ensurePlaywright({
       version,
       cacheRoot,
@@ -43,7 +39,7 @@ export function playwrightServer(options: PlaywrightServerOptions): ServiceProgr
       logger: output,
       signal,
     });
-    return { command: process.execPath, args: runServerArgs(cli, port) };
+    return { command: process.execPath, args: runServerArgs(cli, host, port) };
   };
   return {
     runner: childProcessRunner({

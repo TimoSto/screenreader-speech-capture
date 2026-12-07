@@ -17,8 +17,8 @@ describe('bundledMcp', () => {
 });
 
 describe('mcpArgs', () => {
-  it('listens on loopback only', () => {
-    const args = mcpArgs('cli.js', 8900);
+  it("listens on the runner's host and the port", () => {
+    const args = mcpArgs('cli.js', '127.0.0.1', 8900);
     expect(args.slice(args.indexOf('--host'), args.indexOf('--host') + 2)).toEqual([
       '--host',
       '127.0.0.1',

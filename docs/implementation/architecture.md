@@ -141,7 +141,8 @@ packages/bridge/src/
     out/memory/      in-process event bus
     out/fs-config/   config.json in %APPDATA%
     out/process/     ProcessRunner on child processes: prepare, spawn, port check,
-                     process-tree kill (SupervisedService holds the readiness and restart rules)
+                     process-tree kill (SupervisedService holds the readiness and restart rules);
+                     the runner chooses the loopback host the program binds to and probes it
     out/npm/         per-version npm install into a temp folder, renamed when complete
     out/playwright/  the Playwright server as such a program (installs the configured version)
     out/mcp/         Playwright MCP as such a program

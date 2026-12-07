@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { CHILD_HOST } from '../../common/net/child-host.js';
 import { childProcessRunner } from '../process/child-process-runner.js';
 import type { Prepare, ServiceProgram } from '../process/types.js';
 import { mcpBanner, quietOutput } from '../process/quiet-output.js';
@@ -18,12 +17,9 @@ export function bundledMcp(): { version: string; cli: string } {
   return { version, cli: path.join(path.dirname(manifest), 'cli.js') };
 }
 
-/**
- * The arguments of MCP's `cli.js`: on loopback only, whatever interface the HTTP API listens on
- * (docs/implementation/decisions.md#the-bridge-is-the-single-way-in).
- */
-export function mcpArgs(cli: string, port: number): string[] {
-  return [cli, '--port', String(port), '--host', CHILD_HOST, '--browser', 'chromium', '--isolated'];
+/** The arguments of MCP's `cli.js` on `host` (the runner's) and `port`. */
+export function mcpArgs(cli: string, host: string, port: number): string[] {
+  return [cli, '--port', String(port), '--host', host, '--browser', 'chromium', '--isolated'];
 }
 
 interface PlaywrightMcpOptions {
@@ -46,7 +42,7 @@ interface PlaywrightMcpOptions {
 export function playwrightMcp(options: PlaywrightMcpOptions): ServiceProgram {
   const output = quietOutput(options.output, mcpBanner());
   const { version, cli } = bundledMcp();
-  const prepare: Prepare = async ({ port }, signal) => {
+  const prepare: Prepare = async ({ host, port }, signal) => {
     output.debug(`checking the Chromium of playwright mcp ${version}`);
     await runCommand(output, options.hiddenEnv)(
       process.execPath,
@@ -55,7 +51,7 @@ export function playwrightMcp(options: PlaywrightMcpOptions): ServiceProgram {
         signal,
       },
     );
-    return { command: process.execPath, args: mcpArgs(cli, port) };
+    return { command: process.execPath, args: mcpArgs(cli, host, port) };
   };
   return {
     runner: childProcessRunner({
