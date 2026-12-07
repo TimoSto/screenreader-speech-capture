@@ -1,6 +1,6 @@
 import { ESLint } from 'eslint';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 /**
@@ -485,6 +485,13 @@ const cases: Record<string, Case[]> = {
     { file: bridge('domain/config/x.ts'), code: 'export const d = new Date();', rules: [SYNTAX] },
     { file: bridge('composition/x.ts'), code: 'class A { private x = 1; }', rules: [SYNTAX] },
     { file: bridge('composition/x.ts'), code: 'export const d = new Date();', rules: [] },
+    // The other inner layers keep their selectors, and casts stay free outside the bridge.
+    { file: client('domain/x.ts'), code: 'export const d = new Date();', rules: [SYNTAX] },
+    { file: client('application/x.ts'), code: 'export const c = {} as Config;', rules: [] },
+    { file: 'packages/shared/src/rules/x.ts', code: 'export const d = Date();', rules: [SYNTAX] },
+    { file: ui('lib/core/x.ts'), code: 'export const m = import.meta.url;', rules: [SYNTAX] },
+    { file: ui('lib/adapters/x.ts'), code: 'export const d = new Date();', rules: [] },
+    { file: ui('lib/adapters/x.ts'), code: 'class A { private x = 1; }', rules: [SYNTAX] },
   ],
   e2e: [
     { file: 'e2e/api/x.ts', code: "import '../../packages/bridge/src/main.js';", rules: [IMPORTS] },
@@ -505,6 +512,26 @@ beforeAll(async () => {
   await eslint.lintText('', { filePath: path.join(root, 'packages/bridge/src/main.ts') });
   await eslint.lintText('', { filePath: path.join(root, 'packages/ui/src/routes/+page.svelte') });
 }, 60_000);
+
+// A later block's `no-restricted-syntax` replaces an earlier one's, so a second block that sets it
+// for some folders would silently drop the selectors the others give them.
+describe('no-restricted-syntax', () => {
+  it('is set only by the syntax blocks', async () => {
+    const url = pathToFileURL(path.join(root, 'eslint.config.js')).href;
+    const { default: config } = (await import(url)) as {
+      default: { name?: string; rules?: Record<string, unknown> }[];
+    };
+    const setters = config
+      .filter(({ rules }) => rules?.[SYNTAX] !== undefined)
+      .map(({ name }) => name);
+    expect(setters).toEqual([
+      'syntax/all',
+      'syntax/inner-layers',
+      'syntax/bridge-core',
+      'syntax/bridge-outer',
+    ]);
+  });
+});
 
 describe.each(Object.entries(cases))('%s', (_, table) => {
   it.each(table)('$file: $code', async ({ file, code, rules }) => {

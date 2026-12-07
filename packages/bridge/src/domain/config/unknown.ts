@@ -1,6 +1,6 @@
-import { DEFAULT_CONFIG } from './defaults.js';
+import { CONFIG_RULES } from '@screenreader-speech-capture/shared/rules';
 import { isPlainObject } from './plain-object.js';
-import type { ConfigPatch, ConfigSettings } from './types.js';
+import type { ConfigPatch } from './types.js';
 
 // The config file may hold settings this bridge doesn't know, saved by a later release before a
 // downgrade (docs/implementation/decisions.md#the-config-file-tolerates-unknown-settings). They
@@ -31,7 +31,8 @@ export function splitUnknownSettings(file: unknown): SplitSettings {
   const unknown: [string, unknown][] = [];
   const names: string[] = [];
   for (const [section, values] of Object.entries(file)) {
-    if (!Object.hasOwn(DEFAULT_CONFIG, section)) {
+    // `CONFIG_RULES` names the settings, as for `validatePatch`.
+    if (!Object.hasOwn(CONFIG_RULES, section)) {
       unknown.push([section, values]);
       names.push(section);
       continue;
@@ -41,7 +42,7 @@ export function splitUnknownSettings(file: unknown): SplitSettings {
       known.push([section, values]);
       continue;
     }
-    const settings: object = DEFAULT_CONFIG[section as keyof ConfigSettings];
+    const settings: object = CONFIG_RULES[section as keyof typeof CONFIG_RULES];
     const entries = Object.entries(values);
     known.push([
       section,

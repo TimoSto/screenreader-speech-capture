@@ -61,8 +61,10 @@ const port = { kind: 'int', ...CONFIG_LIMITS.port } as const;
 const childPort = { kind: 'int', ...CONFIG_LIMITS.childPort } as const;
 
 /**
- * Every setting by section, in the order of the API's schemas (`docs/usage/openapi.yaml` keeps it).
- * Plain data: what a kind means is up to its readers.
+ * Every setting by section. Plain data: what a kind means is up to its readers. The order counts
+ * twice: it is the order of the properties in `docs/usage/openapi.yaml` (the freeze test notices a
+ * change), and when a patch breaks several rules, the bridge names the first in this order
+ * (`validate.test.ts`).
  */
 export const CONFIG_RULES = {
   tcp: {

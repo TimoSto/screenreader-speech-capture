@@ -127,28 +127,30 @@ const innerLayerGlobals = {
       message: 'Randomness is ambient like time: let the composition root pass it in.',
     },
   ],
-  'no-restricted-syntax': [
-    'error',
-    {
-      selector: 'ImportExpression',
-      message:
-        'import() loads code at run time, past the import rules. Import statically or load it in an adapter.',
-    },
-    {
-      selector: "MetaProperty[meta.name='import']",
-      message: 'import.meta is about the module file on disk. Put this in an adapter.',
-    },
-    {
-      selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-      message: 'Use the Clock port (now) for the current time.',
-    },
-    {
-      selector: "CallExpression[callee.name='Date']",
-      message: 'Use the Clock port (now) for the current time.',
-    },
-    ...privateMembers,
-  ],
 };
+/**
+ * The syntax the inner layers must not use: loading code at run time, the file on disk, the
+ * current time. Set through `syntaxBlocks`, like every `no-restricted-syntax`.
+ */
+const innerLayerSyntax = [
+  {
+    selector: 'ImportExpression',
+    message:
+      'import() loads code at run time, past the import rules. Import statically or load it in an adapter.',
+  },
+  {
+    selector: "MetaProperty[meta.name='import']",
+    message: 'import.meta is about the module file on disk. Put this in an adapter.',
+  },
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message: 'Use the Clock port (now) for the current time.',
+  },
+  {
+    selector: "CallExpression[callee.name='Date']",
+    message: 'Use the Clock port (now) for the current time.',
+  },
+];
 /**
  * `Config` and `CheckedConfigPatch` say their settings were checked against the rules. A cast to
  * one outside the domain's config makes that true by assertion: settings from outside could reach
@@ -493,6 +495,54 @@ const e2eImports = {
     'The e2e tests are black box: import shared or the client by package name, never package sources.',
 };
 
+/**
+ * `no-restricted-syntax` for every part of the code. A later block's list replaces an earlier
+ * one instead of adding to it, so only these blocks set the rule (`architecture.test.ts` checks
+ * that): `syntax/all` first, then blocks whose files don't overlap, each with every selector its
+ * files need. A new selector for some folders is a new block here, carved out of the others.
+ * @param {string} name
+ * @param {string[]} files
+ * @param {string[]} ignores
+ * @param {object[]} selectors besides `privateMembers`, which hold everywhere
+ * @returns {import('eslint').Linter.Config}
+ */
+const syntaxBlock = (name, files, ignores, selectors) => ({
+  name: `syntax/${name}`,
+  files,
+  // Tests may do what production code may not (fakes, casts); only `privateMembers` holds there.
+  ignores: ['**/*.test.ts', ...ignores],
+  rules: { 'no-restricted-syntax': ['error', ...privateMembers, ...selectors] },
+});
+
+/** @type {import('eslint').Linter.Config[]} */
+const syntaxBlocks = [
+  { name: 'syntax/all', rules: { 'no-restricted-syntax': ['error', ...privateMembers] } },
+  syntaxBlock(
+    'inner-layers',
+    [
+      `packages/client/src/{domain,application}/**/*.${TS}`,
+      `packages/bridge/src/domain/config/**/*.${TS}`,
+      `packages/shared/src/rules/**/*.${TS}`,
+      `packages/ui/src/lib/core/**/*.${TS}`,
+    ],
+    [],
+    innerLayerSyntax,
+  ),
+  // Only domain/config may assert a checked `Config`.
+  syntaxBlock(
+    'bridge-core',
+    [`packages/bridge/src/{domain,application}/**/*.${TS}`],
+    ['packages/bridge/src/domain/config/**'],
+    [...innerLayerSyntax, castToCheckedConfig],
+  ),
+  syntaxBlock(
+    'bridge-outer',
+    [`packages/bridge/src/**/*.${TS}`],
+    ['packages/bridge/src/{domain,application}/**'],
+    [castToCheckedConfig],
+  ),
+];
+
 /** @type {import('eslint').Linter.Config[]} */
 const architecture = [
   // Files outside domain and application: only the other-package rule (the layers do the rest).
@@ -510,20 +560,7 @@ const architecture = [
   },
   ...perPackage('domain', [innerLayerImports], innerLayerGlobals),
   ...perPackage('application', [innerLayerImports], innerLayerGlobals),
-  // The bridge outside `domain/config` may not cast to `Config` or `CheckedConfigPatch`. A later block's
-  // `no-restricted-syntax` replaces an earlier one, so each block repeats its layer's selectors.
-  {
-    files: [`packages/bridge/src/**/*.${TS}`],
-    ignores: ['**/*.test.ts', 'packages/bridge/src/{domain,application}/**'],
-    rules: { 'no-restricted-syntax': ['error', ...privateMembers, castToCheckedConfig] },
-  },
-  {
-    files: [`packages/bridge/src/{domain,application}/**/*.${TS}`],
-    ignores: ['**/*.test.ts', 'packages/bridge/src/domain/config/**'],
-    rules: {
-      'no-restricted-syntax': [...innerLayerGlobals['no-restricted-syntax'], castToCheckedConfig],
-    },
-  },
+  ...syntaxBlocks,
   {
     // shared is consumed by the UI too, so it stays free of Node built-ins. Its Node-only entries
     // (platform-paths, config-file, the OpenAPI generator) are the exception.
@@ -594,7 +631,6 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/consistent-type-imports': 'error',
-      'no-restricted-syntax': ['error', ...privateMembers],
     },
   },
   ...architecture,
