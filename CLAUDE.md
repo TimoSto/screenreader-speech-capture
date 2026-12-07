@@ -110,10 +110,10 @@ only `domain/config` may cast to `Config` or `CheckedConfigPatch` (`as` / `<…>
 `syntaxBlocks` (a later block's list replaces an earlier one): a new selector for some folders is a
 new block there, carved out of the others, and `architecture.test.ts` fails on any other block
 that sets it. Test files (`*.test.ts`) are exempt. `tools/architecture/src/architecture.test.ts` pins every rule with lint cases; extend it
-when a rule changes. When adding a feature, add a port and
+when a rule changes. When adding a feature, add a port and wire it in the composition root
+(`main.ts` + `composition/`) rather than reaching across layers.
 
 `packages/ui` has its own layer rules (`uiLayers`: `lib/core` pure, `lib/adapters` the only place for `fetch`/SSE, stores and components never do I/O, `lib/server` is the BFF); see `docs/implementation/architecture.md#the-web-ui-a-sveltekit-bff`.
-wire it in the composition root (`main.ts` + `composition/`) rather than reaching across layers.
 
 Relative imports use `.js` extensions (ESM), and type-only imports must use `import type`
 (`consistent-type-imports` is an error). Private class members are ECMAScript `#private`: TypeScript
