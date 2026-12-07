@@ -27,6 +27,7 @@ import {
   type StartSessionResponseDto,
   type StatusDto,
 } from '@screenreader-speech-capture/shared';
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import type { SessionScope } from '#lib/core/sessions.js';
 
 type Fetch = typeof fetch;
@@ -115,7 +116,7 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
         ...(signal === undefined ? {} : { signal }),
       });
     } catch (cause) {
-      error(502, `The bridge is not reachable: ${describe(cause)}`);
+      error(502, `The bridge is not reachable: ${errorMessage(cause)}`);
     }
     const answer: unknown = await response.json().catch(() => undefined);
     if (!response.ok) {
@@ -186,7 +187,7 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
           signal,
         });
       } catch (cause) {
-        error(502, `The bridge is not reachable: ${describe(cause)}`);
+        error(502, `The bridge is not reachable: ${errorMessage(cause)}`);
       }
       if (!response.ok || response.body === null) {
         // Unread, the body would hold the bridge connection until it is garbage collected, and
@@ -200,8 +201,4 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
       return response;
     },
   };
-}
-
-function describe(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
 }

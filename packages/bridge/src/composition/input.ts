@@ -1,3 +1,4 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { DisabledInputInjector } from '../adapters/out/input/disabled-input-injector.js';
 import type { ExtendedKeyboard } from '../adapters/out/input/extended-keyboard.js';
 import {
@@ -8,7 +9,6 @@ import { bindExtendedKeyboard } from '../adapters/out/win32/win32-extended-keybo
 import type { InputInjector } from '../application/ports/out/input-injector.js';
 import type { Logger } from '../application/ports/out/logger.js';
 import { loadKoffi } from './koffi.js';
-import { errorMessage } from '../domain/errors.js';
 
 /**
  * Loads `@jitsi/robotjs`, an optional dependency. When it can't be loaded (no prebuilt binary for

@@ -1,10 +1,10 @@
+import { toError } from '@screenreader-speech-capture/shared/rules';
 import type { SpeechFeedOptions } from '../../../application/ports/out/bridge-api.js';
 import type { Clock } from '../../../application/ports/out/clock.js';
 import {
   BridgeHttpError,
   ClientConfigError,
   IncompatibleBridgeError,
-  toError,
   type BridgeErrorKind,
 } from '../../../domain/errors.js';
 import type { SpeechFeedEvent } from '../../../domain/feed-event.js';

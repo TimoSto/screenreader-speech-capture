@@ -1,10 +1,6 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
-import {
-  BridgeHttpError,
-  SpeechTruncatedError,
-  TRUNCATED_HINT,
-  errorMessage,
-} from '../../../domain/errors.js';
+import { BridgeHttpError, SpeechTruncatedError, TRUNCATED_HINT } from '../../../domain/errors.js';
 import { sessionOwnership, type SessionOwnership } from '../../../domain/session-ownership.js';
 import type { Session, SessionList } from '../../../domain/session.js';
 import { isSpeech, type SpeechEntry } from '../../../domain/speech-entry.js';

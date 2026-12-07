@@ -132,14 +132,17 @@ client import): the child services' paths, the protocol limits and patterns (`li
 from which `config.ts` builds the config schemas and the bridge's domain checks the config), the value
 lists (`vocabulary.ts`), and the contract rules used by both sides: `run-seq.ts` (where a run's `seq` starts), `text-match.ts` (`normalizeText`, `createTextTest`;
 the bridge's wait and the client's waits) and `key-chord.ts` (`parseKeyChord` and the key names;
-the bridge's input and the CLI's `press` check and `--help`). A second, Node-only entry
+the bridge's input and the CLI's `press` check and `--help`), plus `error-text.ts` (`toError`,
+`errorMessage`, `errorDetail`: not contract, but every core imports them from here; the domains
+don't re-export them). A second, Node-only entry
 (`@screenreader-speech-capture/shared/platform-paths`, kept out of `index.ts` so the UI can import
 the DTOs) holds `appDir`, the per-user config/state/cache folders, so the bridge's `config.json` and
 the client's `client.json` agree. A third,
 `shared/config-file` (also Node-only), reads and writes those files (BOM, atomic replace). It is private and bundled into published packages by tsdown — never published on its own.
 Each hexagon owns its own domain model and maps to/from DTOs in its HTTP adapter
 (`adapters/in/http/dto/`, one file per resource; `dto/contract.test.ts` checks their output
-against the schemas). The OpenAPI spec lives at `docs/usage/openapi.yaml`: it is
+against the schemas). The two models are kept in step by `client/test/model-contract.test.ts`
+(same fields, dates as strings; bridge model → DTO → client model round trip). The OpenAPI spec lives at `docs/usage/openapi.yaml`: it is
 **fully generated** (`pnpm openapi`): `components.schemas` from the schemas (list in
 `shared/src/schemas.ts`), everything else (info, paths, parameters, responses, prose) from
 `shared/src/openapi/spec.ts`. Never edit the YAML. `shared/src/openapi/openapi.test.ts` fails when the

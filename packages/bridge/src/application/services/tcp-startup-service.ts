@@ -1,4 +1,5 @@
-import { AppError, errorMessage } from '../../domain/errors.js';
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
+import { AppError } from '../../domain/errors.js';
 import type { TcpStartup } from '../contracts/tcp-startup.js';
 import { PortUnavailableError, type PortListener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';

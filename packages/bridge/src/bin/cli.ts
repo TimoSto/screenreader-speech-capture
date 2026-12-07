@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import packageJson from '../../package.json' with { type: 'json' };
 import {
   AppError,
@@ -10,7 +11,6 @@ import {
 } from '../main.js';
 import { runUntilStopped } from '../adapters/in/cli/lifecycle.js';
 import { helpText, parseCli, UsageError } from '../adapters/in/cli/options.js';
-import { errorMessage } from '../domain/errors.js';
 
 const report = (message: string): void => {
   process.stderr.write(`screenreader-speech-capture-bridge: ${message}\n`);

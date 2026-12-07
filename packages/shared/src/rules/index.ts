@@ -3,8 +3,11 @@
 // cores of bridge and client import only this entry (`@screenreader-speech-capture/shared/rules`,
 // docs/implementation/decisions.md#the-core-uses-the-contracts-rules-not-its-wire-format). The
 // schemas build on them, never the other way round. The root entry re-exports everything here.
+// One file isn't contract: `error-text.ts`, which every core needs and so lives where all may import
+// it (docs/implementation/decisions.md#the-error-texts-live-in-sharedrules).
 export * from './config-rules.js';
 export * from './control-chars.js';
+export * from './error-text.js';
 export * from './key-chord.js';
 export * from './limits.js';
 export * from './labels.js';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { errorDetail, errorMessage, toError } from './errors.js';
+import { errorDetail, errorMessage, toError } from './error-text.js';
 
 describe('error texts', () => {
   it('takes the message of an error, and any other value as text', () => {

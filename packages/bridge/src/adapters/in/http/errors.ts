@@ -1,3 +1,4 @@
+import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import http from 'node:http';
 import type { Duplex } from 'node:stream';
 import {
@@ -6,7 +7,7 @@ import {
   type ErrorCode as ApiErrorCode,
 } from '@screenreader-speech-capture/shared';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { AppError, type ErrorKind, errorDetail } from '../../../domain/errors.js';
+import { AppError, type ErrorKind } from '../../../domain/errors.js';
 import { sendJson } from './response.js';
 
 /** The code of the API contract for each kind of application error. */

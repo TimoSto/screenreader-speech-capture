@@ -1,9 +1,10 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import {
   splitUnknownSettings,
   validatePatch,
   type CheckedConfigPatch,
 } from '../../domain/config/index.js';
-import { AppError, ConfigError, errorMessage } from '../../domain/errors.js';
+import { AppError, ConfigError } from '../../domain/errors.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 
 /** `patch` checked, with an error that says where the bad setting came from. */

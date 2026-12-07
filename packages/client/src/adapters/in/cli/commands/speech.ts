@@ -1,9 +1,9 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { createTextTest } from '@screenreader-speech-capture/shared';
 import {
   BridgeNotReadyError,
   SpeechTimeoutError,
   SpeechTruncatedError,
-  errorMessage,
 } from '../../../../domain/errors.js';
 import { CAPTURE_DEFAULTS } from '../../../../domain/capture-defaults.js';
 import { MATCH_TIMEOUT_MS, READY_TIMEOUT_MS } from '../../../../domain/wait-defaults.js';

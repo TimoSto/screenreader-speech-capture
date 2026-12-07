@@ -1,3 +1,4 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import fs from 'node:fs/promises';
 import { parseJson, replaceFile } from '@screenreader-speech-capture/shared/config-file';
 import {
@@ -6,7 +7,7 @@ import {
   type ClientConfig,
   type ClientConfigPatch,
 } from '../../../domain/client-config.js';
-import { ClientConfigError, errorMessage } from '../../../domain/errors.js';
+import { ClientConfigError } from '../../../domain/errors.js';
 import type { ClientConfigStore } from '../../../application/ports/out/client-config-store.js';
 
 /**

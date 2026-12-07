@@ -569,7 +569,9 @@ build on are in `src/rules/`, without dependencies, and also their own entry,
 behaviour are part of the contract, so both sides use the same copy: the `normalize` text rule
 (`rules/text-match.ts`, the bridge's `GET /speech/wait` and the client's waits), the key-chord
 rule (`rules/key-chord.ts`, the bridge's `POST /input/keys` and the CLI's `press` check and
-`--help`) and where a run's `seq` starts (`rules/run-seq.ts`).
+`--help`) and where a run's `seq` starts (`rules/run-seq.ts`). Not contract, but needed by every
+core: the error texts (`rules/error-text.ts`,
+[decision](decisions.md#the-error-texts-live-in-sharedrules)).
 
 It also has two Node-only entries, kept out of the main entry so the UI's bundle stays free of
 `node:*`. `@screenreader-speech-capture/shared/config-file` reads and writes the config files of
@@ -596,7 +598,8 @@ One path from the bridge's domain to the agent's exit code:
 | CLI (`adapters/in/cli/errors.ts`) | A table maps each error class to its JSON `type` and exit code (`UsageError`, `ClientConfigError` → 3; `BridgeUnreachableError`, `BridgeHttpError`, `IncompatibleBridgeError` → 2; anything else `InternalError` → 4). Timeouts are not errors there: commands catch them and print a result with `status` and exit 1 ([usage](../usage/client-cli.md#results-and-errors)). |
 
 As text, an expected failure is its message (`errorMessage`), and one nobody expected is logged
-with its stack (`errorDetail`); both are in `domain/errors.ts` of the bridge and of the client.
+with its stack (`errorDetail`); both, with `toError`, are in `shared/rules` (`rules/error-text.ts`),
+for bridge, client and UI ([decision](decisions.md#the-error-texts-live-in-sharedrules)).
 
 A new error code is a minor API version: add it to `ERROR_CODES` and `ERROR_STATUS` in `shared`,
 to `ErrorKind` in the bridge with its entry in `KIND_CODE` (`adapters/in/http/errors.ts`; `HttpErrorCode` instead if only the HTTP adapter raises it), and to the table in [HTTP API → Errors](../usage/http-api.md#errors).

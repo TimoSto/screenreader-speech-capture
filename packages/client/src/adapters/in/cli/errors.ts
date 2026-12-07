@@ -1,10 +1,9 @@
+import { errorDetail, errorMessage } from '@screenreader-speech-capture/shared/rules';
 import {
   BridgeHttpError,
   BridgeUnreachableError,
   ClientConfigError,
   IncompatibleBridgeError,
-  errorDetail,
-  errorMessage,
 } from '../../../domain/errors.js';
 import { EXIT, type CliIo } from './command.js';
 import { NAME, UsageError } from './options.js';

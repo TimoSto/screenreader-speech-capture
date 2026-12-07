@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import { hostname } from 'node:os';
 import packageJson from '../../package.json' with { type: 'json' };
 import { createClientConfig, SpeechCaptureClient } from '../main.js';
@@ -6,7 +7,6 @@ import { closedPipe } from '../adapters/in/cli/closed-pipe.js';
 import { SESSION_ENV } from '../adapters/in/cli/options.js';
 import { EXIT, runCli } from '../adapters/in/cli/run.js';
 import { CLIENT_NAME_ENV, cliClientName } from '../domain/client-name.js';
-import { errorDetail } from '../domain/errors.js';
 
 // `runCli` reports every error itself. Anything thrown outside it is a bug too, and must not end
 // with Node's exit code 1, which means "timeout / no match".

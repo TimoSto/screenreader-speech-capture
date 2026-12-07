@@ -1,3 +1,4 @@
+import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import http from 'node:http';
 import type net from 'node:net';
 import type { Duplex } from 'node:stream';
@@ -12,7 +13,7 @@ import type { ManageSpeech } from '../../../application/ports/in/manage-speech.j
 import type { WaitForSpeech } from '../../../application/ports/in/wait-for-speech.js';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Config } from '../../../domain/config/index.js';
-import { AppError, errorDetail } from '../../../domain/errors.js';
+import { AppError } from '../../../domain/errors.js';
 import { type AccessOptions, accessFor, checkAccess, surfaceOf } from './access.js';
 import { listen } from '../../common/net/listen.js';
 import { describeListener } from '../../common/net/reachable-urls.js';

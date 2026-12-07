@@ -1,7 +1,7 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { LogSink } from './bridge-log.js';
-import { errorMessage } from '../../../domain/errors.js';
 
 interface FileSinkOptions {
   /** Rotate when the file would grow past this size. Default 10 MB. */
