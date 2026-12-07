@@ -49,6 +49,8 @@ export const API_LIMITS = {
 /** Ranges of the settings (`GET` / `PUT /config`). */
 export const CONFIG_LIMITS = {
   port: { min: 0, max: 65_535 },
+  /** Port of a child service: `0` ("any free port") would leave the bridge no port to proxy to. */
+  childPort: { min: 1, max: 65_535 },
   maxLineBytes: { min: 1024, max: 16 * 1024 * 1024 },
   maxEntries: { min: 1, max: 1_000_000 },
 } as const;

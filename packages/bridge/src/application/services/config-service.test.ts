@@ -3,6 +3,7 @@ import { MemoryConfigStore, MemoryLogger } from '../../../test/fakes.js';
 import {
   DEFAULT_CONFIG,
   mergeConfig,
+  validatePatch,
   type ConfigField,
   type ConfigPatch,
 } from '../../domain/config/index.js';
@@ -33,7 +34,10 @@ function setup(
   const file = options.file ?? {};
   const store = new MemoryConfigStore(file);
   const logger = new MemoryLogger();
-  const active = mergeConfig(mergeConfig(DEFAULT_CONFIG, file), options.overrides ?? {});
+  const active = mergeConfig(
+    mergeConfig(DEFAULT_CONFIG, validatePatch(file)),
+    validatePatch(options.overrides ?? {}),
+  );
   const pinned = new Map((options.pinned ?? []).map((field) => [field, `--${field}`]));
   const config = new ConfigService({ store, logger, active, pinned, hostCheck: options.hostCheck });
   return { config, store, logger };

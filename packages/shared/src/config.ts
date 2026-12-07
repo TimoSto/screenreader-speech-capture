@@ -1,68 +1,61 @@
 import * as v from 'valibot';
-import { CONFIG_LIMITS, EXACT_VERSION_PATTERN, HOST_NAME_PATTERN } from './rules/limits.js';
-import { LOG_LEVELS } from './rules/vocabulary.js';
+import { KIND_SCHEMAS } from './config-kinds.js';
+import { CONFIG_RULES, type ConfigRule, type ConfigRuleValue } from './rules/config-rules.js';
 
-/** A `TextDecoder` label other than UTF-16 (the framing splits the bytes on 0x0A first). */
-function isSupportedEncoding(label: string): boolean {
-  try {
-    return !new TextDecoder(label).encoding.startsWith('utf-16');
-  } catch {
-    return false;
-  }
+/** The schema of a setting with `rule`. */
+function kindSchema(rule: ConfigRule): v.GenericSchema {
+  // `rule.kind` picks the builder, so the rule is the one it takes.
+  const build = KIND_SCHEMAS[rule.kind] as (rule: ConfigRule) => v.GenericSchema;
+  return build(rule);
 }
 
-const range = ({ min, max }: { min: number; max: number }) =>
-  v.pipe(v.number(), v.integer(), v.minValue(min), v.maxValue(max));
-const port = range(CONFIG_LIMITS.port);
-/** Port of a child service: `0` ("any free port") would leave the bridge no port to proxy to. */
-const childPort = range({ min: 1, max: CONFIG_LIMITS.port.max });
-const nonBlank = v.pipe(v.string(), v.regex(/\S/), v.description('Not empty or blank.'));
+type SectionSchema<S extends Record<string, ConfigRule>> = {
+  [K in keyof S]: v.GenericSchema<ConfigRuleValue<S[K]>>;
+};
 
-export const AllowedHostsSchema = v.pipe(
-  v.array(v.pipe(v.string(), v.regex(HOST_NAME_PATTERN))),
-  v.description(
-    "Host names the API answers to besides IP addresses, `localhost` and the machine's name. " +
-      'Without port or scheme. `["*"]` accepts any name. Added in API 1.5.',
-  ),
-);
-
-const playwrightVersion = v.pipe(
-  v.nullable(v.pipe(v.string(), v.regex(EXACT_VERSION_PATTERN))),
-  v.description('`null` = bundled version. Otherwise an exact version like `1.65.1`.'),
-);
-
-export const ServiceConfigSchema = v.object({
-  enabled: v.boolean(),
-  port: childPort,
-  version: playwrightVersion,
-});
-
-export const McpConfigSchema = v.pipe(
-  v.object({ enabled: v.boolean(), port: childPort }),
-  v.description('No `version`: the bridge runs its bundled `@playwright/mcp`.'),
-);
+/** The schemas of a section's settings, from their rules, with the descriptions given here. */
+function sectionOf<S extends Record<string, ConfigRule>>(
+  rules: S,
+  descriptions: { readonly [K in keyof S]?: string } = {},
+): SectionSchema<S> {
+  return Object.fromEntries(
+    Object.entries(rules).map(([key, rule]) => {
+      const schema = rule.nullable ? v.nullable(kindSchema(rule)) : kindSchema(rule);
+      const description = descriptions[key];
+      return [key, description === undefined ? schema : v.pipe(schema, v.description(description))];
+    }),
+  ) as SectionSchema<S>;
+}
 
 const sections = {
-  tcp: {
-    host: nonBlank,
-    port,
-    encoding: v.pipe(
-      v.string(),
-      v.check(isSupportedEncoding),
-      v.description(
-        "TextDecoder label of the socket voice's code page. Not `utf-16*`: lines are split on bytes.",
-      ),
-    ),
-    maxLineBytes: range(CONFIG_LIMITS.maxLineBytes),
-  },
-  http: { host: nonBlank, port, allowedHosts: AllowedHostsSchema },
-  buffer: { maxEntries: range(CONFIG_LIMITS.maxEntries) },
-  log: {
-    level: v.picklist(LOG_LEVELS),
-    file: v.pipe(v.nullable(nonBlank), v.description('Bridge log file, `null` = default path.')),
-    consoleSpeech: v.pipe(v.boolean(), v.description('Also write the speech text to the console.')),
-  },
+  tcp: sectionOf(CONFIG_RULES.tcp, {
+    encoding:
+      "TextDecoder label of the socket voice's code page. Not `utf-16*`: lines are split on bytes.",
+  }),
+  http: sectionOf(CONFIG_RULES.http, {
+    allowedHosts:
+      "Host names the API answers to besides IP addresses, `localhost` and the machine's name. " +
+      'Without port or scheme. `["*"]` accepts any name. Added in API 1.5.',
+  }),
+  playwright: sectionOf(CONFIG_RULES.playwright, {
+    version: '`null` = bundled version. Otherwise an exact version like `1.65.1`.',
+  }),
+  mcp: sectionOf(CONFIG_RULES.mcp),
+  buffer: sectionOf(CONFIG_RULES.buffer),
+  log: sectionOf(CONFIG_RULES.log, {
+    file: 'Bridge log file, `null` = default path.',
+    consoleSpeech: 'Also write the speech text to the console.',
+  }),
 };
+
+export const AllowedHostsSchema = sections.http.allowedHosts;
+
+export const ServiceConfigSchema = v.object(sections.playwright);
+
+export const McpConfigSchema = v.pipe(
+  v.object(sections.mcp),
+  v.description('No `version`: the bridge runs its bundled `@playwright/mcp`.'),
+);
 
 const configEntries = {
   tcp: v.object(sections.tcp),
@@ -108,7 +101,7 @@ const patchOf = <T extends v.ObjectEntries>(entries: T) =>
   );
 
 export const ServiceConfigPatchSchema = patchOf(ServiceConfigSchema.entries);
-export const McpConfigPatchSchema = patchOf({ enabled: v.boolean(), port: childPort });
+export const McpConfigPatchSchema = patchOf(sections.mcp);
 
 export const ConfigPatchSchema = v.pipe(
   v.strictObject({

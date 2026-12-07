@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG } from './defaults.js';
+import { CONFIG_RULES } from '@screenreader-speech-capture/shared/rules';
 import { isPlainObject } from './plain-object.js';
 import type { ConfigPatch } from './types.js';
 
@@ -20,7 +20,8 @@ export interface SplitSettings {
 /**
  * Splits off the sections and settings a bridge doesn't know. Only the names decide: anything
  * that isn't an object (the file, a known section) and the values of known settings stay in
- * `known`, so the usual check still refuses them.
+ * `known`, so the usual check still refuses them. A known section that is an empty list is left
+ * out, as an empty section: releases before #589 took it for one, so a file may hold it.
  */
 export function splitUnknownSettings(file: unknown): SplitSettings {
   if (!isPlainObject(file)) return { known: file, unknown: {}, names: [] };
@@ -30,16 +31,18 @@ export function splitUnknownSettings(file: unknown): SplitSettings {
   const unknown: [string, unknown][] = [];
   const names: string[] = [];
   for (const [section, values] of Object.entries(file)) {
-    if (!Object.hasOwn(DEFAULT_CONFIG, section)) {
+    // `CONFIG_RULES` names the settings, as for `validatePatch`.
+    if (!Object.hasOwn(CONFIG_RULES, section)) {
       unknown.push([section, values]);
       names.push(section);
       continue;
     }
+    if (Array.isArray(values) && values.length === 0) continue;
     if (!isPlainObject(values)) {
       known.push([section, values]);
       continue;
     }
-    const settings: object = DEFAULT_CONFIG[section as keyof typeof DEFAULT_CONFIG];
+    const settings: object = CONFIG_RULES[section as keyof typeof CONFIG_RULES];
     const entries = Object.entries(values);
     known.push([
       section,

@@ -5,7 +5,12 @@ import {
   MemoryLogger,
   ScriptedPrompt,
 } from '../../../test/fakes.js';
-import { DEFAULT_CONFIG, mergeConfig, type ConfigPatch } from '../../domain/config/index.js';
+import {
+  DEFAULT_CONFIG,
+  mergeConfig,
+  validatePatch,
+  type ConfigPatch,
+} from '../../domain/config/index.js';
 import { tcpStartupHints } from '../../composition/tcp-startup-hints.js';
 import { PortUnavailableError } from '../ports/out/listener.js';
 import { ConfigService } from './config-service.js';
@@ -27,7 +32,7 @@ function setup(
   const config = new ConfigService({
     store,
     logger,
-    active: mergeConfig(DEFAULT_CONFIG, file),
+    active: mergeConfig(DEFAULT_CONFIG, validatePatch(file)),
   });
   const listener = new FakePortListener(options.busy, options.denied);
   const prompt = new ScriptedPrompt(options.answers ?? []);

@@ -1,44 +1,28 @@
-import { checkDto, ConfigPatchSchema } from '@screenreader-speech-capture/shared';
 import { invalidField } from '../errors.js';
 import { configFields, fromFields } from './fields.js';
-import { isPlainObject } from './plain-object.js';
-import type { Config, ConfigField, ConfigPatch, LooseConfigPatch, SectionPatch } from './types.js';
+import type {
+  CheckedConfigPatch,
+  Config,
+  ConfigField,
+  ConfigSettings,
+  SectionPatch,
+} from './types.js';
 
 /**
- * Applies a partial configuration to `base` after checking it like `validatePatch`.
- * Throws `invalid` naming the first invalid or unknown field (`details.field`).
+ * `patch` on top of `base`. The patch must be checked (`validatePatch`, `settingsOf`): the type
+ * says so, so data from outside can't reach a `Config` without the check.
  */
-export function mergeConfig(base: Config, patch: unknown): Config {
-  if (patch === undefined || patch === null) return base;
-  const checked = checkPatch(patch);
-  return {
-    tcp: mergeSection(base.tcp, checked.tcp),
-    http: mergeSection(base.http, checked.http),
-    playwright: mergeSection(base.playwright, checked.playwright),
-    mcp: mergeSection(base.mcp, checked.mcp),
-    buffer: mergeSection(base.buffer, checked.buffer),
-    log: mergeSection(base.log, checked.log),
+export function mergeConfig(base: Config, patch: CheckedConfigPatch): Config {
+  const merged: ConfigSettings = {
+    tcp: mergeSection(base.tcp, patch.tcp),
+    http: mergeSection(base.http, patch.http),
+    playwright: mergeSection(base.playwright, patch.playwright),
+    mcp: mergeSection(base.mcp, patch.mcp),
+    buffer: mergeSection(base.buffer, patch.buffer),
+    log: mergeSection(base.log, patch.log),
   };
-}
-
-/**
- * Checks a partial configuration (a request body, the config file) and returns it without
- * `undefined` values. Throws `invalid` naming the field.
- */
-export function validatePatch(patch: unknown): ConfigPatch {
-  return fromFields(configFields(checkPatch(patch)));
-}
-
-/**
- * Checks a partial configuration against the shared `ConfigPatchSchema`, the only place that
- * knows the rules. Throws `invalid` naming the first invalid or unknown field.
- */
-function checkPatch(patch: unknown): LooseConfigPatch {
-  if (patch === undefined || patch === null) return {};
-  if (!isPlainObject(patch)) throw invalidField('config', 'must be an object');
-  const checked = checkDto(ConfigPatchSchema, patch);
-  if (!checked.ok) throw invalidField(checked.field, checked.message);
-  return checked.value;
+  // Checked settings on top of checked settings: the brand carries over.
+  return merged as Config;
 }
 
 /** `patch`'s settings on top of `base`; one left out or `undefined` keeps its value. */
@@ -54,9 +38,15 @@ function mergeSection<T extends object>(base: T, patch: SectionPatch<T> | undefi
   return merged;
 }
 
-/** `patch` on top of `base`, both partial configurations (for the config file's content). */
-export function mergePatch(base: ConfigPatch, patch: ConfigPatch): ConfigPatch {
-  return fromFields(new Map([...configFields(base), ...configFields(patch)]));
+/**
+ * `patch` on top of `base`, both partial configurations (for the config file's content). Two
+ * checked patches make a checked one: each setting is checked on its own.
+ */
+export function mergePatch(
+  base: CheckedConfigPatch,
+  patch: CheckedConfigPatch,
+): CheckedConfigPatch {
+  return fromFields(new Map([...configFields(base), ...configFields(patch)])) as CheckedConfigPatch;
 }
 
 /**

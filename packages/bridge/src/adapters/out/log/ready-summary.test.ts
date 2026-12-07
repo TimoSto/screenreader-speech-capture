@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ServiceStatus } from '../../../domain/child-service.js';
-import { DEFAULT_CONFIG, mergeConfig } from '../../../domain/config/index.js';
+import { DEFAULT_CONFIG, mergeConfig, validatePatch } from '../../../domain/config/index.js';
 import { readySummary } from './ready-summary.js';
 
 const service = (state: ServiceStatus['state'], version: string): ServiceStatus => ({
@@ -17,7 +17,10 @@ const base = {
     playwright: { path: '/playwright', scheme: 'ws' },
     mcp: { path: '/playwright-mcp', scheme: 'http' },
   } as const,
-  config: mergeConfig(DEFAULT_CONFIG, { http: { host: '127.0.0.1' }, tcp: { host: '127.0.0.1' } }),
+  config: mergeConfig(
+    DEFAULT_CONFIG,
+    validatePatch({ http: { host: '127.0.0.1' }, tcp: { host: '127.0.0.1' } }),
+  ),
   ports: { tcp: 4449, http: 5151 },
   tookMs: 2345,
   webUi: false,

@@ -47,6 +47,17 @@ describe('loadConfig', () => {
     ]);
   });
 
+  // Releases before #589 took `[]` for an empty section, so narrowing that would stop a start
+  // (docs/implementation/decisions.md#the-config-file-tolerates-unknown-settings).
+  it('starts with a file whose section is an empty list', async () => {
+    const store = new MemoryConfigStore({ tcp: [], http: { port: 2 } });
+    const { config, file, warnings } = await loadConfig(store, {}, sources);
+    expect(config.http.port).toBe(2);
+    expect(config.tcp).toEqual(DEFAULT_CONFIG.tcp);
+    expect(file).toEqual({ http: { port: 2 } });
+    expect(warnings).toEqual([]);
+  });
+
   it('refuses unknown settings from flags and variables', async () => {
     const load = loadConfig(new MemoryConfigStore(), { tcp: { keepAlive: true } }, sources);
     await expect(load).rejects.toThrow(ConfigError);
@@ -71,7 +82,7 @@ describe('loadConfig', () => {
     const error = await loadConfig(store, {}, sources).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ConfigError);
     expect((error as Error).message).toBe(
-      'Invalid setting in the config file memory:config.json: tcp.port: Invalid value: Expected >=0 but received -1',
+      'Invalid setting in the config file memory:config.json: tcp.port: must be a whole number from 0 to 65535',
     );
   });
 

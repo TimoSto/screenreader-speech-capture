@@ -14,7 +14,11 @@ describe('PUT /api/v1/config', () => {
     const bridge = await start();
     const invalid = await put(bridge, '/config', { tcp: { port: 70000 } });
     expect(invalid.status).toBe(400);
-    expect((await json<ErrorBodyDto>(invalid)).error.details).toEqual({ field: 'tcp.port' });
+    // The request check only refuses unknown fields; the domain checks the values, in its words.
+    expect((await json<ErrorBodyDto>(invalid)).error).toMatchObject({
+      message: 'tcp.port: must be a whole number from 0 to 65535',
+      details: { field: 'tcp.port' },
+    });
 
     const unknown = await put(bridge, '/config', { tcp: { nope: 1 } });
     expect((await json<ErrorBodyDto>(unknown)).error.details).toEqual({ field: 'tcp.nope' });
@@ -175,7 +179,7 @@ describe('config file at startup', () => {
     });
     await expect(start).rejects.toThrow(ConfigError);
     await expect(start).rejects.toThrow(
-      'Invalid setting in the config file memory:config.json: tcp.port: Invalid type',
+      'Invalid setting in the config file memory:config.json: tcp.port: must be a whole number',
     );
   });
 
@@ -186,6 +190,8 @@ describe('config file at startup', () => {
       overrides: { tcp: { port: 70000 } },
       overrideSources: new Map([['tcp.port', '--tcp-port']]),
     });
-    await expect(start).rejects.toThrow('Invalid --tcp-port: tcp.port: Invalid value');
+    await expect(start).rejects.toThrow(
+      'Invalid --tcp-port: tcp.port: must be a whole number from 0 to 65535',
+    );
   });
 });

@@ -2,11 +2,12 @@ import {
   assertDistinctPorts,
   configFields,
   DEFAULT_CONFIG,
-  fromFields,
   mergeConfig,
   mergePatch,
   validatePatch,
+  settingsOf,
   withUnknownSettings,
+  type CheckedConfigPatch,
   type Config,
   type ConfigField,
   type ConfigPatch,
@@ -104,7 +105,7 @@ export class ConfigService implements ManageConfig, StartupConfig {
   }
 
   /** The valid changes of `patch`, and the configuration with them on top of `base`. */
-  #validate(patch: unknown, base: Config): { changes: ConfigPatch; merged: Config } {
+  #validate(patch: unknown, base: Config): { changes: CheckedConfigPatch; merged: Config } {
     const changes = validatePatch(patch);
     const merged = mergeConfig(base, changes);
     // A clash names the port the patch changes, not the one it collides with.
@@ -119,10 +120,9 @@ export class ConfigService implements ManageConfig, StartupConfig {
    * What the next start uses if the file is `file`: defaults, the file, and the settings a flag
    * or an environment variable pins (they keep their value from the start).
    */
-  #nextStart(file: ConfigPatch): Config {
-    const active = configFields(this.#active);
-    const pinned = new Map([...(this.#deps.pinned?.keys() ?? [])].map((f) => [f, active.get(f)]));
-    return mergeConfig(mergeConfig(DEFAULT_CONFIG, file), fromFields(pinned));
+  #nextStart(file: CheckedConfigPatch): Config {
+    const pinned = settingsOf(this.#active, this.#deps.pinned?.keys() ?? []);
+    return mergeConfig(mergeConfig(DEFAULT_CONFIG, file), pinned);
   }
 
   /** Rejects a changed host this machine can't listen on: the next start would fail on it. */
@@ -141,7 +141,7 @@ export class ConfigService implements ManageConfig, StartupConfig {
    * Validates `patch` and saves it on top of the config file as it is now, not as it was at the
    * start: changes made to the file meanwhile stay. Resolves with the patch's changes.
    */
-  async #save(patch: unknown): Promise<ConfigPatch> {
+  async #save(patch: unknown): Promise<CheckedConfigPatch> {
     const { store, logger } = this.#deps;
     const { file: onDisk, unknown, warnings } = await readConfigFile(store);
     for (const warning of warnings) logger.warn(warning);

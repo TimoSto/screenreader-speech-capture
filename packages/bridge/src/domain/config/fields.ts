@@ -1,4 +1,10 @@
-import type { ConfigField, ConfigPatch, LooseConfigPatch } from './types.js';
+import type {
+  CheckedConfigPatch,
+  Config,
+  ConfigField,
+  ConfigPatch,
+  LooseConfigPatch,
+} from './types.js';
 
 /** The settings in a (partial) configuration, as `section.key` → value (`undefined` left out). */
 export function configFields(config: LooseConfigPatch): Map<ConfigField, unknown> {
@@ -20,6 +26,13 @@ export function fromFields(fields: Map<ConfigField, unknown>): ConfigPatch {
     (result[section] ??= {})[key] = value;
   }
   return result;
+}
+
+/** `fields` of `config`, as a patch. Checked because a `Config`'s settings are (its brand). */
+export function settingsOf(config: Config, fields: Iterable<ConfigField>): CheckedConfigPatch {
+  const all = configFields(config);
+  const picked = new Map([...fields].map((field) => [field, all.get(field)]));
+  return fromFields(picked) as CheckedConfigPatch;
 }
 
 /** The settings that `overrides` (flags, environment) sets although the config file has them. */

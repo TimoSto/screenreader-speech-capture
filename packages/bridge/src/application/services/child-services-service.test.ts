@@ -4,12 +4,13 @@ import type { ServiceName } from '../../domain/child-service.js';
 import {
   DEFAULT_CONFIG,
   mergeConfig,
+  validatePatch,
   type Config,
   type ConfigPatch,
 } from '../../domain/config/index.js';
 import { ChildServicesService } from './child-services-service.js';
 
-const config = (patch: ConfigPatch = {}) => mergeConfig(DEFAULT_CONFIG, patch);
+const config = (patch: ConfigPatch = {}) => mergeConfig(DEFAULT_CONFIG, validatePatch(patch));
 
 function setup(patch: ConfigPatch = {}) {
   let current: Config = config(patch);

@@ -33,6 +33,15 @@ describe('splitUnknownSettings', () => {
     expect(splitUnknownSettings(file)).toEqual({ known: file, unknown: {}, names: [] });
   });
 
+  // Earlier releases took `[]` as an empty section; `PUT /config` refuses it (`validatePatch`).
+  it('leaves out a known section that is an empty list', () => {
+    expect(splitUnknownSettings({ tcp: [], http: { port: 1 }, log: ['x'] })).toEqual({
+      known: { http: { port: 1 }, log: ['x'] },
+      unknown: {},
+      names: [],
+    });
+  });
+
   it.each([undefined, null, 5, 'x', [1]])('passes %j through for the check', (file) => {
     expect(splitUnknownSettings(file)).toEqual({ known: file, unknown: {}, names: [] });
   });
