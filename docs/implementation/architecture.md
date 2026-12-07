@@ -328,7 +328,8 @@ packages/client/src/
   domain/              bridge URL validation + precedence, config keys, output format, speech
                        entry and session model, positions in the speech and the restart rule,
                        session ownership, bridge status, feed events, text matching +
-                       normalize, API version compatibility, capture defaults, window geometry → click
+                       normalize, API version compatibility, capture defaults, the silence
+                       window and verdict (waitForSilence, record), window geometry → click
                        point, errors
   application/
     ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput

@@ -79,6 +79,11 @@ export class SpeechTruncatedError extends Error {
   }
 }
 
+/** The message of a {@link SpeechTimeoutError} when speech didn't pause. */
+export function silenceFailure(quietFor: number, timeout: number): string {
+  return `Speech did not pause for ${quietFor} ms within ${timeout} ms`;
+}
+
 /** Why a wait or recording may have missed speech, and what to do about it. */
 export const TRUNCATED_HINT =
   'some speech was dropped (the bridge restarted, or its buffer was full: raise buffer.maxEntries)';

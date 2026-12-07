@@ -1,11 +1,18 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
-import { CAPTURE_DEFAULTS } from '../../domain/capture-defaults.js';
 import { MATCH_TIMEOUT_MS } from '../../domain/wait-defaults.js';
 import { duration } from '../../domain/duration.js';
-import { noCurrentSession, SpeechTimeoutError } from '../../domain/errors.js';
+import { noCurrentSession, silenceFailure, SpeechTimeoutError } from '../../domain/errors.js';
 import type { SessionRef } from '../../domain/session.js';
 import type { SpeechCursor } from '../../domain/speech-cursor.js';
 import { isSpeech, speechText, type SpeechEntry } from '../../domain/speech-entry.js';
+import {
+  resolveRecordTiming,
+  resolveSilenceTiming,
+  silenceVerdict,
+  SilenceWindow,
+  type SettledSilence,
+  type SilenceTiming,
+} from '../../domain/silence-window.js';
 import type { SpeechPosition } from '../../domain/speech-position.js';
 import { advanceSequence, toMatcher, type SpeechMatch } from '../../domain/text-match.js';
 import type {
@@ -19,7 +26,6 @@ import type {
 import type { BridgeApi } from '../ports/out/bridge-api.js';
 import type { Clock } from '../ports/out/clock.js';
 import { followSpeech } from './follow-speech.js';
-import { silenceFailure } from './silence.js';
 import type { SpeechReader } from './speech-reader.js';
 
 interface SpeechWaitServiceDeps {
@@ -92,66 +98,27 @@ export class SpeechWaitService implements SpeechWaits {
   }
 
   async waitForSilence(options: SilenceOptions = {}): Promise<SilenceResult> {
-    const { since } = options;
-    const quietFor = duration('quietFor', options.quietFor ?? CAPTURE_DEFAULTS.quietFor);
-    let firstWithin =
-      options.firstWithin ?? (since === undefined ? undefined : CAPTURE_DEFAULTS.firstWithin);
-    if (firstWithin !== undefined) firstWithin = duration('firstWithin', firstWithin);
-    const timeout = duration(
-      'timeout',
-      options.timeout ??
-        Math.max(CAPTURE_DEFAULTS.timeout, firstWithin === undefined ? 0 : firstWithin + quietFor),
-    );
-    const { signal } = options;
+    const timing = resolveSilenceTiming(options);
+    const { since, signal } = options;
     const from: SpeechPosition =
       since === undefined ? await this.#deps.reader.end(signal) : { seq: since };
-    const settled = await this.#settle({
-      signal,
-      since: from.seq,
-      quietFor,
-      timeout,
-      ...(firstWithin === undefined ? {} : { firstWithin }),
-    });
+    const settled = await this.#settle(from.seq, timing, signal);
     // Something is missing: a restart, or only the gap a scoped clear leaves behind?
     const restarted = settled.truncated && (await this.#deps.reader.restarted(from, signal));
-    // Besides a restart, only a `since` of the caller can reach back to dropped speech.
-    const gap = restarted || (since !== undefined && settled.truncated);
-    if (!settled.silent) {
-      throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), settled.seen, {
-        truncated: gap,
-      });
-    }
-    if (restarted) {
-      throw new SpeechTimeoutError(
-        `Can't tell what was said since seq ${from.seq}: the bridge restarted`,
-        settled.seen,
-        { truncated: true, hint: null },
-      );
-    }
-    if (firstWithin === undefined || settled.spoken) return { status: 'silent' };
-    // Nothing seen. "No speech" needs all of `firstWithin`, and nothing that was dropped.
-    if (gap)
-      throw new SpeechTimeoutError(`No speech left to see within ${timeout} ms`, [], {
-        truncated: true,
-      });
-    if (timeout < firstWithin) {
-      throw new SpeechTimeoutError(
-        `No speech seen within ${timeout} ms, less than the ${firstWithin} ms the first speech ` +
-          'may take',
-        [],
-      );
-    }
-    return { status: 'no-speech' };
+    const verdict = silenceVerdict({
+      timing,
+      from: from.seq,
+      sinceGiven: since !== undefined,
+      restarted,
+      settled,
+    });
+    if (verdict.status === 'failed') throw verdict.error;
+    return { status: verdict.status };
   }
 
   async record<T>(fn: () => T | Promise<T>, options: RecordOptions = {}): Promise<Recording<T>> {
     // Checked before `fn` runs: it may act on the page.
-    const quietFor = duration('quietFor', options.quietFor ?? CAPTURE_DEFAULTS.quietFor);
-    const timeout = duration('timeout', options.timeout ?? CAPTURE_DEFAULTS.timeout);
-    const firstWithin = duration(
-      'firstWithin',
-      options.firstWithin ?? CAPTURE_DEFAULTS.firstWithin,
-    );
+    const timing = resolveRecordTiming(options);
     const { signal } = options;
     signal?.throwIfAborted();
     const advance = this.#deps.cursor.track();
@@ -160,51 +127,39 @@ export class SpeechWaitService implements SpeechWaits {
     signal?.throwIfAborted();
     const result = await fn();
     // Followed from `start`, so speech spoken while `fn` ran counts as the first speech too.
-    const { silent } = await this.#settle({
-      since: start,
-      quietFor,
-      timeout,
-      firstWithin,
-      signal,
-    });
+    const { silent } = await this.#settle(start, timing, signal);
     const { entries, truncated } = await this.#deps.reader.fetchSince(start, { signal });
     const speech = entries.filter(isSpeech);
     // The error carries the whole recording, not only the last entries seen: the caller judges it.
-    if (!silent)
-      throw new SpeechTimeoutError(silenceFailure(quietFor, timeout), speech, { truncated });
+    if (!silent) {
+      throw new SpeechTimeoutError(silenceFailure(timing.quietFor, timing.timeout), speech, {
+        truncated,
+      });
+    }
     // Also when nothing was said, the cursor moves past what was there before the recording.
     advance(entries.at(-1)?.seq ?? start);
     return { result, entries: speech, text: speechText(speech), truncated };
   }
 
   /**
-   * Follows the speech after `since` until nothing was spoken for `quietFor` ms. Without
-   * `firstWithin`, silence is counted from the call. With it, the first speech (also replayed
-   * entries after `since`) may take up to `firstWithin` ms, and silence is counted from there; if
-   * none comes in that time, it is silent. Not silent: speech went on until `timeout`.
+   * Follows the speech after `since` until the {@link SilenceWindow} ends: nothing was spoken for
+   * `quietFor` ms, no first speech came within `firstWithin`, or `timeout` passed.
    *
    * A quiet live feed proves nothing: it is also quiet when the bridge is gone. So the buffer is
    * read before the verdict, and rejects the call if it can't be. Speech found only there counts
    * from that read.
    */
-  async #settle(options: {
-    since: number;
-    quietFor: number;
-    timeout: number;
-    firstWithin?: number;
-    signal?: AbortSignal | undefined;
-  }): Promise<{ silent: boolean; spoken: boolean; truncated: boolean; seen: SpeechEntry[] }> {
+  async #settle(
+    since: number,
+    timing: SilenceTiming,
+    signal: AbortSignal | undefined,
+  ): Promise<SettledSilence> {
     const { clock } = this.#deps;
-    const { since, quietFor, timeout, firstWithin, signal } = options;
-    const start = clock.now();
-    // Speech may have arrived just before the call, so silence is counted from the call.
-    let lastSpeech = firstWithin === undefined ? start : undefined;
-    const deadline = start + timeout;
+    const window = new SilenceWindow(clock.now(), timing);
     const seen: SpeechEntry[] = [];
     let last = since;
     let truncated = false;
-    const end = () => (lastSpeech === undefined ? start + firstWithin! : lastSpeech + quietFor);
-    const left = () => Math.min(end(), deadline) - clock.now();
+    const left = () => window.deadline() - clock.now();
     for (;;) {
       const ms = left();
       if (ms > 0) {
@@ -216,7 +171,7 @@ export class SpeechWaitService implements SpeechWaits {
             last = entry.seq;
             if (!isSpeech(entry)) return undefined;
             remember(seen, [entry]);
-            lastSpeech = clock.now();
+            window.onSpeech(clock.now());
             timer.set(left());
             return undefined;
           },
@@ -231,13 +186,11 @@ export class SpeechWaitService implements SpeechWaits {
       // scoped clear the bridge can keep saying `truncated` about an empty read.
       if (missed.length === 0 && !(page.truncated && page.entries.length > 0)) break;
       remember(seen, missed);
-      lastSpeech = clock.now();
-      if (lastSpeech >= deadline) break;
+      const now = clock.now();
+      window.onSpeech(now);
+      if (window.ended(now)) break;
     }
-    // The timer ran out at the earlier of the two; timers may fire a little early, so don't
-    // compare with `now()`. Nothing spoken at all is silence, whatever `firstWithin` was.
-    const silent = lastSpeech === undefined || lastSpeech + quietFor <= deadline;
-    return { silent, spoken: lastSpeech !== undefined, truncated, seen };
+    return { ...window.result(), truncated, seen };
   }
 
   /**
