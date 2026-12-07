@@ -2,7 +2,8 @@
 // (docs/implementation/decisions.md#the-clients-model-is-data-shaped). This test ties the two
 // together: a bridge model value, mapped to its DTO by the bridge and back by the client, must be
 // the client model value with the same facts, and the models that describe the same thing must
-// have the same fields. A field one side gains without the other fails here.
+// have the same fields. A field one side gains without the other fails here: by type for the
+// types both declare, by the round trip for the status, which the client reshapes.
 import {
   checkDto,
   type DtoOf,
@@ -23,6 +24,8 @@ import {
 import { toSessionDto } from '../../bridge/src/adapters/in/http/dto/session.js';
 import { toSpeechEntryDto } from '../../bridge/src/adapters/in/http/dto/speech.js';
 import { toStatusDto } from '../../bridge/src/adapters/in/http/dto/status.js';
+import type { Status as BridgeStatus } from '../../bridge/src/application/ports/in/get-status.js';
+import type { Availability } from '../../bridge/src/domain/availability.js';
 import type { InputCaptureResult } from '../../bridge/src/application/ports/in/capture-input.js';
 import type { FocusedWindow as BridgeFocusedWindow } from '../../bridge/src/application/ports/in/focus-window.js';
 import type { ServiceStatus as BridgeServiceStatus } from '../../bridge/src/domain/child-service.js';
@@ -38,7 +41,7 @@ import {
   toSession,
   toStatus,
 } from '../src/adapters/out/http/mappers.js';
-import type { ServiceStatus } from '../src/domain/bridge-status.js';
+import type { BridgeStatus as ClientStatus, ServiceStatus } from '../src/domain/bridge-status.js';
 import type { FocusedWindow, ForegroundWindow } from '../src/domain/native-input.js';
 import type { Session } from '../src/domain/session.js';
 import type { SpeechEntry } from '../src/domain/speech-entry.js';
@@ -63,6 +66,42 @@ describe('the models of bridge and client describe the same facts', () => {
     expectTypeOf<FocusedWindow>().toEqualTypeOf<Wire<BridgeFocusedWindow>>();
   });
 });
+
+/**
+ * The client's status with the facts of the bridge's `model`, built by spreading each part, so a
+ * field the bridge's status gains that the client doesn't map fails the round trip.
+ */
+function clientStatus(model: BridgeStatus, derived: { guardKeys: boolean }): ClientStatus {
+  const { bridge, tcp, services, session: sessions, input, ...rest } = model;
+  const availability = (value: Availability) => ({ backend: null, reason: null, ...value });
+  return {
+    ...rest,
+    bridge: { ...bridge, startedAt: bridge.startedAt.toISOString() },
+    tcp: {
+      ...tcp,
+      connections: tcp.connections.map((connection) => ({
+        ...connection,
+        connectedAt: connection.connectedAt.toISOString(),
+      })),
+      lastSpeechAt: tcp.lastSpeechAt?.toISOString() ?? null,
+    },
+    playwright: { ...services.playwright },
+    mcp: { ...services.mcp },
+    session: {
+      ...sessions,
+      current: sessions.current && {
+        ...sessions.current,
+        startedAt: sessions.current.startedAt.toISOString(),
+        endedAt: sessions.current.endedAt?.toISOString() ?? null,
+      },
+    },
+    input: {
+      native: availability(input.native),
+      focus: availability(input.focus),
+      guardKeys: derived.guardKeys,
+    },
+  };
+}
 
 describe('a bridge model value reaches the client unchanged', () => {
   const clientEntry: SpeechEntry = { ...entry, receivedAt: AT_ISO };
@@ -96,37 +135,11 @@ describe('a bridge model value reaches the client unchanged', () => {
   });
 
   it('the status', () => {
-    const service = (state: ServiceStatus['state']): ServiceStatus => ({
-      state,
-      version: '1.0.0',
-      port: 3000,
-      restarts: 1,
-      exitCode: 2,
-      lastError: 'exited with code 2',
-    });
-    for (const current of [null, session()]) {
-      const dto = received(StatusSchema, toStatusDto(status(current)));
-      expect(toStatus(dto)).toEqual({
-        bridge: { version: '0.1.0', apiVersion: '1.4', state: 'ready', startedAt: AT_ISO },
-        tcp: {
-          listening: true,
-          host: '127.0.0.1',
-          port: 4449,
-          encoding: 'windows-1252',
-          connections: [{ id: 1, voice: 'eloquence', connectedAt: AT_ISO }],
-          lastSpeechAt: AT_ISO,
-        },
-        buffer: { size: 2, maxEntries: 10, firstSeq: 3, lastSeq: 4 },
-        playwright: service('running'),
-        mcp: service('crashed'),
-        session: { current: current && clientSession(), count: 1 },
-        input: {
-          native: { available: true, backend: 'robotjs', reason: null },
-          focus: { available: false, backend: null, reason: 'only on Windows' },
-          // Derived by the client: API 1.4 can't guard keys.
-          guardKeys: false,
-        },
-      });
+    for (const current of [null, session(), session(AT)]) {
+      const model = status(current);
+      const dto = received(StatusSchema, toStatusDto(model));
+      // Derived by the client, not sent: API 1.4 can't guard keys.
+      expect(toStatus(dto)).toEqual(clientStatus(model, { guardKeys: false }));
     }
   });
 
