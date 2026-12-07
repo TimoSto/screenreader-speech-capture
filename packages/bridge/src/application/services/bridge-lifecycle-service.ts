@@ -1,7 +1,7 @@
 import type { BridgeState } from '../ports/in/get-status.js';
 import type { BoundPorts, BridgeLifecycle } from '../ports/in/lifecycle.js';
-import type { ChildServices } from '../ports/internal/child-services.js';
-import type { TcpStartup } from '../ports/internal/tcp-startup.js';
+import type { ChildServices } from '../contracts/child-services.js';
+import type { TcpStartup } from '../contracts/tcp-startup.js';
 import type { Listener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
 import { shuttingDown } from '../support/abort.js';

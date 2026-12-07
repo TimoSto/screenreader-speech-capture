@@ -169,8 +169,8 @@ component tests ([Testing strategy](#everyday-commands)), and run `pnpm e2e:ui` 
 ## Conventions
 
 - A contract that an adapter or the composition root drives is a port (`application/ports/in`). One
-  that only services use is a port in `application/ports/internal`, which adapters may not import;
-  `application/support` holds only helpers.
+  that only services use is in `application/contracts` (not a port; ports and adapters may not import
+  it). `application/support` holds only helpers.
 - A driving port is named verb and object (`ManageSpeech`, `SendNativeInput`).
 - The dependencies of a class are `<class name>Deps`.
 - An `AbortSignal` is part of the request it ends; a second argument holds only hooks.

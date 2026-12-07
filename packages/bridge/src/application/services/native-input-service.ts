@@ -16,12 +16,12 @@ import type {
 import type { Clock } from '../ports/out/clock.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { ServiceProcesses } from '../ports/internal/service-processes.js';
+import type { ServiceProcesses } from '../contracts/service-processes.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
 import { BROWSER_TARGETS, parseTarget } from '../support/browser-targets.js';
 import { intOption } from '../support/int-option.js';
 import { addInputMarker } from '../support/input-marker.js';
-import type { InputQueue } from '../ports/internal/input-queue.js';
+import type { InputQueue } from '../support/input-queue.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 
 interface NativeInputServiceDeps {

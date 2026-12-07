@@ -69,9 +69,9 @@ details in `docs/implementation/architecture.md`). The bridge:
 - `domain/` — pure model (`SpeechLog`: the buffer and the sessions with their rules; speech
   entries, config, text matching, errors). No I/O, imports nothing from outer layers.
 - `application/ports/in/` (use cases), `application/ports/out/` (driven ports: event bus,
-  clock, config store, logger, process runner), `application/ports/internal/` (the contracts
-  between services: supervisor, child services, TCP startup, startup config, input queue;
-  adapters may not import them), `application/services/` (use-case implementations depending
+  clock, config store, logger, process runner), `application/contracts/` (the interfaces
+  between services: supervisor, child services, TCP startup, startup config; not ports, so ports
+  and adapters may not import them), `application/services/` (use-case implementations depending
   only on domain + ports), `application/support/` (helpers several services use; adapters may
   not import it).
 - `adapters/in/` (tcp, http, cli), `adapters/out/` (memory, fs-config, log, clock, terminal,
@@ -93,7 +93,7 @@ re-exports it). Only `main.ts` knows the client's driven adapters; `playwright.t
 `eslint.config.js` enforces the layers with two rules. `architecture/layers` (a local rule in
 `tools/architecture/src/layers-rule.js`) resolves every relative and `#lib` import and allows only
 the folders listed for the file's layer: domain → domain; application → domain, application; ports →
-domain, ports; `in`/`out` adapters → domain, `ports/in` and `ports/out`, their own side, `adapters/common`; only the
+domain, ports; `in`/`out` adapters → domain, ports, their own side, `adapters/common`; only the
 composition root and the entry points (`bin/`, the client's `index.ts`/`playwright.ts`) reach
 `main.ts`. A path leaving the package is an error, and a file in a folder no layer names may import
 nothing of its package: **a new folder needs an entry in the layers of `eslint.config.js`**.

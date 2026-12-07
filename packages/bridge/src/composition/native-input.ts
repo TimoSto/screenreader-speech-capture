@@ -7,7 +7,7 @@ import { InputCaptureService } from '../application/services/input-capture-servi
 import { NativeInputService } from '../application/services/native-input-service.js';
 import { WindowFocusService } from '../application/services/window-focus-service.js';
 import { SerialInputQueue } from '../application/support/input-queue.js';
-import type { ServiceProcesses } from '../application/ports/internal/service-processes.js';
+import type { ServiceProcesses } from '../application/contracts/service-processes.js';
 import type { SpeechLog } from '../domain/speech-log.js';
 import { createInputInjector } from './input.js';
 import { replayPace } from './pace.js';

@@ -17,7 +17,7 @@ import type { ConfigStore } from '../ports/out/config-store.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import type { Logger } from '../ports/out/logger.js';
 import { readConfigFile } from '../support/read-config-file.js';
-import type { StartupConfig } from '../ports/internal/startup-config.js';
+import type { StartupConfig } from '../contracts/startup-config.js';
 
 interface ConfigServiceDeps {
   store: ConfigStore;

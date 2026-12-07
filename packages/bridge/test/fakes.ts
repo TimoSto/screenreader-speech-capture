@@ -7,7 +7,7 @@ import type { OperatorPrompt } from '../src/application/ports/out/operator-promp
 import type { SpeechEventBus } from '../src/application/ports/out/speech-event-bus.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
 import type { ProcessExit, ProcessRunner } from '../src/application/ports/out/process-runner.js';
-import type { ProcessSupervisor } from '../src/application/ports/internal/process-supervisor.js';
+import type { ProcessSupervisor } from '../src/application/contracts/process-supervisor.js';
 import type { ServiceState, ServiceStatus } from '../src/domain/child-service.js';
 import { SpeechLog } from '../src/domain/speech-log.js';
 import type { SpeechEvent, SpeechListener } from '../src/domain/speech-event.js';

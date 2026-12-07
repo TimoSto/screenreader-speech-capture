@@ -236,12 +236,6 @@ const sharedDrivenAdapters = ['process', 'npm', 'input', 'platform'].map(
   (folder) => `adapters/out/${folder}`,
 );
 
-/**
- * The ports adapters may import: not `ports/internal`, the contracts between services
- * (docs/implementation/decisions.md#contracts-between-services-are-ports-in-portsinternal).
- */
-const adapterPorts = ['application/ports/in', 'application/ports/out'];
-
 /** The hexagons of bridge and client: domain ← application ← adapters ← composition root. */
 const hexagonLayers = [
   hexagonLayer(
@@ -262,23 +256,23 @@ const hexagonLayers = [
   hexagonLayer(
     `application/ports/**/*.${TS}`,
     ['domain', 'application/ports'],
-    'Ports are the contract of the services. They must not import the services or their helpers.',
+    'Ports are the boundary of the application. They must not import the services, their helpers or the contracts between them (application/contracts).',
   ),
   hexagonLayer(
     `adapters/in/**/*.${TS}`,
-    ['domain', ...adapterPorts, 'adapters/in', 'adapters/common'],
-    'Driving adapters talk to the application through ports/in and ports/out (not services, not the ports/internal between services) and never import driven adapters. Wire them in the composition root.',
+    ['domain', 'application/ports', 'adapters/in', 'adapters/common'],
+    'Driving adapters talk to the application through ports (not services, not the contracts between services) and never import driven adapters. Wire them in the composition root.',
   ),
   hexagonLayer(
     `adapters/out/**/*.${TS}`,
-    ['domain', ...adapterPorts, 'adapters/common', ...sharedDrivenAdapters],
-    'Driven adapters implement ports/out; they import no services, no ports/internal (between services), no driving adapters and, of the other driven adapters, only the shared folders (sharedDrivenAdapters). Wire the rest in the composition root.',
+    ['domain', 'application/ports', 'adapters/common', ...sharedDrivenAdapters],
+    'Driven adapters implement ports; they import no services, no contracts between services, no driving adapters and, of the other driven adapters, only the shared folders (sharedDrivenAdapters). Wire the rest in the composition root.',
     { ownFolderIn: 'src/adapters/out' },
   ),
   hexagonLayer(
     `adapters/common/**/*.${TS}`,
-    ['domain', ...adapterPorts, 'adapters/common'],
-    'Helpers both kinds of adapter use (listen, reachable URLs) import no adapter and no ports/internal.',
+    ['domain', 'application/ports', 'adapters/common'],
+    'Helpers both kinds of adapter use (listen, reachable URLs) import no adapter.',
   ),
   hexagonLayer(
     `{main,composition/**/*}.${TS}`,

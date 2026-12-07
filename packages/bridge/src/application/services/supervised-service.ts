@@ -9,7 +9,7 @@ import {
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ProcessExit, ProcessRunner, RunningProcess } from '../ports/out/process-runner.js';
-import type { ProcessSupervisor } from '../ports/internal/process-supervisor.js';
+import type { ProcessSupervisor } from '../contracts/process-supervisor.js';
 import { errorMessage } from '../../domain/errors.js';
 
 interface SupervisedServiceDeps {

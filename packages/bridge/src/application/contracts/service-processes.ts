@@ -1,4 +1,4 @@
-import type { ServiceName } from '../../../domain/child-service.js';
+import type { ServiceName } from '../../domain/child-service.js';
 
 /** The processes of the supervised child services, for finding the windows of their browsers. */
 export interface ServiceProcesses {

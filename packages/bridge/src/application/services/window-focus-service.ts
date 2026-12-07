@@ -4,11 +4,11 @@ import { findTargetWindow } from '../../domain/native-input.js';
 import type { FocusedWindow, FocusRequest, FocusWindow } from '../ports/in/focus-window.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { ServiceProcesses } from '../ports/internal/service-processes.js';
+import type { ServiceProcesses } from '../contracts/service-processes.js';
 import type { AppWindow, WindowSystem } from '../ports/out/window-system.js';
 import { parseTarget } from '../support/browser-targets.js';
 import { addInputMarker } from '../support/input-marker.js';
-import type { InputQueue } from '../ports/internal/input-queue.js';
+import type { InputQueue } from '../support/input-queue.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 
 interface WindowFocusServiceDeps {

@@ -6,9 +6,9 @@ import {
 } from '../../domain/child-service.js';
 import type { Config } from '../../domain/config/index.js';
 import type { ServiceReachability } from '../ports/in/service-reachability.js';
-import type { ChildServices } from '../ports/internal/child-services.js';
-import type { ProcessSupervisor } from '../ports/internal/process-supervisor.js';
-import type { ServiceProcesses } from '../ports/internal/service-processes.js';
+import type { ChildServices } from '../contracts/child-services.js';
+import type { ProcessSupervisor } from '../contracts/process-supervisor.js';
+import type { ServiceProcesses } from '../contracts/service-processes.js';
 
 interface ChildServicesServiceDeps {
   supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;

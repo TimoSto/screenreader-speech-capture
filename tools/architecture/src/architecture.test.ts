@@ -104,31 +104,41 @@ const cases: Record<string, Case[]> = {
       rules: [LAYERS],
     },
     { file: bridge('adapters/common/net/x.ts'), code: "import '../../out/x.js';", rules: [LAYERS] },
-    // ports/internal: the contracts between services, which no adapter sees.
+    // application/contracts: the interfaces between services, which no port or adapter sees.
     {
       file: bridge('application/services/x.ts'),
-      code: "import '../ports/internal/x.js';",
+      code: "import '../contracts/x.js';",
       rules: [],
     },
-    { file: bridge('application/ports/internal/x.ts'), code: "import '../out/x.js';", rules: [] },
+    { file: bridge('application/contracts/x.ts'), code: "import '../ports/out/x.js';", rules: [] },
+    {
+      file: bridge('application/contracts/x.ts'),
+      code: "import '../services/x.js';",
+      rules: [],
+    },
     {
       file: bridge('composition/x.ts'),
-      code: "import '../application/ports/internal/x.js';",
+      code: "import '../application/contracts/x.js';",
       rules: [],
+    },
+    {
+      file: bridge('application/ports/in/x.ts'),
+      code: "import '../../contracts/x.js';",
+      rules: [LAYERS],
     },
     {
       file: bridge('adapters/in/http/x.ts'),
-      code: "import '../../../application/ports/internal/x.js';",
+      code: "import '../../../application/contracts/x.js';",
       rules: [LAYERS],
     },
     {
       file: bridge('adapters/out/clock/x.ts'),
-      code: "import '../../../application/ports/internal/x.js';",
+      code: "import '../../../application/contracts/x.js';",
       rules: [LAYERS],
     },
     {
       file: bridge('adapters/common/net/x.ts'),
-      code: "import '../../../application/ports/internal/x.js';",
+      code: "import '../../../application/contracts/x.js';",
       rules: [LAYERS],
     },
     // Driven adapters: their own folder and the shared ones, no other.
