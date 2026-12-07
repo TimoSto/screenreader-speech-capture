@@ -92,8 +92,8 @@ driving adapter, and `main.ts` also exporting the pre-wired public API (`index.t
 re-exports it). Only `main.ts` knows the client's driven adapters; `playwright.ts` and
 `bin/cli.ts` wire their driving adapter to it.
 
-`eslint.config.js` enforces the layers with two rules. `architecture/layers` (a local rule in
-`tools/architecture/src/layers-rule.js`) resolves every relative and `#lib` import and allows only
+`eslint.config.js` enforces the layers with three rules. `architecture/layers` (a local rule in
+`tools/architecture/src/layers-rule.js`) resolves every relative and `#lib` import (and `require`) and allows only
 the folders listed for the file's layer: domain → domain; application → domain, application; ports →
 domain, ports; `in`/`out` adapters → domain, ports, their own folder, `adapters/common` (plus
 `sharedDrivenAdapters` / `sharedDrivingAdapters`: the folders (driven) or files (driving) of another
@@ -101,7 +101,8 @@ adapter one may use); only the
 composition root and the entry points (`bin/`, the client's `index.ts`/`playwright.ts`) reach
 `main.ts`. A path leaving the package is an error, and a file in a folder no layer names may import
 nothing of its package: **a new folder needs an entry in the layers of `eslint.config.js`**.
-`no-restricted-imports` handles package names: domain/application may import only `shared/rules`
+`architecture/no-cycle` (`tools/architecture/src/cycle-rule.js`) forbids value-import cycles
+within a package (type imports and `import()` don't count). `no-restricted-imports` handles package names: domain/application may import only `shared/rules`
 (no Node built-ins, bare or `node:*`, no npm packages); bridge and client must not import each other; `shared` (except
 `platform-paths`, `config-file` and `openapi/`) stays free of Node built-ins. Domain/application (and
 `shared/rules`) also may not use the timer globals, `Date.now()` / `new Date()` / `Date()`,

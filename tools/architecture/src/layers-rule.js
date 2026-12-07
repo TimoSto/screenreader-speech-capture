@@ -1,6 +1,7 @@
 // @ts-check
-import fs from 'node:fs';
 import path from 'node:path';
+import { cycleRule } from './cycle-rule.js';
+import { inside, packageOf, resolveImport, sourceCandidates } from './resolve.js';
 
 /**
  * `architecture/layers`: a file may import only the folders and files its layer allows
@@ -12,65 +13,10 @@ import path from 'node:path';
  * `ownFolderIn` names a folder whose subfolders are closed to each other: a file below it may also
  * import from its own subfolder there, without `allow` listing it.
  * `ignore` is a regex for specifiers that name generated modules, not files (SvelteKit's `./$types`).
+ * `require('…')` with a literal is checked like an import.
  */
 
-/** @typedef {{ dir: string, imports: Record<string, unknown> }} PackageInfo */
 /** @typedef {{ allow: string[], message: string, ignore?: string, ownFolderIn?: string }} Options */
-
-/** @type {Map<string, PackageInfo | null>} */
-const packages = new Map();
-
-/**
- * The nearest package.json at or above `dir`: its folder and its `imports` field.
- * @param {string} dir
- * @returns {PackageInfo | null}
- */
-function packageOf(dir) {
-  const known = packages.get(dir);
-  if (known !== undefined) return known;
-  /** @type {PackageInfo | null} */
-  let found;
-  const file = path.join(dir, 'package.json');
-  if (fs.existsSync(file)) {
-    /** @type {unknown} */
-    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const { imports } = /** @type {{ imports?: Record<string, unknown> }} */ (parsed);
-    found = { dir, imports: imports ?? {} };
-  } else {
-    const parent = path.dirname(dir);
-    found = parent === dir ? null : packageOf(parent);
-  }
-  packages.set(dir, found);
-  return found;
-}
-
-/**
- * Resolves a `#` specifier through `imports` (exact keys and keys with one `*`).
- * @param {string} specifier
- * @param {PackageInfo} pkg
- * @returns {string | undefined}
- */
-function resolveSubpath(specifier, pkg) {
-  for (const [key, target] of Object.entries(pkg.imports)) {
-    if (typeof target !== 'string') continue;
-    if (key === specifier) return path.resolve(pkg.dir, target);
-    const star = key.indexOf('*');
-    if (star < 0) continue;
-    const prefix = key.slice(0, star);
-    const suffix = key.slice(star + 1);
-    if (specifier.startsWith(prefix) && specifier.endsWith(suffix)) {
-      const middle = specifier.slice(prefix.length, specifier.length - suffix.length);
-      return path.resolve(pkg.dir, target.replace('*', middle));
-    }
-  }
-  return undefined;
-}
-
-/**
- * @param {string} target
- * @param {string} base
- */
-const inside = (target, base) => target === base || target.startsWith(base + path.sep);
 
 /** @type {import('eslint').Rule.RuleModule} */
 export const layersRule = {
@@ -117,15 +63,10 @@ export const layersRule = {
       if (source?.type !== 'Literal' || typeof source.value !== 'string') return;
       const specifier = source.value;
       if (ignored?.test(specifier)) return;
-      let target;
-      if (specifier.startsWith('./') || specifier.startsWith('../')) {
-        target = path.resolve(path.dirname(context.filename), specifier);
-      } else if (specifier.startsWith('#')) {
-        target = resolveSubpath(specifier, pkg);
-      }
+      const target = resolveImport(specifier, context.filename, pkg);
       if (target === undefined) return;
-      // `foo.js` names `foo.ts`; an allowed file entry is written with its source extension.
-      const candidates = [target, target.replace(/\.(m|c)?js$/, '.$1ts')];
+      // An allowed file entry is written with its source extension.
+      const candidates = sourceCandidates(target);
       if (!inside(target, pkg.dir)) {
         context.report({ node: source, messageId: 'otherPackage', data: { specifier } });
       } else if (!candidates.some((file) => allowed.some((base) => inside(file, base)))) {
@@ -138,9 +79,15 @@ export const layersRule = {
       ExportNamedDeclaration: (node) => check(node.source),
       ExportAllDeclaration: (node) => check(node.source),
       ImportExpression: (node) => check(node.source),
+      CallExpression: (node) => {
+        if (node.callee.type === 'Identifier' && node.callee.name === 'require') {
+          const [first] = node.arguments;
+          if (first?.type === 'Literal') check(first);
+        }
+      },
     };
   },
 };
 
 /** The plugin `architecture` that eslint.config.js registers. */
-export default { rules: { layers: layersRule } };
+export default { rules: { layers: layersRule, 'no-cycle': cycleRule } };
