@@ -13,6 +13,10 @@ const service = (state: ServiceStatus['state'], version: string): ServiceStatus 
 });
 
 const base = {
+  routes: {
+    playwright: { path: '/playwright', scheme: 'ws' },
+    mcp: { path: '/playwright-mcp', scheme: 'http' },
+  } as const,
   config: mergeConfig(DEFAULT_CONFIG, { http: { host: '127.0.0.1' }, tcp: { host: '127.0.0.1' } }),
   ports: { tcp: 4449, http: 5151 },
   tookMs: 2345,

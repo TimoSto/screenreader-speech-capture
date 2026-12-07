@@ -4,6 +4,7 @@ import { setMaxListeners } from 'node:events';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { flushConsole } from './adapters/in/cli/lifecycle.js';
 import { readySummary } from './adapters/in/cli/ready-summary.js';
+import { SERVICE_ROUTES } from './adapters/in/http/proxy/service-routes.js';
 import { bridgeApiUrl } from './adapters/in/http/ui-mount.js';
 import { ListenHostCheck } from './adapters/common/net/host-check.js';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
@@ -27,7 +28,7 @@ import { warnOnlyLogger } from './composition/warn-logger.js';
 import { createSupervisors } from './composition/services.js';
 import { buildTcpCapture } from './composition/tcp.js';
 import type { TestSeams } from './composition/test-seams.js';
-import { LifecycleState } from './domain/bridge-state.js';
+import { LifecycleState } from './domain/lifecycle-state.js';
 import type { CaptureState } from './domain/capture-state.js';
 import type { ConfigField } from './domain/config/index.js';
 import { errorDetail, StartupError } from './domain/errors.js';
@@ -216,6 +217,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       readyMessage: (ports) =>
         readySummary({
           config: activeConfig(),
+          routes: SERVICE_ROUTES,
           ports,
           services: status.status().services,
           webUi: ui !== undefined,

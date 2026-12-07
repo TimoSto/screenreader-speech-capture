@@ -1,5 +1,5 @@
 import { SERVICE_NAMES, type ServiceName, type ServiceStatus } from '../../domain/child-service.js';
-import type { LifecycleState } from '../../domain/bridge-state.js';
+import type { LifecycleState } from '../../domain/lifecycle-state.js';
 import type { CaptureState } from '../../domain/capture-state.js';
 import type { Config } from '../../domain/config/index.js';
 import type { SpeechLog } from '../../domain/speech-log.js';

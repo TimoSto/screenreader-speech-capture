@@ -20,15 +20,15 @@ export interface ServiceSettings {
 }
 
 /**
- * A service's settings from the config: the Playwright server in the configured version, MCP in
- * the bundled one. `host`: where the services listen (loopback; the composition root names it).
+ * A service's port and version from the config: the Playwright server in the configured version,
+ * MCP in the bundled one. Where it listens is the composition root's choice (loopback).
  */
-export function serviceSettings(name: ServiceName, config: Config, host: string): ServiceSettings {
+export function serviceSettings(name: ServiceName, config: Config): Omit<ServiceSettings, 'host'> {
   if (name === 'playwright') {
     const { port, version } = config.playwright;
-    return { host, port, version };
+    return { port, version };
   }
-  return { host, port: config.mcp.port, version: null };
+  return { port: config.mcp.port, version: null };
 }
 
 /** The settings with the version resolved (the configured one or the default). */

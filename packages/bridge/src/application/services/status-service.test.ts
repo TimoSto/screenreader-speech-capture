@@ -3,7 +3,7 @@ import { SERVICE_NAMES } from '../../domain/child-service.js';
 import { DEFAULT_CONFIG } from '../../domain/config/index.js';
 import type { CaptureStatus } from '../../domain/capture-state.js';
 import { SpeechLog } from '../../domain/speech-log.js';
-import type { BridgeState } from '../../domain/bridge-state.js';
+import type { BridgeState } from '../../domain/lifecycle-state.js';
 import { StatusService } from './status-service.js';
 
 const STARTED_AT = new Date('2026-11-07T13:00:00.000Z');

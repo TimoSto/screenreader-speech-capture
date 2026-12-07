@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../test/fakes.js';
-import { LifecycleState } from '../../domain/bridge-state.js';
+import { LifecycleState } from '../../domain/lifecycle-state.js';
 import type { AppError } from '../../domain/errors.js';
 import type { Listener } from '../ports/out/listener.js';
 import { BridgeLifecycleService } from './bridge-lifecycle-service.js';
@@ -119,12 +119,13 @@ describe('BridgeLifecycleService', () => {
   });
 
   it('does not report ready after a stop has begun', async () => {
-    const { lifecycle, state, start, servicesStarted } = setup();
+    const { lifecycle, state, start, servicesStarted, logger } = setup();
     await start();
     await lifecycle.stop();
     servicesStarted();
     await flush();
     expect(state.current()).toBe('stopping');
+    expect(logger.lines.some((line) => line.includes('ready'))).toBe(false);
   });
 
   it('stops every part even if one fails, then rethrows', async () => {

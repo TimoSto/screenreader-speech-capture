@@ -4,7 +4,7 @@ import type { TcpStartup } from '../contracts/tcp-startup.js';
 import type { Listener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
 import { shuttingDown } from '../support/abort.js';
-import type { LifecycleState } from '../../domain/bridge-state.js';
+import type { LifecycleState } from '../../domain/lifecycle-state.js';
 import { errorDetail } from '../../domain/errors.js';
 
 interface BridgeLifecycleServiceDeps {
@@ -48,9 +48,8 @@ export class BridgeLifecycleService implements BridgeLifecycle {
     await this.#deps.httpListening(ports.http);
     // Not awaited: an install takes a while, and the API answers meanwhile.
     void this.#deps.childServices.startEnabled().then(() => {
-      if (this.#stopping !== undefined) return;
-      this.#deps.state.ready();
-      this.#deps.logger.info(this.#deps.readyMessage(ports));
+      // Not once a shutdown has begun.
+      if (this.#deps.state.ready()) this.#deps.logger.info(this.#deps.readyMessage(ports));
     });
     return ports;
   }

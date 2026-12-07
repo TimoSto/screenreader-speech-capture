@@ -1,5 +1,5 @@
 import type { Availability } from '../../../domain/availability.js';
-import type { BridgeState } from '../../../domain/bridge-state.js';
+import type { BridgeState } from '../../../domain/lifecycle-state.js';
 import type { ConnectionInfo } from '../../../domain/capture-state.js';
 import type { ServiceName, ServiceStatus } from '../../../domain/child-service.js';
 import type { SessionSummary } from '../../../domain/session.js';

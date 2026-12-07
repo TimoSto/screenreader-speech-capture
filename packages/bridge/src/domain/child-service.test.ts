@@ -50,22 +50,19 @@ describe('reachability', () => {
 
 describe('serviceSettings', () => {
   const config = mergeConfig(DEFAULT_CONFIG, {
-    http: { host: '0.0.0.0' },
     playwright: { port: 3100, version: '1.66.0' },
     mcp: { port: 8900 },
   });
 
-  it('runs the Playwright server in the configured version, on the given host', () => {
-    expect(serviceSettings('playwright', config, '127.0.0.1')).toEqual({
-      host: '127.0.0.1',
+  it('runs the Playwright server in the configured version', () => {
+    expect(serviceSettings('playwright', config)).toEqual({
       port: 3100,
       version: '1.66.0',
     });
   });
 
   it('runs MCP in the bundled version', () => {
-    expect(serviceSettings('mcp', config, '127.0.0.1')).toEqual({
-      host: '127.0.0.1',
+    expect(serviceSettings('mcp', config)).toEqual({
       port: 8900,
       version: null,
     });

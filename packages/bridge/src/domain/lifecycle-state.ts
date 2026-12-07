@@ -12,9 +12,14 @@ export class LifecycleState {
     return this.#state;
   }
 
-  /** Startup is complete. Ignored once the bridge is stopping: a shutdown is never undone. */
-  ready(): void {
-    if (this.#state === 'starting') this.#state = 'ready';
+  /**
+   * Startup is complete. Ignored once the bridge is stopping: a shutdown is never undone.
+   * Returns whether the bridge became ready.
+   */
+  ready(): boolean {
+    if (this.#state !== 'starting') return false;
+    this.#state = 'ready';
+    return true;
   }
 
   stopping(): void {

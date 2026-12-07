@@ -1,13 +1,20 @@
 import { describeAddress, reachableUrls } from '../../common/net/reachable-urls.js';
 import type { BoundPorts } from '../../../application/ports/in/lifecycle.js';
 import type { Status } from '../../../application/ports/in/get-status.js';
-import { SERVICE_NAMES, SERVICE_TITLES } from '../../../domain/child-service.js';
+import { SERVICE_NAMES, SERVICE_TITLES, type ServiceName } from '../../../domain/child-service.js';
 import type { Availability } from '../../../domain/availability.js';
 import type { Config } from '../../../domain/config/index.js';
-import { SERVICE_ROUTES } from '../http/proxy/service-routes.js';
+
+/** Where a child service is reached on the HTTP port. */
+interface ServiceRoute {
+  readonly path: string;
+  readonly scheme: 'ws' | 'http';
+}
 
 interface SummaryInput {
   config: Config;
+  /** Each child service's path and scheme on the HTTP port (the proxy's routes). */
+  routes: Readonly<Record<ServiceName, ServiceRoute>>;
   ports: BoundPorts;
   services: Status['services'];
   /** Whether the web UI is served on the HTTP port. */
@@ -33,7 +40,7 @@ export function readySummary(input: SummaryInput): string {
     ['HTTP API', httpUrls],
   );
   for (const name of SERVICE_NAMES) {
-    const { path, scheme } = SERVICE_ROUTES[name];
+    const { path, scheme } = input.routes[name];
     const { state, version } = services[name];
     const urls = reachableUrls(scheme, config.http.host, ports.http)
       .map((url) => `${url}${path}`)
