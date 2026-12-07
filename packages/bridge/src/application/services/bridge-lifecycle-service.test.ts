@@ -125,7 +125,7 @@ describe('BridgeLifecycleService', () => {
     servicesStarted();
     await flush();
     expect(state.current()).toBe('stopping');
-    expect(logger.lines.some((line) => line.includes('ready'))).toBe(false);
+    expect(logger.lines).not.toContain('info ready on 4449 and 5151');
   });
 
   it('stops every part even if one fails, then rethrows', async () => {

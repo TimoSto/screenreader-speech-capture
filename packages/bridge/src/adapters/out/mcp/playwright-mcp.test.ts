@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bundledMcp } from './playwright-mcp.js';
+import { bundledMcp, mcpArgs } from './playwright-mcp.js';
 
 describe('bundledMcp', () => {
   it('is the @playwright/mcp version the bridge depends on, with its cli.js', () => {
@@ -13,5 +13,19 @@ describe('bundledMcp', () => {
     expect(version).toBe(dependencies['@playwright/mcp']);
     expect(path.basename(cli)).toBe('cli.js');
     expect(existsSync(cli)).toBe(true);
+  });
+});
+
+describe('mcpArgs', () => {
+  it('listens on loopback only', () => {
+    const args = mcpArgs('cli.js', 8900);
+    expect(args.slice(args.indexOf('--host'), args.indexOf('--host') + 2)).toEqual([
+      '--host',
+      '127.0.0.1',
+    ]);
+    expect(args.slice(args.indexOf('--port'), args.indexOf('--port') + 2)).toEqual([
+      '--port',
+      '8900',
+    ]);
   });
 });

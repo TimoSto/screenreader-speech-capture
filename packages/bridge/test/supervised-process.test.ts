@@ -24,7 +24,7 @@ describe('a supervised child process', () => {
     const serviceFile = path.join(dir, 'service.pid');
     const service = new SupervisedService({
       name: 'playwright',
-      settings: { host: '127.0.0.1', port: await freePort(), version: null },
+      settings: { port: await freePort(), version: null },
       defaultVersion: '9.9.9',
       runner: childProcessRunner({
         prepare: fakeLaunch({ pidFile: serviceFile, args: ['--grandchild', grandchildFile] }),
@@ -61,7 +61,7 @@ describe('a supervised child process', () => {
     `;
     const service = new SupervisedService({
       name: 'playwright',
-      settings: { host: '127.0.0.1', port: await freePort(), version: null },
+      settings: { port: await freePort(), version: null },
       defaultVersion: '9.9.9',
       runner: childProcessRunner({
         prepare: async (_settings, signal) => {

@@ -1,4 +1,3 @@
-import { CHILD_HOST } from '../adapters/common/net/child-host.js';
 import { UI_ENV_NAMES } from '../adapters/in/http/ui-mount.js';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import { playwrightMcp } from '../adapters/out/mcp/playwright-mcp.js';
@@ -25,7 +24,7 @@ export function createSupervisors(
   const supervise = (name: ServiceName, program: ServiceProgram) =>
     new SupervisedService({
       name,
-      settings: serviceSettings(name, config, CHILD_HOST),
+      settings: serviceSettings(name, config),
       ...program,
       clock,
       logger,

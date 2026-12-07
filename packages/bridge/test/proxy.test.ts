@@ -10,7 +10,6 @@ import { once } from 'node:events';
 import http from 'node:http';
 import net from 'node:net';
 import { describe, expect, it } from 'vitest';
-import type { ResolvedSettings } from '../src/domain/child-service.js';
 import type { Bridge } from '../src/main.js';
 import { eventually, freePorts, start, api, json } from './helpers.js';
 import { fakeLaunch } from './processes.js';
@@ -25,7 +24,6 @@ interface Seen {
 
 /** A bridge with both services running as fakes. */
 async function startWithServices() {
-  const started: ResolvedSettings[] = [];
   const [playwright, mcp] = await freePorts(2);
   const ports = { playwright: playwright!, mcp: mcp! };
   const bridge = await start(
@@ -34,15 +32,15 @@ async function startWithServices() {
       mcp: { enabled: true, port: ports.mcp },
     },
     {
-      playwrightLaunch: fakeLaunch({ args: ['--http'], started }),
-      mcpLaunch: fakeLaunch({ args: ['--http'], started }),
+      playwrightLaunch: fakeLaunch({ args: ['--http'] }),
+      mcpLaunch: fakeLaunch({ args: ['--http'] }),
     },
   );
   await eventually(
     async () => json<StatusDto>(await fetch(api(bridge, '/status'))),
     (status) => status.bridge.state === 'ready',
   );
-  return { bridge, ports, started };
+  return { bridge, ports };
 }
 
 const url = (bridge: Bridge, route: string) => `http://127.0.0.1:${bridge.httpPort}${route}`;
@@ -92,11 +90,6 @@ async function upgrade(bridge: Bridge, route: string, extra: Record<string, stri
 }
 
 describe('service proxy', () => {
-  it('starts the services on loopback only', async () => {
-    const { started } = await startWithServices();
-    expect(started.map((settings) => settings.host)).toEqual(['127.0.0.1', '127.0.0.1']);
-  });
-
   it('passes MCP requests on to /mcp with the query, body and a loopback Host', async () => {
     const { bridge, ports } = await startWithServices();
     const response = await fetch(url(bridge, `${PLAYWRIGHT_MCP_PATH}?x=1`), {

@@ -12,34 +12,26 @@ export const SERVICE_TITLES: Readonly<Record<ServiceName, string>> = {
   mcp: 'Playwright MCP',
 };
 
-/** Where and which version a child service runs. `version: null` = the bundled default. */
+/**
+ * Which port and version a child service runs on. `version: null` = the bundled default. Where it
+ * listens is not a setting: always on loopback (`adapters/common/net/child-host.ts`).
+ */
 export interface ServiceSettings {
-  readonly host: string;
   readonly port: number;
   readonly version: string | null;
 }
 
-/**
- * A service's settings from the config: the Playwright server in the configured version, MCP in
- * the bundled one. Each listens on the loopback address, whatever interface the HTTP API listens
- * on: clients reach the services only through the bridge
- * (docs/implementation/decisions.md#the-bridge-is-the-single-way-in).
- */
-export function serviceSettings(
-  name: ServiceName,
-  config: Config,
-  loopbackHost: string,
-): ServiceSettings {
+/** A service's settings from the config: the Playwright server in the configured version, MCP in the bundled one. */
+export function serviceSettings(name: ServiceName, config: Config): ServiceSettings {
   if (name === 'playwright') {
     const { port, version } = config.playwright;
-    return { host: loopbackHost, port, version };
+    return { port, version };
   }
-  return { host: loopbackHost, port: config.mcp.port, version: null };
+  return { port: config.mcp.port, version: null };
 }
 
 /** The settings with the version resolved (the configured one or the default). */
 export interface ResolvedSettings {
-  readonly host: string;
   readonly port: number;
   readonly version: string;
 }

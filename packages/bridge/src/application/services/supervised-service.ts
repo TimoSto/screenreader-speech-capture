@@ -114,8 +114,8 @@ export class SupervisedService implements ProcessSupervisor {
   }
 
   #resolved(): ResolvedSettings {
-    const { host, port, version } = this.#deps.settings;
-    return { host, port, version: version ?? this.#deps.defaultVersion };
+    const { port, version } = this.#deps.settings;
+    return { port, version: version ?? this.#deps.defaultVersion };
   }
 
   #setState(state: ServiceState): void {
@@ -153,7 +153,7 @@ export class SupervisedService implements ProcessSupervisor {
           // If something already listens on the port (an orphan of an earlier run, another
           // program), the port check would report our child as ready while the child dies of
           // EADDRINUSE. So refuse to start.
-          if (await runner.portOpen(settings.host, settings.port)) {
+          if (await runner.portOpen(settings.port)) {
             if (!current()) return;
             const cause =
               `port ${settings.port} is already in use ` +
@@ -226,7 +226,7 @@ export class SupervisedService implements ProcessSupervisor {
     const { runner, clock, probeIntervalMs = 200 } = this.#deps;
     const deadline = this.#now() + READY_TIMEOUT_MS;
     while (!signal.aborted && !exited() && this.#now() < deadline) {
-      if (await runner.portOpen(settings.host, settings.port)) return true;
+      if (await runner.portOpen(settings.port)) return true;
       // Rejects only when the service is stopped, which the loop sees.
       await clock.sleep(probeIntervalMs, signal).catch(() => undefined);
     }

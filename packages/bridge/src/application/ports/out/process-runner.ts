@@ -25,6 +25,6 @@ export interface ProcessRunner {
    * what it runs and settles, as stopping waits for it.
    */
   prepare(settings: ResolvedSettings, signal: AbortSignal): Promise<() => RunningProcess>;
-  /** Whether something accepts connections on `host:port`. */
-  portOpen(host: string, port: number): Promise<boolean>;
+  /** Whether something accepts connections on `port`, where the service listens. */
+  portOpen(port: number): Promise<boolean>;
 }

@@ -10,7 +10,7 @@ function setup(configure: (runner: FakeProcessRunner) => void = () => undefined)
   const logger = new MemoryLogger();
   const service = new SupervisedService({
     name: 'playwright',
-    settings: { host: '127.0.0.1', port: 3000, version: null },
+    settings: { port: 3000, version: null },
     defaultVersion: '9.9.9',
     runner,
     clock,
