@@ -4,7 +4,7 @@ import type { MouseButton } from '../../../domain/native-input.js';
 
 /**
  * Driven port for native input: the primitives a chord is built from. Rejects with an
- * `INPUT_DISABLED` `AppError` when the machine can't inject input.
+ * `input-disabled` `AppError` when the machine can't inject input.
  */
 export interface InputInjector {
   /** Whether input can be injected here (`GET /status`, `input.native`). */

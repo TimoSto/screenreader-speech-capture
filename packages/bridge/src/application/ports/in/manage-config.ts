@@ -16,7 +16,7 @@ export interface ManageConfig {
   /**
    * Validates and saves a partial configuration, one update at a time. It takes effect on the
    * next start. Resolves with the configuration that will be in use then, unless a flag or an
-   * environment variable overrides a setting. Rejects with `INVALID_REQUEST` naming the field,
+   * environment variable overrides a setting. Rejects with `invalid` naming the field,
    * or with the error of the config file; then nothing changed.
    */
   update(patch: unknown): Promise<Config>;

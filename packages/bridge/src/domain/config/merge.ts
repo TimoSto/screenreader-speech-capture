@@ -6,7 +6,7 @@ import type { Config, ConfigField, ConfigPatch, LooseConfigPatch, SectionPatch }
 
 /**
  * Applies a partial configuration to `base` after checking it like `validatePatch`.
- * Throws `INVALID_REQUEST` naming the first invalid or unknown field (`details.field`).
+ * Throws `invalid` naming the first invalid or unknown field (`details.field`).
  */
 export function mergeConfig(base: Config, patch: unknown): Config {
   if (patch === undefined || patch === null) return base;
@@ -23,7 +23,7 @@ export function mergeConfig(base: Config, patch: unknown): Config {
 
 /**
  * Checks a partial configuration (a request body, the config file) and returns it without
- * `undefined` values. Throws `INVALID_REQUEST` naming the field.
+ * `undefined` values. Throws `invalid` naming the field.
  */
 export function validatePatch(patch: unknown): ConfigPatch {
   return fromFields(configFields(checkPatch(patch)));
@@ -31,7 +31,7 @@ export function validatePatch(patch: unknown): ConfigPatch {
 
 /**
  * Checks a partial configuration against the shared `ConfigPatchSchema`, the only place that
- * knows the rules. Throws `INVALID_REQUEST` naming the first invalid or unknown field.
+ * knows the rules. Throws `invalid` naming the first invalid or unknown field.
  */
 function checkPatch(patch: unknown): LooseConfigPatch {
   if (patch === undefined || patch === null) return {};
@@ -60,7 +60,7 @@ export function mergePatch(base: ConfigPatch, patch: ConfigPatch): ConfigPatch {
 }
 
 /**
- * Throws `INVALID_REQUEST` if two listeners of `config` would use the same port: the bridge's TCP
+ * Throws `invalid` if two listeners of `config` would use the same port: the bridge's TCP
  * and HTTP ports and the ports of the enabled child services. A port `0` (any free port) can't
  * collide. Checked on the final configuration only: a patch alone doesn't know the other ports.
  * The error names `changed` if it is one of the two, else the later one.

@@ -35,20 +35,20 @@ export interface SessionList {
 export interface ManageSessions {
   /**
    * Ends the current session, if any, and starts a new current one. Throws
-   * `INVALID_REQUEST` for an empty or too long `name`, `run` or `client`. Never refuses because
+   * `invalid` for an empty or too long `name`, `run` or `client`. Never refuses because
    * another client's session is current: that is logged as a warning and returned as `replaced`.
    */
   start(options: StartSessionOptions): StartedSession;
   /**
    * Ends the current session and returns it, `null` if there was nothing to end: no session is
-   * current, or, with an `id`, another one is. Throws `NOT_FOUND` for an id this run never gave
-   * out, and `INVALID_REQUEST` for an empty or too long `client`. Ending another client's session
+   * current, or, with an `id`, another one is. Throws `not-found` for an id this run never gave
+   * out, and `invalid` for an empty or too long `client`. Ending another client's session
    * is logged as a warning.
    */
   end(options?: EndSessionOptions): SessionSummary | null;
   /**
-   * Deletes an ended session and its speech. Throws `INVALID_REQUEST` for the current
-   * session, `NOT_FOUND` for an id this run never gave out. Publishes no event.
+   * Deletes an ended session and its speech. Throws `invalid` for the current
+   * session, `not-found` for an id this run never gave out. Publishes no event.
    */
   delete(id: number): void;
   list(): SessionList;

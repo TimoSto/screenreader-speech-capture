@@ -16,9 +16,9 @@ export interface FocusedWindow {
 
 /**
  * Brings a browser window the bridge started to the front
- * (docs/usage/native-input.md#bringing-the-browser-to-the-front). Rejects with `INVALID_REQUEST`
- * for a bad request, `NOT_FOUND` when there is no such window, `INPUT_DISABLED` where windows
- * can't be managed, and `FOCUS_FAILED` when Windows refused. A focus that worked puts a marker
+ * (docs/usage/native-input.md#bringing-the-browser-to-the-front). Rejects with `invalid`
+ * for a bad request, `not-found` when there is no such window, `input-disabled` where windows
+ * can't be managed, and `focus-failed` when Windows refused. A focus that worked puts a marker
  * into the speech log (docs/usage/native-input.md#markers-in-the-speech-log).
  */
 export interface FocusWindow {

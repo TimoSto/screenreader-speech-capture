@@ -3,7 +3,7 @@ import { invalidField } from './errors.js';
 
 /**
  * A label as the API takes it: trimmed, not empty, at most `max` characters (`isTrimmedLabel`, the
- * rule the request schemas check too). `INVALID_REQUEST` naming `field` otherwise.
+ * rule the request schemas check too). `invalid` naming `field` otherwise.
  */
 export function trimmedLabel(field: string, value: string, max: number): string {
   if (isTrimmedLabel(value, max)) return value.trim();
