@@ -102,7 +102,12 @@ export class SilenceWindow {
 
 /** What a wait for silence found out, before the verdict. */
 export interface SettledSilence {
+  /** The speech paused for `quietFor` before the timeout, or none came at all. */
   silent: boolean;
+  /**
+   * Speech actually arrived. Without `firstWithin` this is `false` when nothing was said, though
+   * the silence is counted from the call as if speech had ended there.
+   */
   spoken: boolean;
   /** Some speech after `from` is gone (a full buffer, a scoped clear, a restart). */
   truncated: boolean;
