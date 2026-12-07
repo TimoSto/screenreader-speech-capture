@@ -42,7 +42,9 @@ The client never imports from the bridge, so test projects don't pull in the bri
 flowchart LR
     subgraph IN["Driving adapters"]
         TCP["in/tcp<br/>socket listener + parser"]
-        HTTP["in/http<br/>REST + SSE"]
+        HTTP["in/http<br/>REST + SSE, hosts the port"]
+        PROXY["in/service-proxy<br/>Playwright + MCP pass-through"]
+        WEBUI["in/web-ui<br/>SvelteKit app (BFF)"]
         CLI["in/cli<br/>flags / env"]
     end
 
@@ -65,12 +67,17 @@ flowchart LR
     end
 
     Voice["socket voice"] --> TCP
-    Client["HTTP clients / UI"] --> HTTP
+    Client["HTTP clients / browsers"] --> HTTP
     User["command line"] --> CLI
+    HTTP -- "/playwright, /playwright-mcp" --> PROXY
+    HTTP -- "other paths" --> WEBUI
+    WEBUI -- "API over loopback" --> HTTP
+    PROXY --> Children["child services<br/>(loopback)"]
 
     TCP --> APP
     HTTP --> APP
     CLI --> APP
+    PROXY -- "ServiceReachability" --> APP
 
     MEM -. implements port .-> APP
     LOG -. implements port .-> APP
@@ -525,8 +532,9 @@ error there, so those lines reach the log file and never block on the console. W
 (`pnpm dev:ui`) it falls back to the console. The BFF reads the variable through `$app/env/private` (declared and checked in `src/env.ts`) and falls back to `http://127.0.0.1:5151`, so
 `pnpm dev:ui` (the Vite dev server) works next to `pnpm dev`. See the
 [flow](flows/web-ui.md).
-The variable's name, the local header and the logger key are in `packages/shared/src/ui-host.ts`,
-which both sides import. The child services don't inherit the variables the mount sets.
+The variable's name, the local header, the protocol header and the logger key are in
+`packages/shared/src/ui-host.ts`, which both sides import. The child services don't inherit the
+variables the mount sets (`UI_ENV_NAMES` there).
 
 ## The layers of the three packages
 
