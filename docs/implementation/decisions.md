@@ -69,6 +69,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client's model is data-shaped](#the-clients-model-is-data-shaped) ([#452](https://github.com/TimoSto/screenreader-speech-capture/pull/452))
 - [The core uses the contract's rules, not its wire format](#the-core-uses-the-contracts-rules-not-its-wire-format) ([#351](https://github.com/TimoSto/screenreader-speech-capture/pull/351))
 - [The config rules are one table, read twice](#the-config-rules-are-one-table-read-twice) ([#589](https://github.com/TimoSto/screenreader-speech-capture/issues/589))
+- [The HTTP server hosts the proxy and the web UI](#the-http-server-hosts-the-proxy-and-the-web-ui) ([#591](https://github.com/TimoSto/screenreader-speech-capture/issues/591))
 - [Private members are ECMAScript `#private`](#private-members-are-ecmascript-private) ([#494](https://github.com/TimoSto/screenreader-speech-capture/pull/494))
 - [The command lines have no CLI framework](#the-command-lines-have-no-cli-framework) ([#500](https://github.com/TimoSto/screenreader-speech-capture/pull/500))
 
@@ -746,7 +747,7 @@ build when a bare import is left in `ui/build/server`.
 The built handler reads `ORIGIN`, `ADDRESS_HEADER`, `HOST_HEADER`, `BODY_SIZE_LIMIT` and the like from
 `process.env` when it loads, and an invalid value throws. Inside the bridge process, a generic variable on
 a VM or CI host would break the UI with no obvious cause. So the adapter in `packages/ui/vite.config.ts`
-sets `envPrefix: 'SR_UI_'`: the handler reads only `SR_UI_*` (`ui-mount.ts` sets `SR_UI_PROTOCOL_HEADER`;
+sets `envPrefix: 'SR_UI_'`: the handler reads only `SR_UI_*` (`ui-mount.ts` sets `SR_UI_PROTOCOL_HEADER`, named in `shared/src/ui-host.ts`;
 a standalone UI server takes `SR_UI_ORIGIN`, `SR_UI_HOST`, `SR_UI_PORT`, …).
 
 ## The speech table follows live scopes over SSE and reads ended sessions once
@@ -1190,3 +1191,30 @@ and the UI server goes to an endpoint of the spec and reads the answer with a sc
 responses name (`shared/src/openapi/routes.ts` lists them for the tests). Nothing checks the schema
 a bridge handler answers with; the answers are checked by the integration tests and by the callers'
 own checks. Revisit a table if a new endpoint keeps needing the same edit in all four places.
+
+## The HTTP server hosts the proxy and the web UI
+
+The bridge's HTTP port serves three things: the API, the child services' proxy and the web UI. All
+three are driving adapters: outside clients start every request. The proxy and the UI used to live
+inside the API's folder, `HttpServer` built the proxy itself, and the composition root took the UI's
+environment names from there to hide them from the child services.
+
+Now each has its own folder in `adapters/in/`: `http/` (the API), `service-proxy/` and `web-ui/`.
+`HttpServer` stays the host of the port, because the three share what has to be decided once: the
+socket, the access rules per surface (`access.ts`, [Host and origin](../usage/security.md#host-and-origin)),
+the error format and the order of dispatch. It sees the other two through two small interfaces of its
+own, `PassThrough` and `UiHandler`, and the composition root passes them in. A `PassThroughRoute`
+carries its own `forward` and `upgrade`, so the server can only send a request to the route it
+matched, and hands failures to a callback of the server's, so only the server writes the error
+format. Lint keeps the direction: a driving adapter imports its own folder and, of the others, only
+those two interface files (`sharedDrivingAdapters` in `eslint.config.js`). Neither needs a port:
+the proxy asks the application only whether a service can be reached (`ServiceReachability`), and the
+UI's BFF calls the API over loopback. The names the bridge hands the UI (`UI_ENV_NAMES`, the protocol
+header) and the UI's data paths the access rules need (`UI_DATA_PATHS`) are part of the bridge–UI
+contract, so they live in `shared/src/ui-host.ts`; a UI test checks every endpoint is under one, and
+a bridge test that `mount` sets exactly `UI_ENV_NAMES`. The services' paths on the port
+(`SERVICE_ROUTES`) are in `adapters/common/net`, since the ready summary, a driven adapter, names them
+too.
+
+Not a generic list of mounts: the two differ (exact paths with WebSocket tunnels, a catch-all
+without), and a registry would hide the order that the access rules depend on.

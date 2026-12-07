@@ -42,7 +42,9 @@ The client never imports from the bridge, so test projects don't pull in the bri
 flowchart LR
     subgraph IN["Driving adapters"]
         TCP["in/tcp<br/>socket listener + parser"]
-        HTTP["in/http<br/>REST + SSE"]
+        HTTP["in/http<br/>REST + SSE, hosts the port"]
+        PROXY["in/service-proxy<br/>Playwright + MCP pass-through"]
+        WEBUI["in/web-ui<br/>SvelteKit app (BFF)"]
         CLI["in/cli<br/>flags / env"]
     end
 
@@ -65,12 +67,17 @@ flowchart LR
     end
 
     Voice["socket voice"] --> TCP
-    Client["HTTP clients / UI"] --> HTTP
+    Client["HTTP clients / browsers"] --> HTTP
     User["command line"] --> CLI
+    HTTP -- "/playwright, /playwright-mcp" --> PROXY
+    HTTP -- "other paths" --> WEBUI
+    WEBUI -- "API over loopback" --> HTTP
+    PROXY --> Children["child services<br/>(loopback)"]
 
     TCP --> APP
     HTTP --> APP
     CLI --> APP
+    PROXY -. "ServiceReachability, wired in composition" .-> APP
 
     MEM -. implements port .-> APP
     LOG -. implements port .-> APP
@@ -126,16 +133,21 @@ packages/bridge/src/
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture
-    in/http/         server, router, request/response helpers; hands every other path to the UI,
-                     which ui-mount loads (the SvelteKit app)
+    in/http/         the API, and the host of the port: server (HttpApiPorts), router,
+                     request/response helpers, access rules and error format; hands the services'
+                     paths to a PassThrough (the proxy) and every other path to a UiHandler (the
+                     web UI); the only files other driving adapters may import
+                     (decisions.md#the-http-server-hosts-the-proxy-and-the-web-ui)
       routes/        one file per resource → driving ports
       sse/           open SSE streams (SseHub) and the frame format
-      proxy/         passes /playwright and /playwright-mcp through to the child services
-                     on loopback (HTTP streams and WebSocket tunnels); `service-routes.ts`:
-                     each service's path and scheme
       dto/           domain → API contract mappers, one file per resource
-    common/net/      the child services' loopback host and the shape of their routes on the
-                     HTTP port, listen helper (PortUnavailableError for a port in use or not
+    in/service-proxy/ passes /playwright and /playwright-mcp through to the child services
+                     on loopback (HTTP streams and WebSocket tunnels), handing failures to the
+                     server's error format; `service-routes.ts`: each service's upstream path
+    in/web-ui/       ui-mount: loads the SvelteKit app (dist/ui) and hands it its requests
+    common/net/      the child services' loopback host and their routes on the HTTP port
+                     (SERVICE_ROUTES: path and scheme, for the proxy and the ready summary),
+                     listen helper (PortUnavailableError for a port in use or not
                      allowed, else ListenError), port probe, reachable URLs of a listener,
                      used by in and out adapters
     in/cli/          flags / env → startup overrides (win over the config file)
@@ -182,7 +194,9 @@ concrete adapters (the client's other entry points, `playwright.ts` and `bin/cli
 [driving adapter](#client-hexagonal) to what `main.ts` exports). Adapters don't import the concrete services, the composition root or
 each other (`in` ↔ `out`); the executables in `bin/` sit outside the adapters and call `main.ts`.
 A driven adapter imports its own folder and, of the other driven adapters, only `process`, `npm`,
-`input` and `platform`.
+`input` and `platform`. A driving adapter imports its own folder and, of the other driving adapters,
+only the HTTP server's interfaces for what it hosts (`http/pass-through.ts`, `http/ui-handler.ts`):
+the proxy and the web UI depend on their host, never the reverse.
 
 ESLint enforces all of this, in `eslint.config.js`, with two rules:
 
@@ -506,7 +520,7 @@ The copy leaves out the source maps, the server build's fonts (only the client's
 Vite licence reports ([Third-party notices](development.md#third-party-notices)). It has no runtime
 dependencies: all UI dependencies are dev dependencies, so `adapter-node` bundles them.
 
-At start `createUiMount` (`adapters/in/http/ui-mount.ts`) checks for `ui/handler.js` next to the
+At start `createUiMount` (`adapters/in/web-ui/ui-mount.ts`) checks for `ui/handler.js` next to the
 bundled `cli.mjs`. If it is there, the composition root passes its `UiHandler` to `HttpServer`; if not
 (running from source, as in tests), there is no UI and the paths answer `404`. `HttpServer` sends a request to the UI when it is
 not the API (`/api/v1…`) and no proxied service (`/playwright`, `/playwright-mcp`) claims it. The
@@ -522,8 +536,9 @@ error there, so those lines reach the log file and never block on the console. W
 (`pnpm dev:ui`) it falls back to the console. The BFF reads the variable through `$app/env/private` (declared and checked in `src/env.ts`) and falls back to `http://127.0.0.1:5151`, so
 `pnpm dev:ui` (the Vite dev server) works next to `pnpm dev`. See the
 [flow](flows/web-ui.md).
-The variable's name, the local header and the logger key are in `packages/shared/src/ui-host.ts`,
-which both sides import. The child services don't inherit the variables the mount sets.
+The variable's name, the local header, the protocol header, the UI's data paths and the logger key are in
+`packages/shared/src/ui-host.ts`, which both sides import. The child services don't inherit the
+variables the mount sets (`UI_ENV_NAMES` there).
 
 ## The layers of the three packages
 

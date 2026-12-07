@@ -11,7 +11,7 @@ import {
 import { defineConfig } from 'tsdown';
 
 // The web UI (`packages/ui`, a SvelteKit BFF built with adapter-node) ships inside the package as
-// `dist/ui`; the bridge mounts its `handler.js` (src/adapters/in/http/ui-mount.ts). `pnpm -r`
+// `dist/ui`; the bridge mounts its `handler.js` (src/adapters/in/web-ui/ui-mount.ts). `pnpm -r`
 // builds the UI first because the bridge depends on it.
 const ui = fileURLToPath(new URL('../ui', import.meta.url));
 const uiBuild = join(ui, 'build');

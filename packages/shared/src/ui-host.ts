@@ -8,8 +8,33 @@
  */
 export const UI_BASE_PATH = '/ui';
 
+/**
+ * The UI's paths that carry data, not a page or an asset: its endpoints (`src/routes/api`) and
+ * SvelteKit's remote functions. The bridge refuses cross-site reads of them like the API's
+ * (docs/usage/security.md#host-and-origin); a UI endpoint outside them would be treated as a page.
+ */
+export const UI_DATA_PATHS = [`${UI_BASE_PATH}/api`, `${UI_BASE_PATH}/_app/remote`] as const;
+
 /** The environment variable the UI's BFF reads the bridge's address from. */
 export const BRIDGE_API_URL_ENV = 'SR_BRIDGE_API_URL';
+
+/**
+ * The header the bridge sets on every request it hands the UI to tell it the protocol (`http`):
+ * adapter-node assumes https otherwise, and SvelteKit's CSRF check then refuses same-origin posts.
+ */
+export const PROTOCOL_HEADER = 'x-sr-bridge-protocol';
+
+/**
+ * adapter-node's `PROTOCOL_HEADER` setting under the UI build's `envPrefix` (`SR_UI_`,
+ * `packages/ui/vite.config.ts`): the bridge sets it to {@link PROTOCOL_HEADER}.
+ */
+export const PROTOCOL_HEADER_ENV = 'SR_UI_PROTOCOL_HEADER';
+
+/**
+ * The variables the bridge sets in its own environment for the UI it hosts. The child services it
+ * starts don't inherit them.
+ */
+export const UI_ENV_NAMES = [BRIDGE_API_URL_ENV, PROTOCOL_HEADER_ENV] as const;
 
 /**
  * The header that tells the UI its page is opened from the bridge's own machine, where the screen

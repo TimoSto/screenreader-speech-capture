@@ -1,18 +1,14 @@
 import { hostname } from 'node:os';
-import { HttpServer } from '../adapters/in/http/http-server.js';
-import { createUiMount, type UiMount } from '../adapters/in/http/ui-mount.js';
+import { type HttpApiPorts, HttpServer } from '../adapters/in/http/http-server.js';
+import { ServiceProxy } from '../adapters/in/service-proxy/service-proxy.js';
+import { createUiMount, type UiMount } from '../adapters/in/web-ui/ui-mount.js';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import type { ServiceReachability } from '../application/ports/in/service-reachability.js';
 import { proxyRoutes } from './proxies.js';
 import type { TestSeams } from './test-seams.js';
 
-type ApiPorts = Pick<
-  ConstructorParameters<typeof HttpServer>[0],
-  'speech' | 'waits' | 'status' | 'config' | 'sessions' | 'input' | 'captures' | 'focus'
->;
-
 interface HttpOptions {
-  ports: ApiPorts;
+  ports: HttpApiPorts;
   /** The child services, passed through on their own paths. */
   childServices: ServiceReachability;
   seams: Pick<TestSeams, 'uiDir' | 'ssePingMs'>;
@@ -30,7 +26,7 @@ export function buildHttp(options: HttpOptions): { http: HttpServer; ui: UiMount
     ...options.ports,
     logger: log.for('http-api'),
     hostnames: [hostname()],
-    proxies: proxyRoutes(options.childServices),
+    passThrough: new ServiceProxy(proxyRoutes(options.childServices), log.for('service-proxy')),
     ...(ui ? { ui: ui.handler } : {}),
     ...(seams.ssePingMs === undefined ? {} : { pingMs: seams.ssePingMs }),
   });

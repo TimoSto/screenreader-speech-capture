@@ -3,30 +3,22 @@ import type http from 'node:http';
 import {
   BRIDGE_API_URL_ENV,
   LOCAL_HEADER,
+  PROTOCOL_HEADER,
+  PROTOCOL_HEADER_ENV,
   UI_LOGGER_KEY,
 } from '@screenreader-speech-capture/shared';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import { AppError, errorMessage } from '../../../domain/errors.js';
 import { hostPort, isOwnAddress, isWildcard } from '../../common/net/reachable-urls.js';
-import type { UiHandler } from './ui-handler.js';
-
-/** The header adapter-node reads the request's protocol from (`SR_UI_PROTOCOL_HEADER`). */
-const PROTOCOL_HEADER = 'x-sr-bridge-protocol';
-
-/** adapter-node's `PROTOCOL_HEADER` setting, under the UI build's `envPrefix` (`packages/ui/vite.config.ts`). */
-const PROTOCOL_HEADER_ENV = 'SR_UI_PROTOCOL_HEADER';
-
-/**
- * The variables {@link UiMount.mount} sets for the UI. Child services don't inherit them
- * (`adapters/out/process`).
- */
-export const UI_ENV_NAMES = [BRIDGE_API_URL_ENV, PROTOCOL_HEADER_ENV] as const;
+import type { UiHandler } from '../http/ui-handler.js';
 
 /** The `adapter-node` handler of the SvelteKit app (`packages/ui`, copied to `dist/ui`). */
 type NodeHandler = (req: http.IncomingMessage, res: http.ServerResponse, next: () => void) => void;
 
 /**
- * The web UI inside the bridge process (docs/implementation/architecture.md#the-web-ui-a-sveltekit-bff).
+ * The web UI inside the bridge process (docs/implementation/architecture.md#the-web-ui-a-sveltekit-bff),
+ * a driving adapter of its own: the HTTP server hands it every path outside the API and the
+ * services, and its BFF calls the API over loopback.
  * Requests wait until {@link mount} has loaded the SvelteKit server.
  */
 export interface UiMount {

@@ -234,6 +234,15 @@ const sharedDrivenAdapters = ['process', 'npm', 'input', 'platform'].map(
   (folder) => `adapters/out/${folder}`,
 );
 
+/**
+ * What the HTTP server shows the driving adapters it hosts on its port (the bridge's proxy and web
+ * UI): the only files of another driving adapter one may import. They depend on the host, never the
+ * reverse (docs/implementation/decisions.md#the-http-server-hosts-the-proxy-and-the-web-ui).
+ */
+const sharedDrivingAdapters = ['pass-through.ts', 'ui-handler.ts'].map(
+  (file) => `adapters/in/http/${file}`,
+);
+
 /** The hexagons of bridge and client: domain ← application ← adapters ← composition root. */
 const hexagonLayers = [
   hexagonLayer(
@@ -258,8 +267,9 @@ const hexagonLayers = [
   ),
   hexagonLayer(
     `adapters/in/**/*.${TS}`,
-    ['domain', 'application/ports', 'adapters/in', 'adapters/common'],
-    'Driving adapters talk to the application through ports (not services, not the contracts between services) and never import driven adapters. Wire them in the composition root.',
+    ['domain', 'application/ports', 'adapters/common', ...sharedDrivingAdapters],
+    "Driving adapters talk to the application through ports (not services, not the contracts between services) and never import driven adapters. Of the other driving adapters they import only the HTTP server's interfaces for what it hosts (sharedDrivingAdapters). Wire the rest in the composition root.",
+    { ownFolderIn: 'src/adapters/in' },
   ),
   hexagonLayer(
     `adapters/out/**/*.${TS}`,

@@ -3,8 +3,8 @@
 import { setMaxListeners } from 'node:events';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { flushConsole } from './adapters/in/cli/lifecycle.js';
-import { SERVICE_ROUTES } from './adapters/in/http/proxy/service-routes.js';
-import { bridgeApiUrl } from './adapters/in/http/ui-mount.js';
+import { SERVICE_ROUTES } from './adapters/common/net/service-route.js';
+import { bridgeApiUrl } from './adapters/in/web-ui/ui-mount.js';
 import { ListenHostCheck } from './adapters/common/net/host-check.js';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
 import { readySummary } from './adapters/out/log/ready-summary.js';

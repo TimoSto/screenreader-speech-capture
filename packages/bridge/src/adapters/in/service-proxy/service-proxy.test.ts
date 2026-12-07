@@ -3,7 +3,7 @@ import net from 'node:net';
 import { PassThrough } from 'node:stream';
 import { once } from 'node:events';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MemoryLogger } from '../../../../../test/fakes.js';
+import { MemoryLogger } from '../../../../test/fakes.js';
 import { ServiceProxy } from './service-proxy.js';
 
 const servers: net.Server[] = [];
@@ -39,7 +39,9 @@ describe('ServiceProxy.forward', () => {
     );
     const front = await listening(
       http.createServer((req, res) => {
-        proxy.forward(proxy.match('/mcp')!, req, res, new URL('http://x/mcp'));
+        proxy.match('/mcp')!.forward(req, res, new URL('http://x/mcp'), (error) => {
+          throw error;
+        });
       }),
     );
     const response = await fetch(`http://127.0.0.1:${front}/mcp`);
@@ -50,6 +52,55 @@ describe('ServiceProxy.forward', () => {
 
     // Not `done`: a cut-off answer must not look like a complete one.
     await expect(reader.read()).rejects.toThrow();
+  });
+
+  it('hands a service that does not answer to the server as SERVICE_UNAVAILABLE', async () => {
+    // A port that was free a moment ago: nothing listens there now.
+    const closed = net.createServer();
+    const port = await listening(closed);
+    await new Promise<void>((resolve) => closed.close(() => resolve()));
+    const logger = new MemoryLogger();
+    const proxy = new ServiceProxy(
+      [{ name: 'mcp', path: '/mcp', upstreamPath: '/', scheme: 'http', target: () => ({ port }) }],
+      logger,
+    );
+    const failed = new Promise<unknown>((resolve) => {
+      const front = http.createServer((req, res) => {
+        proxy.match('/mcp')!.forward(req, res, new URL('http://x/mcp'), (error) => {
+          res.end();
+          resolve(error);
+        });
+      });
+      void listening(front).then((at) => fetch(`http://127.0.0.1:${at}/mcp`));
+    });
+
+    expect(await failed).toMatchObject({ kind: 'unavailable', message: /^mcp did not answer/ });
+    expect(logger.lines.some((line) => line.startsWith('warn mcp: request failed'))).toBe(true);
+  });
+
+  it('throws before anything is sent when the service is not running', () => {
+    const proxy = new ServiceProxy(
+      [
+        {
+          name: 'mcp',
+          path: '/mcp',
+          upstreamPath: '/',
+          scheme: 'http',
+          target: () => ({ unavailable: 'mcp is stopped' }),
+        },
+      ],
+      new MemoryLogger(),
+    );
+    const call = () =>
+      proxy
+        .match('/mcp')!
+        .forward(
+          {} as http.IncomingMessage,
+          {} as http.ServerResponse,
+          new URL('http://x/mcp'),
+          () => undefined,
+        );
+    expect(call).toThrow('mcp is stopped');
   });
 });
 
@@ -64,7 +115,11 @@ describe('ServiceProxy.upgrade', () => {
     const client = new PassThrough();
     const req = { method: 'GET', rawHeaders: ['Upgrade', 'websocket'] } as http.IncomingMessage;
 
-    proxy.upgrade(proxy.match('/pw')!, req, client, Buffer.alloc(0), new URL('http://x/pw'));
+    const route = proxy.match('/pw');
+    if (route?.scheme !== 'ws') throw new Error('/pw is not a ws route');
+    route.upgrade(req, client, Buffer.alloc(0), new URL('http://x/pw'), (error) => {
+      throw error;
+    });
     client.destroy();
 
     await new Promise<void>((resolve) => {

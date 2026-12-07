@@ -195,6 +195,7 @@ overwrites another). Only the bridge's own colours remain.
 | `[config]` | grey | Loading and changing the configuration |
 | `[speech-capture]` | green | TCP listener: connections, cut lines, received lines (`debug`, file only, see above) |
 | `[http-api]` | blue | HTTP server and requests (`debug`), SSE clients |
+| `[service-proxy]` | bright magenta | Requests to the Playwright server or Playwright MCP that the bridge could not pass on |
 | `[web-ui]` | bright cyan | The web UI (errors only: it failed to start, or its server code hit an unexpected error, logged with the path but never the query) |
 | `[native-input]` | magenta | Clicks and key presses |
 | `[playwright-server]` | cyan | Output of the Playwright server child process |

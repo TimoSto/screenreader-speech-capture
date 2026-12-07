@@ -141,6 +141,31 @@ const cases: Record<string, Case[]> = {
       code: "import '../../../application/contracts/x.js';",
       rules: [LAYERS],
     },
+    // Driving adapters: their own folder and the HTTP server's interfaces for what it hosts.
+    { file: bridge('adapters/in/http/x.ts'), code: "import './routes/y.js';", rules: [] },
+    {
+      file: bridge('adapters/in/service-proxy/x.ts'),
+      code: "import '../http/pass-through.js';",
+      rules: [],
+    },
+    { file: bridge('adapters/in/web-ui/x.ts'), code: "import '../http/ui-handler.js';", rules: [] },
+    {
+      file: bridge('adapters/in/service-proxy/x.ts'),
+      code: "import '../http/errors.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('adapters/in/http/x.ts'),
+      code: "import '../service-proxy/service-proxy.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('adapters/in/http/x.ts'),
+      code: "import '../web-ui/ui-mount.js';",
+      rules: [LAYERS],
+    },
+    { file: bridge('adapters/in/tcp/x.ts'), code: "import '../http/y.js';", rules: [LAYERS] },
+    { file: client('adapters/in/playwright/x.ts'), code: "import '../cli/y.js';", rules: [LAYERS] },
     // Driven adapters: their own folder and the shared ones, no other.
     { file: bridge('adapters/out/clock/x.ts'), code: "import './y.js';", rules: [] },
     { file: bridge('adapters/out/clock/sub/x.ts'), code: "import '../y.js';", rules: [] },
