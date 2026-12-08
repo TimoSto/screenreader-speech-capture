@@ -70,7 +70,7 @@ describe('withTestSession teardown', () => {
   ])('passes the test and ends the session when %s for the read', async (_name, error) => {
     const { api, attachments, warnings, run, current } = setup();
     await run(() => {
-      api.listSpeech = () => Promise.reject(error);
+      api.listPage = () => Promise.reject(error);
     });
     expect(attachments).toEqual([`(speech transcript not available: ${error.message})`]);
     expect(warnings()).toEqual([expect.stringContaining('could not read the speech transcript')]);
@@ -97,7 +97,7 @@ describe('withTestSession teardown', () => {
     const { api, run } = setup('failed');
     await expect(
       run(() => {
-        api.listSpeech = () => Promise.reject(new BridgeUnreachableError('http://vm:5151'));
+        api.listPage = () => Promise.reject(new BridgeUnreachableError('http://vm:5151'));
         api.endSession = () => Promise.reject(new Error('end failed'));
         throw new Error('the assertion');
       }),

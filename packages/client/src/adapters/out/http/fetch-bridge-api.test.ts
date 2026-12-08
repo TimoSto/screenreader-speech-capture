@@ -1,6 +1,7 @@
 import { getEventListeners } from 'node:events';
 import type { SessionDto, SpeechEntryDto, StatusDto } from '@screenreader-speech-capture/shared';
 import { API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   BridgeHttpError,
@@ -13,6 +14,7 @@ import { BridgeTransport } from './bridge-transport.js';
 import { FetchBridgeApi } from './fetch-bridge-api.js';
 import { streamSpeech, type ConnectionOptions, type StreamEvent } from './speech-stream.js';
 import { SpeechCursor } from '../../../domain/speech-cursor.js';
+import { readAll } from '../../../../test/fakes.js';
 
 interface Call {
   url: string;
@@ -97,20 +99,44 @@ const statusDto = (apiVersion = '1.4'): StatusDto => ({
 });
 
 describe('FetchBridgeApi requests', () => {
-  it('lists speech with the query parameters under /api/v1', async () => {
+  it('reads speech page by page under /api/v1, each after the last entry of the one before', async () => {
+    const pages = [
+      { entries: [entryDto], truncated: true, hasMore: true },
+      { entries: [{ ...entryDto, seq: 6 }], truncated: false, hasMore: false },
+    ];
+    const { fetch, calls } = fakeFetch(() => json(pages[calls.length - 1]));
+    const batches = [];
+    for await (const batch of api(fetch).readSpeech({
+      since: 3,
+      batchSize: 10,
+      session: 'current',
+    })) {
+      batches.push(batch);
+    }
+    expect(calls.map(({ url, method }) => ({ url, method }))).toEqual([
+      { url: 'http://vm:5151/api/v1/speech?since=3&limit=10&session=current', method: 'GET' },
+      {
+        url: `http://vm:5151/api/v1/speech?since=${entryDto.seq}&limit=10&session=current`,
+        method: 'GET',
+      },
+    ]);
+    expect(batches).toEqual([
+      { entries: [entryDto], truncated: true },
+      { entries: [{ ...entryDto, seq: 6 }], truncated: false },
+    ]);
+  });
+
+  it('reads no further page once the caller has enough, and asks for at most the API maximum', async () => {
     const { fetch, calls } = fakeFetch(() =>
       json({ entries: [entryDto], truncated: false, hasMore: true }),
     );
-    const page = await api(fetch).listSpeech({ since: 3, limit: 10, session: 'current' });
-    expect(calls[0]).toMatchObject({
-      url: 'http://vm:5151/api/v1/speech?since=3&limit=10&session=current',
-      method: 'GET',
-    });
-    expect(page).toEqual({
-      entries: [entryDto],
-      truncated: false,
-      hasMore: true,
-    });
+    for await (const batch of api(fetch).readSpeech({ since: 0, batchSize: 1e9 })) {
+      expect(batch.entries).toEqual([entryDto]);
+      break;
+    }
+    expect(calls.map(({ url }) => url)).toEqual([
+      `http://vm:5151/api/v1/speech?since=0&limit=${API_LIMITS.list.max}`,
+    ]);
   });
 
   it('sends JSON bodies with a content type', async () => {
@@ -455,9 +481,7 @@ describe('FetchBridgeApi errors', () => {
         404,
       ),
     );
-    const error = await api(fetch)
-      .listSpeech({ since: 0 })
-      .catch((e: unknown) => e);
+    const error = await readAll(api(fetch).readSpeech({ since: 0 })).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(BridgeHttpError);
     expect(error).toMatchObject({
       status: 404,
@@ -478,9 +502,7 @@ describe('FetchBridgeApi errors', () => {
     const { fetch } = fakeFetch(() =>
       json({ entries: [{ ...entryDto, seq: 'x' }], truncated: false, hasMore: false }),
     );
-    const error = await api(fetch)
-      .listSpeech({ since: 0 })
-      .catch((e: unknown) => e);
+    const error = await readAll(api(fetch).readSpeech({ since: 0 })).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(BridgeHttpError);
     expect(error).toMatchObject({ status: 200, code: 'INVALID_RESPONSE' });
     expect((error as Error).message).toMatch(
@@ -497,7 +519,7 @@ describe('FetchBridgeApi errors', () => {
         next: 1,
       }),
     );
-    const page = await api(fetch).listSpeech({ since: 0 });
+    const page = await readAll(api(fetch).readSpeech({ since: 0 }));
     expect(page.entries).toEqual([entryDto]);
   });
 
@@ -514,7 +536,7 @@ describe('FetchBridgeApi errors', () => {
 
   it.each([
     ['status', (bridge: FetchBridgeApi) => bridge.status()],
-    ['listSpeech', (bridge: FetchBridgeApi) => bridge.listSpeech({ since: 0 })],
+    ['readSpeech', (bridge: FetchBridgeApi) => readAll(bridge.readSpeech({ since: 0 }))],
   ])('rejects a %s answer that is not JSON as INVALID_RESPONSE', async (_name, read) => {
     const { fetch } = fakeFetch(() => new Response('<html>sign in</html>'));
     await expect(read(api(fetch))).rejects.toMatchObject({
@@ -526,7 +548,7 @@ describe('FetchBridgeApi errors', () => {
 
   it.each([
     ['status', (bridge: FetchBridgeApi) => bridge.status()],
-    ['listSpeech', (bridge: FetchBridgeApi) => bridge.listSpeech({ since: 0 })],
+    ['readSpeech', (bridge: FetchBridgeApi) => readAll(bridge.readSpeech({ since: 0 }))],
   ])('reports a %s answer cut off mid-body as unreachable', async (_name, read) => {
     const body = new ReadableStream({
       start(controller) {

@@ -168,7 +168,7 @@ describe('getSpeech with a limit', () => {
   it('asks for small pages when every entry counts', async () => {
     const { api, sr } = setup();
     api.speak('a', 'b', 'c');
-    const list = vi.spyOn(api, 'listSpeech');
+    const list = vi.spyOn(api, 'listPage');
     await sr.getSpeech({ limit: 2, includeMarkers: true });
     expect(list.mock.calls.map(([query]) => query.limit)).toEqual([2]);
   });
@@ -432,8 +432,8 @@ describe('cancelling', () => {
     const { api, sr, controller } = live();
     api.speak('a', 'b', 'c');
     api.pageSize = 1;
-    const list = api.listSpeech.bind(api);
-    api.listSpeech = (query) => {
+    const list = api.listPage.bind(api);
+    api.listPage = (query) => {
       controller.abort(reason);
       return list(query);
     };
@@ -800,9 +800,9 @@ describe('bridge not observable', () => {
 
   it('reads again when the first read started before the time was up', async () => {
     const { api, clock, sr } = setup();
-    const list = api.listSpeech.bind(api);
+    const list = api.listPage.bind(api);
     let first = true;
-    api.listSpeech = async (query) => {
+    api.listPage = async (query) => {
       const page = await list(query);
       if (first) {
         first = false;

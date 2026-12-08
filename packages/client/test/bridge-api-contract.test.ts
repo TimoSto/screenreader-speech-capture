@@ -5,7 +5,7 @@ import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { FetchBridgeApi } from '../src/adapters/out/http/fetch-bridge-api.js';
 import { either } from '../src/adapters/out/http/signals.js';
 import { bridgeApiContract, type Subject, type SubjectOptions } from './bridge-api-contract.js';
-import { FakeBridgeApi, FakeClock } from './fakes.js';
+import { FakeBridgeApi, FakeClock, readAll } from './fakes.js';
 
 /** The HTTP adapter against a bridge that records input instead of sending it. */
 async function realBridge({ maxEntries }: SubjectOptions = {}): Promise<Subject> {
@@ -32,7 +32,7 @@ async function realBridge({ maxEntries }: SubjectOptions = {}): Promise<Subject>
     });
   const speak = async (...lines: string[]) => {
     await send(bridge.tcpPort, lines.map((line) => `${line}\r\n`).join(''));
-    const last = () => api().listSpeech({ since: 0, limit: 1000 });
+    const last = () => readAll(api().readSpeech({ since: 0 }));
     await eventually(last, (page) => page.entries.some((e) => e.text === lines.at(-1)));
   };
   return {

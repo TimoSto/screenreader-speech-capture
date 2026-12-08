@@ -6,8 +6,8 @@ import type {
   InputCapture,
   KeyPress,
   SpeechFeedOptions,
+  SpeechBatch,
   SpeechFeedEvent,
-  SpeechPage,
 } from '../src/application/ports/out/bridge-api.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
 import type { BridgeStatus } from '../src/domain/bridge-status.js';
@@ -24,6 +24,22 @@ import type { ConnectionOptions, StreamEvent } from '../src/adapters/out/http/sp
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { checkApiVersion } from '../src/domain/api-version.js';
 import { BridgeUnreachableError } from '../src/domain/errors.js';
+
+/** A page of {@link FakeBridgeApi.listPage}: a batch, and whether more entries follow. */
+export interface FakeSpeechPage extends SpeechBatch {
+  hasMore: boolean;
+}
+
+/** Every batch of a `readSpeech` read, joined. */
+export async function readAll(batches: AsyncIterable<SpeechBatch>): Promise<SpeechBatch> {
+  const entries: SpeechEntry[] = [];
+  let truncated = false;
+  for await (const batch of batches) {
+    entries.push(...batch.entries);
+    truncated ||= batch.truncated;
+  }
+  return { entries, truncated };
+}
 
 /**
  * Virtual time: `sleep` advances `now` and runs the actions scheduled up to then, so tests can say
@@ -146,7 +162,30 @@ export class FakeBridgeApi implements BridgeApi {
     return this.#fail() ?? Promise.resolve(this.#snapshot());
   }
 
-  listSpeech(query: { since: number; limit?: number; session?: SessionRef }): Promise<SpeechPage> {
+  async *readSpeech(query: {
+    since: number;
+    session?: SessionRef | undefined;
+    batchSize?: number | undefined;
+  }): AsyncGenerator<SpeechBatch> {
+    let since = query.since;
+    for (;;) {
+      const page = await this.listPage({ since, limit: query.batchSize, session: query.session });
+      yield { entries: page.entries, truncated: page.truncated };
+      const last = page.entries.at(-1);
+      if (!page.hasMore || last === undefined) return;
+      since = last.seq;
+    }
+  }
+
+  /**
+   * One page of the buffer, as `GET /speech` answers: what {@link readSpeech} reads batch by batch.
+   * Tests replace it to act between two batches.
+   */
+  listPage(query: {
+    since: number;
+    limit?: number | undefined;
+    session?: SessionRef | undefined;
+  }): Promise<FakeSpeechPage> {
     const { session } = query;
     this.calls.push(`list ${query.since}${session === undefined ? '' : ` session=${session}`}`);
     const failure = this.#fail();
@@ -163,7 +202,7 @@ export class FakeBridgeApi implements BridgeApi {
     const after = this.entries.filter(
       (e) => e.seq > query.since && (sessionId === undefined || e.sessionId === sessionId),
     );
-    const size = Math.min(query.limit ?? 1000, this.pageSize);
+    const size = Math.min(query.limit ?? Infinity, this.pageSize);
     return Promise.resolve({
       entries: after.slice(0, size),
       truncated: this.#foreign(query.since) || query.since < this.#droppedUpToSeq,

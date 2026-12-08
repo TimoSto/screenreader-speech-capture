@@ -31,7 +31,7 @@ import type {
 import type { BridgeApi } from '../ports/out/bridge-api.js';
 import type { Clock } from '../ports/out/clock.js';
 import { startLiveFeed } from './live-feed.js';
-import { MAX_PAGE, SpeechReader } from './speech-reader.js';
+import { SpeechReader } from './speech-reader.js';
 import { SpeechWaitService } from './speech-wait-service.js';
 
 interface SpeechCaptureServiceDeps {
@@ -88,8 +88,8 @@ export class SpeechCaptureService implements SpeechCapture {
         : {
             // Reading stops once there is enough.
             enough: (read: SpeechEntry[]) => wanted(read).length >= limit,
-            // A page of nothing but markers that are left out would not help.
-            ...(includeMarkers ? { pageSize: Math.min(limit, MAX_PAGE) } : {}),
+            // A batch of nothing but markers that are left out would not help.
+            ...(includeMarkers ? { batchSize: limit } : {}),
           }),
     });
     const result = limit === undefined ? wanted(entries) : wanted(entries).slice(0, limit);

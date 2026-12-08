@@ -4,6 +4,7 @@ import { schemaName, specRoutes } from '@screenreader-speech-capture/shared/open
 import { describe, expect, it, vi } from 'vitest';
 import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { FetchBridgeApi } from '../src/adapters/out/http/fetch-bridge-api.js';
+import { readAll } from './fakes.js';
 
 // Every call of the client goes to an endpoint of the spec and reads its answer with a schema the
 // spec names for it. The bridge's routes are checked against the spec in
@@ -59,7 +60,7 @@ async function uses(): Promise<Use[]> {
   const point = { x: 1, y: 1 };
   const calls: (() => Promise<unknown>)[] = [
     () => api.status(),
-    () => api.listSpeech({ since: 0 }),
+    () => readAll(api.readSpeech({ since: 0 })),
     () => api.clear(),
     () => api.mark('x'),
     () => api.latestMarker('x'),

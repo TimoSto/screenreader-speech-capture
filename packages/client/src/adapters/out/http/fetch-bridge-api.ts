@@ -16,15 +16,16 @@ import {
   type FocusRequestDto,
   type StartSessionRequestDto,
 } from '@screenreader-speech-capture/shared';
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type {
   BridgeApi,
   CaptureRequest,
   ClickInput,
   InputCapture,
   KeyPress,
+  SpeechBatch,
   SpeechFeedEvent,
   SpeechFeedOptions,
-  SpeechPage,
 } from '../../../application/ports/out/bridge-api.js';
 import type { Clock } from '../../../application/ports/out/clock.js';
 import type { CallOptions } from '../../../domain/call-options.js';
@@ -60,6 +61,9 @@ import { cancellable } from './signals.js';
 import { resilientFeed } from './resilient-feed.js';
 import { streamSpeech } from './speech-stream.js';
 
+/** Largest `limit` the bridge accepts for `GET /api/v1/speech`. */
+const MAX_PAGE = API_LIMITS.list.max;
+
 /** {@link BridgeApi} over `fetch` (docs/usage/http-api.md): one method per use of an endpoint. */
 export class FetchBridgeApi implements BridgeApi {
   readonly #http: BridgeTransport;
@@ -76,23 +80,25 @@ export class FetchBridgeApi implements BridgeApi {
     );
   }
 
-  listSpeech(
-    query: { since: number; limit?: number; session?: SessionRef },
+  /** Pages through `GET /speech`: the next page starts after the last entry of this one. */
+  async *readSpeech(
+    query: { since: number; session?: SessionRef | undefined; batchSize?: number | undefined },
     call?: CallOptions,
-  ): Promise<SpeechPage> {
-    return cancellable(call, async (cancel) => {
-      const params = new URLSearchParams({ since: String(query.since) });
-      if (query.limit !== undefined) params.set('limit', String(query.limit));
+  ): AsyncGenerator<SpeechBatch> {
+    const limit = String(Math.min(query.batchSize ?? MAX_PAGE, MAX_PAGE));
+    let since = query.since;
+    for (;;) {
+      const params = new URLSearchParams({ since: String(since), limit });
       if (query.session !== undefined) params.set('session', String(query.session));
-      const page = await this.#http.json(SpeechListSchema, 'GET', `/speech?${params.toString()}`, {
-        cancel,
-      });
-      return {
-        entries: page.entries.map(toEntry),
-        truncated: page.truncated,
-        hasMore: page.hasMore,
-      };
-    });
+      const page = await cancellable(call, (cancel) =>
+        this.#http.json(SpeechListSchema, 'GET', `/speech?${params.toString()}`, { cancel }),
+      );
+      const entries = page.entries.map(toEntry);
+      yield { entries, truncated: page.truncated };
+      const last = entries.at(-1);
+      if (!page.hasMore || last === undefined) return;
+      since = last.seq;
+    }
   }
 
   clear(session?: SessionRef | 'none', call?: CallOptions): Promise<void> {

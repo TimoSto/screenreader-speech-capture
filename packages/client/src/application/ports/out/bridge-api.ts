@@ -11,13 +11,11 @@ import type {
 } from '../../../domain/native-input.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 
-/** One page of `speech()`: entries with `seq > since`, oldest first. */
-export interface SpeechPage {
+/** One batch of `readSpeech`: the entries after the previous batch, oldest first. */
+export interface SpeechBatch {
   entries: SpeechEntry[];
-  /** Entries after `since` are missing: a full buffer, or `since` is from another run. */
+  /** Entries before these are missing: a full buffer, or `since` is from another run. */
   truncated: boolean;
-  /** More entries follow: ask again with the last entry's `seq` as `since`. */
-  hasMore: boolean;
 }
 
 /**
@@ -89,11 +87,15 @@ export interface InputCapture extends InputResult {
  */
 export interface BridgeApi {
   status(call?: CallOptions): Promise<BridgeStatus>;
-  /** Entries and markers with `seq > since`, oldest first; with `session`, only its entries. */
-  listSpeech(
-    query: { since: number; limit?: number; session?: SessionRef },
+  /**
+   * Entries and markers with `seq > since`, oldest first, in batches; with `session`, only its
+   * entries. Each batch is read when the caller asks for it, so it stops reading by leaving the
+   * loop. `batchSize` (an integer >= 1) caps a batch; the bridge may send fewer.
+   */
+  readSpeech(
+    query: { since: number; session?: SessionRef | undefined; batchSize?: number | undefined },
     call?: CallOptions,
-  ): Promise<SpeechPage>;
+  ): AsyncIterable<SpeechBatch>;
   /**
    * Wipes everything. With `session`, only the entries and markers of the current session (its
    * id or `current`) or of `none`; the session keeps running.
