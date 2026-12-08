@@ -80,7 +80,7 @@ Last checked against the code on 2026-12-05:
   would also get the event being published.
 - **S4** Three "yield every N" mechanisms for replay. There are two, not three: `follow-log.ts` only
   pages through the log and calls the `pace` it is given. `SseHub.pace` (backpressure and a yield
-  every 256 frames) and `yieldEvery` in `composition/pace.ts` (waits and captures) share only a
+  every 256 frames) and `yieldEvery` in `adapters/out/clock/yield-every.ts` (waits and captures) share only a
   counter and a `setImmediate`, in layers that may not import each other
   ([Runtime model](architecture.md#runtime-model)). Merging them saves a few lines next to the
   no-gap, no-duplicate SSE guarantee.
