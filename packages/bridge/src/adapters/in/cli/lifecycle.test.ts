@@ -37,6 +37,8 @@ class FakeBridge {
 let proc: FakeProcess;
 let bridge: FakeBridge;
 let flushes: number;
+/** Output that goes nowhere, for the tests that don't look at it. */
+const quiet = { flush: () => Promise.resolve(), report: () => undefined };
 
 async function run(platform: NodeJS.Platform = 'linux') {
   proc = new FakeProcess(platform);
@@ -48,6 +50,7 @@ async function run(platform: NodeJS.Platform = 'linux') {
       flushes++;
       return Promise.resolve();
     },
+    report: () => undefined,
   });
 }
 
@@ -130,7 +133,7 @@ describe('runUntilStopped', () => {
         return new Promise<FakeBridge>((resolve) => (started = resolve));
       },
       proc,
-      { flush: () => Promise.resolve(), onForcedExit: () => void kills++ },
+      { ...quiet, onForcedExit: () => void kills++ },
     );
     const error = new Error('boom');
     proc.emit('uncaughtException', error);
@@ -171,7 +174,7 @@ describe('runUntilStopped', () => {
         return new Promise<FakeBridge>((resolve) => (started = resolve));
       },
       proc,
-      { flush: () => Promise.resolve() },
+      quiet,
     );
     proc.emit('SIGTERM');
     started(bridge);
@@ -186,9 +189,7 @@ describe('runUntilStopped', () => {
 
   it('exits at a second signal while still starting', async () => {
     proc = new FakeProcess();
-    void runUntilStopped(() => new Promise<FakeBridge>(() => undefined), proc, {
-      flush: () => Promise.resolve(),
-    });
+    void runUntilStopped(() => new Promise<FakeBridge>(() => undefined), proc, quiet);
     proc.emit('SIGINT');
     expect(proc.exits).toEqual([]);
     proc.emit('SIGINT');
@@ -199,7 +200,7 @@ describe('runUntilStopped', () => {
   it('rejects like start and leaves the exit to the caller', async () => {
     proc = new FakeProcess();
     await expect(
-      runUntilStopped(() => Promise.reject(new Error('port in use')), proc),
+      runUntilStopped(() => Promise.reject(new Error('port in use')), proc, quiet),
     ).rejects.toThrow('port in use');
     expect(proc.exits).toEqual([]);
   });
@@ -216,6 +217,7 @@ describe('runUntilStopped', () => {
     const proc = new FakeProcess();
     let kills = 0;
     void runUntilStopped(() => new Promise<never>(() => {}), proc, {
+      ...quiet,
       onForcedExit: () => void kills++,
     });
     proc.emit('exit', 0);
@@ -230,7 +232,7 @@ describe('runUntilStopped', () => {
       const stuck = new FakeBridge();
       await runUntilStopped(() => Promise.resolve(stuck), forced, {
         timeoutMs: 1000,
-        flush: () => Promise.resolve(),
+        ...quiet,
         onForcedExit: () => void calls.push('kill'),
       });
       forced.emit('SIGINT');

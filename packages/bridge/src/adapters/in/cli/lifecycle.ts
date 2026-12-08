@@ -17,21 +17,17 @@ export interface LifecycleProcess {
 interface LifecycleOptions {
   /** How long a shutdown may take before the process exits anyway. Default 10 s. */
   timeoutMs?: number;
-  /** Writes out buffered console output. Default: drains stdout and stderr. */
-  flush?: () => Promise<void>;
+  /** Writes out buffered console output before the process exits. */
+  flush: () => Promise<void>;
   /**
    * Called right before the process exits without the bridge having stopped (watchdog, second
    * signal), and again on any exit of the process, synchronously: the child processes would be
    * left behind otherwise.
    */
   onForcedExit?: () => void;
-  /** Reports a crash that happens before there is a bridge log. Default: a line on stderr. */
-  report?: (message: string) => void;
+  /** Reports a crash that happens before there is a bridge log. */
+  report: (message: string) => void;
 }
-
-const reportToStderr = (message: string): void => {
-  process.stderr.write(`screenreader-speech-capture-bridge: ${message}\n`);
-};
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -40,16 +36,6 @@ export function shutdownSignals(platform: NodeJS.Platform): NodeJS.Signals[] {
   const signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM', 'SIGHUP'];
   if (platform === 'win32') signals.push('SIGBREAK');
   return signals;
-}
-
-/** Resolves once everything written to `stream` so far is handed to the OS. */
-function drain(stream: NodeJS.WritableStream): Promise<void> {
-  return new Promise((resolve) => stream.write('', () => resolve()));
-}
-
-/** Default `flush`: drains stdout and stderr. The log file is written synchronously. */
-export async function flushConsole(): Promise<void> {
-  await Promise.all([drain(process.stdout), drain(process.stderr)]);
 }
 
 /**
@@ -72,14 +58,9 @@ export async function flushConsole(): Promise<void> {
 export async function runUntilStopped(
   start: (cancel: AbortSignal, logTo: (log: Logger) => void) => Promise<StoppableBridge>,
   proc: LifecycleProcess,
-  options: LifecycleOptions = {},
+  options: LifecycleOptions,
 ): Promise<void> {
-  const {
-    timeoutMs = SHUTDOWN_TIMEOUT_MS,
-    flush = flushConsole,
-    onForcedExit,
-    report = reportToStderr,
-  } = options;
+  const { timeoutMs = SHUTDOWN_TIMEOUT_MS, flush, onForcedExit, report } = options;
   // Set once `start` resolves. The signal handlers below are installed before that.
   let bridge: StoppableBridge | undefined = undefined;
   let log: Logger | undefined = undefined;
