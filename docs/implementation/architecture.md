@@ -170,7 +170,7 @@ packages/bridge/src/
                      reason (no foreground window to tell); the ExtendedKeyboard interface
     out/log/         bridge log: console + file, prefixes, colours, rotation; the ready summary
                      (the lifecycle's ReadyMessage)
-    out/clock/       system clock
+    out/clock/       system clock; yieldEvery (a pace that lets other work run every n entries)
     out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
     out/net/         HostCheck by listening on the host for a moment
@@ -641,7 +641,7 @@ something else, so long work is cut into steps and a few things are serialised o
 - A replay (`followLog`) reads the log in pages of `REPLAY_PAGE` (500) and calls `pace` after each
   entry. For SSE, `SseHub.pace` waits for `drain` while the client hasn't read what was written,
   and yields with `setImmediate` every 256 frames; the bridge's wait and the capture yield every
-  256 entries (`composition/pace.ts`) ([flow](flows/sse-replay.md),
+  256 entries (`composition/pace.ts`, on `yieldEvery` in `adapters/out/clock`) ([flow](flows/sse-replay.md),
   [decision](decisions.md#the-sse-replay-follows-the-reader)).
 - A live SSE client that stops reading is destroyed once more than 1 MiB is queued for it
   (`SSE_MAX_BUFFERED_BYTES`); it reconnects with `Last-Event-ID`.
