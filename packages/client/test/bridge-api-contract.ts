@@ -1,8 +1,7 @@
 // What the `BridgeApi` port promises, run against its adapter on a real bridge and against the fake
 // the other tests use, so the fake can't drift from the bridge.
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import type { BridgeApi } from '../src/application/ports/out/bridge-api.js';
-import type { SpeechFeedEvent } from '../src/domain/feed-event.js';
+import type { BridgeApi, SpeechFeedEvent } from '../src/application/ports/out/bridge-api.js';
 
 export interface Subject {
   /** The port, as the client of this name. Ask again for each call when two clients take turns. */

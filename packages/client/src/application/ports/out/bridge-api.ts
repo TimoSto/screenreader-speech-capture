@@ -1,7 +1,6 @@
 import type { CallOptions } from '../../../domain/call-options.js';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
-import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
-import type { SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
+import type { Session, SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
 import type {
   ExpectedTarget,
   FocusedWindow,
@@ -20,6 +19,17 @@ export interface SpeechPage {
   /** More entries follow: ask again with the last entry's `seq` as `since`. */
   hasMore: boolean;
 }
+
+/**
+ * One event of the live feed: a new entry, a clear, a session that started or ended, or
+ * `truncated` before a replay when some missed entries are gone: dropped from the bridge's buffer,
+ * or from before a restart.
+ */
+export type SpeechFeedEvent =
+  | { type: 'entry'; entry: SpeechEntry }
+  | { type: 'clear' }
+  | { type: 'session'; session: Session }
+  | { type: 'truncated' };
 
 export interface SpeechFeedOptions {
   /** Replay the buffered entries with `seq > after` first. `null`: only new entries. */

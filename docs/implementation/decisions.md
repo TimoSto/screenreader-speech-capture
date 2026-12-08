@@ -267,8 +267,9 @@ A type belongs in the client's `domain/` when the domain's own code uses it, or 
 the model that the in-ports take from or return to users (`SpeechEntry`, `Session`, `InputResult`,
 `ExpectedTarget`, the windows).
 A type that only carries a request or an answer across a driven port belongs to that port:
-`BridgeApi` declares `SpeechPage`, `KeyPress`, `ClickInput`, `CaptureRequest`, `InputCapture` and
-`SpeechFeedOptions`, and the service maps `InputCapture` to the public `InputRecording`. The bridge
+`BridgeApi` declares `SpeechPage`, `KeyPress`, `ClickInput`, `CaptureRequest`, `InputCapture`,
+`SpeechFeedOptions` and `SpeechFeedEvent`, `ClientConfigStore` declares `ClientConfigPatch`, and the
+service maps `InputCapture` to the public `InputRecording`. The bridge
 does the same (`InputCaptureResult` is declared by its in-port `capture-input.ts`).
 
 In `domain/` such types would make the model a store of paging flags and request options that no

@@ -22,6 +22,7 @@ import type {
   ClickInput,
   InputCapture,
   KeyPress,
+  SpeechFeedEvent,
   SpeechFeedOptions,
   SpeechPage,
 } from '../../../application/ports/out/bridge-api.js';
@@ -36,7 +37,6 @@ import type {
   BrowserTarget,
   InputResult,
 } from '../../../domain/native-input.js';
-import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import {
   BridgeTransport,

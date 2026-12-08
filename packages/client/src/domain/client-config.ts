@@ -13,9 +13,6 @@ export interface ClientConfig {
   output?: OutputFormat;
 }
 
-/** A change to the stored config: a value sets the key, `undefined` removes it, others stay. */
-export type ClientConfigPatch = { [K in keyof ClientConfig]?: ClientConfig[K] | undefined };
-
 /** Checks the parsed content of a config file. `origin` names the file in errors. */
 export function parseClientConfig(raw: unknown, origin: string): ClientConfig {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {

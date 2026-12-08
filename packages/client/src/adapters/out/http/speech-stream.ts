@@ -8,7 +8,7 @@ import {
   BridgeUnreachableError,
   INVALID_RESPONSE,
 } from '../../../domain/errors.js';
-import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
+import type { SpeechFeedEvent } from '../../../application/ports/out/bridge-api.js';
 import { REQUEST_TIMEOUT_MS, type BridgeTransport } from './bridge-transport.js';
 import { parseBody } from './check-body.js';
 import { httpError } from './http-error.js';

@@ -6,6 +6,7 @@ import type {
   InputCapture,
   KeyPress,
   SpeechFeedOptions,
+  SpeechFeedEvent,
   SpeechPage,
 } from '../src/application/ports/out/bridge-api.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
@@ -16,7 +17,6 @@ import type {
   ForegroundWindow,
   InputResult,
 } from '../src/domain/native-input.js';
-import type { SpeechFeedEvent } from '../src/domain/feed-event.js';
 import type { Session, SessionList, SessionRef, StartedSession } from '../src/domain/session.js';
 import type { SpeechEntry } from '../src/domain/speech-entry.js';
 import { resilientFeed } from '../src/adapters/out/http/resilient-feed.js';

@@ -79,7 +79,6 @@ export type {
   ServiceStatus,
 } from './domain/bridge-status.js';
 export type { OutputFormat } from './domain/output-format.js';
-export type { SpeechFeedEvent } from './domain/feed-event.js';
 export type { Session, SessionList, SessionRef, StartedSession } from './domain/session.js';
 export type { SpeechEntry } from './domain/speech-entry.js';
 // From `shared/rules`, not the root entry: re-exporting the root makes the declaration build emit

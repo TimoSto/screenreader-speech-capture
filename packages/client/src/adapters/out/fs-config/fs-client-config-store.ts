@@ -5,10 +5,12 @@ import {
   parseClientConfig,
   unknownClientConfigKeys,
   type ClientConfig,
-  type ClientConfigPatch,
 } from '../../../domain/client-config.js';
 import { ClientConfigError } from '../../../domain/errors.js';
-import type { ClientConfigStore } from '../../../application/ports/out/client-config-store.js';
+import type {
+  ClientConfigPatch,
+  ClientConfigStore,
+} from '../../../application/ports/out/client-config-store.js';
 
 /**
  * The client config file (docs/usage/client.md#bridge-url): JSON, one per user. Keys this version
