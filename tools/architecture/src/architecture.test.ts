@@ -122,6 +122,32 @@ const cases: Record<string, Case[]> = {
       rules: [LAYERS],
     },
     { file: bridge('adapters/common/net/x.ts'), code: "import '../../out/x.js';", rules: [LAYERS] },
+    // Driven adapters and the common helpers see out-ports only, never in-ports.
+    {
+      file: bridge('adapters/out/log/x.ts'),
+      code: "import '../../../application/ports/out/x.js';",
+      rules: [],
+    },
+    {
+      file: bridge('adapters/out/log/x.ts'),
+      code: "import '../../../application/ports/in/x.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: client('adapters/out/http/x.ts'),
+      code: "import '../../../application/ports/in/x.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('adapters/common/net/x.ts'),
+      code: "import '../../../application/ports/out/x.js';",
+      rules: [],
+    },
+    {
+      file: bridge('adapters/common/net/x.ts'),
+      code: "import '../../../application/ports/in/x.js';",
+      rules: [LAYERS],
+    },
     // application/contracts: the interfaces between services, which no port or adapter sees.
     {
       file: bridge('application/services/x.ts'),
@@ -193,7 +219,11 @@ const cases: Record<string, Case[]> = {
       code: "import '../npm/y.js'; import '../process/y.js';",
       rules: [],
     },
-    { file: bridge('adapters/out/fs-config/x.ts'), code: "import '../platform/y.js';", rules: [] },
+    {
+      file: bridge('adapters/out/fs-config/x.ts'),
+      code: "import '../platform/y.js';",
+      rules: [LAYERS],
+    },
     {
       file: bridge('adapters/out/clock/x.ts'),
       code: "import '../robotjs/y.js';",

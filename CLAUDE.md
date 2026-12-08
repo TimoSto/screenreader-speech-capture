@@ -76,7 +76,7 @@ details in `docs/implementation/architecture.md`). The bridge:
   not import it).
 - `adapters/in/` (tcp, http, service-proxy, web-ui, cli; `HttpServer` hosts the proxy and the UI
   on its port through its `PassThrough` and `UiHandler` interfaces), `adapters/out/` (memory, fs-config, log, clock, terminal,
-  process, npm, playwright, mcp, input, robotjs, win32, platform) and `adapters/common/` (net:
+  process, npm, playwright, mcp, input, robotjs, win32, platform, net) and `adapters/common/` (net:
   addresses both sides use).
 - The composition root: `main.ts` (a thin `startBridge`) plus `composition/` (logging,
   building the speech core, TCP capture, native input, the HTTP server, supervisors). It is the **only** place that knows concrete adapters and services, and it holds no
@@ -94,7 +94,8 @@ re-exports it). Only `main.ts` knows the client's driven adapters; `playwright.t
 `eslint.config.js` enforces the layers with three rules. `architecture/layers` (a local rule in
 `tools/architecture/src/layers-rule.js`) resolves every relative and `#lib` import (and `require`) and allows only
 the folders listed for the file's layer: domain → domain; application → domain, application; ports →
-domain, ports; `in`/`out` adapters → domain, ports, their own folder, `adapters/common` (plus
+domain, ports; `in`/`out` adapters → domain, ports (driven adapters and `adapters/common`: out-ports only),
+their own folder, `adapters/common` (plus
 `sharedDrivenAdapters` / `sharedDrivingAdapters`: the folders (driven) or files (driving) of another
 adapter one may use); only the
 composition root and the entry points (`bin/`, the client's `index.ts`/`playwright.ts`) reach

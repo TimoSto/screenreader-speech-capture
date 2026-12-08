@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ListenHostCheck } from './host-check.js';
+import { ListenHostCheck } from './listen-host-check.js';
 
 describe('ListenHostCheck', () => {
   const check = new ListenHostCheck();

@@ -231,9 +231,7 @@ const hexagonLayer = (folder, allow, message, options) =>
   );
 
 /** The driven adapters' folders other driven adapters may import; every other one is closed. */
-const sharedDrivenAdapters = ['process', 'npm', 'input', 'platform'].map(
-  (folder) => `adapters/out/${folder}`,
-);
+const sharedDrivenAdapters = ['process', 'npm', 'input'].map((folder) => `adapters/out/${folder}`);
 
 /**
  * What the HTTP server shows the driving adapters it hosts on its port (the bridge's proxy and web
@@ -276,14 +274,14 @@ const hexagonLayers = [
   ),
   hexagonLayer(
     `adapters/out/**/*.${TS}`,
-    ['domain', 'application/ports', 'adapters/common', ...sharedDrivenAdapters],
-    'Driven adapters implement ports; they import no services, no contracts between services, no driving adapters and, of the other driven adapters, only the shared folders (sharedDrivenAdapters). Wire the rest in the composition root.',
+    ['domain', 'application/ports/out', 'adapters/common', ...sharedDrivenAdapters],
+    'Driven adapters implement out-ports (never in-ports: a type both need lives in the domain); they import no services, no contracts between services, no driving adapters and, of the other driven adapters, only the shared folders (sharedDrivenAdapters). Wire the rest in the composition root.',
     { ownFolderIn: 'src/adapters/out' },
   ),
   hexagonLayer(
     `adapters/common/**/*.${TS}`,
-    ['domain', 'application/ports', 'adapters/common'],
-    'Helpers both kinds of adapter use (listen, reachable URLs) import no adapter.',
+    ['domain', 'application/ports/out', 'adapters/common'],
+    'Helpers both kinds of adapter use (listen, reachable URLs) import no adapter and no in-port.',
   ),
   hexagonLayer(
     `{main,composition/**/*}.${TS}`,

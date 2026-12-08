@@ -4,7 +4,8 @@ import path from 'node:path';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import { childProcessRunner } from '../process/child-process-runner.js';
 import type { Prepare, ServiceProgram } from '../process/types.js';
-import { mcpBanner, quietOutput } from '../process/quiet-output.js';
+import { quietOutput } from '../process/quiet-output.js';
+import { mcpBanner } from './mcp-banner.js';
 import { runCommand } from '../process/run-command.js';
 
 /**
