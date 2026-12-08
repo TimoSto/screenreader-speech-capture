@@ -4,7 +4,7 @@ import { ServiceProxy } from '../adapters/in/service-proxy/service-proxy.js';
 import { createUiMount, type UiMount } from '../adapters/in/web-ui/ui-mount.js';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import type { ServiceReachability } from '../application/ports/in/service-reachability.js';
-import { proxyRoutes } from './proxies.js';
+import { serviceRoutes } from '../adapters/in/service-proxy/service-routes.js';
 import type { TestSeams } from './test-seams.js';
 
 interface HttpOptions {
@@ -26,7 +26,7 @@ export function buildHttp(options: HttpOptions): { http: HttpServer; ui: UiMount
     ...options.ports,
     logger: log.for('http-api'),
     hostnames: [hostname()],
-    passThrough: new ServiceProxy(proxyRoutes(options.childServices), log.for('service-proxy')),
+    passThrough: new ServiceProxy(serviceRoutes(options.childServices), log.for('service-proxy')),
     ...(ui ? { ui: ui.handler } : {}),
     ...(seams.ssePingMs === undefined ? {} : { pingMs: seams.ssePingMs }),
   });
