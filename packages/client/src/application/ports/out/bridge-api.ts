@@ -3,16 +3,23 @@ import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
 import type { SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
 import type {
-  CaptureRequest,
   ExpectedTarget,
   FocusedWindow,
   BrowserTarget,
-  InputCapture,
   InputResult,
   MouseButton,
   ScreenPoint,
 } from '../../../domain/native-input.js';
-import type { SpeechEntry, SpeechPage } from '../../../domain/speech-entry.js';
+import type { SpeechEntry } from '../../../domain/speech-entry.js';
+
+/** One page of `speech()`: entries with `seq > since`, oldest first. */
+export interface SpeechPage {
+  entries: SpeechEntry[];
+  /** Entries after `since` are missing: a full buffer, or `since` is from another run. */
+  truncated: boolean;
+  /** More entries follow: ask again with the last entry's `seq` as `since`. */
+  hasMore: boolean;
+}
 
 export interface SpeechFeedOptions {
   /** Replay the buffered entries with `seq > after` first. `null`: only new entries. */
@@ -41,6 +48,27 @@ export interface KeyPress {
   expectedTarget?: ExpectedTarget | undefined;
   /** A bridge that doesn't know `mark` adds no marker. */
   mark?: boolean | undefined;
+}
+
+/** How the bridge records the speech an input causes (the `capture` of an input request). */
+export interface CaptureRequest {
+  quietForMs?: number | undefined;
+  firstWithinMs?: number | undefined;
+  timeoutMs?: number | undefined;
+  settleMs?: number | undefined;
+}
+
+/** The answer of an input request with `capture`. */
+export interface InputCapture extends InputResult {
+  status: 'silent' | 'no-speech' | 'timeout';
+  /** The newest `seq` right before the input. */
+  startSeq: number;
+  /** The speech after `startSeq` (no markers), oldest first: the first ones if `omitted`. */
+  entries: SpeechEntry[];
+  /** Later speech entries the bridge left out. */
+  omitted: number;
+  /** Entries after `startSeq` were dropped because the bridge's buffer was full. */
+  truncated: boolean;
 }
 
 /**

@@ -18,9 +18,12 @@ import {
 } from '@screenreader-speech-capture/shared';
 import type {
   BridgeApi,
+  CaptureRequest,
   ClickInput,
+  InputCapture,
   KeyPress,
   SpeechFeedOptions,
+  SpeechPage,
 } from '../../../application/ports/out/bridge-api.js';
 import type { Clock } from '../../../application/ports/out/clock.js';
 import type { CallOptions } from '../../../domain/call-options.js';
@@ -28,15 +31,13 @@ import { BridgeHttpError } from '../../../domain/errors.js';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import type { SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
 import type {
-  CaptureRequest,
   FocusedWindow,
   ExpectedTarget,
   BrowserTarget,
-  InputCapture,
   InputResult,
 } from '../../../domain/native-input.js';
 import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
-import type { SpeechEntry, SpeechPage } from '../../../domain/speech-entry.js';
+import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import {
   BridgeTransport,
   type BridgeTransportOptions,

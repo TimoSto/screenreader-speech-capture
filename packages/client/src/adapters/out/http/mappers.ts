@@ -12,18 +12,18 @@ import type {
   SpeechEntryDto,
   StatusDto,
 } from '@screenreader-speech-capture/shared';
-import type { ClickInput, KeyPress } from '../../../application/ports/out/bridge-api.js';
+import type {
+  CaptureRequest,
+  ClickInput,
+  InputCapture,
+  KeyPress,
+} from '../../../application/ports/out/bridge-api.js';
 import type {
   BridgeStatus,
   InputAvailability,
   ServiceStatus,
 } from '../../../domain/bridge-status.js';
-import type {
-  CaptureRequest,
-  FocusedWindow,
-  InputCapture,
-  InputResult,
-} from '../../../domain/native-input.js';
+import type { FocusedWindow, InputResult } from '../../../domain/native-input.js';
 import type { Session } from '../../../domain/session.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import { canGuardKeys } from './api-features.js';

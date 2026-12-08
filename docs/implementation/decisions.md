@@ -261,6 +261,20 @@ each client type to be the bridge's with dates as strings, and a round trip (bri
 bridge's mapper, the schema check, the client's mapper) must give the client value with the same
 facts. The rules on these types are not copied: they are in `shared/rules`.
 
+## The client's ports own their messages
+
+A type belongs in the client's `domain/` when the domain's own code uses it, or when it is part of
+the model that the in-ports return to users (`SpeechEntry`, `Session`, `InputResult`, the windows).
+A type that only carries a request or an answer across a driven port belongs to that port:
+`BridgeApi` declares `SpeechPage`, `KeyPress`, `ClickInput`, `CaptureRequest`, `InputCapture` and
+`SpeechFeedOptions`, and the service maps `InputCapture` to the public `InputRecording`. The bridge
+does the same (`InputCaptureResult` is declared by its in-port `capture-input.ts`).
+
+In `domain/` such types would make the model a store of paging flags and request options that no
+rule there reads, and the next refactor could move them back as easily. The port's comments say what
+a message means; endpoints and the API versions a field needs stay in `adapters/out/http/`
+([#610](https://github.com/TimoSto/screenreader-speech-capture/issues/610)).
+
 ## The UI's view model is the DTOs
 
 The UI's core, stores and components work on the contract's DTO types. The UI is a client of the

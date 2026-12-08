@@ -1,23 +1,24 @@
 import { httpError } from '../src/adapters/out/http/http-error.js';
 import type {
   BridgeApi,
+  CaptureRequest,
   ClickInput,
+  InputCapture,
   KeyPress,
   SpeechFeedOptions,
+  SpeechPage,
 } from '../src/application/ports/out/bridge-api.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
 import type { BridgeStatus } from '../src/domain/bridge-status.js';
 import type {
-  CaptureRequest,
   FocusedWindow,
   BrowserTarget,
   ForegroundWindow,
-  InputCapture,
   InputResult,
 } from '../src/domain/native-input.js';
 import type { SpeechFeedEvent } from '../src/domain/feed-event.js';
 import type { Session, SessionList, SessionRef, StartedSession } from '../src/domain/session.js';
-import type { SpeechEntry, SpeechPage } from '../src/domain/speech-entry.js';
+import type { SpeechEntry } from '../src/domain/speech-entry.js';
 import { resilientFeed } from '../src/adapters/out/http/resilient-feed.js';
 import type { ConnectionOptions, StreamEvent } from '../src/adapters/out/http/speech-stream.js';
 import { API_VERSION } from '@screenreader-speech-capture/shared';

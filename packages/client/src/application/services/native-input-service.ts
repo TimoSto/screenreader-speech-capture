@@ -29,8 +29,7 @@ import type {
   PressKeysOptions,
   SetFocusOptions,
 } from '../ports/in/native-input.js';
-import type { CaptureRequest, InputCapture } from '../../domain/native-input.js';
-import type { BridgeApi, KeyPress } from '../ports/out/bridge-api.js';
+import type { BridgeApi, CaptureRequest, InputCapture, KeyPress } from '../ports/out/bridge-api.js';
 
 interface NativeInputServiceDeps {
   api: Pick<

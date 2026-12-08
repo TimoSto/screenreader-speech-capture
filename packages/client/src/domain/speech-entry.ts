@@ -20,15 +20,6 @@ export interface SpeechEntry {
   sessionId: number | null;
 }
 
-/** One page of the recorded entries after a `seq`, oldest first. */
-export interface SpeechPage {
-  entries: SpeechEntry[];
-  /** Entries after that `seq` are missing: a full buffer, or the `seq` is from another run. */
-  truncated: boolean;
-  /** More entries follow: ask again after the last entry's `seq`. */
-  hasMore: boolean;
-}
-
 export const isSpeech = (entry: SpeechEntry): boolean => entry.kind === 'speech';
 
 /**

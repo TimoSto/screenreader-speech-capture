@@ -1,5 +1,5 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared';
-import type { CaptureRequest } from '../../../domain/native-input.js';
+import type { CaptureRequest } from '../../../application/ports/out/bridge-api.js';
 import { REQUEST_TIMEOUT_MS } from './bridge-transport.js';
 
 /**
