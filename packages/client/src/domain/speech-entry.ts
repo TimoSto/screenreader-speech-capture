@@ -20,12 +20,12 @@ export interface SpeechEntry {
   sessionId: number | null;
 }
 
-/** One page of `GET /api/v1/speech`. */
+/** One page of the recorded entries after a `seq`, oldest first. */
 export interface SpeechPage {
   entries: SpeechEntry[];
-  /** Entries after `since` are missing: a full buffer, or `since` is from another run. */
+  /** Entries after that `seq` are missing: a full buffer, or the `seq` is from another run. */
   truncated: boolean;
-  /** More entries follow: ask again with the last entry's `seq` as `since`. */
+  /** More entries follow: ask again after the last entry's `seq`. */
   hasMore: boolean;
 }
 
