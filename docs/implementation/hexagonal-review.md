@@ -161,8 +161,13 @@ into `shared/rules`.
 - **L1. Test seams widen the production surface.** `composition/test-seams.ts` flows through
   `BridgeOptions` (`playwrightLaunch`, `ssePingMs`, `uiDir`, `inputInjector`). Consider a separate
   `startBridgeForTests` entry.
-- **L2. `Bridge` leaks a concrete domain class.** `main.ts:60` exports
-  `capture: Pick<CaptureState, 'captureStatus'>`; expose a `TrackCapture` in-port type.
+- **L2. `Bridge` leaks a concrete domain class.** **Done**, with `GetStatus` instead of
+  `TrackCapture`: `TrackCapture` is the write side the TCP listener reports through, so handing it
+  out would let a caller fake capture events. The handle now has `status: GetStatus`, the use case
+  behind `GET /status`, and names only in-ports
+  ([decision](decisions.md#the-bridge-handle-exposes-in-ports-only)). Finding was: `main.ts:60`
+  exported `capture: Pick<CaptureState, 'captureStatus'>`; the proposal was a `TrackCapture` in-port
+  type.
 - **L3. Services hold the concrete `SpeechLog`.** Fine for an in-memory single-process store; revisit if
   persistence is added.
 - **L4. Layer-rule blind spots.** **Done**: `architecture/layers` checks `require('…')`, and
