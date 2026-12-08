@@ -2,7 +2,7 @@
 // diffs. Import from here.
 export { DEFAULT_CONFIG } from './defaults.js';
 export { configFields, overriddenFields, settingsOf } from './fields.js';
-export { assertDistinctPorts, mergeConfig, mergePatch } from './merge.js';
+export { applyPatch, assertDistinctPorts, mergeConfig, mergePatch, startConfig } from './merge.js';
 export { validatePatch } from './validate.js';
 export {
   LOG_LEVELS,

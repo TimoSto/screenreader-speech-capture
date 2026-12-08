@@ -1,11 +1,10 @@
 import {
-  assertDistinctPorts,
+  applyPatch,
   configFields,
-  DEFAULT_CONFIG,
   mergeConfig,
   mergePatch,
-  validatePatch,
   settingsOf,
+  startConfig,
   withUnknownSettings,
   type CheckedConfigPatch,
   type Config,
@@ -79,7 +78,7 @@ export class ConfigService implements ManageConfig, StartupConfig {
   }
 
   check(patch: unknown): void {
-    this.#validate(patch, this.#saved);
+    applyPatch(this.#saved, patch);
   }
 
   adopt(patch: unknown): Promise<Config> {
@@ -104,25 +103,13 @@ export class ConfigService implements ManageConfig, StartupConfig {
     return result;
   }
 
-  /** The valid changes of `patch`, and the configuration with them on top of `base`. */
-  #validate(patch: unknown, base: Config): { changes: CheckedConfigPatch; merged: Config } {
-    const changes = validatePatch(patch);
-    const merged = mergeConfig(base, changes);
-    // A clash names the port the patch changes, not the one it collides with.
-    assertDistinctPorts(
-      merged,
-      [...configFields(changes).keys()].find((field) => field.endsWith('.port')),
-    );
-    return { changes, merged };
-  }
-
   /**
    * What the next start uses if the file is `file`: defaults, the file, and the settings a flag
    * or an environment variable pins (they keep their value from the start).
    */
   #nextStart(file: CheckedConfigPatch): Config {
     const pinned = settingsOf(this.#active, this.#deps.pinned?.keys() ?? []);
-    return mergeConfig(mergeConfig(DEFAULT_CONFIG, file), pinned);
+    return startConfig(file, pinned);
   }
 
   /** Rejects a changed host this machine can't listen on: the next start would fail on it. */
@@ -146,7 +133,7 @@ export class ConfigService implements ManageConfig, StartupConfig {
     const { file: onDisk, unknown, warnings } = await readConfigFile(store);
     for (const warning of warnings) logger.warn(warning);
     const base = this.#nextStart(onDisk);
-    const { changes, merged } = this.#validate(patch, base);
+    const { changes, merged } = applyPatch(base, patch);
     await this.#checkHosts(changes, base);
 
     // Saved first: if the file can't be written, nothing has changed.

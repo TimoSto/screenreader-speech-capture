@@ -1,12 +1,11 @@
 import type { SpeechEvent } from './speech-event.js';
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { describe, expect, it } from 'vitest';
-import { SpeechLog, type SpeechDraft } from './speech-log.js';
+import { SpeechLog, type SpeechLine } from './speech-log.js';
 
 const at = (ms: number) => new Date(ms);
 
-const draft = (text: string): SpeechDraft => ({
-  kind: 'speech',
+const line = (text: string): SpeechLine => ({
   text,
   receivedAt: at(0),
   source: 'tcp',
@@ -15,7 +14,7 @@ const draft = (text: string): SpeechDraft => ({
 });
 
 function fill(log: SpeechLog, count: number) {
-  for (let i = 1; i <= count; i++) log.append(draft(`t${i}`));
+  for (let i = 1; i <= count; i++) log.record(line(`t${i}`));
 }
 
 const texts = (log: SpeechLog, since: number, limit = 100, sessionId?: number | null) =>
@@ -40,28 +39,28 @@ describe('SpeechLog', () => {
     it('keeps when speech was last received, whatever happens to the entry', () => {
       const log = new SpeechLog(2);
       expect(log.lastSpeechAt).toBeNull();
-      log.append({ ...draft('marker'), kind: 'marker' });
+      log.addMarker('marker', at(0));
       expect(log.lastSpeechAt).toBeNull();
 
       start(log, 'one');
-      log.append({ ...draft('a'), receivedAt: at(5) });
-      log.append({ ...draft('marker'), kind: 'marker', receivedAt: at(9) });
+      log.record({ ...line('a'), receivedAt: at(5) });
+      log.addMarker('marker', at(9));
       expect(log.lastSpeechAt).toEqual(at(5));
-      log.clearScope('current');
+      log.clear('current');
       expect(log.lastSpeechAt).toEqual(at(5));
       log.clear();
       expect(log.lastSpeechAt).toEqual(at(5));
 
-      log.append({ ...draft('b'), receivedAt: at(7) });
-      log.append({ ...draft('marker'), kind: 'marker' });
-      log.append({ ...draft('marker'), kind: 'marker' });
+      log.record({ ...line('b'), receivedAt: at(7) });
+      log.addMarker('marker', at(0));
+      log.addMarker('marker', at(0));
       expect(log.page(0).entries.map((e) => e.kind)).toEqual(['marker', 'marker']);
       expect(log.lastSpeechAt).toEqual(at(7));
     });
 
     it('starts seq at firstSeq', () => {
       const log = new SpeechLog(10, 1_000);
-      expect(log.append(draft('a')).seq).toBe(1_000);
+      expect(log.record(line('a')).seq).toBe(1_000);
       expect(log.page(999).entries.map((e) => e.text)).toEqual(['a']);
     });
 
@@ -106,7 +105,7 @@ describe('SpeechLog', () => {
       fill(log, 3);
       log.clear();
       expect(log.stats()).toEqual({ size: 0, maxEntries: 2, firstSeq: null, lastSeq: null });
-      const next = log.append(draft('after'));
+      const next = log.record(line('after'));
       expect(next.seq).toBe(4);
       expect(log.page(0, 100)).toEqual({ entries: [next], truncated: false, hasMore: false });
     });
@@ -119,7 +118,7 @@ describe('SpeechLog', () => {
       fill(log, 110_000);
       const began = performance.now();
       for (let i = 0; i < 1000; i++) {
-        log.append(draft('more'));
+        log.record(line('more'));
         log.stats();
         log.sessions();
         log.page(log.stats().lastSeq! - 10, 100, s.id);
@@ -146,7 +145,7 @@ describe('SpeechLog', () => {
         lastSeq: null,
         entries: 0,
       });
-      log.append(draft('a1'));
+      log.record(line('a1'));
       const { ended, started } = log.startSession({
         name: 'b',
         run: 'r',
@@ -170,14 +169,14 @@ describe('SpeechLog', () => {
 
     it('records entries in the current session and pages one session', () => {
       const log = new SpeechLog(10);
-      log.append(draft('before'));
+      log.record(line('before'));
       const a = start(log, 'a');
-      log.append(draft('a1'));
-      log.append(draft('a2'));
+      log.record(line('a1'));
+      log.record(line('a2'));
       log.endSession(at(1));
-      log.append(draft('between'));
+      log.record(line('between'));
       const b = start(log, 'b');
-      log.append(draft('b1'));
+      log.record(line('b1'));
       expect(log.sessions()).toMatchObject([
         { id: b.id, firstSeq: 5, lastSeq: 5, entries: 1 },
         { id: a.id, firstSeq: 2, lastSeq: 3, entries: 2 },
@@ -191,11 +190,11 @@ describe('SpeechLog', () => {
     it('reports truncated only for the session that lost entries', () => {
       const log = new SpeechLog(3);
       const a = start(log, 'a');
-      log.append(draft('a1'));
-      log.append(draft('a2'));
+      log.record(line('a1'));
+      log.record(line('a2'));
       const b = start(log, 'b').id;
-      log.append(draft('b1'));
-      log.append(draft('b2'));
+      log.record(line('b1'));
+      log.record(line('b2'));
       expect(log.sessions().find((s) => s.id === a.id)).toMatchObject({
         firstSeq: 2,
         lastSeq: 2,
@@ -205,20 +204,20 @@ describe('SpeechLog', () => {
       expect(log.page(1, 100, a.id)).toMatchObject({ truncated: false });
       expect(log.page(0, 100, b)).toMatchObject({ truncated: false });
 
-      log.append(draft('b3'));
+      log.record(line('b3'));
       expect(log.page(0, 100, a.id)).toEqual({ entries: [], truncated: true, hasMore: false });
     });
 
     it('counts the entries outside sessions that are still in the buffer', () => {
       const log = new SpeechLog(3);
       expect(log.outsideEntries()).toBe(0);
-      log.append(draft('o1'));
+      log.record(line('o1'));
       start(log, 'a');
-      log.append(draft('a1'));
+      log.record(line('a1'));
       log.endSession(at(1));
-      log.append(draft('o2'));
+      log.record(line('o2'));
       expect(log.outsideEntries()).toBe(2);
-      log.append(draft('o3')); // over the cap: o1 is dropped
+      log.record(line('o3')); // over the cap: o1 is dropped
       expect(log.outsideEntries()).toBe(2);
       log.clear();
       expect(log.outsideEntries()).toBe(0);
@@ -227,13 +226,13 @@ describe('SpeechLog', () => {
     it('pages the entries outside sessions, truncated only when one of them was dropped', () => {
       const log = new SpeechLog(3);
       start(log, 'a');
-      log.append(draft('a1'));
+      log.record(line('a1'));
       log.endSession(at(1));
-      log.append(draft('o1'));
+      log.record(line('o1'));
       start(log, 'b');
-      log.append(draft('b1'));
+      log.record(line('b1'));
       log.endSession(at(2));
-      log.append(draft('o2'));
+      log.record(line('o2'));
       // a1 was dropped: not an outside entry.
       expect(log.page(0, 100, null)).toEqual({
         entries: [expect.objectContaining({ text: 'o1' }), expect.objectContaining({ text: 'o2' })],
@@ -242,7 +241,7 @@ describe('SpeechLog', () => {
       });
 
       start(log, 'c');
-      log.append(draft('c1'));
+      log.record(line('c1'));
       expect(log.page(0, 100, null)).toMatchObject({ truncated: true });
       expect(log.page(2, 100, null)).toMatchObject({ truncated: false });
 
@@ -253,14 +252,14 @@ describe('SpeechLog', () => {
     it('forgets an ended session once its last entry is dropped, keeps the current one', () => {
       const log = new SpeechLog(2);
       start(log, 'a');
-      log.append(draft('a1'));
+      log.record(line('a1'));
       start(log, 'b');
-      log.append(draft('b1'));
+      log.record(line('b1'));
       expect(names(log)).toEqual(['b', 'a']);
-      log.append(draft('b2')); // pushes a1 out
+      log.record(line('b2')); // pushes a1 out
       expect(names(log)).toEqual(['b']);
-      log.append(draft('b3'));
-      log.append(draft('b4'));
+      log.record(line('b3'));
+      log.record(line('b4'));
       expect(names(log)).toEqual(['b']);
     });
 
@@ -277,63 +276,75 @@ describe('SpeechLog', () => {
     it('clear forgets the ended sessions and keeps the current one', () => {
       const log = new SpeechLog(10);
       start(log, 'a');
-      log.append(draft('a1'));
+      log.record(line('a1'));
       start(log, 'b');
-      log.append(draft('b1'));
+      log.record(line('b1'));
       log.clear();
       expect(log.sessions()).toMatchObject([{ name: 'b', entries: 0, firstSeq: null }]);
       expect(log.page(0, 100, 1).truncated).toBe(false);
     });
   });
 
-  describe('clearScope', () => {
+  describe('clear of one scope', () => {
     it('empties the current session and keeps it current', () => {
       const log = new SpeechLog(10);
-      log.append(draft('out'));
+      log.record(line('out'));
       start(log, 'a');
-      log.append(draft('a1'));
-      log.append(draft('a2'));
-      expect(log.clearScope('current')).toBe(1);
+      log.record(line('a1'));
+      log.record(line('a2'));
+      expect(log.clear('current')).toBe(1);
       expect(texts(log, 0)).toEqual(['out']);
       expect(log.currentSession()).toMatchObject({ id: 1 });
       expect(log.sessions()).toMatchObject([{ id: 1, entries: 0, firstSeq: null, lastSeq: null }]);
-      log.append(draft('a3'));
+      log.record(line('a3'));
       expect(texts(log, 0, 100, 1)).toEqual(['a3']);
       expect(log.headSeq).toBe(4);
     });
 
     it('empties the entries outside sessions, also while a session is current', () => {
       const log = new SpeechLog(10);
-      log.append(draft('out'));
+      log.record(line('out'));
       start(log, 'a');
-      log.append(draft('a1'));
-      expect(log.clearScope('none')).toBeNull();
+      log.record(line('a1'));
+      expect(log.clear('none')).toBeNull();
       expect(texts(log, 0)).toEqual(['a1']);
       expect(log.outsideEntries()).toBe(0);
     });
 
     it('refuses an ended session, and has no current or unknown session to clear', () => {
       const log = new SpeechLog(10);
-      expect(() => log.clearScope('current')).toThrow(
-        expect.objectContaining({ kind: 'not-found' }),
-      );
+      expect(() => log.clear('current')).toThrow(expect.objectContaining({ kind: 'not-found' }));
       start(log, 'a');
-      log.append(draft('a1'));
+      log.record(line('a1'));
       start(log, 'b');
-      expect(() => log.clearScope(1)).toThrow(expect.objectContaining({ kind: 'invalid' }));
-      expect(() => log.clearScope(9)).toThrow(expect.objectContaining({ kind: 'not-found' }));
+      expect(() => log.clear(1)).toThrow(expect.objectContaining({ kind: 'invalid' }));
+      expect(() => log.clear(9)).toThrow(expect.objectContaining({ kind: 'not-found' }));
       expect(texts(log, 0)).toEqual(['a1']);
+    });
+
+    it('clears the current session for active, and everything when none is current', () => {
+      const log = new SpeechLog(10);
+      log.record(line('out'));
+      start(log, 'a');
+      log.record(line('a1'));
+      expect(log.clear('active')).toBe(1);
+      expect(texts(log, 0)).toEqual(['out']);
+      log.record(line('a2'));
+      log.endSession(at(1));
+      expect(log.clear('active')).toBeUndefined();
+      expect(log.stats().size).toBe(0);
+      expect(log.sessions()).toEqual([]);
     });
   });
 
   describe('deleteSession', () => {
     it('removes an ended session and its entries from every read', () => {
       const log = new SpeechLog(10);
-      log.append(draft('out'));
+      log.record(line('out'));
       start(log, 'a');
-      log.append(draft('a1'));
+      log.record(line('a1'));
       start(log, 'b');
-      log.append(draft('b1'));
+      log.record(line('b1'));
       log.deleteSession(1);
       expect(texts(log, 0)).toEqual(['out', 'b1']);
       expect(texts(log, 0, 100, 1)).toEqual([]);
@@ -406,15 +417,22 @@ describe('SpeechLog', () => {
   });
 
   describe('labels', () => {
-    const marker = (text: string): SpeechDraft => ({
-      ...draft(text),
-      kind: 'marker',
-      source: 'api',
+    it('stores a marker as coming from the API, without voice or connection', () => {
+      expect(new SpeechLog(10).addMarker('step', at(3))).toEqual({
+        seq: 1,
+        kind: 'marker',
+        text: 'step',
+        receivedAt: at(3),
+        source: 'api',
+        voice: null,
+        connectionId: null,
+        sessionId: null,
+      });
     });
 
     it('trims a marker and finds it by a trimmed label', () => {
       const log = new SpeechLog(10);
-      expect(log.append(marker('  step 1 ')).text).toBe('step 1');
+      expect(log.addMarker('  step 1 ', at(0)).text).toBe('step 1');
       expect(log.latestMarker(' step 1')?.text).toBe('step 1');
     });
 
@@ -426,13 +444,13 @@ describe('SpeechLog', () => {
       ],
     ])('refuses the marker %j', (text, message) => {
       const log = new SpeechLog(10);
-      expect(() => log.append(marker(text))).toThrow(message);
+      expect(() => log.addMarker(text, at(0))).toThrow(message);
       expect(() => log.latestMarker(text)).toThrow(message);
       expect(log.stats().size).toBe(0);
     });
 
     it('leaves the text of speech as it came', () => {
-      expect(new SpeechLog(10).append(draft('  ')).text).toBe('  ');
+      expect(new SpeechLog(10).record(line('  ')).text).toBe('  ');
     });
 
     it('trims the labels of a session, and refuses a bad one before ending the current', () => {
@@ -452,31 +470,24 @@ describe('SpeechLog', () => {
   });
 
   describe('latestMarker', () => {
-    const marker = (text: string): SpeechDraft => ({
-      ...draft(text),
-      kind: 'marker',
-      source: 'api',
-      connectionId: null,
-    });
-
     it('finds the newest marker with the label, never speech', () => {
       const log = new SpeechLog(10);
-      log.append(marker('step'));
-      log.append(draft('step'));
-      log.append(marker('step'));
-      log.append(marker('other'));
+      log.addMarker('step', at(0));
+      log.record(line('step'));
+      log.addMarker('step', at(0));
+      log.addMarker('other', at(0));
       expect(log.latestMarker('step')?.seq).toBe(3);
       expect(log.latestMarker('missing')).toBeNull();
     });
 
     it('looks only in the given session, and not at dropped entries', () => {
       const log = new SpeechLog(2);
-      log.append(marker('step'));
+      log.addMarker('step', at(0));
       start(log, 'a');
-      log.append(marker('step'));
+      log.addMarker('step', at(0));
       expect(log.latestMarker('step', null)?.seq).toBe(1);
       expect(log.latestMarker('step', 1)?.seq).toBe(2);
-      log.append(draft('x'));
+      log.record(line('x'));
       // The buffer holds two entries: the marker outside sessions was dropped.
       expect(log.latestMarker('step', null)).toBeNull();
       expect(log.latestMarker('step')?.seq).toBe(2);
@@ -491,7 +502,7 @@ describe('SpeechLog of a run that started at 1000', () => {
     const log = new SpeechLog(10, 1_000);
     expect(start(log, 'a').id).toBe(1_000);
     expect(start(log, 'b').id).toBe(1_001);
-    expect(log.append(draft('x')).seq).toBe(1_000);
+    expect(log.record(line('x')).seq).toBe(1_000);
   });
 
   it.each([1, 999, 1_000, 1_001])('knows no session %i before the first one', (id) => {
@@ -499,7 +510,7 @@ describe('SpeechLog of a run that started at 1000', () => {
     expect(() => log.resolveFilter(id)).toThrow(notFound);
     expect(() => log.endSession(at(1), id)).toThrow(notFound);
     expect(() => log.deleteSession(id)).toThrow(notFound);
-    expect(() => log.clearScope(id)).toThrow(notFound);
+    expect(() => log.clear(id)).toThrow(notFound);
   });
 
   it.each([1, 999, 1_001])("knows nothing of another run's session %i", (id) => {
@@ -523,9 +534,9 @@ describe('SpeechLog of a run that started at 1000', () => {
     [1_002, true],
   ])('reads after %i with truncated %s, in every scope', (since, truncated) => {
     const log = new SpeechLog(10, 1_000);
-    log.append(draft('outside'));
+    log.record(line('outside'));
     const { id } = start(log, 'a');
-    log.append(draft('inside'));
+    log.record(line('inside'));
     expect(log.page(since).truncated).toBe(truncated);
     expect(log.page(since, 10, id).truncated).toBe(truncated);
     expect(log.page(since, 10, null).truncated).toBe(truncated);
@@ -535,11 +546,11 @@ describe('SpeechLog of a run that started at 1000', () => {
     const log = new SpeechLog(10, 1_000);
     expect(log.page(1).truncated).toBe(true);
     expect(log.page(999).truncated).toBe(false);
-    log.append(draft('a'));
+    log.record(line('a'));
     log.clear();
     expect(log.page(1).truncated).toBe(true);
     expect(log.page(999).truncated).toBe(false);
-    log.clearScope('none');
+    log.clear('none');
     expect(log.page(1, 10, null).truncated).toBe(true);
   });
 });
@@ -559,7 +570,6 @@ describe('SpeechLog events', () => {
   }
 
   const entry = {
-    kind: 'speech',
     text: 'one',
     receivedAt: new Date(0),
     source: 'tcp',
@@ -569,7 +579,7 @@ describe('SpeechLog events', () => {
 
   it('reports a stored entry', () => {
     const { log, events } = setup();
-    const stored = log.append(entry);
+    const stored = log.record(entry);
     expect(events).toEqual([{ type: 'entry', entry: stored }]);
   });
 
@@ -577,8 +587,8 @@ describe('SpeechLog events', () => {
     const { log, events, start } = setup();
     start('a');
     events.length = 0;
-    log.clearScope('current');
-    log.clearScope('none');
+    log.clear('current');
+    log.clear('none');
     log.clear();
     expect(events).toEqual([
       { type: 'clear', sessionId: 1 },
@@ -601,7 +611,7 @@ describe('SpeechLog events', () => {
   it('reports the end of a session, and nothing when none ended or one is deleted', () => {
     const { log, events, start } = setup();
     start('a');
-    log.append(entry);
+    log.record(entry);
     events.length = 0;
     const ended = log.endSession(new Date(1));
     log.endSession(new Date(2));

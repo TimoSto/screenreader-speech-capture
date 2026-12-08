@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryLogger } from '../../../test/fakes.js';
 import { DEFAULT_CONFIG, type Config, type ConfigField } from '../../domain/config/index.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import { fallBackFromUnusableHosts } from './host-fallback.js';
@@ -18,42 +17,43 @@ function configWith(tcpHost: string, httpHost: string): Config {
 
 describe('fallBackFromUnusableHosts', () => {
   it('replaces a saved host that cannot be bound by its default and warns', async () => {
-    const logger = new MemoryLogger();
     const config = configWith('10.9.9.9', '10.8.8.8');
     const file = { tcp: { host: '10.9.9.9' }, http: { host: '10.8.8.8' } };
-    const result = await fallBackFromUnusableHosts(config, file, new Map(), {
-      hostCheck: bad('10.9.9.9', '10.8.8.8'),
-      logger,
-    });
-    expect(result.tcp.host).toBe(DEFAULT_CONFIG.tcp.host);
-    expect(result.http.host).toBe(DEFAULT_CONFIG.http.host);
-    expect(logger.lines).toHaveLength(2);
-    expect(logger.lines[0]).toMatch(/^warn The saved tcp\.host "10\.9\.9\.9" cannot be used \(no/);
-    expect(logger.lines[1]).toContain('http.host');
+    const result = await fallBackFromUnusableHosts(
+      config,
+      file,
+      new Map(),
+      bad('10.9.9.9', '10.8.8.8'),
+    );
+    expect(result.config.tcp.host).toBe(DEFAULT_CONFIG.tcp.host);
+    expect(result.config.http.host).toBe(DEFAULT_CONFIG.http.host);
+    expect(result.warnings).toHaveLength(2);
+    expect(result.warnings[0]).toMatch(/^The saved tcp\.host "10\.9\.9\.9" cannot be used \(no/);
+    expect(result.warnings[1]).toContain('http.host');
   });
 
   it('keeps a saved host that can be bound', async () => {
-    const logger = new MemoryLogger();
     const config = configWith('127.0.0.1', '10.8.8.8');
     const result = await fallBackFromUnusableHosts(
       config,
       { http: { host: '10.8.8.8' } },
       new Map(),
-      { hostCheck: bad(), logger },
+      bad(),
     );
-    expect(result).toBe(config);
-    expect(logger.lines).toEqual([]);
+    expect(result).toEqual({ config, warnings: [] });
+    expect(result.config).toBe(config);
   });
 
   it('leaves a host a flag or variable sets, and one the file does not set', async () => {
-    const logger = new MemoryLogger();
     const config = configWith('10.9.9.9', '10.8.8.8');
     const pinned = new Map<ConfigField, string>([['tcp.host', '--tcp-host']]);
-    const result = await fallBackFromUnusableHosts(config, { tcp: { host: '10.9.9.9' } }, pinned, {
-      hostCheck: bad('10.9.9.9', '10.8.8.8'),
-      logger,
-    });
-    expect(result).toBe(config);
-    expect(logger.lines).toEqual([]);
+    const result = await fallBackFromUnusableHosts(
+      config,
+      { tcp: { host: '10.9.9.9' } },
+      pinned,
+      bad('10.9.9.9', '10.8.8.8'),
+    );
+    expect(result.config).toBe(config);
+    expect(result.warnings).toEqual([]);
   });
 });

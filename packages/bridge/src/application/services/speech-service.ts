@@ -2,7 +2,7 @@ import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type { SessionFilter } from '../../domain/session.js';
 import type { SpeechPage } from '../../domain/speech-buffer.js';
 import type { SpeechEntry } from '../../domain/speech-entry.js';
-import type { SpeechDraft, SpeechLog } from '../../domain/speech-log.js';
+import type { SpeechLog } from '../../domain/speech-log.js';
 import type { CapturedSpeech, RecordSpeech } from '../ports/in/record-speech.js';
 import {
   type ListOptions,
@@ -34,8 +34,8 @@ export class SpeechService implements RecordSpeech, ManageSpeech {
     this.#deps = deps;
   }
 
-  record({ text, voice, source, connectionId }: CapturedSpeech): void {
-    this.#add({ kind: 'speech', text, source, voice, connectionId });
+  record(speech: CapturedSpeech): void {
+    this.#deps.log.record({ ...speech, receivedAt: this.#deps.clock.now() });
   }
 
   list(options: ListOptions = {}): SpeechPage {
@@ -59,30 +59,16 @@ export class SpeechService implements RecordSpeech, ManageSpeech {
   }
 
   clear(filter?: SessionFilter): void {
-    // `active`: the current session's scope, or everything when none is current.
-    const session =
-      filter === 'active' ? (this.#deps.log.resolveFilter(filter) ?? undefined) : filter;
-    if (session === undefined) this.#deps.log.clear();
-    else this.#deps.log.clearScope(session);
+    this.#deps.log.clear(filter);
   }
 
   /** The speech log trims the label and refuses an empty or too long one. */
   addMarker(label: string): SpeechEntry {
-    return this.#add({
-      kind: 'marker',
-      text: label,
-      source: 'api',
-      voice: null,
-      connectionId: null,
-    });
+    return this.#deps.log.addMarker(label, this.#deps.clock.now());
   }
 
   latestMarker(label: string, session?: SessionFilter): SpeechEntry | null {
     const sessionId = this.#deps.log.resolveFilter(session);
     return this.#deps.log.latestMarker(label, sessionId);
-  }
-
-  #add(entry: Omit<SpeechDraft, 'receivedAt'>): SpeechEntry {
-    return this.#deps.log.append({ ...entry, receivedAt: this.#deps.clock.now() });
   }
 }

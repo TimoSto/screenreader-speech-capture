@@ -76,7 +76,16 @@ const cases: Record<string, Case[]> = {
       code: "import '../../adapters/in/x.js';",
       rules: [LAYERS],
     },
-    { file: bridge('application/ports/in/x.ts'), code: "import '../out/x.js';", rules: [] },
+    // In-ports and out-ports share types through the domain, never each other.
+    { file: bridge('application/ports/in/x.ts'), code: "import './y.js';", rules: [] },
+    { file: bridge('application/ports/in/x.ts'), code: "import '../out/x.js';", rules: [LAYERS] },
+    { file: bridge('application/ports/out/x.ts'), code: "import '../in/x.js';", rules: [LAYERS] },
+    { file: client('application/ports/out/x.ts'), code: "import '../in/x.js';", rules: [LAYERS] },
+    {
+      file: bridge('application/ports/out/x.ts'),
+      code: "import '../../../domain/x.js';",
+      rules: [],
+    },
     {
       file: bridge('application/ports/in/x.ts'),
       code: "import '../../services/x.js';",

@@ -1,5 +1,6 @@
 import { errorDetail } from '@screenreader-speech-capture/shared/rules';
-import type { BoundPorts, BridgeLifecycle } from '../ports/in/lifecycle.js';
+import type { BoundPorts } from '../../domain/lifecycle-state.js';
+import type { BridgeLifecycle } from '../ports/in/lifecycle.js';
 import type { ChildServices } from '../contracts/child-services.js';
 import type { TcpStartup } from '../contracts/tcp-startup.js';
 import type { Listener } from '../ports/out/listener.js';

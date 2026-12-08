@@ -67,14 +67,7 @@ describe('StatusService', () => {
       listener: { listening: true, host: '127.0.0.1', port: 5000, encoding: 'utf-8' },
       connections: [{ id: 2, voice: 'dev', connectedAt }],
     });
-    log.append({
-      kind: 'marker',
-      text: 'm',
-      receivedAt: connectedAt,
-      source: 'api',
-      voice: null,
-      connectionId: null,
-    });
+    log.addMarker('m', connectedAt);
     bridge.state = 'ready';
 
     expect(status.status()).toEqual({
@@ -135,14 +128,8 @@ describe('StatusService', () => {
   it('reports when speech last arrived, markers not counted, also after a clear', () => {
     const { status, log } = setup({ listener: null, connections: [] });
     const spokenAt = new Date('2026-11-12T09:00:00.000Z');
-    const entry = { text: 't', voice: null, connectionId: null };
-    log.append({ ...entry, kind: 'speech', source: 'tcp', receivedAt: spokenAt });
-    log.append({
-      ...entry,
-      kind: 'marker',
-      source: 'api',
-      receivedAt: new Date('2026-11-12T10:00:00.000Z'),
-    });
+    log.record({ text: 't', voice: null, connectionId: 1, source: 'tcp', receivedAt: spokenAt });
+    log.addMarker('t', new Date('2026-11-12T10:00:00.000Z'));
     expect(status.status().tcp.lastSpeechAt).toEqual(spokenAt);
 
     log.clear();
@@ -153,14 +140,7 @@ describe('StatusService', () => {
     const { status, log } = setup({ listener: null, connections: [] });
     const startedAt = new Date('2026-11-12T09:00:00.000Z');
     log.startSession({ name: 'a', run: null, client: null, startedAt });
-    log.append({
-      kind: 'marker',
-      text: 'm',
-      receivedAt: startedAt,
-      source: 'api',
-      voice: null,
-      connectionId: null,
-    });
+    log.addMarker('m', startedAt);
     log.startSession({ name: 'b', run: 'r', client: null, startedAt });
     expect(status.status().session).toEqual({
       current: {

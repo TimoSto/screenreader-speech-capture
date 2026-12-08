@@ -37,7 +37,7 @@ interface NativeInputServiceDeps {
   processes: ServiceProcesses;
   clock: Pick<Clock, 'now' | 'sleep'>;
   /** Gets a marker for every request that sends input. */
-  log: Pick<SpeechLog, 'append'>;
+  log: Pick<SpeechLog, 'addMarker'>;
   logger: Logger;
   /** The input queue, shared with the window focus. */
   queue: InputQueue;

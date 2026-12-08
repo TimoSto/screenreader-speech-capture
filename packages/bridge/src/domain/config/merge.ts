@@ -1,5 +1,7 @@
 import { invalidField } from '../errors.js';
+import { DEFAULT_CONFIG } from './defaults.js';
 import { configFields, fromFields } from './fields.js';
+import { validatePatch } from './validate.js';
 import type {
   CheckedConfigPatch,
   Config,
@@ -23,6 +25,32 @@ export function mergeConfig(base: Config, patch: CheckedConfigPatch): Config {
   };
   // Checked settings on top of checked settings: the brand carries over.
   return merged as Config;
+}
+
+/**
+ * What a start uses (docs/usage/configuration.md): the defaults, then the config file, then
+ * `overrides` (flags and environment variables, or the settings they pinned at the start).
+ */
+export function startConfig(file: CheckedConfigPatch, overrides: CheckedConfigPatch): Config {
+  return mergeConfig(mergeConfig(DEFAULT_CONFIG, file), overrides);
+}
+
+/**
+ * Checks `patch` (`validatePatch`) and puts it on top of `base`. Throws `invalid` for a bad
+ * setting, or if the result has two listeners on one port: the error then names the port the
+ * patch changes, not the one it collides with.
+ */
+export function applyPatch(
+  base: Config,
+  patch: unknown,
+): { changes: CheckedConfigPatch; merged: Config } {
+  const changes = validatePatch(patch);
+  const merged = mergeConfig(base, changes);
+  assertDistinctPorts(
+    merged,
+    [...configFields(changes).keys()].find((field) => field.endsWith('.port')),
+  );
+  return { changes, merged };
 }
 
 /** `patch`'s settings on top of `base`; one left out or `undefined` keeps its value. */

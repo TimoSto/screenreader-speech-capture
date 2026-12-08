@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { AppError } from '../errors.js';
 import { DEFAULT_CONFIG } from './defaults.js';
-import { assertDistinctPorts, mergeConfig, mergePatch } from './merge.js';
+import { applyPatch, assertDistinctPorts, mergeConfig, mergePatch, startConfig } from './merge.js';
 import { validatePatch } from './validate.js';
 
 function fieldOf(fn: () => unknown): unknown {
@@ -93,5 +93,32 @@ describe('assertDistinctPorts', () => {
       validatePatch({ mcp: { port: 3000, enabled: false } }),
     );
     expect(() => assertDistinctPorts(config)).not.toThrow();
+  });
+});
+
+describe('startConfig', () => {
+  it('puts the file on the defaults, and the overrides on top', () => {
+    const config = startConfig(
+      validatePatch({ tcp: { port: 4000, host: '127.0.0.1' } }),
+      validatePatch({ tcp: { port: 4001 } }),
+    );
+    expect(config.tcp).toEqual({ ...DEFAULT_CONFIG.tcp, port: 4001, host: '127.0.0.1' });
+    expect(config.http).toEqual(DEFAULT_CONFIG.http);
+  });
+});
+
+describe('applyPatch', () => {
+  it('returns the checked changes and the configuration with them', () => {
+    const { changes, merged } = applyPatch(DEFAULT_CONFIG, { tcp: { port: 4000 } });
+    expect(changes).toEqual({ tcp: { port: 4000 } });
+    expect(merged).toEqual(mergeConfig(DEFAULT_CONFIG, changes));
+  });
+
+  it('refuses a bad setting', () => {
+    expect(fieldOf(() => applyPatch(DEFAULT_CONFIG, { tcp: { port: -1 } }))).toBe('tcp.port');
+  });
+
+  it('names the port the patch changes when it collides', () => {
+    expect(fieldOf(() => applyPatch(DEFAULT_CONFIG, { tcp: { port: 5151 } }))).toBe('tcp.port');
   });
 });
