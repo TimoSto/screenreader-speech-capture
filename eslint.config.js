@@ -178,7 +178,8 @@ const sharedGlobals = {
 
 /**
  * A later block's `no-restricted-imports` replaces an earlier one, so every block lists all its
- * patterns, including the other-package rule. That is why there is one block per package.
+ * patterns, including the other-package rule. That is why there is one block per package
+ * (`architecture.test.ts` checks that a file of every layer still gets that rule).
  * @param {string} layer
  * @param {object[]} patterns
  * @param {Record<string, unknown>} [extra]
@@ -392,7 +393,7 @@ const uiCoreGlobals = {
 /**
  * One block per UI layer: the folders it may import (`architecture/layers`) and the packages and
  * file kinds it may not (`no-restricted-imports`, which a later block replaces, so every block
- * states `uiBase` plus its own patterns).
+ * states `uiBase` plus its own patterns; `architecture.test.ts` checks every layer keeps it).
  * @param {string[]} files
  * @param {string[]} allow folders (or files) under packages/ui/src/
  * @param {string} message

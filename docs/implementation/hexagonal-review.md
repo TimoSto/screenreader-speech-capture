@@ -173,7 +173,10 @@ into `shared/rules`.
   `layers-rule.js` checks static specifiers only (no `require()`);
   `*.test.ts` and `test/fakes.ts` are exempt; services may import each other (see M3) and nothing
   detects cycles. Add `import/no-cycle` or `dependency-cruiser`.
-- **L5. Fragile rule config.** The per-package `no-restricted-imports` blocks repeat every pattern
+- **L5. Fragile rule config.** **Done**: `architecture.test.ts` reads the config ESLint resolves
+  for a file of every layer (bridge, client and UI, a folder in no layer included) and checks it
+  still forbids the other packages by name. A lint case couldn't show it: in domain and application
+  the inner-layer pattern reports such an import anyway. Finding was: the per-package `no-restricted-imports` blocks repeat every pattern
   because a later block replaces an earlier one (`eslint.config.js:181-198`). Add a test asserting each
   block includes the cross-package pattern.
 - **L6. Client port declares domain types and per-version behaviour.** **Done**, differently than
