@@ -107,7 +107,7 @@ const toServiceStatus = (dto: ServiceStatusDto): ServiceStatus => ({
   port: dto.port,
   restarts: dto.restarts,
   exitCode: dto.exitCode,
-  lastError: dto.lastError ?? null,
+  lastError: dto.lastError,
 });
 
 const toInputAvailability = (dto: InputAvailabilityDto): InputAvailability => ({

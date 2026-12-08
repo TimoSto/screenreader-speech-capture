@@ -54,6 +54,7 @@ function status(overrides: Partial<BridgeStatus> = {}): BridgeStatus {
       port: 4449,
       encoding: 'windows-1252',
       connections: [],
+      lastSpeechAt: null,
     },
     buffer: { size: 0, maxEntries: 10000, firstSeq: null, lastSeq: null },
     playwright: {
@@ -135,7 +136,7 @@ describe('formatStatus', () => {
     expect(formatStatus(status())).toBe(
       [
         'bridge     1.4.0 (API 1.4), ready',
-        'tcp        127.0.0.1:4449 listening, 0 voice connections, windows-1252',
+        'tcp        127.0.0.1:4449 listening, 0 voice connections, windows-1252, no speech yet',
         'buffer     0 of 10000 entries (empty)',
         'session    none current, 0 in the buffer',
         'playwright 1.65.0 stopped, port 3000',
@@ -190,6 +191,7 @@ describe('formatStatus', () => {
           host: '0.0.0.0',
           port: 4450,
           encoding: 'utf-8',
+          lastSpeechAt: null,
           connections: [{ id: 1, voice: null, connectedAt: '2026-01-01T00:00:00.000Z' }],
         },
         buffer: { size: 3, maxEntries: 10, firstSeq: 4, lastSeq: 6 },

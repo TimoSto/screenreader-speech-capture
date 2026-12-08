@@ -12,7 +12,7 @@ export interface ServiceStatus {
   exitCode: number | null;
   /**
    * Why the last start failed or the service exited unexpectedly, `null` if there was none since
-   * it was last started, or the bridge doesn't report it. Stays after a successful restart.
+   * it was last started. Stays after a successful restart.
    */
   lastError: string | null;
 }
@@ -45,9 +45,8 @@ export interface BridgeStatus {
     connections: { id: number; voice: string | null; connectedAt: string }[];
     /**
      * ISO 8601, UTC. When the newest speech of this bridge run arrived, `null` before the first.
-     * Missing: the bridge doesn't report it.
      */
-    lastSpeechAt?: string | null | undefined;
+    lastSpeechAt: string | null;
   };
   buffer: { size: number; maxEntries: number; firstSeq: number | null; lastSeq: number | null };
   playwright: ServiceStatus;

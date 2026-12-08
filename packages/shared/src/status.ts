@@ -32,7 +32,7 @@ export const ServiceStatusSchema = v.pipe(
       ),
     ),
     lastError: v.pipe(
-      v.optional(v.nullable(v.string())),
+      v.nullable(v.string()),
       v.description(
         'Why the last start failed or the service exited unexpectedly, as text for people. It ' +
           'stays after a successful restart. `null` if there was none since the service was last ' +
@@ -114,7 +114,7 @@ export const StatusSchema = v.pipe(
         ),
       ),
       lastSpeechAt: v.pipe(
-        v.optional(v.nullable(timestamp)),
+        v.nullable(timestamp),
         v.description(
           "When the newest speech of this bridge run arrived (markers don't count), also if it " +
             'was cleared or dropped since. `null` before the first. Added in API 1.33.',

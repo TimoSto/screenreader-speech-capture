@@ -87,10 +87,25 @@ const statusDto = (apiVersion = '1.4'): StatusDto => ({
     port: 4449,
     encoding: 'windows-1252',
     connections: [{ id: 1, voice: null, connectedAt: '2026-11-12T09:00:00.000Z' }],
+    lastSpeechAt: null,
   },
   buffer: { size: 0, maxEntries: 10, firstSeq: null, lastSeq: null },
-  playwright: { state: 'stopped', version: '1.0.0', port: 3000, restarts: 0, exitCode: null },
-  mcp: { state: 'stopped', version: '0.0.1', port: 8931, restarts: 0, exitCode: null },
+  playwright: {
+    state: 'stopped',
+    version: '1.0.0',
+    port: 3000,
+    restarts: 0,
+    exitCode: null,
+    lastError: null,
+  },
+  mcp: {
+    state: 'stopped',
+    version: '0.0.1',
+    port: 8931,
+    restarts: 0,
+    exitCode: null,
+    lastError: null,
+  },
   session: { current: sessionDto, count: 1 },
   input: {
     native: { available: true, backend: 'robotjs', reason: null },
@@ -363,20 +378,13 @@ describe('FetchBridgeApi requests', () => {
   });
 
   it('maps when speech last arrived and why a service failed', async () => {
-    const dto = statusDto('1.33');
+    const dto = statusDto();
     dto.tcp.lastSpeechAt = null;
     dto.mcp.lastError = 'exited with code 1';
     const { fetch } = fakeFetch(() => json(dto));
     const status = await api(fetch).status();
     expect(status.tcp.lastSpeechAt).toBeNull();
     expect(status.mcp.lastError).toBe('exited with code 1');
-  });
-
-  it('takes a status of a bridge before 1.33: no last error, speech time unknown', async () => {
-    const { fetch } = fakeFetch(() => json(statusDto('1.32')));
-    const status = await api(fetch).status();
-    expect(status.tcp.lastSpeechAt).toBeUndefined();
-    expect(status.mcp.lastError).toBeNull();
   });
 
   it('checks the version header of every answer before its body, errors included', async () => {

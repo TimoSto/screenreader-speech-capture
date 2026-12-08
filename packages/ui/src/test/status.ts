@@ -6,6 +6,7 @@ const service = {
   port: 3000,
   restarts: 0,
   exitCode: null,
+  lastError: null,
 } as const;
 
 const DEFAULTS: StatusDto = {
@@ -21,6 +22,7 @@ const DEFAULTS: StatusDto = {
     port: 4449,
     encoding: 'windows-1252',
     connections: [],
+    lastSpeechAt: null,
   },
   buffer: { size: 0, maxEntries: 10000, firstSeq: null, lastSeq: null },
   playwright: service,
