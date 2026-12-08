@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MemoryConfigStore } from '../../../test/fakes.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 import { DEFAULT_CONFIG, type ConfigField } from '../../domain/config/index.js';
-import { ConfigError } from '../../domain/errors.js';
+import { ConfigError } from '../ports/in/prepare-config.js';
 import { loadConfig } from './config-loader.js';
 
 const sources = new Map<ConfigField, string>([['http.port', '--http-port']]);

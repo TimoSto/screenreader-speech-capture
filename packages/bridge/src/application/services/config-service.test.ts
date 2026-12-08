@@ -7,7 +7,8 @@ import {
   type ConfigField,
   type ConfigPatch,
 } from '../../domain/config/index.js';
-import { AppError, ConfigError } from '../../domain/errors.js';
+import { AppError } from '../../domain/errors.js';
+import { ConfigError } from '../ports/in/prepare-config.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import { ConfigService } from './config-service.js';
 

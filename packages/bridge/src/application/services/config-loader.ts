@@ -6,7 +6,7 @@ import {
   startConfig,
   type ConfigField,
 } from '../../domain/config/index.js';
-import { ConfigError } from '../../domain/errors.js';
+import { ConfigError } from '../ports/in/prepare-config.js';
 import type { LoadedConfig } from '../ports/in/load-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 import { checked, readConfigFile } from '../support/read-config-file.js';

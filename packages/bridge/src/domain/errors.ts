@@ -22,16 +22,3 @@ export class AppError extends Error {
 export function invalidField(field: string, message: string): AppError {
   return new AppError('invalid', `${field}: ${message}`, { field });
 }
-
-/** A setting from flags, the environment or the config file is invalid. Nothing was started. */
-export class ConfigError extends Error {
-  override readonly name = 'ConfigError';
-}
-
-/**
- * A start failure whose message already says what to do (a busy port, an address this machine
- * doesn't have): it is logged without a stack.
- */
-export class StartupError extends Error {
-  override readonly name: string = 'StartupError';
-}
