@@ -1,5 +1,5 @@
 import type net from 'node:net';
-import { StartupError } from '../../../domain/errors.js';
+import { StartupError } from '../../../application/ports/out/listener.js';
 import {
   PortUnavailableError,
   type PortUnavailableReason,

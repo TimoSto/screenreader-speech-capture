@@ -1,6 +1,11 @@
 import type { Config, ConfigField } from '../../../domain/config/index.js';
 import type { LoadedConfig } from './load-config.js';
 
+/** A setting from flags, the environment or the config file is invalid. Nothing was started. */
+export class ConfigError extends Error {
+  override readonly name = 'ConfigError';
+}
+
 /** The configuration of a run, and what to warn about it. */
 export interface UsableConfig {
   readonly config: Config;

@@ -70,6 +70,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The core uses the contract's rules, not its wire format](#the-core-uses-the-contracts-rules-not-its-wire-format) ([#351](https://github.com/TimoSto/screenreader-speech-capture/pull/351))
 - [The config rules are one table, read twice](#the-config-rules-are-one-table-read-twice) ([#589](https://github.com/TimoSto/screenreader-speech-capture/issues/589))
 - [The error texts live in `shared/rules`](#the-error-texts-live-in-sharedrules) ([#593](https://github.com/TimoSto/screenreader-speech-capture/issues/593))
+- [A port's own error class lives in its port file](#a-ports-own-error-class-lives-in-its-port-file)
 - [The HTTP server hosts the proxy and the web UI](#the-http-server-hosts-the-proxy-and-the-web-ui) ([#591](https://github.com/TimoSto/screenreader-speech-capture/issues/591))
 - [The bridge handle exposes in-ports only](#the-bridge-handle-exposes-in-ports-only)
 - [Private members are ECMAScript `#private`](#private-members-are-ecmascript-private) ([#494](https://github.com/TimoSto/screenreader-speech-capture/pull/494))
@@ -661,6 +662,18 @@ second driving adapter would have inherited its vocabulary and its versioning. N
 `adapters/in/http/errors.ts` maps it with `KIND_CODE`, an exhaustive record, so a new kind fails
 `pnpm typecheck` until it has a code. The wire format did not change. `details` (`field`, `target`,
 `session`) is still the body's shape.
+
+## A port's own error class lives in its port file
+
+The bridge's domain raises only `AppError` kinds: the expected failures of the model. An error class
+that belongs to one port's contract is declared in that port's file, next to the methods that throw
+it: `StartupError` and its subclass `PortUnavailableError` in `ports/out/listener.ts`, and
+`ConfigError` (an invalid setting before anything starts) in `ports/in/prepare-config.ts`. They are
+not model rules. `StartupError` only says how a start failure is logged (without a stack), and
+`ConfigError` is the failure of preparing a start. [#595](https://github.com/TimoSto/screenreader-speech-capture/pull/595)
+had moved both into `domain/errors.ts` to keep classes out of port files, but `PortUnavailableError`
+already lived in one, and every importer (services, `adapters/common`, the composition root, through
+`main.ts` the CLI) may import ports.
 
 ## The config file tolerates unknown settings
 

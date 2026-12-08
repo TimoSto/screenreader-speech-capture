@@ -4,7 +4,8 @@ import {
   validatePatch,
   type CheckedConfigPatch,
 } from '../../domain/config/index.js';
-import { AppError, ConfigError } from '../../domain/errors.js';
+import { AppError } from '../../domain/errors.js';
+import { ConfigError } from '../ports/in/prepare-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 
 /** `patch` checked, with an error that says where the bad setting came from. */

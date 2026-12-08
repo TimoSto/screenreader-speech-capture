@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryConfigStore } from '../../../test/fakes.js';
 import type { ConfigField } from '../../domain/config/index.js';
-import { AppError, ConfigError } from '../../domain/errors.js';
+import { AppError } from '../../domain/errors.js';
+import { ConfigError } from '../ports/in/prepare-config.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import { ConfigBootstrapService } from './config-bootstrap-service.js';
 

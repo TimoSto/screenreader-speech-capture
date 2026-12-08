@@ -1,6 +1,6 @@
 import net from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { StartupError } from '../../../domain/errors.js';
+import { StartupError } from '../../../application/ports/out/listener.js';
 import { PortUnavailableError } from '../../../application/ports/out/listener.js';
 import { listen, listenFailure, ListenError } from './listen.js';
 

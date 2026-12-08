@@ -31,9 +31,10 @@ import { buildTcpCapture } from './composition/tcp.js';
 import type { TestSeams } from './composition/test-seams.js';
 import { LifecycleState } from './domain/lifecycle-state.js';
 import type { ConfigField } from './domain/config/index.js';
-import { StartupError } from './domain/errors.js';
+import { StartupError } from './application/ports/out/listener.js';
 
-export { AppError, ConfigError } from './domain/errors.js';
+export { ConfigError } from './application/ports/in/prepare-config.js';
+export { AppError } from './domain/errors.js';
 
 interface BridgeOptions {
   version: string;

@@ -1,5 +1,3 @@
-import { StartupError } from '../../../domain/errors.js';
-
 /**
  * Driven port: a server the bridge opens at startup and closes at shutdown
  * (docs/usage/operations.md#startup, docs/usage/operations.md#shutdown).
@@ -21,6 +19,14 @@ export interface PortListener {
    */
   start(port: number): Promise<number>;
   stop(): Promise<void>;
+}
+
+/**
+ * A start failure whose message already says what to do (a busy port, an address this machine
+ * doesn't have): it is logged without a stack.
+ */
+export class StartupError extends Error {
+  override readonly name: string = 'StartupError';
 }
 
 export type PortUnavailableReason = 'in-use' | 'denied';
