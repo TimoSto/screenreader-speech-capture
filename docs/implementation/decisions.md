@@ -71,6 +71,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The config rules are one table, read twice](#the-config-rules-are-one-table-read-twice) ([#589](https://github.com/TimoSto/screenreader-speech-capture/issues/589))
 - [The error texts live in `shared/rules`](#the-error-texts-live-in-sharedrules) ([#593](https://github.com/TimoSto/screenreader-speech-capture/issues/593))
 - [The HTTP server hosts the proxy and the web UI](#the-http-server-hosts-the-proxy-and-the-web-ui) ([#591](https://github.com/TimoSto/screenreader-speech-capture/issues/591))
+- [The bridge handle exposes in-ports only](#the-bridge-handle-exposes-in-ports-only)
 - [Private members are ECMAScript `#private`](#private-members-are-ecmascript-private) ([#494](https://github.com/TimoSto/screenreader-speech-capture/pull/494))
 - [The command lines have no CLI framework](#the-command-lines-have-no-cli-framework) ([#500](https://github.com/TimoSto/screenreader-speech-capture/pull/500))
 
@@ -1262,3 +1263,15 @@ too.
 
 Not a generic list of mounts: the two differ (exact paths with WebSocket tunnels, a catch-all
 without), and a registry would hide the order that the access rules depend on.
+
+## The bridge handle exposes in-ports only
+
+`startBridge` returns a `Bridge` for the CLI and the tests. Apart from the bound port numbers, the
+`Logger` and `stop()`, its members are in-ports (`ManageSpeech`, `ManageSessions`, `GetStatus`),
+never domain objects or services: a caller drives the bridge through the use cases, as the HTTP API
+does.
+
+A read goes through the use case the API uses for it. The listener and connections come from
+`status.status().tcp`, not from `CaptureState`, so the tests check what `GET /status` reports and the
+domain class can change without changing the handle. The write side (`TrackCapture`) stays with the
+TCP listener: no caller of `startBridge` reports capture events.

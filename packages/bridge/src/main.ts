@@ -13,6 +13,7 @@ import { FsConfigStore } from './adapters/out/fs-config/fs-config-store.js';
 import { flushTerminal } from './adapters/out/log/async-console.js';
 import { defaultConfigFile } from './adapters/out/platform/paths.js';
 import { killAllTreesNow } from './adapters/out/process/process-tree.js';
+import type { GetStatus } from './application/ports/in/get-status.js';
 import type { ManageSessions } from './application/ports/in/manage-sessions.js';
 import type { ManageSpeech } from './application/ports/in/manage-speech.js';
 import type { Logger } from './application/ports/out/logger.js';
@@ -30,7 +31,6 @@ import { createSupervisors } from './composition/services.js';
 import { buildTcpCapture } from './composition/tcp.js';
 import type { TestSeams } from './composition/test-seams.js';
 import { LifecycleState } from './domain/lifecycle-state.js';
-import type { CaptureState } from './domain/capture-state.js';
 import type { ConfigField } from './domain/config/index.js';
 import { StartupError } from './domain/errors.js';
 
@@ -57,7 +57,8 @@ export interface Bridge {
   readonly httpPort: number;
   readonly speech: ManageSpeech;
   readonly sessions: ManageSessions;
-  readonly capture: Pick<CaptureState, 'captureStatus'>;
+  /** The status as `GET /api/v1/status` reports it; still readable after `stop()`. */
+  readonly status: GetStatus;
   /** The `[bridge]` log, for lifecycle messages from outside (signals, crashes). */
   readonly log: Logger;
   /**
@@ -233,7 +234,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       httpPort: ports.http,
       speech,
       sessions,
-      capture: captureState,
+      status,
       log: bridgeLogger,
       stop: (reason) => lifecycle.stop(reason),
     };
