@@ -60,6 +60,7 @@ export class TcpListener {
     const server = this.#server;
     if (!server) return;
     this.#server = null;
+    this.#rejectionLogged.clear();
     const closed = new Promise<void>((resolve) => server.close(() => resolve()));
     for (const socket of this.#sockets) socket.destroy();
     await closed;
@@ -70,6 +71,11 @@ export class TcpListener {
   /** One warning per address and minute, so a page can't flood the log. */
   #warnRejected(id: number, address: string, reason: 'http' | 'tls'): void {
     const now = this.#clock.now().getTime();
+    // Entries past the interval say nothing any more: dropping them keeps the map to the
+    // addresses of the last minute in a bridge that runs for weeks.
+    for (const [seen, at] of this.#rejectionLogged) {
+      if (now - at >= REJECTION_LOG_INTERVAL_MS) this.#rejectionLogged.delete(seen);
+    }
     const last = this.#rejectionLogged.get(address);
     if (last !== undefined && now - last < REJECTION_LOG_INTERVAL_MS) return;
     this.#rejectionLogged.set(address, now);

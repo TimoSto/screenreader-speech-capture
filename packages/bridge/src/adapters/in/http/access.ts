@@ -55,13 +55,18 @@ export function accessFor(surface: Surface): AccessOptions {
   return SURFACE_ACCESS[surface];
 }
 
+/** Whether `pathname` is the API's (`/api/v1`, `/api/v1/…`). An unknown one is an API 404. */
+export function isApiPath(pathname: string): boolean {
+  return pathname === API_PREFIX || pathname.startsWith(`${API_PREFIX}/`);
+}
+
 /**
  * Which surface a path belongs to. Everything under the UI that isn't known to be a page counts
  * as data only by its prefix, so a new data route under `/ui/api/` is covered without a list.
  */
 export function surfaceOf(pathname: string, isService: boolean): Surface {
   if (isService) return 'service';
-  if (pathname === API_PREFIX || pathname.startsWith(`${API_PREFIX}/`)) return 'api';
+  if (isApiPath(pathname)) return 'api';
   if (UI_DATA_PATHS.some((base) => pathname === base || pathname.startsWith(`${base}/`))) {
     return 'ui-data';
   }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_CONFIG } from '../../../domain/config/index.js';
 import { helpText, parseCli, UsageError } from './options.js';
 
 describe('parseCli', () => {
@@ -175,5 +176,21 @@ describe('helpText', () => {
     expect(help).toContain('SR_SPEECH_TCP_PORT');
     expect(help).toContain('--http-host <addr>');
     expect(help).not.toMatch(/--host\b/);
+  });
+
+  it('shows the defaults of DEFAULT_CONFIG', () => {
+    const line = (flag: string) =>
+      helpText()
+        .split('\n')
+        .find((row) => row.includes(`--${flag} `));
+    expect(line('tcp-port')).toContain(`(default ${DEFAULT_CONFIG.tcp.port})`);
+    expect(line('tcp-encoding')).toContain(`(default ${DEFAULT_CONFIG.tcp.encoding})`);
+    expect(line('http-host')).toContain(`(default ${DEFAULT_CONFIG.http.host})`);
+    expect(line('mcp-port')).toContain(`(default ${DEFAULT_CONFIG.mcp.port})`);
+    expect(line('log-level')).toContain(`(default ${DEFAULT_CONFIG.log.level})`);
+    // Nothing to show: no value (`null`), an empty list.
+    expect(line('playwright-version')).toContain('(default: bundled)');
+    expect(line('allowed-hosts')).not.toContain('(default');
+    expect(line('bridge-log')).not.toContain('(default');
   });
 });
