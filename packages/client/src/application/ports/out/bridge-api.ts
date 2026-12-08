@@ -46,11 +46,11 @@ export interface KeyPress {
    * `BridgeHttpError` `WRONG_WINDOW` before anything is sent.
    */
   expectedTarget?: ExpectedTarget | undefined;
-  /** A bridge that doesn't know `mark` adds no marker. */
+  /** `false`: the bridge puts no marker into the speech log for the input. */
   mark?: boolean | undefined;
 }
 
-/** How the bridge records the speech an input causes (the `capture` of an input request). */
+/** How the bridge records the speech an input causes. */
 export interface CaptureRequest {
   quietForMs?: number | undefined;
   firstWithinMs?: number | undefined;
@@ -58,7 +58,7 @@ export interface CaptureRequest {
   settleMs?: number | undefined;
 }
 
-/** The answer of an input request with `capture`. */
+/** What `captureClick` and `captureKeys` answer: the input's result and the speech it caused. */
 export interface InputCapture extends InputResult {
   status: 'silent' | 'no-speech' | 'timeout';
   /** The newest `seq` right before the input. */
@@ -85,53 +85,53 @@ export interface BridgeApi {
     call?: CallOptions,
   ): Promise<SpeechPage>;
   /**
-   * `DELETE /api/v1/speech`: wipes everything. With `session`, only the entries and
-   * markers of the current session (its id or `current`) or of `none`; the session keeps running.
+   * Wipes everything. With `session`, only the entries and markers of the current session (its
+   * id or `current`) or of `none`; the session keeps running.
    */
   clear(session?: SessionRef | 'none', call?: CallOptions): Promise<void>;
   mark(label: string, call?: CallOptions): Promise<SpeechEntry>;
   /**
-   * `GET /api/v1/markers/latest`: the newest marker with this label, in `session`'s
-   * scope (all entries without it), `null` if there is none.
+   * The newest marker with this label, in `session`'s scope (all entries without it), `null` if
+   * there is none.
    */
   latestMarker(
     label: string,
     session?: SessionRef,
     call?: CallOptions,
   ): Promise<SpeechEntry | null>;
-  /** `POST /api/v1/sessions`: the new session is current, the previous one ends. */
+  /** Starts a session: the new session is current, the previous one ends. */
   startSession(
     request: { name: string; run?: string | undefined },
     call?: CallOptions,
   ): Promise<StartedSession>;
   /**
-   * `POST /api/v1/sessions/end`. Without `session`: ends the current session, `true`.
+   * Without `session`: ends the current session, `true`.
    * With it: ends only that session, `false` if it isn't current, also for an id this bridge run
    * never gave out.
    */
   endSession(session?: number, call?: CallOptions): Promise<boolean>;
   /** Deletes an ended session and its speech. */
   deleteSession(id: number, call?: CallOptions): Promise<void>;
-  /** `GET /api/v1/sessions`. */
+  /** The sessions still in the buffer plus the current one. */
   listSessions(call?: CallOptions): Promise<SessionList>;
-  /** `POST /api/v1/input/click`: a native click. */
+  /** A native click. */
   click(request: ClickInput, call?: CallOptions): Promise<InputResult>;
-  /** `POST /api/v1/input/keys`. */
+  /** Native key presses. */
   pressKeys(request: KeyPress, call?: CallOptions): Promise<InputResult>;
   /**
-   * `POST /api/v1/input/focus`: brings a window of a browser the bridge started to the
-   * front; with `title`, one whose title contains it.
+   * Brings a window of a browser the bridge started to the front; with `title`, one whose title
+   * contains it.
    */
   focusWindow(
     request: { target: BrowserTarget; title?: string | undefined },
     call?: CallOptions,
   ): Promise<FocusedWindow>;
-  /** `POST /api/v1/input/click` with `capture`: the click and the speech it caused. */
+  /** A native click, and the speech it caused. */
   captureClick(
     request: ClickInput & { capture: CaptureRequest },
     call?: CallOptions,
   ): Promise<InputCapture>;
-  /** `POST /api/v1/input/keys` with `capture`: the keys and the speech they caused. */
+  /** Native key presses, and the speech they caused. */
   captureKeys(
     request: KeyPress & { capture: CaptureRequest },
     call?: CallOptions,

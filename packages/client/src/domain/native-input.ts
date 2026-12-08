@@ -34,7 +34,8 @@ export interface ForegroundWindow {
 export interface InputResult {
   /**
    * The window that was in front right before the input, so the one that got it unless it changed
-   * since. `null`: no window was in front. Missing: the bridge can't tell (not Windows). See docs/usage/native-input.md#which-window-received-the-input.
+   * since. `null`: no window was in front. Missing: the bridge can't tell (not Windows). See
+   * docs/usage/native-input.md#which-window-received-the-input.
    */
   window?: ForegroundWindow | null | undefined;
 }
