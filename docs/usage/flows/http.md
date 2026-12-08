@@ -207,7 +207,7 @@ sequenceDiagram
 Every answer under `/api/v1` (errors and the SSE stream included) carries the API version in the
 `X-SR-Speech-Api-Version` header. The client checks it before it reads the body, so it needs no
 extra request. Another major version stops it; another minor version works as far as the bridge
-has what a call needs (keys with `expectedTarget` are refused by a bridge that doesn't know it).
+has what a call needs (a bridge refuses a field it doesn't know with a `400`).
 Details: [Versioning](../http-api.md#versioning).
 
 ```mermaid
@@ -224,8 +224,8 @@ sequenceDiagram
     else other major version (e.g. "2.0")
         C-->>T: IncompatibleBridgeError (CLI: exit code 2)
     end
-    T->>C: pressKeys("a", { expectedTarget: "mcp" }) against API 1.31
-    C->>B: GET /api/v1/status
-    B-->>C: 200, X-SR-Speech-Api-Version: 1.31
-    Note over C: needs 1.32: BridgeHttpError WRONG_WINDOW,<br/>"… update the bridge", no key sent
+    T->>C: pressKeys("a", { mark: false }) against API 1.33
+    C->>B: POST /api/v1/input/keys {keys, mark: false}
+    B-->>C: 400 INVALID_REQUEST (unknown field mark), no key sent
+    C-->>T: BridgeHttpError
 ```

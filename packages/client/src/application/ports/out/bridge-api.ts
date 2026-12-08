@@ -82,8 +82,7 @@ export interface InputCapture extends InputResult {
 /**
  * The bridge's HTTP API (driven port). Rejects with `BridgeUnreachableError` or
  * `BridgeHttpError` (domain/errors.ts). A `call.signal` that aborts ends the requests of the call,
- * which rejects with the signal's reason. What an older bridge lacks is handled by the adapter
- * (`adapters/out/http/older-bridges.ts`).
+ * which rejects with the signal's reason.
  */
 export interface BridgeApi {
   status(call?: CallOptions): Promise<BridgeStatus>;

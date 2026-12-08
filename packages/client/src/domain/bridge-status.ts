@@ -60,7 +60,7 @@ export interface BridgeStatus {
     focus: InputAvailability;
     /**
      * Whether the bridge can send keys only while a browser it started is in front
-     * (`expectedTarget: 'playwright'`): it knows that option and can read the windows.
+     * (`expectedTarget: 'playwright'`): it can read the windows.
      */
     guardKeys: boolean;
   };

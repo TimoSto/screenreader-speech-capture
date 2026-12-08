@@ -381,7 +381,7 @@ Pages the test opens later need `setFocus()`. That fixture doesn't consume the s
 `pressKeys` and `recordKeys` send their keys only while a browser of the bridge's Playwright server
 is in front (`expectedTarget: 'playwright'`,
 [Requiring a target window](native-input.md#requiring-a-target-window)). The bridge can check that
-only on Windows with API 1.32 or later (`input.guardKeys` of `status()`); elsewhere the keys are
+only where it can read the windows (`input.guardKeys` of `status()`); elsewhere the keys are
 sent unchecked.
 
 A test that types into another window, such as the screen reader's elements list, passes

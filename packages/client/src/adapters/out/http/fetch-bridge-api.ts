@@ -1,5 +1,4 @@
 import {
-  API_VERSION_HEADER,
   FocusedWindowSchema,
   LatestMarkerSchema,
   InputCaptureSchema,
@@ -32,12 +31,7 @@ import type { CallOptions } from '../../../domain/call-options.js';
 import { BridgeHttpError } from '../../../domain/errors.js';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import type { SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
-import type {
-  FocusedWindow,
-  ExpectedTarget,
-  BrowserTarget,
-  InputResult,
-} from '../../../domain/native-input.js';
+import type { FocusedWindow, BrowserTarget, InputResult } from '../../../domain/native-input.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import {
   BridgeTransport,
@@ -56,7 +50,6 @@ import {
   toSession,
   toStatus,
 } from './mappers.js';
-import { checkKeyGuard, dropUnknownMark } from './older-bridges.js';
 import { cancellable } from './signals.js';
 import { resilientFeed } from './resilient-feed.js';
 import { streamSpeech } from './speech-stream.js';
@@ -182,9 +175,9 @@ export class FetchBridgeApi implements BridgeApi {
   }
 
   click(request: ClickInput, call?: CallOptions): Promise<InputResult> {
-    return cancellable(call, async (cancel) =>
+    return cancellable(call, (cancel) =>
       this.#input('/input/click', {
-        body: clickBody(await this.#forBridge(request, cancel)),
+        body: clickBody(request),
         cancel,
         timeoutMs: inputTimeout(),
         input: true,
@@ -193,15 +186,14 @@ export class FetchBridgeApi implements BridgeApi {
   }
 
   pressKeys(request: KeyPress, call?: CallOptions): Promise<InputResult> {
-    return cancellable(call, async (cancel) => {
-      const sendable = await this.#forBridge(request, cancel);
-      return this.#input('/input/keys', {
-        body: keysBody(sendable),
+    return cancellable(call, (cancel) =>
+      this.#input('/input/keys', {
+        body: keysBody(request),
         cancel,
         timeoutMs: inputTimeout(sequenceMs(request)),
         input: true,
-      });
-    });
+      }),
+    );
   }
 
   focusWindow(
@@ -230,7 +222,7 @@ export class FetchBridgeApi implements BridgeApi {
   ): Promise<InputCapture> {
     return cancellable(call, async (cancel) => {
       const body: ClickRequestDto = {
-        ...clickBody(await this.#forBridge(request, cancel)),
+        ...clickBody(request),
         capture: captureBody(request.capture),
       };
       return toInputCapture(
@@ -249,8 +241,7 @@ export class FetchBridgeApi implements BridgeApi {
     call?: CallOptions,
   ): Promise<InputCapture> {
     return cancellable(call, async (cancel) => {
-      const sendable = await this.#forBridge(request, cancel);
-      const body: KeysRequestDto = { ...keysBody(sendable), capture: captureBody(request.capture) };
+      const body: KeysRequestDto = { ...keysBody(request), capture: captureBody(request.capture) };
       return toInputCapture(
         await this.#http.json(InputCaptureSchema, 'POST', '/input/keys', {
           body,
@@ -275,24 +266,6 @@ export class FetchBridgeApi implements BridgeApi {
       this.#clock,
       options,
     );
-  }
-
-  /**
-   * The input request as the bridge can take it, asked before anything is sent, and only for a
-   * request that depends on the bridge's version: rejects keys with an `expectedTarget` that the
-   * bridge doesn't know, and leaves out a `mark: false` it would refuse.
-   */
-  async #forBridge<
-    T extends { mark?: boolean | undefined; expectedTarget?: ExpectedTarget | undefined },
-  >(request: T, cancel: AbortSignal | undefined): Promise<T> {
-    const guarded = request.expectedTarget !== undefined;
-    if (!guarded && request.mark !== false) return request;
-    const response = await this.#http.request('GET', '/status', { cancel });
-    // Only the header is needed.
-    const bridge = response.headers.get(API_VERSION_HEADER);
-    await response.body?.cancel();
-    if (guarded) checkKeyGuard(bridge);
-    return request.mark === false ? dropUnknownMark(request, bridge) : request;
   }
 
   /** An input request without a capture. */

@@ -238,7 +238,6 @@ status.
 - The client checks the version of every answer:
   - **different major version:** error (`IncompatibleBridgeError`, CLI exit code `2`),
   - **newer minor version:** works: minor versions only add.
-  - **older minor version:** works, except for what a call needs from a newer one
-    (`expectedTarget`, API 1.32, and `mark: false`, API 1.34): the client refuses to send keys with
-    `expectedTarget` to a bridge that doesn't know it (`WRONG_WINDOW`, `… update the bridge`), and
-    leaves out `mark: false`. Bridges before API 1.31, the oldest released, are not supported.
+  - **older minor version:** works, except for what a call needs from a newer one: the bridge
+    answers `400` to a field it doesn't know (`mark: false` needs API 1.34). Bridges before API
+    1.33, the oldest released, are not supported.
