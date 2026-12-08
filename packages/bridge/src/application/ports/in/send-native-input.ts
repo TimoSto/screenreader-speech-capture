@@ -43,20 +43,6 @@ export interface SentInput {
   window?: ForegroundWindow | null;
 }
 
-/** Callbacks run at fixed points of an input request. */
-export interface InputHooks {
-  /**
-   * Runs in the input queue right before the input is sent, after the request was checked: no
-   * other input runs between it and the input. If it rejects, nothing is sent.
-   */
-  beforeInject?: (() => Promise<void> | void) | undefined;
-  /**
-   * Runs once, right before the first input goes out: after the last check and after the
-   * request's marker, with nothing in between that lets other work run.
-   */
-  onSend?: (() => void) | undefined;
-}
-
 /**
  * Native input on the machine the bridge runs on (docs/usage/native-input.md). Requests run one
  * after the other. A request stopped by its `signal` or by the bridge shutting down
@@ -64,6 +50,6 @@ export interface InputHooks {
  * The same is true when a request with an `expectedTarget` rejects with `wrong-window`.
  */
 export interface SendNativeInput {
-  click(request: ClickRequest, hooks?: InputHooks): Promise<SentInput>;
-  pressKeys(request: PressKeysRequest, hooks?: InputHooks): Promise<SentInput>;
+  click(request: ClickRequest): Promise<SentInput>;
+  pressKeys(request: PressKeysRequest): Promise<SentInput>;
 }
