@@ -195,7 +195,7 @@ const sentTo = {
     v.description(
       'The window on the VM that was in front right before the action, so the one that got the ' +
         'keys unless it changed since. `null`: no window was in front. Missing: the bridge cannot ' +
-        'tell (not Windows, or older than API 1.31).',
+        'tell (not Windows).',
     ),
   ),
 };

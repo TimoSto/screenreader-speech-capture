@@ -1,6 +1,6 @@
 /** The speech of one test or agent task (docs/usage/speech-capture.md#sessions). */
 export interface Session {
-  /** Increasing, also across bridge restarts (API 1.29). */
+  /** Increasing, also across bridge restarts. */
   id: number;
   name: string;
   /** Optional label that groups sessions (for example one test run), `null` if not set. */
@@ -31,7 +31,7 @@ export interface StartedSession extends Session {
 
 /**
  * A session `id`, `'current'`: the session that is current when the request arrives, or
- * `'active'`: the current session, or all entries when none is current (bridge API 1.23).
+ * `'active'`: the current session, or all entries when none is current.
  */
 export type SessionRef = number | 'current' | 'active';
 

@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
-import type { SpeechFeedOptions } from '../../../application/ports/out/bridge-api.js';
+import type {
+  SpeechFeedEvent,
+  SpeechFeedOptions,
+} from '../../../application/ports/out/bridge-api.js';
 import { BridgeHttpError, BridgeUnreachableError } from '../../../domain/errors.js';
-import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
 import { httpError } from './http-error.js';
 
 function setup() {

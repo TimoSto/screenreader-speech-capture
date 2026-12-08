@@ -1,17 +1,13 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import type { SessionRef } from '../../domain/session.js';
 import type { SpeechEntry } from '../../domain/speech-entry.js';
 import { endOfSpeech, isOtherRun, type SpeechPosition } from '../../domain/speech-position.js';
 import type { BridgeApi } from '../ports/out/bridge-api.js';
 
-/** Largest `limit` the bridge accepts for `GET /api/v1/speech`. */
-export const MAX_PAGE = API_LIMITS.list.max;
-
 /** Reads of the bridge's buffer, as the speech services need them. */
 export class SpeechReader {
-  readonly #api: Pick<BridgeApi, 'status' | 'listSpeech'>;
+  readonly #api: Pick<BridgeApi, 'status' | 'readSpeech'>;
 
-  constructor(api: Pick<BridgeApi, 'status' | 'listSpeech'>) {
+  constructor(api: Pick<BridgeApi, 'status' | 'readSpeech'>) {
     this.#api = api;
   }
 
@@ -28,38 +24,33 @@ export class SpeechReader {
   }
 
   /**
-   * Every entry with `seq > since` (of `session`, if given), across pages, and whether some of them
-   * were already dropped from the bridge's full buffer. With `enough`, paging stops as soon as it
-   * returns true for the entries read so far.
+   * Every entry with `seq > since` (of `session`, if given), and whether some of them were already
+   * dropped from the bridge's full buffer. With `enough`, reading stops as soon as it returns true
+   * for the entries read so far; `batchSize` caps each read.
    */
   async fetchSince(
     since: number,
     {
       session,
       signal,
-      pageSize = MAX_PAGE,
+      batchSize,
       enough,
     }: {
       session?: SessionRef | undefined;
       signal?: AbortSignal | undefined;
-      pageSize?: number;
+      batchSize?: number | undefined;
       enough?: (read: SpeechEntry[]) => boolean;
     },
   ): Promise<{ entries: SpeechEntry[]; truncated: boolean }> {
     const entries: SpeechEntry[] = [];
     let truncated = false;
-    let from = since;
-    for (;;) {
+    signal?.throwIfAborted();
+    for await (const batch of this.#api.readSpeech({ since, session, batchSize }, { signal })) {
+      entries.push(...batch.entries);
+      truncated ||= batch.truncated;
+      if (enough?.(entries)) break;
       signal?.throwIfAborted();
-      const page = await this.#api.listSpeech(
-        { since: from, limit: pageSize, ...(session === undefined ? {} : { session }) },
-        { signal },
-      );
-      entries.push(...page.entries);
-      truncated ||= page.truncated;
-      const last = page.entries.at(-1);
-      if (!page.hasMore || last === undefined || enough?.(entries)) return { entries, truncated };
-      from = last.seq;
     }
+    return { entries, truncated };
   }
 }

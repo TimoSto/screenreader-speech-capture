@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ClientConfig, ClientConfigPatch } from '../../domain/client-config.js';
+import type { ClientConfig } from '../../domain/client-config.js';
 import { ClientConfigError } from '../../domain/errors.js';
-import type { ClientConfigStore } from '../ports/out/client-config-store.js';
+import type { ClientConfigPatch, ClientConfigStore } from '../ports/out/client-config-store.js';
 import { ClientConfigService } from './client-config-service.js';
 
 class MemoryStore implements ClientConfigStore {

@@ -339,11 +339,11 @@ packages/client/src/
                        point, errors
   application/
     ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput
-    ports/out/         ClientConfigStore, BridgeApi, Clock
+    ports/out/         ClientConfigStore, BridgeApi (with its request and answer types), Clock
     services/          ClientConfigService, SpeechCaptureService (transcript, sessions, markers,
                        cursor, readiness; forwards the waits), SpeechWaitService (waits and
                        recordings), NativeInputService (keys, clicks, captures, focus),
-                       SpeechReader (paged reads of the buffer), follow-speech (the live feed with
+                       SpeechReader (reads of the buffer), follow-speech (the live feed with
                        a timer, for the waits), live feed (onSpeech)
   adapters/
     in/cli/            argv → in-ports → stdout + exit code; parsing and output only
@@ -369,6 +369,9 @@ packages/client/src/
 
 The three entry points (`main.ts`, `playwright.ts`, `bin/cli.ts`) read the environment, each what it
 needs; what a variable means (the client's name, the run label) is a rule in `domain/`.
+
+`domain/` holds what the domain uses or the in-ports take or return; the types that only carry a
+call across a driven port are the port's ([decision](decisions.md#the-clients-ports-own-their-messages)).
 
 Unlike the bridge, the client is also used as a library, so the in-port interfaces are its public
 types (users can fake them in their own tests). `SpeechCapture` extends one smaller interface per

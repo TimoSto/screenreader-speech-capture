@@ -1,4 +1,7 @@
-import type { ClientConfig, ClientConfigPatch } from '../../../domain/client-config.js';
+import type { ClientConfig } from '../../../domain/client-config.js';
+
+/** A change to the stored config: a value sets the key, `undefined` removes it, others stay. */
+export type ClientConfigPatch = { [K in keyof ClientConfig]?: ClientConfig[K] | undefined };
 
 /** Where the client's per-user settings live (driven port). */
 export interface ClientConfigStore {

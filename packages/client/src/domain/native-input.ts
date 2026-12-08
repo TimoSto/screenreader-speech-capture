@@ -12,7 +12,7 @@ export type MouseButton = (typeof MOUSE_BUTTONS)[number];
 /** Whose browser the bridge brings to the front: Playwright MCP's, or one of the Playwright server. */
 export type BrowserTarget = (typeof FOCUS_TARGETS)[number];
 
-/** Whose browser must be in front for keys to be sent (API 1.32). */
+/** Whose browser must be in front for keys to be sent. */
 export type ExpectedTarget = BrowserTarget;
 
 /** The window the bridge brought to the front. */
@@ -30,12 +30,12 @@ export interface ForegroundWindow {
   pid: number;
 }
 
-/** What the bridge says about input it sent (API 1.31). */
+/** What the bridge says about input it sent. */
 export interface InputResult {
   /**
    * The window that was in front right before the input, so the one that got it unless it changed
-   * since. `null`: no window was in front. Missing: the bridge can't tell (not Windows, older than
-   * API 1.31). See docs/usage/native-input.md#which-window-received-the-input.
+   * since. `null`: no window was in front. Missing: the bridge can't tell (not Windows). See
+   * docs/usage/native-input.md#which-window-received-the-input.
    */
   window?: ForegroundWindow | null | undefined;
 }

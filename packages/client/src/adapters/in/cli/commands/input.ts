@@ -30,7 +30,7 @@ const CAPTURE_HELP = [
 ];
 const CAPTURE_OPTIONS = ['capture', 'first-within', 'quiet-for', 'timeout', 'settle'] as const;
 
-const WINDOW_HELP = 'names the window that was in front (API 1.31, Windows);';
+const WINDOW_HELP = 'names the window that was in front (Windows);';
 
 const NO_MARK_HELP = [
   '--no-mark keeps the bridge from putting a marker (click: …, keys: …)',
@@ -144,7 +144,7 @@ const FOCUS_MCP: HelpLine = {
   usage: 'focus',
   description: [
     "Bring Playwright MCP's browser window to the front, before press: the",
-    'bridge finds the window of the browser it started (Windows; API 1.21)',
+    'bridge finds the window of the browser it started (Windows)',
   ],
 };
 

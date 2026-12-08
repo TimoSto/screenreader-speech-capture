@@ -124,8 +124,8 @@ export interface NativeInput {
    */
   pressKeys(keys: string | readonly string[], options?: PressKeysOptions): Promise<InputResult>;
   /**
-   * Clicks and records the speech the click causes, on the bridge (API 1.19,
-   * docs/usage/native-input.md#capturing-the-speech-an-input-causes): like `record()`, it waits
+   * Clicks and records the speech the click causes, on the bridge
+   * (docs/usage/native-input.md#capturing-the-speech-an-input-causes): like `record()`, it waits
    * up to `firstWithin` ms for the first speech, then until nothing was said for `quietFor` ms,
    * but the start is taken right before the click and silence is timed where the speech arrives.
    * Moves the speech cursor to the end of what it recorded, so a later wait can't match it.
@@ -143,14 +143,14 @@ export interface NativeInput {
   ): Promise<InputRecording>;
   /**
    * Makes the page's browser window the foreground window. Without `target`, the bridge brings
-   * the window forward itself if it started the browser (a test browser of its Playwright server,
-   * API 1.21); otherwise, and with `target`, a native click on the title bar or on `target`.
+   * the window forward itself if it started the browser (a test browser of its Playwright
+   * server); otherwise, and with `target`, a native click on the title bar or on `target`.
    * With `reload`, the click goes to the corner of the page content and the page is reloaded.
    */
   setFocus(page: FocusablePage, options?: SetFocusOptions): Promise<void>;
   /**
-   * Asks the bridge to bring the page's window to the front (API 1.21,
-   * docs/usage/native-input.md#bringing-the-browser-to-the-front): puts a marker into
+   * Asks the bridge to bring the page's window to the front
+   * (docs/usage/native-input.md#bringing-the-browser-to-the-front): puts a marker into
    * `document.title` for a moment, so the bridge finds this page's window among its Playwright
    * server's browsers. `null` when the bridge can't (a browser it didn't start, not on Windows),
    * so the caller can fall back to a click. Rejects with `BridgeHttpError` `FOCUS_FAILED` when
@@ -158,7 +158,7 @@ export interface NativeInput {
    */
   bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null>;
   /**
-   * Brings Playwright MCP's browser window to the front (API 1.21). Rejects with
+   * Brings Playwright MCP's browser window to the front. Rejects with
    * `BridgeHttpError` `NOT_FOUND` (MCP not running, or no browser yet), `INPUT_DISABLED` or
    * `FOCUS_FAILED`.
    */

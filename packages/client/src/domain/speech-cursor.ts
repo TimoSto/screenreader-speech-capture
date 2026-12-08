@@ -6,7 +6,7 @@ export class SpeechCursor {
   /**
    * `seq` keeps rising across bridge restarts (it starts at the bridge's start time), so a cursor
    * from before a restart reads the new run from its start. The bridge says that such a read is
-   * incomplete (`truncated`, API 1.29).
+   * incomplete (`truncated`).
    */
   #seq = 0;
   /** Counts the explicit moves. */

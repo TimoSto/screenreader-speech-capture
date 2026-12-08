@@ -1,8 +1,8 @@
 // What the `BridgeApi` port promises, run against its adapter on a real bridge and against the fake
 // the other tests use, so the fake can't drift from the bridge.
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import type { BridgeApi } from '../src/application/ports/out/bridge-api.js';
-import type { SpeechFeedEvent } from '../src/domain/feed-event.js';
+import type { BridgeApi, SpeechFeedEvent } from '../src/application/ports/out/bridge-api.js';
+import { readAll } from './fakes.js';
 
 export interface Subject {
   /** The port, as the client of this name. Ask again for each call when two clients take turns. */
@@ -58,24 +58,36 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
     });
   });
 
-  describe('listSpeech', () => {
-    it('lists what came after since, oldest first, in pages', async () => {
+  describe('readSpeech', () => {
+    it('reads what came after since, oldest first, in batches', async () => {
       const subject = await setup();
       await subject.speak('one', 'two', 'three');
-      const api = subject.api();
-      const page = await api.listSpeech({ since: 1, limit: 1 });
-      expect(texts(page.entries)).toEqual(['two']);
-      expect(page).toMatchObject({ hasMore: true, truncated: false });
-      const rest = await api.listSpeech({ since: page.entries[0]!.seq });
-      expect(texts(rest.entries)).toEqual(['three']);
-      expect(rest).toMatchObject({ hasMore: false, truncated: false });
+      const batches = [];
+      for await (const batch of subject.api().readSpeech({ since: 1, batchSize: 1 })) {
+        batches.push({ texts: texts(batch.entries), truncated: batch.truncated });
+      }
+      expect(batches).toEqual([
+        { texts: ['two'], truncated: false },
+        { texts: ['three'], truncated: false },
+      ]);
+    });
+
+    it('reads no further batch once the caller has enough', async () => {
+      const subject = await setup();
+      await subject.speak('one', 'two', 'three');
+      const read: string[] = [];
+      for await (const batch of subject.api().readSpeech({ since: 0, batchSize: 1 })) {
+        read.push(...texts(batch.entries));
+        break;
+      }
+      expect(read).toEqual(['one']);
     });
 
     it('describes speech and markers', async () => {
       const subject = await setup();
       await subject.speak('one');
       await subject.api().mark('step');
-      const { entries } = await subject.api().listSpeech({ since: 0 });
+      const { entries } = await readAll(subject.api().readSpeech({ since: 0 }));
       expect(entries).toMatchObject([
         { seq: 1, kind: 'speech', source: 'tcp', voice: null, sessionId: null },
         { seq: 2, kind: 'marker', source: 'api', connectionId: null, text: 'step' },
@@ -91,7 +103,7 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       await api.startSession({ name: 'two' });
       await subject.speak('second');
       const read = async (session: number | 'current' | 'active') =>
-        texts((await api.listSpeech({ since: 0, session })).entries);
+        texts((await readAll(api.readSpeech({ since: 0, session }))).entries);
       expect(await read(one.id)).toEqual(['first']);
       expect(await read('current')).toEqual(['second']);
       expect(await read('active')).toEqual(['second']);
@@ -101,23 +113,25 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       const subject = await setup();
       const api = subject.api();
       await subject.speak('one');
-      expect(texts((await api.listSpeech({ since: 0, session: 'active' })).entries)).toEqual([
-        'one',
-      ]);
-      await expect(api.listSpeech({ since: 0, session: 'current' })).rejects.toMatchObject(
+      expect(
+        texts((await readAll(api.readSpeech({ since: 0, session: 'active' }))).entries),
+      ).toEqual(['one']);
+      await expect(readAll(api.readSpeech({ since: 0, session: 'current' }))).rejects.toMatchObject(
         notFound,
       );
-      await expect(api.listSpeech({ since: 0, session: 99 })).rejects.toMatchObject(notFound);
+      await expect(readAll(api.readSpeech({ since: 0, session: 99 }))).rejects.toMatchObject(
+        notFound,
+      );
     });
 
     it('says truncated when speech after since was dropped from the full buffer', async () => {
       const subject = await setup({ maxEntries: 2 });
       await subject.speak('one', 'two', 'three');
       const api = subject.api();
-      const page = await api.listSpeech({ since: 0 });
+      const page = await readAll(api.readSpeech({ since: 0 }));
       expect(texts(page.entries)).toEqual(['two', 'three']);
       expect(page.truncated).toBe(true);
-      expect((await api.listSpeech({ since: 1 })).truncated).toBe(false);
+      expect((await readAll(api.readSpeech({ since: 1 }))).truncated).toBe(false);
     });
   });
 
@@ -127,9 +141,9 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       const api = subject.api();
       await subject.speak('one', 'two');
       await api.clear();
-      expect((await api.listSpeech({ since: 0 })).entries).toEqual([]);
+      expect((await readAll(api.readSpeech({ since: 0 }))).entries).toEqual([]);
       await subject.speak('three');
-      expect((await api.listSpeech({ since: 0 })).entries).toMatchObject([{ seq: 3 }]);
+      expect((await readAll(api.readSpeech({ since: 0 }))).entries).toMatchObject([{ seq: 3 }]);
     });
 
     it('clears one scope and keeps the session', async () => {
@@ -139,11 +153,11 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       const session = await api.startSession({ name: 'one' });
       await subject.speak('inside');
       await api.clear('current');
-      expect(texts((await api.listSpeech({ since: 0 })).entries)).toEqual(['outside']);
+      expect(texts((await readAll(api.readSpeech({ since: 0 }))).entries)).toEqual(['outside']);
       expect((await api.listSessions()).currentId).toBe(session.id);
       await subject.speak('again');
       await api.clear('none');
-      expect(texts((await api.listSpeech({ since: 0 })).entries)).toEqual(['again']);
+      expect(texts((await readAll(api.readSpeech({ since: 0 }))).entries)).toEqual(['again']);
     });
 
     it('refuses to clear an ended session, or the current one when none is', async () => {
@@ -259,7 +273,7 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       await expect(api.deleteSession(two.id)).rejects.toMatchObject(invalid);
       await expect(api.deleteSession(two.id + 100)).rejects.toMatchObject(notFound);
       await api.deleteSession(one.id);
-      expect(texts((await api.listSpeech({ since: 0 })).entries)).toEqual(['second']);
+      expect(texts((await readAll(api.readSpeech({ since: 0 }))).entries)).toEqual(['second']);
       expect((await api.listSessions()).sessions.map((s) => s.id)).toEqual([two.id]);
     });
   });
@@ -383,7 +397,7 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       await subject.api().click({ x: 1, y: 2 });
       await subject.api().pressKeys({ keys: 'a', mark: false });
       await subject.api().click({ x: 1, y: 2, mark: false });
-      const { entries } = await subject.api().listSpeech({ since: 0 });
+      const { entries } = await readAll(subject.api().readSpeech({ since: 0 }));
       expect(entries.map((e) => `${e.kind} ${e.text}`)).toEqual([
         'marker keys: h Insert+T',
         'speech Heading',

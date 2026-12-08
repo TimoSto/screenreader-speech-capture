@@ -8,7 +8,7 @@ import {
   BridgeUnreachableError,
   INVALID_RESPONSE,
 } from '../../../domain/errors.js';
-import type { SpeechFeedEvent } from '../../../domain/feed-event.js';
+import type { SpeechFeedEvent } from '../../../application/ports/out/bridge-api.js';
 import { REQUEST_TIMEOUT_MS, type BridgeTransport } from './bridge-transport.js';
 import { parseBody } from './check-body.js';
 import { httpError } from './http-error.js';
@@ -23,7 +23,7 @@ const STREAM_IDLE_MS = 45_000;
 
 /**
  * What one connection to the live feed delivers: the feed events, plus `position` first on a
- * connection without `lastEventId` (API 1.12): the `seq` of the newest entry the bridge had
+ * connection without `lastEventId`: the `seq` of the newest entry the bridge had
  * recorded, from where a reconnect picks up if no entry came before the connection dropped.
  */
 export type StreamEvent = SpeechFeedEvent | { type: 'position'; seq: number };
@@ -41,7 +41,7 @@ export type Connect = (options: ConnectionOptions) => AsyncIterable<StreamEvent>
  * One connection to the live feed (`GET /api/v1/speech/stream`). With `lastEventId` the bridge
  * first replays the buffered entries with `seq > lastEventId`, after a `truncated` if some are
  * missing (all of them if `lastEventId` is above every `seq` the bridge handed out). With
- * `session` (API 1.3), only that session's entries. `resilient-feed.ts` makes the port's feed of
+ * `session`, only that session's entries. `resilient-feed.ts` makes the port's feed of
  * these.
  */
 export async function* streamSpeech(
