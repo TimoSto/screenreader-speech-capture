@@ -144,7 +144,8 @@ packages/bridge/src/
       dto/           domain → API contract mappers, one file per resource
     in/service-proxy/ passes /playwright and /playwright-mcp through to the child services
                      on loopback (HTTP streams and WebSocket tunnels), handing failures to the
-                     server's error format; `service-routes.ts`: each service's upstream path
+                     server's error format; `service-routes.ts`: the routes (path on the
+                     bridge, upstream path, ServiceReachability for the target)
     in/web-ui/       ui-mount: loads the SvelteKit app (dist/ui) and hands it its requests
     common/net/      the child services' loopback host and their routes on the HTTP port
                      (SERVICE_ROUTES: path and scheme, for the proxy and the ready summary),
@@ -172,7 +173,7 @@ packages/bridge/src/
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
   main.ts            composition root: startBridge, the only place adapters are wired to ports
   composition/       its helpers: logging, building the speech core, TCP capture, native
-                     input, the HTTP server, the supervisors and proxy routes, loading
+                     input, the HTTP server, the supervisors, loading
                      robotjs / koffi, `TestSeams` (what tests may replace).
                      Rules belong in the services; this only constructs and connects
   bin/cli.ts         executable: parses argv and handles signals (adapters/in/cli), starts
