@@ -1,6 +1,6 @@
 import { describeAddress, reachableUrls } from '../../common/net/reachable-urls.js';
 import type { ServiceRoute } from '../../common/net/service-route.js';
-import type { BoundPorts } from '../../../application/ports/in/lifecycle.js';
+import type { BoundPorts } from '../../../domain/lifecycle-state.js';
 import type { Status } from '../../../application/ports/in/get-status.js';
 import { SERVICE_NAMES, SERVICE_TITLES, type ServiceName } from '../../../domain/child-service.js';
 import type { Availability } from '../../../domain/availability.js';

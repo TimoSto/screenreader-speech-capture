@@ -2,9 +2,8 @@ import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import {
   assertDistinctPorts,
   configFields,
-  DEFAULT_CONFIG,
-  mergeConfig,
   overriddenFields,
+  startConfig,
   type ConfigField,
 } from '../../domain/config/index.js';
 import { ConfigError } from '../../domain/errors.js';
@@ -29,7 +28,7 @@ export async function loadConfig(
   const overrides = checked(overridesPatch, (field) =>
     field?.includes('.') ? `Invalid ${sourceOf(field as ConfigField)}` : 'Invalid setting',
   );
-  const config = mergeConfig(mergeConfig(DEFAULT_CONFIG, file), overrides);
+  const config = startConfig(file, overrides);
   try {
     assertDistinctPorts(config);
   } catch (error) {

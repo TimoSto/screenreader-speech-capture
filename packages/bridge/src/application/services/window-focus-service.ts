@@ -19,7 +19,7 @@ interface WindowFocusServiceDeps {
   processes: ServiceProcesses;
   clock: Pick<Clock, 'now' | 'sleep'>;
   /** Gets a marker for every focus that worked. */
-  log: Pick<SpeechLog, 'append'>;
+  log: Pick<SpeechLog, 'addMarker'>;
   logger: Logger;
 }
 

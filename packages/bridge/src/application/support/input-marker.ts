@@ -7,16 +7,9 @@ import type { Clock } from '../ports/out/clock.js';
  * (docs/usage/native-input.md#markers-in-the-speech-log). A label too long for a marker is cut.
  */
 export function addInputMarker(
-  log: Pick<SpeechLog, 'append'>,
+  log: Pick<SpeechLog, 'addMarker'>,
   clock: Pick<Clock, 'now'>,
   label: string,
 ): void {
-  log.append({
-    kind: 'marker',
-    text: label.slice(0, API_LIMITS.markerLength),
-    source: 'api',
-    voice: null,
-    connectionId: null,
-    receivedAt: clock.now(),
-  });
+  log.addMarker(label.slice(0, API_LIMITS.markerLength), clock.now());
 }

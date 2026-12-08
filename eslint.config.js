@@ -261,10 +261,12 @@ const hexagonLayers = [
     ['domain', 'application'],
     'The application imports only the domain and itself, never adapters or the composition root.',
   ),
-  hexagonLayer(
-    `application/ports/**/*.${TS}`,
-    ['domain', 'application/ports'],
-    'Ports are the boundary of the application. They must not import the services, their helpers or the contracts between them (application/contracts).',
+  ...['in', 'out'].map((side) =>
+    hexagonLayer(
+      `application/ports/${side}/**/*.${TS}`,
+      ['domain', `application/ports/${side}`],
+      'Ports are the boundary of the application. They must not import the services, their helpers or the contracts between them (application/contracts), and in-ports and out-ports do not import each other: a type both need lives in the domain.',
+    ),
   ),
   hexagonLayer(
     `adapters/in/**/*.${TS}`,

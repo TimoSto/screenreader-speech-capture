@@ -1,4 +1,4 @@
-import type { BoundPorts } from '../in/lifecycle.js';
+import type { BoundPorts } from '../../../domain/lifecycle-state.js';
 
 /**
  * Driven port: the message logged once the bridge is ready, a summary of what runs where

@@ -1,8 +1,4 @@
-/** The ports the listeners are bound to (they differ from a configured port 0). */
-export interface BoundPorts {
-  readonly tcp: number;
-  readonly http: number;
-}
+import type { BoundPorts } from '../../../domain/lifecycle-state.js';
 
 /**
  * Startup and shutdown of the bridge (docs/usage/operations.md#startup,

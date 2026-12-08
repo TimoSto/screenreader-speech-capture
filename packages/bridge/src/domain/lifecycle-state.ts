@@ -1,3 +1,9 @@
+/** The ports the listeners are bound to (they differ from a configured port 0). */
+export interface BoundPorts {
+  readonly tcp: number;
+  readonly http: number;
+}
+
 /** The bridge's state, which the status reports. */
 export type BridgeState = 'starting' | 'ready' | 'stopping';
 

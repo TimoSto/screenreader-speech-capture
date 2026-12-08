@@ -26,7 +26,6 @@ import { buildHttp } from './composition/http.js';
 import { buildNativeInput } from './composition/native-input.js';
 import { buildSpeech } from './composition/speech.js';
 import { createLogging } from './composition/logging.js';
-import { warnOnlyLogger } from './composition/warn-logger.js';
 import { createSupervisors } from './composition/services.js';
 import { buildTcpCapture } from './composition/tcp.js';
 import type { TestSeams } from './composition/test-seams.js';
@@ -96,7 +95,7 @@ interface SaveConfigOptions {
 export async function saveConfig(options: SaveConfigOptions): Promise<string> {
   const store = new FsConfigStore(options.configFile ?? defaultConfigFile());
   const bootstrap = new ConfigBootstrapService({ store, hostCheck: new ListenHostCheck() });
-  await bootstrap.save(options.settings, options.envSources, warnOnlyLogger(options.warn));
+  await bootstrap.save(options.settings, options.envSources, options.warn);
   return store.location;
 }
 
@@ -129,7 +128,9 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   const configLogger = log.for('config');
   options.onLog?.(bridgeLogger);
   for (const warning of warnings) configLogger.warn(warning);
-  const config = await bootstrap.useUsableHosts(loaded, configLogger);
+  const usable = await bootstrap.useUsableHosts(loaded);
+  for (const warning of usable.warnings) configLogger.warn(warning);
+  const { config } = usable;
 
   try {
     const clock = seams.clock ?? new SystemClock();

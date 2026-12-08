@@ -15,7 +15,16 @@ import type { BufferStats, SpeechPage } from './speech-buffer.js';
 import type { SpeechEntry } from './speech-entry.js';
 import type { SpeechListener } from './speech-event.js';
 
-export type SpeechDraft = Omit<SpeechEntry, 'seq' | 'sessionId'>;
+/** A line a capture source heard, as `record` stores it. */
+export interface SpeechLine {
+  readonly text: string;
+  readonly voice: string | null;
+  readonly connectionId: number;
+  readonly source: Exclude<SpeechEntry['source'], 'api'>;
+  readonly receivedAt: Date;
+}
+
+type SpeechDraft = Omit<SpeechEntry, 'seq' | 'sessionId'>;
 
 /** What starting a session did: the session it ended (if one was current), and the new one. */
 export interface SessionStart {
@@ -90,15 +99,32 @@ export class SpeechLog {
     return this.#lastSpeechAt;
   }
 
+  /** Stores a speech line as it came in the current session (if any), and returns it. */
+  record(line: SpeechLine): SpeechEntry {
+    const { text, voice, connectionId, source, receivedAt } = line;
+    return this.#append({ kind: 'speech', text, voice, connectionId, source, receivedAt });
+  }
+
   /**
-   * Stores an entry in the current session (if any) and returns it with its `seq`. A marker's text
-   * is a label (`markerLabel`): trimmed, `invalid` if empty or too long.
+   * Stores a marker in the current session (if any), and returns it. A marker comes from the API
+   * and has no voice or connection. Its text is a label (`markerLabel`): trimmed, `invalid` if
+   * empty or too long.
    */
-  append(draft: SpeechDraft): SpeechEntry {
-    const text = draft.kind === 'marker' ? markerLabel(draft.text) : draft.text;
+  addMarker(label: string, receivedAt: Date): SpeechEntry {
+    const text = markerLabel(label);
+    return this.#append({
+      kind: 'marker',
+      text,
+      source: 'api',
+      voice: null,
+      connectionId: null,
+      receivedAt,
+    });
+  }
+
+  #append(draft: SpeechDraft): SpeechEntry {
     const entry: SpeechEntry = {
       ...draft,
-      text,
       seq: this.#nextSeq++,
       sessionId: this.#currentId,
     };
@@ -142,14 +168,22 @@ export class SpeechLog {
   }
 
   /**
-   * Removes the entries (and markers) of the current session or of the entries outside sessions
-   * (`none`), and returns that scope's id (`null`: outside). The session stays current. `not-found`
-   * for `current` with none current or an id never given out, `invalid` for an ended
-   * session (delete it with `deleteSession` instead). `seq` keeps counting.
+   * Removes entries (and markers), and returns the scope it cleared (as `resolveFilter` gives it).
+   * `seq` keeps counting, and the current session stays current.
+   *
+   * - Without a filter, or `active` with no session current: all entries and the ended sessions.
+   * - `current`, `active` or the current session's id: that session's entries.
+   * - `none`: the entries outside sessions.
+   *
+   * `not-found` for `current` with none current or an id never given out, `invalid` for an ended
+   * session (delete it with `deleteSession` instead).
    */
-  clearScope(filter: SessionFilter): number | null {
+  clear(filter?: SessionFilter): number | null | undefined {
     const scope = this.resolveFilter(filter);
-    if (scope === undefined) throw invalidField('session', 'must be a session id, current or none');
+    if (scope === undefined) {
+      this.#clearAll();
+      return undefined;
+    }
     if (scope !== null && scope !== this.#currentId) {
       throw invalidField(
         'session',
@@ -163,8 +197,7 @@ export class SpeechLog {
     return scope;
   }
 
-  /** Removes all entries and the ended sessions. The current session stays current. */
-  clear(): void {
+  #clearAll(): void {
     this.#entries.clear();
     this.#bySession.clear();
     this.#droppedUpToSeq = 0;

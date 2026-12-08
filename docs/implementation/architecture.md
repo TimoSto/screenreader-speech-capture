@@ -225,8 +225,8 @@ so tests can replace them. `shared/rules` is held to the same rules, since both 
 `tools/architecture/src/architecture.test.ts` lints snippets as files of each layer and checks
 that every rule still fires: a rule that stops matching would otherwise look like one that holds.
 
-In the bridge, a type that both in-ports and out-ports need lives in the domain, so neither folder
-imports the other. A service may use another's in-port (`InputCaptureService` drives
+A type that both in-ports and out-ports need lives in the domain (the bridge's `BoundPorts`), so
+neither folder imports the other; `architecture/layers` enforces it in bridge and client. A service may use another's in-port (`InputCaptureService` drives
 `SendNativeInput`); an interface that only services use is in `application/contracts`, which
 ports and adapters may not import.
 
