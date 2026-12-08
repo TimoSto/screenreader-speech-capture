@@ -67,6 +67,22 @@ const cases: Record<string, Case[]> = {
       code: "import '../playwright.js';",
       rules: [LAYERS, NO_CYCLE],
     },
+    // A type-level `import('…')` is a dependency too, not only `import` / `import type`.
+    {
+      file: bridge('domain/session.ts'),
+      code: "export type X = import('../adapters/out/robotjs/x.js').X;",
+      rules: [LAYERS],
+    },
+    {
+      file: client('application/services/x.ts'),
+      code: "export type X = typeof import('../../adapters/out/http/x.js');",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('domain/session.ts'),
+      code: "export type X = import('./label.js').X;",
+      rules: [],
+    },
     { file: bridge('domain/x.mts'), code: "import '../adapters/x.js';", rules: [LAYERS] },
     { file: bridge('domain/x.cts'), code: "import '../adapters/x.js';", rules: [LAYERS] },
     { file: bridge('application/services/x.ts'), code: "import '../../domain/x.js';", rules: [] },

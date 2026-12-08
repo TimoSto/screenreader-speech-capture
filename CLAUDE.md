@@ -92,7 +92,7 @@ re-exports it). Only `main.ts` knows the client's driven adapters; `playwright.t
 `bin/cli.ts` wire their driving adapter to it.
 
 `eslint.config.js` enforces the layers with three rules. `architecture/layers` (a local rule in
-`tools/architecture/src/layers-rule.js`) resolves every relative and `#lib` import (and `require`) and allows only
+`tools/architecture/src/layers-rule.js`) resolves every relative and `#lib` import (and `require`, and type-level `import('…')`) and allows only
 the folders listed for the file's layer: domain → domain; application → domain, application; ports →
 domain, ports; `in`/`out` adapters → domain, ports (driven adapters and `adapters/common`: out-ports only),
 their own folder, `adapters/common` (plus

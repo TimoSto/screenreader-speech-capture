@@ -213,7 +213,8 @@ ESLint enforces all of this, in `eslint.config.js`, with three rules:
   the package is an error (other packages are imported by name). A file in a folder that no layer
   names may import none of its package's files: a new folder must be given a layer first
   ([decision](decisions.md#layers-are-an-allowlist-of-folders-checked-on-resolved-paths)).
-  `require('…')` is checked like an import.
+  `require('…')` and a type-level `import('…')` (`type X = import('…').Y`) are checked like an
+  import: a type dependency points across the layers as much as a value one.
 - **`architecture/no-cycle`** (`tools/architecture/src/cycle-rule.js`) forbids import cycles
   between the files of a package. In a cycle, which module runs first depends on which is
   imported first, so a value can be read before it is set. Only value imports count: type

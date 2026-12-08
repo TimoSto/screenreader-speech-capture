@@ -13,7 +13,8 @@ import { inside, packageOf, resolveImport, sourceCandidates } from './resolve.js
  * `ownFolderIn` names a folder whose subfolders are closed to each other: a file below it may also
  * import from its own subfolder there, without `allow` listing it.
  * `ignore` is a regex for specifiers that name generated modules, not files (SvelteKit's `./$types`).
- * `require('…')` with a literal is checked like an import.
+ * `require('…')` with a literal and a type-level `import('…')` (`typeof import('…')`, too) are
+ * checked like an import: a type dependency counts as much as a value one.
  */
 
 /** @typedef {{ allow: string[], message: string, ignore?: string, ownFolderIn?: string }} Options */
@@ -79,6 +80,11 @@ export const layersRule = {
       ExportNamedDeclaration: (node) => check(node.source),
       ExportAllDeclaration: (node) => check(node.source),
       ImportExpression: (node) => check(node.source),
+      // typescript-eslint's node, not in ESTree's types: its `argument` is a `TSLiteralType`.
+      /** @param {{ argument?: { type: string, literal?: import('estree').Node } }} node */
+      TSImportType: (node) => {
+        if (node.argument?.type === 'TSLiteralType') check(node.argument.literal);
+      },
       CallExpression: (node) => {
         if (node.callee.type === 'Identifier' && node.callee.name === 'require') {
           const [first] = node.arguments;
