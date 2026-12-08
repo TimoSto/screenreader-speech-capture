@@ -1,7 +1,8 @@
-import type {
-  InputAvailabilityDto,
-  ServiceStatusDto,
-  StatusDto,
+import {
+  API_VERSION,
+  type InputAvailabilityDto,
+  type ServiceStatusDto,
+  type StatusDto,
 } from '@screenreader-speech-capture/shared';
 import type { Status } from '../../../../application/ports/in/get-status.js';
 import type { Availability } from '../../../../domain/availability.js';
@@ -38,7 +39,8 @@ export function toStatusDto({ bridge, tcp, buffer, services, session, input }: S
   return {
     bridge: {
       version: bridge.version,
-      apiVersion: bridge.apiVersion,
+      // The HTTP API's own version, as in the version header: not part of the bridge's status.
+      apiVersion: API_VERSION,
       state: bridge.state,
       startedAt: bridge.startedAt.toISOString(),
     },

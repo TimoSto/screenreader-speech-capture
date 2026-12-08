@@ -18,8 +18,6 @@ interface StatusServiceDeps {
   config: () => Config;
   /** Package version of the bridge. */
   version: string;
-  /** `<major>.<minor>` of the HTTP API. */
-  apiVersion: string;
   /** When this bridge run started. */
   startedAt: Date;
   /** Native input (keys, clicks). */
@@ -37,18 +35,8 @@ export class StatusService implements GetStatus {
   }
 
   status(): Status {
-    const {
-      state,
-      capture,
-      log,
-      supervisors,
-      config,
-      version,
-      apiVersion,
-      startedAt,
-      injector,
-      windows,
-    } = this.#deps;
+    const { state, capture, log, supervisors, config, version, startedAt, injector, windows } =
+      this.#deps;
     const { listener, connections } = capture.captureStatus();
     const { tcp } = config();
     const listed = log.sessions();
@@ -56,7 +44,6 @@ export class StatusService implements GetStatus {
     return {
       bridge: {
         version,
-        apiVersion,
         state: state.current(),
         startedAt,
       },

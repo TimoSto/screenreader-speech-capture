@@ -5,6 +5,7 @@
 // have the same fields. A field one side gains without the other fails here: by type for the
 // types both declare, by the round trip for the status, which the client reshapes.
 import {
+  API_VERSION,
   checkDto,
   type DtoOf,
   type DtoSchema,
@@ -76,7 +77,8 @@ function clientStatus(model: BridgeStatus, derived: { guardKeys: boolean }): Cli
   const availability = (value: Availability) => ({ backend: null, reason: null, ...value });
   return {
     ...rest,
-    bridge: { ...bridge, startedAt: bridge.startedAt.toISOString() },
+    // The API version is the HTTP adapter's, not part of the bridge's model.
+    bridge: { ...bridge, apiVersion: API_VERSION, startedAt: bridge.startedAt.toISOString() },
     tcp: {
       ...tcp,
       connections: tcp.connections.map((connection) => ({
