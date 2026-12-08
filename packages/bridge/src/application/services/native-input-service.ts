@@ -13,7 +13,6 @@ import {
 } from '../../domain/native-input.js';
 import type {
   ClickRequest,
-  InputHooks,
   PressKeysRequest,
   SendNativeInput,
   SentInput,
@@ -21,6 +20,7 @@ import type {
 import type { Clock } from '../ports/out/clock.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
+import type { HookedNativeInput, InputHooks } from '../contracts/hooked-native-input.js';
 import type { ServiceProcesses } from '../contracts/service-processes.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
 import { BROWSER_TARGETS, parseTarget } from '../support/browser-targets.js';
@@ -75,7 +75,7 @@ function parseKeys(keys: string | readonly string[]): KeyChord[] {
  * A request that gets to send its input puts one marker into the speech log first, unless it says
  * `mark: false` (docs/usage/native-input.md#markers-in-the-speech-log).
  */
-export class NativeInputService implements SendNativeInput {
+export class NativeInputService implements SendNativeInput, HookedNativeInput {
   readonly #deps: NativeInputServiceDeps;
 
   constructor(deps: NativeInputServiceDeps) {

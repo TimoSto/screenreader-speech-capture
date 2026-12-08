@@ -125,7 +125,8 @@ packages/bridge/src/
     contracts/       the interfaces between services, which ports and adapters may not import
                      (decisions.md#contracts-between-services-live-in-applicationcontracts-not-in-the-ports):
                      ProcessSupervisor, ChildServices (start, stop), ServiceProcesses (the pid of
-                     a child service), TcpStartup, StartupConfig
+                     a child service), TcpStartup, StartupConfig, HookedNativeInput (input with
+                     hooks that run in the input queue, for InputCaptureService)
     support/         helpers several services use: option checks, abort helpers (linked and
                      shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
                      replay then live events, paced, no gap: watch; followUntil adds the end and
@@ -226,9 +227,9 @@ so tests can replace them. `shared/rules` is held to the same rules, since both 
 that every rule still fires: a rule that stops matching would otherwise look like one that holds.
 
 A type that both in-ports and out-ports need lives in the domain (the bridge's `BoundPorts`), so
-neither folder imports the other; `architecture/layers` enforces it in bridge and client. A service may use another's in-port (`InputCaptureService` drives
-`SendNativeInput`); an interface that only services use is in `application/contracts`, which
-ports and adapters may not import.
+neither folder imports the other; `architecture/layers` enforces it in bridge and client. An interface that only services use is in `application/contracts`, which ports and adapters may
+not import (`InputCaptureService` drives `NativeInputService` through `HookedNativeInput`, not
+through the `SendNativeInput` in-port).
 
 **Extending:**
 
@@ -268,7 +269,8 @@ be required to build or start it:
   [input markers](../usage/native-input.md#markers-in-the-speech-log) to the `SpeechLog`
   (`addInputMarker` in `application/support`), the former before `onSend`.
 - `InputCaptureService` (the `CaptureInput` port, a request with `capture`) drives
-  `NativeInputService` with two hooks that run inside that queue: `beforeInject` waits for
+  `NativeInputService` through the `HookedNativeInput` contract, with two hooks that run inside
+  that queue: `beforeInject` waits for
   `settleMs` of silence if asked, and `onSend` reads the start `seq` right before the input goes
   out ([decision](decisions.md#captures-of-native-input-run-on-the-bridge)). After the input it follows
   the log with `followUntil`, and the domain's `CaptureWindow` times the silence from the entries'

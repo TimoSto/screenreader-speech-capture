@@ -1072,9 +1072,11 @@ part of a cycle.
 
 Some interfaces are implemented by one service and used by another: `ProcessSupervisor`
 (`SupervisedService`), `ChildServices` and `ServiceProcesses` (`ChildServicesService`), `TcpStartup`
-(`TcpStartupService`) and `StartupConfig` (a view of `ConfigService` that may change the
-configuration in use). They used to sit in `application/support/` with the helpers, which hid them:
-the folder said "helpers", and a new contract had no clear home.
+(`TcpStartupService`), `StartupConfig` (a view of `ConfigService` that may change the
+configuration in use) and `HookedNativeInput` (`NativeInputService`). They used to sit in
+`application/support/` with the helpers, which hid them: the folder said "helpers", and a new
+contract had no clear home. The input hooks were on the `SendNativeInput` in-port, so any driving
+adapter could have run code inside the input queue; only `InputCaptureService` needs them.
 
 They are not ports either. A port is where the application meets the outside, so every port can be
 driven from outside, or drives something outside. These interfaces are between collaborators inside
