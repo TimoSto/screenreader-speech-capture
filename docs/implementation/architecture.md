@@ -370,8 +370,8 @@ packages/client/src/
 The three entry points (`main.ts`, `playwright.ts`, `bin/cli.ts`) read the environment, each what it
 needs; what a variable means (the client's name, the run label) is a rule in `domain/`.
 
-`domain/` holds what the domain uses or the in-ports return; the types that only carry a call
-across `BridgeApi` are the port's ([decision](decisions.md#the-clients-ports-own-their-messages)).
+`domain/` holds what the domain uses or the in-ports take or return; the types that only carry a
+call across a driven port are the port's ([decision](decisions.md#the-clients-ports-own-their-messages)).
 
 Unlike the bridge, the client is also used as a library, so the in-port interfaces are its public
 types (users can fake them in their own tests). `SpeechCapture` extends one smaller interface per

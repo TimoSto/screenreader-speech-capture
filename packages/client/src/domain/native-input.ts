@@ -12,7 +12,7 @@ export type MouseButton = (typeof MOUSE_BUTTONS)[number];
 /** Whose browser the bridge brings to the front: Playwright MCP's, or one of the Playwright server. */
 export type BrowserTarget = (typeof FOCUS_TARGETS)[number];
 
-/** Whose browser must be in front for keys to be sent (API 1.32). */
+/** Whose browser must be in front for keys to be sent. */
 export type ExpectedTarget = BrowserTarget;
 
 /** The window the bridge brought to the front. */

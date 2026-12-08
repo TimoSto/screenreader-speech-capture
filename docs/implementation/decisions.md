@@ -264,15 +264,17 @@ facts. The rules on these types are not copied: they are in `shared/rules`.
 ## The client's ports own their messages
 
 A type belongs in the client's `domain/` when the domain's own code uses it, or when it is part of
-the model that the in-ports return to users (`SpeechEntry`, `Session`, `InputResult`, the windows).
+the model that the in-ports take from or return to users (`SpeechEntry`, `Session`, `InputResult`,
+`ExpectedTarget`, the windows).
 A type that only carries a request or an answer across a driven port belongs to that port:
 `BridgeApi` declares `SpeechPage`, `KeyPress`, `ClickInput`, `CaptureRequest`, `InputCapture` and
 `SpeechFeedOptions`, and the service maps `InputCapture` to the public `InputRecording`. The bridge
 does the same (`InputCaptureResult` is declared by its in-port `capture-input.ts`).
 
 In `domain/` such types would make the model a store of paging flags and request options that no
-rule there reads, and the next refactor could move them back as easily. The port's comments say what
-a message means; endpoints and the API versions a field needs stay in `adapters/out/http/`
+rule there reads. `packages/client/test/domain-types.test.ts` keeps them out: it fails for a type in
+`domain/` that neither the domain nor an in-port uses. The port's comments say what a message means;
+endpoints and the API versions a field needs stay in `adapters/out/http/`
 ([#610](https://github.com/TimoSto/screenreader-speech-capture/issues/610)).
 
 ## The UI's view model is the DTOs
