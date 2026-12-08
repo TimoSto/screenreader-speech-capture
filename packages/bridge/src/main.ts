@@ -4,7 +4,7 @@ import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import { setMaxListeners } from 'node:events';
 import { SERVICE_ROUTES } from './adapters/common/net/service-route.js';
 import { bridgeApiUrl } from './adapters/in/web-ui/ui-mount.js';
-import { ListenHostCheck } from './adapters/common/net/host-check.js';
+import { ListenHostCheck } from './adapters/out/net/listen-host-check.js';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
 import { readySummary } from './adapters/out/log/ready-summary.js';
 import { FsConfigStore } from './adapters/out/fs-config/fs-config-store.js';

@@ -1,8 +1,12 @@
 import { describeAddress, reachableUrls } from '../../common/net/reachable-urls.js';
 import type { ServiceRoute } from '../../common/net/service-route.js';
 import type { BoundPorts } from '../../../domain/lifecycle-state.js';
-import type { Status } from '../../../application/ports/in/get-status.js';
-import { SERVICE_NAMES, SERVICE_TITLES, type ServiceName } from '../../../domain/child-service.js';
+import {
+  SERVICE_NAMES,
+  SERVICE_TITLES,
+  type ServiceName,
+  type ServiceStatus,
+} from '../../../domain/child-service.js';
 import type { Availability } from '../../../domain/availability.js';
 import type { Config } from '../../../domain/config/index.js';
 
@@ -11,7 +15,7 @@ interface SummaryInput {
   /** Each child service's path and scheme on the HTTP port (the proxy's routes). */
   routes: Readonly<Record<ServiceName, ServiceRoute>>;
   ports: BoundPorts;
-  services: Status['services'];
+  services: Readonly<Record<ServiceName, ServiceStatus>>;
   /** Whether the web UI is served on the HTTP port. */
   webUi: boolean;
   /** Off: the reason is logged when it loads. */

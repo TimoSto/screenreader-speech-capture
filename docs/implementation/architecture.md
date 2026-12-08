@@ -114,7 +114,8 @@ packages/bridge/src/
                      WindowSystem, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
                      PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
-                     ReadyMessage (the summary logged once the bridge is ready)
+                     ReadyMessage (the summary logged once the bridge is ready), HostCheck (whether
+                     a host of the config can be listened on)
     services/        use-case implementations (only depend on domain + ports): SpeechService,
                      SessionService, WaitForSpeechService, NativeInputService,
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
@@ -150,7 +151,7 @@ packages/bridge/src/
     common/net/      the child services' loopback host and their routes on the HTTP port
                      (SERVICE_ROUTES: path and scheme, for the proxy and the ready summary),
                      listen helper (PortUnavailableError for a port in use or not
-                     allowed, else ListenError), port probe, reachable URLs of a listener,
+                     allowed, else ListenError), reachable URLs of a listener,
                      used by in and out adapters
     in/cli/          flags / env → startup overrides (win over the config file)
     out/memory/      in-process event bus
@@ -158,9 +159,10 @@ packages/bridge/src/
     out/process/     ProcessRunner on child processes: prepare, spawn, port check,
                      process-tree kill (SupervisedService holds the readiness and restart rules);
                      the runner chooses the loopback host the program binds to and probes it
+                     (port probe)
     out/npm/         per-version npm install into a temp folder, renamed when complete
     out/playwright/  the Playwright server as such a program (installs the configured version)
-    out/mcp/         Playwright MCP as such a program
+    out/mcp/         Playwright MCP as such a program, and which of its output is its start banner
     out/robotjs/     InputInjector on @jitsi/robotjs (mouse click, key chords)
     out/win32/       WindowSystem on koffi + user32 (process tree, top-level windows, foreground),
                      the numpad keys robotjs can't send
@@ -171,6 +173,7 @@ packages/bridge/src/
     out/clock/       system clock
     out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
+    out/net/         HostCheck by listening on the host for a moment
   main.ts            composition root: startBridge, the only place adapters are wired to ports
   composition/       its helpers: logging, building the speech core, TCP capture, native
                      input, the HTTP server, the supervisors, loading
@@ -196,8 +199,9 @@ composition root (`main.ts` + `composition/` in the bridge, `main.ts` in the cli
 concrete adapters (the client's other entry points, `playwright.ts` and `bin/cli.ts`, wire their
 [driving adapter](#client-hexagonal) to what `main.ts` exports). Adapters don't import the concrete services, the composition root or
 each other (`in` ↔ `out`); the executables in `bin/` sit outside the adapters and call `main.ts`.
-A driven adapter imports its own folder and, of the other driven adapters, only `process`, `npm`,
-`input` and `platform`. A driving adapter imports its own folder and, of the other driving adapters,
+A driven adapter imports its own folder, the out-ports (never the in-ports: a type both need lives in
+the domain) and, of the other driven adapters, only `process`, `npm` and `input`; `platform` is for
+the composition root. A driving adapter imports its own folder and, of the other driving adapters,
 only the HTTP server's interfaces for what it hosts (`http/pass-through.ts`, `http/ui-handler.ts`):
 the proxy and the web UI depend on their host, never the reverse.
 

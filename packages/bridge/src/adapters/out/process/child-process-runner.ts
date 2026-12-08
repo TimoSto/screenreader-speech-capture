@@ -6,7 +6,7 @@ import type {
   RunningProcess,
 } from '../../../application/ports/out/process-runner.js';
 import { CHILD_HOST } from '../../common/net/child-host.js';
-import { portOpen } from '../../common/net/port-probe.js';
+import { portOpen } from './port-probe.js';
 import { childEnv, killTree, pipeLines, trackTree, treeSpawnOptions } from './process-tree.js';
 import type { Command, Prepare } from './types.js';
 
