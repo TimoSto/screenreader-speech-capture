@@ -87,10 +87,25 @@ const statusDto = (apiVersion = '1.4'): StatusDto => ({
     port: 4449,
     encoding: 'windows-1252',
     connections: [{ id: 1, voice: null, connectedAt: '2026-11-12T09:00:00.000Z' }],
+    lastSpeechAt: null,
   },
   buffer: { size: 0, maxEntries: 10, firstSeq: null, lastSeq: null },
-  playwright: { state: 'stopped', version: '1.0.0', port: 3000, restarts: 0, exitCode: null },
-  mcp: { state: 'stopped', version: '0.0.1', port: 8931, restarts: 0, exitCode: null },
+  playwright: {
+    state: 'stopped',
+    version: '1.0.0',
+    port: 3000,
+    restarts: 0,
+    exitCode: null,
+    lastError: null,
+  },
+  mcp: {
+    state: 'stopped',
+    version: '0.0.1',
+    port: 8931,
+    restarts: 0,
+    exitCode: null,
+    lastError: null,
+  },
   session: { current: sessionDto, count: 1 },
   input: {
     native: { available: true, backend: 'robotjs', reason: null },
@@ -246,61 +261,28 @@ describe('FetchBridgeApi requests', () => {
     ]);
   });
 
-  /** A bridge that speaks `version` (`null`: no version header) and takes any input. */
-  const versioned = (version: string | null) =>
-    fakeFetch(({ method }) => {
-      const headers: Record<string, string> =
-        version === null ? {} : { 'x-sr-speech-api-version': version };
-      return method === 'GET'
-        ? new Response(JSON.stringify(statusDto(version ?? '1.21')), { headers })
-        : new Response('{}', { headers });
-    });
-
-  it('asks for the API version before keys with an expected target', async () => {
-    const { fetch, calls } = versioned('1.32');
-    await api(fetch).pressKeys({ keys: 'a', expectedTarget: 'mcp' });
+  it('sends expectedTarget and mark: false as they are, without asking for the version', async () => {
+    const { fetch, calls } = fakeFetch(() => json({}));
+    const bridge = api(fetch);
+    await bridge
+      .pressKeys({ keys: 'a', expectedTarget: 'mcp', mark: false })
+      .catch(() => undefined);
+    await bridge.click({ x: 1, y: 2, mark: false }).catch(() => undefined);
+    await bridge
+      .captureKeys({ keys: 'a', expectedTarget: 'mcp', capture: {} })
+      .catch(() => undefined);
     expect(calls.map(({ method, url, body }) => [method, url, body])).toEqual([
-      ['GET', 'http://vm:5151/api/v1/status', undefined],
-      ['POST', 'http://vm:5151/api/v1/input/keys', { keys: 'a', expectedTarget: 'mcp' }],
-    ]);
-  });
-
-  it.each(['1.31', '1.24', null])(
-    'sends no guarded keys to a bridge that speaks API %s',
-    async (version) => {
-      const { fetch, calls } = versioned(version);
-      const bridge = api(fetch);
-      for (const send of [
-        () => bridge.pressKeys({ keys: 'a', expectedTarget: 'mcp' }),
-        () => bridge.captureKeys({ keys: 'a', expectedTarget: 'mcp', capture: {} }),
-      ]) {
-        await expect(send()).rejects.toMatchObject({
-          code: 'WRONG_WINDOW',
-          message: expect.stringContaining('No key was sent') as string,
-        });
-      }
-      expect(calls.map((c) => c.method)).toEqual(['GET', 'GET']);
-    },
-  );
-
-  it('sends mark: false to a bridge that knows it, and only then', async () => {
-    const { fetch, calls } = versioned('1.34');
-    await api(fetch).pressKeys({ keys: 'a', mark: false });
-    await api(fetch).click({ x: 1, y: 2, mark: true });
-    expect(calls.map(({ method, body }) => [method, body])).toEqual([
-      ['GET', undefined],
-      ['POST', { keys: 'a', mark: false }],
-      ['POST', { x: 1, y: 2 }],
-    ]);
-  });
-
-  it.each(['1.33', null])('leaves mark out for a bridge that speaks API %s', async (version) => {
-    const { fetch, calls } = versioned(version);
-    await api(fetch).pressKeys({ keys: 'a', mark: false });
-    await api(fetch).click({ x: 1, y: 2, mark: false });
-    expect(calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([
-      { keys: 'a' },
-      { x: 1, y: 2 },
+      [
+        'POST',
+        'http://vm:5151/api/v1/input/keys',
+        { keys: 'a', expectedTarget: 'mcp', mark: false },
+      ],
+      ['POST', 'http://vm:5151/api/v1/input/click', { x: 1, y: 2, mark: false }],
+      [
+        'POST',
+        'http://vm:5151/api/v1/input/keys',
+        { keys: 'a', expectedTarget: 'mcp', capture: {} },
+      ],
     ]);
   });
 
@@ -396,20 +378,13 @@ describe('FetchBridgeApi requests', () => {
   });
 
   it('maps when speech last arrived and why a service failed', async () => {
-    const dto = statusDto('1.33');
+    const dto = statusDto();
     dto.tcp.lastSpeechAt = null;
     dto.mcp.lastError = 'exited with code 1';
     const { fetch } = fakeFetch(() => json(dto));
     const status = await api(fetch).status();
     expect(status.tcp.lastSpeechAt).toBeNull();
     expect(status.mcp.lastError).toBe('exited with code 1');
-  });
-
-  it('takes a status of a bridge before 1.33: no last error, speech time unknown', async () => {
-    const { fetch } = fakeFetch(() => json(statusDto('1.32')));
-    const status = await api(fetch).status();
-    expect(status.tcp.lastSpeechAt).toBeUndefined();
-    expect(status.mcp.lastError).toBeNull();
   });
 
   it('checks the version header of every answer before its body, errors included', async () => {
@@ -435,17 +410,13 @@ describe('FetchBridgeApi requests', () => {
     await expect(api(fetch).status()).resolves.toBeTruthy();
   });
 
-  it.each([
-    ['1.32', true, true],
-    ['1.31', true, false],
-    ['1.32', false, false],
-  ])(
-    'says whether a bridge of API %s that reads windows (%s) guards keys: %s',
-    async (apiVersion, available, guardKeys) => {
-      const dto = statusDto(apiVersion);
+  it.each([true, false])(
+    'guards keys where the bridge reads the windows: %s',
+    async (available) => {
+      const dto = statusDto();
       dto.input.focus = { ...dto.input.focus, available };
       const { fetch } = fakeFetch(() => json(dto));
-      expect((await api(fetch).status()).input.guardKeys).toBe(guardKeys);
+      expect((await api(fetch).status()).input.guardKeys).toBe(available);
     },
   );
 

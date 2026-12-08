@@ -72,9 +72,7 @@ export function seenText(entries: SpeechEntry[]): string {
 const availability = ({ available, backend, reason }: InputAvailability): string =>
   available ? `on (${backend ?? '?'})` : `off (${reason ?? 'unknown'})`;
 
-/** Empty for a bridge that doesn't report it (before API 1.33). */
-function lastSpeech(at: string | null | undefined): string {
-  if (at === undefined) return '';
+function lastSpeech(at: string | null): string {
   return at === null ? ', no speech yet' : `, last speech ${at}`;
 }
 

@@ -103,7 +103,7 @@ const ServiceStatusOutput = v.object({
     v.nullable(v.string()),
     v.description(
       'Why the last start failed or the service exited unexpectedly (it stays after a ' +
-        'successful restart), `null` if none, or the bridge is older than API 1.33.',
+        'successful restart), `null` if none.',
     ),
   ),
 });
@@ -137,10 +137,10 @@ const bridgeStatusEntries = {
       v.description('Empty until the screen reader has spoken: the voice connects then.'),
     ),
     lastSpeechAt: v.pipe(
-      v.optional(v.nullable(v.string())),
+      v.nullable(v.string()),
       v.description(
         'ISO 8601, UTC. When the newest speech of this bridge run arrived, `null` before the ' +
-          'first. Missing: a bridge older than API 1.33.',
+          'first.',
       ),
     ),
   }),

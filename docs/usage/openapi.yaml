@@ -1374,6 +1374,7 @@ components:
             - port
             - encoding
             - connections
+            - lastSpeechAt
         buffer:
           type: object
           properties:
@@ -1724,6 +1725,7 @@ components:
         - port
         - restarts
         - exitCode
+        - lastError
       description: A child service (docs/usage/operations.md#child-service-crashes).
     ServiceConfigPatch:
       type: object

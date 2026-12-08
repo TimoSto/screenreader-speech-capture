@@ -595,6 +595,7 @@ export class FakeBridgeApi implements BridgeApi {
         port: 4449,
         encoding: 'windows-1252',
         connections: [],
+        lastSpeechAt: null,
       },
       buffer: {
         size: this.entries.length,

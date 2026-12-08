@@ -26,7 +26,6 @@ import type {
 import type { FocusedWindow, InputResult } from '../../../domain/native-input.js';
 import type { Session } from '../../../domain/session.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
-import { canGuardKeys } from './api-features.js';
 
 export function clickBody(request: ClickInput): ClickRequestDto {
   return {
@@ -108,7 +107,7 @@ const toServiceStatus = (dto: ServiceStatusDto): ServiceStatus => ({
   port: dto.port,
   restarts: dto.restarts,
   exitCode: dto.exitCode,
-  lastError: dto.lastError ?? null,
+  lastError: dto.lastError,
 });
 
 const toInputAvailability = (dto: InputAvailabilityDto): InputAvailability => ({
@@ -155,6 +154,6 @@ export const toStatus = ({
   input: {
     native: toInputAvailability(input.native),
     focus: toInputAvailability(input.focus),
-    guardKeys: canGuardKeys(bridge.apiVersion, input.focus.available),
+    guardKeys: input.focus.available,
   },
 });

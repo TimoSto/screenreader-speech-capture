@@ -435,12 +435,12 @@ The client only refuses a bridge with another **major** API version. The package
 [released separately](development.md#releases), so a client does meet older and newer bridges. A
 newer minor version only adds. For an older one, the client once required a minimum
 (`MIN_BRIDGE_API`) and planned a check per function; that blocked calls an older bridge serves well.
-Instead it only guards what an older bridge would get wrong silently: keys with `expectedTarget`
-(API 1.32) are not sent to a bridge that doesn't know it, and `mark: false` (API 1.34) is left out
-([Versioning](../usage/http-api.md#versioning)). The client once also explained other failures of
-older bridges; that went with the bridges before API 1.31, which no release ever had (versions
-below 1.0.0 promise no compatibility,
-[#361](https://github.com/TimoSto/screenreader-speech-capture/issues/361)).
+Nor does it guard single features: since API 1.25 a bridge refuses a field it doesn't know
+([The bridge refuses what it would ignore](#the-bridge-refuses-what-it-would-ignore)), so a call
+that needs a newer one fails with a `400` instead of doing something else. The client once guarded
+`expectedTarget` (API 1.32) and left out `mark: false` (API 1.34) for older bridges, and explained
+their failures; that went once every released bridge spoke API 1.33 or later (versions below 1.0.0
+promise no compatibility, [#361](https://github.com/TimoSto/screenreader-speech-capture/issues/361)).
 
 ## The speech log owns the buffer and session rules
 
