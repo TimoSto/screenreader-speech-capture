@@ -8,7 +8,6 @@ import type { BufferStats } from '../../../domain/speech-buffer.js';
 export interface Status {
   bridge: {
     version: string;
-    apiVersion: string;
     state: BridgeState;
     startedAt: Date;
   };

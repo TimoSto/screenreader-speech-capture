@@ -39,7 +39,6 @@ function setup(capture: CaptureStatus) {
     },
     config: () => DEFAULT_CONFIG,
     version: '1.2.3',
-    apiVersion: '1.0',
     startedAt: STARTED_AT,
     injector: { availability: { available: true, backend: 'robotjs' } },
     windows: { availability: { available: false, reason: 'only on Windows' } },
@@ -73,7 +72,6 @@ describe('StatusService', () => {
     expect(status.status()).toEqual({
       bridge: {
         version: '1.2.3',
-        apiVersion: '1.0',
         state: 'ready',
         startedAt: STARTED_AT,
       },
