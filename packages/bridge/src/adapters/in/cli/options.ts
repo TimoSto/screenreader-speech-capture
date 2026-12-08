@@ -1,6 +1,6 @@
 import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { parseArgs } from 'node:util';
-import type { ConfigField } from '../../../domain/config/index.js';
+import { type ConfigField, DEFAULT_CONFIG } from '../../../domain/config/index.js';
 
 // Flags and environment variables (docs/usage/configuration.md#cli-flags). Values are only parsed
 // here; the configuration checks their ranges and names the flag in its error.
@@ -13,6 +13,7 @@ interface Setting {
   /** `on` / `off`: a switch that sets the setting to `true` / `false`. `list`: comma-separated. */
   kind: 'string' | 'integer' | 'list' | 'on' | 'off';
   arg?: string;
+  /** The help's text. `helpText` adds the default from `DEFAULT_CONFIG` where there is one. */
   description: string;
 }
 
@@ -22,35 +23,35 @@ const SETTINGS: readonly Setting[] = [
     field: 'tcp.host',
     kind: 'string',
     arg: '<addr>',
-    description: 'Interface for the speech TCP listener (default 127.0.0.1)',
+    description: 'Interface for the speech TCP listener',
   },
   {
     flag: 'tcp-port',
     field: 'tcp.port',
     kind: 'integer',
     arg: '<n>',
-    description: 'Port the socket voice connects to (default 4449)',
+    description: 'Port the socket voice connects to',
   },
   {
     flag: 'tcp-encoding',
     field: 'tcp.encoding',
     kind: 'string',
     arg: '<enc>',
-    description: 'Code page of the incoming text (default windows-1252)',
+    description: 'Code page of the incoming text',
   },
   {
     flag: 'http-host',
     field: 'http.host',
     kind: 'string',
     arg: '<addr>',
-    description: 'Interface for HTTP, the way in to Playwright and MCP too (default 0.0.0.0)',
+    description: 'Interface for HTTP, the way in to Playwright and MCP too',
   },
   {
     flag: 'http-port',
     field: 'http.port',
     kind: 'integer',
     arg: '<n>',
-    description: 'HTTP API, web UI, Playwright server and MCP (default 5151)',
+    description: 'HTTP API, web UI, Playwright server and MCP',
   },
   {
     flag: 'allowed-hosts',
@@ -64,7 +65,7 @@ const SETTINGS: readonly Setting[] = [
     field: 'playwright.port',
     kind: 'integer',
     arg: '<n>',
-    description: 'Internal loopback port of the Playwright server (default 3000)',
+    description: 'Internal loopback port of the Playwright server',
   },
   {
     flag: 'playwright-version',
@@ -78,7 +79,7 @@ const SETTINGS: readonly Setting[] = [
     field: 'mcp.port',
     kind: 'integer',
     arg: '<n>',
-    description: 'Internal loopback port of Playwright MCP (default 8931)',
+    description: 'Internal loopback port of Playwright MCP',
   },
   {
     flag: 'no-playwright',
@@ -92,7 +93,7 @@ const SETTINGS: readonly Setting[] = [
     field: 'log.level',
     kind: 'string',
     arg: '<level>',
-    description: 'error, warn, info (default) or debug',
+    description: 'error, warn, info or debug',
   },
   {
     flag: 'bridge-log',
@@ -241,8 +242,25 @@ export function parseCli(argv: readonly string[], env: NodeJS.ProcessEnv): CliOp
   return result;
 }
 
+/**
+ * The default of `field` as the help shows it, from `DEFAULT_CONFIG` so the help can't drift from
+ * it. `undefined` where there is nothing to show: a switch, an empty list, no value (`null`).
+ */
+function defaultOf(field: ConfigField | undefined): string | undefined {
+  if (field === undefined) return undefined;
+  const [section, key] = field.split('.') as [keyof typeof DEFAULT_CONFIG, string];
+  const value: unknown = (DEFAULT_CONFIG[section] as Readonly<Record<string, unknown>>)[key];
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
+}
+
 export function helpText(): string {
-  const rows = SETTINGS.map((s) => [`--${s.flag}${s.arg ? ` ${s.arg}` : ''}`, s.description]);
+  const rows = SETTINGS.map((s) => {
+    const fallback = defaultOf(s.field);
+    return [
+      `--${s.flag}${s.arg ? ` ${s.arg}` : ''}`,
+      fallback === undefined ? s.description : `${s.description} (default ${fallback})`,
+    ];
+  });
   rows.push(
     ['--save-config', 'Save the settings given as flags to the config file, and exit'],
     ['-h, --help', 'Show this help'],

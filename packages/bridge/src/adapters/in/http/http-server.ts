@@ -14,7 +14,7 @@ import type { WaitForSpeech } from '../../../application/ports/in/wait-for-speec
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Config } from '../../../domain/config/index.js';
 import { AppError } from '../../../domain/errors.js';
-import { type AccessOptions, accessFor, checkAccess, surfaceOf } from './access.js';
+import { type AccessOptions, accessFor, checkAccess, isApiPath, surfaceOf } from './access.js';
 import { listen } from '../../common/net/listen.js';
 import { describeListener } from '../../common/net/reachable-urls.js';
 import { sendError, sendSocketError } from './errors.js';
@@ -237,17 +237,12 @@ export class HttpServer {
   }
 }
 
-/** Whether `pathname` is the API's (`/api/v1`, `/api/v1/…`). An unknown one is an API 404. */
 /** `Upgrade` is a comma-separated list of protocols, compared case-insensitively. */
 function isWebSocketUpgrade(req: http.IncomingMessage): boolean {
   const header = req.headers.upgrade ?? '';
   return header
     .split(',')
     .some((token) => token.trim().toLowerCase().split('/')[0] === 'websocket');
-}
-
-function isApiPath(pathname: string): boolean {
-  return pathname === API_PREFIX || pathname.startsWith(`${API_PREFIX}/`);
 }
 
 /** The request target as a URL. An absolute-form target such as `http://[` doesn't parse. */

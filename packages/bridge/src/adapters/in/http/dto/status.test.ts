@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { AT_ISO, session, status } from '../../../../../test/dto-fixtures.js';
 import { toSessionDto } from './session.js';
 import { toStatusDto } from './status.js';
@@ -8,7 +9,7 @@ describe('toStatusDto', () => {
     expect(toStatusDto(status(session()))).toEqual({
       bridge: {
         version: '0.1.0',
-        apiVersion: '1.4',
+        apiVersion: API_VERSION,
         state: 'ready',
         startedAt: AT_ISO,
       },

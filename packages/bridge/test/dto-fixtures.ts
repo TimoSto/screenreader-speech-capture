@@ -43,7 +43,6 @@ export const service = (state: ServiceStatus['state']): ServiceStatus => ({
 export const status = (current: Status['session']['current']): Status => ({
   bridge: {
     version: '0.1.0',
-    apiVersion: '1.4',
     state: 'ready',
     startedAt: AT,
   },

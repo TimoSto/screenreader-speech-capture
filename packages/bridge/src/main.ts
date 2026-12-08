@@ -2,7 +2,6 @@
 // adapters (docs/implementation/architecture.md).
 import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import { setMaxListeners } from 'node:events';
-import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { SERVICE_ROUTES } from './adapters/common/net/service-route.js';
 import { bridgeApiUrl } from './adapters/in/web-ui/ui-mount.js';
 import { ListenHostCheck } from './adapters/common/net/host-check.js';
@@ -187,7 +186,6 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       supervisors,
       config: activeConfig,
       version,
-      apiVersion: API_VERSION,
       startedAt,
       injector,
       windows,

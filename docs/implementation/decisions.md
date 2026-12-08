@@ -663,6 +663,10 @@ second driving adapter would have inherited its vocabulary and its versioning. N
 `pnpm typecheck` until it has a code. The wire format did not change. `details` (`field`, `target`,
 `session`) is still the body's shape.
 
+The API version follows the same rule. The composition root used to hand `API_VERSION` to
+`StatusService`, whose `Status` carried it only for the HTTP adapter to write back out. Now `Status`
+has no `apiVersion`: `toStatusDto` writes `API_VERSION`, as `HttpServer` does for the version header.
+
 ## A port's own error class lives in its port file
 
 The bridge's domain raises only `AppError` kinds: the expected failures of the model. An error class
