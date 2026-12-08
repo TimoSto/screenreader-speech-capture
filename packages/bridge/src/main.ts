@@ -3,14 +3,13 @@
 import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import { setMaxListeners } from 'node:events';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
-import { flushConsole } from './adapters/in/cli/lifecycle.js';
 import { SERVICE_ROUTES } from './adapters/common/net/service-route.js';
 import { bridgeApiUrl } from './adapters/in/web-ui/ui-mount.js';
 import { ListenHostCheck } from './adapters/common/net/host-check.js';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
 import { readySummary } from './adapters/out/log/ready-summary.js';
 import { FsConfigStore } from './adapters/out/fs-config/fs-config-store.js';
-import { flushTerminal } from './adapters/out/log/async-console.js';
+import { flushConsole, flushTerminal } from './adapters/out/log/async-console.js';
 import { defaultConfigFile } from './adapters/out/platform/paths.js';
 import { killAllTreesNow } from './adapters/out/process/process-tree.js';
 import type { GetStatus } from './application/ports/in/get-status.js';
@@ -34,7 +33,6 @@ import type { ConfigField } from './domain/config/index.js';
 import { StartupError } from './application/ports/out/listener.js';
 
 export { ConfigError } from './application/ports/in/prepare-config.js';
-export { AppError } from './domain/errors.js';
 
 interface BridgeOptions {
   version: string;

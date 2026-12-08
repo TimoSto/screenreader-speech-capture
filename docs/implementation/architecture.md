@@ -175,8 +175,8 @@ packages/bridge/src/
                      input, the HTTP server, the supervisors and proxy routes, loading
                      robotjs / koffi, `TestSeams` (what tests may replace).
                      Rules belong in the services; this only constructs and connects
-  bin/cli.ts         executable: parses argv and handles signals (adapters/in/cli), starts
-                     main.ts, which also gives it the forced kill and the output flush
+  bin/cli.ts         executable: wires main.ts (startBridge, saveConfig, the forced kill, the
+                     output flush) and the process into the CLI adapter (adapters/in/cli/run.ts)
 ```
 
 The bridge has two lifecycle pieces, on different sides of the hexagon. `BridgeLifecycleService`
@@ -184,7 +184,8 @@ owns what starting and stopping the bridge means (the order, the state, one shut
 state on in the domain's `LifecycleState`, which `StatusService` reads, so neither service needs
 the other.
 `adapters/in/cli/lifecycle.ts` is about the process: it turns OS signals and crashes into a call of
-`stop()`, puts a time limit on it and picks the exit code.
+`stop()`, puts a time limit on it and picks the exit code. `adapters/in/cli/run.ts` drives it: argv
+and environment to `--help`, `--save-config` or a start, and errors to exit codes.
 
 **Dependency rule:** `adapters → application → domain`. The domain imports only `shared`, the application
 imports only the domain, `shared` and its own ports, and the adapters implement or call the ports. Of

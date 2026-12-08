@@ -148,3 +148,13 @@ export function terminalWriter(
 export function flushTerminal(): Promise<void> {
   return console_?.flush() ?? Promise.resolve();
 }
+
+/** Resolves once everything written to `stream` so far is handed to the OS. */
+function drain(stream: NodeJS.WritableStream): Promise<void> {
+  return new Promise((resolve) => stream.write('', () => resolve()));
+}
+
+/** Drains stdout and stderr, for what was written to them directly. */
+export async function flushConsole(): Promise<void> {
+  await Promise.all([drain(process.stdout), drain(process.stderr)]);
+}
