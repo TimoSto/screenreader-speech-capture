@@ -597,6 +597,63 @@ describe('no-restricted-syntax', () => {
   });
 });
 
+// A later block's `no-restricted-imports` replaces an earlier one's too, so every block restates
+// the packages a file may not import by name. A lint case can't show that a block dropped them:
+// in domain and application the inner-layer pattern reports such an import anyway. So this reads
+// the config ESLint resolves for a file of every layer.
+describe('the packages a file may not import by name', () => {
+  const hexagonFiles = [
+    'domain/x.ts',
+    'domain/config/x.ts',
+    'application/services/x.ts',
+    'application/ports/in/x.ts',
+    'application/contracts/x.ts',
+    'application/support/x.ts',
+    'adapters/in/http/x.ts',
+    'adapters/out/process/x.ts',
+    'adapters/common/net/x.ts',
+    'composition/x.ts',
+    'main.ts',
+    'bin/cli.ts',
+    'unknown-folder/x.ts',
+  ];
+  const forbidden: [string, string[]][] = [
+    ...hexagonFiles.map((file): [string, string[]] => [bridge(file), ['client', 'ui']]),
+    ...[...hexagonFiles, 'index.ts', 'playwright.ts'].map((file): [string, string[]] => [
+      client(file),
+      ['bridge'],
+    ]),
+    ...[
+      'lib/core/x.ts',
+      'lib/adapters/x.ts',
+      'lib/stores/x.ts',
+      'lib/composition.ts',
+      'lib/app-context.ts',
+      'lib/components/X/X.svelte',
+      'routes/+page.svelte',
+      'routes/+layout.svelte',
+      'routes/x/+page.server.ts',
+      'lib/server/x.ts',
+      'lib/remote/x.ts',
+      'hooks.server.ts',
+      'app.d.ts',
+      'params.ts',
+      'unknown-folder/x.ts',
+      'test/x.ts',
+    ].map((file): [string, string[]] => [ui(file), ['bridge', 'client']]),
+  ];
+
+  it.each(forbidden)('%s: %j', async (file, packages) => {
+    const config = await eslint.calculateConfigForFile(path.join(root, file));
+    const options = config?.rules?.[IMPORTS]?.[1] as
+      { patterns?: { group?: string[] }[] } | undefined;
+    const groups = (options?.patterns ?? []).flatMap(({ group }) => group ?? []);
+    for (const name of packages) {
+      expect(groups).toContain(`@screenreader-speech-capture/${name}`);
+    }
+  });
+});
+
 describe.each(Object.entries(cases))('%s', (_, table) => {
   it.each(table)('$file: $code', async ({ file, code, rules }) => {
     // A component's imports are in its script.
