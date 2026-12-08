@@ -54,6 +54,30 @@ function fakeWin32(windows: FakeWindow[], processes: { pid: number; parentPid: n
 }
 
 describe('Win32WindowSystem', () => {
+  it('rejects, rather than throws, when a native call fails', async () => {
+    const { win32 } = fakeWin32([{ hwnd: 1, pid: 10, thread: 5, title: 'Page - Chromium' }], []);
+    const failing: Win32 = {
+      ...win32,
+      processes: () => {
+        throw new Error('CreateToolhelp32Snapshot failed');
+      },
+      topLevelWindows: () => {
+        throw new Error('EnumWindows failed');
+      },
+      foreground: () => {
+        throw new Error('GetForegroundWindow failed');
+      },
+    };
+    const windows = new Win32WindowSystem(failing);
+    const page = { handle: 1, pid: 10, title: 'Page - Chromium' };
+    let processTree: Promise<unknown> | undefined;
+    expect(() => (processTree = windows.processTree(10))).not.toThrow();
+    await expect(processTree).rejects.toThrow('CreateToolhelp32Snapshot failed');
+    await expect(windows.topLevelWindows()).rejects.toThrow('EnumWindows failed');
+    await expect(windows.foregroundWindow()).rejects.toThrow('GetForegroundWindow failed');
+    await expect(windows.bringToFront(page)).rejects.toThrow('GetForegroundWindow failed');
+  });
+
   it('collects a process tree from the parent ids', async () => {
     const { win32 } = fakeWin32(
       [],
