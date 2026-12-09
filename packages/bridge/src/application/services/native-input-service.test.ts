@@ -6,6 +6,7 @@ import {
   FakeWindowSystem,
   MemoryLogger,
   RecordingInputInjector,
+  windowId,
 } from '../../../test/fakes.js';
 import { shuttingDown } from '../support/abort.js';
 import { SerialInputQueue } from '../support/input-queue.js';
@@ -215,7 +216,7 @@ describe('the window input goes to', () => {
   it('reads it in the queue, after beforeInject and before the first chord', async () => {
     const { service, windows, injector } = setup();
     windows.addWindow(1, 'First');
-    const popup = { handle: 2, pid: 2, title: 'Popup' };
+    const popup = { id: windowId(2), pid: 2, title: 'Popup' };
     // A window that comes up with the first chord doesn't show: the sequence started in front.
     const tap = injector.keyTap.bind(injector);
     injector.keyTap = (key) => {

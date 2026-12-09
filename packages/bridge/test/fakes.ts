@@ -13,7 +13,11 @@ import { SpeechLog } from '../src/domain/speech-log.js';
 import type { SpeechEvent, SpeechListener } from '../src/domain/speech-event.js';
 import type { ConfigPatch } from '../src/domain/config/index.js';
 import type { ProcessTree } from '../src/application/ports/out/process-tree.js';
-import type { AppWindow, WindowSystem } from '../src/application/ports/out/window-system.js';
+import type {
+  AppWindow,
+  WindowId,
+  WindowSystem,
+} from '../src/application/ports/out/window-system.js';
 import type { Availability } from '../src/domain/availability.js';
 import type { ForegroundWindow } from '../src/domain/native-input.js';
 
@@ -112,6 +116,9 @@ export class RecordingInputInjector implements InputInjector {
   }
 }
 
+/** A window id for a test. */
+export const windowId = (n: number): WindowId => n as WindowId;
+
 /** A process tree from a child → parent table. */
 export class FakeProcessTree implements ProcessTree {
   /** Child pid → parent pid. */
@@ -165,7 +172,7 @@ export class FakeWindowSystem implements WindowSystem {
 
   /** Adds a window owned by `pid`, behind the others. */
   addWindow(pid: number, title: string): AppWindow {
-    const window = { handle: this.windows.length + 1, pid, title };
+    const window = { id: windowId(this.windows.length + 1), pid, title };
     this.windows.push(window);
     return window;
   }

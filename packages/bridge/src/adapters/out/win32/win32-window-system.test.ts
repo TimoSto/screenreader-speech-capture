@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { WindowId } from '../../../application/ports/out/window-system.js';
 import type { Hwnd, Win32 } from './win32.js';
 import { Win32ProcessTree } from './win32-process-tree.js';
 import { Win32WindowSystem } from './win32-window-system.js';
+
+const windowId = (n: number) => n as WindowId;
 
 interface FakeWindow {
   hwnd: Hwnd;
@@ -70,7 +73,7 @@ describe('Win32WindowSystem', () => {
       },
     };
     const windows = new Win32WindowSystem(failing);
-    const page = { handle: 1, pid: 10, title: 'Page - Chromium' };
+    const page = { id: windowId(1), pid: 10, title: 'Page - Chromium' };
     const tree = new Win32ProcessTree(failing);
     let treeOf: Promise<unknown> | undefined;
     expect(() => (treeOf = tree.treeOf(10))).not.toThrow();
@@ -105,7 +108,7 @@ describe('Win32WindowSystem', () => {
       [],
     );
     const windows = await new Win32WindowSystem(win32).topLevelWindows();
-    expect(windows.map((w) => [w.handle, w.pid, w.title])).toEqual([
+    expect(windows.map((w) => [w.id, w.pid, w.title])).toEqual([
       [1, 10, 'Page - Chromium'],
       [4, 20, 'Editor'],
     ]);

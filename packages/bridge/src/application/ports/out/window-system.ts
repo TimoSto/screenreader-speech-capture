@@ -1,10 +1,15 @@
 import type { Availability } from '../../../domain/availability.js';
 import type { ForegroundWindow } from '../../../domain/native-input.js';
 
+/**
+ * Names a window to the window system that reported it. The application only hands it back
+ * (`bringToFront`); what it stands for (a Win32 `HWND`) is the adapter's.
+ */
+export type WindowId = number & { readonly __brand: 'WindowId' };
+
 /** A visible top-level window (no owner window), as the window system reports it. */
 export interface AppWindow {
-  /** Opaque to the application: only handed back to `bringToFront`. */
-  readonly handle: unknown;
+  readonly id: WindowId;
   /** The process that owns it. */
   readonly pid: number;
   readonly title: string;
