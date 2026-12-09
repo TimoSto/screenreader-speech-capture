@@ -7,14 +7,17 @@ import { HOST_NAME_PATTERN, PLAYWRIGHT_MCP_PATH } from '@screenreader-speech-cap
 export const DEFAULT_TCP_PORT = 4449;
 export const DEFAULT_HTTP_PORT = 5151;
 const DEFAULT_VOICE_HOST = '127.0.0.1';
-/**
- * The id of the one socket voice a setup has, whatever port it sends to. A screen reader lists the
- * id, so it is the name to look for in its voice list; the port lives in the display name instead.
- * One name for every setup means one thing to select, in every language of the voice profile.
- */
-export const VOICE_ID = 'sscVoice';
 /** The voice `text-to-socket-engine-register` makes; `remove-voice` drops it again. */
 const DEFAULT_VOICE_ID = 'textToSocketVoice';
+/**
+ * The languages a screen reader is set up for, as hex SAPI language ids: English first, because
+ * `add-voice` makes every voice English. JAWS reads only the first language a voice carries, so each
+ * language gets a voice of its own (scripts/setup-vm.ps1 makes the same ones).
+ */
+const VOICE_LANGUAGES = [
+  { language: 'English', lcid: '409' },
+  { language: 'German', lcid: '407' },
+];
 
 /** Pinned: its DLLs are registered with administrator rights (docs/usage/security.md#the-socket-voice). */
 export const VOICE_VERSION = '0.0.3';
@@ -22,28 +25,47 @@ export const VOICE_VERSION = '0.0.3';
 /** Installs the socket voice and registers the default one. */
 export const INSTALL_VOICE = `npm install -g text-to-socket-engine@${VOICE_VERSION}\ntext-to-socket-engine-register`;
 
-export type VoiceSetup = {
-  /** What NVDA lists the voice as: its display name, which holds the port. */
-  name: string;
-  /** What JAWS lists it as: always `sscVoice` (docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws). */
+export type SocketVoice = {
+  language: string;
+  /** What JAWS lists the voice as (docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws). */
   id: string;
-  /** Creates the voice, or re-points it at this address. Idempotent: `add-voice` rewrites the token. */
-  addVoice: string;
-  /** Drops the voice `register` made, so the lists hold one socket voice and not two. */
-  removeDefault: string;
+  /** What NVDA lists the voice as: the shared name, which holds the port, and the language. */
+  name: string;
+  /** Creates the voice, or re-points it at this address, and marks its language. Idempotent. */
+  commands: string;
 };
 
-/** The socket voice for a bridge that listens on `host` and `port` (`tcp` of the status). */
+export type VoiceSetup = {
+  voices: SocketVoice[];
+  /** Drops the voice `register` made, so the lists hold only these voices. */
+  removeDefault: string;
+  /** Every command to run, in order. */
+  commands: string;
+};
+
+/** The socket voices for a bridge that listens on `host` and `port` (`tcp` of the status). */
 export function voiceSetup({ host, port }: { host: string; port: number }): VoiceSetup {
   // The voice runs on the bridge's machine, so it reaches a wildcard listener over loopback.
   const target = ['0.0.0.0', '::', 'localhost'].includes(host) ? DEFAULT_VOICE_HOST : host;
-  const name = `Text To Socket ${target}:${port}`;
+  const voices = VOICE_LANGUAGES.map(({ language, lcid }) => {
+    const id = `ssc${language}`;
+    const name = `Text To Socket ${target}:${port} (${language})`;
+    const addVoice = `text-to-socket-engine-add-voice ${id} "${name}" ${target} ${port} voice=${id}`;
+    // add-voice marks a voice as English only; any other language is a registry edit on top, in both views.
+    const mark =
+      lcid === '409'
+        ? ''
+        : `\nforeach ($root in 'HKLM\\SOFTWARE\\Microsoft', 'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft') {\n` +
+          `  reg add "$root\\Speech\\Voices\\Tokens\\${id}\\Attributes" /v Language /t REG_SZ /d ${lcid} /f\n` +
+          `  reg add "$root\\Speech\\Voices\\Tokens\\${id}" /v ${lcid} /t REG_SZ /d "${name}" /f\n}`;
+    return { language, id, name, commands: addVoice + mark };
+  });
+  // Only needed once, after register: removing an id that is not there creates it and drops it again.
+  const removeDefault = `text-to-socket-engine-remove-voice ${DEFAULT_VOICE_ID}`;
   return {
-    name,
-    id: VOICE_ID,
-    addVoice: `text-to-socket-engine-add-voice ${VOICE_ID} "${name}" ${target} ${port} voice=${VOICE_ID}`,
-    // Only needed once, after register: removing an id that is not there creates it and drops it again.
-    removeDefault: `text-to-socket-engine-remove-voice ${DEFAULT_VOICE_ID}`,
+    voices,
+    removeDefault,
+    commands: [...voices.map((voice) => voice.commands), removeDefault].join('\n'),
   };
 }
 

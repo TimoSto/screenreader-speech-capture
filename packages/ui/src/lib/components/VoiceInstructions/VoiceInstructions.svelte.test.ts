@@ -12,15 +12,25 @@ const props = (port = 4449) => ({
 });
 
 describe('VoiceInstructions', () => {
-  it('installs the engine and always makes the project voice', async () => {
+  it('installs the engine and always makes a voice per language', async () => {
     await render(VoiceInstructions, props());
     await expect.element(page.getByText(/text-to-socket-engine-register/)).toBeVisible();
     await expect
-      .element(page.getByText(/add-voice sscVoice "Text To Socket 127\.0\.0\.1:4449"/))
+      .element(
+        page.getByText(/add-voice sscEnglish "Text To Socket 127\.0\.0\.1:4449 \(English\)"/),
+      )
+      .toBeVisible();
+    await expect.element(page.getByText(/add-voice sscGerman /)).toBeVisible();
+  });
+
+  it('marks the German voice with German only', async () => {
+    await render(VoiceInstructions, props());
+    await expect
+      .element(page.getByText(/sscGerman\\Attributes" \/v Language .* \/d 407 /))
       .toBeVisible();
   });
 
-  it('drops the voice register makes, so one name is left to select', async () => {
+  it('drops the voice register makes, so only these voices are left to select', async () => {
     await render(VoiceInstructions, props());
     await expect.element(page.getByText(/remove-voice textToSocketVoice/)).toBeVisible();
   });
@@ -35,7 +45,9 @@ describe('VoiceInstructions', () => {
   it('shows the default port while the bridge is unknown', async () => {
     await render(VoiceInstructions, { ...props(), tcp: null, version: null });
     await expect
-      .element(page.getByText(/add-voice sscVoice "Text To Socket 127\.0\.0\.1:4449"/))
+      .element(
+        page.getByText(/add-voice sscEnglish "Text To Socket 127\.0\.0\.1:4449 \(English\)"/),
+      )
       .toBeVisible();
   });
 

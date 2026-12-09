@@ -21,15 +21,12 @@
   <p>On the bridge's machine, in an <strong>administrator</strong> prompt:</p>
   <CommandBlock label="the install commands" text={INSTALL_VOICE} {onCopy} />
   <p>
-    Then make the one voice this setup uses, in the same prompt. <strong>{voice.id}</strong> sends
-    to where this bridge listens, and the voice <code>register</code> made is dropped, so the screen reader's
-    lists hold a single socket voice to pick.
+    Then make the voices this setup uses, in the same prompt: one per language of the screen reader
+    ({voice.voices.map((v) => v.id).join(', ')}), because JAWS lists a voice only for the first
+    language it carries. They send to where this bridge listens, and the voice <code>register</code> made
+    is dropped, so the screen reader's lists hold only these.
   </p>
-  <CommandBlock
-    label="the voice commands"
-    text={`${voice.addVoice}\n${voice.removeDefault}`}
-    {onCopy}
-  />
+  <CommandBlock label="the voice commands" text={voice.commands} {onCopy} />
   <ul class="more">
     <li>
       <ExternalLink href={docs('usage/vm-setup.md#check-the-installation')}>

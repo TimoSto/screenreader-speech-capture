@@ -12,14 +12,19 @@
   let { tcp, version }: Props = $props();
 
   const voice = $derived(voiceSetup(tcp ?? { host: '127.0.0.1', port: DEFAULT_TCP_PORT }));
+  const jawsChoice = $derived(voice.voices.map((v) => `${v.id} for ${v.language}`).join(', '));
   const docs = (path: string) => docsUrl(version, path);
 </script>
 
 <div class="prose">
-  <p>
-    Select the socket voice. NVDA lists it as <strong>{voice.name}</strong>, JAWS as
-    <strong>{voice.id}</strong>.
-  </p>
+  <p>Select the socket voice of the language your screen reader speaks:</p>
+  <ul>
+    {#each voice.voices as v (v.id)}
+      <li>
+        {v.language}: NVDA lists it as <strong>{v.name}</strong>, JAWS as <strong>{v.id}</strong>.
+      </li>
+    {/each}
+  </ul>
 
   <p>
     The socket voice is silent. On a machine where you rely on speech, create a separate profile
@@ -30,7 +35,7 @@
   <ol>
     <li>Open the NVDA menu (NVDA+N) → Preferences → Settings… → Speech.</li>
     <li>Under Synthesizer, choose Change… → Microsoft Speech API version 5 → OK.</li>
-    <li>Under Voice, select {voice.name}.</li>
+    <li>Under Voice, select the voice of NVDA's language from the list above.</li>
   </ol>
 
   <h3>JAWS</h3>
@@ -41,8 +46,8 @@
       between JAWS versions).
     </li>
     <li>
-      Select {voice.id} as the Voice in every language the profile lists, apply it to all contexts and
-      save the profile.
+      Select the voice of each language the profile lists ({jawsChoice}), apply them to all contexts
+      and save the profile.
     </li>
     <li>
       In Settings Center (Insert+F2), turn off <em>Detect Language Changes</em>, or web pages are
@@ -57,7 +62,7 @@
       </ExternalLink>
     </li>
     <li>
-      <ExternalLink href={docs('usage/vm-setup.md#a-german-voice')}>
+      <ExternalLink href={docs('usage/vm-setup.md#a-voice-for-each-language')}>
         JAWS in German or another language doesn't list the voice
       </ExternalLink>
     </li>

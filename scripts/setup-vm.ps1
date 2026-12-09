@@ -18,12 +18,14 @@
   config file, else 4449.
 
 .PARAMETER VoiceName
-  Name the screen reader lists the voice as. Empty: the name of the voice already registered for the
-  port, else "Text To Socket 127.0.0.1:<port>".
+  Name the voices share. Each voice shows its language after it, for example "Text To Socket
+  127.0.0.1:4449 (German)". Empty: the name of the voices already registered, else "Text To Socket
+  127.0.0.1:<port>".
 
 .PARAMETER VoiceLanguages
-  Languages the voice is marked with, as hex SAPI language ids separated by commas, for example
-  "40c" (French). A screen reader only lists a voice that carries its own language.
+  Languages to make a voice for, as hex SAPI language ids separated by commas, for example "40c"
+  (French). A screen reader only lists a voice that carries its own language, and JAWS reads only the
+  first language of a voice, so there is one voice per language.
   Empty: German (407) and English (409), plus the Windows display language when it is neither. Given
   explicitly, exactly these ids are used and English is added if it was left out.
 
@@ -56,11 +58,13 @@ $HttpPort = 5151
 $PlaywrightPort = 3000
 $McpPort = 8931
 $VoiceHost = '127.0.0.1'
-# The one socket voice a setup has, whatever port it sends to; packages/ui/src/lib/core/instructions.ts
-# names the same id, and its test checks this script against it.
-$VoiceId = 'sscVoice'
-# The voice text-to-socket-engine-register makes for itself, and the ssc<port> names of earlier runs:
-# both are removed, so the screen reader lists a single socket voice.
+# A setup has one socket voice per language, whatever port they send to, with the id ssc<Language>
+# (sscEnglish, sscGerman): JAWS lists the id and reads only the first language of a voice.
+# packages/ui/src/lib/core/instructions.ts names the same ids, and its test checks this script.
+$VoiceIdPrefix = 'ssc'
+# The voice text-to-socket-engine-register makes for itself, and every other ssc<something> name of
+# earlier runs (sscVoice, ssc<port>): all are removed, so the screen reader lists only the voices of
+# this setup.
 $DefaultVoiceId = 'textToSocketVoice'
 $FirewallRuleName = 'screenreader-speech-capture'
 $ShortcutName = 'Screenreader speech capture.lnk'
@@ -273,13 +277,13 @@ function ConvertTo-Port([string]$Text, [int]$Default) {
   $port
 }
 
-# The name the voice "sscVoice" is registered with, else the default name.
+# The name the registered ssc voices share (their names minus the language in parentheses), else the
+# default name.
 function Get-DefaultVoiceName([int]$Port) {
   try {
-    $key = Join-Path $TokenRoots[0] $VoiceId
-    if (Test-Path -LiteralPath $key) {
-      $name = (Get-ItemProperty -LiteralPath $key).'(default)'
-      if ($name) { return "$name" }
+    foreach ($key in @(Get-ChildItem -LiteralPath $TokenRoots[0] | Where-Object { $_.PSChildName -imatch '^ssc' })) {
+      $name = (Get-ItemProperty -LiteralPath $key.PSPath).'(default)'
+      if ("$name" -match '^(.+) \([A-Za-z]+(?: \([^()]*\))?\)$') { return $Matches[1] }
     }
   } catch {
     # Falls through to the default name.
@@ -372,6 +376,8 @@ function Test-Voice([string]$Id, [string]$Name, [string]$Port, [string[]]$Langua
     }
     if ($Languages) {
       $marked = Get-VoiceLanguageIds $root $Id
+      # Exactly these: a second language in the list is the one JAWS ignores, or the one it stops at.
+      if (@($marked).Count -ne @($Languages).Count) { return $false }
       foreach ($language in $Languages) {
         if ($marked -notcontains $language) { return $false }
         if ($language -eq '409') { continue }
@@ -384,11 +390,45 @@ function Test-Voice([string]$Id, [string]$Name, [string]$Port, [string[]]$Langua
   $true
 }
 
-# Everything the script would do for the voice: the one voice with this address and these languages,
-# and no other socket voice left for the screen reader to choose by mistake.
+# The voices of a setup, one per language: its id (sscEnglish), its display name ("<name> (English)")
+# and its language. The id and the label come from the language's English name; two languages with the
+# same one (en-US and en-GB) keep their country in it. English names, so the answer matches this
+# script's own language on any VM.
+function Get-LanguageLabel([string]$Id, [bool]$WithCountry) {
+  try {
+    $english = [Globalization.CultureInfo]::GetCultureInfo([Convert]::ToInt32($Id, 16)).EnglishName
+  } catch {
+    return $Id
+  }
+  if ($WithCountry) { $english } else { ($english -split ' \(')[0] }
+}
+
+function Get-VoicePlan([string]$Name, [string[]]$Languages) {
+  $short = @{}
+  foreach ($language in $Languages) { $short[$language] = Get-LanguageLabel $language $false }
+  foreach ($language in $Languages) {
+    $label = $short[$language]
+    if (@($Languages | Where-Object { $short[$_] -ceq $label }).Count -gt 1) {
+      $label = Get-LanguageLabel $language $true
+    }
+    [pscustomobject]@{
+      Language = $language
+      Label = $label
+      Id = $VoiceIdPrefix + ($label -replace '[^0-9A-Za-z]', '')
+      Name = "$Name ($label)"
+    }
+  }
+}
+
+# Everything the script would do for the voices: one voice per language with this address and only
+# that language, and no other socket voice left for the screen reader to choose by mistake.
 function Test-VoiceSetup([string]$Name, [int]$Port, [string[]]$Languages) {
-  if (-not (Test-Voice $VoiceId $Name $Port $Languages)) { return $false }
-  if (@(Get-VoiceIds | Where-Object { $_ -ne $VoiceId }).Count -gt 0) { return $false }
+  $plan = @(Get-VoicePlan $Name $Languages)
+  foreach ($voice in $plan) {
+    if (-not (Test-Voice $voice.Id $voice.Name $Port @($voice.Language))) { return $false }
+  }
+  $wanted = @($plan | ForEach-Object { $_.Id })
+  if (@(Get-VoiceIds | Where-Object { $wanted -notcontains $_ }).Count -gt 0) { return $false }
   $true
 }
 
@@ -485,12 +525,14 @@ function Invoke-VoiceCommand([string]$Name, [string]$Arguments) {
 }
 
 function Install-Voice([string]$Name, [int]$Port, [string[]]$Languages) {
-  # One voice, one id, whatever the port: a screen reader lists the id, so one name is one thing to
-  # select in every language of the voice profile. The port lives in the voice's display name.
-  $needEngine = -not (Test-Voice $DefaultVoiceId) -and -not (Test-Voice $VoiceId)
-  $needVoice = -not (Test-Voice $VoiceId $Name $Port)
+  # One voice per language, whatever the port: a screen reader lists the id, and JAWS lists a voice
+  # only for the first language it carries, so each voice is marked with one language. The port
+  # lives in the voice's display name.
+  $plan = @(Get-VoicePlan $Name $Languages)
+  $needEngine = @(Get-VoiceIds | Where-Object { Test-Voice $_ }).Count -eq 0
+  $missing = @($plan | Where-Object { -not (Test-Voice $_.Id $_.Name $Port) })
 
-  if ($needEngine -or $needVoice) {
+  if ($needEngine -or $missing.Count -gt 0) {
     if (-not (Test-Path -LiteralPath (Join-Path (Get-NpmPrefix) "$VoicePackage-register.cmd"))) {
       Invoke-Npm @('install', '-g', "$VoicePackage@$VoiceVersion") | Out-Host
     }
@@ -501,20 +543,20 @@ function Install-Voice([string]$Name, [int]$Port, [string[]]$Languages) {
       if (-not (Test-Voice $DefaultVoiceId)) { throw "The socket voice engine is not registered. $said" }
       Add-Report 'done' 'installed and registered the socket voice engine'
     }
-    if ($needVoice) {
-      $said = Invoke-VoiceCommand "$VoicePackage-add-voice" "$VoiceId `"$Name`" $VoiceHost $Port voice=$VoiceId"
-      if (-not (Test-Voice $VoiceId $Name $Port)) {
-        throw "The voice '$Name' ($VoiceId) is not registered in both the 64-bit and the 32-bit view. $said"
+    foreach ($voice in $missing) {
+      $said = Invoke-VoiceCommand "$VoicePackage-add-voice" "$($voice.Id) `"$($voice.Name)`" $VoiceHost $Port voice=$($voice.Id)"
+      if (-not (Test-Voice $voice.Id $voice.Name $Port)) {
+        throw "The voice '$($voice.Name)' ($($voice.Id)) is not registered in both the 64-bit and the 32-bit view. $said"
       }
-      Add-Report 'done' "added the voice '$Name' ($VoiceId), which sends to ${VoiceHost}:$Port"
+      Add-Report 'done' "added the voice '$($voice.Name)' ($($voice.Id)), which sends to ${VoiceHost}:$Port"
     }
   }
 
-  Remove-ExtraVoices
+  Remove-ExtraVoices @($plan | ForEach-Object { $_.Id })
 
-  # After adding the voice, because register and add-voice both write it as English only: add-voice has
-  # no language argument, so the screen reader's language is a registry edit on top of it.
-  if ($Languages) { Repair-VoiceLanguage $VoiceId $Name $Port $Languages }
+  # After adding the voices, because register and add-voice both write a voice as English only:
+  # add-voice has no language argument, so each voice's language is a registry edit on top of it.
+  foreach ($voice in $plan) { Repair-VoiceLanguage $voice.Id $voice.Name $Port @($voice.Language) }
 }
 
 # The voice ids this script names: the engine's own voice and the ssc<something> names of earlier
@@ -533,9 +575,9 @@ function Get-VoiceIds {
   @($ids | Select-Object -Unique)
 }
 
-# Drops every socket voice that is not $VoiceId, so the screen reader's lists hold one name. The
-# others all send somewhere else than the bridge listens, and a voice picked by mistake captures
-# nothing, silently. Only the names above are touched: a voice someone registered by hand under another
+# Drops every socket voice that is not in $Keep, so the screen reader's lists hold only the voices of
+# this setup. The others send somewhere else than the bridge listens, or carry the wrong languages,
+# and a voice picked by mistake captures nothing, silently. Only the names above are touched: a voice someone registered by hand under another
 # id stays. Needs administrator rights (HKLM).
 # Whether a voice token stands in either view. Test-Voice cannot answer this: it wants the voice in
 # both views, so a voice left in only one of them would read as "not registered" here.
@@ -546,17 +588,17 @@ function Test-VoiceAnywhere([string]$Id) {
   $false
 }
 
-function Remove-ExtraVoices {
-  foreach ($extra in @(Get-VoiceIds | Where-Object { $_ -ne $VoiceId })) {
+function Remove-ExtraVoices([string[]]$Keep) {
+  foreach ($extra in @(Get-VoiceIds | Where-Object { $Keep -notcontains $_ })) {
     $said = Invoke-VoiceCommand "$VoicePackage-remove-voice" $extra
     if (-not (Test-VoiceAnywhere $extra)) {
-      Add-Report 'done' "removed the voice $extra, so $VoiceId is the only socket voice"
+      Add-Report 'done' "removed the voice $extra, which is not one of this setup's voices"
       continue
     }
     # A voice left from an earlier port costs nothing but the choice of it, and closing the screen
     # reader usually frees the token for the next run. So report, never fail a working setup over it.
     $detail = if ($said) { " The command said: $said" } else { ' The command printed nothing.' }
-    Add-Report 'warning' ("the voice $extra is still registered; it sends to another port than $VoiceId. " +
+    Add-Report 'warning' ("the voice $extra is still registered; it is not one of this setup's voices. " +
       "Remove it with: $VoicePackage-remove-voice $extra.$detail")
   }
 }
@@ -740,10 +782,10 @@ try {
     "Socket voice port [$defaultPort]" { param($t) ConvertTo-Port $t $defaultPort }
   $defaultName = Get-DefaultVoiceName $port
   $name = Read-Setting $PSBoundParameters.ContainsKey('VoiceName') $VoiceName `
-    "Socket voice name [$defaultName]" { param($t) ConvertTo-VoiceName $t $port }
+    "Socket voice name, each voice adds its language [$defaultName]" { param($t) ConvertTo-VoiceName $t $port }
   $defaultLanguages = ConvertTo-VoiceLanguages ''
   $languages = Read-Setting $PSBoundParameters.ContainsKey('VoiceLanguages') $VoiceLanguages `
-    "Voice languages the screen reader uses [$(Format-VoiceLanguages $defaultLanguages)]" `
+    "Languages to make a voice for [$(Format-VoiceLanguages $defaultLanguages)]" `
     { param($t) ConvertTo-VoiceLanguages $t }
   $versionPrompt = if ($installed) { "Bridge version [installed $installed; 'newest' updates]" } else { 'Bridge version [newest]' }
   $version = Read-Setting $PSBoundParameters.ContainsKey('BridgeVersion') $BridgeVersion `
@@ -791,13 +833,12 @@ Write-Host "  - Start the bridge with the shortcut '$ShortcutName'. The first st
 if (-not $address) {
   Write-Host "  - Open the firewall for port ${HttpPort}: run this script again with the test machine's address."
 }
-Write-Host "  - Install NVDA or JAWS and select the socket voice: NVDA lists it as '$name', JAWS as"
-Write-Host "    '$VoiceId'. In JAWS, select it for every language of the voice profile, not only one."
-if (@($languages | Where-Object { $_ -ne '409' }).Count -gt 0) {
-  Write-Host "  - The voice is marked as $(Format-VoiceLanguages $languages), which is what lets a screen reader"
-  Write-Host '    in that language list it. Restart the screen reader to read a change; run this script'
-  Write-Host '    again with -VoiceLanguages for another language.'
+Write-Host '  - Install NVDA or JAWS and select the socket voice of the screen reader''s language:'
+foreach ($voice in @(Get-VoicePlan $name $languages)) {
+  Write-Host "      $($voice.Label): NVDA lists '$($voice.Name)', JAWS '$($voice.Id)'"
 }
+Write-Host '    In JAWS, select the voice of each language of the voice profile. Restart the screen reader'
+Write-Host '    to read a change; run this script again with -VoiceLanguages for another language.'
 Write-Host "  - Check from the test machine: curl http://<vm-ip>:$HttpPort/api/v1/status"
 Write-Host '  - Prepare the VM: auto-logon, no lock screen, 100 % scaling, no notifications, and start'
 Write-Host '    the bridge and the screen reader at sign-in.'
