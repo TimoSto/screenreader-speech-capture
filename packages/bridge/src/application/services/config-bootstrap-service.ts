@@ -4,7 +4,7 @@ import type { PrepareConfig, UsableConfig } from '../ports/in/prepare-config.js'
 import type { ConfigStore } from '../ports/out/config-store.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import { loadConfig } from './config-loader.js';
-import { overriddenWarning, saveConfigPatch } from '../support/save-config.js';
+import { saveConfigPatch, warnPinned } from '../support/save-config.js';
 import { fallBackFromUnusableHosts } from './host-fallback.js';
 
 interface ConfigBootstrapDeps {
@@ -45,10 +45,6 @@ export class ConfigBootstrapService implements PrepareConfig {
       { store, logger: { warn: onWarning }, active: config, pinned, hostCheck },
       patch,
     );
-    // A setting a flag or variable pins keeps that value on the next start.
-    for (const field of configFields(changes).keys()) {
-      const source = pinned.get(field);
-      if (source !== undefined) onWarning(overriddenWarning(field, source, store.location));
-    }
+    warnPinned(configFields(changes), pinned, store.location, onWarning);
   }
 }
