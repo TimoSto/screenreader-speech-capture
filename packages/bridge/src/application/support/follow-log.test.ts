@@ -1,5 +1,6 @@
+import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DeferredEventBus, FakeClock, SyncEventBus, speechLog } from '../../../test/fakes.js';
+import { DeferredEventBus, FakeClock, speechLog } from '../../../test/fakes.js';
 import type { WatchEvent } from '../ports/in/manage-speech.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { SpeechService } from '../services/speech-service.js';
@@ -10,7 +11,7 @@ beforeEach(() => (clock = new FakeClock()));
 
 /** The buses the `SpeechEventBus` contract allows: one that delivers at once, one that delivers late. */
 const buses: [string, () => SpeechEventBus & { flush(): void }][] = [
-  ['a synchronous bus', () => Object.assign(new SyncEventBus(), { flush: () => {} })],
+  ['the in-process bus', () => Object.assign(new InProcessEventBus(), { flush: () => {} })],
   ['a bus that delivers late', () => new DeferredEventBus()],
 ];
 

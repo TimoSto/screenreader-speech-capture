@@ -149,7 +149,8 @@ describe('SupervisedService', () => {
   it('spawns nothing when stopped during the preparation', async () => {
     let done!: () => void;
     const { service, runner, clock, start } = setup((runner) => {
-      runner.hold = new Promise((resolve) => (done = resolve));
+      runner.hold = new Promise(() => {});
+      runner.winddown = new Promise((resolve) => (done = resolve));
     });
     const { settled } = await start();
     const stopped = settle(service.stop());
