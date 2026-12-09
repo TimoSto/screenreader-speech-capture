@@ -1,11 +1,10 @@
-import type { ConfigField } from '../../domain/config/index.js';
+import { configFields, type ConfigField } from '../../domain/config/index.js';
 import type { LoadedConfig } from '../ports/in/load-config.js';
 import type { PrepareConfig, UsableConfig } from '../ports/in/prepare-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 import type { HostCheck } from '../ports/out/host-check.js';
-import type { Logger } from '../ports/out/logger.js';
 import { loadConfig } from './config-loader.js';
-import { ConfigService } from './config-service.js';
+import { overriddenWarning, saveConfigPatch } from '../support/save-config.js';
 import { fallBackFromUnusableHosts } from './host-fallback.js';
 
 interface ConfigBootstrapDeps {
@@ -42,9 +41,14 @@ export class ConfigBootstrapService implements PrepareConfig {
     const { store, hostCheck } = this.#deps;
     const { config, warnings } = await loadConfig(store, undefined);
     for (const warning of warnings) onWarning(warning);
-    // The service logs as it saves: its warnings (and errors) are the caller's, its news isn't.
-    const quiet = () => undefined;
-    const logger: Logger = { error: onWarning, warn: onWarning, info: quiet, debug: quiet };
-    await new ConfigService({ store, logger, active: config, pinned, hostCheck }).update(patch);
+    const { changes } = await saveConfigPatch(
+      { store, logger: { warn: onWarning }, active: config, pinned, hostCheck },
+      patch,
+    );
+    // A setting a flag or variable pins keeps that value on the next start.
+    for (const field of configFields(changes).keys()) {
+      const source = pinned.get(field);
+      if (source !== undefined) onWarning(overriddenWarning(field, source, store.location));
+    }
   }
 }

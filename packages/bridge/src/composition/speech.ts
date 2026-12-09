@@ -1,4 +1,3 @@
-import { firstSeqOfRun } from '@screenreader-speech-capture/shared';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import { InProcessEventBus } from '../adapters/out/memory/in-process-event-bus.js';
 import type { Clock } from '../application/ports/out/clock.js';
@@ -37,11 +36,8 @@ export interface SpeechCore {
 export function buildSpeech(options: SpeechCoreOptions): SpeechCore {
   const { config, clock, startedAt, log, shutdown } = options;
   const events = new InProcessEventBus(options.onListenerError);
-  // `seq` starts at the start time, so it keeps rising across restarts (docs/usage/http-api.md).
-  const speechLog = new SpeechLog(
-    config.buffer.maxEntries,
-    firstSeqOfRun(startedAt.getTime()),
-    (event) => events.publish(event),
+  const speechLog = new SpeechLog(config.buffer.maxEntries, startedAt.getTime(), (event) =>
+    events.publish(event),
   );
   new TranscriptService({
     events,

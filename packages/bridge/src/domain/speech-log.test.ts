@@ -1,5 +1,5 @@
 import type { SpeechEvent } from './speech-event.js';
-import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
+import { API_LIMITS, firstSeqOfRun } from '@screenreader-speech-capture/shared/rules';
 import { describe, expect, it } from 'vitest';
 import { SpeechLog, type SpeechLine } from './speech-log.js';
 
@@ -58,9 +58,9 @@ describe('SpeechLog', () => {
       expect(log.lastSpeechAt).toEqual(at(7));
     });
 
-    it('starts seq at firstSeq', () => {
+    it('starts seq at the first seq of the run that started at runStartedAt', () => {
       const log = new SpeechLog(10, 1_000);
-      expect(log.record(line('a')).seq).toBe(1_000);
+      expect(log.record(line('a')).seq).toBe(firstSeqOfRun(1_000));
       expect(log.page(999).entries.map((e) => e.text)).toEqual(['a']);
     });
 

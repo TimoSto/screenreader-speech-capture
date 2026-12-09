@@ -221,8 +221,8 @@ export class FakeClock implements Clock {
 }
 
 /** A speech log that publishes its changes on `events`, as the composition root wires it. */
-export function speechLog(events: SpeechEventBus, maxEntries = 100, runStart = 1): SpeechLog {
-  return new SpeechLog(maxEntries, runStart, (event) => events.publish(event));
+export function speechLog(events: SpeechEventBus, maxEntries = 100, runStartedAt = 1): SpeechLog {
+  return new SpeechLog(maxEntries, runStartedAt, (event) => events.publish(event));
 }
 
 /** Resolves when `signal` aborts (at once if it already has), never rejects. */
