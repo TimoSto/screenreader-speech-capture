@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { nextAfterCrash, reachability, RESTART_POLICY, serviceSettings } from './child-service.js';
+import {
+  nextAfterCrash,
+  reachability,
+  RESTART_POLICY,
+  ServiceRun,
+  serviceSettings,
+} from './child-service.js';
 import { DEFAULT_CONFIG, mergeConfig, validatePatch } from './config/index.js';
 
 describe('nextAfterCrash', () => {
@@ -69,5 +75,205 @@ describe('serviceSettings', () => {
       port: 8900,
       version: null,
     });
+  });
+});
+
+describe('ServiceRun', () => {
+  const active = { port: 3000, version: '1.2.3' };
+  const fallback = { port: 4000, version: '9.9.9' };
+  const idle = ServiceRun.idle();
+  const starting = idle.start(active);
+  const running = starting.running(1000);
+  const crashed = (run: ServiceRun, now: number, code: number | null = 1) =>
+    run.crashed(code, 'exited with code 1', now);
+
+  it('is stopped with no counts, and reports the settings it would use', () => {
+    expect(idle.status(fallback)).toEqual({
+      state: 'stopped',
+      version: '9.9.9',
+      port: 4000,
+      restarts: 0,
+      exitCode: null,
+      lastError: null,
+    });
+    expect(idle.startable).toBe(true);
+    expect(idle.settled).toBe(true);
+  });
+
+  it('reports the settings of its run, not the ones now', () => {
+    expect(starting.status(fallback)).toMatchObject({
+      state: 'starting',
+      version: '1.2.3',
+      port: 3000,
+    });
+    expect(running.status(fallback)).toMatchObject({ state: 'running', version: '1.2.3' });
+    expect(running.stopped().status(fallback)).toMatchObject({
+      state: 'stopped',
+      version: '9.9.9',
+    });
+  });
+
+  describe('start', () => {
+    it('begins the counts again when stopped', () => {
+      const old = crashed(running, 2000).run.stopped();
+      const next = old.start(active);
+      expect(next.status(fallback)).toEqual({
+        state: 'starting',
+        version: '1.2.3',
+        port: 3000,
+        restarts: 0,
+        exitCode: null,
+        lastError: null,
+      });
+      expect(next.crashesInRow).toBe(0);
+    });
+
+    it('begins the counts again after giving up', () => {
+      let run = running;
+      for (let n = 0; n < RESTART_POLICY.maxCrashesInRow; n++) run = crashed(run, 2000).run;
+      expect(run.state).toBe('failed');
+      expect(run.startable).toBe(true);
+      expect(run.start(active)).toMatchObject({
+        state: 'starting',
+        exitCode: null,
+        lastError: null,
+        crashesInRow: 0,
+      });
+    });
+
+    it.each(['starting', 'running', 'crashed'] as const)(
+      'leaves a service that is %s alone',
+      (state) => {
+        const run = { starting, running, crashed: crashed(running, 2000).run }[state];
+        expect(run.startable).toBe(false);
+        expect(run.start(fallback)).toBe(run);
+      },
+    );
+  });
+
+  describe('running', () => {
+    it('remembers when the port opened', () => {
+      expect(running).toMatchObject({ state: 'running', runningSince: 1000 });
+      expect(running.settled).toBe(true);
+    });
+
+    it('is not settled before that', () => {
+      expect(starting.settled).toBe(false);
+    });
+  });
+
+  describe('crashed', () => {
+    it('restarts after a delay, and counts the crash but not yet the restart', () => {
+      const { run, decision } = crashed(running, 1500);
+      expect(decision).toEqual({ action: 'restart', crashesInRow: 1, delayMs: 1000 });
+      expect(run).toMatchObject({
+        state: 'crashed',
+        restarts: 0,
+        exitCode: 1,
+        lastError: 'exited with code 1',
+        crashesInRow: 1,
+        runningSince: null,
+      });
+      expect(run.settled).toBe(false);
+    });
+
+    it('records the exit code, or none, and the cause for the status', () => {
+      const { run } = running.crashed(null, 'port 3000 is already in use', 1500);
+      expect(run).toMatchObject({ exitCode: null, lastError: 'port 3000 is already in use' });
+    });
+
+    it('replaces the last exit code and error with each crash', () => {
+      const first = crashed(running, 1500).run;
+      const second = first.restarted(active).crashed(null, 'did not open the port', 1600).run;
+      expect(second).toMatchObject({ exitCode: null, lastError: 'did not open the port' });
+    });
+
+    it('gives up at the limit, and says why', () => {
+      let run = running;
+      let decision;
+      for (let n = 1; n <= RESTART_POLICY.maxCrashesInRow; n++) {
+        ({ run, decision } = crashed(run, 1500));
+      }
+      expect(decision).toEqual({
+        action: 'fail',
+        crashesInRow: RESTART_POLICY.maxCrashesInRow,
+      });
+      expect(run).toMatchObject({ state: 'failed', lastError: 'exited with code 1' });
+      expect(run.settled).toBe(true);
+    });
+
+    it('ends the streak after a run of at least the stable time, and not one ms less', () => {
+      const streak = crashed(crashed(running, 1500).run, 1500).run;
+      expect(streak.crashesInRow).toBe(2);
+      const stable = RESTART_POLICY.stableMs;
+      expect(crashed(streak.running(0), stable).run.crashesInRow).toBe(1);
+      expect(crashed(streak.running(0), stable - 1).run.crashesInRow).toBe(3);
+    });
+
+    it('counts a crash before the port opened as a run of no time', () => {
+      const streak = crashed(running, 1500).run;
+      const { run } = streak.restarted(active).crashed(1, 'exited', 10 * RESTART_POLICY.stableMs);
+      expect(run.crashesInRow).toBe(2);
+    });
+
+    it('forgets the time of the run, so a later crash cannot count it', () => {
+      const first = crashed(running, 1500).run;
+      expect(first.runningSince).toBeNull();
+      const relaunched = first.restarted(active);
+      expect(relaunched.runningSince).toBeNull();
+      expect(relaunched.crashed(1, 'exited', 10 * RESTART_POLICY.stableMs).run.crashesInRow).toBe(
+        2,
+      );
+    });
+
+    it('takes a policy', () => {
+      const policy = { baseDelayMs: 10, maxDelayMs: 10, stableMs: 100, maxCrashesInRow: 2 };
+      const first = running.crashed(1, 'x', 1500, policy);
+      expect(first.decision).toEqual({ action: 'restart', crashesInRow: 1, delayMs: 10 });
+      expect(first.run.restarted(active).crashed(1, 'x', 1500, policy).run.state).toBe('failed');
+    });
+  });
+
+  describe('restarted', () => {
+    it('counts the restart and starts again, keeping the last error and the streak', () => {
+      const run = crashed(running, 1500).run.restarted(fallback);
+      expect(run).toMatchObject({
+        state: 'starting',
+        restarts: 1,
+        exitCode: 1,
+        lastError: 'exited with code 1',
+        crashesInRow: 1,
+      });
+      expect(run.status(active)).toMatchObject({ version: '9.9.9', port: 4000 });
+    });
+  });
+
+  describe('stopped', () => {
+    it('keeps what happened for the status until the next start', () => {
+      const run = crashed(running, 1500).run.restarted(active).stopped();
+      expect(run.status(fallback)).toEqual({
+        state: 'stopped',
+        version: '9.9.9',
+        port: 4000,
+        restarts: 1,
+        exitCode: 1,
+        lastError: 'exited with code 1',
+      });
+      expect(run.runningSince).toBeNull();
+    });
+
+    it('can stop from every state', () => {
+      const states = [idle, starting, running, crashed(running, 1500).run];
+      for (const run of states) expect(run.stopped().state).toBe('stopped');
+    });
+  });
+
+  it('never changes the run it was called on', () => {
+    const before = { ...running };
+    running.crashed(1, 'x', 5000);
+    running.stopped();
+    running.restarted(active);
+    running.start(active);
+    expect({ ...running }).toEqual(before);
   });
 });
