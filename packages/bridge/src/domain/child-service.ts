@@ -107,3 +107,135 @@ export function nextAfterCrash(
   const delayMs = Math.min(policy.baseDelayMs * 2 ** (streak - 1), policy.maxDelayMs);
   return { action: 'restart', crashesInRow: streak, delayMs };
 }
+
+interface ServiceRunFields {
+  readonly state: ServiceState;
+  readonly active: ResolvedSettings | null;
+  readonly restarts: number;
+  readonly exitCode: number | null;
+  readonly lastError: string | null;
+  readonly crashesInRow: number;
+  readonly runningSince: number | null;
+}
+
+/**
+ * The state of one supervised child service across its starts, crashes and restarts: the rules of
+ * which state follows which event, and which counts reset when. Immutable: every transition returns
+ * the next run. Processes, timers, generations and waiters belong to the supervisor, which passes
+ * the time in (`nowMs`).
+ */
+export class ServiceRun implements ServiceRunFields {
+  readonly state: ServiceState;
+  /** Settings of the current run, until it is stopped. `status()` reports these. */
+  readonly active: ResolvedSettings | null;
+  readonly restarts: number;
+  readonly exitCode: number | null;
+  readonly lastError: string | null;
+  readonly crashesInRow: number;
+  /** When the port opened in the current run, `null` before and after. */
+  readonly runningSince: number | null;
+
+  constructor(fields: ServiceRunFields) {
+    this.state = fields.state;
+    this.active = fields.active;
+    this.restarts = fields.restarts;
+    this.exitCode = fields.exitCode;
+    this.lastError = fields.lastError;
+    this.crashesInRow = fields.crashesInRow;
+    this.runningSince = fields.runningSince;
+  }
+
+  static idle(): ServiceRun {
+    return new ServiceRun({
+      state: 'stopped',
+      active: null,
+      restarts: 0,
+      exitCode: null,
+      lastError: null,
+      crashesInRow: 0,
+      runningSince: null,
+    });
+  }
+
+  /** Only a service that is stopped or has given up launches on `start()`. */
+  get startable(): boolean {
+    return this.state === 'stopped' || this.state === 'failed';
+  }
+
+  /** What a caller waiting for the service to settle is released by (a crash is not final). */
+  get settled(): boolean {
+    return this.state === 'running' || this.state === 'failed' || this.state === 'stopped';
+  }
+
+  #with(changes: Partial<ServiceRunFields>): ServiceRun {
+    return new ServiceRun({ ...this, ...changes });
+  }
+
+  /**
+   * A start from `stopped` or `failed`: the counts begin again. Anything else is left as it is
+   * (a service that is running, starting or waiting to restart has nothing to start).
+   */
+  start(active: ResolvedSettings): ServiceRun {
+    if (!this.startable) return this;
+    return this.#with({
+      state: 'starting',
+      active,
+      restarts: 0,
+      exitCode: null,
+      lastError: null,
+      crashesInRow: 0,
+      runningSince: null,
+    });
+  }
+
+  /** The launch after the delay of a crash. The last error stays until the next start. */
+  restarted(active: ResolvedSettings): ServiceRun {
+    return this.#with({ state: 'starting', active, restarts: this.restarts + 1 });
+  }
+
+  /** The port answers. */
+  running(nowMs: number): ServiceRun {
+    return this.#with({ state: 'running', runningSince: nowMs });
+  }
+
+  /**
+   * The process ended, or never started. `cause` is what the status says. The decision says whether
+   * it restarts after a delay (`crashed`) or gives up (`failed`). The restart itself is counted by
+   * `restarted()`, once the delay is over.
+   */
+  crashed(
+    code: number | null,
+    cause: string,
+    nowMs: number,
+    policy?: RestartPolicy,
+  ): { readonly run: ServiceRun; readonly decision: CrashDecision } {
+    const ranForMs = this.runningSince === null ? 0 : nowMs - this.runningSince;
+    const decision = nextAfterCrash(this.crashesInRow, ranForMs, policy);
+    const run = this.#with({
+      state: decision.action === 'fail' ? 'failed' : 'crashed',
+      exitCode: code,
+      lastError: cause,
+      crashesInRow: decision.crashesInRow,
+      runningSince: null,
+    });
+    return { run, decision };
+  }
+
+  /** Stopped by the operator: whatever happened stays in the status until the next start. */
+  stopped(): ServiceRun {
+    return this.#with({ state: 'stopped', active: null, runningSince: null });
+  }
+
+  /** `fallback` are the settings a run would use now: reported while no run is active. */
+  status(fallback: ResolvedSettings): ServiceStatus {
+    const { version, port } = this.active ?? fallback;
+    return {
+      state: this.state,
+      version,
+      port,
+      restarts: this.restarts,
+      exitCode: this.exitCode,
+      lastError: this.lastError,
+    };
+  }
+}
