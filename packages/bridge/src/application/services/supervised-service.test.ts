@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { FakeClock, FakeProcessRunner, MemoryLogger, settle } from '../../../test/fakes.js';
-import { RESTART_POLICY } from '../../domain/child-service.js';
+import { RESTART_POLICY, type RestartPolicy } from '../../domain/child-service.js';
 import { READY_TIMEOUT_MS, SupervisedService } from './supervised-service.js';
 
-function setup(configure: (runner: FakeProcessRunner) => void = () => undefined) {
+function setup(
+  configure: (runner: FakeProcessRunner) => void = () => undefined,
+  policy?: RestartPolicy,
+) {
   const runner = new FakeProcessRunner();
   configure(runner);
   const clock = new FakeClock();
@@ -15,6 +18,7 @@ function setup(configure: (runner: FakeProcessRunner) => void = () => undefined)
     runner,
     clock,
     logger,
+    ...(policy && { policy }),
   });
   /** Starts it and lets what needs no time happen. */
   const start = async () => {
@@ -208,6 +212,158 @@ describe('SupervisedService', () => {
       restarts: 0,
       exitCode: null,
       lastError: null,
+    });
+  });
+
+  describe('what status() reports along the way', () => {
+    it('is starting from the call of start() on', async () => {
+      const { service, clock } = setup();
+      const settled = service.start();
+      expect(service.status()).toEqual({
+        state: 'starting',
+        version: '9.9.9',
+        port: 3000,
+        restarts: 0,
+        exitCode: null,
+        lastError: null,
+      });
+      expect(service.pid()).toBeNull();
+      await clock.advance(200);
+      await settled;
+    });
+
+    it('counts the restart only after the delay, and keeps the error after it', async () => {
+      const { service, runner, clock, start } = setup();
+      await start();
+      runner.processes[0]!.end({ code: 1 });
+      await clock.advance(0);
+      expect(service.status()).toMatchObject({
+        state: 'crashed',
+        restarts: 0,
+        exitCode: 1,
+        lastError: 'exited with code 1',
+      });
+      await clock.advance(1000);
+      expect(service.status()).toMatchObject({
+        state: 'running',
+        restarts: 1,
+        exitCode: 1,
+        lastError: 'exited with code 1',
+      });
+    });
+
+    it('keeps the exit code and the error when stopped', async () => {
+      const { service, runner, clock, start } = setup();
+      await start();
+      runner.processes[0]!.end({ code: 1 });
+      await clock.advance(0);
+      await service.stop();
+      expect(service.status()).toMatchObject({
+        state: 'stopped',
+        exitCode: 1,
+        lastError: 'exited with code 1',
+      });
+    });
+
+    it('forgets the exit code and the error when started again after giving up', async () => {
+      const { service, runner, clock, start } = setup((runner) => {
+        runner.opensPort = false;
+        runner.onSpawn = (process) => process.end({ code: 3 });
+      });
+      const { settled } = await start();
+      await clock.advance(60_000);
+      await settled;
+      expect(service.status().state).toBe('failed');
+      runner.opensPort = true;
+      runner.onSpawn = undefined;
+      await start();
+      await clock.advance(200);
+      expect(service.status()).toMatchObject({
+        state: 'running',
+        restarts: 0,
+        exitCode: null,
+        lastError: null,
+      });
+    });
+  });
+
+  describe('start() while a crash waits for its restart', () => {
+    it('neither launches again nor resets the counts, and ends with the restart', async () => {
+      const { service, runner, clock, start } = setup();
+      await start();
+      runner.processes[0]!.end({ code: 1 });
+      await clock.advance(0);
+      const second = settle(service.start());
+      await clock.advance(0);
+      expect(runner.processes).toHaveLength(1);
+      expect(service.status()).toMatchObject({ state: 'crashed', exitCode: 1 });
+      expect(second.done).toBe(false);
+      await clock.advance(1000);
+      expect(second.done).toBe(true);
+      expect(runner.processes).toHaveLength(2);
+      expect(service.status()).toMatchObject({ state: 'running', restarts: 1 });
+    });
+
+    it('does not release a waiter on a crash, only on running or giving up', async () => {
+      const { runner, clock, start } = setup((runner) => {
+        runner.opensPort = false;
+        runner.onSpawn = (process) => process.end({ code: 3 });
+      });
+      const { settled } = await start();
+      const waiting = settle(settled);
+      await clock.advance(1000);
+      expect(runner.processes.length).toBeGreaterThan(1);
+      expect(waiting.done).toBe(false);
+      await clock.advance(60_000);
+      expect(waiting.done).toBe(true);
+    });
+  });
+
+  describe('with its own restart policy', () => {
+    const policy: RestartPolicy = {
+      baseDelayMs: 1000,
+      maxDelayMs: 30_000,
+      stableMs: 5000,
+      maxCrashesInRow: 2,
+    };
+
+    /** Runs, crashes at once, restarts after the delay and runs again. */
+    async function afterOneCrash(ranMs: number) {
+      const context = setup(undefined, policy);
+      await context.start();
+      context.runner.processes[0]!.end({ code: 1 });
+      await context.clock.advance(0);
+      expect(context.service.status().state).toBe('crashed');
+      await context.clock.advance(1000);
+      expect(context.service.status().state).toBe('running');
+      await context.clock.advance(ranMs);
+      context.runner.processes[1]!.end({ code: 1 });
+      await context.clock.advance(0);
+      return context.service.status().state;
+    }
+
+    it('gives up at its limit of crashes in a row', async () => {
+      expect(await afterOneCrash(policy.stableMs - 1)).toBe('failed');
+    });
+
+    it('counts a run of exactly the stable time as the end of the streak', async () => {
+      expect(await afterOneCrash(policy.stableMs)).toBe('crashed');
+    });
+
+    it('does not count the time before the port opened as a stable run', async () => {
+      const { service, runner, clock, start } = setup((runner) => {
+        runner.opensPort = false;
+      }, policy);
+      await start();
+      await clock.advance(policy.stableMs + 1000);
+      runner.processes[0]!.end({ code: 1 });
+      await clock.advance(0);
+      expect(service.status().state).toBe('crashed');
+      await clock.advance(1000);
+      await clock.advance(policy.stableMs + 1000);
+      runner.processes[1]!.end({ code: 1 });
+      await clock.advance(0);
+      expect(service.status().state).toBe('failed');
     });
   });
 });
