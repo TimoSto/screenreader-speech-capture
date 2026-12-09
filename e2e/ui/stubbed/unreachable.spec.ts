@@ -101,14 +101,19 @@ test("the instructions open with the defaults and take the bridge's values once 
   await open(page, './setup/instructions');
   await expect(unreachable(page)).toBeVisible();
   await expect(
-    page.getByText('NVDA lists it as Text To Socket 127.0.0.1:4449, JAWS as textToSocketVoice.'),
+    page.getByText(
+      'English: NVDA lists it as Text To Socket 127.0.0.1:4449 (English), JAWS as sscEnglish.',
+    ),
   ).toBeVisible();
 
   stub.up();
   await refresh(page).click();
 
   await expect(
-    page.getByText('NVDA lists it as Text To Socket 127.0.0.1:5000, JAWS as ssc5000.'),
+    // The port moves into the name NVDA shows; the ids JAWS shows stay the same.
+    page.getByText(
+      'English: NVDA lists it as Text To Socket 127.0.0.1:5000 (English), JAWS as sscEnglish.',
+    ),
   ).toBeVisible();
   await expect(unreachable(page)).toHaveCount(0);
 });

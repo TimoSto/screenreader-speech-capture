@@ -62,10 +62,24 @@ steps that count.
 - **Wording is not portable.** The text depends on the screen reader, its version, the language and
   the verbosity settings. A test written against NVDA needs its own expectations for JAWS, and may
   need updating after a screen reader update.
+- **Names come from the page, roles and messages from the screen reader.** The accessible name and
+  the content are read in the language of the app or page, while the role, the state and the screen
+  reader's own messages are spoken in the language the screen reader itself runs in: a German JAWS on
+  an English button speaks the name `Submit` and the German role word `Schaltfläche` in one breath, and
+  a German NVDA says `Eingabefeld` where these docs show `edit`. This is what that user hears, so it
+  is what the capture holds. The voice and its language decide **who speaks**, never these words
+  ([JAWS language detection](vm-setup.md#jaws-language-detection)); they change with the screen
+  reader's language and with nothing the bridge, the socket voice or the registry sets. So assert on
+  the names the page sets and check a role by its navigation key
+  ([Writing tests](writing-tests.md#assert-on-what-the-page-controls)).
 
 ## Browsers
 
 - **Chrome, Edge and Playwright's Chromium** are the target.
+- **A browser that translated the page changes the speech.** Chrome and Edge offer to translate, and
+  once they have, the page's text really is translated, so the screen reader reads that and the
+  capture shows another language than the app serves. Refuse the offer, or turn translation off,
+  before reading a German text on an English page as a localization bug.
 - **Firefox** may work but is not verified.
 - **WebKit** is not supported: Playwright's WebKit build on Windows doesn't expose an accessibility
   tree that screen readers can use.

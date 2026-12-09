@@ -17,28 +17,62 @@ import {
 } from './instructions.js';
 
 describe('voiceSetup', () => {
+  const at = (host: string, port = 4449) => voiceSetup({ host, port });
+
+  it('makes one voice per language, named after it', () => {
+    expect(
+      at('127.0.0.1').voices.map(({ language, id, name }) => ({ language, id, name })),
+    ).toEqual([
+      { language: 'English', id: 'sscEnglish', name: 'Text To Socket 127.0.0.1:4449 (English)' },
+      { language: 'German', id: 'sscGerman', name: 'Text To Socket 127.0.0.1:4449 (German)' },
+    ]);
+  });
+
+  it('leaves English as add-voice made it and marks German in both registry views', () => {
+    const [english, german] = at('127.0.0.1').voices;
+    expect(english.commands).toBe(
+      'text-to-socket-engine-add-voice sscEnglish "Text To Socket 127.0.0.1:4449 (English)" 127.0.0.1 4449 voice=sscEnglish',
+    );
+    expect(german.commands).toContain(
+      'add-voice sscGerman "Text To Socket 127.0.0.1:4449 (German)"',
+    );
+    expect(german.commands).toContain(
+      "'HKLM\\SOFTWARE\\Microsoft', 'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft'",
+    );
+    // Only German: JAWS reads the first language of a voice and ignores the rest.
+    expect(german.commands).toContain(
+      'Tokens\\sscGerman\\Attributes" /v Language /t REG_SZ /d 407 /f',
+    );
+    expect(german.commands).toContain(
+      'Tokens\\sscGerman" /v 407 /t REG_SZ /d "Text To Socket 127.0.0.1:4449 (German)" /f',
+    );
+  });
+
+  it('ends with the removal of the voice register made', () => {
+    const { commands, removeDefault } = at('127.0.0.1');
+    expect(removeDefault).toBe('text-to-socket-engine-remove-voice textToSocketVoice');
+    expect(commands.endsWith(removeDefault)).toBe(true);
+  });
+
   it.each(['127.0.0.1', 'localhost', '0.0.0.0', '::'])(
-    'uses the default voice for a listener on %s',
+    'reaches a listener on %s over loopback',
     (host) => {
-      expect(voiceSetup({ host, port: 4449 })).toEqual({
-        name: 'Text To Socket 127.0.0.1:4449',
-        id: 'textToSocketVoice',
-        addVoice: null,
-      });
+      expect(at(host).commands).toContain('" 127.0.0.1 4449 ');
     },
   );
 
-  it('adds a voice for another port', () => {
-    expect(voiceSetup({ host: '127.0.0.1', port: 5000 })).toEqual({
-      name: 'Text To Socket 127.0.0.1:5000',
-      id: 'ssc5000',
-      addVoice:
-        'text-to-socket-engine-add-voice ssc5000 "Text To Socket 127.0.0.1:5000" 127.0.0.1 5000 voice=ssc5000',
-    });
+  it('keeps the port in the names and out of the ids', () => {
+    const { voices } = at('127.0.0.1', 5000);
+    expect(voices.map((voice) => voice.id)).toEqual(['sscEnglish', 'sscGerman']);
+    expect(voices.map((voice) => voice.name)).toEqual([
+      'Text To Socket 127.0.0.1:5000 (English)',
+      'Text To Socket 127.0.0.1:5000 (German)',
+    ]);
+    expect(voices[0].commands).toContain('127.0.0.1 5000 voice=sscEnglish');
   });
 
-  it.each(['::1', '192.168.1.20'])('adds a voice that sends to %s', (host) => {
-    expect(voiceSetup({ host, port: 4449 }).addVoice).toContain(`" ${host} 4449 voice=ssc4449`);
+  it.each(['::1', '192.168.1.20'])('adds voices that send to %s', (host) => {
+    expect(at(host).voices[0].commands).toContain(`" ${host} 4449 voice=sscEnglish`);
   });
 });
 
@@ -147,7 +181,9 @@ describe('the commands in vm-setup.md', () => {
 
   it.each([
     ['install', INSTALL_VOICE],
-    ['add-voice', voiceSetup({ host: '127.0.0.1', port: 5000 }).addVoice!],
+    ['English voice', voiceSetup({ host: '127.0.0.1', port: 5000 }).voices[0].commands],
+    ['German voice', voiceSetup({ host: '127.0.0.1', port: 5000 }).voices[1].commands],
+    ['remove-voice', voiceSetup({ host: '127.0.0.1', port: 5000 }).removeDefault],
     ['firewall', firewallCommand(5151)],
   ])('has the %s command as the page shows it', (_name, command) => {
     expect(docs).toContain(command);
@@ -168,9 +204,13 @@ describe('scripts/setup-vm.ps1', () => {
     `$VoiceVersion = '${VOICE_VERSION}'`,
     "Invoke-Npm @('install', '-g', \"$VoicePackage@$VoiceVersion\")",
     '"$VoicePackage-register"',
-    '"$VoicePackage-add-voice" "$id `"$Name`" $VoiceHost $Port voice=$id"',
-    '$id = "ssc$Port"',
-    `$DefaultVoiceId = '${voiceSetup({ host: '127.0.0.1', port: DEFAULT_TCP_PORT }).id}'`,
+    '"$VoicePackage-add-voice" "$($voice.Id) `"$($voice.Name)`" $VoiceHost $Port voice=$($voice.Id)"',
+    '"$VoicePackage-remove-voice" $extra',
+    // The same ids in both places: ssc, then the language's name.
+    "$VoiceIdPrefix = 'ssc'",
+    "Id = $VoiceIdPrefix + ($label -replace '[^0-9A-Za-z]', '')",
+    'Name = "$Name ($label)"',
+    `$DefaultVoiceId = 'textToSocketVoice'`,
     "$FirewallRuleName = 'screenreader-speech-capture'",
     '-Direction Inbound -Protocol TCP -LocalPort $HttpPort -Action Allow -Profile Any',
     '-RemoteAddress $Address',
