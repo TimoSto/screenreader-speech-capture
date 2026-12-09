@@ -11,13 +11,11 @@ import { serviceSettings, type ServiceName } from '../domain/child-service.js';
 import type { Config } from '../domain/config/index.js';
 import type { Replacements, RuntimeOptions } from './options.js';
 
-type ServiceOptions = Pick<RuntimeOptions, 'playwrightDir'> &
-  Pick<Replacements, 'playwrightLaunch' | 'mcpLaunch'>;
-
 /** One supervisor per child service, not started yet (`ChildServicesService` runs them). */
 export function createSupervisors(
   config: Config,
-  options: ServiceOptions,
+  runtime: Pick<RuntimeOptions, 'playwrightDir'>,
+  replacements: Pick<Replacements, 'playwrightLaunch' | 'mcpLaunch'>,
   log: BridgeLog,
   clock: Clock,
 ): Readonly<Record<ServiceName, ProcessSupervisor>> {
@@ -31,15 +29,15 @@ export function createSupervisors(
       logger,
     });
   const playwright = playwrightServer({
-    cacheRoot: options.playwrightDir ?? defaultPlaywrightDir(),
+    cacheRoot: runtime.playwrightDir ?? defaultPlaywrightDir(),
     output: log.for('playwright-server'),
     hiddenEnv: UI_ENV_NAMES,
-    ...(options.playwrightLaunch ? { launch: options.playwrightLaunch } : {}),
+    ...(replacements.playwrightLaunch ? { launch: replacements.playwrightLaunch } : {}),
   });
   const mcp = playwrightMcp({
     output: log.for('playwright-mcp'),
     hiddenEnv: UI_ENV_NAMES,
-    ...(options.mcpLaunch ? { launch: options.mcpLaunch } : {}),
+    ...(replacements.mcpLaunch ? { launch: replacements.mcpLaunch } : {}),
   });
   return { playwright: supervise('playwright', playwright), mcp: supervise('mcp', mcp) };
 }

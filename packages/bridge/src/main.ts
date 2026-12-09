@@ -3,16 +3,13 @@
 import { flushConsole, flushTerminal } from './adapters/out/log/async-console.js';
 import { killAllTreesNow } from './adapters/out/process/process-tree.js';
 import type { ConfigField } from './domain/config/index.js';
-import { assembleBridge, type Bridge, type BridgeOptions } from './composition/bridge.js';
+import { startBridge, type BridgeOptions } from './composition/bridge.js';
 import { openConfig } from './composition/config-file.js';
 
 export { ConfigError } from './application/ports/in/prepare-config.js';
-export type { Bridge, BridgeOptions };
-
-/** Starts the bridge (see `assembleBridge`). */
-export function startBridge(options: BridgeOptions): Promise<Bridge> {
-  return assembleBridge(options);
-}
+export type { Bridge } from './application/ports/in/run-bridge.js';
+export type { BridgeOptions };
+export { startBridge };
 
 /**
  * For an exit that can't wait for `stop()`: ends the child services' process trees at once,

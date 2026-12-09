@@ -110,7 +110,7 @@ packages/bridge/src/
     ports/in/        driving ports (use cases): RecordSpeech, TrackCapture, ManageSpeech (list,
                      watch, clear, mark, latest marker), WaitForSpeech, ManageSessions,
                      SendNativeInput, CaptureInput, FocusWindow, ManageConfig, GetStatus,
-                     ServiceReachability, BridgeLifecycle
+                     ServiceReachability, BridgeLifecycle, Bridge (a started bridge, as the CLI and tests see it)
     ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessRunner, InputInjector,
                      WindowSystem, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
@@ -179,7 +179,7 @@ packages/bridge/src/
   main.ts            the package's public API (startBridge, saveConfig, the forced kill, the
                      output flush); delegates to composition/
   composition/       the composition root, the only place adapters are wired to ports:
-                     `bridge.ts` (assembleBridge: the startup sequence), logging, building the
+                     `bridge.ts` (startBridge: the startup sequence), logging, building the
                      speech core, TCP capture, native input, the HTTP server, the supervisors,
                      loading robotjs / koffi; `options.ts`: `RuntimeOptions` (process settings
                      with defaults) and `Replacements` (adapters tests replace).
