@@ -42,9 +42,9 @@ export interface Replacements {
   clock?: Clock;
   /** Replaces native input (`@jitsi/robotjs`). */
   inputInjector?: InputInjector;
-  /** Replaces the window system (`koffi`, Windows only). */
+  /** Replaces the window system (`koffi`, Windows only). Only together with `processTree`. */
   windowSystem?: WindowSystem;
-  /** Replaces the process tree (`koffi`, Windows only). */
+  /** Replaces the process tree (`koffi`, Windows only). Only together with `windowSystem`. */
   processTree?: ProcessTree;
   /** Replaces the console prompt that asks for another TCP port. */
   prompt?: OperatorPrompt;

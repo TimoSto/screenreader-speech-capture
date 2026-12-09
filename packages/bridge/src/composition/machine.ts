@@ -45,8 +45,8 @@ function disabled(reason: string): Machine {
 }
 
 /**
- * The machine's ports, with those a test replaces taken from `replacements`. Nothing is loaded
- * when both are replaced.
+ * The machine's ports: both from `replacements`, or both real. Replacing only one would leave the
+ * other reading this machine (and loading `koffi`) under a test, so that is an error.
  */
 export async function resolveMachine(
   replacements: { windows?: WindowSystem | undefined; processTree?: ProcessTree | undefined },
@@ -54,6 +54,8 @@ export async function resolveMachine(
 ): Promise<Machine> {
   const { windows, processTree } = replacements;
   if (windows && processTree) return { windows, processTree };
-  const real = await createMachine(logger);
-  return { windows: windows ?? real.windows, processTree: processTree ?? real.processTree };
+  if (windows || processTree) {
+    throw new Error('replace the window system and the process tree together, or neither');
+  }
+  return createMachine(logger);
 }
