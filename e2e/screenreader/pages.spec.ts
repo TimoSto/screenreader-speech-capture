@@ -23,6 +23,10 @@ const PAGES = [
 const texts = (recording: { entries: readonly { text: string }[] }) =>
   recording.entries.map((entry) => entry.text);
 
+// The two patterns below are NVDA's output with its default settings, recorded on the VM: name before
+// role, and parts separated by two spaces. Another screen reader, version or verbosity may say it
+// differently (e2e/README.md#rules).
+
 /** An utterance that starts with `name`: what is named further in doesn't count. */
 const startsWith = (name: string): unknown => expect.stringMatching(new RegExp(`^${name}\\b`));
 
@@ -69,8 +73,9 @@ for (const { path, name, heading, landmarks } of PAGES) {
     ];
 
     await openAndListen(page, speech, path);
-    // Reading the page after loading has left the screen reader at its end. At the top it is in
-    // the banner, so the first jump goes to the second landmark.
+    // Reading the page after loading has left the screen reader at its end, in browse mode: no page
+    // puts the focus in a field when it loads, or `d` would be typed there. At the top it is in the
+    // banner, so the first jump goes to the second landmark.
     await recordKeys(nvda.top);
 
     for (const landmark of all.slice(1)) {
