@@ -9,6 +9,7 @@ import {
   isWindowOfTarget,
   keySequence,
   parseTarget,
+  type TargetFacts,
 } from './native-input.js';
 
 const windows = [
@@ -30,20 +31,30 @@ describe('checkTarget', () => {
   const front = { pid: 3, title: 'Cart - Chromium' };
 
   it('allows the window in front when it is of the target tree', () => {
-    expect(checkTarget('mcp', { root: 2, foreground: front, tree })).toEqual({
+    expect(checkTarget('mcp', { state: 'in-front', window: front, tree })).toEqual({
       ok: true,
       window: front,
     });
   });
 
-  it.each([
-    ['the service is not running', { root: null }, /is not running/, undefined],
-    ['windows cannot be read', { root: 2 }, /cannot read windows here/, undefined],
-    ['no window is in front', { root: 2, foreground: null }, /no window is in front/, null],
-    ['reading failed', { root: 2, unreadable: 'boom' }, /could not be checked \(boom\)/, undefined],
+  it.each<[string, TargetFacts, RegExp, unknown]>([
+    ['the service is not running', { state: 'not-running' }, /is not running/, undefined],
+    [
+      'windows cannot be read',
+      { state: 'no-window-system' },
+      /cannot read windows here/,
+      undefined,
+    ],
+    ['no window is in front', { state: 'none-in-front' }, /no window is in front/, null],
+    [
+      'reading failed',
+      { state: 'unreadable', reason: 'boom' },
+      /could not be checked \(boom\)/,
+      undefined,
+    ],
     [
       'the window is of another process',
-      { root: 2, foreground: { pid: 1, title: 'Other' }, tree },
+      { state: 'in-front', window: { pid: 1, title: 'Other' }, tree },
       /"Other", pid 1\) does not belong to the browser of/,
       { pid: 1, title: 'Other' },
     ],

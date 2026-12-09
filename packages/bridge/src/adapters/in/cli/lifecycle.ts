@@ -1,9 +1,10 @@
 import { errorDetail } from '@screenreader-speech-capture/shared/rules';
+import type { BridgeNotices } from '../../../application/ports/in/run-bridge.js';
 import type { Logger } from '../../../application/ports/out/logger.js';
 
 /** What the lifecycle needs from a running bridge. */
 export interface StoppableBridge {
-  readonly log: Logger;
+  readonly log: BridgeNotices;
   stop(reason?: string): Promise<void>;
 }
 

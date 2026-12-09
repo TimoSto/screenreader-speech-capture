@@ -9,6 +9,7 @@ import type { ProcessTree } from '../application/ports/out/process-tree.js';
 import type { WindowSystem } from '../application/ports/out/window-system.js';
 import { loadKoffi } from './koffi.js';
 
+/** The two out-ports that read the machine's windows and processes, built together from one binding. */
 export interface Machine {
   windows: WindowSystem;
   processTree: ProcessTree;
@@ -20,7 +21,7 @@ export interface Machine {
  * loaded, the bridge keeps running with a window system that can't tell the foreground window and
  * answers `INPUT_DISABLED` otherwise (docs/usage/native-input.md#bringing-the-browser-to-the-front).
  */
-export async function createWindowSystem(logger: Logger): Promise<Machine> {
+export async function createMachine(logger: Logger): Promise<Machine> {
   if (process.platform !== 'win32') {
     logger.debug('bringing windows to the front is off: only on Windows');
     return disabled('only on Windows');
@@ -41,4 +42,18 @@ function disabled(reason: string): Machine {
     windows: new DisabledWindowSystem(reason),
     processTree: new DisabledProcessTree(reason),
   };
+}
+
+/**
+ * The machine's ports, with those a test replaces taken from `replacements`. Nothing is loaded
+ * when both are replaced.
+ */
+export async function resolveMachine(
+  replacements: { windows?: WindowSystem | undefined; processTree?: ProcessTree | undefined },
+  logger: Logger,
+): Promise<Machine> {
+  const { windows, processTree } = replacements;
+  if (windows && processTree) return { windows, processTree };
+  const real = await createMachine(logger);
+  return { windows: windows ?? real.windows, processTree: processTree ?? real.processTree };
 }

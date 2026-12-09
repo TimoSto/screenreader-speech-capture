@@ -13,7 +13,7 @@ import type { SpeechLog } from '../domain/speech-log.js';
 import { createInputInjector } from './input.js';
 import { replayPace } from './pace.js';
 import type { Replacements } from './options.js';
-import { createWindowSystem } from './window-system.js';
+import { resolveMachine } from './machine.js';
 
 interface NativeInputOptions {
   replacements: Pick<Replacements, 'inputInjector' | 'windowSystem' | 'processTree'>;
@@ -44,12 +44,10 @@ export async function buildNativeInput(options: NativeInputOptions): Promise<Nat
   const { replacements, clock, speechLog, events, processes, shutdown } = options;
   const logger = options.log.for('native-input');
   const injector = replacements.inputInjector ?? (await createInputInjector(logger));
-  const machine =
-    replacements.windowSystem && replacements.processTree
-      ? undefined
-      : await createWindowSystem(logger);
-  const windows = replacements.windowSystem ?? machine!.windows;
-  const processTree = replacements.processTree ?? machine!.processTree;
+  const { windows, processTree } = await resolveMachine(
+    { windows: replacements.windowSystem, processTree: replacements.processTree },
+    logger,
+  );
   const queue = new SerialInputQueue({ shutdown, logger });
   const input = new NativeInputService({
     queue,

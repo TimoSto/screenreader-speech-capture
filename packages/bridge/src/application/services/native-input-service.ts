@@ -168,19 +168,9 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     progress: { sentChords: number; totalChords: number },
     text: string,
   ): Promise<ForegroundWindow> {
-    const { windows, processTree, processes, logger } = this.#deps;
+    const { processes, logger } = this.#deps;
     const root = processes.pid(BROWSER_TARGETS[target].service);
-    let facts: TargetFacts = { root };
-    if (root !== null) {
-      try {
-        const foreground = await windows.foregroundWindow();
-        facts = { root, ...(foreground === undefined ? {} : { foreground }) };
-        if (foreground) facts = { ...facts, tree: await processTree.treeOf(root) };
-      } catch (error) {
-        facts = { root, unreadable: errorMessage(error) };
-      }
-    }
-    const verdict = checkTarget(target, facts);
+    const verdict = checkTarget(target, await this.#factsOf(root));
     if (verdict.ok) return verdict.window;
     const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
     logger.warn(`${text}: ${done}: ${verdict.reason}`);
@@ -189,6 +179,20 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
       ...progress,
       ...(verdict.window === undefined ? {} : { window: verdict.window }),
     });
+  }
+
+  /** Reads the window in front and the target's process tree, as far as they can be read. */
+  async #factsOf(root: number | null): Promise<TargetFacts> {
+    if (root === null) return { state: 'not-running' };
+    const { windows, processTree } = this.#deps;
+    try {
+      const window = await windows.foregroundWindow();
+      if (window === undefined) return { state: 'no-window-system' };
+      if (window === null) return { state: 'none-in-front' };
+      return { state: 'in-front', window, tree: await processTree.treeOf(root) };
+    } catch (error) {
+      return { state: 'unreadable', reason: errorMessage(error) };
+    }
   }
 
   #checkSupported(chords: readonly KeyChord[]): void {
