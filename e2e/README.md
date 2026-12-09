@@ -41,7 +41,11 @@ They run by hand against a VM:
 
 1. On the VM: [set it up](../docs/usage/vm-setup.md#checklist) with the socket voice, start the
    bridge with its Playwright server, and start NVDA. The browser is Chrome, or another one set with
-   `E2E_CHANNEL`.
+   `E2E_CHANNEL`. Apart from the voice, leave NVDA's settings at their defaults: the tests rely on
+   *Automatic Say All on page load* (browse mode), *Landmarks and regions* (document formatting),
+   and the default punctuation/symbol level and verbosity, which decide how an utterance is split
+   into parts ([landmark patterns](#rules)). Take a snapshot of the VM once it is set up, and go
+   back to it when a run fails for no reason in the page.
 2. On the test machine: copy `.env.example` to `.env.local` (gitignored) and set the bridge's URL
    (`SR_SPEECH_URL`) and this machine's address as the VM sees it (`E2E_TEST_HOST`). A variable set
    in the shell wins.
@@ -325,6 +329,11 @@ For screen reader tests:
   its language. A role is checked through its navigation key
   ([Assert on what the page controls](../docs/usage/writing-tests.md#assert-on-what-the-page-controls)).
   NVDA first.
+- Where a pattern depends on how the screen reader says something, it is NVDA's output, recorded on
+  the VM with the default settings: in `pages.spec.ts`, an utterance starts with the landmark's
+  name, and a landmark without a name of its own may start with its role and two spaces before the
+  text it is known by. Such a pattern says so in a comment. Check it again after an NVDA update,
+  and give another screen reader its own.
 - A test isn't limited to the speech, nor to locators by role and name. It may also use any other
   Playwright locator and check, or other sources such as the API and config file of the bridge under
   test or the stub's requests, for example for a state, the focus or what a change did. Such a check

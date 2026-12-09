@@ -23,16 +23,17 @@ const PAGES = [
 const texts = (recording: { entries: readonly { text: string }[] }) =>
   recording.entries.map((entry) => entry.text);
 
+// NVDA says a landmark's name before its role (default settings, recorded on the VM). That order is
+// what `startsWith` relies on; the role words themselves are never asserted (e2e/README.md#rules).
+
 /** An utterance that starts with `name`: what is named further in doesn't count. */
 const startsWith = (name: string): unknown => expect.stringMatching(new RegExp(`^${name}\\b`));
 
 /**
- * An utterance of a landmark without a name of its own, known by what it starts with: `name`, or
- * the role and then `name`. The role is one part, whatever its words in the screen reader's
- * language; two spaces separate the parts.
+ * An utterance of a landmark without a name of its own, known by `name`: the page's text, wherever
+ * the screen reader puts it between the role words of its language and its separators.
  */
-const startsAfterRole = (name: string): unknown =>
-  expect.stringMatching(new RegExp(`^(?:(?:(?!\\s{2}).)+\\s{2})?${name}\\b`));
+const mentions = (name: string): unknown => expect.stringMatching(new RegExp(`\\b${name}\\b`));
 
 for (const { path, name, heading, landmarks } of PAGES) {
   test(`${name}: the title is announced on load and read with Insert+T`, async ({
@@ -59,8 +60,8 @@ for (const { path, name, heading, landmarks } of PAGES) {
   }) => {
     // The banner and the main area have no name of their own. By position, not by name: on the
     // Setup pages the main area and a landmark in it are both "Setup".
-    const banner = startsAfterRole('Speech Capture');
-    const main = startsAfterRole(heading);
+    const banner = mentions('Speech Capture');
+    const main = mentions(heading);
     const all = [
       { name: 'Speech Capture', said: banner },
       { name: 'Pages', said: startsWith('Pages') },
@@ -69,8 +70,9 @@ for (const { path, name, heading, landmarks } of PAGES) {
     ];
 
     await openAndListen(page, speech, path);
-    // Reading the page after loading has left the screen reader at its end. At the top it is in
-    // the banner, so the first jump goes to the second landmark.
+    // Reading the page after loading has left the screen reader at its end, in browse mode: no page
+    // puts the focus in a field when it loads, or `d` would be typed there. At the top it is in the
+    // banner, so the first jump goes to the second landmark.
     await recordKeys(nvda.top);
 
     for (const landmark of all.slice(1)) {
