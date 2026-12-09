@@ -37,6 +37,7 @@ It asks for these, or takes them as parameters:
 |---|---|---|
 | Socket voice port | `-VoicePort` | the port in the bridge's config file, else `4449` |
 | Socket voice name | `-VoiceName` | the name of the voice `ssc<port>` if it exists, else `Text To Socket 127.0.0.1:<port>` |
+| Screen reader languages | `-VoiceLanguages` | the Windows display language and English, as hex ids such as `407,409` |
 | Bridge version | `-BridgeVersion` | the installed one, else the newest (`newest` updates) |
 | Test machine's address or subnet | `-RemoteAddress` | no firewall rule |
 
@@ -45,6 +46,8 @@ Then it:
 - installs the bridge in that version,
 - installs and registers the [socket voice](#socket-voice-setup), and adds a voice `ssc<port>` for
   another port or name,
+- marks the voices it created with the screen reader's languages, which `add-voice` cannot do
+  itself ([A German voice](#a-german-voice)),
 - adds the [firewall](#firewall) rule. It only adds: existing rules are never changed or removed,
   and Block rules for `node.exe` are only reported,
 - saves the port as the bridge's `tcp.port`
@@ -62,7 +65,7 @@ reader, and it doesn't start the bridge at sign-in.
 **Running it again** is safe: it proposes what it finds (the saved port, the voice's name, the
 installed bridge version), so pressing Enter at every question changes nothing, and it writes the
 port to the config file only when it differs. Run it again to add the firewall rule later or to
-repair a missing voice or shortcut. To update the bridge, [install the new version](#updating-the-bridge)
+repair a missing voice, language or shortcut. To update the bridge, [install the new version](#updating-the-bridge)
 yourself; the script isn't needed.
 
 ## Checklist
@@ -294,6 +297,10 @@ The optional `tcpHeader` is sent once as the first line of every new connection.
 form **`voice=<id>`**, so the bridge can tell it apart from speech (see
 [Speech capture](speech-capture.md)). The bridge stores `<id>` as `voice` on each
 speech entry, which tells you which voice it came from when several are in use.
+
+A voice you add here needs its language marked as well, or a screen reader in another language does
+not list it: see [A German voice](#a-german-voice) below, which describes the edit for the default
+voice and for an added one. [The setup script](#setup-script) marks the voices it creates.
 
 ### A German voice
 

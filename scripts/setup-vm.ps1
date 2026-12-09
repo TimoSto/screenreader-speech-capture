@@ -21,6 +21,12 @@
   Name the screen reader lists the voice as. Empty: the name of the voice already registered for the
   port, else "Text To Socket 127.0.0.1:<port>".
 
+.PARAMETER VoiceLanguages
+  Languages the voice is marked with, as hex SAPI language ids separated by commas, for example
+  "407,409" (German, English). A screen reader only lists a voice that carries its own language.
+  Empty: the Windows display language plus English (409), which is always kept so an English screen
+  reader still lists the voice.
+
 .PARAMETER RemoteAddress
   IP address or subnet of the test machine, the only one the firewall rule lets in. Empty: no rule.
 #>
@@ -29,6 +35,7 @@ param(
   [string]$BridgeVersion,
   [string]$VoicePort,
   [string]$VoiceName,
+  [string]$VoiceLanguages,
   [string]$RemoteAddress,
   # Internal: the elevated second run.
   [switch]$AdminStep,
@@ -194,6 +201,9 @@ function Get-Npm {
   # npm.cmd, not npm: the execution policy may block npm.ps1.
   $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
   if (-not $npm) { throw 'npm was not found. Reinstall Node.js, then open a new PowerShell.' }
+  # npm creates its global folder only with the first global install, and every command that looks at
+  # global packages before that fails: "ENOENT: no such file or directory, lstat ...\AppData\Roaming\npm".
+  $null = New-Item -ItemType Directory -Force -Path (Join-Path $env:APPDATA 'npm')
   $npm.Source
 }
 
@@ -328,14 +338,37 @@ function ConvertTo-Address([string]$Text) {
 
 # --- Socket voice ----------------------------------------------------------------------------------
 
-function Test-Voice([string]$Id, [string]$Name, [string]$Port) {
+# The language ids one view marks the voice with, as SAPI keeps them: "407;409".
+function Get-VoiceLanguageIds([string]$Root, [string]$Id) {
+  try {
+    $stored = (Get-ItemProperty -LiteralPath (Join-Path $Root "$Id\Attributes") -Name Language).Language
+  } catch {
+    return @()
+  }
+  @("$stored" -split ';' | ForEach-Object { $_.Trim().ToLower().TrimStart('0') } | Where-Object { $_ })
+}
+
+# Whether the voice is there as it should be, in both views. Name, host and port are only compared
+# when a name is given (the default voice keeps the name the engine gave it); $Languages is compared
+# against what each view marks, so a voice that no screen reader lists counts as missing.
+function Test-Voice([string]$Id, [string]$Name, [string]$Port, [string[]]$Languages) {
   foreach ($root in $TokenRoots) {
     $key = Join-Path $root $Id
     if (-not (Test-Path -LiteralPath $key)) { return $false }
+    $token = Get-ItemProperty -LiteralPath $key
     if ($Name) {
-      $token = Get-ItemProperty -LiteralPath $key
       if ($token.'(default)' -cne $Name -or $token.Host -ne $VoiceHost -or $token.Port -ne $Port) {
         return $false
+      }
+    }
+    if ($Languages) {
+      $marked = Get-VoiceLanguageIds $root $Id
+      foreach ($language in $Languages) {
+        if ($marked -notcontains $language) { return $false }
+        if ($language -eq '409') { continue }
+        # SAPI reads a voice's name from a value named after the language id. Without it some voice
+        # lists show the voice without a name or skip it, so marking the language is not enough.
+        if ($token.$language -cne $token.'(default)') { return $false }
       }
     }
   }
@@ -344,6 +377,76 @@ function Test-Voice([string]$Id, [string]$Name, [string]$Port) {
 
 function Test-CustomVoiceNeeded([string]$Name, [int]$Port) {
   $Port -ne $DefaultTcpPort -or $Name -cne "Text To Socket ${VoiceHost}:$DefaultTcpPort"
+}
+
+# Everything the script would do for the voice: the voices themselves and their languages.
+function Test-VoiceSetup([string]$Name, [int]$Port, [string[]]$Languages) {
+  if (-not (Test-Voice $DefaultVoiceId $null $null $Languages)) { return $false }
+  if ((Test-CustomVoiceNeeded $Name $Port) -and -not (Test-Voice "ssc$Port" $Name $Port $Languages)) {
+    return $false
+  }
+  $true
+}
+
+# The Windows display language, as the hex SAPI language id the voice is marked with.
+function Get-DisplayVoiceLanguage {
+  try {
+    $lcid = '{0:x}' -f (Get-UICulture).LCID
+  } catch {
+    return '409'
+  }
+  if ($lcid -eq '0') { '409' } else { $lcid }
+}
+
+function ConvertTo-VoiceLanguages([string]$Text) {
+  if ($Text -eq '') { $Text = Get-DisplayVoiceLanguage }
+  $ids = @($Text -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { $_.ToLower().TrimStart('0') })
+  foreach ($id in $ids) {
+    if ($id -notmatch '^[0-9a-f]{1,4}$') {
+      throw "'$id' is not a hex language id, such as 407 for German or 409 for English."
+    }
+  }
+  if ($ids -notcontains '409') { $ids += '409' }   # so an English screen reader still lists the voice
+  $ids
+}
+
+# "407 German (Germany)": the id, because that is what is typed, and the name, because that is what
+# is read. English names, so the answer matches this script's own language on any VM.
+function Format-VoiceLanguages([string[]]$Ids) {
+  (@($Ids | ForEach-Object {
+      try {
+        "$_ $([Globalization.CultureInfo]::GetCultureInfo([Convert]::ToInt32($_, 16)).EnglishName)"
+      } catch {
+        $_
+      }
+    })) -join ', '
+}
+
+# Adds the language ids to a voice, and its name under each of them. $Name empty keeps the name the
+# voice already has. register and add-voice write both views, so a view without the voice is skipped
+# rather than made up here.
+function Set-VoiceLanguage([string]$Id, [string]$Name, [string[]]$Languages) {
+  foreach ($root in $TokenRoots) {
+    $token = Join-Path $root $Id
+    if (-not (Test-Path -LiteralPath $token)) { continue }
+    New-ItemProperty -LiteralPath (Join-Path $token 'Attributes') -Name Language -PropertyType String `
+      -Value ($Languages -join ';') -Force | Out-Null
+    foreach ($language in $Languages) {
+      if ($language -eq '409') { continue }   # the engine already named the voice in English
+      $voiceName = if ($Name) { $Name } else { (Get-ItemProperty -LiteralPath $token).'(default)' }
+      New-ItemProperty -LiteralPath $token -Name $language -PropertyType String -Value $voiceName -Force | Out-Null
+    }
+  }
+}
+
+# Marks one voice, when it isn't marked yet. Needs administrator rights (HKLM).
+function Repair-VoiceLanguage([string]$Id, [string]$Name, [string]$Port, [string[]]$Languages) {
+  if (Test-Voice $Id $Name $Port $Languages) { return }
+  Set-VoiceLanguage $Id $Name $Languages
+  if (-not (Test-Voice $Id $Name $Port $Languages)) {
+    throw "The voice $Id could not be marked as $(Format-VoiceLanguages $Languages)."
+  }
+  Add-Report 'done' "marked the voice $Id as $(Format-VoiceLanguages $Languages)"
 }
 
 # Runs one of the engine's .cmd files. It reports errors in a message box and returns no usable exit
@@ -361,29 +464,36 @@ function Invoke-VoiceCommand([string]$Name, [string]$Arguments) {
   }
 }
 
-function Install-Voice([string]$Name, [int]$Port) {
+function Install-Voice([string]$Name, [int]$Port, [string[]]$Languages) {
   $custom = Test-CustomVoiceNeeded $Name $Port
   $id = "ssc$Port"
   $needRegister = -not (Test-Voice $DefaultVoiceId)
   $needVoice = $custom -and -not (Test-Voice $id $Name $Port)
-  if (-not ($needRegister -or $needVoice)) { return }
 
-  if (-not (Test-Path -LiteralPath (Join-Path (Get-NpmPrefix) "$VoicePackage-register.cmd"))) {
-    Invoke-Npm @('install', '-g', "$VoicePackage@$VoiceVersion") | Out-Host
-  }
-  if ($needRegister) {
-    # Only when missing: registering again would undo a language added to the default voice.
-    Invoke-VoiceCommand "$VoicePackage-register" ''
-    if (-not (Test-Voice $DefaultVoiceId)) { throw 'The socket voice is not registered.' }
-    Add-Report 'done' 'installed and registered the socket voice'
-  }
-  if ($needVoice) {
-    Invoke-VoiceCommand "$VoicePackage-add-voice" "$id `"$Name`" $VoiceHost $Port voice=$id"
-    if (-not (Test-Voice $id $Name $Port)) {
-      throw "The voice '$Name' ($id) is not registered in both the 64-bit and the 32-bit view."
+  if ($needRegister -or $needVoice) {
+    if (-not (Test-Path -LiteralPath (Join-Path (Get-NpmPrefix) "$VoicePackage-register.cmd"))) {
+      Invoke-Npm @('install', '-g', "$VoicePackage@$VoiceVersion") | Out-Host
     }
-    Add-Report 'done' "added the voice '$Name' ($id), which sends to ${VoiceHost}:$Port"
+    if ($needRegister) {
+      # Only when missing: registering again would undo a language added to the default voice.
+      Invoke-VoiceCommand "$VoicePackage-register" ''
+      if (-not (Test-Voice $DefaultVoiceId)) { throw 'The socket voice is not registered.' }
+      Add-Report 'done' 'installed and registered the socket voice'
+    }
+    if ($needVoice) {
+      Invoke-VoiceCommand "$VoicePackage-add-voice" "$id `"$Name`" $VoiceHost $Port voice=$id"
+      if (-not (Test-Voice $id $Name $Port)) {
+        throw "The voice '$Name' ($id) is not registered in both the 64-bit and the 32-bit view."
+      }
+      Add-Report 'done' "added the voice '$Name' ($id), which sends to ${VoiceHost}:$Port"
+    }
   }
+
+  # After registering, because register and add-voice both write the voice as English only: add-voice
+  # has no language argument, so the screen reader's language is a registry edit on top of it.
+  if (-not $Languages) { return }
+  Repair-VoiceLanguage $DefaultVoiceId '' '' $Languages
+  if ($custom) { Repair-VoiceLanguage $id $Name $Port $Languages }
 }
 
 # --- Firewall --------------------------------------------------------------------------------------
@@ -497,16 +607,17 @@ function Set-Shortcut([string]$Bridge) {
 
 # --- Elevated run ----------------------------------------------------------------------------------
 
-function Invoke-AdminWork([string]$Name, [int]$Port, [string]$Address) {
-  Install-Voice $Name $Port
+function Invoke-AdminWork([string]$Name, [int]$Port, [string]$Address, [string[]]$Languages) {
+  Install-Voice $Name $Port $Languages
   if ($Address) { Add-FirewallRule $Address }
 }
 
-function Start-AdminStep([string]$Name, [int]$Port, [string]$Address) {
+function Start-AdminStep([string]$Name, [int]$Port, [string]$Address, [string[]]$Languages) {
   if (-not $PSCommandPath) { throw 'Save this script to a file and run the file.' }
   $log = [IO.Path]::GetTempFileName()
   $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -AdminStep " +
-    "-VoicePort $Port -VoiceName `"$Name`" -LogFile `"$log`""
+    "-VoicePort $Port -VoiceName `"$Name`" -VoiceLanguages `"$($Languages -join ',')`" " +
+    "-LogFile `"$log`""
   if ($Address) { $arguments += " -RemoteAddress $Address" }
   Write-Host 'Asking for administrator rights (socket voice, firewall)...'
   try {
@@ -527,7 +638,7 @@ function Start-AdminStep([string]$Name, [int]$Port, [string]$Address) {
 
 if ($AdminStep) {
   try {
-    Invoke-AdminWork $VoiceName ([int]$VoicePort) $RemoteAddress
+    Invoke-AdminWork $VoiceName ([int]$VoicePort) $RemoteAddress (ConvertTo-VoiceLanguages $VoiceLanguages)
     exit 0
   } catch {
     Add-Report 'error' $_.Exception.Message
@@ -565,6 +676,10 @@ try {
   $defaultName = Get-DefaultVoiceName $port
   $name = Read-Setting $PSBoundParameters.ContainsKey('VoiceName') $VoiceName `
     "Socket voice name [$defaultName]" { param($t) ConvertTo-VoiceName $t $port }
+  $defaultLanguages = ConvertTo-VoiceLanguages ''
+  $languages = Read-Setting $PSBoundParameters.ContainsKey('VoiceLanguages') $VoiceLanguages `
+    "Voice languages the screen reader uses [$(Format-VoiceLanguages $defaultLanguages)]" `
+    { param($t) ConvertTo-VoiceLanguages $t }
   $versionPrompt = if ($installed) { "Bridge version [installed $installed; 'newest' updates]" } else { 'Bridge version [newest]' }
   $version = Read-Setting $PSBoundParameters.ContainsKey('BridgeVersion') $BridgeVersion `
     $versionPrompt { param($t) ConvertTo-Version $t $installed }
@@ -578,13 +693,15 @@ try {
     throw "Bridge $version can't store the TCP port (--save-config). Choose a newer version, or port $DefaultTcpPort."
   }
 
-  $needVoice = -not (Test-Voice $DefaultVoiceId) -or
-    ((Test-CustomVoiceNeeded $name $port) -and -not (Test-Voice "ssc$port" $name $port))
+  # Includes the languages: a voice that no screen reader lists is not set up, and without this the
+  # script would call it registered and never ask for the rights to mark it.
+  $needVoice = -not (Test-VoiceSetup $name $port $languages)
   $needRule = $address -and -not (Test-FirewallRule $address)
   if (-not $needVoice) { Add-Report 'unchanged' 'the socket voice is registered' }
   if ($address -and -not $needRule) { Add-Report 'unchanged' "the firewall lets $address reach port $HttpPort" }
   if ($needVoice -or $needRule) {
-    if ($elevated) { Invoke-AdminWork $name $port $address } else { Start-AdminStep $name $port $address }
+    if ($elevated) { Invoke-AdminWork $name $port $address $languages }
+    else { Start-AdminStep $name $port $address $languages }
   }
   Show-BlockRules
 
@@ -611,6 +728,11 @@ if (-not $address) {
 }
 $jawsName = if (Test-CustomVoiceNeeded $name $port) { "ssc$port" } else { $DefaultVoiceId }
 Write-Host "  - Install NVDA or JAWS and select the socket voice: NVDA lists it as '$name', JAWS as '$jawsName'."
+if (@($languages | Where-Object { $_ -ne '409' }).Count -gt 0) {
+  Write-Host "  - The voice is marked as $(Format-VoiceLanguages $languages), which is what lets a screen reader"
+  Write-Host '    in that language list it. Restart the screen reader to read a change; run this script'
+  Write-Host '    again with -VoiceLanguages for another language.'
+}
 Write-Host "  - Check from the test machine: curl http://<vm-ip>:$HttpPort/api/v1/status"
 Write-Host '  - Prepare the VM: auto-logon, no lock screen, 100 % scaling, no notifications, and start'
 Write-Host '    the bridge and the screen reader at sign-in.'
