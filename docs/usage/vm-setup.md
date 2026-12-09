@@ -46,8 +46,9 @@ Then it:
 - installs the bridge in that version,
 - installs and registers the [socket voice](#socket-voice-setup), and adds a voice `ssc<port>` for
   another port or name,
-- marks the voices it created with the screen reader's languages, which `add-voice` cannot do
-  itself ([A German voice](#a-german-voice)),
+- marks the voices it created, and any `ssc<port>` voice an earlier run left behind, with the screen
+  reader's languages, which `add-voice` cannot do itself ([A German voice](#a-german-voice)). A
+  leftover voice on another port is reported, never removed,
 - adds the [firewall](#firewall) rule. It only adds: existing rules are never changed or removed,
   and Block rules for `node.exe` are only reported,
 - saves the port as the bridge's `tcp.port`

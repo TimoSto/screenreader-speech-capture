@@ -449,6 +449,17 @@ function Repair-VoiceLanguage([string]$Id, [string]$Name, [string]$Port, [string
   Add-Report 'done' "marked the voice $Id as $(Format-VoiceLanguages $Languages)"
 }
 
+# The voices earlier runs left behind: the ones named ssc<port>, except the one for $Port. Read from
+# the 64-bit view, which is where register and add-voice always write.
+function Get-LeftoverVoiceIds([int]$Port) {
+  try {
+    @(Get-ChildItem -LiteralPath $TokenRoots[0] | ForEach-Object { $_.PSChildName } |
+        Where-Object { $_ -cmatch '^ssc\d+$' -and $_ -ne "ssc$Port" })
+  } catch {
+    @()
+  }
+}
+
 # Runs one of the engine's .cmd files. It reports errors in a message box and returns no usable exit
 # code, so the caller checks the registry afterwards.
 function Invoke-VoiceCommand([string]$Name, [string]$Arguments) {
@@ -494,6 +505,26 @@ function Install-Voice([string]$Name, [int]$Port, [string[]]$Languages) {
   if (-not $Languages) { return }
   Repair-VoiceLanguage $DefaultVoiceId '' '' $Languages
   if ($custom) { Repair-VoiceLanguage $id $Name $Port $Languages }
+
+  # A voice an earlier run made stays in the screen reader's lists, and a half-marked one is what
+  # makes those lists differ between the German and the English entry. Mark it the same way, so all
+  # languages offer the same voices. This runs inside the elevated step, which is only reached when
+  # something else was missing: an untidy leftover alone never asks for administrator rights.
+  foreach ($left in Get-LeftoverVoiceIds $Port) {
+    if (-not (Test-Voice $left $null $null $Languages)) {
+      Set-VoiceLanguage $left '' $Languages
+      if (Test-Voice $left $null $null $Languages) {
+        Add-Report 'done' "marked the leftover voice $left as $(Format-VoiceLanguages $Languages)"
+      } else {
+        # Test-Voice also wants both views, which marking cannot create for a voice add-voice made in
+        # one of them.
+        Add-Report 'warning' "the voice $left is not registered in both views; marked it where it is"
+      }
+    }
+    # The languages match now, the port still does not: a voice on another port reaches nothing.
+    $remove = "$VoicePackage-remove-voice $left"
+    Add-Report 'warning' "the voice $left sends to port $($left.Substring(3)), not $Port. Remove: $remove"
+  }
 }
 
 # --- Firewall --------------------------------------------------------------------------------------
