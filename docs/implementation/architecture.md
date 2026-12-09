@@ -99,7 +99,8 @@ packages/bridge/src/
                      change; speech-buffer and seq-queue are its data structures), SeqCursor (a follower's position: no
                      duplicate between replay and live), SpeechEntry, SpeechEvent, Session,
                      CaptureState (listener and connections for the status), Config (defaults,
-                     validation with `CONFIG_RULES`, merge), child services (settings, reachability, crash policy),
+                     validation with `CONFIG_RULES`, merge), child services (settings, reachability, crash policy, `ServiceRun`: the state of one run, what
+                     follows a start, a crash, a restart or a stop and which counts reset),
                      KeyChord (key-name parsing), text-match (wait matching), capture and settle
                      windows (when a capture ends), LastSeen (what a timed-out wait answers
                      with), availability (input / focus on or off and why), native input
@@ -122,7 +123,8 @@ packages/bridge/src/
                      ChildServicesService, BridgeLifecycleService, TcpStartupService (asks for
                      another TCP port when the configured one can't be used), TranscriptService
                      (speech lines to the log at debug), SupervisedService (one child service:
-                     readiness, restarts with backoff)
+                     readiness, the delay and timers of restarts, the processes; the state is
+                     the domain's `ServiceRun`)
     contracts/       the interfaces between services, which ports and adapters may not import
                      (decisions.md#contracts-between-services-live-in-applicationcontracts-not-in-the-ports):
                      ProcessSupervisor, ChildServices (start, stop), ServiceProcesses (the pid of
@@ -157,7 +159,7 @@ packages/bridge/src/
     out/memory/      in-process event bus
     out/fs-config/   config.json in %APPDATA%
     out/process/     ProcessRunner on child processes: prepare, spawn, port check,
-                     process-tree kill (SupervisedService holds the readiness and restart rules);
+                     process-tree kill (SupervisedService drives it; the run's state rules are the domain's `ServiceRun`);
                      the runner chooses the loopback host the program binds to and probes it
                      (port probe)
     out/npm/         per-version npm install into a temp folder, renamed when complete

@@ -740,8 +740,9 @@ A slow pattern is the author's to fix.
 Supervising the Playwright server and Playwright MCP stays part of the bridge, although it captures
 no speech, and so does installing the configured Playwright version: a Playwright client needs a
 server of its own version, so a fixed bundled server would shut out every other client. The rules
-(readiness, restarts, giving up) are in `SupervisedService` in the application; the processes are
-behind the `ProcessRunner` out-port.
+of the state (which counts reset when, restarting or giving up) are the domain's `ServiceRun`;
+`SupervisedService` in the application holds readiness, the timers and the generations that make
+older callbacks do nothing; the processes are behind the `ProcessRunner` out-port.
 
 ## Services stay where they hold a rule
 

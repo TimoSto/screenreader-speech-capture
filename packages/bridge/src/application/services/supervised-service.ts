@@ -1,10 +1,9 @@
 import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import {
-  nextAfterCrash,
   type ResolvedSettings,
   type RestartPolicy,
+  ServiceRun,
   type ServiceSettings,
-  type ServiceState,
   type ServiceStatus,
 } from '../../domain/child-service.js';
 import type { Clock } from '../ports/out/clock.js';
@@ -35,15 +34,9 @@ export const READY_TIMEOUT_MS = 60_000;
  * and end the whole process tree on stop.
  */
 export class SupervisedService implements ProcessSupervisor {
-  /** Settings of the current run, until it is stopped. `status()` reports these. */
-  #active: ResolvedSettings | null = null;
-  #state: ServiceState = 'stopped';
-  #restarts = 0;
-  #exitCode: number | null = null;
-  #lastError: string | null = null;
-  #crashesInRow = 0;
+  /** The rules of the state: what follows which event, and which counts reset when. */
+  #run = ServiceRun.idle();
   #child: RunningProcess | null = null;
-  #runningSince: number | null = null;
   /** When the current launch began, for the time to `running` in the log. */
   #launchedAt = 0;
   /** Belongs to the current launch: aborting it ends its preparation and its waits. */
@@ -61,32 +54,18 @@ export class SupervisedService implements ProcessSupervisor {
   }
 
   pid(): number | null {
-    return this.#state === 'running' ? (this.#child?.pid ?? null) : null;
+    return this.#run.state === 'running' ? (this.#child?.pid ?? null) : null;
   }
 
   status(): ServiceStatus {
-    const { version, port } = this.#active ?? this.#resolved();
-    return {
-      state: this.#state,
-      version,
-      port,
-      restarts: this.#restarts,
-      exitCode: this.#exitCode,
-      lastError: this.#lastError,
-    };
+    return this.#run.status(this.#resolved());
   }
 
   start(): Promise<void> {
     // Already running: nothing changes state, so waiting would never end.
-    if (this.#state === 'running') return Promise.resolve();
+    if (this.#run.state === 'running') return Promise.resolve();
     const settled = new Promise<void>((resolve) => this.#waiters.push(resolve));
-    if (this.#state === 'stopped' || this.#state === 'failed') {
-      this.#restarts = 0;
-      this.#crashesInRow = 0;
-      this.#exitCode = null;
-      this.#lastError = null;
-      this.#launch();
-    }
+    if (this.#run.startable) this.#launch('start');
     return settled;
   }
 
@@ -96,10 +75,8 @@ export class SupervisedService implements ProcessSupervisor {
     this.#abort = null;
     const child = this.#child;
     this.#child = null;
-    this.#runningSince = null;
-    this.#active = null;
-    const wasStopped = this.#state === 'stopped';
-    this.#setState('stopped');
+    const wasStopped = this.#run.state === 'stopped';
+    this.#apply(this.#run.stopped());
     if (!wasStopped) this.#deps.logger.info(`${this.#deps.name} stopped`);
     if (child) this.#track(child.kill());
     // Also what an earlier crash or the aborted preparation is still ending: the bridge exits
@@ -118,22 +95,21 @@ export class SupervisedService implements ProcessSupervisor {
     return { port, version: version ?? this.#deps.defaultVersion };
   }
 
-  #setState(state: ServiceState): void {
-    this.#state = state;
-    if (state === 'running' || state === 'failed' || state === 'stopped') {
-      for (const resolve of this.#waiters.splice(0)) resolve();
-    }
+  /** Takes the next state of the run, and releases whoever waits for it to settle. */
+  #apply(run: ServiceRun): void {
+    this.#run = run;
+    if (run.settled) for (const resolve of this.#waiters.splice(0)) resolve();
   }
 
-  #launch(): void {
+  /** `start` begins the counts again, `restart` follows the delay of a crash. */
+  #launch(how: 'start' | 'restart'): void {
     const generation = ++this.#generation;
     const current = () => generation === this.#generation;
     const { name, runner, logger } = this.#deps;
     const settings = this.#resolved();
-    this.#active = settings;
     const abort = new AbortController();
     this.#abort = abort;
-    this.#setState('starting');
+    this.#apply(how === 'start' ? this.#run.start(settings) : this.#run.restarted(settings));
     this.#launchedAt = this.#now();
     logger.info(`starting ${name} ${settings.version}`);
 
@@ -206,8 +182,7 @@ export class SupervisedService implements ProcessSupervisor {
     void this.#waitForPort(settings, signal, () => exited).then((open) => {
       if (!current() || exited) return;
       if (open) {
-        this.#runningSince = this.#now();
-        this.#setState('running');
+        this.#apply(this.#run.running(this.#now()));
         const seconds = ((this.#now() - this.#launchedAt) / 1000).toFixed(1);
         logger.info(`${name} running (${seconds}s)`);
       } else {
@@ -236,29 +211,23 @@ export class SupervisedService implements ProcessSupervisor {
   /** `what` goes to the log, `cause` to the status. */
   #crashed(code: number | null, what: string, cause = what): void {
     const { name, logger, clock, policy } = this.#deps;
-    const ranForMs = this.#runningSince === null ? 0 : this.#now() - this.#runningSince;
-    this.#runningSince = null;
-    this.#exitCode = code;
-    this.#lastError = cause;
-    const decision = nextAfterCrash(this.#crashesInRow, ranForMs, policy);
-    this.#crashesInRow = decision.crashesInRow;
+    const { run, decision } = this.#run.crashed(code, cause, this.#now(), policy);
 
     if (decision.action === 'fail') {
       logger.error(
         `${name} ${what}, ${decision.crashesInRow} crashes in a row: giving up. ` +
           'Restart the bridge to try again',
       );
-      this.#setState('failed');
+      this.#apply(run);
       return;
     }
     logger.error(
-      `${name} ${what}, restart ${this.#restarts + 1} in ${formatDelay(decision.delayMs)}`,
+      `${name} ${what}, restart ${run.restarts + 1} in ${formatDelay(decision.delayMs)}`,
     );
-    this.#setState('crashed');
+    this.#apply(run);
     void clock.sleep(decision.delayMs, this.#abort?.signal).then(
       () => {
-        this.#restarts++;
-        this.#launch();
+        this.#launch('restart');
       },
       // Stopped meanwhile.
       () => undefined,
