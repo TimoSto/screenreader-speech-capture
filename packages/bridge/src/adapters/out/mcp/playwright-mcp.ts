@@ -2,11 +2,8 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { childProcessRunner } from '../process/child-process-runner.js';
-import type { Prepare, ServiceProgram } from '../process/types.js';
-import { quietOutput } from '../process/quiet-output.js';
-import { mcpBanner } from './mcp-banner.js';
-import { runCommand } from '../process/run-command.js';
+import type { RunCommand } from '../../../application/ports/out/run-command.js';
+import type { Prepare, ServiceLaunch } from '../../../application/ports/out/service-launch.js';
 
 /**
  * The `@playwright/mcp` the bridge depends on (docs/usage/playwright-mcp.md#mcp-version): its
@@ -24,12 +21,10 @@ export function mcpArgs(cli: string, host: string, port: number): string[] {
 }
 
 interface PlaywrightMcpOptions {
-  /** `[playwright-mcp]` log. */
+  /** `[playwright-mcp]` log, with MCP's start banner already filtered (`mcpBanner`). */
   output: Logger;
-  /** Replaces the Chromium install and the MCP command (tests). */
-  launch?: Prepare;
-  /** Variables of the bridge's environment the service doesn't inherit. */
-  hiddenEnv?: readonly string[];
+  /** Runs the Chromium install; its output goes to `output`. */
+  run: RunCommand;
 }
 
 /**
@@ -40,26 +35,15 @@ interface PlaywrightMcpOptions {
  * loopback names only) stays on. `--isolated` gives each session a fresh profile in memory, and
  * `--browser chromium` uses that Chromium (headed by default).
  */
-export function playwrightMcp(options: PlaywrightMcpOptions): ServiceProgram {
-  const output = quietOutput(options.output, mcpBanner());
+export function playwrightMcp(options: PlaywrightMcpOptions): ServiceLaunch {
+  const { output } = options;
   const { version, cli } = bundledMcp();
   const prepare: Prepare = async ({ host, port }, signal) => {
     output.debug(`checking the Chromium of playwright mcp ${version}`);
-    await runCommand(output, options.hiddenEnv)(
-      process.execPath,
-      [cli, 'install-browser', '--no-shell', 'chromium'],
-      {
-        signal,
-      },
-    );
+    await options.run(process.execPath, [cli, 'install-browser', '--no-shell', 'chromium'], {
+      signal,
+    });
     return { command: process.execPath, args: mcpArgs(cli, host, port) };
   };
-  return {
-    runner: childProcessRunner({
-      prepare: options.launch ?? prepare,
-      output,
-      hiddenEnv: options.hiddenEnv,
-    }),
-    defaultVersion: version,
-  };
+  return { prepare, defaultVersion: version };
 }

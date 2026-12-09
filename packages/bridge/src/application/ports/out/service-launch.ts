@@ -1,4 +1,7 @@
-import type { ProcessRunner } from '../../../application/ports/out/process-runner.js';
+/**
+ * Driven port vocabulary: what a program that runs as a child service tells the process runner
+ * (docs/usage/playwright-mcp.md). The Playwright and MCP adapters produce it; the runner consumes it.
+ */
 import type { ResolvedSettings } from '../../../domain/child-service.js';
 
 /** A program to run, without a shell. */
@@ -22,8 +25,11 @@ export interface ListenSettings extends ResolvedSettings {
  */
 export type Prepare = (settings: ListenSettings, signal: AbortSignal) => Promise<Command>;
 
-/** What a child service runs: its processes, and the version when the config names none. */
-export interface ServiceProgram {
-  readonly runner: ProcessRunner;
+/**
+ * What an adapter hands over for a child service: how to get it ready and run, and the version
+ * when the config names none. The composition root builds the `ProcessRunner` around `prepare`.
+ */
+export interface ServiceLaunch {
+  readonly prepare: Prepare;
   readonly defaultVersion: string;
 }

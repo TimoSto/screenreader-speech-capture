@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
-import { quietOutput } from '../process/quiet-output.js';
+import { quietOutput } from '../../common/log/quiet-output.js';
 import { mcpBanner } from './mcp-banner.js';
 
 describe('mcpBanner', () => {

@@ -116,7 +116,9 @@ packages/bridge/src/
                      PortListener (the TCP listener, given its port, and its
                      PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
                      ReadyMessage (the summary logged once the bridge is ready), HostCheck (whether
-                     a host of the config can be listened on)
+                     a host of the config can be listened on), RunCommand (runs an install step
+                     to its end), ServiceLaunch (how a child service gets ready and runs: what the
+                     Playwright and MCP adapters give the composition root, which builds its runner)
     services/        use-case implementations (only depend on domain + ports): SpeechService,
                      SessionService, WaitForSpeechService, NativeInputService,
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
@@ -155,6 +157,7 @@ packages/bridge/src/
                      listen helper (PortUnavailableError for a port in use or not
                      allowed, else ListenError), reachable URLs of a listener,
                      used by in and out adapters
+    common/log/      quietOutput: a Logger that sends a child's own start lines to debug
     common/input/    the extended-key table the robotjs and win32 adapters share
     in/cli/          flags / env → startup overrides (win over the config file)
     out/memory/      in-process event bus
@@ -162,10 +165,10 @@ packages/bridge/src/
     out/process/     ProcessRunner on child processes: prepare, spawn, port check,
                      process-tree kill (SupervisedService drives it; the run's state rules are the domain's `ServiceRun`);
                      the runner chooses the loopback host the program binds to and probes it
-                     (port probe)
+                     (port probe); also RunCommand for install steps
     out/npm/         per-version npm install into a temp folder, renamed when complete
-    out/playwright/  the Playwright server as such a program (installs the configured version)
-    out/mcp/         Playwright MCP as such a program, and which of its output is its start banner
+    out/playwright/  the Playwright server as a ServiceLaunch (installs the configured version)
+    out/mcp/         Playwright MCP as a ServiceLaunch, and which of its output is its start banner
     out/robotjs/     InputInjector on @jitsi/robotjs (mouse click, key chords)
     out/win32/       WindowSystem on koffi + user32 (process tree, top-level windows, foreground),
                      the numpad keys robotjs can't send

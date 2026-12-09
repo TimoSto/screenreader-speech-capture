@@ -1,5 +1,5 @@
 import type { LogSink } from '../adapters/out/log/bridge-log.js';
-import type { Prepare } from '../adapters/out/process/types.js';
+import type { Prepare } from '../application/ports/out/service-launch.js';
 import type { Clock } from '../application/ports/out/clock.js';
 import type { ConfigField } from '../domain/config/index.js';
 import type { Logger } from '../application/ports/out/logger.js';

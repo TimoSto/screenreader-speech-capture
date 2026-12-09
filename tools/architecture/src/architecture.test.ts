@@ -241,8 +241,18 @@ const cases: Record<string, Case[]> = {
     },
     {
       file: bridge('adapters/out/playwright/x.ts'),
-      code: "import '../npm/npm-package.js'; import '../process/run-command.js';",
+      code: "import '../npm/npm-package.js';",
       rules: [],
+    },
+    {
+      file: bridge('adapters/out/playwright/x.ts'),
+      code: "import '../process/run-command.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('adapters/out/mcp/x.ts'),
+      code: "import '../process/child-process-runner.js';",
+      rules: [LAYERS],
     },
     {
       file: bridge('adapters/out/playwright/x.ts'),

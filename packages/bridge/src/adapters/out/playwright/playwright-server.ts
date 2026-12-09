@@ -1,8 +1,6 @@
 import type { Logger } from '../../../application/ports/out/logger.js';
-import { childProcessRunner } from '../process/child-process-runner.js';
-import type { Prepare, ServiceProgram } from '../process/types.js';
-import { listeningLine, quietOutput } from '../process/quiet-output.js';
-import { runCommand } from '../process/run-command.js';
+import type { RunCommand } from '../../../application/ports/out/run-command.js';
+import type { Prepare, ServiceLaunch } from '../../../application/ports/out/service-launch.js';
 import { ensurePlaywright } from './playwright-installer.js';
 
 /**
@@ -14,12 +12,10 @@ export const DEFAULT_PLAYWRIGHT_VERSION = '1.65.1';
 interface PlaywrightServerOptions {
   /** Where the Playwright versions are installed. */
   cacheRoot: string;
-  /** `[playwright-server]` log. */
+  /** `[playwright-server]` log, with the child's own "Listening on" line already filtered. */
   output: Logger;
-  /** Replaces the install and the `run-server` command (tests). */
-  launch?: Prepare;
-  /** Variables of the bridge's environment the service doesn't inherit. */
-  hiddenEnv?: readonly string[];
+  /** Runs the install steps; its output goes to `output`. */
+  run: RunCommand;
 }
 
 /** The arguments of `playwright run-server` on `host` (the runner's) and `port`. */
@@ -28,25 +24,17 @@ export function runServerArgs(cli: string, host: string, port: number): string[]
 }
 
 /** `playwright run-server` in the configured version, as a child service. */
-export function playwrightServer(options: PlaywrightServerOptions): ServiceProgram {
-  const { cacheRoot } = options;
-  const output = quietOutput(options.output, listeningLine);
+export function playwrightServer(options: PlaywrightServerOptions): ServiceLaunch {
+  const { cacheRoot, output } = options;
   const prepare: Prepare = async ({ host, port, version }, signal) => {
     const cli = await ensurePlaywright({
       version,
       cacheRoot,
-      run: runCommand(output, options.hiddenEnv),
+      run: options.run,
       logger: output,
       signal,
     });
     return { command: process.execPath, args: runServerArgs(cli, host, port) };
   };
-  return {
-    runner: childProcessRunner({
-      prepare: options.launch ?? prepare,
-      output,
-      hiddenEnv: options.hiddenEnv,
-    }),
-    defaultVersion: DEFAULT_PLAYWRIGHT_VERSION,
-  };
+  return { prepare, defaultVersion: DEFAULT_PLAYWRIGHT_VERSION };
 }
