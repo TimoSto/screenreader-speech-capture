@@ -518,24 +518,38 @@ function Install-Voice([string]$Name, [int]$Port, [string[]]$Languages) {
 }
 
 # The voice ids this script names: the engine's own voice and the ssc<something> names of earlier
-# runs. Read from the 64-bit view, which is where register and add-voice always write.
+# runs. Both views are read, because a voice can be registered in only one of them - and a name found
+# in one view only is still offered to the screen readers that use it.
 function Get-VoiceIds {
-  try {
-    @(Get-ChildItem -LiteralPath $TokenRoots[0] | ForEach-Object { $_.PSChildName } |
-        Where-Object { $_ -ceq $DefaultVoiceId -or $_ -imatch '^ssc' })
-  } catch {
-    @()
+  $ids = @()
+  foreach ($root in $TokenRoots) {
+    try {
+      $ids += @(Get-ChildItem -LiteralPath $root | ForEach-Object { $_.PSChildName } |
+          Where-Object { $_ -ceq $DefaultVoiceId -or $_ -imatch '^ssc' })
+    } catch {
+      # A view without the token store says nothing; the other one is read as well.
+    }
   }
+  @($ids | Select-Object -Unique)
 }
 
 # Drops every socket voice that is not $VoiceId, so the screen reader's lists hold one name. The
 # others all send somewhere else than the bridge listens, and a voice picked by mistake captures
 # nothing, silently. Only the names above are touched: a voice someone registered by hand under another
 # id stays. Needs administrator rights (HKLM).
+# Whether a voice token stands in either view. Test-Voice cannot answer this: it wants the voice in
+# both views, so a voice left in only one of them would read as "not registered" here.
+function Test-VoiceAnywhere([string]$Id) {
+  foreach ($root in $TokenRoots) {
+    if (Test-Path -LiteralPath (Join-Path $root $Id)) { return $true }
+  }
+  $false
+}
+
 function Remove-ExtraVoices {
   foreach ($extra in @(Get-VoiceIds | Where-Object { $_ -ne $VoiceId })) {
     $said = Invoke-VoiceCommand "$VoicePackage-remove-voice" $extra
-    if (-not (Test-Voice $extra)) {
+    if (-not (Test-VoiceAnywhere $extra)) {
       Add-Report 'done' "removed the voice $extra, so $VoiceId is the only socket voice"
       continue
     }
