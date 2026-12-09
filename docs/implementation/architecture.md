@@ -155,6 +155,7 @@ packages/bridge/src/
                      listen helper (PortUnavailableError for a port in use or not
                      allowed, else ListenError), reachable URLs of a listener,
                      used by in and out adapters
+    common/input/    the extended-key table the robotjs and win32 adapters share
     in/cli/          flags / env → startup overrides (win over the config file)
     out/memory/      in-process event bus
     out/fs-config/   config.json in %APPDATA%

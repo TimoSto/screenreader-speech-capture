@@ -76,8 +76,8 @@ details in `docs/implementation/architecture.md`). The bridge:
   not import it).
 - `adapters/in/` (tcp, http, service-proxy, web-ui, cli; `HttpServer` hosts the proxy and the UI
   on its port through its `PassThrough` and `UiHandler` interfaces), `adapters/out/` (memory, fs-config, log, clock, terminal,
-  process, npm, playwright, mcp, input, robotjs, win32, platform, net) and `adapters/common/` (net:
-  addresses both sides use).
+  process, npm, playwright, mcp, input, robotjs, win32, platform, net) and `adapters/common/` (net: addresses both sides use; input: the
+  extended-key table robotjs and win32 share).
 - The composition root: `main.ts` (a thin `startBridge`) plus `composition/` (logging,
   building the speech core, TCP capture, native input, the HTTP server, supervisors). It is the **only** place that knows concrete adapters and services, and it holds no
   rules: the start/stop state machine, with the order of startup and shutdown, is
@@ -96,7 +96,7 @@ re-exports it). Only `main.ts` knows the client's driven adapters; `playwright.t
 the folders listed for the file's layer: domain → domain; application → domain, application; ports →
 domain, ports; `in`/`out` adapters → domain, ports (driven adapters and `adapters/common`: out-ports only),
 their own folder, `adapters/common` (plus
-`sharedDrivenAdapters` / `sharedDrivingAdapters`: the folders (driven) or files (driving) of another
+`sharedDrivenAdapters` / `sharedDrivingAdapters`: the files of another
 adapter one may use); only the
 composition root and the entry points (`bin/`, the client's `index.ts`/`playwright.ts`) reach
 `main.ts`. A path leaving the package is an error, and a file in a folder no layer names may import

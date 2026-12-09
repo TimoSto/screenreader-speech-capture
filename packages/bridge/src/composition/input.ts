@@ -1,6 +1,6 @@
 import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { DisabledInputInjector } from '../adapters/out/input/disabled-input-injector.js';
-import type { ExtendedKeyboard } from '../adapters/out/input/extended-keyboard.js';
+import type { ExtendedKeyboard } from '../adapters/common/input/extended-keyboard.js';
 import {
   type RobotApi,
   RobotjsInputInjector,
