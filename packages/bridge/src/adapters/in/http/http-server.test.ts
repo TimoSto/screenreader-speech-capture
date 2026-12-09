@@ -85,9 +85,12 @@ describe('HttpServer', () => {
 
   describe('Upgrade header', () => {
     const settings = { host: '127.0.0.1', port: 0, allowedHosts: [] };
-    const ui: UiHandler = (req, res) => {
-      res.end(`ui ${req.url}`);
-      return Promise.resolve();
+    const ui: UiHandler = {
+      handle: (req, res) => {
+        res.end(`ui ${req.url}`);
+        return Promise.resolve();
+      },
+      isDataPath: (pathname) => pathname.startsWith('/data/'),
     };
 
     async function rawRequest(port: number, upgrade: string): Promise<string> {
@@ -131,9 +134,12 @@ describe('HttpServer', () => {
   });
 
   describe('web UI', () => {
-    const ui: UiHandler = (req, res) => {
-      res.end(`ui ${req.url}`);
-      return Promise.resolve();
+    const ui: UiHandler = {
+      handle: (req, res) => {
+        res.end(`ui ${req.url}`);
+        return Promise.resolve();
+      },
+      isDataPath: (pathname) => pathname.startsWith('/data/'),
     };
     const settings = { host: '127.0.0.1', port: 0, allowedHosts: [] };
 
@@ -150,7 +156,7 @@ describe('HttpServer', () => {
       );
     });
 
-    it('refuses what another site makes the browser send, except a navigation to a UI page', async () => {
+    it('refuses what another site makes the browser send to the routes the UI names as data, except a navigation to a UI page', async () => {
       const { http } = server(ui);
       const port = await http.start(settings);
       // `fetch` sets `Sec-Fetch-Mode` and `-Dest` itself, so these go through `node:http`.
@@ -173,16 +179,16 @@ describe('HttpServer', () => {
         error: { code: 'FORBIDDEN', details: { fetchSite: 'cross-site' } },
       });
       // The UI's data routes: the BFF calls the API without the browser's headers.
-      for (const path of ['/ui/api/speech/stream', '/ui/api/speech', '/ui/_app/remote/x/y']) {
+      for (const path of ['/data/speech/stream', '/data/speech', '/data/x/y']) {
         expect((await get(path, cross)).status).toBe(403);
         expect((await get(path, navigation)).status).toBe(403);
       }
       // A page, and a link from another site that opens it.
       expect((await get('/ui/', navigation)).text).toBe('ui /ui/');
-      expect((await get('/ui/_app/immutable/entry.js', cross)).status).toBe(403);
+      expect((await get('/assets/entry.js', cross)).status).toBe(403);
       // The UI's own requests.
       const own = { 'sec-fetch-site': 'same-origin' };
-      expect((await get('/ui/api/speech', own)).text).toBe('ui /ui/api/speech');
+      expect((await get('/data/speech', own)).text).toBe('ui /data/speech');
     });
 
     it('leaves the API to the router, so an unknown API path is still a 404 error body', async () => {
@@ -223,9 +229,12 @@ describe('HttpServer', () => {
 
   describe('pass-through', () => {
     const settings = { host: '127.0.0.1', port: 0, allowedHosts: [] };
-    const ui: UiHandler = (req, res) => {
-      res.end(`ui ${req.url}`);
-      return Promise.resolve();
+    const ui: UiHandler = {
+      handle: (req, res) => {
+        res.end(`ui ${req.url}`);
+        return Promise.resolve();
+      },
+      isDataPath: (pathname) => pathname.startsWith('/data/'),
     };
 
     /**

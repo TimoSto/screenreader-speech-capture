@@ -6,6 +6,7 @@ import {
   LOCAL_HEADER,
   PROTOCOL_HEADER,
   PROTOCOL_HEADER_ENV,
+  UI_DATA_PATHS,
   UI_LOGGER_KEY,
 } from '@screenreader-speech-capture/shared';
 import type { Logger } from '../../../application/ports/out/logger.js';
@@ -49,8 +50,10 @@ export function createUiMount(dir: URL, logger: Logger): UiMount | undefined {
   // A rejection nobody awaits yet (no request so far) is not an unhandled one.
   loaded.catch(() => undefined);
 
-  return {
-    handler: async (req, res) => {
+  const ui: UiHandler = {
+    isDataPath: (pathname) =>
+      UI_DATA_PATHS.some((base) => pathname === base || pathname.startsWith(`${base}/`)),
+    handle: async (req, res) => {
       // The app lives under /ui (its SvelteKit base path); the bare address leads there.
       if (new URL(req.url ?? '/', 'http://localhost').pathname === '/') {
         res.writeHead(302, { location: '/ui/' }).end();
@@ -72,6 +75,10 @@ export function createUiMount(dir: URL, logger: Logger): UiMount | undefined {
         res.end();
       });
     },
+  };
+
+  return {
+    handler: ui,
     async mount(apiUrl) {
       try {
         process.env[BRIDGE_API_URL_ENV] = apiUrl;
