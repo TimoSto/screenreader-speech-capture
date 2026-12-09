@@ -5,14 +5,7 @@ import type { ChildProcess } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { eventually } from '../../../../test/helpers.js';
 import { MemoryLogger } from '../../../../test/fakes.js';
-import {
-  type Exec,
-  killAllTreesNow,
-  killTree,
-  pipeLines,
-  trackTree,
-  treeSpawnOptions,
-} from './process-tree.js';
+import { type Exec, killTree, pipeLines, ProcessTrees, treeSpawnOptions } from './process-tree.js';
 import { alive } from '../../../../test/processes.js';
 
 describe('pipeLines', () => {
@@ -91,11 +84,12 @@ describe('killTree on Windows', () => {
   });
 });
 
-describe('killAllTreesNow', () => {
+describe('ProcessTrees.killAllNow', () => {
   it('ends every tracked tree at once', async () => {
     const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], treeSpawnOptions);
-    trackTree(child);
-    killAllTreesNow();
+    const trees = new ProcessTrees();
+    trees.track(child);
+    trees.killAllNow();
     await once(child, 'exit');
     // Windows has no signals: `taskkill` ends it with an exit code.
     if (process.platform !== 'win32') expect(child.signalCode).toBe('SIGKILL');

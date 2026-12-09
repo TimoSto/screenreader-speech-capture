@@ -122,31 +122,36 @@ function workerChannel(fd: number): ConsoleChannel {
   };
 }
 
-let console_: AsyncConsole | undefined;
-
-/**
- * A writer for stdout that can't block the bridge, or `undefined` when stdout is not a terminal
- * (a pipe or file has no selection mode, and `process.stdout` is fine there).
- */
-export function terminalWriter(
-  stream: NodeJS.WriteStream = process.stdout,
-): ((text: string) => void) | undefined {
-  if (stream.isTTY !== true) return undefined;
-  try {
-    console_ ??= createAsyncConsole({
-      channel: workerChannel(1),
-      fallback: (text) => void stream.write(text),
-    });
-  } catch {
-    return undefined;
-  }
-  const writer = console_;
-  return (text) => writer.write(text);
+/** The console writer of one bridge, and the way to wait until it has written everything. */
+export interface Terminal {
+  /**
+   * A writer for stdout that can't block the bridge, or `undefined` when stdout is not a terminal
+   * (a pipe or file has no selection mode, and `process.stdout` is fine there).
+   */
+  writer(): ((text: string) => void) | undefined;
+  /** Waits (briefly) until the writer has written everything. */
+  flush(): Promise<void>;
 }
 
-/** Waits (briefly) until the terminal writer has written everything. */
-export function flushTerminal(): Promise<void> {
-  return console_?.flush() ?? Promise.resolve();
+/** A {@link Terminal} on `stream`. Its worker starts with the first `writer()`. */
+export function createTerminal(stream: NodeJS.WriteStream = process.stdout): Terminal {
+  let console_: AsyncConsole | undefined;
+  return {
+    writer() {
+      if (stream.isTTY !== true) return undefined;
+      try {
+        console_ ??= createAsyncConsole({
+          channel: workerChannel(1),
+          fallback: (text) => void stream.write(text),
+        });
+      } catch {
+        return undefined;
+      }
+      const writer = console_;
+      return (text) => writer.write(text);
+    },
+    flush: () => console_?.flush() ?? Promise.resolve(),
+  };
 }
 
 /** Resolves once everything written to `stream` so far is handed to the OS. */

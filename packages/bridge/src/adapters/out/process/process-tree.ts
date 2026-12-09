@@ -70,46 +70,55 @@ interface KillTreeOptions {
   toolTimeoutMs?: number;
   /** How long to wait for the child's exit after it was killed. Default 5 s. */
   exitTimeoutMs?: number;
+  /** Forgets the child here once it is dealt with. */
+  trees?: ProcessTrees;
 }
 
 const TOOL_TIMEOUT_MS = 5000;
 
-/** Trees that may still have processes, for `killAllTreesNow`. */
-const trees = new Set<ChildProcess>();
-
 /**
- * Remembers a child spawned with `treeSpawnOptions`, so `killAllTreesNow` can end it when the
- * bridge has to exit without stopping gracefully. `killTree` forgets it; so does `releaseTree`.
+ * The trees of the children one bridge started that may still have processes, for
+ * {@link ProcessTrees.killAllNow}. One per bridge: the composition root creates it and hands it to
+ * every adapter that spawns (`childProcessRunner`, `runCommand`).
  */
-export function trackTree(child: ChildProcess): void {
-  trees.add(child);
-}
+export class ProcessTrees {
+  readonly #trees = new Set<ChildProcess>();
 
-/** Forgets a child that ended on its own and left nothing behind to kill. */
-export function releaseTree(child: ChildProcess): void {
-  trees.delete(child);
-}
-
-/**
- * Ends every tracked tree at once and synchronously, without waiting for anything. For a forced
- * exit (watchdog, second Ctrl+C), when the graceful `killTree` has no time left: exiting without
- * this leaves the browsers of the Playwright server behind.
- */
-export function killAllTreesNow(platform: NodeJS.Platform = process.platform): void {
-  for (const child of trees) {
-    const { pid } = child;
-    if (pid === undefined) continue;
-    if (platform === 'win32') {
-      spawnSync('taskkill', ['/T', '/F', '/PID', String(pid)], {
-        windowsHide: true,
-        stdio: 'ignore',
-        timeout: TOOL_TIMEOUT_MS,
-      });
-    } else {
-      killGroup(pid, 'SIGKILL');
-    }
+  /**
+   * Remembers a child spawned with `treeSpawnOptions`, so `killAllNow` can end it when the bridge
+   * has to exit without stopping gracefully. `killTree` forgets it (its `trees` option); so does
+   * `release`.
+   */
+  track(child: ChildProcess): void {
+    this.#trees.add(child);
   }
-  trees.clear();
+
+  /** Forgets a child that ended on its own and left nothing behind to kill. */
+  release(child: ChildProcess): void {
+    this.#trees.delete(child);
+  }
+
+  /**
+   * Ends every tracked tree at once and synchronously, without waiting for anything. For a forced
+   * exit (watchdog, second Ctrl+C), when the graceful `killTree` has no time left: exiting without
+   * this leaves the browsers of the Playwright server behind.
+   */
+  killAllNow(platform: NodeJS.Platform = process.platform): void {
+    for (const child of this.#trees) {
+      const { pid } = child;
+      if (pid === undefined) continue;
+      if (platform === 'win32') {
+        spawnSync('taskkill', ['/T', '/F', '/PID', String(pid)], {
+          windowsHide: true,
+          stdio: 'ignore',
+          timeout: TOOL_TIMEOUT_MS,
+        });
+      } else {
+        killGroup(pid, 'SIGKILL');
+      }
+    }
+    this.#trees.clear();
+  }
 }
 
 /**
@@ -123,7 +132,7 @@ export function killAllTreesNow(platform: NodeJS.Platform = process.platform): v
  */
 export async function killTree(child: ChildProcess, options: KillTreeOptions = {}): Promise<void> {
   const { platform = process.platform, toolTimeoutMs = TOOL_TIMEOUT_MS } = options;
-  const { exitTimeoutMs = TOOL_TIMEOUT_MS, exec: run = exec } = options;
+  const { exitTimeoutMs = TOOL_TIMEOUT_MS, exec: run = exec, trees } = options;
   const { pid } = child;
   try {
     if (pid === undefined) return;
@@ -143,7 +152,7 @@ export async function killTree(child: ChildProcess, options: KillTreeOptions = {
     killGroup(pid, 'SIGKILL');
     await within(exited, exitTimeoutMs);
   } finally {
-    trees.delete(child);
+    trees?.release(child);
   }
 }
 

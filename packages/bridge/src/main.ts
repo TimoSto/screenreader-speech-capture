@@ -1,29 +1,40 @@
 // Entry of the package: the public API, which delegates to the composition root in composition/
 // (the only place that knows the concrete adapters, docs/implementation/architecture.md).
-import { flushConsole, flushTerminal } from './adapters/out/log/async-console.js';
-import { killAllTreesNow } from './adapters/out/process/process-tree.js';
 import type { ConfigField } from './domain/config/index.js';
-import { startBridge } from './composition/bridge.js';
+import { startBridge as composeBridge } from './composition/bridge.js';
 import type { BridgeOptions } from './composition/options.js';
 import { openConfig } from './composition/config-file.js';
+import { createProcessResources } from './composition/process-resources.js';
+import type { Bridge } from './application/ports/in/run-bridge.js';
 
 export { ConfigError } from './application/ports/in/prepare-config.js';
 export type { Bridge } from './application/ports/in/run-bridge.js';
 export type { BridgeOptions };
-export { startBridge };
+
+/**
+ * The console and child processes of the bridge this process runs. Made here, not in the
+ * composition root, because the CLI's forced exit and last flush need them before the bridge is
+ * there and after it stopped. Bridges started through `startBridge` here share them; `composeBridge` without
+ * `resources` gives a bridge its own.
+ */
+const resources = createProcessResources();
+
+/** Starts the bridge in this process, on its console and child process registry. */
+export function startBridge(options: BridgeOptions): Promise<Bridge> {
+  return composeBridge(options, resources);
+}
 
 /**
  * For an exit that can't wait for `stop()`: ends the child services' process trees at once,
  * synchronously (docs/usage/operations.md#shutdown).
  */
 export function killChildProcessesNow(): void {
-  killAllTreesNow();
+  resources.killNow();
 }
 
 /** Writes out the console output that is still buffered, before the process exits. */
-export async function flushOutput(): Promise<void> {
-  await flushTerminal();
-  await flushConsole();
+export function flushOutput(): Promise<void> {
+  return resources.flush();
 }
 
 interface SaveConfigOptions {

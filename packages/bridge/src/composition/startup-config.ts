@@ -5,6 +5,7 @@ import type { Config } from '../domain/config/index.js';
 import type { ConfigBootstrapService } from '../application/services/config-bootstrap-service.js';
 import type { BridgeOptions } from './options.js';
 import { openConfig } from './config-file.js';
+import type { Terminal } from '../adapters/out/log/async-console.js';
 import { createLogging } from './logging.js';
 import type { ListenHostCheck } from '../adapters/out/net/listen-host-check.js';
 
@@ -24,7 +25,10 @@ export interface StartupConfig {
  * Loads and checks the settings (an invalid one rejects with a `ConfigError`), opens the log, and
  * writes the warnings the load produced. Nothing is listening yet.
  */
-export async function loadStartupConfig(options: BridgeOptions): Promise<StartupConfig> {
+export async function loadStartupConfig(
+  options: BridgeOptions,
+  terminal: Terminal,
+): Promise<StartupConfig> {
   const { store, hostCheck, bootstrap } = openConfig(
     options.configFile,
     options.replacements?.configStore,
@@ -34,6 +38,7 @@ export async function loadStartupConfig(options: BridgeOptions): Promise<Startup
     version: options.version,
     configLocation: store.location,
     sinks: options.replacements?.sinks,
+    terminal,
   });
   const bridgeLogger = log.for('bridge');
   const configLogger = log.for('config');

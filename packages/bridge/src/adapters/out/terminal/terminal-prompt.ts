@@ -6,7 +6,7 @@ interface TerminalPromptOptions {
   output: NodeJS.WritableStream;
   /**
    * Writes out the log lines still buffered for the console, so they come before the question
-   * (`flushTerminal`: the log goes through a worker on the terminal).
+   * (`Terminal.flush`: the log goes through a worker on the terminal).
    */
   flush: () => Promise<void>;
   /** Says what is wrong with an answer, before asking again (the `[config]` log). */

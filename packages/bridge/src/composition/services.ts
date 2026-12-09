@@ -6,6 +6,7 @@ import { playwrightServer } from '../adapters/out/playwright/playwright-server.j
 import { listeningLine, quietOutput } from '../adapters/common/log/quiet-output.js';
 import { mcpBanner } from '../adapters/out/mcp/mcp-banner.js';
 import { childProcessRunner } from '../adapters/out/process/child-process-runner.js';
+import type { ProcessTrees } from '../adapters/out/process/process-tree.js';
 import { runCommand } from '../adapters/out/process/run-command.js';
 import type { Logger } from '../application/ports/out/logger.js';
 import type { ProcessRunner } from '../application/ports/out/process-runner.js';
@@ -24,6 +25,7 @@ export function createSupervisors(
   replacements: Pick<Replacements, 'playwrightLaunch' | 'mcpLaunch'>,
   log: BridgeLog,
   clock: Clock,
+  trees: ProcessTrees,
 ): Readonly<Record<ServiceName, ProcessSupervisor>> {
   const logger = log.for('bridge');
   const supervise = (
@@ -36,6 +38,7 @@ export function createSupervisors(
       prepare: launch ?? program.prepare,
       output,
       hiddenEnv: UI_ENV_NAMES,
+      trees,
     });
     return new SupervisedService({
       name,
@@ -53,9 +56,9 @@ export function createSupervisors(
   const playwright = playwrightServer({
     cacheRoot: runtime.playwrightDir ?? defaultPlaywrightDir(),
     output: serverOutput,
-    run: runCommand(serverOutput, UI_ENV_NAMES),
+    run: runCommand(serverOutput, UI_ENV_NAMES, trees),
   });
-  const mcp = playwrightMcp({ output: mcpOutput, run: runCommand(mcpOutput, UI_ENV_NAMES) });
+  const mcp = playwrightMcp({ output: mcpOutput, run: runCommand(mcpOutput, UI_ENV_NAMES, trees) });
   return {
     playwright: supervise('playwright', playwright, serverOutput, replacements.playwrightLaunch),
     mcp: supervise('mcp', mcp, mcpOutput, replacements.mcpLaunch),
