@@ -1,15 +1,14 @@
+import { API_LIMITS, errorMessage, toError } from '@screenreader-speech-capture/shared/rules';
+import { AppError } from '../../domain/errors.js';
+import type { KeyChord, KeyName } from '../../domain/key-chord.js';
 import {
-  API_LIMITS,
-  MOUSE_BUTTONS,
-  errorMessage,
-  toError,
-} from '@screenreader-speech-capture/shared/rules';
-import { AppError, invalidField } from '../../domain/errors.js';
-import { type KeyChord, type KeyName, parseKeyChord } from '../../domain/key-chord.js';
-import {
+  BROWSER_TARGETS,
   type FocusTarget,
   type ForegroundWindow,
+  clickInput,
   isWindowOfTarget,
+  keySequence,
+  parseTarget,
 } from '../../domain/native-input.js';
 import type {
   ClickRequest,
@@ -23,7 +22,6 @@ import type { Logger } from '../ports/out/logger.js';
 import type { HookedNativeInput, InputHooks } from '../contracts/hooked-native-input.js';
 import type { ServiceProcesses } from '../contracts/service-processes.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
-import { BROWSER_TARGETS, parseTarget } from '../support/browser-targets.js';
 import { intOption } from '../support/int-option.js';
 import { addInputMarker } from '../support/input-marker.js';
 import type { InputQueue } from '../support/input-queue.js';
@@ -43,22 +41,7 @@ interface NativeInputServiceDeps {
   queue: InputQueue;
 }
 
-const { coordinate, delayMs, maxKeys } = API_LIMITS.input;
-
-function checkCoordinate(field: string, value: number): void {
-  if (!Number.isInteger(value) || Math.abs(value) > coordinate) {
-    throw invalidField(field, `must be an integer from -${coordinate} to ${coordinate}`);
-  }
-}
-
-/** Parses the request's keys: one chord or a non-empty sequence of at most `maxKeys`. */
-function parseKeys(keys: string | readonly string[]): KeyChord[] {
-  const list = typeof keys === 'string' ? [keys] : keys;
-  if (list.length === 0 || list.length > maxKeys) {
-    throw invalidField('keys', `must hold 1 to ${maxKeys} chords`);
-  }
-  return list.map(parseKeyChord);
-}
+const { delayMs } = API_LIMITS.input;
 
 /**
  * Clicks and key presses on the machine (docs/usage/native-input.md). A request is checked before
@@ -86,21 +69,17 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     { x, y, button = 'left', mark = true, signal: caller }: ClickRequest,
     hooks: InputHooks = {},
   ): Promise<SentInput> {
-    checkCoordinate('x', x);
-    checkCoordinate('y', y);
-    if (!MOUSE_BUTTONS.includes(button)) {
-      throw invalidField('button', 'must be left, right or middle');
-    }
+    const input = clickInput(x, y, button);
     let sent = false;
     return this.#deps.queue.exclusive(
       async (signal) => {
         await hooks.beforeInject?.();
         const before = await this.#sentTo();
         signal.throwIfAborted();
-        this.#announce(mark ? `click: ${button} ${x},${y}` : undefined, hooks);
-        await this.#deps.injector.click(x, y, button);
+        this.#announce(mark ? input.label : undefined, hooks);
+        await this.#deps.injector.click(input.x, input.y, input.button);
         sent = true;
-        this.#deps.logger.info(`click ${button} at ${x},${y}`);
+        this.#deps.logger.info(`click ${input.button} at ${input.x},${input.y}`);
         return before;
       },
       caller,
@@ -112,7 +91,7 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     { keys, delayMs: requested, expectedTarget, mark = true, signal: caller }: PressKeysRequest,
     hooks: InputHooks = {},
   ): Promise<SentInput> {
-    const chords = parseKeys(keys);
+    const { chords, label, text } = keySequence(keys);
     const delay = intOption('delayMs', requested, {
       fallback: delayMs.default,
       min: 0,
@@ -120,10 +99,6 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     });
     if (expectedTarget !== undefined) parseTarget('expectedTarget', expectedTarget);
     this.#checkSupported(chords);
-    const list = typeof keys === 'string' ? [keys] : keys;
-    const text = `keys ${list.join(' ')}`;
-    // A chord may be written with spaces around its `+`; in the label, a space separates chords.
-    const label = `keys: ${list.map((chord) => chord.replace(/\s+/g, '')).join(' ')}`;
     let sent = 0;
     return this.#deps.queue.exclusive(
       async (signal) => {

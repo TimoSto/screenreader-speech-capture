@@ -6,7 +6,7 @@ import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ServiceProcesses } from '../contracts/service-processes.js';
 import type { AppWindow, WindowSystem } from '../ports/out/window-system.js';
-import { parseTarget } from '../support/browser-targets.js';
+import { parseTarget } from '../../domain/native-input.js';
 import { addInputMarker } from '../support/input-marker.js';
 import type { InputQueue } from '../support/input-queue.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
