@@ -1325,3 +1325,24 @@ A factory port for `ConfigService` was rejected: both services depend only on po
 code, so the layers were already right, and a port would only hide a function call. The same goes
 for `SpeechLog`: it applies `firstSeqOfRun` to the start time it is given, so the composition
 root only passes the time (`seq keeps rising across restarts`, above).
+
+## A key walk stops at the first press that says nothing
+
+A test that walks with `Tab` or a browse mode key can write the loop over `recordKeys` itself. The
+Playwright fixture still has `walkKeys` (#654), because such a loop gets three things wrong:
+`recordKeys` resolves on a press that says nothing (`no-speech`), so the loop goes on and every
+later stop is one off; a `SpeechTimeoutError` holds only the speech of its own press, so the
+earlier presses are missing from the error; and a loop without a bound runs into the browser's own
+controls. The walk fails at the first press that says nothing or times out, with an error that
+lists every step before it. It never skips past what was heard to carry on: a recovery like that
+hides the failure the test is there to find. Each press waits like `recordKeys` (no fixed wait, no
+"stable for" time), and `max` is required.
+
+The walk returns what was said and asserts nothing. The expected stops come from the test's author,
+never from the page (#636): a list taken from the DOM repeats the page's mistakes
+([Write the expected Tab stops yourself](../usage/writing-tests.md#write-the-expected-tab-stops-yourself)).
+`focused` is a diagnostic for the same reason. It is read with `locator.ariaSnapshot({ mode: 'ai' })`
+on the last `:focus` match and parsed from its first line: `ariaSnapshot` is in the peer floor
+(1.62), unlike a structured snapshot, and the `ai` mode keeps an element without a role, where the
+default mode shows its first child instead. A failed read leaves `focused` out and never fails the
+walk.

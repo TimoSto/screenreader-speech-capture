@@ -1,12 +1,31 @@
-import type {
-  InputAvailability,
-  OutputFormat,
-  SpeechWaits,
+import {
+  SpeechTimeoutError,
+  type InputAvailability,
+  type OutputFormat,
+  type SpeechWaits,
 } from '@screenreader-speech-capture/client';
-import { expect, test, type AttachMode } from '@screenreader-speech-capture/client/playwright';
+import {
+  expect,
+  KeyWalkError,
+  test,
+  type AttachMode,
+  type FocusedElement,
+  type KeyWalkFailure,
+  type WalkKeysOptions,
+  type WalkStep,
+} from '@screenreader-speech-capture/client/playwright';
 
 // Types a project may want to name.
-export const named: [InputAvailability?, OutputFormat?, AttachMode?, SpeechWaits?] = [];
+export const named: [
+  InputAvailability?,
+  OutputFormat?,
+  AttachMode?,
+  SpeechWaits?,
+  FocusedElement?,
+  KeyWalkFailure?,
+  WalkKeysOptions?,
+  WalkStep?,
+] = [];
 
 // Every fixture and option, so a type that a Playwright version lacks shows here.
 test.use({ speechCaptureFocus: false });
@@ -23,4 +42,17 @@ test('uses the fixtures', async ({ page, speech, setFocus, recordKeys, recordCli
 test('uses the input fixtures', async ({ click, pressKeys }) => {
   await click({ x: 1, y: 1 });
   await pressKeys(['h', 'h'], { delay: 10 });
+});
+
+test('walks with a key', async ({ walkKeys }) => {
+  try {
+    const steps = await walkKeys('Tab', { max: 3, until: /Sign in/, settle: 100 });
+    expect(steps.map((step) => [step.text, step.focused?.role])).toBeDefined();
+  } catch (error) {
+    // The root entry's error classes are the ones a walk's `cause` is an instance of.
+    if (error instanceof KeyWalkError && error.cause instanceof SpeechTimeoutError) {
+      expect(error.steps.length + error.cause.entries.length).toBeDefined();
+    }
+    throw error;
+  }
 });

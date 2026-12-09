@@ -19,13 +19,16 @@ import type {
 import type { PlaywrightServer } from '../../../application/ports/in/playwright-server.js';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import { CLIENT_NAME_ENV, fixtureClientName } from '../../../domain/client-name.js';
+import type { WalkStep } from '../../../domain/key-walk.js';
 import type { InputResult, ScreenPoint } from '../../../domain/native-input.js';
 import { playwrightConnectOptions } from '../../../domain/playwright-endpoint.js';
 import { RUN_ENV, runLabel } from '../../../domain/run-label.js';
 import { checkServerVersion } from './check-version.js';
 import { focusAndDrain } from './focus.js';
+import { readFocused } from './focused-element.js';
 import { keyGuard } from './key-guard.js';
 import { withTestSession, type AttachMode } from './test-session.js';
+import { walkKeys, type WalkKeysOptions } from './walk-keys.js';
 import { workersWarning } from './workers-warning.js';
 
 /** What the fixture takes from the composition root. */
@@ -92,6 +95,14 @@ export interface NativeInputFixtures {
     keys: string | readonly string[],
     options?: PressKeysOptions & InputRecordOptions,
   ) => Promise<InputRecording>;
+  /**
+   * Presses one chord (`'Tab'`, `'Shift+Tab'`, `'d'`) once per step with `recordKeys`, up to `max`
+   * times or until a step's speech matches `until`, and returns what each press said and the
+   * focused element of `page` after it (docs/usage/client.md#walking-with-a-key). Asserts nothing.
+   * A press that says nothing, whose speech doesn't pause or that fails, and `max` presses without
+   * `until`, reject with `KeyWalkError`, which holds the steps so far.
+   */
+  walkKeys: (key: string, options: WalkKeysOptions) => Promise<WalkStep[]>;
   /** `click` plus the speech the click causes, recorded on the bridge like `recordKeys`. */
   recordClick: (
     point: ScreenPoint,
@@ -189,6 +200,11 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
     recordKeys: async ({ speechClient, speechKeyOptions }, use) => {
       await use(async (keys, options) =>
         speechClient.recordKeys(keys, await speechKeyOptions(options)),
+      );
+    },
+    walkKeys: async ({ recordKeys, page }, use) => {
+      await use((key, options) =>
+        walkKeys({ recordKeys, readFocused: () => readFocused(page) }, key, options),
       );
     },
     recordClick: async ({ speechClient }, use) => {

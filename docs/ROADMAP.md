@@ -60,6 +60,9 @@ GitHub issues. This file only tracks milestones.
       calculation), `click`, `pressKeys`. CLI `click`, `press`
 - [x] Markers in the speech log for native input and window focus, `mark: false` / `--no-mark`
       ([markers](usage/native-input.md#markers-in-the-speech-log))
+- [x] `walkKeys` fixture: one `recordKeys` per press up to `max` or `until`, with the focused
+      element; a press that says nothing, times out or fails ends the walk with `KeyWalkError` and
+      the steps so far ([walking with a key](usage/client.md#walking-with-a-key))
 
 ### M5 Web UI ✅
 

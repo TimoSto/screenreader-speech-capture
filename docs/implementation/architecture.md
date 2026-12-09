@@ -374,7 +374,8 @@ packages/client/src/
   adapters/
     in/cli/            argv → in-ports → stdout + exit code; parsing and output only
     in/playwright/     the fixture (`./playwright` subpath; fixture.ts): session per test, focus
-                       before it, key guard, reporting
+                       before it, key guard, reporting, the key walk (walk-keys.ts, with the
+                       focused element from focused-element.ts)
     out/fs-config/     client.json in %APPDATA% / ~/.config, atomic writes
     out/http/          BridgeApi on fetch: FetchBridgeApi (a method per use of an endpoint) on
                        bridge-transport (one request: time limit, cancelling, the API version

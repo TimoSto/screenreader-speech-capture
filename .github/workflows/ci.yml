@@ -50,7 +50,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # The UI's component tests run in real Chromium (Vitest browser mode), headless, so only the
-      # headless shell is needed. No `--with-deps`: the runner has every library it needs, and apt
+      # headless shell is needed. The client's test/focused-element.chromium.test.ts uses the same
+      # browser through its own `@playwright/test`, pinned to the same version as the UI's
+      # `playwright`: if they ever differ, install it through the client's filter too. No `--with-deps`: the runner has every library it needs, and apt
       # only added fonts, in minutes on a slow mirror. If a later runner image lacks a library, the
       # browser doesn't start and Playwright names what is missing.
       - run: pnpm --filter @screenreader-speech-capture/ui exec playwright install --only-shell chromium
@@ -177,7 +179,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm test --project bridge --project client --project shared
+      # The `*.chromium.test.ts` files need a browser and test nothing that depends on the platform.
+      - run: pnpm test --project bridge --project client --project shared --exclude "**/*.chromium.test.ts"
       - run: pnpm e2e:api
 
   # The bridge as a user gets it: packed, installed globally outside the workspace and started
