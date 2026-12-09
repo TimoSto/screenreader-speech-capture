@@ -220,31 +220,17 @@ export class FakeClock implements Clock {
   }
 }
 
-/** An event bus that delivers at once. A throwing listener doesn't stop the others. */
-export class SyncEventBus implements SpeechEventBus {
-  readonly #listeners = new Set<SpeechListener>();
-  /** What listeners threw. */
-  readonly errors: unknown[] = [];
-
-  publish(event: SpeechEvent): void {
-    for (const listener of [...this.#listeners]) {
-      try {
-        listener(event);
-      } catch (error) {
-        this.errors.push(error);
-      }
-    }
-  }
-
-  subscribe(listener: SpeechListener): () => void {
-    this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
-  }
-}
-
 /** A speech log that publishes its changes on `events`, as the composition root wires it. */
 export function speechLog(events: SpeechEventBus, maxEntries = 100, runStart = 1): SpeechLog {
   return new SpeechLog(maxEntries, runStart, (event) => events.publish(event));
+}
+
+/** Resolves when `signal` aborts (at once if it already has), never rejects. */
+function aborted(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) resolve();
+    else signal.addEventListener('abort', () => resolve(), { once: true });
+  });
 }
 
 /** A supervisor that records its calls; `start` settles when `settle()` is called. */
@@ -378,12 +364,17 @@ export class FakeProcessRunner implements ProcessRunner {
   failSpawn: Error | undefined;
   /** Preparations wait for this, if set. */
   hold: Promise<void> | undefined;
+  /** After an abort, the preparation is still ending what it runs until this settles. */
+  winddown: Promise<void> | undefined;
   /** What every new process does at once. */
   onSpawn: ((process: FakeProcess) => void) | undefined;
 
   async prepare(_settings: unknown, signal: AbortSignal): Promise<() => FakeProcess> {
     this.prepared.push(signal);
-    await this.hold;
+    // The port's contract: a preparation settles when it is aborted (the real one rejects).
+    await Promise.race([this.hold, aborted(signal)]);
+    if (signal.aborted) await this.winddown;
+    signal.throwIfAborted();
     if (this.failPrepare) throw this.failPrepare;
     return () => {
       if (this.failSpawn) throw this.failSpawn;

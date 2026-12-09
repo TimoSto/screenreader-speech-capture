@@ -1,3 +1,4 @@
+import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
 import { getEventListeners } from 'node:events';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -5,7 +6,6 @@ import {
   FakeWindowSystem,
   MemoryLogger,
   RecordingInputInjector,
-  SyncEventBus,
   speechLog,
   settle,
 } from '../../../test/fakes.js';
@@ -41,7 +41,7 @@ class SpeakingInjector extends RecordingInputInjector {
 let clock: FakeClock;
 
 function setup(maxEntries = 100) {
-  const events = new SyncEventBus();
+  const events = new InProcessEventBus();
   const log = speechLog(events, maxEntries);
   const speech = new SpeechService({ log, events, clock });
   const injector = new SpeakingInjector(clock);

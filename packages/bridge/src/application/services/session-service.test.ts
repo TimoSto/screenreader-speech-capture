@@ -1,5 +1,6 @@
+import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FakeClock, MemoryLogger, SyncEventBus, speechLog } from '../../../test/fakes.js';
+import { FakeClock, MemoryLogger, speechLog } from '../../../test/fakes.js';
 import type { SpeechEvent } from '../../domain/speech-event.js';
 import { SessionService } from './session-service.js';
 import { SpeechService } from './speech-service.js';
@@ -7,7 +8,7 @@ import { SpeechService } from './speech-service.js';
 let clock: FakeClock;
 
 function setup(maxEntries = 100) {
-  const events = new SyncEventBus();
+  const events = new InProcessEventBus();
   const log = speechLog(events, maxEntries);
   const published: SpeechEvent[] = [];
   events.subscribe((event) => published.push(event));
