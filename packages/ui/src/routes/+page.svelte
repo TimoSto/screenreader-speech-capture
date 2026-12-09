@@ -96,6 +96,7 @@
       onSelect={(id: SessionScope) => void select(id)}
       onStart={(name: string, run: string | null) => monitor.start(name, run)}
       onEnd={(id: number) => monitor.end(id)}
+      onClearAll={() => monitor.clearAll()}
     />
   </div>
   <div class="log">

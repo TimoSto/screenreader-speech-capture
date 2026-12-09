@@ -3,7 +3,7 @@
 The web UI served by the bridge, for people watching, driving and configuring it.
 
 > **Partly implemented ([M5](../ROADMAP.md#m5-web-ui-)).** Working today: the status chips, the [context pane](#context-pane) (sessions), the [live log](#live-log) with
-> markers, clear and delete, on the [Settings](#settings) page the color theme, the TCP port, the
+> markers, clear and delete, the wipe of all speech, on the [Settings](#settings) page the color theme, the TCP port, the
 > text encoding, the speech buffer size, the Playwright server and its version, Playwright MCP and the
 > log level, and the [Setup](#setup) page.
 > The rest of this page is design and marked *(planned)*: the status panel, the actions panel and the
@@ -76,8 +76,12 @@ and agent tasks apart.
 - **New session** starts a session with a name you enter (`POST /api/v1/sessions`), for exploring
   a page by hand. **End session** asks about the current one and ends only that session: if another
   one becomes current meanwhile, or it ends elsewhere, the dialog closes.
-- The **collapse** button shrinks the pane to a narrow strip with only the start/end button, and
-  gives the room to the log. The browser remembers the choice.
+- **Clear all speech** (the sweep icon) asks first, then wipes all speech and all ended sessions
+  (`DELETE /api/v1/speech`); the current session keeps running, empty. It is disabled while the
+  buffer holds no speech, in a session or outside any. Tests and agents don't need it: they start
+  sessions.
+- The **collapse** button shrinks the pane to a narrow strip with only the start/end button (the
+  clear button is hidden then), and gives the room to the log. The browser remembers the choice.
 - A session whose entries all left the capped buffer disappears from the list.
 - While the list can't be read, the pane says "The bridge is not reachable." and keeps the last
   list it read.
@@ -128,8 +132,6 @@ Planned, not implemented yet *(planned, [M5](../ROADMAP.md#m5-web-ui-))*:
 - **Search / filter** by text (substring or regex) and by voice. Markers can be hidden.
 - **Copy** the visible text, or **export** it (the selected session, or all) as JSON / JSONL /
   plain text.
-- **Wipe everything** (`DELETE /api/v1/speech`, with a confirmation that names how many sessions
-  it removes). Tests and agents don't need it: they start sessions.
 - The gap to the previous entry and a `voice` / `connectionId` badge when there are several voices.
 
 A live log shows a dashed **gap row** ("Entries missing here") where the stream reported

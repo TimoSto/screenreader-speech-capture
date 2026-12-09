@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { BridgeProcess } from '../../support/bridge-process.js';
 import { speak } from '../../support/voice.js';
-import { getEntries, listSessions, startSession, waitForSpeech } from '../api.js';
+import { endSession, getEntries, listSessions, startSession, waitForSpeech } from '../api.js';
 import { expect, open, test } from '../fixtures.js';
 
 /** The pane reads the list every 3 s: how long a change made elsewhere may take to show. */
@@ -91,4 +91,28 @@ test('a selected session stays selected when a new one starts, and after a reloa
   await expect(heading(page, `first #${first.id}`)).toBeVisible();
   await expect(row(page, 'first')).toHaveAttribute('aria-selected', 'true');
   await expect(speechLog.rows).toHaveText([/Spoken text/, /speech of first/]);
+});
+
+test('clearing all speech removes it and the ended sessions from the bridge', async ({
+  page,
+  bridge,
+}) => {
+  await startSession(bridge, 'old run');
+  await say(bridge, 'in the old session');
+  await endSession(bridge);
+  await say(bridge, 'outside any session');
+  const running = await startSession(bridge, 'running');
+  await say(bridge, 'in the running session');
+  await open(page);
+
+  await page.getByRole('button', { name: 'Clear all speech', exact: true }).click();
+  await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+
+  await expect.poll(async () => (await getEntries(bridge)).length).toBe(0);
+  const { sessions, currentId } = await listSessions(bridge);
+  expect(currentId).toBe(running.id);
+  expect(sessions.map((session) => session.id)).toEqual([running.id]);
+  await expect(page.getByRole('button', { name: 'Clear all speech', exact: true })).toBeDisabled({
+    timeout: LIST_TIMEOUT_MS,
+  });
 });

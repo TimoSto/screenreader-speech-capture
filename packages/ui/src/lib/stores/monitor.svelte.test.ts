@@ -26,7 +26,10 @@ function setup({ kept = [2, 1] } = {}) {
     delete: (id: number) => done(`delete ${id}`),
     refresh: () => done('refresh'),
   };
-  const speech = { clear: (scope: SessionScope) => done(`clear ${scope}`) };
+  const speech = {
+    clear: (scope: SessionScope) => done(`clear ${scope}`),
+    clearAll: () => done('clear all'),
+  };
   const monitor = createMonitor(sessions, speech, (scope) => done(`show ${scope}`));
   return { monitor, calls };
 }
@@ -54,6 +57,12 @@ describe('monitor', () => {
     const { monitor, calls } = setup();
     await monitor.clear('none');
     expect(calls).toEqual(['clear none', 'refresh']);
+  });
+
+  it('reads the list again after wiping everything', async () => {
+    const { monitor, calls } = setup();
+    await monitor.clearAll();
+    expect(calls).toEqual(['clear all', 'refresh']);
   });
 
   it('deletes a session and shows its neighbour', async () => {

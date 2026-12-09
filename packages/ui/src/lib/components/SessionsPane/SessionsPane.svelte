@@ -4,7 +4,8 @@
   import type { SessionDto } from '@screenreader-speech-capture/shared';
   import { arrowNavigation } from '#lib/components/arrow-navigation.js';
   import ListItem from '#lib/components/ListItem/ListItem.svelte';
-  import { OUTSIDE_SESSIONS, type SessionScope } from '#lib/core/sessions.js';
+  import { hasSpeech, OUTSIDE_SESSIONS, type SessionScope } from '#lib/core/sessions.js';
+  import ClearAllDialog from './ClearAllDialog.svelte';
   import EndSessionDialog from './EndSessionDialog.svelte';
   import SessionRow from './SessionRow.svelte';
   import StartSessionDialog from './StartSessionDialog.svelte';
@@ -30,6 +31,8 @@
     onStart: (name: string, run: string | null) => Promise<void>;
     /** Ends the session `id`, if it is still the current one. */
     onEnd: (id: number) => Promise<void>;
+    /** Wipes all speech and all ended sessions; the current session stays, empty. */
+    onClearAll: () => Promise<void>;
   };
 
   let {
@@ -45,10 +48,12 @@
     onSelect,
     onStart,
     onEnd,
+    onClearAll,
   }: Props = $props();
 
   let startOpen = $state(false);
   let endOpen = $state(false);
+  let clearAllOpen = $state(false);
 
   // The question is about the session that was current when it was asked: it is withdrawn once
   // another session, or none, is current (docs/usage/web-ui.md#context-pane). Read through a
@@ -66,6 +71,9 @@
   );
 
   const collapseLabel = $derived(collapsed ? 'Expand sessions' : 'Collapse sessions');
+
+  const speechPresent = $derived(hasSpeech(sessions, outsideEntries));
+  const endedSessions = $derived(sessions.filter((session) => session.id !== currentId).length);
 
   const entries = $derived(outsideEntries === 1 ? '1 entry' : `${outsideEntries} entries`);
 
@@ -99,6 +107,17 @@
       </md-icon-button>
     {/if}
     <h2 id="sessions-heading" class:visually-hidden={collapsed}>Sessions</h2>
+    {#if !collapsed}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <md-icon-button
+        title="Clear all speech"
+        aria-label="Clear all speech"
+        disabled={!speechPresent}
+        onclick={() => (clearAllOpen = true)}
+      >
+        <md-icon aria-hidden="true">delete_sweep</md-icon>
+      </md-icon-button>
+    {/if}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <md-icon-button
       class={currentId === null ? 'start' : 'stop'}
@@ -169,6 +188,13 @@
   entries={sessions.find((session) => session.id === currentId)?.entries ?? null}
   onEnd={() => (currentId === null ? Promise.resolve() : onEnd(currentId))}
   onClose={() => (endOpen = false)}
+/>
+<ClearAllDialog
+  open={clearAllOpen}
+  {endedSessions}
+  live={currentId !== null}
+  onClear={onClearAll}
+  onClose={() => (clearAllOpen = false)}
 />
 
 <style>

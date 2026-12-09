@@ -50,6 +50,7 @@ async function uses(): Promise<Use[]> {
     () => api.endSession(1),
     () => api.deleteSession(1),
     () => api.clearSpeech('none'),
+    () => api.clearSpeech(null),
     () => api.config('active'),
     () => api.configOverrides(),
     () => api.updateConfig({}),
