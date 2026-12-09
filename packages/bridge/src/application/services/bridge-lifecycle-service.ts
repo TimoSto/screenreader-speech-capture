@@ -17,7 +17,7 @@ interface BridgeLifecycleServiceDeps {
   http: Listener;
   /**
    * Runs once HTTP listens, before the child services start: the web UI loads then, as it calls
-   * the API. Must not reject.
+   * the API. A rejection is logged and the start goes on.
    */
   httpListening: (port: number) => Promise<void>;
   childServices: ChildServices;
@@ -47,12 +47,21 @@ export class BridgeLifecycleService implements BridgeLifecycle {
 
   async start(): Promise<BoundPorts> {
     const ports = await this.#listen();
-    await this.#deps.httpListening(ports.http);
+    const { logger } = this.#deps;
+    try {
+      await this.#deps.httpListening(ports.http);
+    } catch (error) {
+      // A UI that fails to load must not leave the listeners open behind a rejected start.
+      logger.error(`after HTTP listens: ${errorDetail(error)}`);
+    }
     // Not awaited: an install takes a while, and the API answers meanwhile.
-    void this.#deps.childServices.startEnabled().then(() => {
-      // Not once a shutdown has begun.
-      if (this.#deps.state.markReady()) this.#deps.logger.info(this.#deps.readyMessage(ports));
-    });
+    this.#deps.childServices
+      .startEnabled()
+      .then(() => {
+        // Not once a shutdown has begun.
+        if (this.#deps.state.markReady()) logger.info(this.#deps.readyMessage(ports));
+      })
+      .catch((error: unknown) => logger.error(`ready message failed: ${errorDetail(error)}`));
     return ports;
   }
 
