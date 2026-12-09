@@ -110,7 +110,9 @@ packages/bridge/src/
     ports/in/        driving ports (use cases): RecordSpeech, TrackCapture, ManageSpeech (list,
                      watch, clear, mark, latest marker), WaitForSpeech, ManageSessions,
                      SendNativeInput, CaptureInput, FocusWindow, ManageConfig, GetStatus,
-                     ServiceReachability, BridgeLifecycle, Bridge (a started bridge, as the CLI and tests see it)
+                     ServiceReachability, BridgeLifecycle, Bridge (a started bridge, as the CLI and tests see it) with
+                     BridgeNotices (the `warn` / `error` of its log the CLI uses; the out-port `Logger`
+                     satisfies it, so the in-port names no out-port)
     ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessRunner, InputInjector,
                      WindowSystem, ProcessTree, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
@@ -187,7 +189,9 @@ packages/bridge/src/
                      loads the settings and opens the log, `lifecycle.ts` builds the status, HTTP
                      server and lifecycle), logging, building the
                      speech core, TCP capture, native input, the HTTP server, the supervisors,
-                     loading robotjs / koffi; `options.ts`: `RuntimeOptions` (process settings
+                     loading robotjs / koffi; `machine.ts` (the `WindowSystem` and `ProcessTree` built from one
+                     koffi binding, or the disabled pair; `resolveMachine` keeps the ones a test
+                     replaces); `options.ts`: `RuntimeOptions` (process settings
                      with defaults), `Replacements` (adapters tests replace) and `BridgeOptions`.
                      Rules belong in the services; this only constructs and connects
   bin/cli.ts         executable: wires main.ts (startBridge, saveConfig, the forced kill, the
