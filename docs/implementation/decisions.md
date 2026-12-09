@@ -71,6 +71,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The config rules are one table, read twice](#the-config-rules-are-one-table-read-twice) ([#589](https://github.com/TimoSto/screenreader-speech-capture/issues/589))
 - [The error texts live in `shared/rules`](#the-error-texts-live-in-sharedrules) ([#593](https://github.com/TimoSto/screenreader-speech-capture/issues/593))
 - [A port's own error class lives in its port file](#a-ports-own-error-class-lives-in-its-port-file)
+- [A server the application starts is an out-port](#a-server-the-application-starts-is-an-out-port)
 - [The HTTP server hosts the proxy and the web UI](#the-http-server-hosts-the-proxy-and-the-web-ui) ([#591](https://github.com/TimoSto/screenreader-speech-capture/issues/591))
 - [The bridge handle exposes in-ports only](#the-bridge-handle-exposes-in-ports-only)
 - [Private members are ECMAScript `#private`](#private-members-are-ecmascript-private) ([#494](https://github.com/TimoSto/screenreader-speech-capture/pull/494))
@@ -678,6 +679,19 @@ not model rules. `StartupError` only says how a start failure is logged (without
 had moved both into `domain/errors.ts` to keep classes out of port files, but `PortUnavailableError`
 already lived in one, and every importer (services, `adapters/common`, the composition root, through
 `main.ts` the CLI) may import ports.
+
+## A server the application starts is an out-port
+
+`Listener` and `PortListener` (`ports/out/listener.ts`) are out-ports, although the adapters behind
+them, the TCP listener and the HTTP server, are driving adapters: what they receive goes in through
+`RecordSpeech`, `TrackCapture` and the other in-ports. The two directions are different things. An
+in-port is how the outside calls the application; a port is out when the application calls the
+outside, and here it does: `BridgeLifecycleService` and `TcpStartupService` decide when a server
+opens, on which port, and when it closes. So the start/stop contract is an out-port, and the adapter
+implements both it and the use of the in-ports. A review proposed moving it to
+`application/contracts/` (it is used by two services only); that would leave the errors of
+[the port file](#a-ports-own-error-class-lives-in-its-port-file) behind, and `adapters/common` may
+not import `contracts/`, so it stays.
 
 ## The config file tolerates unknown settings
 

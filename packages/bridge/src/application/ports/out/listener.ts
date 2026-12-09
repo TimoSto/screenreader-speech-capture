@@ -1,6 +1,9 @@
 /**
- * Driven port: a server the bridge opens at startup and closes at shutdown
- * (docs/usage/operations.md#startup, docs/usage/operations.md#shutdown).
+ * Driven port: a server the application starts at startup and stops at shutdown
+ * (docs/usage/operations.md#startup, docs/usage/operations.md#shutdown). The application drives
+ * its lifecycle, so it is an out-port even when the adapter behind it is a driving one that calls
+ * in-ports for what it receives
+ * (docs/implementation/decisions.md#a-server-the-application-starts-is-an-out-port).
  */
 export interface Listener {
   /** Starts listening on the configured address. Resolves with the bound port. */
@@ -9,7 +12,7 @@ export interface Listener {
 }
 
 /**
- * Driven port: a listener whose port is given at start. The TCP listener, whose port startup may
+ * Driven port: a server whose port is given at start. The TCP listener, whose port startup may
  * replace (docs/implementation/tcp-capture.md#listening-and-connections).
  */
 export interface PortListener {
