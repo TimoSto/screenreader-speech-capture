@@ -89,6 +89,38 @@ verbosity: NVDA and JAWS say a role differently, and for an empty text field a G
 - The [example tests](../../examples/playwright) follow this: they assert only on the names their
   pages set.
 
+## Write the expected Tab stops yourself
+
+A test that walks with `Tab` needs the stops it should meet. Write them by hand, from the design or
+the spec, for the task the test covers: signing in is Email, Password, Sign in. Don't collect them
+from the page. A list taken from the DOM repeats the page's mistakes: a custom button without
+`tabindex` is missing from the list and from the walk, a wrong label is in both, and the test
+passes.
+
+If the content changes, such as search results or a news list, fix the data first: serve it with
+`page.route` or a seeded backend, and the stops are known again. Where you can't, take the expected
+stops from the data the page received (`page.waitForResponse`), not from what it rendered: one stop
+per item, in that order, with the item's title, between a known start and a known end. The data is
+independent of the page, so a missing, extra or badly named link still fails. Where even the data is
+unknown, check only what holds for any content, without the screen reader: every stop has a name
+(`toHaveAccessibleName(/\S/)` on the focused element), and the walk gets from a known start to a
+known end within a set number of presses. Don't assert exact stops on content you neither control
+nor read from its source.
+
+Keep each walk short: one task, a few stops. Start from a known element (`focus()` on the first
+field), not from the top of the page. Every step can time out, and in a long walk one extra stop
+shifts every stop after it. A toolbar, tab list or radio group is one Tab stop: test the moves
+inside it with the arrow keys, as a step of their own.
+
+Check the order without the screen reader. Playwright alone can press `Tab` and check `toBeFocused`
+against the same list: that is fast, needs no VM and can cover every page. Keep the screen reader
+tests for what only speech shows: that each stop is announced with its name and state.
+
+To look at every stop of a page, run an audit with the
+[screenreader-audit skill](../../packages/client/skills/screenreader-audit/SKILL.md), or record a
+walk once and review the transcript. A difference between the DOM and the speech there is a finding
+to check, not an expectation.
+
 ## Keep the screen reader's settings fixed
 
 Settings change what is said: verbosity, punctuation level, typing echo (*Speak typed characters*),
