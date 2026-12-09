@@ -231,17 +231,12 @@ const hexagonLayer = (folder, allow, message, options) =>
   );
 
 /**
- * The driven adapters' files other driven adapters may import: the child-process toolkit that the
- * Playwright and MCP programs and the installer build on. Every other file of a driven adapter is
- * closed to its siblings; what two adapters share otherwise goes to `adapters/common`.
+ * The driven adapters' files other driven adapters may import: the npm install the Playwright
+ * installer builds on. Every other file of a driven adapter is closed to its siblings; what two
+ * adapters share otherwise is a port's vocabulary (`application/ports/out`) or goes to
+ * `adapters/common`, and the composition root hands one adapter to another.
  */
-const sharedDrivenAdapters = [
-  'process/child-process-runner.ts',
-  'process/quiet-output.ts',
-  'process/run-command.ts',
-  'process/types.ts',
-  'npm/npm-package.ts',
-].map((file) => `adapters/out/${file}`);
+const sharedDrivenAdapters = ['npm/npm-package.ts'].map((file) => `adapters/out/${file}`);
 
 /**
  * What the HTTP server shows the driving adapters it hosts on its port (the bridge's proxy and web

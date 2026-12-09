@@ -1,6 +1,6 @@
 import type { Logger } from '../../../application/ports/out/logger.js';
 import { ensureNpmPackage } from '../npm/npm-package.js';
-import type { RunCommand } from '../process/run-command.js';
+import type { RunCommand } from '../../../application/ports/out/run-command.js';
 
 interface EnsurePlaywrightOptions {
   version: string;

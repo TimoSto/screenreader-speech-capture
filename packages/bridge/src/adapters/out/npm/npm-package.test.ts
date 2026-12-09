@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
-import type { RunCommand, RunOptions } from '../process/run-command.js';
+import type { RunCommand, RunOptions } from '../../../application/ports/out/run-command.js';
 import { ensureNpmPackage } from './npm-package.js';
 
 let cacheRoot: string;

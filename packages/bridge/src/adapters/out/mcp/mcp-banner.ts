@@ -1,4 +1,4 @@
-import { listeningLine } from '../process/quiet-output.js';
+import { listeningLine } from '../../common/log/quiet-output.js';
 
 /**
  * The start banner of `@playwright/mcp`: "Listening on <loopback URL>", then a client config

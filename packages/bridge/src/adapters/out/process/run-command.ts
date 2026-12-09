@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import type { Logger } from '../../../application/ports/out/logger.js';
+import type { RunCommand } from '../../../application/ports/out/run-command.js';
 import {
   childEnv,
   killTree,
@@ -9,27 +10,8 @@ import {
   treeSpawnOptions,
 } from './process-tree.js';
 
-export interface RunOptions {
-  cwd?: string;
-  /**
-   * Run through the shell, needed for `npm.cmd` on Windows. The command line is joined from
-   * `command` and `args` unquoted, so they must not contain anything the shell interprets.
-   */
-  shell?: boolean;
-  signal?: AbortSignal;
-  /** Longest the program may run. It is killed with everything it started. Default 10 minutes. */
-  timeoutMs?: number;
-}
-
 /** Longest an install step may take (a slow connection downloading Chromium included). */
 export const RUN_TIMEOUT_MS = 10 * 60_000;
-
-/** Runs a program to its end. Rejects if it fails. */
-export type RunCommand = (
-  command: string,
-  args: readonly string[],
-  options?: RunOptions,
-) => Promise<void>;
 
 /**
  * `RunCommand` that writes the program's output to `output` (stdout `info`, stderr `warn`). The

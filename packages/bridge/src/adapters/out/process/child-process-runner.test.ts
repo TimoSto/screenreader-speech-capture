@@ -9,7 +9,7 @@ import { eventually } from '../../../../test/helpers.js';
 import type { RunningProcess } from '../../../application/ports/out/process-runner.js';
 import { CHILD_HOST } from '../../common/net/child-host.js';
 import { childProcessRunner } from './child-process-runner.js';
-import type { Command, ListenSettings } from './types.js';
+import type { Command, ListenSettings } from '../../../application/ports/out/service-launch.js';
 import { FAKE_SERVICE, alive } from '../../../../test/processes.js';
 
 const processes: RunningProcess[] = [];

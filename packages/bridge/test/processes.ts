@@ -1,6 +1,6 @@
 // Real child processes in tests. No bridge and no hooks, so a unit test can import it too.
 import path from 'node:path';
-import type { ListenSettings, Prepare } from '../src/adapters/out/process/types.js';
+import type { ListenSettings, Prepare } from '../src/application/ports/out/service-launch.js';
 
 /** Stands in for the Playwright server and Playwright MCP (see the file for its flags). */
 export const FAKE_SERVICE = path.resolve(import.meta.dirname, 'fixtures/fake-service.mjs');

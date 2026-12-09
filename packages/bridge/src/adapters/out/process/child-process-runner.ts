@@ -8,7 +8,7 @@ import type {
 import { CHILD_HOST } from '../../common/net/child-host.js';
 import { portOpen } from './port-probe.js';
 import { childEnv, killTree, pipeLines, trackTree, treeSpawnOptions } from './process-tree.js';
-import type { Command, Prepare } from './types.js';
+import type { Command, Prepare } from '../../../application/ports/out/service-launch.js';
 
 interface ChildProcessRunnerOptions {
   prepare: Prepare;
