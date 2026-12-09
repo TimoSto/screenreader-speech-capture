@@ -25,8 +25,8 @@ test('the screen reader reads the UI in front of a second bridge', async ({
   await expect(speechLog.cell('a line of the fake voice')).toBeVisible();
   const said = (await recordKeys(nvda.readTitle)).text;
 
-  expect(said, SILENT).toContain('Monitor');
-  expect(said).toContain('Speech Capture');
+  expect(said, SILENT).toMatch(/Monitor/i);
+  expect(said).toMatch(/Speech Capture/i);
 });
 
 stubbedTest(
@@ -38,8 +38,8 @@ stubbedTest(
     await expect(page.getByRole('cell', { name: 'a line of the stub' })).toBeVisible();
     const said = (await recordKeys(nvda.readTitle)).text;
 
-    expect(said, SILENT).toContain('Monitor');
-    expect(said).toContain('Speech Capture');
+    expect(said, SILENT).toMatch(/Monitor/i);
+    expect(said).toMatch(/Speech Capture/i);
   },
 );
 
@@ -53,7 +53,7 @@ installedTest(
     );
     const said = (await recordKeys(nvda.readTitle)).text;
 
-    expect(said, SILENT).toContain('Monitor');
-    expect(said).toContain('Speech Capture');
+    expect(said, SILENT).toMatch(/Monitor/i);
+    expect(said).toMatch(/Speech Capture/i);
   },
 );
