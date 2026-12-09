@@ -11,6 +11,7 @@ import type { BridgeOptions } from './options.js';
 import { createSupervisors } from './services.js';
 import { buildSpeech } from './speech.js';
 import { loadStartupConfig } from './startup-config.js';
+import { createProcessResources, type ProcessResources } from './process-resources.js';
 import { buildTcpCapture } from './tcp.js';
 
 /** A busy port needs no stack: the message says what to do. Anything else is unexpected. */
@@ -22,13 +23,17 @@ function describeStartFailure(error: unknown): string {
 /**
  * Starts the bridge. An invalid setting rejects with a `ConfigError` before anything starts.
  * Any other failure to start is written to the bridge log before the promise rejects, and so is
- * a failure to stop.
+ * a failure to stop. `resources` are the console and the child processes it shares with the
+ * process (default: its own, so two bridges in one process don't share them).
  */
-export async function startBridge(options: BridgeOptions): Promise<Bridge> {
+export async function startBridge(
+  options: BridgeOptions,
+  resources: ProcessResources = createProcessResources(),
+): Promise<Bridge> {
   const replacements = options.replacements ?? {};
   const runtime = options.runtime ?? {};
   const { config, pinned, store, hostCheck, log, bridgeLogger, configLogger } =
-    await loadStartupConfig(options);
+    await loadStartupConfig(options, resources.terminal);
 
   try {
     const clock = replacements.clock ?? new SystemClock();
@@ -47,7 +52,14 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       onListenerError: (error) =>
         bridgeLogger.error(`event listener failed: ${errorDetail(error)}`),
     });
-    const supervisors = createSupervisors(config, runtime, replacements, log, clock);
+    const supervisors = createSupervisors(
+      config,
+      runtime,
+      replacements,
+      log,
+      clock,
+      resources.trees,
+    );
     const configService = new ConfigService({
       store,
       logger: configLogger,
@@ -76,6 +88,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       logs: { capture: log.for('speech-capture'), config: configLogger },
       replacements,
       runtime,
+      flush: () => resources.terminal.flush(),
       cancelStart: options.cancelStart,
     });
 

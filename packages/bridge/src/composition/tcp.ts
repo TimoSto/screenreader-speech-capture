@@ -29,6 +29,8 @@ interface TcpCaptureOptions {
   };
   replacements: Pick<Replacements, 'prompt'>;
   runtime: Pick<RuntimeOptions, 'interactive'>;
+  /** Waits until the console has written what the log sent it, before a question. */
+  flush: () => Promise<void>;
   /** Aborted to give up a pending question on the console. */
   cancelStart: AbortSignal | undefined;
 }
@@ -48,7 +50,11 @@ export function buildTcpCapture(options: TcpCaptureOptions): {
     replacements.prompt ??
     (runtime.interactive === false
       ? undefined
-      : createOperatorPrompt((message) => logs.config.warn(message), options.cancelStart));
+      : createOperatorPrompt(
+          (message) => logs.config.warn(message),
+          options.flush,
+          options.cancelStart,
+        ));
   const tcpStartup = new TcpStartupService({
     listener: {
       start: (port) => tcp.start({ ...config.tcp, port }),

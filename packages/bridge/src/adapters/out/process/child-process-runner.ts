@@ -7,7 +7,7 @@ import type {
 } from '../../../application/ports/out/process-runner.js';
 import { CHILD_HOST } from '../../common/net/child-host.js';
 import { portOpen } from './port-probe.js';
-import { childEnv, killTree, pipeLines, trackTree, treeSpawnOptions } from './process-tree.js';
+import { childEnv, killTree, pipeLines, ProcessTrees, treeSpawnOptions } from './process-tree.js';
 import type { Command, Prepare } from '../../../application/ports/out/service-launch.js';
 
 interface ChildProcessRunnerOptions {
@@ -16,15 +16,20 @@ interface ChildProcessRunnerOptions {
   output: Logger;
   /** Variables of the bridge's environment the child doesn't inherit. */
   hiddenEnv?: readonly string[] | undefined;
+  /** Where the children are tracked for a forced exit. Default: its own, unshared. */
+  trees?: ProcessTrees | undefined;
 }
 
-function run(command: Command, { output, hiddenEnv }: ChildProcessRunnerOptions): RunningProcess {
+function run(
+  command: Command,
+  { output, hiddenEnv, trees = new ProcessTrees() }: ChildProcessRunnerOptions,
+): RunningProcess {
   const child = spawn(command.command, [...command.args], {
     ...treeSpawnOptions,
     env: childEnv(hiddenEnv),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-  trackTree(child);
+  trees.track(child);
   pipeLines(child, output);
   const exited = new Promise<ProcessExit>((resolve) => {
     child.once('exit', (code, signal) => resolve({ code, signal }));
@@ -34,7 +39,7 @@ function run(command: Command, { output, hiddenEnv }: ChildProcessRunnerOptions)
       else output.warn(`process error: ${error.message}`);
     });
   });
-  return { pid: child.pid ?? null, exited, kill: () => killTree(child) };
+  return { pid: child.pid ?? null, exited, kill: () => killTree(child, { trees }) };
 }
 
 /**
