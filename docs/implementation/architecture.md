@@ -112,7 +112,7 @@ packages/bridge/src/
                      SendNativeInput, CaptureInput, FocusWindow, ManageConfig, GetStatus,
                      ServiceReachability, BridgeLifecycle, Bridge (a started bridge, as the CLI and tests see it)
     ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessRunner, InputInjector,
-                     WindowSystem, Listener (the servers startup opens and shutdown closes),
+                     WindowSystem, ProcessTree, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
                      PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
                      ReadyMessage (the summary logged once the bridge is ready), HostCheck (whether
@@ -170,9 +170,9 @@ packages/bridge/src/
     out/playwright/  the Playwright server as a ServiceLaunch (installs the configured version)
     out/mcp/         Playwright MCP as a ServiceLaunch, and which of its output is its start banner
     out/robotjs/     InputInjector on @jitsi/robotjs (mouse click, key chords)
-    out/win32/       WindowSystem on koffi + user32 (process tree, top-level windows, foreground),
+    out/win32/       WindowSystem and ProcessTree on koffi + user32 (top-level windows, foreground, process tree),
                      the numpad keys robotjs can't send
-    out/input/       DisabledInputInjector, DisabledWindowSystem: answer INPUT_DISABLED with the
+    out/input/       DisabledInputInjector, DisabledWindowSystem, DisabledProcessTree: answer INPUT_DISABLED with the
                      reason (no foreground window to tell); the ExtendedKeyboard interface
     out/log/         bridge log: console + file, prefixes, colours, rotation; the ready summary
                      (the lifecycle's ReadyMessage)
@@ -298,13 +298,15 @@ be required to build or start it:
   left out: it never fails the input
   ([Which window received the input](../usage/native-input.md#which-window-received-the-input)).
   For keys with an expected target it instead checks before every chord that the window's process
-  is in the target supervisor's process tree, and refuses with `WRONG_WINDOW`, also on a failed
+  is in the target supervisor's process tree (the `ProcessTree` out-port; the verdict is the pure
+  `checkTarget` in `domain/native-input.ts`), and refuses with `WRONG_WINDOW`, also on a failed
   read ([decision](decisions.md#keys-can-require-a-browser-not-a-window)). The targets are shared
   with `WindowFocusService` (`BROWSER_TARGETS`, `parseTarget` in `domain/native-input.ts`).
 - `WindowFocusService` (`POST /input/focus`) picks the window and holds the rules: the target
   supervisor's `pid()`, the windows of that process tree, the title marker and its wait. The
-  `WindowSystem` out-port only reports facts (process tree, top-level windows front to back, the
-  foreground window) and brings a window to the front. `Win32WindowSystem` builds the tree and does the Alt tap /
+  `WindowSystem` out-port only reports facts (top-level windows front to back, the foreground
+  window; a window is named by a branded `WindowId`) and brings a window to the front, and the
+  `ProcessTree` out-port reports the process tree. `Win32ProcessTree` builds the tree and `Win32WindowSystem` does the Alt tap /
   `AttachThreadInput` sequence on a small `Win32` interface; `win32-bindings.ts` binds that to
   koffi (an optional dependency like robotjs, loaded by `composition/koffi.ts`, only on
   Windows) and is the only part CI can't run. The focus runs in the input queue (`SerialInputQueue`)
