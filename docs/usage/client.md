@@ -36,7 +36,7 @@ For Playwright tests against a bridge on a VM ([VM setup](vm-setup.md#checklist)
    `npm view @screenreader-speech-capture/client version` prints the newest version.
 3. Point the client at the bridge: `npx @screenreader-speech-capture/client config set url http://<vm>:5151`.
    In CI, set `SR_SPEECH_URL` instead ([Bridge URL](#bridge-url)).
-4. Wait until the bridge is ready: `npx @screenreader-speech-capture/client status --wait-ready --timeout 600000`.
+4. Wait until the bridge is ready: `npx @screenreader-speech-capture/client status --wait-ready --timeout 10m`.
    Its first start installs Playwright and Chromium, which takes a few minutes.
 5. Install `@playwright/test` at the bridge's Playwright version: the `playwright` line of
    `status`. Major and minor must match; the patch may differ
@@ -455,7 +455,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npx @screenreader-speech-capture/client status --wait-ready --timeout 600000
+      - run: npx @screenreader-speech-capture/client status --wait-ready --timeout 10m
       - run: npx playwright test
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

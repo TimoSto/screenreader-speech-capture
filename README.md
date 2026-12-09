@@ -169,7 +169,7 @@ Something different? The [VM setup](docs/usage/vm-setup.md) has the details (a G
    ```bash
    npm i -D @screenreader-speech-capture/client@<version> @types/node
    npx @screenreader-speech-capture/client config set url http://<vm-ip>:5151
-   npx @screenreader-speech-capture/client status --wait-ready --timeout 600000  # up to 10 min (ms)
+   npx @screenreader-speech-capture/client status --wait-ready --timeout 10m
    ```
 
    It prints the bridge's state once its first start is done:

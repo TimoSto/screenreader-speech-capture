@@ -6,7 +6,8 @@ import {
 } from '@screenreader-speech-capture/shared';
 import { COMMAND_GROUPS } from './commands/index.js';
 import type { Command, HelpLine } from './command.js';
-import { GLOBAL_OPTIONS, NAME, OPTIONS, SESSION_ENV } from './options.js';
+import { TIME_FORMAT, TIME_OPTIONS } from './duration-arg.js';
+import { GLOBAL_OPTIONS, NAME, OPTIONS, SESSION_ENV, type Option } from './options.js';
 
 /** Column where command descriptions start; longer usages put theirs on the next line. */
 const COLUMN = 25;
@@ -31,6 +32,9 @@ function globalOptions(): string {
   return GLOBAL_OPTIONS.map((o) => `  ${o.flag.padEnd(width)}${o.description}`).join('\n');
 }
 
+/** The format of the time options, for the help of every command that takes one. */
+const TIMES = `Times (--${TIME_OPTIONS.join(', --')}):\n  ${TIME_FORMAT}.`;
+
 const EXIT_CODES = `Exit codes: 0 success, 1 timeout / no match, 2 bridge not reachable, HTTP error or
 incompatible bridge, 3 invalid usage or config, 4 internal error (a bug in this client).
 With --json, exit 1 prints the command's result with a "status" (timeout, not-ready) and the
@@ -38,12 +42,14 @@ data seen; a failed command (2-4) prints {"error":{"type","message",...}} on std
 
 /** `<command> --help`: its usage rows and the options it takes. */
 export function commandHelp(name: string, command: Command): string {
+  const isTime = (o: Option) => (TIME_OPTIONS as readonly Option[]).includes(o);
   const own = command.options.map((o) =>
-    OPTIONS[o].type === 'string' ? `--${o} <value>` : `--${o}`,
+    OPTIONS[o].type === 'boolean' ? `--${o}` : `--${o} <${isTime(o) ? 'time' : 'value'}>`,
   );
   const sections = [
     `Usage:\n${rows(command.help)}`,
     ...(own.length > 0 ? [`Options:\n  ${own.join('\n  ')}`] : []),
+    ...(command.options.some(isTime) ? [TIMES] : []),
     `Global options:\n${globalOptions()}`,
     ...(name === 'press' ? [keyNames()] : []),
     `${EXIT_CODES}\n${name} --help --json describes this command and its --json output.`,
@@ -89,6 +95,8 @@ wait-silence looks up its marker there too and listens to all speech.
 ${SESSION_ENV}=<id> is the session these read without --session or --all, and the one
 "session end" ends without an id. SR_SPEECH_CLIENT_NAME names this client to the bridge.
 tail without --since prints only new speech.
+
+${TIMES}
 
 <command> --help shows one command; --help --json describes every command and its --json
 output (JSON Schema).

@@ -727,6 +727,9 @@ describe('speech commands', () => {
     [['wait', '(', '--regex']],
     [['wait', 'x', '--quiet-for', '1']],
     [['wait-silence', '--timeout', '1.5']],
+    [['wait-silence', '--timeout', '10x']],
+    [['wait-silence', '--quiet-for', '0s']],
+    [['status', '--wait-ready', '--timeout', '1m30s']],
     [['wait-silence', '--since', 'abc']],
     [['wait-silence', '--since', 'mark:']],
     [['wait-silence', '--first-within', '1.5']],
@@ -785,6 +788,10 @@ it('--help --json describes every command and its --json output', async () => {
   expect(help.commands.find((c) => c.name === 'speech')?.outputs.speech).toMatchObject({
     type: 'object',
     required: expect.arrayContaining(['entries', 'truncated']) as unknown,
+  });
+
+  expect(JSON.parse(all.stdout)).toMatchObject({
+    times: { options: expect.arrayContaining(['timeout', 'delay']) as unknown },
   });
 
   const wait = JSON.parse((await run(['wait', '--help', '--json'])).stdout) as typeof help;
@@ -902,6 +909,30 @@ describe('native input commands', () => {
       'keys Insert+T',
       'keys h h Insert+Down delay=20',
     ]);
+  });
+
+  it('times take a unit; a bare number is milliseconds', async () => {
+    const fake = speaking('Checkout, heading level 1');
+    await cli(['press', 'h', 'h', '--delay', '2s'], fake);
+    const result = await cli(
+      ['press', 'h', '--capture', '--settle', '1s', '--quiet-for', '200ms', '--timeout', '2m'],
+      fake,
+    );
+    expect(result.code).toBe(EXIT.ok);
+    expect(fake.api.calls).toContain('keys h h delay=2000');
+    expect(fake.api.captures).toEqual([
+      { quietForMs: 200, firstWithinMs: undefined, timeoutMs: 120_000, settleMs: 1000 },
+    ]);
+  });
+
+  it('a time in an unknown unit is a usage error, with --json too', async () => {
+    const fake = fakeSpeech();
+    const result = await cli(['press', 'h', '--delay', '2sec', '--json'], fake);
+    expect(result.code).toBe(EXIT.usage);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      error: { type: 'UsageError', message: expect.stringContaining('500ms, 30s, 10m') as unknown },
+    });
+    expect(fake.api.calls).toEqual([]);
   });
 
   it('press rejects an unknown key name before sending anything', async () => {

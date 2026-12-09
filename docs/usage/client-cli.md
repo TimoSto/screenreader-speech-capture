@@ -54,7 +54,7 @@ set in another session, or dropped from the full buffer) is a usage error, exit 
 
 ```bash
 npx @screenreader-speech-capture/client config set url http://my-test-vm:5151   # once, see Bridge URL
-npx @screenreader-speech-capture/client status [--wait-ready] [--timeout 120000]
+npx @screenreader-speech-capture/client status [--wait-ready] [--timeout 2m]
 npx @screenreader-speech-capture/client session start "checkout flow" [--run <label>]   # prints the session id
 npx @screenreader-speech-capture/client session end [<id>]   # with an id: only if that session is current
 npx @screenreader-speech-capture/client session delete <id>   # an ended session and its speech
@@ -64,15 +64,15 @@ npx @screenreader-speech-capture/client clear --session current   # only the cur
 npx @screenreader-speech-capture/client clear --outside        # only the speech outside sessions
 npx @screenreader-speech-capture/client speech [--since <seq>] [--limit <n>] [--include-markers] [--session <id|current> | --all]
 npx @screenreader-speech-capture/client text [--since <seq>] [--separator <s>] [--session <id|current> | --all]
-npx @screenreader-speech-capture/client wait "Submit, button" [--regex] [--normalize] [--timeout 5000] [--since <seq>] [--session <id|current> | --all]
-npx @screenreader-speech-capture/client wait-silence [--since <seq>] [--first-within <ms>] [--quiet-for 500] [--timeout 10000]
+npx @screenreader-speech-capture/client wait "Submit, button" [--regex] [--normalize] [--timeout 5s] [--since <seq>] [--session <id|current> | --all]
+npx @screenreader-speech-capture/client wait-silence [--since <seq>] [--first-within <time>] [--quiet-for 500ms] [--timeout 10s]
 npx @screenreader-speech-capture/client mark "before tab"   # prints "#<seq> [marker] before tab"; later: --since "mark:before tab"
 npx @screenreader-speech-capture/client focus                # bring Playwright MCP's browser to the front
 npx @screenreader-speech-capture/client focus --script       # fallback: the function to run with Playwright MCP's browser_evaluate
 npx @screenreader-speech-capture/client focus --geometry '<its JSON result>' [--capture]   # … then click the browser's title bar
 npx @screenreader-speech-capture/client click --x 640 --y 12  # native click (negative: --x=-5)
-npx @screenreader-speech-capture/client press "Insert+T"      # native keys, several args = sequence (--delay <ms>)
-npx @screenreader-speech-capture/client press h --capture [--first-within 2000] [--quiet-for 500] [--timeout 10000] [--settle 0]   # … and print the speech it caused (also click)
+npx @screenreader-speech-capture/client press "Insert+T"      # native keys, several args = sequence (--delay <time>)
+npx @screenreader-speech-capture/client press h --capture [--first-within 2s] [--quiet-for 500ms] [--timeout 10s] [--settle 0]   # … and print the speech it caused (also click)
 npx @screenreader-speech-capture/client tail [--since <seq>]  # live feed until Ctrl+C (NDJSON with --json)
 ```
 
@@ -88,6 +88,17 @@ Exit codes, so agents can branch on them without parsing output:
 
 A reader that closes stdout or stderr early (`speech --json | head -c 100`) is no error: the command
 ends with its usual exit code.
+
+## Times
+
+`--timeout`, `--quiet-for`, `--first-within`, `--settle` and `--delay` take a whole number with a
+unit: `500ms`, `30s`, `10m` or `1h`. A bare number is milliseconds, so `--timeout 600000` and
+`--timeout 10m` are the same. Anything else (another unit, upper case, a fraction such as `1.5s`, a
+sum such as `1m30s`, or below the option's minimum, which is `1ms` for `--quiet-for` and `0`
+otherwise) is a usage error, exit `3`. There is no upper limit in the CLI: a wait runs as long as
+it is told to, and the bridge checks its own limits for `--delay` and `--capture`
+([limits](native-input.md#capturing-the-speech-an-input-causes)). The library takes milliseconds
+only ([Times](client-api.md#times)).
 
 ## Pinning a session
 
@@ -196,13 +207,13 @@ pid 4242)`; with `--capture` it goes to stderr, so stdout holds only speech. `fo
 doesn't report it: the window in front before its click isn't the one it focuses. With
 `--capture` (also on `focus --geometry`) the bridge records the speech the action causes, in one
 request ([`recordKeys` / `recordClick`](client-api.md#functions)): it notes where the buffer ends right before
-the input, waits up to `--first-within` ms (default 2000) for the screen reader to start
-talking, then until nothing was spoken for `--quiet-for` ms (default 500, all at most `--timeout`,
-default 10000), and the command prints the speech from that point on, one line per entry, or
+the input, waits up to `--first-within` (default 2000 ms, [times](#times)) for the screen reader to start
+talking, then until nothing was spoken for `--quiet-for` (default 500 ms, all at most `--timeout`,
+default 10000 ms), and the command prints the speech from that point on, one line per entry, or
 `{ "pressed": true, "entries": [...], "truncated": false, "status": "silent", "startSeq": 4711, "window": {...} }`
 with `--json`. `startSeq` is the last `seq` before the action: speech that comes after the capture
 ended is read or waited for with `--since <startSeq>`. Speech
-from before the action can't get in; `--settle <ms>` also keeps out speech that is still trailing
+from before the action can't get in; `--settle <time>` also keeps out speech that is still trailing
 from the previous step, by waiting for that much silence before the input. Raise `--first-within` for actions the screen reader is slow
 to announce (a page load, a dialog). When nothing was said, stdout stays empty (`"status": "no-speech"`
 and `"entries": []` with `--json`) and stderr says `no speech after the action`. If the speech doesn't pause in time,

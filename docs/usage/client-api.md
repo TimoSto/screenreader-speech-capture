@@ -56,7 +56,8 @@ The client reads the config file once, on its first request, and only if no expl
 ## Times
 
 The `timeout`, `quietFor` and `firstWithin` of the waits, `record` and `waitForReady` are
-milliseconds, 0 or more; `Infinity` waits without a limit. `NaN` or a negative number rejects with
+milliseconds, 0 or more; `Infinity` waits without a limit. (The CLI also takes units, `10m`:
+[Times](client-cli.md#times).) `NaN` or a negative number rejects with
 a `RangeError`, before `record` runs its function.
 
 The times of `recordKeys` and `recordClick` (`settle` too) and the `delay` of `pressKeys` and

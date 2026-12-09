@@ -105,7 +105,7 @@ sequenceDiagram
             CLI->>B: POST /api/v1/input/keys {"keys": "Enter", "capture": {}}
             SR->>B: speech (TCP :4449)
             CLI-->>A: the immediate speech
-            A->>CLI: wait "Saved" --since mark:step-2 --timeout 15000 --json
+            A->>CLI: wait "Saved" --since mark:step-2 --timeout 15s --json
             CLI->>B: GET /api/v1/markers/latest?label=step-2&session=active
             CLI->>B: read after seq 120, then follow the stream<br/>(and read again before a timeout)
             SR->>B: "Saved" (live region, TCP :4449)
@@ -119,7 +119,7 @@ sequenceDiagram
             A->>B: MCP: browser_type (/playwright-mcp)
             B->>MCP: passthrough
             SR->>B: speech, if any (TCP :4449)
-            A->>CLI: wait-silence --since mark:step-3 --first-within 5000
+            A->>CLI: wait-silence --since mark:step-3 --first-within 5s
             CLI->>B: GET /api/v1/markers/latest?label=step-3&session=active
             CLI->>B: follow the stream after the marker: first speech<br/>within 5000 ms, then 500 ms quiet
             CLI->>B: read the buffer to confirm it
