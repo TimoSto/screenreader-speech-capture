@@ -230,8 +230,18 @@ const hexagonLayer = (folder, allow, message, options) =>
     options,
   );
 
-/** The driven adapters' folders other driven adapters may import; every other one is closed. */
-const sharedDrivenAdapters = ['process', 'npm', 'input'].map((folder) => `adapters/out/${folder}`);
+/**
+ * The driven adapters' files other driven adapters may import: the child-process toolkit that the
+ * Playwright and MCP programs and the installer build on. Every other file of a driven adapter is
+ * closed to its siblings; what two adapters share otherwise goes to `adapters/common`.
+ */
+const sharedDrivenAdapters = [
+  'process/child-process-runner.ts',
+  'process/quiet-output.ts',
+  'process/run-command.ts',
+  'process/types.ts',
+  'npm/npm-package.ts',
+].map((file) => `adapters/out/${file}`);
 
 /**
  * What the HTTP server shows the driving adapters it hosts on its port (the bridge's proxy and web
@@ -275,7 +285,7 @@ const hexagonLayers = [
   hexagonLayer(
     `adapters/out/**/*.${TS}`,
     ['domain', 'application/ports/out', 'adapters/common', ...sharedDrivenAdapters],
-    'Driven adapters implement out-ports (never in-ports: a type both need lives in the domain); they import no services, no contracts between services, no driving adapters and, of the other driven adapters, only the shared folders (sharedDrivenAdapters). Wire the rest in the composition root.',
+    'Driven adapters implement out-ports (never in-ports: a type both need lives in the domain); they import no services, no contracts between services, no driving adapters and, of the other driven adapters, only the shared files (sharedDrivenAdapters). Wire the rest in the composition root.',
     { ownFolderIn: 'src/adapters/out' },
   ),
   hexagonLayer(

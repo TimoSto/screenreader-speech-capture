@@ -229,11 +229,30 @@ const cases: Record<string, Case[]> = {
     // Driven adapters: their own folder and the shared ones, no other.
     { file: bridge('adapters/out/clock/x.ts'), code: "import './y.js';", rules: [] },
     { file: bridge('adapters/out/clock/sub/x.ts'), code: "import '../y.js';", rules: [] },
-    { file: bridge('adapters/out/robotjs/x.ts'), code: "import '../input/y.js';", rules: [] },
+    {
+      file: bridge('adapters/out/robotjs/x.ts'),
+      code: "import '../../common/input/y.js';",
+      rules: [],
+    },
+    {
+      file: bridge('adapters/out/robotjs/x.ts'),
+      code: "import '../input/y.js';",
+      rules: [LAYERS],
+    },
     {
       file: bridge('adapters/out/playwright/x.ts'),
-      code: "import '../npm/y.js'; import '../process/y.js';",
+      code: "import '../npm/npm-package.js'; import '../process/run-command.js';",
       rules: [],
+    },
+    {
+      file: bridge('adapters/out/playwright/x.ts'),
+      code: "import '../process/process-tree.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: bridge('adapters/out/playwright/x.ts'),
+      code: "import '../npm/exact-version.js';",
+      rules: [LAYERS],
     },
     {
       file: bridge('adapters/out/fs-config/x.ts'),

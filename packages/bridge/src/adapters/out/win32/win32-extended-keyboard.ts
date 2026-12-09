@@ -1,5 +1,5 @@
 import type * as Koffi from 'koffi';
-import type { ExtendedKey, ExtendedKeyboard } from '../input/extended-keyboard.js';
+import type { ExtendedKey, ExtendedKeyboard } from '../../common/input/extended-keyboard.js';
 
 const KEYEVENTF_EXTENDEDKEY = 0x1;
 const KEYEVENTF_KEYUP = 0x2;
