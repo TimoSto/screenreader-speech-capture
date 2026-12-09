@@ -179,10 +179,12 @@ packages/bridge/src/
   main.ts            the package's public API (startBridge, saveConfig, the forced kill, the
                      output flush); delegates to composition/
   composition/       the composition root, the only place adapters are wired to ports:
-                     `bridge.ts` (startBridge: the startup sequence), logging, building the
+                     `bridge.ts` (startBridge: the startup sequence, one stage builder per step: `startup-config.ts`
+                     loads the settings and opens the log, `lifecycle.ts` builds the status, HTTP
+                     server and lifecycle), logging, building the
                      speech core, TCP capture, native input, the HTTP server, the supervisors,
                      loading robotjs / koffi; `options.ts`: `RuntimeOptions` (process settings
-                     with defaults) and `Replacements` (adapters tests replace).
+                     with defaults), `Replacements` (adapters tests replace) and `BridgeOptions`.
                      Rules belong in the services; this only constructs and connects
   bin/cli.ts         executable: wires main.ts (startBridge, saveConfig, the forced kill, the
                      output flush) and the process into the CLI adapter (adapters/in/cli/run.ts)

@@ -3,7 +3,8 @@
 import { flushConsole, flushTerminal } from './adapters/out/log/async-console.js';
 import { killAllTreesNow } from './adapters/out/process/process-tree.js';
 import type { ConfigField } from './domain/config/index.js';
-import { startBridge, type BridgeOptions } from './composition/bridge.js';
+import { startBridge } from './composition/bridge.js';
+import type { BridgeOptions } from './composition/options.js';
 import { openConfig } from './composition/config-file.js';
 
 export { ConfigError } from './application/ports/in/prepare-config.js';
