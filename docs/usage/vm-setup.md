@@ -445,6 +445,10 @@ If your tests need language switching, keep it on and instead select the socket 
 language in the voice profile (**Voice Adjustment…**, see step 3 above; *Stimmenprofile* in a
 German JAWS).
 
+Either way, JAWS speaks the page's own text in the page's language and its own words (roles, states,
+messages) in JAWS's language, so a German JAWS announces an English field as `Eingabefeld`
+([names come from the page, roles and messages from the screen reader](limitations.md#screen-readers-and-platforms)).
+
 ### Checking the setup
 
 The [Setup page](web-ui.md#setup) of the web UI (`http://localhost:5151/ui/setup` on the VM) shows
