@@ -7,7 +7,13 @@ import { HOST_NAME_PATTERN, PLAYWRIGHT_MCP_PATH } from '@screenreader-speech-cap
 export const DEFAULT_TCP_PORT = 4449;
 export const DEFAULT_HTTP_PORT = 5151;
 const DEFAULT_VOICE_HOST = '127.0.0.1';
-/** The id `text-to-socket-engine-register` gives the default voice. */
+/**
+ * The id of the one socket voice a setup has, whatever port it sends to. A screen reader lists the
+ * id, so it is the name to look for in its voice list; the port lives in the display name instead.
+ * One name for every setup means one thing to select, in every language of the voice profile.
+ */
+export const VOICE_ID = 'sscVoice';
+/** The voice `text-to-socket-engine-register` makes; `remove-voice` drops it again. */
 const DEFAULT_VOICE_ID = 'textToSocketVoice';
 
 /** Pinned: its DLLs are registered with administrator rights (docs/usage/security.md#the-socket-voice). */
@@ -17,12 +23,14 @@ export const VOICE_VERSION = '0.0.3';
 export const INSTALL_VOICE = `npm install -g text-to-socket-engine@${VOICE_VERSION}\ntext-to-socket-engine-register`;
 
 export type VoiceSetup = {
-  /** What NVDA lists the voice as: its display name. */
+  /** What NVDA lists the voice as: its display name, which holds the port. */
   name: string;
-  /** What JAWS lists it as: its id (docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws). */
+  /** What JAWS lists it as: always `sscVoice` (docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws). */
   id: string;
-  /** Adds a voice that sends to the bridge; `null` when the default voice already does. */
-  addVoice: string | null;
+  /** Creates the voice, or re-points it at this address. Idempotent: `add-voice` rewrites the token. */
+  addVoice: string;
+  /** Drops the voice `register` made, so the lists hold one socket voice and not two. */
+  removeDefault: string;
 };
 
 /** The socket voice for a bridge that listens on `host` and `port` (`tcp` of the status). */
@@ -30,14 +38,12 @@ export function voiceSetup({ host, port }: { host: string; port: number }): Voic
   // The voice runs on the bridge's machine, so it reaches a wildcard listener over loopback.
   const target = ['0.0.0.0', '::', 'localhost'].includes(host) ? DEFAULT_VOICE_HOST : host;
   const name = `Text To Socket ${target}:${port}`;
-  if (target === DEFAULT_VOICE_HOST && port === DEFAULT_TCP_PORT) {
-    return { name, id: DEFAULT_VOICE_ID, addVoice: null };
-  }
-  const id = `ssc${port}`;
   return {
     name,
-    id,
-    addVoice: `text-to-socket-engine-add-voice ${id} "${name}" ${target} ${port} voice=${id}`,
+    id: VOICE_ID,
+    addVoice: `text-to-socket-engine-add-voice ${VOICE_ID} "${name}" ${target} ${port} voice=${VOICE_ID}`,
+    // Only needed once, after register: removing an id that is not there creates it and drops it again.
+    removeDefault: `text-to-socket-engine-remove-voice ${DEFAULT_VOICE_ID}`,
   };
 }
 

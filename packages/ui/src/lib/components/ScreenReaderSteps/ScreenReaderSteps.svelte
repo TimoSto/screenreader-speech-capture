@@ -4,7 +4,7 @@
   import { docsUrl } from '#lib/core/setup.js';
 
   type Props = {
-    /** Where the bridge listens for speech; `null` until known (the default voice is named). */
+    /** Where the bridge listens for speech; `null` until known (the default address is named). */
     tcp: { host: string; port: number } | null;
     version: string | null;
   };
@@ -40,7 +40,10 @@
       Create or select a voice profile and set its Synthesizer to SAPI 5 (the label can differ
       between JAWS versions).
     </li>
-    <li>Select {voice.id} as the Voice, apply it to all contexts and save the profile.</li>
+    <li>
+      Select {voice.id} as the Voice in every language the profile lists, apply it to all contexts
+      and save the profile.
+    </li>
     <li>
       In Settings Center (Insert+F2), turn off <em>Detect Language Changes</em>, or web pages are
       read by another voice.

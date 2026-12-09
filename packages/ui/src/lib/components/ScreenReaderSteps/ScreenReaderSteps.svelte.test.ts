@@ -14,9 +14,10 @@ describe('ScreenReaderSteps', () => {
     await expect.element(select('Text To Socket 127.0.0.1:5000')).toBeVisible();
   });
 
-  it('names the voice by its id for JAWS', async () => {
+  it('names the voice by its id for JAWS, in every language', async () => {
     await render(ScreenReaderSteps, props(5000));
-    const step = 'Select ssc5000 as the Voice, apply it to all contexts and save the profile.';
+    const step =
+      'Select sscVoice as the Voice in every language the profile lists, apply it to all contexts and save the profile.';
     await expect.element(page.getByText(step)).toBeVisible();
   });
 

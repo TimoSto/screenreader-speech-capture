@@ -143,7 +143,7 @@ After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do ste
 
    The first start downloads Playwright and Chromium in the background, which takes a few minutes.
 4. Install NVDA or JAWS and select the socket voice: NVDA lists it as
-   **"Text To Socket 127.0.0.1:4449"**, JAWS as **`textToSocketVoice`**
+   **"Text To Socket 127.0.0.1:4449"**, JAWS as **`sscVoice`**
    ([names](docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws),
    [steps](docs/usage/vm-setup.md#screen-reader-setup)). **The screen reader goes silent**: this
    voice produces no audio. On a machine where you rely on speech,

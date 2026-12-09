@@ -56,6 +56,11 @@ $HttpPort = 5151
 $PlaywrightPort = 3000
 $McpPort = 8931
 $VoiceHost = '127.0.0.1'
+# The one socket voice a setup has, whatever port it sends to; packages/ui/src/lib/core/instructions.ts
+# names the same id, and its test checks this script against it.
+$VoiceId = 'sscVoice'
+# The voice text-to-socket-engine-register makes for itself, and the ssc<port> names of earlier runs:
+# both are removed, so the screen reader lists a single socket voice.
 $DefaultVoiceId = 'textToSocketVoice'
 $FirewallRuleName = 'screenreader-speech-capture'
 $ShortcutName = 'Screenreader speech capture.lnk'
@@ -264,10 +269,10 @@ function ConvertTo-Port([string]$Text, [int]$Default) {
   $port
 }
 
-# The name the voice "ssc<port>" is registered with, else the default name.
+# The name the voice "sscVoice" is registered with, else the default name.
 function Get-DefaultVoiceName([int]$Port) {
   try {
-    $key = Join-Path $TokenRoots[0] "ssc$Port"
+    $key = Join-Path $TokenRoots[0] $VoiceId
     if (Test-Path -LiteralPath $key) {
       $name = (Get-ItemProperty -LiteralPath $key).'(default)'
       if ($name) { return "$name" }
@@ -375,16 +380,11 @@ function Test-Voice([string]$Id, [string]$Name, [string]$Port, [string[]]$Langua
   $true
 }
 
-function Test-CustomVoiceNeeded([string]$Name, [int]$Port) {
-  $Port -ne $DefaultTcpPort -or $Name -cne "Text To Socket ${VoiceHost}:$DefaultTcpPort"
-}
-
-# Everything the script would do for the voice: the voices themselves and their languages.
+# Everything the script would do for the voice: the one voice with this address and these languages,
+# and no other socket voice left for the screen reader to choose by mistake.
 function Test-VoiceSetup([string]$Name, [int]$Port, [string[]]$Languages) {
-  if (-not (Test-Voice $DefaultVoiceId $null $null $Languages)) { return $false }
-  if ((Test-CustomVoiceNeeded $Name $Port) -and -not (Test-Voice "ssc$Port" $Name $Port $Languages)) {
-    return $false
-  }
+  if (-not (Test-Voice $VoiceId $Name $Port $Languages)) { return $false }
+  if (@(Get-VoiceIds | Where-Object { $_ -ne $VoiceId }).Count -gt 0) { return $false }
   $true
 }
 
@@ -449,17 +449,6 @@ function Repair-VoiceLanguage([string]$Id, [string]$Name, [string]$Port, [string
   Add-Report 'done' "marked the voice $Id as $(Format-VoiceLanguages $Languages)"
 }
 
-# The voices earlier runs left behind: the ones named ssc<port>, except the one for $Port. Read from
-# the 64-bit view, which is where register and add-voice always write.
-function Get-LeftoverVoiceIds([int]$Port) {
-  try {
-    @(Get-ChildItem -LiteralPath $TokenRoots[0] | ForEach-Object { $_.PSChildName } |
-        Where-Object { $_ -cmatch '^ssc\d+$' -and $_ -ne "ssc$Port" })
-  } catch {
-    @()
-  }
-}
-
 # Runs one of the engine's .cmd files. It reports errors in a message box and returns no usable exit
 # code, so the caller checks the registry afterwards.
 function Invoke-VoiceCommand([string]$Name, [string]$Arguments) {
@@ -476,54 +465,60 @@ function Invoke-VoiceCommand([string]$Name, [string]$Arguments) {
 }
 
 function Install-Voice([string]$Name, [int]$Port, [string[]]$Languages) {
-  $custom = Test-CustomVoiceNeeded $Name $Port
-  $id = "ssc$Port"
-  $needRegister = -not (Test-Voice $DefaultVoiceId)
-  $needVoice = $custom -and -not (Test-Voice $id $Name $Port)
+  # One voice, one id, whatever the port: a screen reader lists the id, so one name is one thing to
+  # select in every language of the voice profile. The port lives in the voice's display name.
+  $needEngine = -not (Test-Voice $DefaultVoiceId) -and -not (Test-Voice $VoiceId)
+  $needVoice = -not (Test-Voice $VoiceId $Name $Port)
 
-  if ($needRegister -or $needVoice) {
+  if ($needEngine -or $needVoice) {
     if (-not (Test-Path -LiteralPath (Join-Path (Get-NpmPrefix) "$VoicePackage-register.cmd"))) {
       Invoke-Npm @('install', '-g', "$VoicePackage@$VoiceVersion") | Out-Host
     }
-    if ($needRegister) {
-      # Only when missing: registering again would undo a language added to the default voice.
+    if ($needEngine) {
+      # Only when no voice is there at all: this is what proves the engine's COM class is registered,
+      # and register also makes a voice of its own, which Remove-ExtraVoices drops again.
       Invoke-VoiceCommand "$VoicePackage-register" ''
-      if (-not (Test-Voice $DefaultVoiceId)) { throw 'The socket voice is not registered.' }
-      Add-Report 'done' 'installed and registered the socket voice'
+      if (-not (Test-Voice $DefaultVoiceId)) { throw 'The socket voice engine is not registered.' }
+      Add-Report 'done' 'installed and registered the socket voice engine'
     }
     if ($needVoice) {
-      Invoke-VoiceCommand "$VoicePackage-add-voice" "$id `"$Name`" $VoiceHost $Port voice=$id"
-      if (-not (Test-Voice $id $Name $Port)) {
-        throw "The voice '$Name' ($id) is not registered in both the 64-bit and the 32-bit view."
+      Invoke-VoiceCommand "$VoicePackage-add-voice" "$VoiceId `"$Name`" $VoiceHost $Port voice=$VoiceId"
+      if (-not (Test-Voice $VoiceId $Name $Port)) {
+        throw "The voice '$Name' ($VoiceId) is not registered in both the 64-bit and the 32-bit view."
       }
-      Add-Report 'done' "added the voice '$Name' ($id), which sends to ${VoiceHost}:$Port"
+      Add-Report 'done' "added the voice '$Name' ($VoiceId), which sends to ${VoiceHost}:$Port"
     }
   }
 
-  # After registering, because register and add-voice both write the voice as English only: add-voice
-  # has no language argument, so the screen reader's language is a registry edit on top of it.
-  if (-not $Languages) { return }
-  Repair-VoiceLanguage $DefaultVoiceId '' '' $Languages
-  if ($custom) { Repair-VoiceLanguage $id $Name $Port $Languages }
+  Remove-ExtraVoices
 
-  # A voice an earlier run made stays in the screen reader's lists, and a half-marked one is what
-  # makes those lists differ between the German and the English entry. Mark it the same way, so all
-  # languages offer the same voices. This runs inside the elevated step, which is only reached when
-  # something else was missing: an untidy leftover alone never asks for administrator rights.
-  foreach ($left in Get-LeftoverVoiceIds $Port) {
-    if (-not (Test-Voice $left $null $null $Languages)) {
-      Set-VoiceLanguage $left '' $Languages
-      if (Test-Voice $left $null $null $Languages) {
-        Add-Report 'done' "marked the leftover voice $left as $(Format-VoiceLanguages $Languages)"
-      } else {
-        # Test-Voice also wants both views, which marking cannot create for a voice add-voice made in
-        # one of them.
-        Add-Report 'warning' "the voice $left is not registered in both views; marked it where it is"
-      }
+  # After adding the voice, because register and add-voice both write it as English only: add-voice has
+  # no language argument, so the screen reader's language is a registry edit on top of it.
+  if ($Languages) { Repair-VoiceLanguage $VoiceId $Name $Port $Languages }
+}
+
+# The voice ids this script names: the engine's own voice and the ssc<something> names of earlier
+# runs. Read from the 64-bit view, which is where register and add-voice always write.
+function Get-VoiceIds {
+  try {
+    @(Get-ChildItem -LiteralPath $TokenRoots[0] | ForEach-Object { $_.PSChildName } |
+        Where-Object { $_ -ceq $DefaultVoiceId -or $_ -imatch '^ssc' })
+  } catch {
+    @()
+  }
+}
+
+# Drops every socket voice that is not $VoiceId, so the screen reader's lists hold one name. The
+# others all send somewhere else than the bridge listens, and a voice picked by mistake captures
+# nothing, silently. Only the names above are touched: a voice someone registered by hand under another
+# id stays. Needs administrator rights (HKLM).
+function Remove-ExtraVoices {
+  foreach ($extra in @(Get-VoiceIds | Where-Object { $_ -ne $VoiceId })) {
+    Invoke-VoiceCommand "$VoicePackage-remove-voice" $extra
+    if (Test-Voice $extra) {
+      throw "The voice $extra is still registered. Remove it yourself: $VoicePackage-remove-voice $extra"
     }
-    # The languages match now, the port still does not: a voice on another port reaches nothing.
-    $remove = "$VoicePackage-remove-voice $left"
-    Add-Report 'warning' "the voice $left sends to port $($left.Substring(3)), not $Port. Remove: $remove"
+    Add-Report 'done' "removed the voice $extra, so $VoiceId is the only socket voice"
   }
 }
 
@@ -757,8 +752,8 @@ Write-Host "  - Start the bridge with the shortcut '$ShortcutName'. The first st
 if (-not $address) {
   Write-Host "  - Open the firewall for port ${HttpPort}: run this script again with the test machine's address."
 }
-$jawsName = if (Test-CustomVoiceNeeded $name $port) { "ssc$port" } else { $DefaultVoiceId }
-Write-Host "  - Install NVDA or JAWS and select the socket voice: NVDA lists it as '$name', JAWS as '$jawsName'."
+Write-Host "  - Install NVDA or JAWS and select the socket voice: NVDA lists it as '$name', JAWS as"
+Write-Host "    '$VoiceId'. In JAWS, select it for every language of the voice profile, not only one."
 if (@($languages | Where-Object { $_ -ne '409' }).Count -gt 0) {
   Write-Host "  - The voice is marked as $(Format-VoiceLanguages $languages), which is what lets a screen reader"
   Write-Host '    in that language list it. Restart the screen reader to read a change; run this script'

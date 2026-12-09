@@ -20,13 +20,12 @@
 <div class="prose">
   <p>On the bridge's machine, in an <strong>administrator</strong> prompt:</p>
   <CommandBlock label="the install commands" text={INSTALL_VOICE} {onCopy} />
-  {#if voice.addVoice !== null}
-    <p>
-      The default voice doesn't send to where this bridge listens. Add a voice that does, in the
-      same prompt:
-    </p>
-    <CommandBlock label="the add-voice command" text={voice.addVoice} {onCopy} />
-  {/if}
+  <p>
+    Then make the one voice this setup uses, in the same prompt. <strong>{voice.id}</strong> sends to
+    where this bridge listens, and the voice <code>register</code> made is dropped, so the screen
+    reader's lists hold a single socket voice to pick.
+  </p>
+  <CommandBlock label="the voice commands" text={`${voice.addVoice}\n${voice.removeDefault}`} {onCopy} />
   <ul class="more">
     <li>
       <ExternalLink href={docs('usage/vm-setup.md#check-the-installation')}>

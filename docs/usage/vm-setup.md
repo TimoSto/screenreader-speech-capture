@@ -36,7 +36,7 @@ It asks for these, or takes them as parameters:
 | Question | Parameter | Left empty |
 |---|---|---|
 | Socket voice port | `-VoicePort` | the port in the bridge's config file, else `4449` |
-| Socket voice name | `-VoiceName` | the name of the voice `ssc<port>` if it exists, else `Text To Socket 127.0.0.1:<port>` |
+| Socket voice name | `-VoiceName` | the name `sscVoice` has if it exists, else `Text To Socket 127.0.0.1:<port>` |
 | Screen reader languages | `-VoiceLanguages` | the Windows display language and English, as hex ids such as `407,409` |
 | Bridge version | `-BridgeVersion` | the installed one, else the newest (`newest` updates) |
 | Test machine's address or subnet | `-RemoteAddress` | no firewall rule |
@@ -44,11 +44,14 @@ It asks for these, or takes them as parameters:
 Then it:
 
 - installs the bridge in that version,
-- installs and registers the [socket voice](#socket-voice-setup), and adds a voice `ssc<port>` for
-  another port or name,
-- marks the voices it created, and any `ssc<port>` voice an earlier run left behind, with the screen
-  reader's languages, which `add-voice` cannot do itself ([A German voice](#a-german-voice)). A
-  leftover voice on another port is reported, never removed,
+- installs and registers the [socket voice](#socket-voice-setup), and makes its one voice `sscVoice`
+  send to the port you chose,
+- removes the other socket voices: the `textToSocketVoice` that `register` made, and any
+  `ssc<something>` name an earlier run of the script left behind. Both would sit in the screen
+  reader's list sending somewhere the bridge does not listen, which captures nothing and reports
+  nothing. Voices under other ids are left alone,
+- marks `sscVoice` with the screen reader's languages, which `add-voice` cannot do itself
+  ([A German voice](#a-german-voice)),
 - adds the [firewall](#firewall) rule. It only adds: existing rules are never changed or removed,
   and Block rules for `node.exe` are only reported,
 - saves the port as the bridge's `tcp.port`
@@ -261,12 +264,24 @@ The version is pinned because the package's DLLs are registered with administrat
 ([security](security.md#the-socket-voice)).
 
 The package ships a 32-bit and a 64-bit DLL (`TextToSocketEngine-x86.dll`,
-`TextToSocketEngine-amd64.dll`). `text-to-socket-engine-register` registers both and creates
-the default voice in both, so 32-bit and 64-bit screen readers can use it:
+`TextToSocketEngine-amd64.dll`). `text-to-socket-engine-register` registers both, in both registry
+views, so 32-bit and 64-bit screen readers can use the engine, and it makes one voice of its own,
+`textToSocketVoice`, on port `4449`.
 
-| Voice id | Display name | Sends to |
-|---|---|---|
-| `textToSocketVoice` | `Text To Socket 127.0.0.1:4449` | `127.0.0.1:4449` |
+That voice is then replaced by one this project names, in the same **administrator** prompt:
+
+```powershell
+text-to-socket-engine-add-voice sscVoice "Text To Socket 127.0.0.1:4449" 127.0.0.1 4449 voice=sscVoice
+text-to-socket-engine-remove-voice textToSocketVoice
+```
+
+**One voice, one name, whatever the port.** `sscVoice` is always the voice to select; which port it
+sends to is in its display name and in its `Port` value, not in its id. `remove-voice` only drops that
+one voice, the engine stays registered (`unregister` would take the DLLs' registration with it).
+
+It matters that exactly one voice is left: a screen reader lists every voice that sends somewhere, and
+only one of them reaches the bridge. Two names also means two things to pick in a voice profile, one
+per language, which is how a setup ends up capturing German and silence.
 
 ### Check the installation
 
@@ -274,30 +289,43 @@ The register command prints nothing, also when it fails. Check both registry vie
 administrator rights needed):
 
 ```powershell
-reg query "HKLM\SOFTWARE\Microsoft\Speech\Voices\Tokens\textToSocketVoice"
-reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens\textToSocketVoice"
+reg query "HKLM\SOFTWARE\Microsoft\Speech\Voices\Tokens\sscVoice"
+reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens\sscVoice"
 ```
 
-Each lists the voice's display name, `Host` `127.0.0.1` and `Port` `4449`. `ERROR: The system was
-unable to find the specified registry key or value` means the voice is missing in that view: run
-`text-to-socket-engine-register` again in an **administrator** prompt. For a voice added with
-`add-voice`, put its id in place of `textToSocketVoice`. That speech arrives is
+Each lists the voice's display name, its `Host` and its `Port`, and `Attributes` holds the languages
+it is marked with. `ERROR: The system was unable to find the specified registry key or value` means
+the voice is missing in that view: run the two commands of
+[Install](#install) again in an **administrator** prompt. A second voice someone added under another
+id is checked the same way, with that id in place of `sscVoice`. That speech arrives is
 [checked](#checking-the-setup) once a screen reader uses the voice.
 
 ### More voices / other ports
 
 ```powershell
 # text-to-socket-engine-add-voice <id> "<display name>" <host> <port> [tcpHeader]
-text-to-socket-engine-add-voice ssc5000 "Text To Socket 127.0.0.1:5000" 127.0.0.1 5000 voice=ssc5000
+text-to-socket-engine-add-voice sscVoice "Text To Socket 127.0.0.1:5000" 127.0.0.1 5000 voice=sscVoice
 
-text-to-socket-engine-remove-voice ssc5000
-text-to-socket-engine-unregister      # removes the engine and the default voice
+text-to-socket-engine-remove-voice textToSocketVoice
+text-to-socket-engine-unregister      # removes the engine and the voice it made
 ```
+
+A new port is not a new voice: run `add-voice` for `sscVoice` again with the other port, which
+rewrites the token in place, and keep the one name to select. `add-voice` needs no un-install of
+anything, but it does write the voice as English again ([A German voice](#a-german-voice)).
+
+`unregister` takes the engine's COM registration away and drops only *its own* voice, so a
+`sscVoice` token is left listed and unable to load; register and add the voice again to undo it.
 
 The optional `tcpHeader` is sent once as the first line of every new connection. Give it the
 form **`voice=<id>`**, so the bridge can tell it apart from speech (see
 [Speech capture](speech-capture.md)). The bridge stores `<id>` as `voice` on each
-speech entry, which tells you which voice it came from when several are in use.
+speech entry, which tells you which voice it came from when several are in use — so renaming a voice
+changes what your tests see there.
+
+A second voice at the same time is fine, for two screen readers on one machine say. Give it an id
+that does **not** start with `ssc`: [the setup script](#setup-script) treats `ssc<something>` as its
+own naming and removes the ones it does not use.
 
 A voice you add here needs its language marked as well, or a screen reader in another language does
 not list it: see [A German voice](#a-german-voice) below, which describes the edit for the default
@@ -309,18 +337,17 @@ voice and for an added one. [The setup script](#setup-script) marks the voices i
 SAPI 5 voices whose language matches its voice profile, so it doesn't offer the socket voice until
 the voice is also marked as German (seen with JAWS in German on a German Windows).
 
-**Mark the default voice (`textToSocketVoice`) as German as well**, in an **administrator** prompt.
-`text-to-socket-engine-register` created the voice in both the 64-bit and the 32-bit registry view,
-so change both:
+**Mark the voice (`sscVoice`) as German as well**, in an **administrator** prompt. It was created in
+both the 64-bit and the 32-bit registry view, so change both:
 
 ```powershell
 # 64-bit view
-reg add "HKLM\SOFTWARE\Microsoft\Speech\Voices\Tokens\textToSocketVoice\Attributes" /v Language /t REG_SZ /d "407;409" /f
-reg add "HKLM\SOFTWARE\Microsoft\Speech\Voices\Tokens\textToSocketVoice" /v 407 /t REG_SZ /d "Text To Socket 127.0.0.1:4449" /f
+reg add "HKLM\SOFTWARE\Microsoft\Speech\Voices\Tokens\sscVoice\Attributes" /v Language /t REG_SZ /d "407;409" /f
+reg add "HKLM\SOFTWARE\Microsoft\Speech\Voices\Tokens\sscVoice" /v 407 /t REG_SZ /d "Text To Socket 127.0.0.1:4449" /f
 
 # 32-bit view
-reg add "HKLM\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens\textToSocketVoice\Attributes" /v Language /t REG_SZ /d "407;409" /f
-reg add "HKLM\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens\textToSocketVoice" /v 407 /t REG_SZ /d "Text To Socket 127.0.0.1:4449" /f
+reg add "HKLM\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens\sscVoice\Attributes" /v Language /t REG_SZ /d "407;409" /f
+reg add "HKLM\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens\sscVoice" /v 407 /t REG_SZ /d "Text To Socket 127.0.0.1:4449" /f
 ```
 
 - `Language` `407;409` marks the voice as German **and** English (SAPI allows a `;`-separated list).
@@ -331,9 +358,12 @@ reg add "HKLM\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens\textToSocketVo
   some voice lists show the voice without a name or skip it
   ([what registration writes](../implementation/text-to-socket-engine/voice-registration.md#creating-the-token)).
 - Restart the screen reader completely afterwards.
-- Running `text-to-socket-engine-register` again (or `add-voice` with the id `textToSocketVoice`)
-  writes the voice anew as English: run the commands again after it. Adding voices with other ids
-  doesn't touch it.
+- Running `add-voice` for the id again (to move the voice to another port, say) writes it anew as
+  English, and so does `text-to-socket-engine-register` for its own voice: run the commands again
+  after either. [The setup script](#setup-script) does the marking itself, in both views, and marks
+  the name under each language id.
+- Both languages have to stay in the list. With `407` only, an English screen reader stops listing
+  the voice, which is how a setup ends up capturing one language and silence.
 
 **Or add a separate German voice** on the **bridge's port** and change its language the same way:
 
@@ -388,15 +418,16 @@ You don't hear these dialogs while the socket voice is active. Windows Narrator 
 
 | Voice | NVDA lists | JAWS lists |
 |---|---|---|
-| Default | `Text To Socket 127.0.0.1:4449` | `textToSocketVoice` |
-| Added with `add-voice` | its display name, e.g. `Text To Socket 127.0.0.1:5000` | its id, e.g. `ssc5000` |
+| `sscVoice`, on the default port | `Text To Socket 127.0.0.1:4449` | `sscVoice` |
+| `sscVoice`, on another port | `Text To Socket 127.0.0.1:<port>` | `sscVoice` |
 
 A voice is registered with both a display name and an id, which `add-voice` also stores as the
 voice's `Name` attribute
 ([what gets written](../implementation/text-to-socket-engine/voice-registration.md#what-gets-written-where)).
-NVDA shows the display name. JAWS shows the id, apparently because it reads the `Name` attribute
-(inferred from what its voice list shows). The [setup script](#setup-script) gives a voice with a
-custom port or name the id `ssc<port>`.
+NVDA shows the display name, so the port you set is the thing you can read there. JAWS shows the id,
+apparently because it reads the `Name` attribute (inferred from what its voice list shows), so
+`sscVoice` is what to look for in its profile. One id for every port is deliberate: the profile has a
+voice per language, and one name is one thing to get right in each of them.
 
 ### NVDA
 
@@ -421,8 +452,10 @@ With a German (or other non-English) JAWS, first mark the voice with that langua
 2. Create or select a **voice profile** and set its **Synthesizer** to **SAPI 5** (the exact label
    can differ between JAWS versions). On a machine where you rely on speech, note the name of the
    profile in use and create a new one: don't change the old one.
-3. Select the socket voice (listed [by its id](#voice-names-in-nvda-and-jaws)) as the **Voice** for the profile, and apply it to all contexts
-   (PC Cursor, Keyboard, Message, …) so that all speech is captured.
+3. Select the socket voice (`sscVoice`, listed [by its id](#voice-names-in-nvda-and-jaws)) as the
+   **Voice** of the profile **for every language it lists**, and apply it to all contexts (PC Cursor,
+   Keyboard, Message, …) so that all speech is captured. A language left on another voice is spoken
+   aloud and reaches the bridge not at all.
 4. Save the profile. Make it the default only on the test VM.
 5. Turn off *Detect Language Changes* ([below](#jaws-language-detection)), or web pages are read
    by another voice.

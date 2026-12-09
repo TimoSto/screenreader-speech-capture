@@ -17,28 +17,32 @@ import {
 } from './instructions.js';
 
 describe('voiceSetup', () => {
-  it.each(['127.0.0.1', 'localhost', '0.0.0.0', '::'])(
-    'uses the default voice for a listener on %s',
-    (host) => {
-      expect(voiceSetup({ host, port: 4449 })).toEqual({
-        name: 'Text To Socket 127.0.0.1:4449',
-        id: 'textToSocketVoice',
-        addVoice: null,
-      });
-    },
-  );
-
-  it('adds a voice for another port', () => {
-    expect(voiceSetup({ host: '127.0.0.1', port: 5000 })).toEqual({
-      name: 'Text To Socket 127.0.0.1:5000',
-      id: 'ssc5000',
+  it('names the one voice sscVoice, and shows every command that makes it', () => {
+    expect(voiceSetup({ host: '127.0.0.1', port: 4449 })).toEqual({
+      name: 'Text To Socket 127.0.0.1:4449',
+      id: 'sscVoice',
       addVoice:
-        'text-to-socket-engine-add-voice ssc5000 "Text To Socket 127.0.0.1:5000" 127.0.0.1 5000 voice=ssc5000',
+        'text-to-socket-engine-add-voice sscVoice "Text To Socket 127.0.0.1:4449" 127.0.0.1 4449 voice=sscVoice',
+      removeDefault: 'text-to-socket-engine-remove-voice textToSocketVoice',
     });
   });
 
+  it.each(['127.0.0.1', 'localhost', '0.0.0.0', '::'])(
+    'reaches a listener on %s over loopback',
+    (host) => {
+      expect(voiceSetup({ host, port: 4449 }).addVoice).toContain('" 127.0.0.1 4449 ');
+    },
+  );
+
+  it('keeps the port in the name and out of the id', () => {
+    const voice = voiceSetup({ host: '127.0.0.1', port: 5000 });
+    expect(voice.name).toBe('Text To Socket 127.0.0.1:5000');
+    expect(voice.id).toBe('sscVoice');
+    expect(voice.addVoice).toContain('127.0.0.1 5000 voice=sscVoice');
+  });
+
   it.each(['::1', '192.168.1.20'])('adds a voice that sends to %s', (host) => {
-    expect(voiceSetup({ host, port: 4449 }).addVoice).toContain(`" ${host} 4449 voice=ssc4449`);
+    expect(voiceSetup({ host, port: 4449 }).addVoice).toContain(`" ${host} 4449 voice=sscVoice`);
   });
 });
 
@@ -147,7 +151,8 @@ describe('the commands in vm-setup.md', () => {
 
   it.each([
     ['install', INSTALL_VOICE],
-    ['add-voice', voiceSetup({ host: '127.0.0.1', port: 5000 }).addVoice!],
+    ['add-voice', voiceSetup({ host: '127.0.0.1', port: 5000 }).addVoice],
+    ['remove-voice', voiceSetup({ host: '127.0.0.1', port: 5000 }).removeDefault],
     ['firewall', firewallCommand(5151)],
   ])('has the %s command as the page shows it', (_name, command) => {
     expect(docs).toContain(command);
@@ -168,9 +173,11 @@ describe('scripts/setup-vm.ps1', () => {
     `$VoiceVersion = '${VOICE_VERSION}'`,
     "Invoke-Npm @('install', '-g', \"$VoicePackage@$VoiceVersion\")",
     '"$VoicePackage-register"',
-    '"$VoicePackage-add-voice" "$id `"$Name`" $VoiceHost $Port voice=$id"',
-    '$id = "ssc$Port"',
-    `$DefaultVoiceId = '${voiceSetup({ host: '127.0.0.1', port: DEFAULT_TCP_PORT }).id}'`,
+    '"$VoicePackage-add-voice" "$VoiceId `"$Name`" $VoiceHost $Port voice=$VoiceId"',
+    '"$VoicePackage-remove-voice" $extra',
+    // The same one voice, named the same in both places.
+    `$VoiceId = '${voiceSetup({ host: '127.0.0.1', port: DEFAULT_TCP_PORT }).id}'`,
+    `$DefaultVoiceId = 'textToSocketVoice'`,
     "$FirewallRuleName = 'screenreader-speech-capture'",
     '-Direction Inbound -Protocol TCP -LocalPort $HttpPort -Action Allow -Profile Any',
     '-RemoteAddress $Address',
