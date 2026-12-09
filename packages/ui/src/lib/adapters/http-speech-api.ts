@@ -19,4 +19,8 @@ export class HttpSpeechApi implements SpeechApi {
   async clear(scope: SessionScope): Promise<void> {
     await routeRequest(`${this.#speechUrl}?session=${scope}`, { method: 'DELETE' });
   }
+
+  async clearAll(): Promise<void> {
+    await routeRequest(this.#speechUrl, { method: 'DELETE' });
+  }
 }

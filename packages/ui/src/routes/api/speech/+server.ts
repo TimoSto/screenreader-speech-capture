@@ -15,8 +15,11 @@ export const GET: RequestHandler = async ({ url, locals }) => {
   return json(answer satisfies RouteAnswers['GET /api/speech']);
 };
 
-/** Clears the speech of the current session or of `none` (`?session=<id|none>`); it keeps running. */
+/**
+ * Clears the speech of the current session or of `none` (`?session=<id|none>`); it keeps running.
+ * Without `session`, wipes all speech and all ended sessions; the current session stays, empty.
+ */
 export const DELETE: RequestHandler = async ({ url, locals }) => {
-  await locals.bridge.clearSpeech(scopeParam(url, true));
+  await locals.bridge.clearSpeech(scopeParam(url));
   return new Response(null, { status: 204 });
 };

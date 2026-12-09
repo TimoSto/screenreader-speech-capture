@@ -6,7 +6,7 @@ type MonitorSessions = Pick<
   ReturnType<typeof createSessionsStore>,
   'sessions' | 'currentId' | 'start' | 'end' | 'delete' | 'refresh'
 >;
-type MonitorSpeech = Pick<ReturnType<typeof createSpeechStore>, 'clear'>;
+type MonitorSpeech = Pick<ReturnType<typeof createSpeechStore>, 'clear' | 'clearAll'>;
 
 /**
  * What the Monitor page does with sessions and speech together: each action, and which session the
@@ -33,6 +33,14 @@ export function createMonitor(
       await speech.clear(scope);
       // The table empties through the feed; refresh so the counts in the list don't wait for the
       // next poll.
+      await sessions.refresh();
+    },
+    /**
+     * Wipes all speech and all ended sessions; the current one stays, empty. A shown session that
+     * is gone falls back to the current one or the speech outside (`selectedScope`).
+     */
+    async clearAll(): Promise<void> {
+      await speech.clearAll();
       await sessions.refresh();
     },
     /** Deletes an ended session and shows its neighbour. Does nothing for the speech outside. */

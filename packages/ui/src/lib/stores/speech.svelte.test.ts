@@ -36,6 +36,7 @@ function fakes() {
   };
   const labels: string[] = [];
   const cleared: SessionScope[] = [];
+  const wiped: number[] = [];
   const api: SpeechApi = {
     addMarker(label) {
       labels.push(label);
@@ -45,8 +46,12 @@ function fakes() {
       cleared.push(scope);
       return scope === 4 ? Promise.reject(new Error('refused')) : Promise.resolve();
     },
+    clearAll() {
+      wiped.push(1);
+      return wiped.length > 1 ? Promise.reject(new Error('refused')) : Promise.resolve();
+    },
   };
-  return { feed, api, opened, labels, cleared };
+  return { feed, api, opened, labels, cleared, wiped };
 }
 
 describe('createSpeechStore', () => {
@@ -155,6 +160,19 @@ describe('createSpeechStore', () => {
     opened[0].handlers.onClear();
     expect(store.entries).toEqual([]);
     await expect(store.clear(4)).rejects.toThrow('refused');
+  });
+
+  it('wipes everything through the api and leaves the table to the feed', async () => {
+    const { feed, api, wiped, opened } = fakes();
+    const store = createSpeechStore(feed, api);
+    store.open(3, true);
+    opened[0].handlers.onEntry(entry(1));
+    await store.clearAll();
+    expect(wiped).toHaveLength(1);
+    expect(store.entries).toHaveLength(1);
+    opened[0].handlers.onClear();
+    expect(store.entries).toEqual([]);
+    await expect(store.clearAll()).rejects.toThrow('refused');
   });
 
   it('marks a gap before the next entry after truncated', () => {

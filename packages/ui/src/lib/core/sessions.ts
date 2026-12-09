@@ -96,6 +96,11 @@ export function selectedScope(
   return currentId ?? OUTSIDE_SESSIONS;
 }
 
+/** Whether the buffer holds any speech: in a session, or outside any. */
+export function hasSpeech(sessions: SessionDto[], outsideEntries: number): boolean {
+  return outsideEntries > 0 || sessions.some((session) => session.entries > 0);
+}
+
 /**
  * The session to show once `deletedId` is gone: the next older one, else the next newer one
  * (`sessions` is newest first), else `null`, which the page resolves to the current session or the
