@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   FakeClock,
+  FakeProcessTree,
   FakeWindowSystem,
   MemoryLogger,
   RecordingInputInjector,
@@ -19,7 +20,7 @@ let clock: FakeClock;
 function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   const windows = new FakeWindowSystem();
   // MCP → its Chrome (101) → a Chrome child (102); the Playwright server → two browsers.
-  windows.parents = new Map([
+  const processTree = new FakeProcessTree([
     [101, MCP],
     [102, 101],
     [201, SERVER],
@@ -39,6 +40,7 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   const input = new NativeInputService({
     injector,
     windows,
+    processTree,
     processes,
     clock,
     log,
@@ -47,6 +49,7 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   });
   const service = new WindowFocusService({
     windows,
+    processTree,
     queue,
     processes,
     clock,

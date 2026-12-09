@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Win32 } from './win32.js';
 import { bindWin32, type KoffiApi } from './win32-bindings.js';
 import { bindExtendedKeyboard } from './win32-extended-keyboard.js';
+import { Win32ProcessTree } from './win32-process-tree.js';
 import { Win32WindowSystem } from './win32-window-system.js';
 
 /** Loads the real `koffi`, as the composition root does. */
@@ -40,7 +41,9 @@ describe.runIf(process.platform === 'win32')('Win32 through koffi (Windows only)
   });
 
   it('finds a grandchild in the process tree of this process', async () => {
-    const windowSystem = new Win32WindowSystem(await real());
+    const win32 = await real();
+    const windowSystem = new Win32WindowSystem(win32);
+    const processTree = new Win32ProcessTree(win32);
     // node -> node: a tree of depth two below this process, without a shell (cmd's quoting).
     const idle = 'setInterval(() => {}, 1000)';
     const spawnIdle = `require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(idle)}], { stdio: 'ignore' })`;
@@ -50,9 +53,9 @@ describe.runIf(process.platform === 'win32')('Win32 through koffi (Windows only)
     });
     try {
       await expect
-        .poll(async () => (await windowSystem.processTree(process.pid)).size, { timeout: 10_000 })
+        .poll(async () => (await processTree.treeOf(process.pid)).size, { timeout: 10_000 })
         .toBeGreaterThanOrEqual(3);
-      expect((await windowSystem.processTree(process.pid)).has(child.pid!)).toBe(true);
+      expect((await processTree.treeOf(process.pid)).has(child.pid!)).toBe(true);
       expect(await windowSystem.topLevelWindows()).toBeInstanceOf(Array);
     } finally {
       spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });

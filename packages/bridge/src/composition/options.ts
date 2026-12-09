@@ -6,6 +6,7 @@ import type { Logger } from '../application/ports/out/logger.js';
 import type { ConfigStore } from '../application/ports/out/config-store.js';
 import type { InputInjector } from '../application/ports/out/input-injector.js';
 import type { OperatorPrompt } from '../application/ports/out/operator-prompt.js';
+import type { ProcessTree } from '../application/ports/out/process-tree.js';
 import type { WindowSystem } from '../application/ports/out/window-system.js';
 
 /** Settings of the process the bridge runs in. Each has a default; none is a test hook. */
@@ -43,6 +44,8 @@ export interface Replacements {
   inputInjector?: InputInjector;
   /** Replaces the window system (`koffi`, Windows only). */
   windowSystem?: WindowSystem;
+  /** Replaces the process tree (`koffi`, Windows only). */
+  processTree?: ProcessTree;
   /** Replaces the console prompt that asks for another TCP port. */
   prompt?: OperatorPrompt;
   /** Replaces the Playwright install and `run-server` command. */

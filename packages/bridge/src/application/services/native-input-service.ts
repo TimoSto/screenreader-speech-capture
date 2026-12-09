@@ -21,6 +21,7 @@ import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { HookedNativeInput, InputHooks } from '../contracts/hooked-native-input.js';
 import type { ServiceProcesses } from '../contracts/service-processes.js';
+import type { ProcessTree } from '../ports/out/process-tree.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
 import { intOption } from '../support/int-option.js';
 import { addInputMarker } from '../support/input-marker.js';
@@ -30,7 +31,9 @@ import type { SpeechLog } from '../../domain/speech-log.js';
 interface NativeInputServiceDeps {
   injector: InputInjector;
   /** Names the window the input goes to, and tells whose it is. */
-  windows: Pick<WindowSystem, 'foregroundWindow' | 'processTree'>;
+  windows: Pick<WindowSystem, 'foregroundWindow'>;
+  /** Tells whose a window is. */
+  processTree: ProcessTree;
   /** The processes of the services whose browsers an input may require. */
   processes: ServiceProcesses;
   clock: Pick<Clock, 'now' | 'sleep'>;
@@ -164,7 +167,7 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     progress: { sentChords: number; totalChords: number },
     text: string,
   ): Promise<ForegroundWindow> {
-    const { windows, processes, logger } = this.#deps;
+    const { windows, processTree, processes, logger } = this.#deps;
     const { service, name } = BROWSER_TARGETS[target];
     const refuse = (reason: string, window?: ForegroundWindow | null): never => {
       const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
@@ -184,7 +187,7 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
       window = await windows.foregroundWindow();
       if (window === undefined) return refuse('the bridge cannot read windows here');
       if (window === null) return refuse('no window is in front', null);
-      tree = await windows.processTree(root);
+      tree = await processTree.treeOf(root);
     } catch (error) {
       if (error instanceof AppError && error.kind === 'wrong-window') throw error;
       const reason = errorMessage(error);

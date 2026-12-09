@@ -3,6 +3,7 @@ import { getEventListeners } from 'node:events';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   FakeClock,
+  FakeProcessTree,
   FakeWindowSystem,
   MemoryLogger,
   RecordingInputInjector,
@@ -52,6 +53,7 @@ function setup(maxEntries = 100) {
   const input = new NativeInputService({
     injector,
     windows,
+    processTree: new FakeProcessTree(),
     processes,
     clock,
     log,

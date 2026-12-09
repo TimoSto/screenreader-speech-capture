@@ -11,7 +11,7 @@ export interface AppWindow {
 }
 
 /**
- * The machine's processes and windows, for bringing a browser window the bridge started to the
+ * The machine's windows, for bringing a browser window the bridge started to the
  * front (docs/usage/native-input.md#bringing-the-browser-to-the-front) and for naming the window
  * input goes to (docs/usage/native-input.md#which-window-received-the-input). Only facts, no
  * rules: which window to pick is the application's. Where it can't work (not Windows, `koffi` not
@@ -25,8 +25,6 @@ export interface WindowSystem {
    * `undefined` where the machine's windows can't be read.
    */
   foregroundWindow(): Promise<ForegroundWindow | null | undefined>;
-  /** `rootPid` and every process below it. */
-  processTree(rootPid: number): Promise<Set<number>>;
   /** The visible top-level windows without an owner window, front to back. */
   topLevelWindows(): Promise<AppWindow[]>;
   /**

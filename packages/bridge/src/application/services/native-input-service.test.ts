@@ -1,7 +1,12 @@
 import { getEventListeners } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
 import { SpeechLog } from '../../domain/speech-log.js';
-import { FakeWindowSystem, MemoryLogger, RecordingInputInjector } from '../../../test/fakes.js';
+import {
+  FakeProcessTree,
+  FakeWindowSystem,
+  MemoryLogger,
+  RecordingInputInjector,
+} from '../../../test/fakes.js';
 import { shuttingDown } from '../support/abort.js';
 import { SerialInputQueue } from '../support/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
@@ -26,7 +31,7 @@ function setup({ hang = false } = {}) {
   };
   const windows = new FakeWindowSystem();
   // Playwright MCP is process 100, its browser 101; the Playwright server is 200, its browser 201.
-  windows.parents = new Map([
+  const processTree = new FakeProcessTree([
     [101, 100],
     [201, 200],
   ]);
@@ -36,6 +41,7 @@ function setup({ hang = false } = {}) {
   const service = new NativeInputService({
     injector,
     windows,
+    processTree,
     processes,
     clock,
     log,
@@ -43,7 +49,7 @@ function setup({ hang = false } = {}) {
     queue: new SerialInputQueue({ shutdown: shutdown.signal, logger }),
   });
   const marked = () => log.page(0).entries.map((e) => `${e.kind} ${e.text}`);
-  return { injector, windows, pids, sleeps, logger, service, shutdown, log, marked };
+  return { injector, windows, processTree, pids, sleeps, logger, service, shutdown, log, marked };
 }
 
 describe('NativeInputService', () => {
@@ -446,8 +452,8 @@ describe('NativeInputService with an expected target', () => {
     ],
     [
       'reading the processes fails',
-      ({ windows }: ReturnType<typeof setup>) =>
-        void (windows.processTree = () => Promise.reject(new Error('boom'))),
+      ({ processTree }: ReturnType<typeof setup>) =>
+        void (processTree.treeOf = () => Promise.reject(new Error('boom'))),
     ],
   ])('sends nothing when %s', async (_what, breakIt) => {
     const context = setup();
@@ -460,11 +466,11 @@ describe('NativeInputService with an expected target', () => {
   });
 
   it('sends nothing when the client leaves during the check', async () => {
-    const { service, injector, windows } = setup();
+    const { service, injector, windows, processTree } = setup();
     windows.addWindow(101, 'Checkout - Chromium');
     const client = new AbortController();
-    const tree = windows.processTree.bind(windows);
-    windows.processTree = (pid) => {
+    const tree = processTree.treeOf.bind(processTree);
+    processTree.treeOf = (pid) => {
       client.abort(new Error('the client hung up'));
       return tree(pid);
     };

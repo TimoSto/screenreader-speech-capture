@@ -21,10 +21,6 @@ export class DisabledWindowSystem implements WindowSystem {
     return Promise.resolve(undefined);
   }
 
-  processTree(_rootPid: number): Promise<Set<number>> {
-    return this.#fail();
-  }
-
   topLevelWindows(): Promise<AppWindow[]> {
     return this.#fail();
   }

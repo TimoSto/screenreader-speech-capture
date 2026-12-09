@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Hwnd, Win32 } from './win32.js';
+import { Win32ProcessTree } from './win32-process-tree.js';
 import { Win32WindowSystem } from './win32-window-system.js';
 
 interface FakeWindow {
@@ -70,9 +71,10 @@ describe('Win32WindowSystem', () => {
     };
     const windows = new Win32WindowSystem(failing);
     const page = { handle: 1, pid: 10, title: 'Page - Chromium' };
-    let processTree: Promise<unknown> | undefined;
-    expect(() => (processTree = windows.processTree(10))).not.toThrow();
-    await expect(processTree).rejects.toThrow('CreateToolhelp32Snapshot failed');
+    const tree = new Win32ProcessTree(failing);
+    let treeOf: Promise<unknown> | undefined;
+    expect(() => (treeOf = tree.treeOf(10))).not.toThrow();
+    await expect(treeOf).rejects.toThrow('CreateToolhelp32Snapshot failed');
     await expect(windows.topLevelWindows()).rejects.toThrow('EnumWindows failed');
     await expect(windows.foregroundWindow()).rejects.toThrow('GetForegroundWindow failed');
     await expect(windows.bringToFront(page)).rejects.toThrow('GetForegroundWindow failed');
@@ -89,7 +91,7 @@ describe('Win32WindowSystem', () => {
         { pid: 20, parentPid: 1 },
       ],
     );
-    expect([...(await new Win32WindowSystem(win32).processTree(10))].sort()).toEqual([10, 11, 12]);
+    expect([...(await new Win32ProcessTree(win32).treeOf(10))].sort()).toEqual([10, 11, 12]);
   });
 
   it('lists visible windows that no other window owns, front to back', async () => {

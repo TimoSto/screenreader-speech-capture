@@ -12,6 +12,7 @@ import type { ServiceState, ServiceStatus } from '../src/domain/child-service.js
 import { SpeechLog } from '../src/domain/speech-log.js';
 import type { SpeechEvent, SpeechListener } from '../src/domain/speech-event.js';
 import type { ConfigPatch } from '../src/domain/config/index.js';
+import type { ProcessTree } from '../src/application/ports/out/process-tree.js';
 import type { AppWindow, WindowSystem } from '../src/application/ports/out/window-system.js';
 import type { Availability } from '../src/domain/availability.js';
 import type { ForegroundWindow } from '../src/domain/native-input.js';
@@ -111,25 +112,16 @@ export class RecordingInputInjector implements InputInjector {
   }
 }
 
-/**
- * A window system with scripted processes and windows (front to back). `bringToFront` moves the
- * window to the front and reports success unless `refuse` is set. The first window is the
- * foreground window.
- */
-export class FakeWindowSystem implements WindowSystem {
-  availability: Availability = { available: true, backend: 'fake' };
+/** A process tree from a child → parent table. */
+export class FakeProcessTree implements ProcessTree {
   /** Child pid → parent pid. */
-  parents = new Map<number, number>();
-  windows: AppWindow[] = [];
-  refuse = false;
-  readonly focused: AppWindow[] = [];
+  parents: Map<number, number>;
 
-  foregroundWindow(): Promise<ForegroundWindow | null | undefined> {
-    const [front] = this.windows;
-    return Promise.resolve(front ? { pid: front.pid, title: front.title } : null);
+  constructor(parents: Iterable<[number, number]> = []) {
+    this.parents = new Map(parents);
   }
 
-  processTree(rootPid: number): Promise<Set<number>> {
+  treeOf(rootPid: number): Promise<Set<number>> {
     const tree = new Set([rootPid]);
     for (let grew = true; grew;) {
       grew = false;
@@ -141,6 +133,23 @@ export class FakeWindowSystem implements WindowSystem {
       }
     }
     return Promise.resolve(tree);
+  }
+}
+
+/**
+ * A window system with scripted windows (front to back). `bringToFront` moves the
+ * window to the front and reports success unless `refuse` is set. The first window is the
+ * foreground window.
+ */
+export class FakeWindowSystem implements WindowSystem {
+  availability: Availability = { available: true, backend: 'fake' };
+  windows: AppWindow[] = [];
+  refuse = false;
+  readonly focused: AppWindow[] = [];
+
+  foregroundWindow(): Promise<ForegroundWindow | null | undefined> {
+    const [front] = this.windows;
+    return Promise.resolve(front ? { pid: front.pid, title: front.title } : null);
   }
 
   topLevelWindows(): Promise<AppWindow[]> {

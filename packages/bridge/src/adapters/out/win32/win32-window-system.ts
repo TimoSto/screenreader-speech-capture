@@ -35,31 +35,6 @@ export class Win32WindowSystem implements WindowSystem {
     return pid === 0 ? null : { pid, title: win32.title(hwnd) };
   }
 
-  processTree(rootPid: number): Promise<Set<number>> {
-    return this.#settle(() => this.#processTree(rootPid));
-  }
-
-  #processTree(rootPid: number): Set<number> {
-    const children = new Map<number, number[]>();
-    for (const { pid, parentPid } of this.#win32.processes()) {
-      // The System Idle Process is its own parent.
-      if (pid === parentPid) continue;
-      const siblings = children.get(parentPid) ?? [];
-      siblings.push(pid);
-      children.set(parentPid, siblings);
-    }
-    const tree = new Set<number>([rootPid]);
-    const open = [rootPid];
-    for (let pid = open.pop(); pid !== undefined; pid = open.pop()) {
-      for (const child of children.get(pid) ?? []) {
-        if (tree.has(child)) continue;
-        tree.add(child);
-        open.push(child);
-      }
-    }
-    return tree;
-  }
-
   topLevelWindows(): Promise<AppWindow[]> {
     return this.#settle(() => this.#topLevelWindows());
   }

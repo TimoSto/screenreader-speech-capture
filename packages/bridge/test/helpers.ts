@@ -14,8 +14,9 @@ import type { Clock } from '../src/application/ports/out/clock.js';
 import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { startBridge, type Bridge } from '../src/main.js';
 import type { LogSink } from '../src/adapters/out/log/bridge-log.js';
+import { DisabledProcessTree } from '../src/adapters/out/input/disabled-process-tree.js';
 import { DisabledWindowSystem } from '../src/adapters/out/input/disabled-window-system.js';
-import { MemoryConfigStore, RecordingInputInjector } from './fakes.js';
+import { FakeProcessTree, MemoryConfigStore, RecordingInputInjector } from './fakes.js';
 
 /** Free loopback ports, plus `patch`: what tests pass like flags. */
 export function testOverrides(patch: unknown = {}): CheckedConfigPatch {
@@ -81,6 +82,7 @@ export async function start(
     | 'clock'
     | 'inputInjector'
     | 'windowSystem'
+    | 'processTree'
     | 'prompt'
   > &
     Pick<RuntimeOptions, 'ssePingMs' | 'uiDir'> = {},
@@ -105,6 +107,9 @@ export async function start(
       inputInjector: rest.inputInjector ?? new RecordingInputInjector(),
       // Nor this machine's windows, which would differ between Windows and elsewhere.
       windowSystem: rest.windowSystem ?? new DisabledWindowSystem('off in tests'),
+      processTree:
+        rest.processTree ??
+        (rest.windowSystem ? new FakeProcessTree() : new DisabledProcessTree('off in tests')),
     },
   });
   bridges.push(bridge);

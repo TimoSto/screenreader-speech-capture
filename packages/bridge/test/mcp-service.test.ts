@@ -7,7 +7,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { bundledMcp } from '../src/adapters/out/mcp/playwright-mcp.js';
 import type { Bridge } from '../src/main.js';
-import { FakeWindowSystem, RecordingInputInjector } from './fakes.js';
+import { FakeProcessTree, FakeWindowSystem, RecordingInputInjector } from './fakes.js';
 import { accepts, eventually, freePort, start, api, json, post, put } from './helpers.js';
 import { alive, fakeLaunch } from './processes.js';
 
@@ -28,6 +28,7 @@ async function startWithMcp(
   pidFile?: string,
   windowSystem?: FakeWindowSystem,
   inputInjector?: RecordingInputInjector,
+  processTree?: FakeProcessTree,
 ) {
   const port = await freePort();
   const bridge = await start(
@@ -35,6 +36,7 @@ async function startWithMcp(
     {
       mcpLaunch: fakeLaunch({ pidFile }),
       ...(windowSystem ? { windowSystem } : {}),
+      ...(processTree ? { processTree } : {}),
       ...(inputInjector ? { inputInjector } : {}),
     },
   );
@@ -91,11 +93,12 @@ describe('Playwright MCP service', () => {
     dirs.push(dir);
     const pidFile = path.join(dir, 'service.pid');
     const windows = new FakeWindowSystem();
-    const { bridge } = await startWithMcp(pidFile, windows);
+    const tree = new FakeProcessTree();
+    const { bridge } = await startWithMcp(pidFile, windows, undefined, tree);
     await ready(bridge);
     const pid = Number(await readFile(pidFile, 'utf8'));
     // The browser MCP launched, below the service process.
-    windows.parents.set(pid + 1, pid);
+    tree.parents.set(pid + 1, pid);
     windows.addWindow(4242, 'Editor');
     windows.addWindow(pid + 1, 'Checkout - Chromium');
 
@@ -118,10 +121,11 @@ describe('Playwright MCP service', () => {
     const pidFile = path.join(dir, 'service.pid');
     const windows = new FakeWindowSystem();
     const injector = new RecordingInputInjector();
-    const { bridge } = await startWithMcp(pidFile, windows, injector);
+    const tree = new FakeProcessTree();
+    const { bridge } = await startWithMcp(pidFile, windows, injector, tree);
     await ready(bridge);
     const pid = Number(await readFile(pidFile, 'utf8'));
-    windows.parents.set(pid + 1, pid);
+    tree.parents.set(pid + 1, pid);
     windows.addWindow(pid + 1, 'Checkout - Chromium');
     const press = (expectedTarget: string) =>
       post(bridge, '/input/keys', { keys: 'Enter', expectedTarget });
