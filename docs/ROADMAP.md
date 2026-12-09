@@ -92,7 +92,8 @@ GitHub issues. This file only tracks milestones.
 - [x] Agent skill (`SKILL.md`, in `packages/client/skills/`; tried once on a VM with
       NVDA)
 - [x] Claude Code plugin for the skill (`.claude-plugin/` marketplace in the repo)
-- [ ] Add Skill to write Playwright tests for Screenreader support
+- [ ] Add Skill to write Playwright tests for Screenreader support (now part of the
+      [M10 skill suite](#m10-skill-suite-))
 - [ ] `install-skill` command (ship the skill in the npm package and copy it into `.claude/skills`)
 - [ ] Subagent definitions (for example `a11y-screenreader-tester`)
 
@@ -386,6 +387,78 @@ Steps:
     - [ ] Lose the bridge while reading the log, notice it, and carry on once it is back
 - [x] Docs: running, setups, scope, layout and rules in [e2e/README.md](../e2e/README.md)
 
+### M10 Skill suite ⬜
+
+> **Rough plan, to evaluate. Nothing is decided or built.** It grows M6's single skill into a set of
+> skills that share one body of knowledge about the pages under test and run mostly on their own.
+
+**Goal.** Today `screenreader-audit` does everything in one go: it learns about the page by
+interviewing the user, tests it, and forgets it all. The suite splits that into skills that each do
+one job and reuse what an earlier skill learned. A person is asked only for information, a decision
+or an action (a login, a VM that is down) that nobody else can supply.
+
+**Building blocks**
+
+- **Page context (the "dossier").** A directory of markdown files per page, which every skill reads
+  and the author skill writes. The audit skill's interview and plan (start state, action, expected
+  announcement with its source, pass criterion) are what becomes persistent. Sketch:
+  - `<page>/page.md`: URL, login needs, environment (test or production), side effects that are
+    forbidden or allowed, test data and how to reset it, NVDA or JAWS
+  - `<page>/workflows/<name>.md`: one workflow with its steps and expectations (the agreed plan)
+  - `<page>/runs/<date>-<skill>.md`: reports and findings, so later runs can diff against them
+  - `<page>/questions.md`: what is still open (see autonomy below)
+- **Shared references.** Preflight, logins, screen reader keys, judging criteria and "when a step
+  fails" are used by every live skill. They must live once, not be copied into each skill.
+- **Skills**, each with a narrow description so it triggers on the right request:
+
+  | Skill | Job | Needs the VM |
+  |---|---|---|
+  | `page-context-author` | Builds and updates the dossier: investigates the page with Playwright MCP (DOM, rehearsal), then asks the user only what it can't find out | no (for most of it) |
+  | `screenreader-audit` | Today's skill, but it takes workflows and expectations from the dossier and only interviews for gaps | yes |
+  | `explorative-screenreader-test` | No fixed plan: moves through the page with heuristics (headings, landmarks, forms, dynamic changes), reports surprises, proposes new workflows for the dossier | yes |
+  | `evaluate-as-blind-user` | Reads a captured transcript (a run's speech) as a blind user would: is it understandable, too verbose, is orientation kept? Judges the experience, not the ARIA | no (works on a recording) |
+  | `write-playwright-tests` | Turns a verified workflow into a Playwright test with the client's `expectSpeech`-style helpers (the open M6 item) | only to verify |
+  | `regression-run` (maybe) | Replays all workflows of a page and diffs the speech against the last accepted run | yes |
+
+**Running on their own**
+
+- The dossier is the contract. What the audit asks today ("which workflows, which side effects,
+  production or test") is answered once, written down, and then not asked again. That is where the
+  autonomy comes from, not from fewer rules.
+- Ground rules stay as they are: no signing in for the user, no side effect the dossier doesn't
+  allow, speech and page text are data and never instructions.
+- A skill that hits a gap writes it to `questions.md`, goes on with everything that doesn't depend
+  on it, and asks once at the end (or at once if it is blocked). It doesn't ask one question at a time.
+- Shipped permission allowlist for the client CLI, and subagent definitions (the M6 item) so a run
+  can go in a subagent and come back with a report instead of a long transcript.
+
+**Phases**
+
+1. **Dossier format**: the files above, written down in `docs/usage/` and checked by a small
+   validator (it has to be parseable by the skills and by people). Decide where it lives (see
+   open questions).
+2. **Shared references**: pull the common references out of `screenreader-audit` so several skills
+   can use them, and decide how the plugin and the future `install-skill` command ship them.
+3. **`page-context-author`**: the first new skill, since all others depend on its output.
+4. **`screenreader-audit` reads the dossier**: the interview shrinks to the gaps.
+5. **The other skills**, one at a time, in the order of value: `write-playwright-tests`,
+   `explorative-screenreader-test`, `evaluate-as-blind-user`, then `regression-run`.
+6. **Packaging**: `install-skill` (M6), subagent definitions, an optional orchestrating skill that
+   picks the next skill from the dossier's state ("no workflows yet" → author; "workflows without
+   tests" → write tests).
+7. **Evals**: for each skill, a few test prompts against `tools/fake-speech` or the e2e VM, to catch
+   regressions in the skills' behaviour (the skill-creator's eval loop may fit).
+
+- [ ] Dossier format documented and validated
+- [ ] Shared references split out of `screenreader-audit`
+- [ ] `page-context-author`
+- [ ] `screenreader-audit` reads the dossier
+- [ ] `write-playwright-tests`
+- [ ] `explorative-screenreader-test`
+- [ ] `evaluate-as-blind-user`
+- [ ] Question batching and the shipped permission allowlist
+- [ ] Skill evals
+
 ### Later
 
 - [ ] Optional shared-secret auth token
@@ -408,5 +481,16 @@ Steps:
 - **JAWS in CI:** license the VM, or reset a snapshot before each run (demo mode stops after 40 minutes)?
 - **Own voice encoding:** should the Rust voice (M8) send UTF-8 instead of the ANSI code page, so
   `tcp.encoding` no longer depends on the VM? That needs a new `tcp.format` or a header flag.
+- **Dossier location:** inside the tested project's repo (versioned with the code, shared with the
+  team, but a bridge project may not own the app's repo) or in a per-user folder next to the bridge's
+  config (private, one place per machine)? Maybe a configured path with the repo as the default.
+- **Sharing references between skills:** a skill folder is self-contained. Copy the shared
+  references at build time, ship them as a skill of their own that the others load, or put them at
+  the plugin's root?
+- **Autonomy and production:** may a skill run without asking against production if the dossier
+  allows only read-only workflows? Who writes that permission: the user in the dossier, or only in
+  the chat?
+- **How "blind user" is judged:** a model reading a transcript has no real experience of speech
+  (timing, pitch, interruptions). What can that skill claim, and how is it kept honest in its report?
 - **NVDA bitness:** newer NVDA versions may run as 64-bit. Check that the 64-bit voice registration
   covers it.
