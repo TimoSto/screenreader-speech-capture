@@ -145,4 +145,39 @@ describe('BridgeLifecycleService', () => {
     expect(error).toBeInstanceOf(AggregateError);
     expect((error as AggregateError).errors).toHaveLength(2);
   });
+
+  it('logs a failing UI load and still starts, so the listeners are not left behind', async () => {
+    const logger = new MemoryLogger();
+    const lifecycle = new BridgeLifecycleService({
+      state: new LifecycleState(),
+      tcp: { start: () => Promise.resolve(4449), stop: () => Promise.resolve() },
+      http: { start: () => Promise.resolve(5151), stop: () => Promise.resolve() },
+      httpListening: () => Promise.reject(new Error('ui broke')),
+      childServices: { startEnabled: () => Promise.resolve(), stopAll: () => Promise.resolve() },
+      shutdown: { abort: () => undefined },
+      readyMessage: () => 'ready',
+      logger,
+    });
+    await expect(lifecycle.start()).resolves.toEqual({ tcp: 4449, http: 5151 });
+    expect(logger.lines.join('\n')).toContain('ui broke');
+  });
+
+  it('logs a failing ready message instead of leaving an unhandled rejection', async () => {
+    const logger = new MemoryLogger();
+    const lifecycle = new BridgeLifecycleService({
+      state: new LifecycleState(),
+      tcp: { start: () => Promise.resolve(4449), stop: () => Promise.resolve() },
+      http: { start: () => Promise.resolve(5151), stop: () => Promise.resolve() },
+      httpListening: () => Promise.resolve(),
+      childServices: { startEnabled: () => Promise.resolve(), stopAll: () => Promise.resolve() },
+      shutdown: { abort: () => undefined },
+      readyMessage: () => {
+        throw new Error('summary broke');
+      },
+      logger,
+    });
+    await lifecycle.start();
+    await flush();
+    expect(logger.lines.join('\n')).toContain('summary broke');
+  });
 });
