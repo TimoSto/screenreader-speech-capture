@@ -36,6 +36,7 @@ pnpm dev          # bridge (watch) on loopback, without Playwright and MCP; see 
 pnpm dev:full     # bridge (watch) with its own defaults: all interfaces, Playwright and MCP
 pnpm dev:ui       # the web UI's Vite dev server; its BFF calls the bridge at http://127.0.0.1:5151 (SR_BRIDGE_API_URL)
 pnpm test         # unit + integration tests
+pnpm test:coverage # the same with coverage: coverage/index.html (see Coverage below)
 pnpm e2e:api      # API e2e tests against the built bridge (run `pnpm build` first)
 pnpm e2e:ui       # Playwright tests of the built UI with the built bridge (run `pnpm build` first)
 pnpm e2e:screenreader # the UI heard by a screen reader on a VM, by hand (e2e/README.md)
@@ -111,12 +112,22 @@ project and links into `docs/`.
   What the `BridgeApi` port promises is written once (`test/bridge-api-contract.ts`) and runs
   against the HTTP adapter on a real bridge and against the fake, so the fake can't drift from the
   bridge: a new promise of the port gets a test there.
-- **UI** *(partly done, [M5](../ROADMAP.md#m5-web-ui-))*: `lib/core` logic is unit-tested in node (`*.test.ts`). Components are tested in real Chromium with Vitest browser mode and `vitest-browser-svelte` (`*.svelte.test.ts` next to each component, in its own folder), because they use `@material/web` custom elements that jsdom does not run faithfully. They get plain props, no store or adapter. Install the browser once with `pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium`. The bridge's `test/web-ui.test.ts` checks that the built UI is mounted. End-to-end tests of the UI against a bridge
+- **UI** *(partly done, [M5](../ROADMAP.md#m5-web-ui-))*: `lib/core` logic is unit-tested in node (`*.test.ts`). Components are tested in real Chromium with Vitest browser mode and `vitest-browser-svelte` (`*.svelte.test.ts` next to each component, in its own folder), because they use `@material/web` custom elements that jsdom does not run faithfully. They get plain props, no store or adapter. The stores (`*.svelte.test.ts`, also in Chromium, as they use runes) get fake ports. The adapters run in node against a stubbed `fetch` (`src/test/fetch.ts`) or a fake `EventSource`, the BFF's `routes/api/**` handlers (`+server.test.ts` next to each) against a fake `BridgeApi` (`src/test/route.ts`). Install the browser once with `pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium`. The bridge's `test/web-ui.test.ts` checks that the built UI is mounted. End-to-end tests of the UI against a bridge
   fed by a fake socket voice are E2E tests (below).
 - **E2E** *(partly done, [M9](../ROADMAP.md#m9-e2e-tests-))*: the built bridge and UI, tested from
   outside; not part of `pnpm test`. See [e2e/README.md](../../e2e/README.md).
 - **Smoke test on a real VM:** NVDA + socket voice + Chrome, checking one focus announcement and one
   native screen reader command (`Insert+T`).
+
+### Coverage
+
+`pnpm test:coverage` runs every Vitest project with the v8 provider (the component tests' Chromium
+included) and writes `coverage/` (`index.html`, `coverage-summary.json`); the settings are in the
+root `vitest.config.ts`. It covers the `src` of every package and tool, except the UI's route pages
+(`routes/**/*.svelte`), which only the e2e tests load. Coverage is reported, not enforced: there are
+no thresholds, so a change never fails on its percentage. CI's `Test` job shows a table per package
+in its summary (`pnpm coverage:summary`, `tools/coverage-summary`) and uploads the HTML report as
+the `coverage-report` artifact.
 
 ## Recipes
 
@@ -251,8 +262,9 @@ takes `lit`'s); otherwise don't bundle it.
   (`main` is protected and only changes through PRs), and again before
   [publishing](#releases), on Linux unless a job says otherwise:
   - `Lint`: `pnpm lint`, `format:check` and `typecheck`,
-  - `Test`: `pnpm test`, the UI's component tests in Chromium and the client's tests against a real
-    bridge included,
+  - `Test`: `pnpm test:coverage`, the UI's component tests in Chromium and the client's tests
+    against a real bridge included; the coverage table goes to the job summary and the HTML report
+    is uploaded ([Coverage](#coverage)),
   - `Build`: `pnpm build`,
   - `E2E API`: the API e2e tests against the bridge that the `Build` job built (its `dist`, passed
     on as an artifact),

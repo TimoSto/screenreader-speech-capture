@@ -33,6 +33,7 @@ pnpm dev:ui              # the UI's Vite dev server; its BFF calls the bridge on
 pnpm test                # all Vitest projects (packages/*/vitest.config.ts, tools/*/vitest.config.ts)
 pnpm test packages/bridge/src/domain/config/merge.test.ts # single test file (no `--`: that runs everything)
 pnpm test -t "name of test"                           # filter by test name
+pnpm test:coverage       # pnpm test with v8 coverage into coverage/ (reported, no thresholds)
 pnpm e2e:api             # e2e/api against the built bridge (`pnpm build` first; not in `pnpm test`)
 pnpm e2e:ui              # e2e/ui (Playwright) against the built UI and bridge (`pnpm build` first)
 pnpm e2e:screenreader    # e2e/screenreader against a VM with NVDA (e2e/README.md); sends real keys
@@ -50,7 +51,7 @@ packages use `workspace:*`. The one exception: a published package's `peerDepend
 range (now only the client's `@playwright/test`); its `devDependencies` entry stays exact
 (`docs/implementation/decisions.md#playwright-is-a-peer-dependency-with-a-range`).
 
-CI (`.github/workflows/ci.yml`) runs on every push: lint + format:check + typecheck, test, build,
+CI (`.github/workflows/ci.yml`) runs on every push: lint + format:check + typecheck, test (with coverage), build,
 e2e:api, e2e:ui.
 `main` only changes through squash-merged PRs. The PR title must be a Conventional Commit title
 whose scopes name the released packages (`feat(bridge): …`, `fix(bridge,client)!: …`). It decides
