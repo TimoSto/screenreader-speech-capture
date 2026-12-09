@@ -11,11 +11,11 @@ import type { ServiceProcesses } from '../application/contracts/service-processe
 import type { SpeechLog } from '../domain/speech-log.js';
 import { createInputInjector } from './input.js';
 import { replayPace } from './pace.js';
-import type { TestSeams } from './test-seams.js';
+import type { Replacements } from './options.js';
 import { createWindowSystem } from './window-system.js';
 
 interface NativeInputOptions {
-  seams: Pick<TestSeams, 'inputInjector' | 'windowSystem'>;
+  replacements: Pick<Replacements, 'inputInjector' | 'windowSystem'>;
   log: BridgeLog;
   clock: Clock;
   speechLog: SpeechLog;
@@ -39,10 +39,10 @@ export interface NativeInput {
  * that use them. One queue serializes input and focus changes.
  */
 export async function buildNativeInput(options: NativeInputOptions): Promise<NativeInput> {
-  const { seams, clock, speechLog, events, processes, shutdown } = options;
+  const { replacements, clock, speechLog, events, processes, shutdown } = options;
   const logger = options.log.for('native-input');
-  const injector = seams.inputInjector ?? (await createInputInjector(logger));
-  const windows = seams.windowSystem ?? (await createWindowSystem(logger));
+  const injector = replacements.inputInjector ?? (await createInputInjector(logger));
+  const windows = replacements.windowSystem ?? (await createWindowSystem(logger));
   const queue = new SerialInputQueue({ shutdown, logger });
   const input = new NativeInputService({
     queue,

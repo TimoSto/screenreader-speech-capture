@@ -9,7 +9,7 @@ import {
   type CheckedConfigPatch,
   type Config,
 } from '../src/domain/config/index.js';
-import type { TestSeams } from '../src/composition/test-seams.js';
+import type { Replacements, RuntimeOptions } from '../src/composition/options.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
 import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { startBridge, type Bridge } from '../src/main.js';
@@ -74,28 +74,32 @@ afterEach(async () => {
 export async function start(
   patch: unknown = {},
   options: { store?: MemoryConfigStore; tcpPortFromStore?: boolean } & Pick<
-    TestSeams,
+    Replacements,
     | 'sinks'
-    | 'ssePingMs'
     | 'playwrightLaunch'
     | 'mcpLaunch'
     | 'clock'
     | 'inputInjector'
     | 'windowSystem'
-    | 'uiDir'
     | 'prompt'
-  > = {},
+  > &
+    Pick<RuntimeOptions, 'ssePingMs' | 'uiDir'> = {},
 ): Promise<Bridge> {
-  const { store, sinks, tcpPortFromStore = false, ...rest } = options;
+  const { store, sinks, tcpPortFromStore = false, ssePingMs, uiDir, ...rest } = options;
   const { tcp, ...overrides } = testOverrides(patch);
   const bridge = await startBridge({
     version: '0.0.0-test',
     overrides: tcpPortFromStore ? overrides : { tcp, ...overrides },
-    testSeams: {
+    runtime: {
+      // Nobody answers on the console unless a `prompt` is given.
+      interactive: false,
+      ...(ssePingMs === undefined ? {} : { ssePingMs }),
+      ...(uiDir === undefined ? {} : { uiDir }),
+    },
+    replacements: {
       configStore: store ?? new MemoryConfigStore(),
       sinks: sinks ?? [],
       clock: epochClock(),
-      prompt: null,
       ...rest,
       // Never the real injector: a test must not reach this machine's keyboard and mouse.
       inputInjector: rest.inputInjector ?? new RecordingInputInjector(),

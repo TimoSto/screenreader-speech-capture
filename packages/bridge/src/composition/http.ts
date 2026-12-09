@@ -5,13 +5,13 @@ import { createUiMount, type UiMount } from '../adapters/in/web-ui/ui-mount.js';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import type { ServiceReachability } from '../application/ports/in/service-reachability.js';
 import { serviceRoutes } from '../adapters/in/service-proxy/service-routes.js';
-import type { TestSeams } from './test-seams.js';
+import type { RuntimeOptions } from './options.js';
 
 interface HttpOptions {
   ports: HttpApiPorts;
   /** The child services, passed through on their own paths. */
   childServices: ServiceReachability;
-  seams: Pick<TestSeams, 'uiDir' | 'ssePingMs'>;
+  runtime: Pick<RuntimeOptions, 'uiDir' | 'ssePingMs'>;
   log: BridgeLog;
 }
 
@@ -20,15 +20,15 @@ const SHIPPED_UI_DIR = new URL('./ui/', import.meta.url);
 
 /** The HTTP server with the API, the child services' proxies and, if it is there, the web UI. */
 export function buildHttp(options: HttpOptions): { http: HttpServer; ui: UiMount | undefined } {
-  const { seams, log } = options;
-  const ui = createUiMount(seams.uiDir ?? SHIPPED_UI_DIR, log.for('web-ui'));
+  const { runtime, log } = options;
+  const ui = createUiMount(runtime.uiDir ?? SHIPPED_UI_DIR, log.for('web-ui'));
   const http = new HttpServer({
     ...options.ports,
     logger: log.for('http-api'),
     hostnames: [hostname()],
     passThrough: new ServiceProxy(serviceRoutes(options.childServices), log.for('service-proxy')),
     ...(ui ? { ui: ui.handler } : {}),
-    ...(seams.ssePingMs === undefined ? {} : { pingMs: seams.ssePingMs }),
+    ...(runtime.ssePingMs === undefined ? {} : { pingMs: runtime.ssePingMs }),
   });
   return { http, ui };
 }
