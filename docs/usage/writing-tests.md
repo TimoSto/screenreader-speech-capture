@@ -97,6 +97,16 @@ from the page. A list taken from the DOM repeats the page's mistakes: a custom b
 `tabindex` is missing from the list and from the walk, a wrong label is in both, and the test
 passes.
 
+If the content changes, such as search results or a news list, fix the data first: serve it with
+`page.route` or a seeded backend, and the stops are known again. Where you can't, take the expected
+stops from the data the page received (`page.waitForResponse`), not from what it rendered: one stop
+per item, in that order, with the item's title, between a known start and a known end. The data is
+independent of the page, so a missing, extra or badly named link still fails. Where even the data is
+unknown, check only what holds for any content, without the screen reader: every stop has a name
+(`toHaveAccessibleName(/\S/)` on the focused element), and the walk gets from a known start to a
+known end within a set number of presses. Don't assert exact stops on content you neither control
+nor read from its source.
+
 Keep each walk short: one task, a few stops. Start from a known element (`focus()` on the first
 field), not from the top of the page. Every step can time out, and in a long walk one extra stop
 shifts every stop after it. A toolbar, tab list or radio group is one Tab stop: test the moves
