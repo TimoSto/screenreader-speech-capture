@@ -457,18 +457,30 @@ function Repair-VoiceLanguage([string]$Id, [string]$Name, [string]$Port, [string
   Add-Report 'done' "marked the voice $Id as $(Format-VoiceLanguages $Languages)"
 }
 
-# Runs one of the engine's .cmd files. It reports errors in a message box and returns no usable exit
-# code, so the caller checks the registry afterwards.
+# Runs one of the engine's .cmd files and returns what it printed. It shows errors in a message box
+# and gives no usable exit code, so the caller must check the registry afterwards; keeping the output
+# is what tells a command that did nothing apart from one that was never there.
 function Invoke-VoiceCommand([string]$Name, [string]$Arguments) {
   $path = Join-Path (Get-NpmPrefix) "$Name.cmd"
-  $start = New-Object Diagnostics.ProcessStartInfo
-  $start.FileName = $env:ComSpec
-  $start.Arguments = "/d /s /c `"`"$path`" $Arguments`""
-  $start.UseShellExecute = $false
-  $process = [Diagnostics.Process]::Start($start)
-  if (-not $process.WaitForExit(120000)) {
-    & taskkill.exe /T /F /PID $process.Id | Out-Null
-    throw "$Name did not finish within two minutes (is an error message box open?)."
+  if (-not (Test-Path -LiteralPath $path)) {
+    throw "$Name is not installed for the account running this: $path is missing. Install $VoicePackage as this user, or run the setup from the account that owns the npm install."
+  }
+  $out = [IO.Path]::GetTempFileName()
+  try {
+    $start = New-Object Diagnostics.ProcessStartInfo
+    $start.FileName = $env:ComSpec
+    # The whole line stays in one pair of quotes for cmd.exe /c, so the .cmd can be redirected.
+    $start.Arguments = "/d /s /c `"`"$path`" $Arguments > `"$out`" 2>&1`""
+    $start.UseShellExecute = $false
+    $process = [Diagnostics.Process]::Start($start)
+    if (-not $process.WaitForExit(120000)) {
+      & taskkill.exe /T /F /PID $process.Id | Out-Null
+      throw "$Name did not finish within two minutes (is an error message box open?)."
+    }
+    @(Get-Content -LiteralPath $out -ErrorAction SilentlyContinue | ForEach-Object { "$_".Trim() } |
+        Where-Object { $_ }) -join ' | '
+  } finally {
+    Remove-Item -LiteralPath $out -ErrorAction SilentlyContinue
   }
 }
 
@@ -485,14 +497,14 @@ function Install-Voice([string]$Name, [int]$Port, [string[]]$Languages) {
     if ($needEngine) {
       # Only when no voice is there at all: this is what proves the engine's COM class is registered,
       # and register also makes a voice of its own, which Remove-ExtraVoices drops again.
-      Invoke-VoiceCommand "$VoicePackage-register" ''
-      if (-not (Test-Voice $DefaultVoiceId)) { throw 'The socket voice engine is not registered.' }
+      $said = Invoke-VoiceCommand "$VoicePackage-register" ''
+      if (-not (Test-Voice $DefaultVoiceId)) { throw "The socket voice engine is not registered. $said" }
       Add-Report 'done' 'installed and registered the socket voice engine'
     }
     if ($needVoice) {
-      Invoke-VoiceCommand "$VoicePackage-add-voice" "$VoiceId `"$Name`" $VoiceHost $Port voice=$VoiceId"
+      $said = Invoke-VoiceCommand "$VoicePackage-add-voice" "$VoiceId `"$Name`" $VoiceHost $Port voice=$VoiceId"
       if (-not (Test-Voice $VoiceId $Name $Port)) {
-        throw "The voice '$Name' ($VoiceId) is not registered in both the 64-bit and the 32-bit view."
+        throw "The voice '$Name' ($VoiceId) is not registered in both the 64-bit and the 32-bit view. $said"
       }
       Add-Report 'done' "added the voice '$Name' ($VoiceId), which sends to ${VoiceHost}:$Port"
     }
@@ -522,11 +534,16 @@ function Get-VoiceIds {
 # id stays. Needs administrator rights (HKLM).
 function Remove-ExtraVoices {
   foreach ($extra in @(Get-VoiceIds | Where-Object { $_ -ne $VoiceId })) {
-    Invoke-VoiceCommand "$VoicePackage-remove-voice" $extra
-    if (Test-Voice $extra) {
-      throw "The voice $extra is still registered. Remove it yourself: $VoicePackage-remove-voice $extra"
+    $said = Invoke-VoiceCommand "$VoicePackage-remove-voice" $extra
+    if (-not (Test-Voice $extra)) {
+      Add-Report 'done' "removed the voice $extra, so $VoiceId is the only socket voice"
+      continue
     }
-    Add-Report 'done' "removed the voice $extra, so $VoiceId is the only socket voice"
+    # A voice left from an earlier port costs nothing but the choice of it, and closing the screen
+    # reader usually frees the token for the next run. So report, never fail a working setup over it.
+    $detail = if ($said) { " The command said: $said" } else { ' The command printed nothing.' }
+    Add-Report 'warning' ("the voice $extra is still registered; it sends to another port than $VoiceId. " +
+      "Remove it with: $VoicePackage-remove-voice $extra.$detail")
   }
 }
 
