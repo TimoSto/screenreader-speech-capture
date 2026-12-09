@@ -186,9 +186,10 @@ export class HttpServer {
       // On every API answer, errors and streams included: the client checks it on each one.
       if (isApiPath(url.pathname)) res.setHeader(API_VERSION_HEADER, API_VERSION);
       const route = this.#deps.passThrough?.match(url.pathname);
-      this.#checkAccess(req, accessFor(surfaceOf(url.pathname, route !== undefined)));
+      const isUiData = (pathname: string) => this.#deps.ui?.isDataPath(pathname) ?? false;
+      this.#checkAccess(req, accessFor(surfaceOf(url.pathname, route !== undefined, isUiData)));
       if (route) route.forward(req, res, url, (error) => sendError(res, error, this.#deps.logger));
-      else if (this.#deps.ui && !isApiPath(url.pathname)) await this.#deps.ui(req, res);
+      else if (this.#deps.ui && !isApiPath(url.pathname)) await this.#deps.ui.handle(req, res);
       else await this.#router.find(method, url.pathname)({ req, res, url });
     } catch (error) {
       sendError(res, error, this.#deps.logger);

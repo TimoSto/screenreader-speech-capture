@@ -1267,16 +1267,19 @@ Now each has its own folder in `adapters/in/`: `http/` (the API), `service-proxy
 `HttpServer` stays the host of the port, because the three share what has to be decided once: the
 socket, the access rules per surface (`access.ts`, [Host and origin](../usage/security.md#host-and-origin)),
 the error format and the order of dispatch. It sees the other two through two small interfaces of its
-own, `PassThrough` and `UiHandler`, and the composition root passes them in. A `PassThroughRoute`
+own, `PassThrough` and `UiHandler`, and the composition root passes them in. Both answer the
+server's questions about their own paths (`PassThrough.match`, `UiHandler.isDataPath`), so the
+server never knows a service's or SvelteKit's path names. A `PassThroughRoute`
 carries its own `forward` and `upgrade`, so the server can only send a request to the route it
 matched, and hands failures to a callback of the server's, so only the server writes the error
 format. Lint keeps the direction: a driving adapter imports its own folder and, of the others, only
 those two interface files (`sharedDrivingAdapters` in `eslint.config.js`). Neither needs a port:
 the proxy asks the application only whether a service can be reached (`ServiceReachability`), and the
 UI's BFF calls the API over loopback. The names the bridge hands the UI (`UI_ENV_NAMES`, the protocol
-header) and the UI's data paths the access rules need (`UI_DATA_PATHS`) are part of the bridge–UI
-contract, so they live in `shared/src/ui-host.ts`; a UI test checks every endpoint is under one, and
-a bridge test that `mount` sets exactly `UI_ENV_NAMES`. The services' paths on the port
+header) and the UI's data paths (`UI_DATA_PATHS`) are part of the bridge–UI contract, so they live in
+`shared/src/ui-host.ts`; the web-ui adapter answers `isDataPath` from them, and the server's access
+rules (`surfaceOf`) only ask. A UI test checks every endpoint is under one, and a bridge test that
+`mount` sets exactly `UI_ENV_NAMES`. The services' paths on the port
 (`SERVICE_ROUTES`) are in `adapters/common/net`, since the ready summary, a driven adapter, names them
 too.
 

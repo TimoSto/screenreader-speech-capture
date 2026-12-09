@@ -159,16 +159,20 @@ describe('checkAccess', () => {
       ['/api/v1/speech/stream', false, 'api'],
       ['/api/v10', false, 'ui-page'],
       ['/playwright', true, 'service'],
-      ['/ui/api/speech/stream', false, 'ui-data'],
-      ['/ui/api', false, 'ui-data'],
-      ['/ui/_app/remote/abc/def', false, 'ui-data'],
-      ['/ui/api-docs', false, 'ui-page'],
+      ['/data/speech', false, 'ui-data'],
       ['/ui/', false, 'ui-page'],
       ['/ui/settings', false, 'ui-page'],
-      ['/ui/_app/immutable/entry.js', false, 'ui-page'],
       ['/', false, 'ui-page'],
+      // The API and the services win over what the UI claims.
+      ['/api/v1/data/x', false, 'api'],
+      ['/data/x', true, 'service'],
     ] as const)('%s (service: %s) is %s', (path, isService, surface) => {
-      expect(surfaceOf(path, isService)).toBe(surface);
+      // A UI whose data routes are `/data/…`: the server only asks, it doesn't know the names.
+      expect(surfaceOf(path, isService, (p) => p.startsWith('/data/'))).toBe(surface);
+    });
+
+    it('treats every path as a page when there is no UI to ask', () => {
+      expect(surfaceOf('/ui/api/speech', false)).toBe('ui-page');
     });
 
     it("gives the UI data the API's cross-site rule and the pages a navigation-only one", () => {

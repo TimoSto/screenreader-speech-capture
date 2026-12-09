@@ -103,7 +103,7 @@ describe('the UI handler', () => {
         headers: { [LOCAL_HEADER]: 'spoofed' },
         socket: { remoteAddress },
       } as unknown as http.IncomingMessage;
-      await mount!.handler(req, res as unknown as http.ServerResponse);
+      await mount!.handler.handle(req, res as unknown as http.ServerResponse);
       return { ...out, req };
     };
 
@@ -118,6 +118,20 @@ describe('the UI handler', () => {
     // From another machine the header is gone, even when the client sent one.
     remoteAddress = '203.0.113.7';
     expect((await call('/ui/')).req.headers[LOCAL_HEADER]).toBeUndefined();
+  });
+});
+
+describe('the UI handler data paths', () => {
+  it('names the UI data routes of the shared contract and nothing else', () => {
+    const dir = mkdtempSync(`${tmpdir()}/ui-`);
+    writeFileSync(`${dir}/handler.js`, 'export const handler = () => {};');
+    const { handler } = createUiMount(pathToFileURL(`${dir}/`), new MemoryLogger())!;
+    for (const path of ['/ui/api', '/ui/api/speech/stream', '/ui/_app/remote/abc/def']) {
+      expect(handler.isDataPath(path)).toBe(true);
+    }
+    for (const path of ['/', '/ui/', '/ui/settings', '/ui/api-docs', '/ui/_app/immutable/a.js']) {
+      expect(handler.isDataPath(path)).toBe(false);
+    }
   });
 });
 

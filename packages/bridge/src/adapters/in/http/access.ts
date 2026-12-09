@@ -1,6 +1,6 @@
 import type http from 'node:http';
 import net from 'node:net';
-import { API_PREFIX, UI_DATA_PATHS } from '@screenreader-speech-capture/shared';
+import { API_PREFIX } from '@screenreader-speech-capture/shared';
 import { AccessDeniedError } from './errors.js';
 
 // Protection against DNS rebinding and cross-site requests
@@ -61,16 +61,17 @@ export function isApiPath(pathname: string): boolean {
 }
 
 /**
- * Which surface a path belongs to. Everything under the UI that isn't known to be a page counts
- * as data only by its prefix, so a new data route under `/ui/api/` is covered without a list.
+ * Which surface a path belongs to. The UI says which of its paths carry data
+ * (`UiHandler.isDataPath`); every other path outside the API and the services is a page.
  */
-export function surfaceOf(pathname: string, isService: boolean): Surface {
+export function surfaceOf(
+  pathname: string,
+  isService: boolean,
+  isUiData: (pathname: string) => boolean = () => false,
+): Surface {
   if (isService) return 'service';
   if (isApiPath(pathname)) return 'api';
-  if (UI_DATA_PATHS.some((base) => pathname === base || pathname.startsWith(`${base}/`))) {
-    return 'ui-data';
-  }
-  return 'ui-page';
+  return isUiData(pathname) ? 'ui-data' : 'ui-page';
 }
 
 /**
