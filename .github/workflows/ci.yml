@@ -54,7 +54,15 @@ jobs:
       # only added fonts, in minutes on a slow mirror. If a later runner image lacks a library, the
       # browser doesn't start and Playwright names what is missing.
       - run: pnpm --filter @screenreader-speech-capture/ui exec playwright install --only-shell chromium
-      - run: pnpm test
+      # Coverage is reported, not enforced (docs/implementation/development.md#coverage).
+      - run: pnpm test:coverage
+      # A failed test writes no report, so these only run after a passing one.
+      - run: pnpm coverage:summary
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage
+          retention-days: 7
 
   build:
     name: Build

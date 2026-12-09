@@ -13,6 +13,8 @@
     "dev:ui": "pnpm --filter @screenreader-speech-capture/ui run dev",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "coverage:summary": "tsx tools/coverage-summary/src/bin.ts",
     "e2e:api": "pnpm --filter @screenreader-speech-capture/e2e run api",
     "e2e:ui": "pnpm --filter @screenreader-speech-capture/e2e run ui",
     "e2e:screenreader": "pnpm --filter @screenreader-speech-capture/e2e run screenreader",
@@ -29,6 +31,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "22.20.7",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-svelte": "3.24.1",

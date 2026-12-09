@@ -1,0 +1,10 @@
+{
+  "name": "@screenreader-speech-capture/coverage-summary",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Turns the report of `pnpm test:coverage` into a table per package for the CI job summary.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}
