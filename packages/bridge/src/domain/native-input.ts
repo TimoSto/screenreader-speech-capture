@@ -1,6 +1,13 @@
 // What native input and window focus talk about (docs/usage/native-input.md). Both the driving
 // and the driven ports use these.
-import type { FOCUS_TARGETS, MOUSE_BUTTONS } from '@screenreader-speech-capture/shared/rules';
+import {
+  API_LIMITS,
+  MOUSE_BUTTONS,
+  type FOCUS_TARGETS,
+} from '@screenreader-speech-capture/shared/rules';
+import { SERVICE_TITLES, type ServiceName } from './child-service.js';
+import { invalidField } from './errors.js';
+import { type KeyChord, parseKeyChord } from './key-chord.js';
 
 export type MouseButton = (typeof MOUSE_BUTTONS)[number];
 
@@ -34,4 +41,72 @@ export function findTargetWindow<W extends { pid: number; title: string }>(
       window.title !== '' &&
       (title === undefined || window.title.includes(title)),
   );
+}
+
+/** The service whose process tree holds a target's browser windows, and its name in messages. */
+export interface TargetService {
+  readonly service: ServiceName;
+  readonly name: string;
+}
+
+export const BROWSER_TARGETS: Readonly<Record<FocusTarget, TargetService>> = {
+  mcp: { service: 'mcp', name: SERVICE_TITLES.mcp },
+  playwright: { service: 'playwright', name: `the ${SERVICE_TITLES.playwright}` },
+};
+
+/** The browser a request names in `field`; `invalid` for any other value. */
+export function parseTarget(field: string, value: string): TargetService {
+  if (!Object.hasOwn(BROWSER_TARGETS, value))
+    throw invalidField(field, 'must be mcp or playwright');
+  return BROWSER_TARGETS[value as FocusTarget];
+}
+
+/** A click the bridge accepts, with the label of its marker in the speech log. */
+export interface ClickInput {
+  readonly x: number;
+  readonly y: number;
+  readonly button: MouseButton;
+  readonly label: string;
+}
+
+/** Checks a click request: integer coordinates within the limit and a known button. */
+export function clickInput(x: number, y: number, button: string): ClickInput {
+  const { coordinate } = API_LIMITS.input;
+  for (const [field, value] of [
+    ['x', x],
+    ['y', y],
+  ] as const) {
+    if (!Number.isInteger(value) || Math.abs(value) > coordinate) {
+      throw invalidField(field, `must be an integer from -${coordinate} to ${coordinate}`);
+    }
+  }
+  if (!isMouseButton(button)) throw invalidField('button', 'must be left, right or middle');
+  return { x, y, button, label: `click: ${button} ${x},${y}` };
+}
+
+function isMouseButton(value: string): value is MouseButton {
+  return (MOUSE_BUTTONS as readonly string[]).includes(value);
+}
+
+/** A key sequence the bridge accepts, with its marker label and its text for logs and errors. */
+export interface KeySequence {
+  readonly chords: readonly KeyChord[];
+  /** The marker label: chords separated by a space, whatever spaces a chord was written with. */
+  readonly label: string;
+  /** For log lines and errors. */
+  readonly text: string;
+}
+
+/** Checks a request's keys: one chord or a non-empty sequence of at most `maxKeys`. */
+export function keySequence(keys: string | readonly string[]): KeySequence {
+  const { maxKeys } = API_LIMITS.input;
+  const list = typeof keys === 'string' ? [keys] : keys;
+  if (list.length === 0 || list.length > maxKeys) {
+    throw invalidField('keys', `must hold 1 to ${maxKeys} chords`);
+  }
+  return {
+    chords: list.map(parseKeyChord),
+    label: `keys: ${list.map((chord) => chord.replace(/\s+/g, '')).join(' ')}`,
+    text: `keys ${list.join(' ')}`,
+  };
 }
