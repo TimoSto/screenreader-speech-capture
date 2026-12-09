@@ -23,9 +23,9 @@
 
 .PARAMETER VoiceLanguages
   Languages the voice is marked with, as hex SAPI language ids separated by commas, for example
-  "407,409" (German, English). A screen reader only lists a voice that carries its own language.
-  Empty: the Windows display language plus English (409), which is always kept so an English screen
-  reader still lists the voice.
+  "40c" (French). A screen reader only lists a voice that carries its own language.
+  Empty: German (407) and English (409), plus the Windows display language when it is neither. Given
+  explicitly, exactly these ids are used and English is added if it was left out.
 
 .PARAMETER RemoteAddress
   IP address or subnet of the test machine, the only one the firewall rule lets in. Empty: no rule.
@@ -68,6 +68,10 @@ $TokenRoots = @(
   'HKLM:\SOFTWARE\Microsoft\Speech\Voices\Tokens',
   'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens'
 )
+# German and English, on every machine and whatever Windows itself speaks: the two screen readers this
+# project is set up for come in those languages, and each lists only voices that carry its own. The
+# display language of the machine is added to these, never a replacement for them.
+$DefaultVoiceLanguages = @('407', '409')
 
 # The shortcut's icon: packages/ui/src/lib/assets/favicon.svg as an .ico (16, 32, 48 and 256 px,
 # PNG entries), because a shortcut can't show an SVG. Make it again when the favicon changes.
@@ -388,19 +392,23 @@ function Test-VoiceSetup([string]$Name, [int]$Port, [string[]]$Languages) {
   $true
 }
 
-# The Windows display language, as the hex SAPI language id the voice is marked with.
+# The Windows display language as a hex SAPI language id, or empty when it cannot be read. It only
+# adds to $DefaultVoiceLanguages: the voice must carry German and English even on an English Windows,
+# where the display language would leave a German screen reader with nothing to list.
 function Get-DisplayVoiceLanguage {
   try {
     $lcid = '{0:x}' -f (Get-UICulture).LCID
   } catch {
-    return '409'
+    return ''
   }
-  if ($lcid -eq '0') { '409' } else { $lcid }
+  if ($lcid -eq '0') { '' } else { $lcid }
 }
 
 function ConvertTo-VoiceLanguages([string]$Text) {
-  if ($Text -eq '') { $Text = Get-DisplayVoiceLanguage }
-  $ids = @($Text -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { $_.ToLower().TrimStart('0') })
+  $ids = if ($Text -eq '') { @($DefaultVoiceLanguages) + @(Get-DisplayVoiceLanguage) }
+         else { @($Text -split '[,\s]+') }
+  $ids = @($ids | ForEach-Object { "$_".ToLower().TrimStart('0') } | Where-Object { $_ } |
+      Select-Object -Unique)
   foreach ($id in $ids) {
     if ($id -notmatch '^[0-9a-f]{1,4}$') {
       throw "'$id' is not a hex language id, such as 407 for German or 409 for English."

@@ -37,7 +37,7 @@ It asks for these, or takes them as parameters:
 |---|---|---|
 | Socket voice port | `-VoicePort` | the port in the bridge's config file, else `4449` |
 | Socket voice name | `-VoiceName` | the name `sscVoice` has if it exists, else `Text To Socket 127.0.0.1:<port>` |
-| Screen reader languages | `-VoiceLanguages` | the Windows display language and English, as hex ids such as `407,409` |
+| Screen reader languages | `-VoiceLanguages` | German and English (`407,409`), plus the Windows display language if it is neither |
 | Bridge version | `-BridgeVersion` | the installed one, else the newest (`newest` updates) |
 | Test machine's address or subnet | `-RemoteAddress` | no firewall rule |
 
@@ -50,8 +50,9 @@ Then it:
   `ssc<something>` name an earlier run of the script left behind. Both would sit in the screen
   reader's list sending somewhere the bridge does not listen, which captures nothing and reports
   nothing. Voices under other ids are left alone,
-- marks `sscVoice` with the screen reader's languages, which `add-voice` cannot do itself
-  ([A German voice](#a-german-voice)),
+- marks `sscVoice` with German **and** English, plus the machine's own display language, which
+  `add-voice` cannot do itself ([A German voice](#a-german-voice)). On an English Windows that
+  default matters: without the German id a German screen reader never lists the voice,
 - adds the [firewall](#firewall) rule. It only adds: existing rules are never changed or removed,
   and Block rules for `node.exe` are only reported,
 - saves the port as the bridge's `tcp.port`
