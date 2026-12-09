@@ -54,15 +54,18 @@ test('the help for a missing voice jumps to the screen reader steps', async ({ p
 test("the instructions use the bridge's values", async ({ page, bridge }) => {
   await open(page, './setup/instructions');
 
-  // The bridge listens on another port than the default voice sends to.
+  // The bridge listens on another port than the default; the voice id stays the same, the name holds the port.
   const port = bridge.tcpPort;
   const name = `Text To Socket 127.0.0.1:${port}`;
   await expect(
     page.getByText(
-      `text-to-socket-engine-add-voice ssc${port} "${name}" 127.0.0.1 ${port} voice=ssc${port}`,
+      `text-to-socket-engine-add-voice sscVoice "${name}" 127.0.0.1 ${port} voice=sscVoice`,
     ),
   ).toBeVisible();
-  await expect(page.getByText(`NVDA lists it as ${name}, JAWS as ssc${port}.`)).toBeVisible();
+  await expect(
+    page.getByText('text-to-socket-engine-remove-voice textToSocketVoice'),
+  ).toBeVisible();
+  await expect(page.getByText(`NVDA lists it as ${name}, JAWS as sscVoice.`)).toBeVisible();
   // Both services are off, so there is nothing to copy for them.
   await expect(page.getByText('The Playwright server is off.')).toBeVisible();
   await expect(page.getByText('Playwright MCP is off.')).toBeVisible();
