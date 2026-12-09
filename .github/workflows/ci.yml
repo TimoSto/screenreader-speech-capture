@@ -171,7 +171,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm test --project bridge --project client --project shared
+      # The `*.chromium.test.ts` files need a browser and test nothing that depends on the platform.
+      - run: pnpm test --project bridge --project client --project shared --exclude "**/*.chromium.test.ts"
       - run: pnpm e2e:api
 
   # The bridge as a user gets it: packed, installed globally outside the workspace and started
