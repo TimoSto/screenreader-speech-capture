@@ -440,6 +440,13 @@ export const HelpOutput = v.object({
     }),
   ),
   globalOptions: v.array(v.object({ name: v.string(), flag: v.string(), description: v.string() })),
+  times: v.pipe(
+    v.object({ options: v.array(v.string()), format: v.string() }),
+    v.description(
+      'The options that take a time, and its format: a whole number with a unit (ms, s, m, h), or ' +
+        'a bare number of milliseconds.',
+    ),
+  ),
   error: v.pipe(jsonSchema, v.description('What a failed command prints with --json.')),
   exitCodes: v.record(v.string(), v.number()),
   env: v.pipe(

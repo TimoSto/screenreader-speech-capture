@@ -26,7 +26,7 @@ describe('helpText', () => {
   });
 
   it('puts the description of a long usage on the next line, indented', () => {
-    const at = lines.indexOf('  status [--wait-ready] [--timeout <ms>]');
+    const at = lines.indexOf('  status [--wait-ready] [--timeout <time>]');
     expect(at).toBeGreaterThan(-1);
     expect(lines[at + 1]).toBe(
       '                         Bridge health and versions; --wait-ready waits until it is ready',
@@ -119,10 +119,17 @@ describe('commandHelp', () => {
     },
   );
 
-  it('shows a value for string options, none for flags', () => {
+  it('shows a value for string options, a time for time options, none for flags', () => {
     const text = commandHelp('press', COMMANDS.press!);
-    expect(text).toContain('  --timeout <value>');
+    expect(text).toContain('  --expect <value>');
+    expect(text).toContain('  --timeout <time>');
     expect(text).toMatch(/^ {2}--capture$/m);
+  });
+
+  it('explains the time format where a command takes a time', () => {
+    expect(commandHelp('wait', COMMANDS.wait!)).toContain('500ms, 30s, 10m, 1h');
+    expect(commandHelp('mark', COMMANDS.mark!)).not.toContain('Times');
+    expect(helpText()).toContain('500ms, 30s, 10m, 1h');
   });
 
   it('lists the key names for press only', () => {

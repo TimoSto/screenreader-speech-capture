@@ -10,6 +10,7 @@ import { OUTPUT_ENV } from '../../../domain/output-format.js';
 import { EXIT, type Command } from './command.js';
 import { COMMANDS } from './commands/index.js';
 import { CLI_OUTPUT, CliErrorOutput, type CliCommand, type HelpOutput } from './output.js';
+import { TIME_FORMAT, TIME_OPTIONS } from './duration-arg.js';
 import { GLOBAL_OPTIONS, NAME, OPTIONS, SESSION_ENV } from './options.js';
 
 type Help = v.InferOutput<typeof HelpOutput>;
@@ -45,6 +46,7 @@ export function helpJson(version: string, only?: { name: string; command: Comman
       flag,
       description,
     })),
+    times: { options: [...TIME_OPTIONS], format: TIME_FORMAT },
     error: schema(CliErrorOutput),
     exitCodes: { ...EXIT },
     env: {

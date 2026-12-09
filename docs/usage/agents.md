@@ -95,7 +95,7 @@ pressing again.
 ```bash
 screenreader-speech-capture-client mark save
 screenreader-speech-capture-client press Enter --capture --json
-screenreader-speech-capture-client wait "Saved" --since mark:save --timeout 15000 --json   # exit 1: {"status": "timeout", "entries": […]}
+screenreader-speech-capture-client wait "Saved" --since mark:save --timeout 15s --json   # exit 1: {"status": "timeout", "entries": […]}
 screenreader-speech-capture-client wait-silence
 screenreader-speech-capture-client speech --since mark:save --json   # → judge the whole step
 ```
@@ -106,7 +106,7 @@ the step starts. Reach the field with `press Tab` first.
 ```bash
 screenreader-speech-capture-client mark step-3
 # … type into the focused field through Playwright MCP …
-screenreader-speech-capture-client wait-silence --since mark:step-3 --first-within 5000 --json   # "silent" or "no-speech"
+screenreader-speech-capture-client wait-silence --since mark:step-3 --first-within 5s --json   # "silent" or "no-speech"
 screenreader-speech-capture-client speech --since mark:step-3 --json   # → judge the output
 ```
 

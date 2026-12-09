@@ -11,6 +11,7 @@ import type { SpeechEntry } from '../../../../domain/speech-entry.js';
 import type { SessionRef } from '../../../../domain/session.js';
 import type { SpeechCapture } from '../../../../application/ports/in/speech-capture.js';
 import { EXIT, type CliIo, type Command, type Context, type HelpLine } from '../command.js';
+import { optionalDuration } from '../duration-arg.js';
 import { reportError } from '../errors.js';
 import {
   formatEntry,
@@ -35,7 +36,7 @@ import {
 // The commands that talk to the bridge. Each one's `help` is also its usage error.
 
 const STATUS: HelpLine = {
-  usage: 'status [--wait-ready] [--timeout <ms>]',
+  usage: 'status [--wait-ready] [--timeout <time>]',
   description: [
     'Bridge health and versions; --wait-ready waits until it is ready',
     `(startup finished, a service may have failed; default timeout ${READY_TIMEOUT_MS})`,
@@ -47,7 +48,7 @@ export const status: Command = {
   help: [STATUS],
   async run(args, { values, speech, out, io, json }) {
     expectArgs(args, 0, STATUS.usage);
-    const timeout = optionalInt(values, 'timeout', 0);
+    const timeout = optionalDuration(values, 'timeout', 0);
     if (!values['wait-ready'] && timeout !== undefined) {
       throw new UsageError('--timeout needs --wait-ready.');
     }
@@ -159,7 +160,7 @@ export const text: Command = {
 
 const WAIT: HelpLine = {
   usage:
-    'wait <text> [--regex] [--normalize] [--since <seq>] [--timeout <ms>] [--session <id> | --all]',
+    'wait <text> [--regex] [--normalize] [--since <seq>] [--timeout <time>] [--session <id> | --all]',
   description: [
     'Wait until speech contains <text> (or matches the regex);',
     `also finds speech that arrived before the call (default timeout ${MATCH_TIMEOUT_MS}).`,
@@ -184,7 +185,7 @@ export const wait: Command = {
       }
     }
     const client = speech();
-    const timeout = optionalInt(values, 'timeout', 0);
+    const timeout = optionalDuration(values, 'timeout', 0);
     const options = {
       ...(await readScope(values, io, client)),
       timeout,
@@ -209,11 +210,12 @@ export const wait: Command = {
 };
 
 const WAIT_SILENCE: HelpLine = {
-  usage: 'wait-silence [--since <seq>] [--first-within <ms>] [--quiet-for <ms>] [--timeout <ms>]',
+  usage:
+    'wait-silence [--since <seq>] [--first-within <time>] [--quiet-for <time>] [--timeout <time>]',
   description: [
-    `Wait until nothing was spoken for --quiet-for ms (default ${CAPTURE_DEFAULTS.quietFor}, ${CAPTURE_DEFAULTS.timeout}).`,
+    `Wait until nothing was spoken for --quiet-for (default ${CAPTURE_DEFAULTS.quietFor}, ${CAPTURE_DEFAULTS.timeout} ms).`,
     'With --since <seq|mark:label> or --first-within, first wait up to',
-    `--first-within ms (default ${CAPTURE_DEFAULTS.firstWithin}) from now for speech (after --since,`,
+    `--first-within (default ${CAPTURE_DEFAULTS.firstWithin} ms) from now for speech (after --since,`,
     'else after the call); none is "no-speech". The default timeout covers both',
   ],
 };
@@ -225,9 +227,9 @@ export const waitSilence: Command = {
     const { values, speech, out, io } = ctx;
     expectArgs(args, 0, WAIT_SILENCE.usage);
     const since = sinceOption(values);
-    const firstWithin = optionalInt(values, 'first-within', 0);
-    const quietFor = optionalInt(values, 'quiet-for', 1);
-    const timeout = optionalInt(values, 'timeout', 0);
+    const firstWithin = optionalDuration(values, 'first-within', 0);
+    const quietFor = optionalDuration(values, 'quiet-for', 1);
+    const timeout = optionalDuration(values, 'timeout', 0);
     // SR_SPEECH_SESSION is only parsed (and can be rejected) when a marker has to be found.
     const markerScope =
       typeof since === 'object' ? (pinnedSession(io.pinnedSession) ?? 'active') : 'active';

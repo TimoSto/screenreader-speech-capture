@@ -15,17 +15,18 @@ import type {
 import type { SpeechEntry } from '../../../../domain/speech-entry.js';
 import { EXIT, type Command, type Context, type HelpLine } from '../command.js';
 import { TRUNCATED_WARNING, formatFrontWindow } from '../format.js';
-import { NAME, UsageError, expectArgs, optionalInt, requiredSignedInt } from '../options.js';
+import { optionalDuration } from '../duration-arg.js';
+import { NAME, UsageError, expectArgs, requiredSignedInt } from '../options.js';
 
 // Native input on the VM (docs/usage/native-input.md).
 
-// The timing options take milliseconds; `<ms>` doesn't fit the 100 columns of `click`'s line.
+// The timing options take times (`<time>` doesn't fit the 100 columns of `click`'s line).
 const CAPTURE_USAGE = '[--capture [--first-within|--quiet-for|--timeout|--settle]]';
 const CAPTURE_HELP = [
   '--capture prints the speech it caused, timed on the bridge: waits up to',
-  '--first-within ms for the first speech, then until nothing was spoken',
-  `for --quiet-for ms (default ${CAPTURE_DEFAULTS.firstWithin}, ${CAPTURE_DEFAULTS.quietFor}, ${CAPTURE_DEFAULTS.timeout}); exits 1 if speech goes`,
-  'on until --timeout ms; --settle <ms> first waits for that much silence.',
+  '--first-within for the first speech, then until nothing was spoken',
+  `for --quiet-for (default ${CAPTURE_DEFAULTS.firstWithin}, ${CAPTURE_DEFAULTS.quietFor}, ${CAPTURE_DEFAULTS.timeout} ms); exits 1 if speech goes`,
+  'on until --timeout; --settle <time> first waits for that much silence.',
   'With --json, startSeq is the --since for speech that comes later',
 ];
 const CAPTURE_OPTIONS = ['capture', 'first-within', 'quiet-for', 'timeout', 'settle'] as const;
@@ -80,7 +81,7 @@ export const click: Command = {
 };
 
 const PRESS: HelpLine = {
-  usage: `press <keys...> [--delay <ms>] ${CAPTURE_USAGE}`,
+  usage: `press <keys...> [--delay <time>] ${CAPTURE_USAGE}`,
   description: [
     'Native key presses for screen reader commands: one chord ("Insert+T")',
     'or several arguments as a sequence (h h Insert+Down); --delay pauses',
@@ -108,7 +109,7 @@ export const press: Command = {
     const { values, input, out } = ctx;
     // Not `expectArgs`: one or more keys are allowed.
     if (args.length === 0) throw new UsageError(`Usage: ${NAME} ${PRESS.usage}`);
-    const delay = optionalInt(values, 'delay', 0);
+    const delay = optionalDuration(values, 'delay', 0);
     const { expect: expectedTarget } = values;
     if (
       expectedTarget !== undefined &&
@@ -242,10 +243,10 @@ async function act(
   record: (options: InputRecordOptions) => Promise<InputRecording>,
   print: (captured: Captured, sent: InputResult) => void,
 ): Promise<{ exit?: number; sent: InputResult }> {
-  const firstWithin = optionalInt(values, 'first-within', 0);
-  const quietFor = optionalInt(values, 'quiet-for', 1);
-  const timeout = optionalInt(values, 'timeout', 0);
-  const settle = optionalInt(values, 'settle', 0);
+  const firstWithin = optionalDuration(values, 'first-within', 0);
+  const quietFor = optionalDuration(values, 'quiet-for', 1);
+  const timeout = optionalDuration(values, 'timeout', 0);
+  const settle = optionalDuration(values, 'settle', 0);
   if (!values.capture) {
     if ([firstWithin, quietFor, timeout, settle].some((value) => value !== undefined)) {
       throw new UsageError(
