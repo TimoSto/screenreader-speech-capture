@@ -1,6 +1,8 @@
 import type { LogSink } from '../adapters/out/log/bridge-log.js';
 import type { Prepare } from '../adapters/out/process/types.js';
 import type { Clock } from '../application/ports/out/clock.js';
+import type { ConfigField } from '../domain/config/index.js';
+import type { Logger } from '../application/ports/out/logger.js';
 import type { ConfigStore } from '../application/ports/out/config-store.js';
 import type { InputInjector } from '../application/ports/out/input-injector.js';
 import type { OperatorPrompt } from '../application/ports/out/operator-prompt.js';
@@ -47,4 +49,22 @@ export interface Replacements {
   playwrightLaunch?: Prepare;
   /** Replaces the MCP Chromium install and command. */
   mcpLaunch?: Prepare;
+}
+
+export interface BridgeOptions {
+  version: string;
+  /** Settings from flags and environment variables. They win over the config file. */
+  overrides?: unknown;
+  /** What sets each override, for example `--tcp-port` or `SR_SPEECH_TCP_PORT`. */
+  overrideSources?: ReadonlyMap<ConfigField, string>;
+  /** The config file. Default: the default location. */
+  configFile?: string;
+  /** Aborted to give up a start that waits for an answer on the console (a shutdown signal). */
+  cancelStart?: AbortSignal;
+  /** Gets the `[bridge]` log as soon as there is one, for crashes while the bridge starts. */
+  onLog?: (log: Logger) => void;
+  /** Settings of the process, each with a default. */
+  runtime?: RuntimeOptions;
+  /** Adapters that replace the real ones. Production code leaves them out. */
+  replacements?: Replacements;
 }
