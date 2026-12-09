@@ -2,6 +2,7 @@ import {
   applyPatch,
   configFields,
   mergePatch,
+  sameSetting,
   settingsOf,
   startConfig,
   withUnknownSettings,
@@ -27,12 +28,24 @@ export interface SaveConfigDeps {
   pinned?: ReadonlyMap<ConfigField, string> | undefined;
 }
 
-export const show = (value: unknown) => JSON.stringify(value);
-export const same = (a: unknown, b: unknown) => show(a) === show(b);
-
-/** Says that `source` still wins over the saved `field` on the next start. */
-export const overriddenWarning = (field: ConfigField, source: string, location: string) =>
-  `${field}: saved to ${location}, but ${source} overrides it on the next start`;
+/**
+ * Warns for each patched setting that a flag or an environment variable still wins on the next
+ * start (`source` says which). Returns the patched settings nothing pins.
+ */
+export function warnPinned(
+  patched: Map<ConfigField, unknown>,
+  pinned: ReadonlyMap<ConfigField, string> | undefined,
+  location: string,
+  warn: (message: string) => void,
+): Map<ConfigField, unknown> {
+  const free = new Map<ConfigField, unknown>();
+  for (const [field, value] of patched) {
+    const source = pinned?.get(field);
+    if (source === undefined) free.set(field, value);
+    else warn(`${field}: saved to ${location}, but ${source} overrides it on the next start`);
+  }
+  return free;
+}
 
 /** Rejects a changed host this machine can't listen on: the next start would fail on it. */
 async function checkHosts(hostCheck: HostCheck | undefined, changes: ConfigPatch, base: Config) {
@@ -65,7 +78,7 @@ export async function saveConfigPatch(
 
   const saved = configFields(onDisk);
   const patched = configFields(changes);
-  if ([...patched].some(([field, value]) => !same(saved.get(field), value))) {
+  if ([...patched].some(([field, value]) => !sameSetting(saved.get(field), value))) {
     const file = mergePatch(onDisk, changes);
     await store.save(withUnknownSettings(file, unknown), (warning) => logger.warn(warning));
   }

@@ -45,3 +45,9 @@ export function overriddenFields(
     .filter(([field]) => inFile.has(field))
     .map(([field, override]) => ({ field, file: inFile.get(field), override }));
 }
+
+/** A setting's value as text, for log lines and for comparing values. */
+export const showSetting = (value: unknown) => JSON.stringify(value);
+
+/** Whether two setting values are the same (deep, by their JSON text). */
+export const sameSetting = (a: unknown, b: unknown) => showSetting(a) === showSetting(b);

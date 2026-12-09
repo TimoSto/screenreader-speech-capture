@@ -2,6 +2,8 @@ import {
   applyPatch,
   configFields,
   mergeConfig,
+  sameSetting,
+  showSetting,
   type CheckedConfigPatch,
   type Config,
   type ConfigField,
@@ -10,7 +12,7 @@ import type { ManageConfig } from '../ports/in/manage-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import type { Logger } from '../ports/out/logger.js';
-import { overriddenWarning, same, saveConfigPatch, show } from '../support/save-config.js';
+import { saveConfigPatch, warnPinned } from '../support/save-config.js';
 import type { StartupConfig } from '../contracts/startup-config.js';
 
 interface ConfigServiceDeps {
@@ -78,9 +80,9 @@ export class ConfigService implements ManageConfig, StartupConfig {
       const before = configFields(this.#active);
       this.#active = mergeConfig(this.#active, changes);
       for (const [field, value] of configFields(changes)) {
-        if (same(value, before.get(field))) continue;
+        if (sameSetting(value, before.get(field))) continue;
         this.#deps.logger.info(
-          `${field}: ${show(before.get(field))} → ${show(value)}, saved to ${this.#deps.store.location}`,
+          `${field}: ${showSetting(before.get(field))} → ${showSetting(value)}, saved to ${this.#deps.store.location}`,
         );
       }
       return this.#active;
@@ -107,12 +109,13 @@ export class ConfigService implements ManageConfig, StartupConfig {
   #log(patched: Map<ConfigField, unknown>) {
     const { logger, pinned, store } = this.#deps;
     const running = configFields(this.#active);
-    for (const [field, value] of patched) {
-      const source = pinned?.get(field);
-      if (source !== undefined) {
-        logger.warn(overriddenWarning(field, source, store.location));
-      } else if (!same(value, running.get(field))) {
-        logger.info(`${field}: ${show(running.get(field))} → ${show(value)} on the next start`);
+    for (const [field, value] of warnPinned(patched, pinned, store.location, (m) =>
+      logger.warn(m),
+    )) {
+      if (!sameSetting(value, running.get(field))) {
+        logger.info(
+          `${field}: ${showSetting(running.get(field))} → ${showSetting(value)} on the next start`,
+        );
       }
     }
   }
