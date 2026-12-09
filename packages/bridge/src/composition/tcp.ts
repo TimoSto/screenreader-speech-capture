@@ -9,7 +9,7 @@ import { CaptureState } from '../domain/capture-state.js';
 import type { Config, ConfigField } from '../domain/config/index.js';
 import { createOperatorPrompt } from './prompt.js';
 import { tcpStartupHints } from './tcp-startup-hints.js';
-import type { TestSeams } from './test-seams.js';
+import type { Replacements, RuntimeOptions } from './options.js';
 
 interface TcpCaptureOptions {
   config: Config;
@@ -27,7 +27,8 @@ interface TcpCaptureOptions {
     /** `[config]` log of the startup, where the prompt warns too. */
     config: Logger;
   };
-  seams: Pick<TestSeams, 'prompt'>;
+  replacements: Pick<Replacements, 'prompt'>;
+  runtime: Pick<RuntimeOptions, 'interactive'>;
   /** Aborted to give up a pending question on the console. */
   cancelStart: AbortSignal | undefined;
 }
@@ -40,13 +41,14 @@ export function buildTcpCapture(options: TcpCaptureOptions): {
   captureState: CaptureState;
   tcpStartup: TcpStartup;
 } {
-  const { config, clock, logs, seams } = options;
+  const { config, clock, logs, replacements, runtime } = options;
   const captureState = new CaptureState(() => clock.now());
   const tcp = new TcpListener(options.speech, captureState, logs.capture, clock);
   const prompt =
-    seams.prompt === undefined
-      ? createOperatorPrompt((message) => logs.config.warn(message), options.cancelStart)
-      : seams.prompt;
+    replacements.prompt ??
+    (runtime.interactive === false
+      ? undefined
+      : createOperatorPrompt((message) => logs.config.warn(message), options.cancelStart));
   const tcpStartup = new TcpStartupService({
     listener: {
       start: (port) => tcp.start({ ...config.tcp, port }),
@@ -54,7 +56,7 @@ export function buildTcpCapture(options: TcpCaptureOptions): {
     },
     config: options.startupConfig,
     hints: tcpStartupHints(options.configLocation, options.pinned.get('tcp.port')),
-    ...(prompt === null || prompt === undefined ? {} : { prompt }),
+    ...(prompt === undefined ? {} : { prompt }),
     configLocation: options.configLocation,
     logger: logs.config,
   });

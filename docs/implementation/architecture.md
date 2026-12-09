@@ -176,10 +176,13 @@ packages/bridge/src/
     out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
     out/net/         HostCheck by listening on the host for a moment
-  main.ts            composition root: startBridge, the only place adapters are wired to ports
-  composition/       its helpers: logging, building the speech core, TCP capture, native
-                     input, the HTTP server, the supervisors, loading
-                     robotjs / koffi, `TestSeams` (what tests may replace).
+  main.ts            the package's public API (startBridge, saveConfig, the forced kill, the
+                     output flush); delegates to composition/
+  composition/       the composition root, the only place adapters are wired to ports:
+                     `bridge.ts` (assembleBridge: the startup sequence), logging, building the
+                     speech core, TCP capture, native input, the HTTP server, the supervisors,
+                     loading robotjs / koffi; `options.ts`: `RuntimeOptions` (process settings
+                     with defaults) and `Replacements` (adapters tests replace).
                      Rules belong in the services; this only constructs and connects
   bin/cli.ts         executable: wires main.ts (startBridge, saveConfig, the forced kill, the
                      output flush) and the process into the CLI adapter (adapters/in/cli/run.ts)
@@ -265,7 +268,7 @@ be required to build or start it:
 - `@jitsi/robotjs` is an **optional dependency** (external in the bundle because it is listed in
   `optionalDependencies`), loaded with a dynamic `import()` in `composition/input.ts`. If loading
   fails, the bridge starts with the disabled injector and logs why. Tests pass an injector through
-  `TestSeams.inputInjector`. pnpm doesn't run its install script (`allowBuilds` in
+  `Replacements.inputInjector`. pnpm doesn't run its install script (`allowBuilds` in
   `pnpm-workspace.yaml`): the prebuilt binaries ship in the package.
 - Key-name parsing (`KeyChord`) lives in the domain and knows no robotjs names. The adapter maps
   them, so another `InputInjector` can replace it.

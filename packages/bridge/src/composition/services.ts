@@ -9,9 +9,10 @@ import { SupervisedService } from '../application/services/supervised-service.js
 import type { ProcessSupervisor } from '../application/contracts/process-supervisor.js';
 import { serviceSettings, type ServiceName } from '../domain/child-service.js';
 import type { Config } from '../domain/config/index.js';
-import type { TestSeams } from './test-seams.js';
+import type { Replacements, RuntimeOptions } from './options.js';
 
-type ServiceOptions = Pick<TestSeams, 'playwrightDir' | 'playwrightLaunch' | 'mcpLaunch'>;
+type ServiceOptions = Pick<RuntimeOptions, 'playwrightDir'> &
+  Pick<Replacements, 'playwrightLaunch' | 'mcpLaunch'>;
 
 /** One supervisor per child service, not started yet (`ChildServicesService` runs them). */
 export function createSupervisors(

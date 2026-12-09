@@ -83,8 +83,8 @@ project and links into `docs/`.
 - **Domain / application:** unit tests against in-memory fakes of the driven ports (fake clock,
   the real `SpeechLog`, fake input injector), with no sockets or processes involved.
 - **Bridge integration:** `packages/bridge/test/*.test.ts` start a real bridge (real TCP and HTTP
-  sockets, temporary config dir) through `test/helpers.ts`. `startBridge` takes `TestSeams`
-  (`composition/test-seams.ts`): fake clock, recording input injector and window system, short SSE
+  sockets, temporary config dir) through `test/helpers.ts`. `startBridge` takes `replacements`
+  and `runtime` (`composition/options.ts`): fake clock, recording input injector and window system, short SSE
   ping, a temp Playwright dir. Test bridges run with Playwright and MCP off (`testOverrides`); the
   service tests pass `playwrightLaunch` / `mcpLaunch` to run `test/fixtures/fake-service.mjs`
   instead, so nothing is installed. The robotjs adapter is tested with a fake robotjs module here.
