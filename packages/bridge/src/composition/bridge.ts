@@ -4,9 +4,7 @@ import { SERVICE_ROUTES } from '../adapters/common/net/service-route.js';
 import { bridgeApiUrl } from '../adapters/in/web-ui/ui-mount.js';
 import { SystemClock } from '../adapters/out/clock/system-clock.js';
 import { readySummary } from '../adapters/out/log/ready-summary.js';
-import type { GetStatus } from '../application/ports/in/get-status.js';
-import type { ManageSessions } from '../application/ports/in/manage-sessions.js';
-import type { ManageSpeech } from '../application/ports/in/manage-speech.js';
+import type { Bridge } from '../application/ports/in/run-bridge.js';
 import { StartupError } from '../application/ports/out/listener.js';
 import type { Logger } from '../application/ports/out/logger.js';
 import { BridgeLifecycleService } from '../application/services/bridge-lifecycle-service.js';
@@ -42,22 +40,6 @@ export interface BridgeOptions {
   replacements?: Replacements;
 }
 
-export interface Bridge {
-  readonly tcpPort: number;
-  readonly httpPort: number;
-  readonly speech: ManageSpeech;
-  readonly sessions: ManageSessions;
-  /** The status as `GET /api/v1/status` reports it; still readable after `stop()`. */
-  readonly status: GetStatus;
-  /** The `[bridge]` log, for lifecycle messages from outside (signals, crashes). */
-  readonly log: Logger;
-  /**
-   * Stops the bridge (docs/usage/operations.md#shutdown). `reason`, for example the signal, goes
-   * into the log. Calling it again returns the same shutdown.
-   */
-  stop(reason?: string): Promise<void>;
-}
-
 /** A busy port needs no stack: the message says what to do. Anything else is unexpected. */
 function describeStartFailure(error: unknown): string {
   if (error instanceof StartupError) return error.message;
@@ -69,7 +51,7 @@ function describeStartFailure(error: unknown): string {
  * Any other failure to start is written to the bridge log before the promise rejects, and so is
  * a failure to stop.
  */
-export async function assembleBridge(options: BridgeOptions): Promise<Bridge> {
+export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   const { version } = options;
   const replacements = options.replacements ?? {};
   const runtime = options.runtime ?? {};
@@ -107,7 +89,7 @@ export async function assembleBridge(options: BridgeOptions): Promise<Bridge> {
       onListenerError: (error) =>
         bridgeLogger.error(`event listener failed: ${errorDetail(error)}`),
     });
-    const supervisors = createSupervisors(config, { ...runtime, ...replacements }, log, clock);
+    const supervisors = createSupervisors(config, runtime, replacements, log, clock);
     const configService = new ConfigService({
       store,
       logger: configLogger,
