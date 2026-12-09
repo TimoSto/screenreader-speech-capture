@@ -84,6 +84,11 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
       return api.clear(scope);
     },
 
+    /** Rejects with the reason; the table empties through the feed (the bridge's `clear` event). */
+    clearAll(): Promise<void> {
+      return api.clearAll();
+    },
+
     /** Rejects with the reason; the new entry arrives through the feed, so nothing is added here. */
     addMarker(label: string): Promise<void> {
       return api.addMarker(label);

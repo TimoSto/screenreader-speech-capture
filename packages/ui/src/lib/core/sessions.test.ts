@@ -3,6 +3,7 @@ import type { SessionDto } from '@screenreader-speech-capture/shared';
 import {
   describeSession,
   formatDuration,
+  hasSpeech,
   parseScope,
   scopeAfterDelete,
   selectedScope,
@@ -119,5 +120,20 @@ describe('scopeAfterDelete', () => {
   it('has none left when it was the only one, or is not in the list', () => {
     expect(scopeAfterDelete(1, [session({ id: 1 })])).toBeNull();
     expect(scopeAfterDelete(9, sessions)).toBeNull();
+  });
+});
+
+describe('hasSpeech', () => {
+  it('is false without entries in sessions or outside them', () => {
+    expect(hasSpeech([], 0)).toBe(false);
+    expect(hasSpeech([session({ entries: 0 })], 0)).toBe(false);
+  });
+
+  it('is true with entries outside sessions only', () => {
+    expect(hasSpeech([], 2)).toBe(true);
+  });
+
+  it('is true with entries in a session only', () => {
+    expect(hasSpeech([session({ entries: 0 }), session({ id: 8, entries: 1 })], 0)).toBe(true);
   });
 });

@@ -47,8 +47,11 @@ export interface BridgeApi {
   endSession(id: number): Promise<void>;
   /** Deletes an ended session and its speech (the bridge refuses the current one). */
   deleteSession(id: number): Promise<void>;
-  /** Clears the speech of the current session or of `none` (`session`: an id or `none`); it keeps running. */
-  clearSpeech(session: SessionScope): Promise<void>;
+  /**
+   * Clears the speech of the current session or of `none` (`session`: an id or `none`); it keeps
+   * running. With `null`, wipes all speech and all ended sessions; the current session stays, empty.
+   */
+  clearSpeech(session: SessionScope | null): Promise<void>;
   /** The configuration in use (`active`) or the one the next start will use (`saved`). */
   config(view: 'active' | 'saved'): Promise<ConfigDto>;
   /** The settings a flag or environment variable sets: the config file can't change them. */
@@ -155,7 +158,7 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
       await call('DELETE', `/sessions?session=${id}`);
     },
     clearSpeech: async (session) => {
-      await call('DELETE', `/speech?session=${session}`);
+      await call('DELETE', session === null ? '/speech' : `/speech?session=${session}`);
     },
     config: (view) => read('GET', `/config?view=${view}`, ConfigSchema),
     configOverrides: () => read('GET', '/config/overrides', ConfigOverridesSchema),

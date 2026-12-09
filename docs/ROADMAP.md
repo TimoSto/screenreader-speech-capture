@@ -71,6 +71,7 @@ GitHub issues. This file only tracks milestones.
 - [x] Navigation rail (Monitor `/ui/`, Settings `/ui/settings`, Setup `/ui/setup`)
 - [x] Context pane: sessions (newest first, follow the current one, new / end session dialogs, selection in `?session=`; the list is still polled every 3 s; the speech table has an SSE feed, the list could use its `session` events)
 - [x] Clear the speech of the current session or of "Records outside sessions" from the log's toolbar (confirm dialog, the session keeps running)
+- [x] Clear all speech and all ended sessions from the sessions pane (confirm dialog naming the ended sessions; disabled without speech, hidden while collapsed)
 - [x] Delete an ended session from the log's toolbar (confirm dialog, then the next session is selected)
 - [x] Speech table per session: `#id name` heading, received / spoken text / seq columns, follows new
       rows. A live scope (current session, outside sessions) replays the buffer and follows the SSE

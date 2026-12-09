@@ -43,6 +43,11 @@ export interface SpeechApi {
    * keeps running and the table empties through the feed. Rejects with the bridge's message.
    */
   clear(scope: SessionScope): Promise<void>;
+  /**
+   * Wipes all speech and all ended sessions; the current session keeps running, empty. The table
+   * empties through the feed. Rejects with the bridge's message.
+   */
+  clearAll(): Promise<void>;
 }
 
 /**

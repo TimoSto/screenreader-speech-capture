@@ -31,6 +31,7 @@ const props = (patch: Record<string, unknown> = {}) => ({
   onSelect: () => {},
   onStart: () => Promise.resolve(),
   onEnd: () => Promise.resolve(),
+  onClearAll: () => Promise.resolve(),
   ...patch,
 });
 
@@ -99,6 +100,7 @@ describe('SessionsPane collapsing', () => {
     await render(SessionsPane, props({ collapsed: true, onToggleCollapse: () => {} }));
     await expect.poll(() => innerExpanded('Expand sessions')).toBe('false');
     await expect.element(page.getByTitle('End session #7')).toBeVisible();
+    expect(page.getByTitle('Clear all speech').elements()).toHaveLength(0);
     expect(document.querySelector('[role="listbox"]')).toBeNull();
     expect(document.querySelector('section[aria-labelledby]')).not.toBeNull();
   });
@@ -182,7 +184,7 @@ describe('SessionsPane', () => {
     await render(SessionsPane, props({ currentId: null }));
     expect(page.getByTitle('Start a session').elements()).toHaveLength(1);
     expect(page.getByTitle('End session #7').elements()).toHaveLength(0);
-    expect(document.querySelector('header md-icon')?.textContent).toBe('play_arrow');
+    expect(document.querySelector('md-icon-button.start md-icon')?.textContent).toBe('play_arrow');
   });
 
   const option = (name: RegExp) => page.getByRole('option', { name });
@@ -190,9 +192,13 @@ describe('SessionsPane', () => {
   const second = /explore header/;
   const outside = /Records outside sessions/;
 
-  /** Focus starts on the collapse button, so one Tab goes to the start button and two to the list. */
+  /**
+   * Focus starts on the collapse button, so one Tab goes to the clear button, two to the start
+   * button and three to the list.
+   */
   const tabIntoList = async () => {
     (document.querySelector('md-icon-button.collapse') as HTMLElement).focus();
+    await userEvent.tab();
     await userEvent.tab();
     await userEvent.tab();
   };
@@ -312,7 +318,14 @@ describe('SessionsPane', () => {
   it('is a single tab stop on "Records outside sessions" without any session', async () => {
     await render(
       SessionsPane,
-      props({ sessions: [], currentId: null, selectedId: 'none', onToggleCollapse: () => {} }),
+      props({
+        sessions: [],
+        currentId: null,
+        selectedId: 'none',
+        // The clear button is a tab stop only while there is speech to clear.
+        outsideEntries: 3,
+        onToggleCollapse: () => {},
+      }),
     );
     await tabIntoList();
     await expect.element(option(outside)).toHaveFocus();
@@ -431,6 +444,50 @@ describe('SessionsPane', () => {
     await page.getByTitle('End session #7').click();
     await expect.element(page.getByText('Drop session #7?')).toBeVisible();
     await expect.element(page.getByText(/has no entries, so ending it deletes it/)).toBeVisible();
+  });
+
+  describe('clearing all speech', () => {
+    const isDisabled = () =>
+      document.querySelector<HTMLElement & { disabled: boolean }>(
+        'md-icon-button[title="Clear all speech"]',
+      )?.disabled;
+
+    it('is disabled without speech in sessions or outside them', async () => {
+      await render(SessionsPane, props({ sessions: [{ ...live, entries: 0 }], outsideEntries: 0 }));
+      await expect.poll(isDisabled).toBe(true);
+    });
+
+    it('is enabled with speech in a session', async () => {
+      await render(SessionsPane, props({ outsideEntries: 0 }));
+      await expect.poll(isDisabled).toBe(false);
+    });
+
+    it('is enabled with speech outside sessions only', async () => {
+      await render(
+        SessionsPane,
+        props({ sessions: [], currentId: null, selectedId: 'none', outsideEntries: 4 }),
+      );
+      await expect.poll(isDisabled).toBe(false);
+    });
+
+    it('asks first, naming the ended sessions, and clears on confirm', async () => {
+      const onClearAll = vi.fn(() => Promise.resolve());
+      await render(SessionsPane, props({ onClearAll }));
+      await page.getByTitle('Clear all speech').click();
+      await expect.element(page.getByText('Clear all speech?')).toBeVisible();
+      await expect.element(page.getByText(/1 ended session/)).toBeVisible();
+      expect(onClearAll).not.toHaveBeenCalled();
+      await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+      await vi.waitFor(() => expect(onClearAll).toHaveBeenCalledTimes(1));
+    });
+
+    it('clears nothing when the question is cancelled', async () => {
+      const onClearAll = vi.fn(() => Promise.resolve());
+      await render(SessionsPane, props({ onClearAll }));
+      await page.getByTitle('Clear all speech').click();
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      expect(onClearAll).not.toHaveBeenCalled();
+    });
   });
 
   it('pins a "Records outside sessions" row with its entry count below the list', async () => {

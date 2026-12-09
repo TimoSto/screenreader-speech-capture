@@ -78,6 +78,18 @@ test('a refused clear shows why, and the speech stays', async ({ page, stub }) =
   await expect(page.getByRole('cell', { name: 'still here' })).toBeAttached();
 });
 
+test('a refused clear of all speech shows why, and the speech stays', async ({ page, stub }) => {
+  oneSession(stub, { current: false });
+  stub.refuse('DELETE /speech', 'SERVICE_UNAVAILABLE', MESSAGE);
+  await open(page);
+
+  await button(page, 'Clear all speech').click();
+  await button(page, 'Clear all').click();
+
+  await expect(alert(page)).toBeVisible();
+  await expect(page.getByRole('option', { name: /^checkout,/ })).toBeAttached();
+});
+
 test('a refused delete shows why, and the session stays', async ({ page, stub }) => {
   oneSession(stub, { current: false });
   stub.refuse('DELETE /sessions', 'SERVICE_UNAVAILABLE', MESSAGE);
