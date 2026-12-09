@@ -12,7 +12,7 @@ input); much of it is **not implemented yet**. Check `docs/ROADMAP.md` for what 
 `packages/bridge`, `packages/shared` and `tools/fake-speech` are real (M1 capture core), and
 `packages/client` has the M2 library, version check, CLI and SSE live feed (`onSpeech` / `tail`).
 The bridge also supervises the Playwright server and Playwright MCP (M3: `SupervisedService` in the
-application supervises, on the processes of `adapters/out/process`, `adapters/out/npm` the per-version npm install, `adapters/out/playwright`
+application supervises, its run state is the domain's `ServiceRun`, on the processes of `adapters/out/process`, `adapters/out/npm` the per-version npm install, `adapters/out/playwright`
 installs and runs the configured Playwright version, `adapters/out/mcp` runs the `@playwright/mcp`
 dependency). Native input (M4) is real too: `NativeInputService` + `InputInjector` port in the
 bridge (robotjs adapter, optional dependency, `DisabledInputInjector` fallback), `NativeInput` in
