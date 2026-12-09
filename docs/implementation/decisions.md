@@ -1297,3 +1297,16 @@ A read goes through the use case the API uses for it. The listener and connectio
 `status.status().tcp`, not from `CaptureState`, so the tests check what `GET /status` reports and the
 domain class can change without changing the handle. The write side (`TrackCapture`) stays with the
 TCP listener: no caller of `startBridge` reports capture events.
+
+## Saving the config is a support function, not a service another service builds
+
+`ConfigService` (the running bridge) and `ConfigBootstrapService` (before it runs, for the CLI)
+save a patch the same way: read the file as it is now, validate on top of what the next start
+uses, check the hosts, write. That algorithm is `saveConfigPatch` in
+`application/support/save-config.ts`, and both services call it. Before, the bootstrap service
+built a `ConfigService` with an ad-hoc `Logger` to reach it.
+
+A factory port for `ConfigService` was rejected: both services depend only on ports and support
+code, so the layers were already right, and a port would only hide a function call. The same goes
+for `SpeechLog`: it applies `firstSeqOfRun` to the start time it is given, so the composition
+root only passes the time (`seq keeps rising across restarts`, above).

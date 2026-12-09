@@ -1,3 +1,4 @@
+import { firstSeqOfRun } from '@screenreader-speech-capture/shared/rules';
 import { AppError, invalidField } from './errors.js';
 import { markerLabel } from './label.js';
 import { SeqQueue } from './seq-queue.js';
@@ -37,7 +38,7 @@ export interface SessionStart {
  * rules are enforced here:
  *
  * - Every entry gets the next `seq` and the current session's id. `seq` keeps counting across
- *   clears. It starts at `runStart`, as do the session ids: the bridge passes its start time, so
+ *   clears. It starts at `firstSeqOfRun(runStartedAt)`, as do the session ids: the bridge passes its start time, so
  *   both rise across restarts and a run never gives out another run's number.
  * - The entries are capped at `maxEntries`: the oldest are dropped, and a read from before a
  *   dropped entry is `truncated` (for a session's reads, only if that session lost entries). A read
@@ -74,8 +75,13 @@ export class SpeechLog {
 
   readonly #onEvent: SpeechListener;
 
-  /** @param onEvent Gets every change (the composition root publishes it on the event bus). */
-  constructor(maxEntries: number, runStart = 1, onEvent: SpeechListener = () => {}) {
+  /**
+   * @param runStartedAt When the run started, in milliseconds: the first `seq` and session id come from it.
+   * @param onEvent Gets every change (the composition root publishes it on the event bus).
+   */
+  constructor(maxEntries: number, runStartedAt = 1, onEvent: SpeechListener = () => {}) {
+    // Where the run's `seq` starts is a contract rule (`shared/rules`), applied here.
+    const runStart = firstSeqOfRun(runStartedAt);
     this.#onEvent = onEvent;
     this.#maxEntries = maxEntries;
     this.#runStart = runStart;

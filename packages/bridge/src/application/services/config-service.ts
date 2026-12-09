@@ -2,21 +2,15 @@ import {
   applyPatch,
   configFields,
   mergeConfig,
-  mergePatch,
-  settingsOf,
-  startConfig,
-  withUnknownSettings,
   type CheckedConfigPatch,
   type Config,
   type ConfigField,
-  type ConfigPatch,
 } from '../../domain/config/index.js';
-import { invalidField } from '../../domain/errors.js';
 import type { ManageConfig } from '../ports/in/manage-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import type { Logger } from '../ports/out/logger.js';
-import { readConfigFile } from '../support/read-config-file.js';
+import { overriddenWarning, same, saveConfigPatch, show } from '../support/save-config.js';
 import type { StartupConfig } from '../contracts/startup-config.js';
 
 interface ConfigServiceDeps {
@@ -32,9 +26,6 @@ interface ConfigServiceDeps {
    */
   pinned?: ReadonlyMap<ConfigField, string>;
 }
-
-const show = (value: unknown) => JSON.stringify(value);
-const same = (a: unknown, b: unknown) => show(a) === show(b);
 
 /**
  * The configuration (`GET` / `PUT /api/v1/config`). The configuration in use never changes while
@@ -103,46 +94,12 @@ export class ConfigService implements ManageConfig, StartupConfig {
     return result;
   }
 
-  /**
-   * What the next start uses if the file is `file`: defaults, the file, and the settings a flag
-   * or an environment variable pins (they keep their value from the start).
-   */
-  #nextStart(file: CheckedConfigPatch): Config {
-    const pinned = settingsOf(this.#active, this.#deps.pinned?.keys() ?? []);
-    return startConfig(file, pinned);
-  }
-
-  /** Rejects a changed host this machine can't listen on: the next start would fail on it. */
-  async #checkHosts(changes: ConfigPatch, base: Config) {
-    const { hostCheck } = this.#deps;
-    if (hostCheck === undefined) return;
-    for (const field of ['tcp.host', 'http.host'] as const) {
-      const host = configFields(changes).get(field);
-      if (typeof host !== 'string' || host === configFields(base).get(field)) continue;
-      const problem = await hostCheck.cannotListen(host);
-      if (problem !== undefined) throw invalidField(field, problem);
-    }
-  }
-
-  /**
-   * Validates `patch` and saves it on top of the config file as it is now, not as it was at the
-   * start: changes made to the file meanwhile stay. Resolves with the patch's changes.
-   */
+  /** Saves `patch` (see {@link saveConfigPatch}) and remembers what the next start will use. */
   async #save(patch: unknown): Promise<CheckedConfigPatch> {
-    const { store, logger } = this.#deps;
-    const { file: onDisk, unknown, warnings } = await readConfigFile(store);
-    for (const warning of warnings) logger.warn(warning);
-    const base = this.#nextStart(onDisk);
-    const { changes, merged } = applyPatch(base, patch);
-    await this.#checkHosts(changes, base);
-
-    // Saved first: if the file can't be written, nothing has changed.
-    const saved = configFields(onDisk);
-    const patched = configFields(changes);
-    if ([...patched].some(([field, value]) => !same(saved.get(field), value))) {
-      const file = mergePatch(onDisk, changes);
-      await store.save(withUnknownSettings(file, unknown), (warning) => logger.warn(warning));
-    }
+    const { changes, merged } = await saveConfigPatch(
+      { ...this.#deps, active: this.#active },
+      patch,
+    );
     this.#saved = merged;
     return changes;
   }
@@ -153,9 +110,7 @@ export class ConfigService implements ManageConfig, StartupConfig {
     for (const [field, value] of patched) {
       const source = pinned?.get(field);
       if (source !== undefined) {
-        logger.warn(
-          `${field}: saved to ${store.location}, but ${source} overrides it on the next start`,
-        );
+        logger.warn(overriddenWarning(field, source, store.location));
       } else if (!same(value, running.get(field))) {
         logger.info(`${field}: ${show(running.get(field))} → ${show(value)} on the next start`);
       }

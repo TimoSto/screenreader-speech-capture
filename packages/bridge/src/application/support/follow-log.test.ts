@@ -22,9 +22,9 @@ const show = (event: WatchEvent) =>
       : event.type;
 
 describe.each(buses)('followLog on %s', (_, createBus) => {
-  function setup(maxEntries = 100, runStart = 1) {
+  function setup(maxEntries = 100, runStartedAt = 1) {
     const events = createBus();
-    const log = speechLog(events, maxEntries, runStart);
+    const log = speechLog(events, maxEntries, runStartedAt);
     const speech = new SpeechService({ log, events, clock });
     const say = (...texts: string[]) => {
       for (const text of texts)
