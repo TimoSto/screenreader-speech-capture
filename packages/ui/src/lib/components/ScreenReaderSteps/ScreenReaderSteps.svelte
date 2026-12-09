@@ -41,8 +41,8 @@
       between JAWS versions).
     </li>
     <li>
-      Select {voice.id} as the Voice in every language the profile lists, apply it to all contexts
-      and save the profile.
+      Select {voice.id} as the Voice in every language the profile lists, apply it to all contexts and
+      save the profile.
     </li>
     <li>
       In Settings Center (Insert+F2), turn off <em>Detect Language Changes</em>, or web pages are
