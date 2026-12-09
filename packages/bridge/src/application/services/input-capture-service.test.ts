@@ -3,11 +3,13 @@ import { getEventListeners } from 'node:events';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   FakeClock,
+  FakeProcessTree,
   FakeWindowSystem,
   MemoryLogger,
   RecordingInputInjector,
   speechLog,
   settle,
+  windowId,
 } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
 import type { Clock } from '../ports/out/clock.js';
@@ -52,6 +54,7 @@ function setup(maxEntries = 100) {
   const input = new NativeInputService({
     injector,
     windows,
+    processTree: new FakeProcessTree(),
     processes,
     clock,
     log,
@@ -142,7 +145,7 @@ describe('InputCaptureService', () => {
       captures.pressKeys({ keys: 'h', capture: { settleMs: 500, firstWithinMs: 100 } }),
     );
     await clock.advance(100);
-    windows.windows.unshift({ handle: 2, pid: 2, title: 'Dialog' });
+    windows.windows.unshift({ id: windowId(2), pid: 2, title: 'Dialog' });
     await clock.advance(500);
     expect(result.value).toMatchObject({
       status: 'no-speech',

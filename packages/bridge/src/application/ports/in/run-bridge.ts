@@ -3,14 +3,12 @@ import type { ManageSessions } from './manage-sessions.js';
 import type { ManageSpeech } from './manage-speech.js';
 
 /**
- * The `[bridge]` log as a started bridge hands it out. Structurally the out-port `Logger`; an
- * in-port may not import an out-port, so it repeats its shape.
+ * What a started bridge lets its driver say in the `[bridge]` log. Only what the driver needs, so
+ * the in-port names no out-port; the out-port `Logger` satisfies it.
  */
-export interface BridgeMessages {
-  error(message: string): void;
+export interface BridgeNotices {
   warn(message: string): void;
-  info(message: string): void;
-  debug(message: string): void;
+  error(message: string): void;
 }
 
 /**
@@ -25,7 +23,7 @@ export interface Bridge {
   /** The status as `GET /api/v1/status` reports it; still readable after `stop()`. */
   readonly status: GetStatus;
   /** The `[bridge]` log, for lifecycle messages from outside (signals, crashes). */
-  readonly log: BridgeMessages;
+  readonly log: BridgeNotices;
   /**
    * Stops the bridge (docs/usage/operations.md#shutdown). `reason`, for example the signal, goes
    * into the log. Calling it again returns the same shutdown.

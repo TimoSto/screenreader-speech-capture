@@ -5,6 +5,7 @@ import type { FocusedWindow, FocusRequest, FocusWindow } from '../ports/in/focus
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ServiceProcesses } from '../contracts/service-processes.js';
+import type { ProcessTree } from '../ports/out/process-tree.js';
 import type { AppWindow, WindowSystem } from '../ports/out/window-system.js';
 import { parseTarget } from '../../domain/native-input.js';
 import { addInputMarker } from '../support/input-marker.js';
@@ -13,6 +14,7 @@ import type { SpeechLog } from '../../domain/speech-log.js';
 
 interface WindowFocusServiceDeps {
   windows: WindowSystem;
+  processTree: ProcessTree;
   /** The input queue: a focus and a key press never interleave. */
   queue: InputQueue;
   /** The processes of the services whose browsers can be focused. */
@@ -79,11 +81,11 @@ export class WindowFocusService implements FocusWindow {
     title: string | undefined,
     signal: AbortSignal,
   ): Promise<AppWindow | undefined> {
-    const { windows, clock } = this.#deps;
+    const { windows, processTree, clock } = this.#deps;
     const tries = title === undefined ? 1 : TITLE_WAIT.timeoutMs / TITLE_WAIT.pollMs + 1;
     for (let attempt = 0; attempt < tries; attempt++) {
       if (attempt > 0) await clock.sleep(TITLE_WAIT.pollMs, signal);
-      const tree = await windows.processTree(pid);
+      const tree = await processTree.treeOf(pid);
       const found = findTargetWindow(await windows.topLevelWindows(), tree, title);
       if (found) return found;
     }

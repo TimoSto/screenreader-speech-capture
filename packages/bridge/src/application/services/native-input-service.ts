@@ -5,8 +5,9 @@ import {
   BROWSER_TARGETS,
   type FocusTarget,
   type ForegroundWindow,
+  type TargetFacts,
   clickInput,
-  isWindowOfTarget,
+  checkTarget,
   keySequence,
   parseTarget,
 } from '../../domain/native-input.js';
@@ -21,6 +22,7 @@ import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { HookedNativeInput, InputHooks } from '../contracts/hooked-native-input.js';
 import type { ServiceProcesses } from '../contracts/service-processes.js';
+import type { ProcessTree } from '../ports/out/process-tree.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
 import { intOption } from '../support/int-option.js';
 import { addInputMarker } from '../support/input-marker.js';
@@ -30,7 +32,9 @@ import type { SpeechLog } from '../../domain/speech-log.js';
 interface NativeInputServiceDeps {
   injector: InputInjector;
   /** Names the window the input goes to, and tells whose it is. */
-  windows: Pick<WindowSystem, 'foregroundWindow' | 'processTree'>;
+  windows: Pick<WindowSystem, 'foregroundWindow'>;
+  /** Tells whose a window is. */
+  processTree: ProcessTree;
   /** The processes of the services whose browsers an input may require. */
   processes: ServiceProcesses;
   clock: Pick<Clock, 'now' | 'sleep'>;
@@ -164,40 +168,31 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     progress: { sentChords: number; totalChords: number },
     text: string,
   ): Promise<ForegroundWindow> {
-    const { windows, processes, logger } = this.#deps;
-    const { service, name } = BROWSER_TARGETS[target];
-    const refuse = (reason: string, window?: ForegroundWindow | null): never => {
-      const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
-      logger.warn(`${text}: ${done}: ${reason}`);
-      throw new AppError('wrong-window', `${done}: ${reason}`, {
-        expectedTarget: target,
-        ...progress,
-        ...(window === undefined ? {} : { window }),
-      });
-    };
+    const { processes, logger } = this.#deps;
+    const root = processes.pid(BROWSER_TARGETS[target].service);
+    const verdict = checkTarget(target, await this.#factsOf(root));
+    if (verdict.ok) return verdict.window;
+    const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
+    logger.warn(`${text}: ${done}: ${verdict.reason}`);
+    throw new AppError('wrong-window', `${done}: ${verdict.reason}`, {
+      expectedTarget: target,
+      ...progress,
+      ...(verdict.window === undefined ? {} : { window: verdict.window }),
+    });
+  }
 
-    const root = processes.pid(service);
-    if (root === null) return refuse(`${name} is not running`);
-    let window: ForegroundWindow | null | undefined;
-    let tree: Set<number>;
+  /** Reads the window in front and the target's process tree, as far as they can be read. */
+  async #factsOf(root: number | null): Promise<TargetFacts> {
+    if (root === null) return { state: 'not-running' };
+    const { windows, processTree } = this.#deps;
     try {
-      window = await windows.foregroundWindow();
-      if (window === undefined) return refuse('the bridge cannot read windows here');
-      if (window === null) return refuse('no window is in front', null);
-      tree = await windows.processTree(root);
+      const window = await windows.foregroundWindow();
+      if (window === undefined) return { state: 'no-window-system' };
+      if (window === null) return { state: 'none-in-front' };
+      return { state: 'in-front', window, tree: await processTree.treeOf(root) };
     } catch (error) {
-      if (error instanceof AppError && error.kind === 'wrong-window') throw error;
-      const reason = errorMessage(error);
-      return refuse(`the window in front could not be checked (${reason})`);
+      return { state: 'unreadable', reason: errorMessage(error) };
     }
-    if (!isWindowOfTarget(window, tree)) {
-      return refuse(
-        `the window in front ("${window.title}", pid ${window.pid}) does not belong to the ` +
-          `browser of ${name}`,
-        window,
-      );
-    }
-    return window;
   }
 
   #checkSupported(chords: readonly KeyChord[]): void {

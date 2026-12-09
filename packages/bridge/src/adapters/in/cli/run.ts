@@ -1,6 +1,6 @@
 import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { ConfigError } from '../../../application/ports/in/prepare-config.js';
-import type { Logger } from '../../../application/ports/out/logger.js';
+import type { BridgeNotices } from '../../../application/ports/in/run-bridge.js';
 import type { ConfigField } from '../../../domain/config/index.js';
 import { AppError } from '../../../domain/errors.js';
 import { type LifecycleProcess, runUntilStopped, type StoppableBridge } from './lifecycle.js';
@@ -15,7 +15,7 @@ export interface StartOptions {
   overrideSources: ReadonlyMap<ConfigField, string>;
   configFile?: string;
   cancelStart: AbortSignal;
-  onLog: (log: Logger) => void;
+  onLog: (log: BridgeNotices) => void;
 }
 
 /** What `save` gets: `saveConfig`'s options (main.ts). */

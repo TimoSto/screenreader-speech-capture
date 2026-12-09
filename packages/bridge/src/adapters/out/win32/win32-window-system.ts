@@ -1,5 +1,9 @@
 import { toError } from '@screenreader-speech-capture/shared/rules';
-import type { AppWindow, WindowSystem } from '../../../application/ports/out/window-system.js';
+import type {
+  AppWindow,
+  WindowId,
+  WindowSystem,
+} from '../../../application/ports/out/window-system.js';
 import type { Availability } from '../../../domain/availability.js';
 import type { ForegroundWindow } from '../../../domain/native-input.js';
 import type { Hwnd, Win32 } from './win32.js';
@@ -35,31 +39,6 @@ export class Win32WindowSystem implements WindowSystem {
     return pid === 0 ? null : { pid, title: win32.title(hwnd) };
   }
 
-  processTree(rootPid: number): Promise<Set<number>> {
-    return this.#settle(() => this.#processTree(rootPid));
-  }
-
-  #processTree(rootPid: number): Set<number> {
-    const children = new Map<number, number[]>();
-    for (const { pid, parentPid } of this.#win32.processes()) {
-      // The System Idle Process is its own parent.
-      if (pid === parentPid) continue;
-      const siblings = children.get(parentPid) ?? [];
-      siblings.push(pid);
-      children.set(parentPid, siblings);
-    }
-    const tree = new Set<number>([rootPid]);
-    const open = [rootPid];
-    for (let pid = open.pop(); pid !== undefined; pid = open.pop()) {
-      for (const child of children.get(pid) ?? []) {
-        if (tree.has(child)) continue;
-        tree.add(child);
-        open.push(child);
-      }
-    }
-    return tree;
-  }
-
   topLevelWindows(): Promise<AppWindow[]> {
     return this.#settle(() => this.#topLevelWindows());
   }
@@ -70,7 +49,7 @@ export class Win32WindowSystem implements WindowSystem {
     for (const hwnd of win32.topLevelWindows()) {
       if (!win32.isVisible(hwnd) || win32.ownerWindow(hwnd) !== 0) continue;
       windows.push({
-        handle: hwnd,
+        id: hwnd as WindowId,
         pid: win32.owner(hwnd).pid,
         title: win32.title(hwnd),
       });
@@ -84,7 +63,7 @@ export class Win32WindowSystem implements WindowSystem {
 
   #bringToFront(window: AppWindow): boolean {
     const win32 = this.#win32;
-    const hwnd = window.handle as Hwnd;
+    const hwnd = window.id as Hwnd;
     if (win32.isMinimized(hwnd)) win32.restore(hwnd);
     if (win32.foreground() === hwnd) return true;
     win32.tapAlt();

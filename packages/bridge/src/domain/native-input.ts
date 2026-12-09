@@ -54,6 +54,60 @@ export const BROWSER_TARGETS: Readonly<Record<FocusTarget, TargetService>> = {
   playwright: { service: 'playwright', name: `the ${SERVICE_TITLES.playwright}` },
 };
 
+/**
+ * What the service found out about the window in front, for {@link checkTarget}: how far the
+ * reading got.
+ */
+export type TargetFacts =
+  /** The target's service isn't running. */
+  | { readonly state: 'not-running' }
+  /** Reading the window or the process tree failed. */
+  | { readonly state: 'unreadable'; readonly reason: string }
+  /** The bridge cannot read windows here. */
+  | { readonly state: 'no-window-system' }
+  /** No window is in front. */
+  | { readonly state: 'none-in-front' }
+  /** The window in front, and the service's pid with every process below it. */
+  | {
+      readonly state: 'in-front';
+      readonly window: ForegroundWindow;
+      readonly tree: ReadonlySet<number>;
+    };
+
+/**
+ * Whether input may go to the window in front: `ok`, or why not. It says no whenever it can't be
+ * told (docs/implementation/decisions.md, "Keys can require a browser, not a window"). `window` is
+ * the one in front when there is one (`null`: none), for the error's details.
+ */
+export type TargetVerdict =
+  | { readonly ok: true; readonly window: ForegroundWindow }
+  | { readonly ok: false; readonly reason: string; readonly window?: ForegroundWindow | null };
+
+export function checkTarget(target: FocusTarget, facts: TargetFacts): TargetVerdict {
+  const { name } = BROWSER_TARGETS[target];
+  switch (facts.state) {
+    case 'not-running':
+      return { ok: false, reason: `${name} is not running` };
+    case 'unreadable':
+      return { ok: false, reason: `the window in front could not be checked (${facts.reason})` };
+    case 'no-window-system':
+      return { ok: false, reason: 'the bridge cannot read windows here' };
+    case 'none-in-front':
+      return { ok: false, reason: 'no window is in front', window: null };
+    case 'in-front': {
+      const { window, tree } = facts;
+      if (isWindowOfTarget(window, tree)) return { ok: true, window };
+      return {
+        ok: false,
+        reason:
+          `the window in front ("${window.title}", pid ${window.pid}) does not belong to ` +
+          `the browser of ${name}`,
+        window,
+      };
+    }
+  }
+}
+
 /** The browser a request names in `field`; `invalid` for any other value. */
 export function parseTarget(field: string, value: string): TargetService {
   if (!Object.hasOwn(BROWSER_TARGETS, value))

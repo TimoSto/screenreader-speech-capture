@@ -1,9 +1,9 @@
 import { errorDetail } from '@screenreader-speech-capture/shared/rules';
-import type { Logger } from '../../../application/ports/out/logger.js';
+import type { BridgeNotices } from '../../../application/ports/in/run-bridge.js';
 
 /** What the lifecycle needs from a running bridge. */
 export interface StoppableBridge {
-  readonly log: Logger;
+  readonly log: BridgeNotices;
   stop(reason?: string): Promise<void>;
 }
 
@@ -56,14 +56,14 @@ export function shutdownSignals(platform: NodeJS.Platform): NodeJS.Signals[] {
  * Resolves once started; rejects like `start`.
  */
 export async function runUntilStopped(
-  start: (cancel: AbortSignal, logTo: (log: Logger) => void) => Promise<StoppableBridge>,
+  start: (cancel: AbortSignal, logTo: (log: BridgeNotices) => void) => Promise<StoppableBridge>,
   proc: LifecycleProcess,
   options: LifecycleOptions,
 ): Promise<void> {
   const { timeoutMs = SHUTDOWN_TIMEOUT_MS, flush, onForcedExit, report } = options;
   // Set once `start` resolves. The signal handlers below are installed before that.
   let bridge: StoppableBridge | undefined = undefined;
-  let log: Logger | undefined = undefined;
+  let log: BridgeNotices | undefined = undefined;
   let earlySignal: string | undefined;
   let stopping = false;
   let exiting = false;
