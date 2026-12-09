@@ -3,8 +3,10 @@ import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { AppError } from './errors.js';
 import {
   BROWSER_TARGETS,
+  checkTarget,
   clickInput,
   findTargetWindow,
+  isWindowOfTarget,
   keySequence,
   parseTarget,
 } from './native-input.js';
@@ -16,6 +18,42 @@ const windows = [
   { pid: 2, title: 'Checkout - Chromium' },
 ];
 const tree = new Set([2, 3]);
+
+describe('isWindowOfTarget', () => {
+  it('is whether the window belongs to a process of the tree', () => {
+    expect(isWindowOfTarget({ pid: 3 }, tree)).toBe(true);
+    expect(isWindowOfTarget({ pid: 1 }, tree)).toBe(false);
+  });
+});
+
+describe('checkTarget', () => {
+  const front = { pid: 3, title: 'Cart - Chromium' };
+
+  it('allows the window in front when it is of the target tree', () => {
+    expect(checkTarget('mcp', { root: 2, foreground: front, tree })).toEqual({
+      ok: true,
+      window: front,
+    });
+  });
+
+  it.each([
+    ['the service is not running', { root: null }, /is not running/, undefined],
+    ['windows cannot be read', { root: 2 }, /cannot read windows here/, undefined],
+    ['no window is in front', { root: 2, foreground: null }, /no window is in front/, null],
+    ['reading failed', { root: 2, unreadable: 'boom' }, /could not be checked \(boom\)/, undefined],
+    [
+      'the window is of another process',
+      { root: 2, foreground: { pid: 1, title: 'Other' }, tree },
+      /"Other", pid 1\) does not belong to the browser of/,
+      { pid: 1, title: 'Other' },
+    ],
+  ])('refuses when %s', (_what, facts, reason, window) => {
+    const verdict = checkTarget('mcp', facts);
+    expect(verdict.ok).toBe(false);
+    expect('reason' in verdict ? verdict.reason : '').toMatch(reason);
+    expect('window' in verdict ? verdict.window : undefined).toEqual(window);
+  });
+});
 
 describe('findTargetWindow', () => {
   it('takes the front-most window of the tree that has a title', () => {

@@ -5,8 +5,9 @@ import {
   BROWSER_TARGETS,
   type FocusTarget,
   type ForegroundWindow,
+  type TargetFacts,
   clickInput,
-  isWindowOfTarget,
+  checkTarget,
   keySequence,
   parseTarget,
 } from '../../domain/native-input.js';
@@ -168,39 +169,26 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     text: string,
   ): Promise<ForegroundWindow> {
     const { windows, processTree, processes, logger } = this.#deps;
-    const { service, name } = BROWSER_TARGETS[target];
-    const refuse = (reason: string, window?: ForegroundWindow | null): never => {
-      const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
-      logger.warn(`${text}: ${done}: ${reason}`);
-      throw new AppError('wrong-window', `${done}: ${reason}`, {
-        expectedTarget: target,
-        ...progress,
-        ...(window === undefined ? {} : { window }),
-      });
-    };
-
-    const root = processes.pid(service);
-    if (root === null) return refuse(`${name} is not running`);
-    let window: ForegroundWindow | null | undefined;
-    let tree: Set<number>;
-    try {
-      window = await windows.foregroundWindow();
-      if (window === undefined) return refuse('the bridge cannot read windows here');
-      if (window === null) return refuse('no window is in front', null);
-      tree = await processTree.treeOf(root);
-    } catch (error) {
-      if (error instanceof AppError && error.kind === 'wrong-window') throw error;
-      const reason = errorMessage(error);
-      return refuse(`the window in front could not be checked (${reason})`);
+    const root = processes.pid(BROWSER_TARGETS[target].service);
+    let facts: TargetFacts = { root };
+    if (root !== null) {
+      try {
+        const foreground = await windows.foregroundWindow();
+        facts = { root, ...(foreground === undefined ? {} : { foreground }) };
+        if (foreground) facts = { ...facts, tree: await processTree.treeOf(root) };
+      } catch (error) {
+        facts = { root, unreadable: errorMessage(error) };
+      }
     }
-    if (!isWindowOfTarget(window, tree)) {
-      return refuse(
-        `the window in front ("${window.title}", pid ${window.pid}) does not belong to the ` +
-          `browser of ${name}`,
-        window,
-      );
-    }
-    return window;
+    const verdict = checkTarget(target, facts);
+    if (verdict.ok) return verdict.window;
+    const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
+    logger.warn(`${text}: ${done}: ${verdict.reason}`);
+    throw new AppError('wrong-window', `${done}: ${verdict.reason}`, {
+      expectedTarget: target,
+      ...progress,
+      ...(verdict.window === undefined ? {} : { window: verdict.window }),
+    });
   }
 
   #checkSupported(chords: readonly KeyChord[]): void {
