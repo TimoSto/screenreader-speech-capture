@@ -227,7 +227,8 @@ export default defineConfig({
 - **Attaches the transcript** of the test's session to the Playwright report.
 
 It also provides the [native input](native-input.md) as fixtures: `click`, `pressKeys`,
-`recordKeys`, `recordClick` and `setFocus`.
+`recordKeys`, `recordClick` and `setFocus`, and `walkKeys` to
+[walk with a key](#walking-with-a-key).
 
 Diagram: [A test with the fixture, step by step](flows/playwright-mcp.md#a-test-with-the-fixture-step-by-step).
 
@@ -342,7 +343,7 @@ If your suite differs:
   focus the other one with `speechClient.setFocus(otherPage)`. A worker-scoped fixture can't use
   `speech`, which belongs to one test.
 - **It has a fixture with the same name** as one of these: `speech…`, `click`, `pressKeys`,
-  `recordKeys`, `recordClick` or `setFocus`. If its scope or `auto` differs, the tests don't load
+  `recordKeys`, `recordClick`, `setFocus` or `walkKeys`. If its scope or `auto` differs, the tests don't load
   (`Fixture "…" has already been registered`); otherwise the later argument silently replaces the
   earlier one. Rename yours.
 
@@ -375,6 +376,60 @@ Pages the test opens later need `setFocus()`. That fixture doesn't consume the s
   causes, recorded on the bridge, like [`recordKeys` / `recordClick`](client-api.md#functions) of
   the library.
 - `setFocus()`: gives the test's `page` OS-level focus, as before each test.
+- `walkKeys(key, options)`: `recordKeys(key)` once per press, up to `max` presses or `until`
+  ([Walking with a key](#walking-with-a-key)).
+
+#### Walking with a key
+
+`walkKeys` presses one chord (`'Tab'`, `'Shift+Tab'`, `'d'`) again and again and returns what each
+press said. It asserts nothing: you write the expected stops
+([Write the expected Tab stops yourself](writing-tests.md#write-the-expected-tab-stops-yourself)).
+
+```ts
+await page.getByLabel('Email').focus();
+const steps = await walkKeys('Tab', { max: 3, until: /Sign in/ });
+expect(steps.map((step) => step.text)).toEqual([
+  expect.stringMatching(/Password/),
+  expect.stringMatching(/Remember me/),
+  expect.stringMatching(/Sign in/),
+]);
+```
+
+- **Each press** is one `recordKeys(key)` of the fixture, so it waits the same way (no fixed time),
+  leaves its own marker and is sent only while the test browser is in front
+  ([Keys and the target window](#keys-and-the-target-window)). Every option but `max` and `until`
+  goes to each press: `settle`, `firstWithin`, `quietFor`, `timeout`, `mark`, `expectedTarget`,
+  `signal`.
+- **`max`** (required, an integer of at least 1) bounds the walk, so it can't run into the browser's
+  own controls. Without `until` the walk returns after `max` presses.
+- **`until`** (a substring or a regular expression, case-sensitive) is the known end: the walk
+  returns after the first press whose whole text matches, that press included. The text is the
+  press's utterances joined with a space, so a pattern can span them. With `until`, `max` presses
+  that never match it fail the walk.
+- **Each step** has `text`, `entries`, `truncated`, `startSeq` and `window`, as a recording of
+  `recordKeys`, and `focused`: the role and accessible name of the element that has focus in
+  `page` after the press, such as `{ role: 'textbox', name: 'Email' }`, read from Playwright's ARIA
+  snapshot. It is there to read a failure or review a walk, not to assert on. It is missing when
+  nothing in `page` has focus (the browser's toolbar, an iframe) or it can't be read; another page
+  than `page` isn't looked at.
+
+A walk ends with a `KeyWalkError` at the first press that says nothing, whose speech doesn't pause,
+or that fails otherwise (`WRONG_WINDOW`, an unreachable bridge), and when `until` isn't reached. It
+doesn't skip a press and carry on. Its message lists the steps so far with what each said and the
+focus after it, then the press that ended the walk:
+
+```text
+Walk with Tab stopped at press 3 of at most 5: it said nothing.
+Steps (2):
+  1 "Password, edit, protected" (focus: textbox "Password")
+  2 "Remember me, check box, not checked" (focus: checkbox "Remember me")
+  3 (no speech) (focus: generic)
+```
+
+`failure` says which (`silent`, `timeout`, `failed`, `end-not-reached`), `steps` holds the steps,
+`press` the press that ended it, `entries` what that press said and `cause` its error. An aborted
+`signal` rejects with its reason, not with a `KeyWalkError`. Why the walk works this way:
+[A key walk stops at the first press that says nothing](../implementation/decisions.md#a-key-walk-stops-at-the-first-press-that-says-nothing).
 
 #### Keys and the target window
 

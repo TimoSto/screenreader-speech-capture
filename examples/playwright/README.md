@@ -40,6 +40,7 @@ with another `--playwright-version` needs the same major and minor here
 | `tests/announcements.spec.ts` | The page title and heading on load, a focused input, `Tab` to the next control, a live region update. |
 | `tests/native-input.spec.ts` | Screen reader commands as native keys with `recordKeys`, which returns what they caused: `h` (next heading) and `Insert+T` (page title). |
 | `tests/existing-fixture.spec.ts` | A suite's own fixture, which signs in, merged with the speech fixture ([Adding it to an existing suite](../../docs/usage/client.md#adding-it-to-an-existing-suite)). |
+| `tests/tab-walk.spec.ts` | `walkKeys('Tab', …)` through a sign-in form, against stops written by hand ([Walking with a key](../../docs/usage/client.md#walking-with-a-key)). |
 | `tests/stale-speech.spec.ts` | Speech of an earlier step doesn't satisfy a later wait: neither what focusing the window said nor what `recordKeys` returned ([The cursor](../../docs/usage/client.md#the-cursor)). |
 
 - `workers: 1` and `channel: 'chrome'` in `playwright.config.ts`: one screen reader, one foreground

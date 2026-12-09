@@ -10,7 +10,8 @@ import {
   type AttachMode,
   type TestInfoLike,
 } from '../src/adapters/in/playwright/test-session.js';
-import { PlaywrightVersionError, TRUNCATED_HINT } from '../src/domain/errors.js';
+import { walkKeys } from '../src/adapters/in/playwright/walk-keys.js';
+import { KeyWalkError, PlaywrightVersionError, TRUNCATED_HINT } from '../src/domain/errors.js';
 import { SpeechCaptureClient } from '../src/main.js';
 
 const env = { SR_SPEECH_CLIENT_CONFIG: '/nonexistent/client.json' };
@@ -178,5 +179,58 @@ describe('the setFocus fixture (setFocus with reload)', () => {
     };
     await client.setFocus(page, { reload: true });
     expect(inputInjector.calls).toEqual(['click left 109,143', 'reload']);
+  });
+});
+
+describe('walkKeys against a real bridge', () => {
+  /** A bridge whose screen reader says the next of `stops` for each Tab; `''`: nothing. */
+  async function walkOn(stops: string[]) {
+    const inputInjector = new RecordingInputInjector();
+    const b = await start({}, { inputInjector });
+    const tap = inputInjector.keyTap.bind(inputInjector);
+    inputInjector.keyTap = async (key) => {
+      await tap(key);
+      const stop = stops.shift();
+      if (stop !== undefined && stop !== '') await send(b.tcpPort, `${stop}\r\n`);
+    };
+    const client = new SpeechCaptureClient({ baseUrl: `http://127.0.0.1:${b.httpPort}`, env });
+    let reads = 0;
+    const deps = {
+      recordKeys: client.recordKeys.bind(client),
+      readFocused: () => Promise.resolve({ role: 'textbox', name: `field ${++reads}` }),
+    };
+    return { deps, client, inputInjector };
+  }
+  const timing = { quietFor: 100, firstWithin: 300 };
+
+  it('records each press after its own marker, up to until', async () => {
+    const { deps, client, inputInjector } = await walkOn(['Email', 'Password', 'Sign in', 'Help']);
+    const steps = await walkKeys(deps, 'Tab', { max: 5, until: /Sign in/, ...timing });
+    expect(steps.map((s) => s.text)).toEqual(['Email', 'Password', 'Sign in']);
+    expect(steps.map((s) => s.focused?.name)).toEqual(['field 1', 'field 2', 'field 3']);
+    expect(inputInjector.calls).toEqual(['tap tab', 'tap tab', 'tap tab']);
+    // Each press starts after its own marker, past the speech of the one before.
+    const starts = steps.map((s) => s.startSeq);
+    expect(starts[1]).toBeGreaterThan(steps[0]!.entries[0]!.seq);
+    expect(starts[2]).toBeGreaterThan(steps[1]!.entries[0]!.seq);
+    const markers = (await client.getSpeech({ since: 0, includeMarkers: true })).filter(
+      (e) => e.kind === 'marker',
+    );
+    expect(markers.map((m) => m.text)).toEqual(['keys: Tab', 'keys: Tab', 'keys: Tab']);
+  });
+
+  it('ends with KeyWalkError at a press that says nothing, holding the steps before', async () => {
+    const { deps } = await walkOn(['Email', '']);
+    const error = await walkKeys(deps, 'Tab', { max: 5, ...timing }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(KeyWalkError);
+    expect(error).toMatchObject({ failure: 'silent', press: 2 });
+    expect((error as KeyWalkError).message).toBe(
+      [
+        'Walk with Tab stopped at press 2 of at most 5: it said nothing.',
+        'Steps (1):',
+        '  1 "Email" (focus: textbox "field 1")',
+        '  2 (no speech) (focus: textbox "field 2")',
+      ].join('\n'),
+    );
   });
 });

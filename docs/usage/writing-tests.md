@@ -108,7 +108,9 @@ known end within a set number of presses. Don't assert exact stops on content yo
 nor read from its source.
 
 Keep each walk short: one task, a few stops. Start from a known element (`focus()` on the first
-field), not from the top of the page. Every step can time out, and in a long walk one extra stop
+field), not from the top of the page. The fixture's
+[`walkKeys`](client.md#walking-with-a-key) does the presses: it stops at a known end or after a set
+number of presses, and fails at the first press that says nothing. Every step can time out, and in a long walk one extra stop
 shifts every stop after it. A toolbar, tab list or radio group is one Tab stop: test the moves
 inside it with the arrow keys, as a step of their own.
 
@@ -143,4 +145,4 @@ settings and the same screen reader state.
   `playwright`, `mcp` and `input` lines ([Running in CI](client.md#running-in-ci)).
 - **Read the transcript of a failure.** The fixture attaches each test's speech to the report, and a
   `SpeechTimeoutError` lists what was said instead, which usually shows whether the wording, the
-  focus or the mode was wrong.
+  focus or the mode was wrong. A `KeyWalkError` lists every step of the walk so far.
