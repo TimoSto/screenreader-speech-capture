@@ -5,7 +5,7 @@ description: |-
 
   Use it before browser tools or curl: a DOM snapshot can't tell what is spoken.
 
-  Skip for VoiceOver, TalkBack, Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), accessibility code reviews, ARIA theory, plain form filling, writing Playwright or other test code or docs, and build errors.
+  Skip for VoiceOver, TalkBack, Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), accessibility code reviews, ARIA theory, form filling without a screen reader, writing Playwright or other test code or docs, and build errors.
 argument-hint: '[page-url] [context files…]'
 ---
 
@@ -19,8 +19,8 @@ Two input paths exist:
 
 - **`press` (native OS keys via the CLI)** sends real keys, like a user's keyboard: past the screen
   reader's keyboard hook, then to whatever has focus in the foreground window. In the test run, use
-  it for every keyboard operation (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`, arrows) and
-  every screen reader command.
+  it for every keyboard operation (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`, arrows) except
+  typing text, and for every screen reader command.
 - **Playwright MCP** (`browser_navigate`, `browser_type`, `browser_click`, `browser_snapshot`,
   `browser_evaluate`) works through the browser protocol, so the screen reader never sees its keys.
   Use it for the rehearsal, to set up a start state, to type text and to inspect the DOM.
@@ -130,10 +130,10 @@ otherwise a wrong label becomes the expectation and passes.
    and on their yes `client session end <its id>`.
 2. If the flow needs a login and the browser isn't signed in, open the page with MCP
    `browser_navigate` and hand over ([logins](references/logins.md)).
-3. `client session start '<short task name>' --json` (prefer it over `clear`) and keep its `id`. If
-   it warns that it **ended another client's session**, stop and tell the user: two clients can't
-   share the screen reader. Another CLI on your machine gets no warning unless it has its own
-   `SR_SPEECH_CLIENT_NAME`, so every entry's `sessionId` must be your `id`.
+3. `client session start '<short task name>' --json` (not `clear`: that deletes recorded speech)
+   and keep its `id`. If it warns that it **ended another client's session**, stop and tell the
+   user: two clients can't share the screen reader. Another CLI on your machine gets no warning
+   unless it has its own `SR_SPEECH_CLIENT_NAME`, so every entry's `sessionId` must be your `id`.
 4. Open the page in its start state with MCP `browser_navigate`. Skip this if the first step listens
    to the page load.
 5. [Focus the page](#focus-the-page). Its check must pass before the first step. A step that listens
