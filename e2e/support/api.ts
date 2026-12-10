@@ -170,9 +170,9 @@ export async function latestMarker(
 export function startSession(
   bridge: BridgeProcess,
   name: string,
-  { client }: { client?: string } = {},
+  { client, run }: { client?: string; run?: string } = {},
 ): Promise<StartSessionResponseDto> {
-  const body: StartSessionRequestDto = { name };
+  const body: StartSessionRequestDto = run === undefined ? { name } : { name, run };
   return call(bridge, 'POST', '/sessions', 201, StartSessionResponseSchema, { body, client });
 }
 
