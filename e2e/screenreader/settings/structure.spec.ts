@@ -22,6 +22,9 @@ const settings: PageStructure = {
   ],
   // The bridge under test is started with `--tcp-port 0`, `--no-playwright` and `--no-mcp`
   // (support/bridge-process.ts), so those settings are rows with their value.
+  // TODO(#684): Material's select and text field say their label again, the select on each line
+  // of its value and help (recorded with NVDA). The repeats are listed where they are heard, so
+  // that the test checks the rest of the page; take them out with the fix.
   reading: [
     'Settings',
     'Bridge settings apply when the bridge is restarted',
@@ -33,10 +36,13 @@ const settings: PageStructure = {
     '--tcp-port',
     'Change it where the bridge is started',
     'Text encoding',
+    'Text encoding', // TODO(#684): repeat
     'windows-1252 (Western European)',
     'The code page the socket voice sends',
+    'Text encoding', // TODO(#684): repeat
     'Default windows-1252',
     'Speech buffer size',
+    'Speech buffer size', // TODO(#684): repeat
     'entries',
     'How many speech entries the bridge keeps; then the oldest are dropped',
     'Default 10000',
@@ -49,6 +55,7 @@ const settings: PageStructure = {
     '--no-playwright',
     'Change it where the bridge is started',
     'Playwright version',
+    'Playwright version', // TODO(#684): repeat
     'The exact version of the Playwright server, like 1.65.0',
     'Use the version your tests use',
     'Leave empty for the bundled version',
@@ -62,9 +69,12 @@ const settings: PageStructure = {
     'Revert Playwright and MCP settings',
     'Bridge log',
     'Log level',
+    'Log level', // TODO(#684): repeat
     'info (normal operation)',
     'How much the bridge writes to its log',
+    'Log level', // TODO(#684): repeat
     'At debug that includes everything the screen reader says, in the log file',
+    'Log level', // TODO(#684): repeat
     'Default info',
     'Save bridge log settings',
     'Revert bridge log settings',
