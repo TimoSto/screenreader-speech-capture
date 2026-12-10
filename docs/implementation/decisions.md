@@ -814,11 +814,15 @@ and JAWS read the label, and JAWS the supporting text, twice in browse mode; in 
 and are said again on focus
 ([#684](https://github.com/TimoSto/screenreader-speech-capture/issues/684)).
 `lib/components/material-field.ts` wraps `Field`'s `updated()` and sets `aria-hidden` on the drawn
-label's containers and on the supporting text, except while that is the error alert. It patches
-the class once rather than each element, with no observer: Lit calls `updated()` after every render,
-and only the alert's role changes. It uses Material's internals, so `material-field.svelte.test.ts`
-pins them and fails when an update of `@material/web` changes them. Native fields styled like
-Material would avoid the internals, but have to rebuild the outlined field's look and states.
+label's containers and on the supporting text, except while that is the error alert. NVDA doesn't
+read a description in browse mode, so the help is then put back as text of the page: a visually
+hidden copy after the field (outside a select's combobox), which the control's `aria-describedby`
+points to, as a native field's help; JAWS reads such a description once. It patches the class once
+rather than each element, with no observer: Lit calls `updated()` after every render, and only the
+help's text and the alert's role change. It uses Material's internals, so
+`material-field.svelte.test.ts` pins them and fails when an update of `@material/web` changes them.
+Native fields styled like Material would avoid the internals, but have to rebuild the outlined
+field's look and states.
 
 ## The UI's server build is self-contained
 
