@@ -90,7 +90,7 @@ API over loopback; core / adapters / stores / components layers.
 
 Until the scripts have defined a Material element, CSS alone (`:not(:defined)` in `global.css`)
 draws a shimmering placeholder in its size: a 56px box and a bar for the supporting text for a text
-field (in a dialog: the settings' fields are native and need none), a pill as wide as its label for a button, a circle for an icon (also until the icon
+field or select, a pill as wide as its label for a button, a circle for an icon (also until the icon
 font is there). A dialog shows nothing. The shimmer stands still with reduced motion. A supporting
 text of more than one line still moves what follows when the field appears.
 
@@ -136,14 +136,11 @@ this browser and applies at once, and the rest applies after a restart.
   autosave: a half-typed `44` must not be saved, and a save has a consequence. The buttons are
   soft-disabled until something differs from the saved values, so they keep the focus after a save.
   Their accessible names include the section ("Save speech capture settings").
-- A text setting is a native `<input>` drawn like a Material outlined text field: a 56px box with
-  its label on the top border and the help under it, linked with `aria-describedby`
-  ([why not Material's](../decisions.md#settings-fields-are-native-controls-drawn-like-material)).
-  `inputmode="numeric"` for a port, not `type=number`: no spinner, no scroll-wheel changes. The
-  browser check (`role="alert"` under the field) and the bridge's refusal (`role="alert"` under the
-  form, the fields keep what was typed) are separate.
-- A choice from a closed set (the text encoding) is a native `<select>` drawn the same way, not free
-  text.
+- A text setting is a Material outlined text field (`inputmode="numeric"` for a port, not
+  `type=number`: no spinner, no scroll-wheel changes). The browser check (`error-text` on the field)
+  and the bridge's refusal (`role="alert"` under the form, the fields keep what was typed) are
+  separate.
+- A choice from a closed set (the text encoding) is a Material outlined select, not free text.
 - An on / off setting is a native checkbox drawn like `md-checkbox`, with a description under it
   (`md-checkbox` itself doesn't pass a description to the control), placed like a text field's
   supporting text: 4px under the box, 16px in. It never saves by itself.

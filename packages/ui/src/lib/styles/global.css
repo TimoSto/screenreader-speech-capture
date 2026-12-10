@@ -110,26 +110,34 @@ html:not([data-icons-ready]) md-icon {
   user-select: none;
 }
 
-/* Text fields: the 56px field, and a bar for the line of supporting text under it. */
-md-outlined-text-field:not(:defined) {
+/* Text fields and selects: the 56px field, and a bar for the line of supporting text under it. */
+md-outlined-text-field:not(:defined),
+md-outlined-select:not(:defined) {
   display: block;
   min-height: 76px;
 }
 
-md-outlined-text-field:not(:defined)::before {
+md-outlined-text-field:not(:defined)::before,
+md-outlined-select:not(:defined)::before {
   display: block;
   block-size: 56px;
   border-radius: 4px;
   content: '';
 }
 
-md-outlined-text-field:not(:defined)::after {
+md-outlined-text-field:not(:defined)::after,
+md-outlined-select:not(:defined)::after {
   display: block;
   inline-size: 60%;
   block-size: 10px;
   margin: 7px 16px 3px;
   border-radius: 4px;
   content: '';
+}
+
+/* Not a list of every option before the browser knows the select. */
+md-outlined-select:not(:defined) > * {
+  display: none;
 }
 
 /* Buttons: a pill as wide as the real button, because the label is there, only not visible. */
@@ -166,7 +174,9 @@ md-dialog:not(:defined) {
 md-icon:not(:defined),
 html:not([data-icons-ready]) md-icon,
 md-outlined-text-field:not(:defined)::before,
+md-outlined-select:not(:defined)::before,
 md-outlined-text-field:not(:defined)::after,
+md-outlined-select:not(:defined)::after,
 md-filled-button:not(:defined),
 md-outlined-button:not(:defined),
 md-text-button:not(:defined) {
@@ -194,7 +204,9 @@ md-text-button:not(:defined) {
   md-icon:not(:defined),
   html:not([data-icons-ready]) md-icon,
   md-outlined-text-field:not(:defined)::before,
+  md-outlined-select:not(:defined)::before,
   md-outlined-text-field:not(:defined)::after,
+  md-outlined-select:not(:defined)::after,
   md-filled-button:not(:defined),
   md-outlined-button:not(:defined),
   md-text-button:not(:defined) {

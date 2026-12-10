@@ -1,8 +1,7 @@
 <script lang="ts">
-  // Native fields drawn like Material's outlined text field and select, not those elements: their
-  // label and supporting text are text inside the control, which a screen reader reading the page
-  // says on every line with the control's name (e2e/screenreader/settings/structure.spec.ts). As in
-  // `CheckboxField`, the label and the help are elements of their own here.
+  import '@material/web/select/outlined-select.js';
+  import '@material/web/select/select-option.js';
+  import '@material/web/textfield/outlined-text-field.js';
   import CheckboxField from '#lib/components/CheckboxField/CheckboxField.svelte';
   import { selectOptions, type Setting } from '#lib/core/settings.js';
 
@@ -31,13 +30,10 @@
   let { setting, value, savedValue, help, pendingValue, error, fixed, onInput, onSubmit }: Props =
     $props();
 
-  const id = $props.id();
-
-  // The text under the field, which a screen reader says when the field gets the focus.
+  // Part of the supporting text, so a screen reader says it when the field gets the focus.
   const supporting = $derived(
     pendingValue === undefined ? help : `Restart pending, in use: ${pendingValue}. ${help}`,
   );
-  const describedBy = $derived(error === '' ? `${id}-help` : `${id}-error ${id}-help`);
 </script>
 
 {#if fixed !== undefined}
@@ -58,187 +54,54 @@
         {error}
         onChange={(checked: boolean) => onInput(String(checked))}
       />
-    {:else}
-      <div class="outlined" class:invalid={error !== ''}>
-        <label for={id}>{setting.label}</label>
-        {#if setting.control.kind === 'select'}
-          <select
-            {id}
-            data-setting={setting.path}
-            aria-describedby={describedBy}
-            aria-invalid={error === '' ? undefined : true}
-            onchange={(event) => onInput(event.currentTarget.value)}
+    {:else if setting.control.kind === 'select'}
+      <md-outlined-select
+        data-setting={setting.path}
+        label={setting.label}
+        supporting-text={supporting}
+        {value}
+        error={error !== '' ? true : undefined}
+        error-text={error}
+        onchange={(event: Event) => onInput((event.target as HTMLSelectElement).value)}
+      >
+        {#each selectOptions(setting.control.options, savedValue) as option (option.value)}
+          <md-select-option
+            value={option.value}
+            selected={option.value === value ? true : undefined}
           >
-            {#each selectOptions(setting.control.options, savedValue) as option (option.value)}
-              <option value={option.value} selected={option.value === value}>{option.label}</option>
-            {/each}
-          </select>
-          <svg class="arrow" viewBox="7 10 10 5" aria-hidden="true">
-            <polygon points="7 10 12 15 17 10" />
-          </svg>
-        {:else}
-          <input
-            {id}
-            type="text"
-            data-setting={setting.path}
-            inputmode={setting.control.inputmode}
-            autocomplete="off"
-            {value}
-            aria-describedby={describedBy}
-            aria-invalid={error === '' ? undefined : true}
-            onkeydown={(event) => {
-              // Enter saves: the form has no native submit button for it.
-              if (event.key !== 'Enter') return;
-              event.preventDefault();
-              onSubmit();
-            }}
-            oninput={(event) => onInput(event.currentTarget.value)}
-          />
-          {#if setting.control.suffix !== undefined}
-            <span class="suffix">{setting.control.suffix}</span>
-          {/if}
-        {/if}
-      </div>
-      <p class="note help" id="{id}-help">{supporting}</p>
-      {#if error !== ''}<p class="note error" id="{id}-error" role="alert">{error}</p>{/if}
+            <div slot="headline">{option.label}</div>
+          </md-select-option>
+        {/each}
+      </md-outlined-select>
+    {:else}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <md-outlined-text-field
+        data-setting={setting.path}
+        label={setting.label}
+        inputmode={setting.control.inputmode}
+        suffix-text={setting.control.suffix}
+        autocomplete="off"
+        supporting-text={supporting}
+        {value}
+        error={error !== '' ? true : undefined}
+        error-text={error}
+        onkeydown={(event: KeyboardEvent) => {
+          // Enter saves, however the text field treats the surrounding form.
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          onSubmit();
+        }}
+        oninput={(event: Event) => onInput((event.target as HTMLInputElement).value)}
+      ></md-outlined-text-field>
     {/if}
   </div>
 {/if}
 
 <style>
-  /* The outlined field: a 56px box with its label on the top border. */
-  .outlined {
-    position: relative;
-    display: flex;
-    align-items: center;
+  md-outlined-text-field,
+  md-outlined-select {
+    width: 100%;
     min-width: 0;
-    height: 56px;
-    border: 1px solid var(--md-sys-color-outline);
-    border-radius: var(--md-sys-shape-corner-extra-small, 4px);
-    box-sizing: border-box;
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .outlined:hover {
-    border-color: var(--md-sys-color-on-surface);
-  }
-
-  .outlined:focus-within {
-    border: 2px solid var(--md-sys-color-primary);
-  }
-
-  .outlined.invalid {
-    border-color: var(--md-sys-color-error);
-  }
-
-  /* On the border, over it: the background is the pane's. */
-  label {
-    position: absolute;
-    top: 0;
-    left: 12px;
-    max-width: calc(100% - 32px);
-    padding: 0 4px;
-    overflow: hidden;
-    background: var(--md-sys-color-surface-container-lowest);
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-body-small-size);
-    line-height: var(--md-sys-typescale-body-small-line-height);
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    transform: translateY(-50%);
-    pointer-events: none;
-  }
-
-  .outlined:focus-within label {
-    left: 11px;
-    color: var(--md-sys-color-primary);
-  }
-
-  .outlined.invalid label {
-    color: var(--md-sys-color-error);
-  }
-
-  input,
-  select {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    margin: 0;
-    padding: 0 16px;
-    border: 0;
-    outline: none;
-    background: transparent;
-    color: inherit;
-    font-family: inherit;
-    font-size: var(--md-sys-typescale-body-large-size);
-    line-height: var(--md-sys-typescale-body-large-line-height);
-  }
-
-  /* The 2px border of the focus takes 1px more on each side: the text stays where it is. */
-  .outlined:focus-within :is(input, select) {
-    padding: 0 15px;
-  }
-
-  select {
-    appearance: none;
-    padding-right: 48px;
-    cursor: pointer;
-  }
-
-  .outlined:focus-within select {
-    padding-right: 47px;
-  }
-
-  option {
-    background: var(--md-sys-color-surface-container);
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .arrow {
-    position: absolute;
-    right: 16px;
-    width: 10px;
-    height: 5px;
-    fill: var(--md-sys-color-on-surface-variant);
-    pointer-events: none;
-  }
-
-  .suffix {
-    flex: none;
-    padding-right: 16px;
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-body-large-size);
-    line-height: var(--md-sys-typescale-body-large-line-height);
-  }
-
-  .help,
-  .error {
-    margin: 4px 16px 0;
-  }
-
-  .error {
-    margin-top: 2px;
-  }
-
-  p.error {
-    color: var(--md-sys-color-error);
-  }
-
-  @media (forced-colors: active) {
-    .outlined,
-    .outlined:hover,
-    .outlined:focus-within {
-      border-color: CanvasText;
-    }
-
-    label {
-      background: Canvas;
-      color: CanvasText;
-    }
-
-    .arrow {
-      fill: CanvasText;
-    }
   }
 
   .pending {

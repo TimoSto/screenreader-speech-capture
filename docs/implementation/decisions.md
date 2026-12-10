@@ -793,7 +793,7 @@ and a second origin), and a supervised child process (heavier than needed for a 
 `md-list` renders a `<ul>` in its shadow DOM and `md-list-item` an `<li>`, so the accessibility tree
 becomes `md-list > ul > md-list-item > li`, which axe rejects and which can't be fixed from outside.
 So lists are our own elements, styled with the theme tokens (like the navigation rail); Material Web
-stays for icon buttons, dialogs and the text fields of dialogs. The sessions list is a `listbox` of `button` options
+stays for icon buttons, dialogs and text fields. The sessions list is a `listbox` of `button` options
 ([guidelines](web-ui-design/DESIGN.md#sessions-pane)), so a row holds no action of its own: an option
 can't contain another interactive element, and ending a session is a button in the pane's header.
 The options sit in the listbox with no `group` around the session rows: with one, NVDA's browse mode
@@ -804,32 +804,6 @@ need that role to stay out of the tab order.
 Icon buttons carry `aria-label` and a `title`; the axe check in `SessionsPane.svelte.test.ts` turns
 off `label-content-name-mismatch`, which flags the icon ligature text (`add`, `stop`) as a visible
 label.
-
-## Settings fields are native controls drawn like Material
-
-The fields of the Settings page are a native `<input>` or `<select>` with a `<label for>`, the help in
-a paragraph linked with `aria-describedby`, drawn like Material's outlined field (`SettingField.svelte`),
-as on/off settings already were (`CheckboxField.svelte`). `md-outlined-text-field` and
-`md-outlined-select` (2.5.0) expose their label and supporting text twice, which can't be changed from
-outside their shadow DOM ([#684](https://github.com/TimoSto/screenreader-speech-capture/issues/684)):
-
-- The input is named by `aria-label`, and the field also draws the label as text that isn't hidden
-  while it floats. Lit sets its `aria-hidden` on every render.
-- The supporting text is drawn, and a hidden copy is the control's description. JAWS reads both.
-- The select's combobox role is on the whole field, so the label and the help are part of its value.
-  NVDA repeats the combobox's name on each line of it; JAWS says the label twice even on `Tab`.
-
-Recorded with NVDA and JAWS: the native fields say their name and help once when the page is read,
-on `Tab` and with the form field key. A wrapper can't fix it: without `label` and `supporting-text`
-the input in Material's shadow root can't refer to a help text outside it, so the help is no longer
-said on focus. A subclass could replace the field's rendering for the text field, but only through
-Material's non-public render methods, and for the select it would mean rewriting its field. The
-text fields of the dialogs stay Material: there a user moves with `Tab`, where JAWS reads them once.
-
-The theme radios are named by their label and description (`aria-labelledby`), with the visible text
-hidden ([#685](https://github.com/TimoSto/screenreader-speech-capture/issues/685)): as text of its
-own beside the radio, NVDA read the radio on a line of its own without a name, and JAWS read the
-text twice.
 
 ## The UI's server build is self-contained
 

@@ -39,16 +39,26 @@ describe('placeholders for undefined elements', () => {
   const styleOf = (element: Element, pseudo?: string) =>
     frame.contentWindow!.getComputedStyle(element, pseudo);
 
-  it('draws a field and a line of text for md-outlined-text-field', () => {
-    const field = undefinedElement(
-      '<md-outlined-text-field label="Port" supporting-text="Help"></md-outlined-text-field>',
+  it.each(['md-outlined-text-field', 'md-outlined-select'])(
+    'draws a field and a line of text for %s',
+    (tag) => {
+      const field = undefinedElement(`<${tag} label="Port" supporting-text="Help"></${tag}>`);
+
+      expect(field.matches(':not(:defined)')).toBe(true);
+      expect(field.getBoundingClientRect().height).toBe(76);
+      expect(styleOf(field, '::before').height).toBe('56px');
+      expect(styleOf(field, '::after').height).toBe('10px');
+      expect(styleOf(field, '::before').animationName).toBe('skeleton-shimmer');
+    },
+  );
+
+  it('does not list the options of a select', () => {
+    const select = undefinedElement(
+      '<md-outlined-select><md-select-option><div slot="headline">utf-8</div></md-select-option></md-outlined-select>',
     );
 
-    expect(field.matches(':not(:defined)')).toBe(true);
-    expect(field.getBoundingClientRect().height).toBe(76);
-    expect(styleOf(field, '::before').height).toBe('56px');
-    expect(styleOf(field, '::after').height).toBe('10px');
-    expect(styleOf(field, '::before').animationName).toBe('skeleton-shimmer');
+    expect(select.getBoundingClientRect().height).toBe(76);
+    expect(styleOf(select.firstElementChild!).display).toBe('none');
   });
 
   it.each([
