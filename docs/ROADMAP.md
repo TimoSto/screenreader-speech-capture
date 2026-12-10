@@ -274,7 +274,7 @@ Steps:
     - [x] Heading keys walk one level 1 heading and the sections below it, without skipped levels
     - [x] Reading the whole page in browse mode gives the visual order, with nothing twice, no icon
           names and no empty items
-    - [ ] `Tab` and `Shift+Tab` reach every control and no hidden one; each says its name and state,
+    - [x] `Tab` and `Shift+Tab` reach every control and no hidden one; each says its name and state,
           and the focus never gets trapped
     - [ ] The elements list names every link and button so that it makes sense out of context
     - [ ] An unknown address announces the error page's title and message

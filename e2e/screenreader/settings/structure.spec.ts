@@ -3,6 +3,8 @@ import { test } from '../harness/fixtures.js';
 import {
   announcesTitle,
   readsWholePage,
+  STATE,
+  walksTabStops,
   walksHeadings,
   walksLandmarks,
   type PageStructure,
@@ -91,6 +93,21 @@ const settings: PageStructure = {
     'Dark high contrast',
     'Black surface, white text, 2px outlines',
   ],
+  // With nothing changed, Save and Revert are unavailable but stay in the tab order. The radio group
+  // is one stop, on the checked theme.
+  tabStops: [
+    { role: 'combobox', name: 'Text encoding', say: [STATE.collapsed] },
+    { role: 'textbox', name: 'Speech buffer size' },
+    { role: 'button', name: 'Save speech capture settings', say: [STATE.unavailable] },
+    { role: 'button', name: 'Revert speech capture settings', say: [STATE.unavailable] },
+    { role: 'textbox', name: 'Playwright version' },
+    { role: 'button', name: 'Save Playwright and MCP settings', say: [STATE.unavailable] },
+    { role: 'button', name: 'Revert Playwright and MCP settings', say: [STATE.unavailable] },
+    { role: 'combobox', name: 'Log level', say: [STATE.collapsed] },
+    { role: 'button', name: 'Save bridge log settings', say: [STATE.unavailable] },
+    { role: 'button', name: 'Revert bridge log settings', say: [STATE.unavailable] },
+    { role: 'radio', name: /^Light\b/, say: ['Light', 'Default light scheme', STATE.checked] },
+  ],
 };
 
 test('the title is announced on load and read with Insert+T', announcesTitle(settings));
@@ -102,4 +119,8 @@ test(
 test(
   'reading the whole page gives the visual order, with nothing twice, no icon names and no empty items',
   readsWholePage(settings),
+);
+test(
+  'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
+  walksTabStops(settings),
 );
