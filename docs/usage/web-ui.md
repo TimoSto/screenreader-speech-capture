@@ -104,14 +104,14 @@ The main area. It shows the entries of the selected session, oldest first, newes
   same text as the table's description.
 - **The current session and "Records outside sessions"** show what is in the buffer, then follow new
   speech over SSE (`GET /api/v1/speech/stream`, through the UI's own relay). A dropped connection
-  shows "Connection lost, reconnecting…" and the browser resumes with `Last-Event-ID`, so nothing
+  shows "Connection lost, reconnecting…", which a screen reader announces, and the browser resumes with `Last-Event-ID`, so nothing
   is missed or shown twice. If the stream is refused with an error, the browser doesn't try again:
   the log says "The speech could not be loaded." Reload the page, or select another session and
   back.
 - **An ended session** can't get new entries, so it is read once with `GET /api/v1/speech?session=<id>`
   (in pages of 1000) and no stream is opened. If its entries all left the buffer, the log says so.
 - **Follow** scrolls to new entries automatically. Scrolling up pauses it, and a "Jump to latest"
-  button resumes it.
+  button resumes it; the button then goes away, and the focus goes to the log.
 - The log keeps the newest 5000 rows of the selected scope.
 - **Add marker** (the bookmark button in the log's header) asks for a label and inserts a marker row
   (`POST /api/v1/markers`). The bridge files a marker under the current session, or outside any
