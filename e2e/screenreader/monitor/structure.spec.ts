@@ -1,7 +1,8 @@
-// The Monitor's title, landmarks and headings (harness/page-structure.ts).
+// The Monitor's title, landmarks, headings and reading (harness/page-structure.ts).
 import { test } from '../harness/fixtures.js';
 import {
   announcesTitle,
+  readsWholePage,
   walksHeadings,
   walksLandmarks,
   type PageStructure,
@@ -17,8 +18,39 @@ const monitor: PageStructure = {
     { name: 'Sessions', level: 2 },
     { name: 'Records outside sessions', level: 2 },
   ],
+  // A new bridge: no sessions and no speech yet. The log's table says its description when the
+  // screen reader enters it, before its column headers.
+  reading: [
+    'Monitor',
+    'Collapse sessions',
+    'Sessions',
+    'Clear all speech',
+    'Start a session',
+    'No sessions in the buffer',
+    'Start one with the play button',
+    'Session to show',
+    'Records outside sessions',
+    'Speech captured while no session was running',
+    'Records outside sessions',
+    'Log actions',
+    'Add marker',
+    'Clear speech',
+    'Speech log',
+    "Seq is the entry's number in the API",
+    "It is large because it starts at the bridge's start time; only its order matters",
+    'Numbers can be skipped',
+    'Received',
+    'Spoken text',
+    'Seq',
+    'No speech yet',
+    'Make the screen reader speak',
+  ],
 };
 
 test('the title is announced on load and read with Insert+T', announcesTitle(monitor));
 test('the landmark keys reach each landmark, which says its name', walksLandmarks(monitor));
 test('the heading keys walk one level 1 heading and the sections below it', walksHeadings(monitor));
+test(
+  'reading the whole page gives the visual order, with nothing twice, no icon names and no empty items',
+  readsWholePage(monitor),
+);

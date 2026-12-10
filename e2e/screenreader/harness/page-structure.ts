@@ -2,6 +2,7 @@
 // `structure.spec.ts` declares the tests with these bodies, so that they are listed under its file.
 import { expect, openAndListen, type test } from './fixtures.js';
 import { nvda, type HeadingLevel } from './nvda.js';
+import { reviewReading } from './reading.js';
 
 /** A page of the UI as the screen reader has to present it. */
 export interface PageStructure {
@@ -15,6 +16,14 @@ export interface PageStructure {
   readonly landmarks: readonly string[];
   /** The headings below the level 1 `heading`, in the page's order. */
   readonly sections: readonly Section[];
+  /**
+   * The texts of the main area in its visual order, as reading the whole page has to say them: the
+   * names and texts the page sets, each where it is shown and as often. Every line the screen
+   * reader reads holds one, and every name is in it. Where the screen reader speaks a symbol (`+`,
+   * `→`, `--`, `@`, `/`), the list holds the words around it. The banner and the rail before it are
+   * the same on every page (`SHELL`).
+   */
+  readonly reading: readonly string[];
 }
 
 /** A heading below the page's level 1 heading. */
@@ -169,5 +178,33 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
         end(`after the last heading of level ${level}`),
       ]);
     }
+  };
+}
+
+/** What the banner and the navigation rail say on every page, before the main area. */
+const SHELL = ['Speech Capture', 'Pages', 'Monitor', 'Settings', 'Setup'];
+
+/**
+ * Reading the whole page in browse mode says its texts in the visual order, with nothing twice, no
+ * icon names and no empty items (`reviewReading` in harness/reading.ts).
+ */
+export function readsWholePage({ path, reading }: PageStructure): TestBody {
+  return async ({ page, speech, recordKeys }) => {
+    await openAndListen(page, speech, path);
+    // Read from the top with say all, not the reading after loading: that depends on a setting.
+    await recordKeys(nvda.top);
+    // Like the reading after loading: it pauses between elements and takes long on a long page.
+    const read = await recordKeys(nvda.sayAll, {
+      firstWithin: 5000,
+      quietFor: 3000,
+      timeout: 60_000,
+    });
+    expect(read.truncated, 'speech is missing from the recording').toBe(false);
+
+    const said = texts(read);
+    expect(
+      reviewReading(said, [...SHELL, ...reading]),
+      `what say all read:\n${said.join('\n')}`,
+    ).toEqual([]);
   };
 }
