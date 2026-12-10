@@ -257,6 +257,27 @@ describe('SpeechLog', () => {
       .toHaveTextContent('Connection lost, reconnecting…');
   });
 
+  it('keeps the status region while the stream is fine, so that a lost connection is announced', async () => {
+    const screen = await render(SpeechLog, props({ connection: 'live' }));
+    const status = page.getByRole('status');
+    await expect.element(status).toBeInTheDocument();
+    await expect.element(status).toHaveTextContent('');
+    const region = status.element();
+    await screen.rerender({ connection: 'reconnecting' });
+    await expect.element(status).toHaveTextContent('Connection lost, reconnecting…');
+    expect(status.element()).toBe(region);
+  });
+
+  it('moves the focus to the log when Jump to latest goes away', async () => {
+    const { scroll } = await renderScrolling({});
+    scroll.scrollTop = 0;
+    scroll.dispatchEvent(new Event('scroll'));
+    const jump = page.getByRole('button', { name: 'Jump to latest' });
+    await jump.click();
+    await expect.element(jump).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(scroll);
+  });
+
   it('says so when the speech could not be loaded', async () => {
     await render(SpeechLog, props({ entries: [], connection: 'failed' }));
     await expect

@@ -90,9 +90,17 @@
       scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= FOLLOW_SLACK_PX;
   }
 
+  /** The status's text: empty, without a blank, so that `:empty` keeps it out of the layout. */
+  const reconnecting = $derived(
+    connection === 'reconnecting' ? 'Connection lost, reconnecting…' : '',
+  );
+
   function jumpToLatest(): void {
     following = true;
     scroller?.scrollTo({ top: scroller.scrollHeight });
+    // The button goes away now: the focus goes to the log it scrolled, not to the page. A hidden
+    // log takes no focus (`onFocus`).
+    if (!local) scroller?.focus({ preventScroll: true });
   }
 
   /**
@@ -183,24 +191,21 @@
     {/if}
   </div>
 
-  {#if connection === 'reconnecting' || connection === 'failed' || !following}
-    <footer>
-      {#if connection === 'reconnecting'}
-        <p role="status" class="mono">Connection lost, reconnecting…</p>
-      {:else if connection === 'failed'}
-        <p role="alert" class="mono failed">The speech could not be loaded.</p>
-      {:else}
-        <span></span>
-      {/if}
-      {#if !following}
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <md-filled-tonal-button onclick={jumpToLatest}>
-          <md-icon slot="icon" aria-hidden="true">arrow_downward</md-icon>
-          Jump to latest
-        </md-filled-tonal-button>
-      {/if}
-    </footer>
-  {/if}
+  <!-- Always there, and with it the status: a live region that comes with its text isn't
+       announced. Without anything to show it takes no room. -->
+  <footer class:idle={connection !== 'reconnecting' && connection !== 'failed' && following}>
+    <p role="status" class="mono">{reconnecting}</p>
+    {#if connection === 'failed'}
+      <p role="alert" class="mono failed">The speech could not be loaded.</p>
+    {/if}
+    {#if !following}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <md-filled-tonal-button onclick={jumpToLatest}>
+        <md-icon slot="icon" aria-hidden="true">arrow_downward</md-icon>
+        Jump to latest
+      </md-filled-tonal-button>
+    {/if}
+  </footer>
 </section>
 
 <!-- Always there, so a dialog that closes does so properly and gives the focus back. -->
@@ -294,11 +299,23 @@
     flex: none;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
     padding: 8px 12px 8px 24px;
     border-top: 1px solid var(--md-sys-color-outline-variant);
     background: var(--md-sys-color-surface-container-low);
+  }
+
+  footer.idle {
+    padding: 0;
+    border-top: 0;
+  }
+
+  footer p:empty {
+    margin: 0;
+  }
+
+  /* At the right end, also while the status is empty. */
+  footer md-filled-tonal-button {
+    margin-left: auto;
   }
 
   footer p.failed {
@@ -306,7 +323,7 @@
   }
 
   footer p {
-    margin: 0;
+    margin: 0 12px 0 0;
     color: var(--md-sys-color-on-surface-variant);
     font-size: var(--app-mono-size);
   }
