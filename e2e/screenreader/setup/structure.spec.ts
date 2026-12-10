@@ -3,6 +3,8 @@
 import { test } from '../harness/fixtures.js';
 import {
   announcesTitle,
+  namesElements,
+  railLinks,
   readsWholePage,
   STATE,
   walksTabStops,
@@ -100,6 +102,25 @@ const check: PageStructure = {
     { role: 'button', name: /^Send Insert\+T$/, say: ['Send Insert', STATE.unavailable] },
     { role: 'button', name: 'Stop', say: [STATE.unavailable] },
   ],
+  // The help links are told apart by the row they help with, which only the screen reader hears.
+  elements: {
+    links: [
+      ...railLinks('Setup'),
+      { name: 'Check', states: ['same page'] },
+      { name: 'Instructions' },
+      { name: 'Select the voice (help for Voice connected)' },
+      { name: 'Troubleshooting (help for Native input)' },
+      { name: 'Bringing the browser to the front (help for Window focus)' },
+      { name: 'Child services (help for Playwright server)' },
+      { name: 'Child services (help for Playwright MCP)' },
+    ],
+    buttons: [
+      { name: 'Check again' },
+      { name: 'Listen' },
+      { name: 'Send Insert+T', states: ['unavailable'] },
+      { name: 'Stop', states: ['unavailable'] },
+    ],
+  },
 };
 
 const instructions: PageStructure = {
@@ -199,6 +220,30 @@ const instructions: PageStructure = {
     { role: 'link', name: 'Turn on Playwright MCP in Settings.' },
     { role: 'link', name: 'How agents use the bridge' },
   ],
+  // The rail's Setup link goes to the Check page: not "same page" here.
+  elements: {
+    links: [
+      ...railLinks(),
+      { name: 'Check' },
+      { name: 'Instructions', states: ['same page'] },
+      { name: 'Check that the voice is installed' },
+      { name: 'The voice is not listed' },
+      { name: 'More voices, and removing them' },
+      { name: 'Create the profile, and get an audible voice back' },
+      { name: "JAWS in German or another language doesn't list the voice" },
+      { name: 'Prepare the VM for CI' },
+      { name: 'Screen reader licensing' },
+      { name: 'Turn on the Playwright server in Settings.' },
+      { name: 'Set up the tests with the test client' },
+      { name: 'Turn on Playwright MCP in Settings.' },
+      { name: 'How agents use the bridge' },
+    ],
+    buttons: [
+      { name: 'Copy the install commands' },
+      { name: 'Copy the voice commands' },
+      { name: 'Copy the client commands' },
+    ],
+  },
 };
 
 test.describe('Check', () => {
@@ -212,6 +257,10 @@ test.describe('Check', () => {
   test(
     'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
     walksTabStops(check),
+  );
+  test(
+    'the elements list names every link and button so that it makes sense out of context',
+    namesElements(check),
   );
 });
 
@@ -229,5 +278,9 @@ test.describe('Instructions', () => {
   test(
     'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
     walksTabStops(instructions),
+  );
+  test(
+    'the elements list names every link and button so that it makes sense out of context',
+    namesElements(instructions),
   );
 });

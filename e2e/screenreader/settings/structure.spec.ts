@@ -2,6 +2,8 @@
 import { test } from '../harness/fixtures.js';
 import {
   announcesTitle,
+  namesElements,
+  railLinks,
   readsWholePage,
   STATE,
   walksTabStops,
@@ -98,6 +100,18 @@ const settings: PageStructure = {
     { role: 'button', name: 'Revert bridge log settings', say: [STATE.unavailable] },
     { role: 'radio', name: /^Light\b/, say: ['Light', 'Default light scheme', STATE.checked] },
   ],
+  // The selects are comboboxes and the themes radio buttons: not in these lists.
+  elements: {
+    links: railLinks('Settings'),
+    buttons: [
+      { name: 'Save speech capture settings', states: ['unavailable'] },
+      { name: 'Revert speech capture settings', states: ['unavailable'] },
+      { name: 'Save Playwright and MCP settings', states: ['unavailable'] },
+      { name: 'Revert Playwright and MCP settings', states: ['unavailable'] },
+      { name: 'Save bridge log settings', states: ['unavailable'] },
+      { name: 'Revert bridge log settings', states: ['unavailable'] },
+    ],
+  },
 };
 
 test('the title is announced on load and read with Insert+T', announcesTitle(settings));
@@ -113,4 +127,8 @@ test(
 test(
   'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
   walksTabStops(settings),
+);
+test(
+  'the elements list names every link and button so that it makes sense out of context',
+  namesElements(settings),
 );

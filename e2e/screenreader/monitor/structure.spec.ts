@@ -2,6 +2,8 @@
 import { test } from '../harness/fixtures.js';
 import {
   announcesTitle,
+  namesElements,
+  railLinks,
   readsWholePage,
   STATE,
   walksTabStops,
@@ -60,6 +62,17 @@ const monitor: PageStructure = {
     { role: 'button', name: 'Add marker', say: ['Log actions'] },
     { role: 'region', name: 'Speech log' },
   ],
+  // Without speech the two clear buttons are unavailable, but listed.
+  elements: {
+    links: railLinks('Monitor'),
+    buttons: [
+      { name: 'Collapse sessions', states: ['expanded'] },
+      { name: 'Clear all speech', states: ['unavailable'] },
+      { name: 'Start a session' },
+      { name: 'Add marker' },
+      { name: 'Clear speech', states: ['unavailable'] },
+    ],
+  },
 };
 
 test('the title is announced on load and read with Insert+T', announcesTitle(monitor));
@@ -72,4 +85,8 @@ test(
 test(
   'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
   walksTabStops(monitor),
+);
+test(
+  'the elements list names every link and button so that it makes sense out of context',
+  namesElements(monitor),
 );

@@ -155,7 +155,7 @@ nothing can type on the machine.
 ### Screen reader
 
 The harness, a smoke test (`screenreader/smoke.spec.ts`), the pages' titles, landmarks, headings,
-reading and tab stops (`screenreader/<page>/structure.spec.ts`) and reading the sessions list
+reading, tab stops and elements list (`screenreader/<page>/structure.spec.ts`) and reading the sessions list
 (`screenreader/monitor/sessions-list.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`; `shell/` for the header and the navigation rail every page has),
@@ -355,6 +355,13 @@ For screen reader tests:
   recording bridge that releases a chord's modifiers at once (before
   [#689](https://github.com/TimoSto/screenreader-speech-capture/issues/689) was fixed) at times
   sends `Shift+Tab` as `Tab`, and the walk back fails on a stop it passed.
+- A test of the elements list (NVDA's `Insert+F7`) lists each page's links and buttons by hand
+  (`elements`), with the states the list says after a `;` (NVDA's words, such as `same page` for a
+  link to the address shown). Each type is chosen with its key and walked with `Down`; every item
+  has to have its name, states and position, and the count the list says has to be the number
+  written. No two names may be the same and none vague ("click here", "more"), so each makes sense
+  out of context. NVDA's dialog is in front, so its keys go with `expectedTarget: 'any'`, and the
+  test closes it with `Escape` also after a failure.
 - A test isn't limited to the speech, nor to locators by role and name. It may also use any other
   Playwright locator and check, or other sources such as the API and config file of the bridge under
   test or the stub's requests, for example for a state, the focus or what a change did. Such a check
