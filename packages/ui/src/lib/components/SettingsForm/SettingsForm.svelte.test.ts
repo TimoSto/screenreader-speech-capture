@@ -25,23 +25,12 @@ const form = <T extends object>(patch: T) => ({
 
 const save = () => page.getByRole('button', { name: 'Save speech capture settings' });
 const revertButton = () => page.getByRole('button', { name: 'Revert speech capture settings' });
-/** The focused element as the document sees it: the Material host, not what is in its shadow. */
+/** The focused element as the document sees it: a Material host, not what is in its shadow. */
 const focused = () => document.activeElement?.localName;
 
-/**
- * Clicks `option` of the list that `select` opens, once the list has finished opening. While it
- * grows, an option can move between the press and the release of a click, which then chooses
- * nothing; Playwright's check that the option is stable doesn't prevent that on a busy machine.
- */
+/** Chooses the option labelled `option` of the native `select`. */
 async function choose(select: Locator, option: string): Promise<void> {
-  const opened = new Promise((resolve) =>
-    document.querySelector('md-outlined-select')!.addEventListener('opened', resolve, {
-      once: true,
-    }),
-  );
-  await select.click();
-  await opened;
-  await page.getByRole('option', { name: option }).click();
+  await select.selectOptions(option);
 }
 
 describe('SettingsForm with the TCP port', () => {
@@ -57,7 +46,6 @@ describe('SettingsForm with the TCP port', () => {
       ...patch,
     });
 
-  /** The real `<input>` is inside the text field's shadow root. */
   const field = () => page.getByRole('textbox', { name: 'TCP port' });
 
   // Chromium makes a landmark of a form even without a name, and the screen reader's landmark keys
@@ -182,7 +170,7 @@ describe('SettingsForm with the TCP port', () => {
     await render(SettingsForm, props());
     await field().fill('x');
     await save().click();
-    await expect.poll(focused).toBe('md-outlined-text-field');
+    await expect.poll(focused).toBe('input');
   });
 
   it('shows a port a flag sets as text, with what sets it', async () => {
@@ -318,7 +306,7 @@ describe('SettingsForm with the port and the encoding', () => {
     });
 
   const select = () => page.getByRole('combobox', { name: 'Text encoding' });
-  const shownEncoding = () => document.querySelector('md-outlined-select')!.value;
+  const shownEncoding = () => document.querySelector('select')!.value;
 
   it('shows the saved encoding', async () => {
     await render(SettingsForm, props({ encoding: 'windows-1250' }));
@@ -351,12 +339,11 @@ describe('SettingsForm with the port and the encoding', () => {
   it('can be chosen with the keyboard', async () => {
     const onSave = vi.fn(() => Promise.resolve());
     await render(SettingsForm, props({ onSave }));
-    (document.querySelector('md-outlined-select') as HTMLElement).focus();
-    await userEvent.keyboard('{Enter}');
-    await expect.element(page.getByRole('option', { name: /1252/ })).toBeVisible();
+    document.querySelector('select')!.focus();
     await userEvent.keyboard('{ArrowDown}');
-    await userEvent.keyboard('{Enter}');
     await expect.poll(shownEncoding).toBe('windows-1253');
+    await save().click();
+    expect(onSave).toHaveBeenCalledWith({ tcp: { encoding: 'windows-1253' } });
   });
 
   it('puts the saved encoding back on Revert', async () => {
@@ -385,17 +372,12 @@ describe('SettingsForm with the port and the encoding', () => {
           .first(),
       )
       .toBeInTheDocument();
-    await expect.poll(focused).toBe('md-outlined-text-field');
+    await expect.poll(focused).toBe('input');
   });
 
-  it('has no axe violations, also with the list open', async () => {
+  it('has no axe violations', async () => {
     const { container } = await render(SettingsForm, props());
     await expectNoAxeViolations(container);
-    await select().click();
-    await expect.element(page.getByRole('option', { name: /1251/ })).toBeVisible();
-    // The Material options get their role through `ElementInternals`, which axe can't see, so it
-    // reports the list's children. The role queries above find them as options.
-    await expectNoAxeViolations(container, { 'aria-required-children': { enabled: false } });
   });
 });
 
@@ -618,8 +600,11 @@ describe('SettingsForm layout', () => {
     return screen;
   }
 
-  const box = (path: string) =>
-    document.querySelector(`[data-setting="${path}"]`)!.getBoundingClientRect();
+  /** The control's box: a text field or select is drawn by the outline around it. */
+  const box = (path: string) => {
+    const control = document.querySelector(`[data-setting="${path}"]`)!;
+    return (control.closest('.outlined') ?? control).getBoundingClientRect();
+  };
   const capture = [TCP_PORT, TEXT_ENCODING, BUFFER_SIZE];
   const services = [[PLAYWRIGHT_ENABLED, PLAYWRIGHT_VERSION], MCP_ENABLED];
 

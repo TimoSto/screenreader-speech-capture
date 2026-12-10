@@ -17,7 +17,7 @@
           name="color-theme"
           value={theme.value}
           checked={value === theme.value}
-          aria-describedby="theme-{theme.value}-description"
+          aria-labelledby="theme-{theme.value}-label theme-{theme.value}-description"
           onchange={() => onChange(theme.value)}
         />
         <span class="mark" aria-hidden="true"></span>
@@ -26,8 +26,10 @@
           <span class="aa">Aa</span>
           <span class="chip"></span>
         </span>
-        <span class="text">
-          <span class="label">{theme.label}</span>
+        <!-- Hidden: the radio's name. As text of its own, reading the page would say the radio on
+             a line before it, with nothing but its role and state. -->
+        <span class="text" aria-hidden="true">
+          <span class="label" id="theme-{theme.value}-label">{theme.label}</span>
           <span class="description" id="theme-{theme.value}-description">{theme.description}</span>
         </span>
         <span class="selected" aria-hidden="true">
