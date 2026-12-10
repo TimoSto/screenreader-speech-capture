@@ -64,10 +64,10 @@
           {#if entry.kind === 'marker'}
             <span class="pill" title={entry.text}>
               <md-icon aria-hidden="true">bookmark</md-icon>
-              <!-- A no-break space: a plain one at the end of the flex item is dropped from the
-                   text the screen reader gets ("Marker:step 2"). -->
-              <span class="visually-hidden">Marker:&nbsp;</span>
-              <span class="label mono">{entry.text}</span>
+              <!-- One text with the label: a hidden "Marker: " of its own loses its space at the
+                   end of the flex item, and the screen reader reads "Marker:step 2". -->
+              <span class="visually-hidden">Marker: {entry.text}</span>
+              <span class="label mono" aria-hidden="true">{entry.text}</span>
             </span>
           {:else}
             {entry.text}
