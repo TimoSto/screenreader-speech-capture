@@ -273,7 +273,7 @@ Steps:
           ("Sessions", "Speech log", "Setup", the sections of Settings and Setup), each once and with
           its name
     - [x] Heading keys walk one level 1 heading and the sections below it, without skipped levels
-    - [ ] Reading the whole page in browse mode gives the visual order, with nothing twice, no icon
+    - [x] Reading the whole page in browse mode gives the visual order, with nothing twice, no icon
           names and no empty items
     - [ ] `Tab` and `Shift+Tab` reach every control and no hidden one; each says its name and state,
           and the focus never gets trapped
