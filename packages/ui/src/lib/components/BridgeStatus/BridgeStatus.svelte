@@ -30,7 +30,8 @@
 
   let announcement = $state('');
   let clearTimer: ReturnType<typeof setTimeout> | undefined;
-  let container = $state<HTMLElement>();
+  /** `null` again once the component is gone, which a refresh can outlast. */
+  let container = $state<HTMLElement | null>(null);
 
   $effect(() => () => clearTimeout(clearTimer));
 
@@ -51,7 +52,7 @@
     // A bridge that answers takes the button away. If it had the focus, the focus would fall to
     // the page's body: it goes to the status instead. Not when the user has moved on.
     await tick();
-    if (container === undefined || !hadFocus || focused.isConnected) return;
+    if (container === null || !hadFocus || focused.isConnected) return;
     const now = container.ownerDocument.activeElement;
     if (now === null || now === container.ownerDocument.body) container.focus();
   }
