@@ -19,7 +19,10 @@ const pageUrl = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 // so that speech can't satisfy a later assertion.
 const loadOptions = { firstWithin: 5000, quietFor: 3000, timeout: 45_000 };
 
-test('the speech of focusing the window is not left for the test', async ({ speech }) => {
+test('the speech of focusing the window is not left for the test', async ({ page, speech }) => {
+  // Only a test that asks for `page` gets the fixture's focus and drain: without it, the speech of
+  // the previous test's window closing would be left after the cursor.
+  void page;
   // Give announcements that come late the time to arrive: the test did nothing yet, so there must
   // be nothing to find after the cursor.
   await speech.waitForSilence({ firstWithin: 2000 });
