@@ -149,7 +149,9 @@ The UI server is the same, but the bridge behind it is a small server in the tes
 the test scripts. Its answers and request bodies are checked with the schemas in `packages/shared`,
 and query parameters against the endpoints of the OpenAPI spec. Its behaviour is only what the tests
 need; `api/stub-bridge.test.ts` runs the part they rely on (the stream's replay after
-`Last-Event-ID`, the refused parameters) against it and the real bridge. No bridge process runs, so
+`Last-Event-ID`, a page of `GET /speech`, the refused parameters) against it and the real bridge.
+`GET /speech` answers the buffered entries of a scope, so a session of the stub's list without any
+reads as one whose entries left the buffer. No bridge process runs, so
 nothing can type on the machine.
 
 ### Screen reader
@@ -159,8 +161,9 @@ reading, tab stops, elements list and narrow layout (`screenreader/<page>/struct
 for the page of an unknown address), choosing pages with the rail, the Setup tabs and the browser's
 history (`screenreader/shell/navigation.spec.ts`), the header's status
 (`screenreader/shell/status.spec.ts`), choosing a session
-(`screenreader/monitor/sessions-list.spec.ts`) and starting and ending one
-(`screenreader/monitor/sessions-actions.spec.ts`) exist; the other use cases are
+(`screenreader/monitor/sessions-list.spec.ts`), starting and ending one
+(`screenreader/monitor/sessions-actions.spec.ts`) and reading the speech log
+(`screenreader/monitor/speech-log.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header and the navigation rail
 every page has), so `pnpm e2e:screenreader monitor/` runs one page's tests.
