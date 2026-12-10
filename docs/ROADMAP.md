@@ -75,6 +75,7 @@ GitHub issues. This file only tracks milestones.
       UI imports no bridge or client code exists)
 - [x] Status chips: Playwright and MCP, bridge unreachable with a refresh button, status read on load (through the BFF)
 - [x] Navigation rail (Monitor `/ui/`, Settings `/ui/settings`, Setup `/ui/setup`)
+- [x] A "Page not found" page for addresses no page has, with a link back to Monitor
 - [x] Context pane: sessions (newest first, follow the current one, new / end session dialogs, selection in `?session=`; the list is still polled every 3 s; the speech table has an SSE feed, the list could use its `session` events)
 - [x] Clear the speech of the current session or of "Records outside sessions" from the log's toolbar (confirm dialog, the session keeps running)
 - [x] Clear all speech and all ended sessions from the sessions pane (confirm dialog naming the ended sessions; disabled without speech, hidden while collapsed)
