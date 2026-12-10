@@ -48,7 +48,7 @@
       status={statusStore.status}
       reachable={statusStore.reachable}
       reading={statusStore.reading}
-      onRefresh={() => void statusStore.refresh()}
+      onRefresh={() => statusStore.refresh()}
     />
   </AppHeader>
 

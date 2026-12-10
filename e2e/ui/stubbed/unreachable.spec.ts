@@ -23,6 +23,11 @@ test('the monitor says that the bridge is gone, and reads it again once it answe
   await open(page);
   await expect(unreachable(page)).toBeVisible();
   await expect(refresh(page)).toBeVisible();
+  const said = page.getByRole('banner').getByRole('status');
+  await expect(said).toHaveText('');
+
+  await refresh(page).click();
+  await expect(said).toHaveText('Bridge still unreachable.');
 
   stub.status = { ...stub.status, mcp: { ...stub.status.mcp, state: 'running' } };
   stub.sessions = {
@@ -51,6 +56,7 @@ test('the monitor says that the bridge is gone, and reads it again once it answe
   );
   await expect(unreachable(page)).toHaveCount(0);
   await expect(refresh(page)).toHaveCount(0);
+  await expect(said).toHaveText('Bridge connected.');
   // The sessions pane reads its list again by itself.
   await expect(page.getByRole('option', { name: /^checkout,/ })).toBeVisible({ timeout: 10_000 });
 });

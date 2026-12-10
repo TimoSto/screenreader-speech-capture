@@ -40,7 +40,9 @@ narrow screens, are *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
 **Status chips** in the header of every page show the Playwright server and Playwright MCP with
 their versions. A chip turns amber when its service is `crashed` or `failed`; a service that is
 disabled has no chip. When the bridge doesn't answer, a red **Bridge unreachable** chip and a
-refresh button take their place. The TCP state, native input and the current session in the header
+refresh button take their place. A screen reader reads the state with the chips; after a refresh
+it hears the result ("Bridge still unreachable." or "Bridge connected."), and the focus stays in the
+status when the button goes away. The TCP state, native input and the current session in the header
 are *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
 
 Selecting the status chips opens the **status panel** *(planned, [M5](../ROADMAP.md#m5-web-ui-))* with everything from
