@@ -805,6 +805,21 @@ Icon buttons carry `aria-label` and a `title`; the axe check in `SessionsPane.sv
 off `label-content-name-mismatch`, which flags the icon ligature text (`add`, `stop`) as a visible
 label.
 
+## The UI hides what Material's fields draw from the screen reader
+
+Material Web's text fields and selects (2.5.0) give the control its label as `aria-label` and the
+supporting text as a hidden description, and also draw both as text a screen reader reads. So NVDA
+and JAWS read the label, and JAWS the supporting text, twice in browse mode; in a select
+`role="combobox"` is on the whole field, so the label and the supporting text are also its value
+and are said again on focus
+([#684](https://github.com/TimoSto/screenreader-speech-capture/issues/684)).
+`lib/components/material-field.ts` wraps `Field`'s `updated()` and sets `aria-hidden` on the drawn
+label's containers and on the supporting text, except while that is the error alert. It patches
+the class once rather than each element, with no observer: Lit calls `updated()` after every render,
+and only the alert's role changes. It uses Material's internals, so `material-field.svelte.test.ts`
+pins them and fails when an update of `@material/web` changes them. Native fields styled like
+Material would avoid the internals, but have to rebuild the outlined field's look and states.
+
 ## The UI's server build is self-contained
 
 `adapter-node` leaves a package's `dependencies` external, but the bridge ships `dist/ui` without a

@@ -1,5 +1,6 @@
 <script lang="ts">
   import '@material/web/textfield/outlined-text-field.js';
+  import '#lib/components/material-field.js';
   import { API_LIMITS } from '@screenreader-speech-capture/shared';
   import ActionDialog from '#lib/components/ActionDialog/ActionDialog.svelte';
 

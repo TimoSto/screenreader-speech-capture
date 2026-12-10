@@ -2,6 +2,7 @@
   import '@material/web/select/outlined-select.js';
   import '@material/web/select/select-option.js';
   import '@material/web/textfield/outlined-text-field.js';
+  import '#lib/components/material-field.js';
   import CheckboxField from '#lib/components/CheckboxField/CheckboxField.svelte';
   import { selectOptions, type Setting } from '#lib/core/settings.js';
 
