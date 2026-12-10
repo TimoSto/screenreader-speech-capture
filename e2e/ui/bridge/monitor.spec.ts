@@ -36,7 +36,8 @@ test('the monitor shows the speech and markers from before it was opened', async
   await expect(speechLog.rows).toHaveText([
     /Spoken text/,
     /before the marker/,
-    /Marker: step 1/,
+    // A no-break space follows "Marker:" (SpeechTable.svelte); the row's text keeps it.
+    /Marker:\s+step 1/,
     /after the marker/,
   ]);
 });
