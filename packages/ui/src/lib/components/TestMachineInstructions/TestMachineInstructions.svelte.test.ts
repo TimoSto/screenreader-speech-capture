@@ -74,7 +74,13 @@ describe('TestMachineInstructions', () => {
     expect(copy('the test packages command').elements()).toHaveLength(0);
     expect(copy('the MCP add command').elements()).toHaveLength(0);
     expect(copy('the MCP configuration').elements()).toHaveLength(0);
-    expect(page.getByRole('link', { name: 'Turn it on in Settings.' }).elements()).toHaveLength(2);
+    // Each link names its service: in a list of links, out of context, they are told apart.
+    await expect
+      .element(page.getByRole('link', { name: 'Turn on the Playwright server in Settings.' }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole('link', { name: 'Turn on Playwright MCP in Settings.' }))
+      .toBeVisible();
   });
 
   it('leaves out the version while the status is unknown', async () => {

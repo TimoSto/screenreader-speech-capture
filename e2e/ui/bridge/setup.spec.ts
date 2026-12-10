@@ -83,7 +83,7 @@ test("the instructions use the bridge's values", async ({ page, bridge }) => {
   await expect(page.getByRole('button', { name: 'Copy the MCP add command' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Copy the MCP configuration' })).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Turn it on in Settings.' }).first().click();
+  await page.getByRole('link', { name: 'Turn on the Playwright server in Settings.' }).click();
 
   await expect(page).toHaveTitle('Settings · Speech Capture');
 });
