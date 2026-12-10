@@ -68,7 +68,9 @@ For `POST /api/v1/input/keys`:
 - **Aliases:** `Ctrl`, `Esc`, `Return`, `Del`, `Ins`, `PgUp`, `PgDn`, `Windows` and `Meta`.
 - **Modifiers** are `Control`, `Shift`, `Alt`, `Win`. `Insert` and `CapsLock` also work as
   modifiers, because NVDA and JAWS use them as their screen reader key. They are held down with
-  `keyToggle` while the other keys are pressed.
+  `keyToggle` while the other keys are pressed, and 100 ms after them, as a real key press holds
+  them: NVDA in browse mode sends `Tab` on to the browser a moment later, and a `Shift` released at
+  once was at times up by then.
 
 A name the bridge doesn't know answers `400 INVALID_REQUEST` with `details.field` `keys`, before any
 key is sent. The rule is part of the contract (`packages/shared/src/rules/key-chord.ts`). The CLI's

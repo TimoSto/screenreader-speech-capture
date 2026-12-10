@@ -273,8 +273,8 @@ be required to build or start it:
 - The `InputInjector` out-port (`keyDown`, `keyUp`, `keyTap`, `click`) has two adapters:
   `RobotjsInputInjector` and a `DisabledInputInjector` that rejects with `INPUT_DISABLED` and the
   reason ("robotjs failed to load: …"). `NativeInputService` builds a chord from the primitives:
-  modifiers down, key tap, modifiers up. Every held modifier is released, also when the key or
-  another release fails.
+  modifiers down, key tap, 100 ms (`MODIFIER_HOLD_MS`, not cut short by a hang-up), modifiers up.
+  Every held modifier is released, also when the key or another release fails.
 - `@jitsi/robotjs` is an **optional dependency** (external in the bundle because it is listed in
   `optionalDependencies`), loaded with a dynamic `import()` in `composition/input.ts`. If loading
   fails, the bridge starts with the disabled injector and logs why. Tests pass an injector through

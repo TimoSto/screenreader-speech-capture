@@ -351,10 +351,10 @@ For screen reader tests:
 - A test of the tab stops lists each page's controls by hand too (`tabStops`), with their role to
   find them and NVDA's words for their state (`STATE` in `harness/page-structure.ts`, recorded on the
   VM). Each press has to say the name and the listed states and no other, and move the focus to that
-  control, shown. Past the last control and before the first, the focus leaves the page. While
-  `Shift+Tab` at times arrives as `Tab`
-  ([#689](https://github.com/TimoSto/screenreader-speech-capture/issues/689)), its walk can fail on a
-  stop it passed.
+  control, shown. Past the last control and before the first, the focus leaves the page. A
+  recording bridge that releases a chord's modifiers at once (before
+  [#689](https://github.com/TimoSto/screenreader-speech-capture/issues/689) was fixed) at times
+  sends `Shift+Tab` as `Tab`, and the walk back fails on a stop it passed.
 - A test isn't limited to the speech, nor to locators by role and name. It may also use any other
   Playwright locator and check, or other sources such as the API and config file of the bridge under
   test or the stub's requests, for example for a state, the focus or what a change did. Such a check

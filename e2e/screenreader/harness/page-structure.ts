@@ -332,8 +332,7 @@ export function walksTabStops({ path, heading, tabStops }: PageStructure): TestB
     ]);
     // From the browser's toolbar, where the last Tab went, Shift+Tab comes back to the last
     // control. NVDA then announces the document first, and may not get to the control's name (the
-    // speech log's region): that press only checks the focus. Shift+Tab at times arrives as Tab
-    // (#689): until that is fixed, this walk can fail on a stop it passed.
+    // speech log's region): that press only checks the focus.
     await expectWalk(nvda.shiftTab, [
       {
         say: null,

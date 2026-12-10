@@ -10,7 +10,7 @@ import {
 } from '../../../test/fakes.js';
 import { shuttingDown } from '../support/abort.js';
 import { SerialInputQueue } from '../support/input-queue.js';
-import { NativeInputService } from './native-input-service.js';
+import { MODIFIER_HOLD_MS, NativeInputService } from './native-input-service.js';
 
 /** With `hang`, a sleep only ends when its signal aborts. */
 function setup({ hang = false } = {}) {
@@ -54,22 +54,36 @@ function setup({ hang = false } = {}) {
 }
 
 describe('NativeInputService', () => {
-  it('holds the modifiers while the key is tapped, then releases them in reverse', async () => {
+  it('holds the modifiers while the key is tapped and a moment after, then releases them in reverse', async () => {
     const { service, injector } = setup();
     await service.pressKeys({ keys: 'Control+Insert+T' });
     expect(injector.calls).toEqual([
       'down control',
       'down insert',
       'tap t',
+      `sleep ${MODIFIER_HOLD_MS}`,
       'up insert',
       'up control',
     ]);
   });
 
+  it('waits after a key only when it holds a modifier', async () => {
+    const { service, sleeps } = setup();
+    await service.pressKeys({ keys: 'a' });
+    expect(sleeps).toEqual([]);
+  });
+
   it('pauses between the chords of a sequence, not before the first', async () => {
     const { service, injector } = setup();
     await service.pressKeys({ keys: ['h', 'Insert+Down'], delayMs: 20 });
-    expect(injector.calls).toEqual(['tap h', 'sleep 20', 'down insert', 'tap down', 'up insert']);
+    expect(injector.calls).toEqual([
+      'tap h',
+      'sleep 20',
+      'down insert',
+      'tap down',
+      `sleep ${MODIFIER_HOLD_MS}`,
+      'up insert',
+    ]);
   });
 
   it('sends nothing when one key of the sequence is not available', async () => {
@@ -102,7 +116,13 @@ describe('NativeInputService', () => {
 
     await expect(service.pressKeys({ keys: 'Control+Shift+Home' })).rejects.toThrow('stuck');
 
-    expect(injector.calls).toEqual(['down control', 'down shift', 'tap home', 'up control']);
+    expect(injector.calls).toEqual([
+      'down control',
+      'down shift',
+      'tap home',
+      `sleep ${MODIFIER_HOLD_MS}`,
+      'up control',
+    ]);
     expect(logger.lines).toContain(
       'error shift could not be released, it may still be held down (stuck)',
     );
@@ -323,6 +343,27 @@ describe('input whose client left', () => {
       service.pressKeys({ keys: ['Insert+T', 'x'], signal: client.signal }),
     ).rejects.toThrow('hung up');
     expect(taps(injector.calls)).toEqual(['down insert', 'tap t', 'up insert']);
+  });
+
+  it('completes the hold when the client hangs up during it', async () => {
+    const { service, injector } = setup();
+    const client = new AbortController();
+    const tap = injector.keyTap.bind(injector);
+    injector.keyTap = (key) => {
+      client.abort(hungUp());
+      return tap(key);
+    };
+    await expect(
+      service.pressKeys({ keys: ['Shift+Tab', 'x'], signal: client.signal }),
+    ).rejects.toThrow('hung up');
+    expect(injector.calls).toEqual([
+      'down shift',
+      'tap tab',
+      `sleep ${MODIFIER_HOLD_MS}`,
+      'up shift',
+      // The hang-up is seen in the pause before the next chord, which isn't sent.
+      'sleep 50',
+    ]);
   });
 
   it('succeeds when the client leaves after the last chord was started', async () => {
