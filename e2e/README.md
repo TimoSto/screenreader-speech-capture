@@ -156,7 +156,8 @@ nothing can type on the machine.
 
 The harness, a smoke test (`screenreader/smoke.spec.ts`), the pages' titles, landmarks, headings,
 reading, tab stops, elements list and narrow layout (`screenreader/<page>/structure.spec.ts`, also
-for the page of an unknown address) and reading the sessions list
+for the page of an unknown address), choosing pages with the rail, the Setup tabs and the browser's
+history (`screenreader/shell/navigation.spec.ts`) and reading the sessions list
 (`screenreader/monitor/sessions-list.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header and the navigation rail
@@ -369,6 +370,9 @@ For screen reader tests:
   (below the 800px at which the status chips keep only their dot), then that the same words are
   read in the same order. Not the same lines: NVDA breaks lines where they are on screen. The
   chips need running services, so Monitor has a second test in front of the stub.
+- Keys the page handles itself, such as the rail's arrow keys, reach it only in focus mode: NVDA
+  keeps them in browse mode. A test switches with `nvda.toggleMode` and back in a `finally`; the
+  switch is only a sound, so nothing of it is asserted. A page that loads starts in browse mode.
 - A test isn't limited to the speech, nor to locators by role and name. It may also use any other
   Playwright locator and check, or other sources such as the API and config file of the bridge under
   test or the stub's requests, for example for a state, the focus or what a change did. Such a check
