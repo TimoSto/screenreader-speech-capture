@@ -69,7 +69,10 @@
 
   <h3>Playwright tests</h3>
   {#if playwright?.state === 'stopped'}
-    <p>The Playwright server is off. <a href={resolve('/settings')}>Turn it on in Settings.</a></p>
+    <p>
+      The Playwright server is off.
+      <a href={resolve('/settings')}>Turn on the Playwright server in Settings.</a>
+    </p>
   {:else if playwright !== null}
     <p>In the test project, with the bridge's Playwright version:</p>
     <CommandBlock
@@ -86,7 +89,9 @@
 
   <h3>AI agents</h3>
   {#if mcp?.state === 'stopped'}
-    <p>Playwright MCP is off. <a href={resolve('/settings')}>Turn it on in Settings.</a></p>
+    <p>
+      Playwright MCP is off. <a href={resolve('/settings')}>Turn on Playwright MCP in Settings.</a>
+    </p>
   {:else}
     <p>In Claude Code, add the bridge's MCP server:</p>
     <CommandBlock label="the MCP add command" text={mcpAddCommand(address.url)} {onCopy} />

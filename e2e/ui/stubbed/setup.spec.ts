@@ -78,5 +78,5 @@ test('the instructions give the commands for Playwright and MCP while they are o
   await expect(page.getByRole('button', { name: 'Copy the test packages command' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copy the MCP add command' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copy the MCP configuration' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Turn it on in Settings.' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^Turn on .* in Settings\.$/ })).toHaveCount(0);
 });
