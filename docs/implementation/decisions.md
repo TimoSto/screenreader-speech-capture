@@ -856,8 +856,11 @@ so the UI can't drift from the bridge's SSE format (`docs/usage/flows/sse.md`).
 
 The mockup draws the rows as a `div` grid with an `aria-hidden` column header. A `<table>` with
 `<th scope="col">` gives screen reader users (this tool's users) row and column navigation, so the UI uses
-one. The time and seq columns are as wide as their text (`seq` is a 13-digit number), and the seq column
-is hidden in a narrow log. The sticky header needs `border-collapse: separate`, or its borders scroll away.
+one. The time and seq columns are as wide as their text (`seq` is a 13-digit number). In a narrow log the
+seq column goes out of sight, but not out of the table: its contents are visually hidden and its cells
+take no room. With `display: none` a screen reader lost the column, while NVDA still said the table had
+three, and a narrow or zoomed window has to say the same as a wide one. The sticky header needs
+`border-collapse: separate`, or its borders scroll away.
 
 ## The add-marker action only shows where the marker would land
 
