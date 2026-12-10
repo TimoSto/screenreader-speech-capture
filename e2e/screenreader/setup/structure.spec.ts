@@ -4,13 +4,31 @@ import { test } from '../harness/fixtures.js';
 import {
   announcesTitle,
   readsWholePage,
+  STATE,
+  walksTabStops,
   walksHeadings,
   walksLandmarks,
   type PageStructure,
+  type TabStop,
 } from '../harness/page-structure.js';
 
 /** The main area's landmark "Setup", which holds the two tabs. */
 const setupTabs = ['Setup', 'Check', 'Instructions'];
+
+/** The links of the two tabs, the one of `current` the current page. */
+const tabLinks = (current: 'Check' | 'Instructions'): TabStop[] =>
+  (['Check', 'Instructions'] as const).map((name) => ({
+    role: 'link',
+    name,
+    say: name === current ? [STATE.current] : [],
+  }));
+
+/** A link of the status list to the docs: its text, and the row it helps with. */
+const helpLink = (text: string, row: string): TabStop => ({
+  role: 'link',
+  name: new RegExp(`help for ${row}`),
+  say: [text, `help for ${row}`],
+});
 
 const check: PageStructure = {
   path: 'setup',
@@ -66,6 +84,21 @@ const check: PageStructure = {
     'Stop',
     "can't be sent",
     'switched off for the screen reader tests',
+  ],
+  // The bridge under test has no native input: "Send Insert+T" and "Stop" are unavailable but stay
+  // in the tab order. A row without a problem ("Speech listener") has no link.
+  tabStops: [
+    ...tabLinks('Check'),
+    helpLink('Select the voice', 'Voice connected'),
+    helpLink('Troubleshooting', 'Native input'),
+    helpLink('Bringing the browser to the front', 'Window focus'),
+    helpLink('Child services', 'Playwright server'),
+    helpLink('Child services', 'Playwright MCP'),
+    { role: 'button', name: 'Check again' },
+    { role: 'button', name: 'Listen' },
+    // NVDA says "Insert plus T": the name is found by a pattern, and its words before the "+" heard.
+    { role: 'button', name: /^Send Insert\+T$/, say: ['Send Insert', STATE.unavailable] },
+    { role: 'button', name: 'Stop', say: [STATE.unavailable] },
   ],
 };
 
@@ -148,6 +181,24 @@ const instructions: PageStructure = {
     'Turn it on in Settings',
     'How agents use the bridge',
   ],
+  // Playwright and MCP are off on the bridge under test, so each has a link to Settings.
+  tabStops: [
+    ...tabLinks('Instructions'),
+    { role: 'button', name: 'Copy the install commands' },
+    { role: 'button', name: 'Copy the voice commands' },
+    { role: 'link', name: 'Check that the voice is installed' },
+    { role: 'link', name: 'The voice is not listed' },
+    { role: 'link', name: 'More voices, and removing them' },
+    { role: 'link', name: 'Create the profile, and get an audible voice back' },
+    { role: 'link', name: "JAWS in German or another language doesn't list the voice" },
+    { role: 'link', name: 'Prepare the VM for CI' },
+    { role: 'link', name: 'Screen reader licensing' },
+    { role: 'button', name: 'Copy the client commands' },
+    { role: 'link', name: 'Turn it on in Settings.' },
+    { role: 'link', name: 'Set up the tests with the test client' },
+    { role: 'link', name: 'Turn it on in Settings.' },
+    { role: 'link', name: 'How agents use the bridge' },
+  ],
 };
 
 test.describe('Check', () => {
@@ -157,6 +208,10 @@ test.describe('Check', () => {
   test(
     'reading the whole page gives the visual order, with nothing twice, no icon names and no empty items',
     readsWholePage(check),
+  );
+  test(
+    'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
+    walksTabStops(check),
   );
 });
 
@@ -170,5 +225,9 @@ test.describe('Instructions', () => {
   test(
     'reading the whole page gives the visual order, with nothing twice, no icon names and no empty items',
     readsWholePage(instructions),
+  );
+  test(
+    'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
+    walksTabStops(instructions),
   );
 });

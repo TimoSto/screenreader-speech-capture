@@ -1,5 +1,6 @@
 // What every page of the UI has to say (docs/ROADMAP.md#m9-e2e-tests-). Each page's
 // `structure.spec.ts` declares the tests with these bodies, so that they are listed under its file.
+import type { Locator, Page } from '@playwright/test';
 import { expect, openAndListen, type test } from './fixtures.js';
 import { nvda, type HeadingLevel } from './nvda.js';
 import { reviewReading } from './reading.js';
@@ -24,7 +25,39 @@ export interface PageStructure {
    * the same on every page (`SHELL`).
    */
   readonly reading: readonly string[];
+  /**
+   * The controls of the main area that `Tab` reaches, in order. The rail's links before them are
+   * the same on every page, the one of `heading` the current page.
+   */
+  readonly tabStops: readonly TabStop[];
 }
+
+/** What a script in the page sees of its document. */
+interface Document {
+  hasFocus(): boolean;
+}
+
+/** A control that `Tab` reaches. */
+export interface TabStop {
+  /** Its role, to find it in the page. The speech isn't checked for it (e2e/README.md#rules). */
+  readonly role: Parameters<Page['getByRole']>[0];
+  /** Its accessible name. A text has to be heard whole; a pattern only finds the control. */
+  readonly name: string | RegExp;
+  /** What its press has to say besides a text name: the words of a pattern name, its state. */
+  readonly say?: readonly (string | RegExp)[];
+}
+
+/**
+ * NVDA's words for the states of a control (default settings, recorded on the VM). A tab stop that
+ * doesn't list one must not say it.
+ */
+export const STATE = {
+  current: /\bcurrent page\b/i,
+  unavailable: /\bunavailable\b/i,
+  expanded: /\bexpanded\b/i,
+  collapsed: /\bcollapsed\b/i,
+  checked: /(?<!\bnot )\bchecked\b/i,
+} as const;
 
 /** A heading below the page's level 1 heading. */
 export interface Section {
@@ -206,5 +239,112 @@ export function readsWholePage({ path, reading }: PageStructure): TestBody {
       reviewReading(said, [...SHELL, ...reading]),
       `what say all read:\n${said.join('\n')}`,
     ).toEqual([]);
+  };
+}
+
+/** `text` as the screen reader says it: its words, and not part of a longer word. */
+const heard = (text: string): RegExp =>
+  new RegExp(
+    `(?<![\\w-])${text.trim().split(/\s+/).map(escapeRegExp).join('\\s+')}(?![\\w-])`,
+    'i',
+  );
+
+/** What the press to `stop` has to say. */
+const sayOf = (stop: TabStop): RegExp[] => [
+  ...(typeof stop.name === 'string' ? [heard(stop.name)] : []),
+  ...(stop.say ?? []).map((part) => (typeof part === 'string' ? heard(part) : part)),
+];
+
+/** The rail's links, which come first on every page. */
+const railStops = (current: string): TabStop[] =>
+  ['Monitor', 'Settings', 'Setup'].map((name) => ({
+    role: 'link',
+    name,
+    say: name === current ? [STATE.current] : [],
+  }));
+
+/** The controls of `stops`, the second of the same role and name as its second match. */
+function locate(page: Page, stops: readonly TabStop[]): Locator[] {
+  return stops.map((stop, index) => {
+    const before = stops
+      .slice(0, index)
+      .filter((other) => other.role === stop.role && String(other.name) === String(stop.name));
+    const name =
+      typeof stop.name === 'string' ? { name: stop.name, exact: true } : { name: stop.name };
+    return page.getByRole(stop.role, name).nth(before.length);
+  });
+}
+
+/**
+ * `Tab` and `Shift+Tab` reach every control of the page, in order and no hidden one; each says its
+ * name and state, and the focus never gets trapped: past the last control and before the first one
+ * it leaves the page.
+ */
+export function walksTabStops({ path, heading, tabStops }: PageStructure): TestBody {
+  return async ({ page, speech, expectWalk }) => {
+    const stops = [...railStops(heading), ...tabStops];
+    const controls = locate(page, stops);
+    const last = stops.length - 1;
+    const name = (index: number) => String(stops[index]!.name);
+
+    /** The checks of the press that reached `stops[index]`. */
+    const reached = async (index: number, text: string) => {
+      const listed = stops[index]!.say ?? [];
+      for (const state of Object.values(STATE)) {
+        if (!listed.includes(state))
+          expect(text, `${name(index)}: ${state.source}`).not.toMatch(state);
+      }
+      await expect(controls[index]!, `${name(index)} has the focus`).toBeFocused();
+      await expect(controls[index]!, `${name(index)} is shown`).toBeVisible();
+    };
+    const stop = (index: number, label: string) => ({
+      say: sayOf(stops[index]!),
+      label: `${label} ${name(index)}`,
+      check: (step: { text: string }) => reached(index, step.text),
+    });
+    const leaves = (label: string) => ({
+      // The browser's own controls: not asserted.
+      say: null,
+      label,
+      check: () =>
+        expect
+          .poll(
+            () =>
+              page.evaluate(() =>
+                (globalThis as unknown as { document: Document }).document.hasFocus(),
+              ),
+            {
+              message: 'the page has the focus',
+            },
+          )
+          .toBe(false),
+    });
+
+    await openAndListen(page, speech, path);
+    // From the first control, which a script focuses: the screen reader says it like a Tab to it.
+    const first = await speech.record(() => controls[0]!.focus());
+    for (const part of sayOf(stops[0]!)) expect(first.text, `focus on ${name(0)}`).toMatch(part);
+    await reached(0, first.text);
+
+    await expectWalk(nvda.tab, [
+      ...stops.slice(1).map((_, index) => stop(index + 1, 'Tab to')),
+      leaves('Tab after the last control leaves the page'),
+    ]);
+    // From the browser's toolbar, where the last Tab went, Shift+Tab comes back to the last
+    // control. NVDA then announces the document first, and may not get to the control's name (the
+    // speech log's region): that press only checks the focus. Shift+Tab at times arrives as Tab
+    // (#689): until that is fixed, this walk can fail on a stop it passed.
+    await expectWalk(nvda.shiftTab, [
+      {
+        say: null,
+        label: `Shift+Tab back into the page at ${name(last)}`,
+        check: async () => {
+          await expect(controls[last]!, `${name(last)} has the focus`).toBeFocused();
+          await expect(controls[last]!, `${name(last)} is shown`).toBeVisible();
+        },
+      },
+      ...stops.slice(0, last).map((_, index) => stop(last - 1 - index, 'Shift+Tab to')),
+      leaves('Shift+Tab before the first control leaves the page'),
+    ]);
   };
 }

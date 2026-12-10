@@ -3,6 +3,8 @@ import { test } from '../harness/fixtures.js';
 import {
   announcesTitle,
   readsWholePage,
+  STATE,
+  walksTabStops,
   walksHeadings,
   walksLandmarks,
   type PageStructure,
@@ -45,6 +47,19 @@ const monitor: PageStructure = {
     'No speech yet',
     'Make the screen reader speak',
   ],
+  // "Clear all speech" and "Clear speech" are disabled without speech: Tab passes them. The log's
+  // toolbar is one stop, its buttons are reached with the arrow keys.
+  tabStops: [
+    { role: 'button', name: 'Collapse sessions', say: [STATE.expanded] },
+    { role: 'button', name: 'Start a session' },
+    {
+      role: 'option',
+      name: /^Records outside sessions/,
+      say: ['Session to show', 'Records outside sessions'],
+    },
+    { role: 'button', name: 'Add marker', say: ['Log actions'] },
+    { role: 'region', name: 'Speech log' },
+  ],
 };
 
 test('the title is announced on load and read with Insert+T', announcesTitle(monitor));
@@ -53,4 +68,8 @@ test('the heading keys walk one level 1 heading and the sections below it', walk
 test(
   'reading the whole page gives the visual order, with nothing twice, no icon names and no empty items',
   readsWholePage(monitor),
+);
+test(
+  'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
+  walksTabStops(monitor),
 );

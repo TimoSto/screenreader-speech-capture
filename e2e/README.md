@@ -154,8 +154,8 @@ nothing can type on the machine.
 
 ### Screen reader
 
-The harness, a smoke test (`screenreader/smoke.spec.ts`), the pages' titles, landmarks, headings and
-reading (`screenreader/<page>/structure.spec.ts`) and reading the sessions list
+The harness, a smoke test (`screenreader/smoke.spec.ts`), the pages' titles, landmarks, headings,
+reading and tab stops (`screenreader/<page>/structure.spec.ts`) and reading the sessions list
 (`screenreader/monitor/sessions-list.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`; `shell/` for the header and the navigation rail every page has),
@@ -348,6 +348,13 @@ For screen reader tests:
   reader reads. Between them only the screen reader's own words may be heard, so a name read twice,
   an icon's name or a line without text of the page fails it, and a new text on the page has to be
   added to the list.
+- A test of the tab stops lists each page's controls by hand too (`tabStops`), with their role to
+  find them and NVDA's words for their state (`STATE` in `harness/page-structure.ts`, recorded on the
+  VM). Each press has to say the name and the listed states and no other, and move the focus to that
+  control, shown. Past the last control and before the first, the focus leaves the page. While
+  `Shift+Tab` at times arrives as `Tab`
+  ([#689](https://github.com/TimoSto/screenreader-speech-capture/issues/689)), its walk can fail on a
+  stop it passed.
 - A test isn't limited to the speech, nor to locators by role and name. It may also use any other
   Playwright locator and check, or other sources such as the API and config file of the bridge under
   test or the stub's requests, for example for a state, the focus or what a change did. Such a check
@@ -421,4 +428,4 @@ The fake voice speaks the socket voice's
 | get the VM's browser on a UI                | `test`, `stubbedTest` or `installedTest` (`screenreader/harness/fixtures.ts`)                               |
 | send a screen reader command                | `recordKeys(nvda.readTitle)` (`screenreader/harness/nvda.ts`), its `.text`                                  |
 | open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/harness/fixtures.ts`)                                          |
-| test a new page's title, landmarks, headings and reading | `announcesTitle`, `walksLandmarks`, `walksHeadings`, `readsWholePage` in `<page>/structure.spec.ts` (`screenreader/harness/page-structure.ts`) |
+| test a new page's title, landmarks, headings, reading and tab stops | `announcesTitle`, `walksLandmarks`, `walksHeadings`, `readsWholePage`, `walksTabStops` in `<page>/structure.spec.ts` (`screenreader/harness/page-structure.ts`) |
