@@ -31,6 +31,8 @@ export const nvda = {
   nextRow: 'Control+Alt+Down',
   previousRow: 'Control+Alt+Up',
   // What the page or the browser handles.
+  zoomIn: 'Control+numpadplus',
+  zoomReset: 'Control+0',
   tab: 'Tab',
   shiftTab: 'Shift+Tab',
   enter: 'Enter',

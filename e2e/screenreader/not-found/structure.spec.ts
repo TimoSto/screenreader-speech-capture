@@ -5,6 +5,7 @@ import {
   announcesTitle,
   namesElements,
   railLinks,
+  readsSameWhenNarrow,
   readsWholePage,
   walksTabStops,
   walksHeadings,
@@ -64,3 +65,4 @@ test(
   'the elements list names every link and button so that it makes sense out of context',
   namesElements(notFound),
 );
+test('a narrow or zoomed window says the same as a wide one', readsSameWhenNarrow(notFound));

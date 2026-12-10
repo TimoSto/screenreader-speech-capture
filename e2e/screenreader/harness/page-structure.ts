@@ -343,6 +343,22 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
 /** What the banner and the navigation rail say on every page, before the main area. */
 const SHELL = ['Speech Capture', 'Pages', 'Monitor', 'Settings', 'Setup'];
 
+/** The fixtures a test body needs that works in front of the bridge under test and the stub. */
+type Reader = Pick<Parameters<TestBody>[0], 'page' | 'speech' | 'recordKeys'>;
+
+/** What say all reads of the page from its top. */
+async function sayAll(recordKeys: Reader['recordKeys']): Promise<string[]> {
+  await recordKeys(nvda.top);
+  // Like the reading after loading: it pauses between elements and takes long on a long page.
+  const read = await recordKeys(nvda.sayAll, {
+    firstWithin: 5000,
+    quietFor: 3000,
+    timeout: 60_000,
+  });
+  expect(read.truncated, 'speech is missing from the recording').toBe(false);
+  return texts(read);
+}
+
 /**
  * Reading the whole page in browse mode says its texts in the visual order, with nothing twice, no
  * icon names and no empty items (`reviewReading` in harness/reading.ts).
@@ -351,20 +367,69 @@ export function readsWholePage({ path, reading }: PageStructure): TestBody {
   return async ({ page, speech, recordKeys }) => {
     await openAndListen(page, speech, path);
     // Read from the top with say all, not the reading after loading: that depends on a setting.
-    await recordKeys(nvda.top);
-    // Like the reading after loading: it pauses between elements and takes long on a long page.
-    const read = await recordKeys(nvda.sayAll, {
-      firstWithin: 5000,
-      quietFor: 3000,
-      timeout: 60_000,
-    });
-    expect(read.truncated, 'speech is missing from the recording').toBe(false);
-
-    const said = texts(read);
+    const said = await sayAll(recordKeys);
     expect(
       reviewReading(said, [...SHELL, ...reading]),
       `what say all read:\n${said.join('\n')}`,
     ).toEqual([]);
+  };
+}
+
+/**
+ * The width below which the UI hides the most it shows: the status chips keep only their dot. The
+ * log's `seq` column goes earlier, below 520px of the log.
+ */
+const CHIPS_SHRINK = 800;
+
+/** A narrow window, below every width at which the UI hides something. */
+const NARROW = { width: 360, height: 800 } as const;
+
+/** Chrome's zoom steps from 100% to 200% (110, 125, 150, 175, 200). */
+const ZOOM_TO_200 = 5;
+
+/**
+ * A narrow or zoomed window says the same as a wide one: say all reads the same words, though
+ * the page hides parts of what it shows (the chips' labels, the log's `seq` column). Zoomed with
+ * the browser's own keys, as a user does, so the media queries see the smaller width. `shrunk`, if
+ * given, is something that a narrow window hides from sight.
+ */
+export function readsSameWhenNarrow(
+  { path }: Pick<PageStructure, 'path'>,
+  shrunk?: (page: Page) => Locator,
+) {
+  return async ({ page, speech, recordKeys }: Reader) => {
+    /** That the page is laid out narrow: its width, and `shrunk` out of sight. */
+    const isNarrow = async (how: string) => {
+      const width = await page.evaluate(
+        () => (globalThis as unknown as { innerWidth: number }).innerWidth,
+      );
+      expect(width, `${how}: the page's width in CSS pixels`).toBeLessThan(CHIPS_SHRINK);
+      if (shrunk !== undefined) await expect(shrunk(page), `${how}: out of sight`).toBeHidden();
+    };
+
+    // NVDA splits the page into lines by where they are on screen (its default "Use screen
+    // layout", recorded on the VM): a narrow page reads the same words with other breaks. Its
+    // utterances are compared as one text, one line per word.
+    const words = async () => (await sayAll(recordKeys)).join(' ').trim().split(/\s+/).join('\n');
+
+    await openAndListen(page, speech, path);
+    if (shrunk !== undefined) await expect(shrunk(page), 'shown in a wide window').toBeVisible();
+    const wide = await words();
+
+    const size = page.viewportSize();
+    await page.setViewportSize(NARROW);
+    await isNarrow('narrow');
+    expect(await words(), 'in a narrow window').toBe(wide);
+    if (size !== null) await page.setViewportSize(size);
+
+    try {
+      for (let step = 0; step < ZOOM_TO_200; step++) await recordKeys(nvda.zoomIn);
+      await isNarrow('zoomed to 200%');
+      expect(await words(), 'zoomed to 200%').toBe(wide);
+    } finally {
+      // The browser keeps a zoom per site.
+      await recordKeys(nvda.zoomReset);
+    }
   };
 }
 
