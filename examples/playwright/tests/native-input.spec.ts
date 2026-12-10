@@ -6,6 +6,10 @@ const html = `<!doctype html>
   <body>
     <p>Introduction</p>
     <h2>Delivery address</h2>
+    <p>Main Street 1</p>
+    <h2>Payment</h2>
+    <p>Invoice</p>
+    <h2>Summary</h2>
   </body>
 </html>`;
 
@@ -28,6 +32,13 @@ test('the screen reader jumps to the next heading', async ({ recordKeys }) => {
   await recordKeys('Control+Home');
   const { text } = await recordKeys('h');
   expect(text).toMatch(/Delivery address/);
+});
+
+test('h walks the headings in order', async ({ recordKeys, expectWalk }) => {
+  await recordKeys('Control+Home');
+  // In browse mode the focus doesn't follow the reading position, so the stops check only the
+  // speech: no `check` (docs/usage/client.md#asserting-a-walk).
+  await expectWalk('h', [{ say: /Delivery address/ }, { say: /Payment/ }, { say: /Summary/ }]);
 });
 
 test('Insert + T gives the page title', async ({ recordKeys }) => {

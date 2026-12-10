@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { KeyWalkError, SEEN_IN_MESSAGE, SpeechTimeoutError } from './errors.js';
-import { checkWalkMax, describeFocused, walkEndTest, type WalkStep } from './key-walk.js';
+import {
+  checkWalkMax,
+  describeFocused,
+  describePattern,
+  missingSay,
+  sayTests,
+  walkEndTest,
+  type WalkStep,
+} from './key-walk.js';
 import type { SpeechEntry } from './speech-entry.js';
 
 const entry = (seq: number, text: string): SpeechEntry => ({
@@ -49,6 +57,30 @@ describe('walkEndTest', () => {
 
   it('rejects an empty substring', () => {
     expect(() => walkEndTest('')).toThrow(TypeError);
+  });
+});
+
+describe('sayTests and missingSay', () => {
+  it('lists the patterns a text misses, in their order, ignoring case and extra whitespace', () => {
+    const tests = sayTests([/sign in/, 'BUTTON', /Help/, 'in  but']);
+    expect(missingSay(tests, 'Sign in   button')).toEqual([/Help/]);
+  });
+
+  it('takes one pattern, and none for null', () => {
+    expect(missingSay(sayTests('Email'), 'email, edit')).toEqual([]);
+    expect(missingSay(sayTests(/Phone/g), 'Email')).toEqual([/Phone/g]);
+    expect(sayTests(null)).toEqual([]);
+  });
+
+  it('rejects an empty substring', () => {
+    expect(() => sayTests(['a', ' '])).toThrow(TypeError);
+  });
+});
+
+describe('describePattern', () => {
+  it('quotes a substring and shows a regular expression as written', () => {
+    expect(describePattern('Sign "in"')).toBe('"Sign \\"in\\""');
+    expect(describePattern(/Sign in/i)).toBe('/Sign in/i');
   });
 });
 

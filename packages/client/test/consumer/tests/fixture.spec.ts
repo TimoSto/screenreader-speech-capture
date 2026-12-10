@@ -9,10 +9,13 @@ import {
   KeyWalkError,
   test,
   type AttachMode,
+  type ExpectWalkOptions,
   type FocusedElement,
   type KeyWalkFailure,
+  type SayPattern,
   type WalkKeysOptions,
   type WalkStep,
+  type WalkStop,
 } from '@screenreader-speech-capture/client/playwright';
 
 // Types a project may want to name.
@@ -25,6 +28,9 @@ export const named: [
   KeyWalkFailure?,
   WalkKeysOptions?,
   WalkStep?,
+  WalkStop?,
+  SayPattern?,
+  ExpectWalkOptions?,
 ] = [];
 
 // Every fixture and option, so a type that a Playwright version lacks shows here.
@@ -55,4 +61,17 @@ test('walks with a key', async ({ walkKeys }) => {
     }
     throw error;
   }
+});
+
+test('asserts a walk', async ({ page, expectWalk }) => {
+  const steps = await expectWalk(
+    'Tab',
+    [
+      { say: /Email/, check: () => expect(page.getByLabel('Email')).toBeFocused() },
+      { say: ['Password', /protected/], label: 'Password', note: 'Masked field.' },
+      { say: null },
+    ],
+    { quietFor: 500 },
+  );
+  expect(steps.map((step) => step.text)).toBeDefined();
 });

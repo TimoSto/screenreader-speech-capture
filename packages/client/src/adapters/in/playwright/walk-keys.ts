@@ -49,30 +49,49 @@ export async function walkKeys(
   checkWalkMax(max);
   const reachedEnd = until === undefined ? undefined : walkEndTest(until);
   const steps: WalkStep[] = [];
-  const fail = (details: Omit<KeyWalkDetails, 'key' | 'max' | 'steps' | 'until'>) =>
+  const fail: WalkFail = (details) =>
     new KeyWalkError({ key, max, steps: [...steps], until, ...details });
 
   for (let press = 1; press <= max; press++) {
-    let recording: InputRecording;
-    try {
-      recording = await deps.recordKeys(key, pressOptions);
-    } catch (error) {
-      if (pressOptions.signal?.aborted === true) throw error;
-      if (error instanceof SpeechTimeoutError) {
-        const focused = await deps.readFocused();
-        throw fail({ failure: 'timeout', entries: error.entries, focused, cause: error });
-      }
-      // Whether the keys were sent is unknown, so the focus says nothing about this press.
-      throw fail({ failure: 'failed', cause: error });
-    }
-    const { status, ...said } = recording;
-    const focused = await deps.readFocused();
-    if (status === 'no-speech' || said.text === '') {
-      throw fail({ failure: 'silent', entries: said.entries, focused });
-    }
-    steps.push(focused === undefined ? said : { ...said, focused });
-    if (reachedEnd?.(said.text) === true) return steps;
+    const step = await pressStep(deps, key, pressOptions, fail);
+    steps.push(step);
+    if (reachedEnd?.(step.text) === true) return steps;
   }
   if (reachedEnd !== undefined) throw fail({ failure: 'end-not-reached' });
   return steps;
+}
+
+/** Builds the {@link KeyWalkError} of a walk from what its press knows; the walk adds the rest. */
+export type WalkFail = (
+  details: Omit<KeyWalkDetails, 'key' | 'max' | 'steps' | 'until'>,
+) => KeyWalkError;
+
+/**
+ * One press of a walk: `recordKeys(key)` and the focus after it. A press that says nothing, whose
+ * speech doesn't pause or that fails throws `fail(…)`; an abort rejects with the signal's reason.
+ */
+export async function pressStep(
+  deps: WalkDeps,
+  key: string,
+  pressOptions: PressKeysOptions & InputRecordOptions,
+  fail: WalkFail,
+): Promise<WalkStep> {
+  let recording: InputRecording;
+  try {
+    recording = await deps.recordKeys(key, pressOptions);
+  } catch (error) {
+    if (pressOptions.signal?.aborted === true) throw error;
+    if (error instanceof SpeechTimeoutError) {
+      const focused = await deps.readFocused();
+      throw fail({ failure: 'timeout', entries: error.entries, focused, cause: error });
+    }
+    // Whether the keys were sent is unknown, so the focus says nothing about this press.
+    throw fail({ failure: 'failed', cause: error });
+  }
+  const { status, ...said } = recording;
+  const focused = await deps.readFocused();
+  if (status === 'no-speech' || said.text === '') {
+    throw fail({ failure: 'silent', entries: said.entries, focused });
+  }
+  return focused === undefined ? said : { ...said, focused };
 }

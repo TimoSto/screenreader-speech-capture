@@ -25,15 +25,17 @@ const texts = (recording: { entries: readonly { text: string }[] }) =>
 
 // NVDA says a landmark's name before its role (default settings, recorded on the VM). That order is
 // what `startsWith` relies on; the role words themselves are never asserted (e2e/README.md#rules).
+// `expectWalk` matches the whole speech of a press (its utterances joined), so `^` holds when the
+// landmark's utterance comes first in the press.
 
-/** An utterance that starts with `name`: what is named further in doesn't count. */
-const startsWith = (name: string): unknown => expect.stringMatching(new RegExp(`^${name}\\b`));
+/** A press whose speech starts with `name`: what is named further in doesn't count. */
+const startsWith = (name: string): RegExp => new RegExp(`^${name}\\b`, 'i');
 
 /**
- * An utterance of a landmark without a name of its own, known by `name`: the page's text, wherever
- * the screen reader puts it between the role words of its language and its separators.
+ * A landmark without a name of its own, known by `name`: the page's text, wherever the screen
+ * reader puts it between the role words of its language and its separators.
  */
-const mentions = (name: string): unknown => expect.stringMatching(new RegExp(`\\b${name}\\b`));
+const mentions = (name: string): RegExp => new RegExp(`\\b${name}\\b`, 'i');
 
 for (const { path, name, heading, landmarks } of PAGES) {
   test(`${name}: the title is announced on load and read with Insert+T`, async ({
@@ -57,15 +59,14 @@ for (const { path, name, heading, landmarks } of PAGES) {
     page,
     speech,
     recordKeys,
+    expectWalk,
   }) => {
     // The banner and the main area have no name of their own. By position, not by name: on the
     // Setup pages the main area and a landmark in it are both "Setup".
-    const banner = mentions('Speech Capture');
-    const main = mentions(heading);
     const all = [
-      { name: 'Speech Capture', said: banner },
+      { name: 'Speech Capture', said: mentions('Speech Capture') },
       { name: 'Pages', said: startsWith('Pages') },
-      { name: heading, said: main },
+      { name: heading, said: mentions(heading) },
       ...landmarks.map((name) => ({ name, said: startsWith(name) })),
     ];
 
@@ -75,19 +76,26 @@ for (const { path, name, heading, landmarks } of PAGES) {
     // banner, so the first jump goes to the second landmark.
     await recordKeys(nvda.top);
 
-    for (const landmark of all.slice(1)) {
-      const said = texts(await recordKeys(nvda.nextLandmark));
-      expect.soft(said, `forward to ${landmark.name}`).toContainEqual(landmark.said);
-    }
-    // After the last one there is no further landmark.
-    const after = texts(await recordKeys(nvda.nextLandmark));
-    for (const landmark of all) {
-      expect.soft(after, 'after the last landmark').not.toContainEqual(landmark.said);
-    }
+    await expectWalk(nvda.nextLandmark, [
+      ...all
+        .slice(1)
+        .map((landmark) => ({ say: landmark.said, label: `forward to ${landmark.name}` })),
+      {
+        // After the last one there is no further landmark.
+        say: null,
+        label: 'after the last landmark',
+        check: (step) => {
+          for (const landmark of all) expect(step.text, landmark.name).not.toMatch(landmark.said);
+        },
+      },
+    ]);
     // The way back to the banner passes the same ones: a landmark too many would put it out of step.
-    for (const landmark of all.slice(0, -1).reverse()) {
-      const said = texts(await recordKeys(nvda.previousLandmark));
-      expect.soft(said, `back to ${landmark.name}`).toContainEqual(landmark.said);
-    }
+    await expectWalk(
+      nvda.previousLandmark,
+      all
+        .slice(0, -1)
+        .reverse()
+        .map((landmark) => ({ say: landmark.said, label: `back to ${landmark.name}` })),
+    );
   });
 }

@@ -330,9 +330,10 @@ For screen reader tests:
   ([Assert on what the page controls](../docs/usage/writing-tests.md#assert-on-what-the-page-controls)).
   NVDA first.
 - Where a pattern depends on how the screen reader says something, it is NVDA's output, recorded on
-  the VM with the default settings: in `pages.spec.ts`, an utterance starts with the landmark's
-  name, and a landmark without a name of its own may start with its role and two spaces before the
-  text it is known by. Such a pattern says so in a comment. Check it again after an NVDA update,
+  the VM with the default settings: in `pages.spec.ts`, the speech of a landmark key starts with
+  the landmark's name (`expectWalk` matches a press's utterances joined, so this holds when the
+  landmark's utterance comes first), and a landmark without a name of its own may start with its
+  role and two spaces before the text it is known by. Such a pattern says so in a comment. Check it again after an NVDA update,
   and give another screen reader its own.
 - A test isn't limited to the speech, nor to locators by role and name. It may also use any other
   Playwright locator and check, or other sources such as the API and config file of the bridge under
