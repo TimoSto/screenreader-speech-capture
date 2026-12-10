@@ -68,9 +68,29 @@ describe('material-field', () => {
     element.removeAttribute('supporting-text');
     await field();
     expect(help()).toBeNull();
+    // Material's own description isn't used: it also holds the counter.
     expect(element.shadowRoot!.querySelector('input')!.getAttribute('aria-describedby')).toBe(
-      'description',
+      HELP_ID,
     );
+  });
+
+  it("doesn't read the counter of a field with a maxlength, with help or without", async () => {
+    create('md-outlined-text-field', {
+      label: 'Run',
+      'supporting-text': 'Groups sessions.',
+      maxlength: '1000',
+    });
+    let root = await field();
+    expect(root.querySelector('.counter')!.textContent).toBe('0 / 1000');
+    expect(hidden(root, '.counter')).toEqual(['true']);
+    expect(help()!.textContent).toBe('Groups sessions.');
+    element.removeAttribute('supporting-text');
+    root = await field();
+    expect(hidden(root, '.counter')).toEqual(['true']);
+    expect(help()).toBeNull();
+    const input = element.shadowRoot!.querySelector('input')!;
+    expect(input.getAttribute('aria-describedby')).toBe(HELP_ID);
+    expect(element.shadowRoot!.getElementById(HELP_ID)).toBeNull();
   });
 
   it('lets the error be heard as an alert, and hides the help copy meanwhile', async () => {

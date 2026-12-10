@@ -5,7 +5,7 @@
 // This hides the drawn label and supporting text. NVDA doesn't read a description in browse mode,
 // so the help is put back as text of the page: a visually hidden copy after the field, outside the
 // combobox, which the control's `aria-describedby` points to, like a native field's help. JAWS
-// reads such a description once.
+// reads such a description once. A field's character counter isn't read at all.
 // It relies on Material's internals (`Field`'s shadow DOM, the control's static
 // `aria-describedby`): `material-field.svelte.test.ts` fails when an update changes them.
 // Import it wherever a Material text field or select is used.
@@ -42,11 +42,16 @@ export function fixField(field: HTMLElement): void {
     '[aria-describedby="description"], [aria-describedby="' + HELP_ID + '"]',
   );
   const supporting = drawn.querySelector('.supporting-text');
-  const text = supporting?.textContent?.trim() ?? '';
+  // The counter of a field with a `maxlength` ("0 / 1000") is for the eye: a native field says
+  // nothing of its limit either, which stops the typing anyway. Material puts it in the supporting
+  // text, after the help, and in its own description (`description`), so neither is used.
+  drawn.querySelector('.counter')?.setAttribute('aria-hidden', 'true');
+  const text = supporting?.querySelector(':scope > span:not(.counter)')?.textContent?.trim() ?? '';
   let help = root.getElementById(HELP_ID);
   if (control === null || supporting === null || text === '') {
     help?.remove();
-    control?.setAttribute('aria-describedby', 'description');
+    // Without help it points at no element, so it has no description.
+    control?.setAttribute('aria-describedby', HELP_ID);
     return;
   }
   if (help === null) {

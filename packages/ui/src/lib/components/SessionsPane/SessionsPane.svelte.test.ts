@@ -386,7 +386,8 @@ describe('SessionsPane', () => {
     await render(SessionsPane, props({ onStart, currentId: null }));
     await page.getByTitle('Start a session').click();
     await page.getByRole('button', { name: 'Start', exact: true }).click();
-    await expect.element(page.getByText('Enter a name.')).toBeVisible();
+    // Drawn, and in the field's help copy for its description.
+    await expect.element(page.getByText('Enter a name.').first()).toBeVisible();
     expect(onStart).not.toHaveBeenCalled();
   });
 

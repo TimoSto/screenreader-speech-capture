@@ -1,7 +1,7 @@
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../../../test/axe.js';
 import ActionDialog from './ActionDialog.svelte';
 
@@ -70,6 +70,50 @@ describe('ActionDialog', () => {
     await confirmButton().click();
     await vi.waitFor(() => expect(validate).toHaveBeenCalled());
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  describe('with a text field', () => {
+    const withField = createRawSnippet(() => ({
+      render: () => '<md-outlined-text-field label="Name"></md-outlined-text-field>',
+    }));
+    const input = () =>
+      document.querySelector('md-outlined-text-field')!.shadowRoot!.querySelector('input')!;
+
+    it('confirms with Enter in the field, as a native form does', async () => {
+      await import('@material/web/textfield/outlined-text-field.js');
+      const onConfirm = vi.fn(() => Promise.resolve());
+      await render(ActionDialog, props({ onConfirm, children: withField }));
+      await expect
+        .poll(() =>
+          document.querySelector('md-outlined-text-field')?.shadowRoot?.querySelector('input'),
+        )
+        .toBeTruthy();
+      input().focus();
+      await userEvent.keyboard('{Enter}');
+      await vi.waitFor(() => expect(onConfirm).toHaveBeenCalledOnce());
+    });
+
+    it('validates first when Enter is pressed in the field', async () => {
+      await import('@material/web/textfield/outlined-text-field.js');
+      const onConfirm = vi.fn(() => Promise.resolve());
+      const validate = vi.fn(() => false);
+      await render(ActionDialog, props({ onConfirm, validate, children: withField }));
+      await expect
+        .poll(() =>
+          document.querySelector('md-outlined-text-field')?.shadowRoot?.querySelector('input'),
+        )
+        .toBeTruthy();
+      input().focus();
+      await userEvent.keyboard('{Enter}');
+      await vi.waitFor(() => expect(validate).toHaveBeenCalled());
+      expect(onConfirm).not.toHaveBeenCalled();
+    });
+  });
+
+  it('is no form landmark', async () => {
+    await render(ActionDialog, props());
+    await expect.element(page.getByText('This cannot be undone.')).toBeVisible();
+    expect(page.getByRole('form').elements()).toHaveLength(0);
   });
 
   it('has no axe violations', async () => {

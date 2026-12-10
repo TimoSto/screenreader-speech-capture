@@ -55,11 +55,33 @@
       busy = false;
     }
   }
+
+  /**
+   * Enter in a text field submits, as in a native form. Material's input is in the field's shadow
+   * root, where the browser doesn't submit the form by itself.
+   */
+  function submitOnEnter(event: KeyboardEvent): void {
+    if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing) return;
+    const field = event.target;
+    if (!(field instanceof HTMLElement) || field.localName !== 'md-outlined-text-field') return;
+    if (field.getAttribute('type') === 'textarea') return;
+    event.preventDefault();
+    (event.currentTarget as HTMLFormElement).requestSubmit();
+  }
 </script>
 
 <md-dialog {open} onclosed={onClose}>
   <div slot="headline">{headline}</div>
-  <form slot="content" id={formId} novalidate onsubmit={submit}>
+  <!-- `none`: Chromium makes a landmark of a form, which the screen reader announces on entering
+       the first field. The dialog names what it is about, as the Settings sections do. -->
+  <form
+    slot="content"
+    id={formId}
+    role="none"
+    novalidate
+    onsubmit={submit}
+    onkeydown={submitOnEnter}
+  >
     {@render children()}
     {#if failure !== ''}<p role="alert" class="failure">{failure}</p>{/if}
   </form>

@@ -818,7 +818,10 @@ and are said again on focus
 label's containers and on the supporting text, except while that is the error alert. NVDA doesn't
 read a description in browse mode, so the help is then put back as text of the page: a visually
 hidden copy after the field (outside a select's combobox), which the control's `aria-describedby`
-points to, as a native field's help; JAWS reads such a description once. It patches the class once
+points to, as a native field's help; JAWS reads such a description once. The character counter of
+a field with a `maxlength` is hidden too and left out of the copy: Material draws it in the
+supporting text and puts it in its own description, which the control therefore never points to,
+and a native field says nothing of its limit either. It patches the class once
 rather than each element, with no observer: Lit calls `updated()` after every render, and only the
 help's text and the alert's role change. It uses Material's internals, so
 `material-field.svelte.test.ts` pins them and fails when an update of `@material/web` changes them.
