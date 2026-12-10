@@ -2,8 +2,8 @@
 // speech comes back. The use cases of the UI are in docs/ROADMAP.md#m9-e2e-tests-.
 import { speak } from '../support/voice.js';
 import { getStatus, waitForSpeech } from '../ui/api.js';
-import { expect, installedTest, openAndListen, stubbedTest, test } from './fixtures.js';
-import { nvda } from './nvda.js';
+import { expect, installedTest, openAndListen, stubbedTest, test } from './harness/fixtures.js';
+import { nvda } from './harness/nvda.js';
 
 const SILENT = 'What the screen reader said (nothing: is it running with the socket voice?)';
 

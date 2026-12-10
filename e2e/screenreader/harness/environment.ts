@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 // The variables of the screen reader tests, from e2e/.env.local (a copy of .env.example) if there is
 // one. A variable set in the shell wins: loadEnvFile doesn't overwrite.
-const envFile = fileURLToPath(new URL('../.env.local', import.meta.url));
+const envFile = fileURLToPath(new URL('../../.env.local', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const DEFAULT_TEST_PORT = 5190;

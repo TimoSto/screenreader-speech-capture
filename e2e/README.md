@@ -53,7 +53,7 @@ They run by hand against a VM:
    `E2E_TEST_PORT`.
 4. Run `pnpm build`, then `pnpm e2e:screenreader`, and leave the VM's desktop alone until it ends.
 
-Before the first test, `screenreader/preflight.ts` says what is missing: a variable, the test
+Before the first test, `screenreader/harness/preflight.ts` says what is missing: a variable, the test
 address, the bridge, its Playwright server or its native input. A page that doesn't load usually
 means the VM can't reach the test machine, and tests that hear nothing that the screen reader isn't
 running with the socket voice. The report in `playwright-report/screenreader/` holds
@@ -155,8 +155,10 @@ nothing can type on the machine.
 ### Screen reader
 
 The harness, a smoke test (`screenreader/smoke.spec.ts`) and the pages' titles and landmarks
-(`screenreader/pages.spec.ts`) exist; the other use cases are
-*(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*.
+(`screenreader/<page>/structure.spec.ts`) exist; the other use cases are
+*(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
+(`monitor/`, `settings/`, `setup/`; `shell/` for the header and the navigation rail every page has),
+so `pnpm e2e:screenreader monitor/` runs one page's tests.
 
 Two bridges take part. The **recording bridge** is the one installed on the VM: it runs the browser,
 takes the screen reader's keys and records what the screen reader says. The **bridge under test** is
@@ -171,7 +173,7 @@ to that log.
 ```mermaid
 flowchart LR
   subgraph machine["test machine"]
-    test["Playwright:<br/>screenreader/*.spec.ts"]
+    test["Playwright:<br/>screenreader/**/*.spec.ts"]
     voice["fake voice<br/>support/voice.ts"]
     ui["UI under test<br/>standalone UI server"]
     under["bridge under test<br/>dist/cli.mjs, or the stub"]
@@ -203,7 +205,7 @@ A UI [hides its log](../docs/usage/web-ui.md#accessibility-of-the-ui-itself) onl
 on its bridge's own machine. The tests of that view open `<SR_SPEECH_URL>/ui/`, the UI installed on
 the VM, and only read it.
 
-`screenreader/fixtures.ts` has a `test` for each of the three, all with the client's fixture, so
+`screenreader/harness/fixtures.ts` has a `test` for each of the three, all with the client's fixture, so
 `open(page)` opens that UI:
 
 | `test`          | The UI in front of                   |
@@ -309,10 +311,10 @@ For screen reader tests:
 
 - They use the client's [fixture](../docs/usage/client.md#playwright-fixture) with `workers: 1`; the
   browser runs on the VM.
-- Screen reader commands are native keys (`recordKeys` with a name of `screenreader/nvda.ts`):
+- Screen reader commands are native keys (`recordKeys` with a name of `screenreader/harness/nvda.ts`):
   Playwright's keyboard doesn't reach the screen reader.
 - Speech has no end sign: record each step (`recordKeys`, `speech.record`), and open pages with
-  `openAndListen` (`screenreader/fixtures.ts`), which waits until the screen reader has read the
+  `openAndListen` (`screenreader/harness/fixtures.ts`), which waits until the screen reader has read the
   page.
 - By default a screen reader reads a whole page once it has loaded: NVDA with its browse mode
   setting **Automatic Say All on page load**, and JAWS does the same (not yet tried with these
@@ -330,7 +332,7 @@ For screen reader tests:
   ([Assert on what the page controls](../docs/usage/writing-tests.md#assert-on-what-the-page-controls)).
   NVDA first.
 - Where a pattern depends on how the screen reader says something, it is NVDA's output, recorded on
-  the VM with the default settings: in `pages.spec.ts`, the speech of a landmark key starts with
+  the VM with the default settings: in `harness/page-structure.ts`, the speech of a landmark key starts with
   the landmark's name (`expectWalk` matches a press's utterances joined, so this holds when the
   landmark's utterance comes first), and a landmark without a name of its own may start with its
   role and two spaces before the text it is known by. Such a pattern says so in a comment. Check it again after an NVDA update,
@@ -375,29 +377,36 @@ e2e/                              listed in pnpm-workspace.yaml
     stubbed/fixtures.ts           a stub and a UI server in front of it
     stubbed/*.spec.ts             stubbed bridge
   screenreader/
-    fixtures.ts                   the three test objects and openAndListen()
-    environment.ts                reads the variables and .env.local
-    preflight.ts                  checks the setup before the first test
-    nvda.ts                       NVDA's keys by purpose
-    *.spec.ts
+    harness/
+      fixtures.ts                 the three test objects and openAndListen()
+      environment.ts              reads the variables and .env.local
+      preflight.ts                checks the setup before the first test
+      nvda.ts                     NVDA's keys by purpose
+      page-structure.ts           the bodies of the tests every page has
+    smoke.spec.ts                 the harness itself
+    monitor/*.spec.ts             one folder per page of the UI
+    settings/*.spec.ts
+    setup/*.spec.ts
+    shell/*.spec.ts               the header and the navigation rail (planned)
 ```
 
 The fake voice speaks the socket voice's
 [wire format](../docs/usage/speech-capture.md#wire-format).
 
-| To                                          | Use                                                                         |
-| ------------------------------------------- | --------------------------------------------------------------------------- |
-| start a bridge in an API test               | `startTestBridge({ args, env, config })` (`api/helpers.ts`)                 |
-| run a start that exits by itself            | `runBridge` (`support/bridge-process.ts`)                                   |
-| restart on the same files                   | `restartTestBridge` (API), the `restartBridge` fixture (UI, same HTTP port) |
-| end the process and read its output and log | `terminate()` and `logFile` of the bridge                                   |
-| speak                                       | `speak`, or `connectVoice` to stay connected                                |
-| see what the bridge typed or clicked        | `inputCalls()` of the bridge                                                |
-| get a bridge and a UI in a UI test          | the `bridge` fixture; `page` opens the UI that talks to it                  |
-| give that bridge flags or a config file     | `test.use({ bridgeOptions: { args, config } })`                             |
-| read the speech log                         | the `speechLog` fixture                                                     |
-| know which UI the test has                  | the `mounted` option, set by the project                                    |
-| script what the bridge answers              | the `stub` fixture (`ui/stubbed/fixtures.ts`)                               |
-| get the VM's browser on a UI                | `test`, `stubbedTest` or `installedTest` (`screenreader/fixtures.ts`)       |
-| send a screen reader command                | `recordKeys(nvda.readTitle)` (`screenreader/nvda.ts`), its `.text`          |
-| open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/fixtures.ts`)                  |
+| To                                          | Use                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| start a bridge in an API test               | `startTestBridge({ args, env, config })` (`api/helpers.ts`)                                                 |
+| run a start that exits by itself            | `runBridge` (`support/bridge-process.ts`)                                                                   |
+| restart on the same files                   | `restartTestBridge` (API), the `restartBridge` fixture (UI, same HTTP port)                                 |
+| end the process and read its output and log | `terminate()` and `logFile` of the bridge                                                                   |
+| speak                                       | `speak`, or `connectVoice` to stay connected                                                                |
+| see what the bridge typed or clicked        | `inputCalls()` of the bridge                                                                                |
+| get a bridge and a UI in a UI test          | the `bridge` fixture; `page` opens the UI that talks to it                                                  |
+| give that bridge flags or a config file     | `test.use({ bridgeOptions: { args, config } })`                                                             |
+| read the speech log                         | the `speechLog` fixture                                                                                     |
+| know which UI the test has                  | the `mounted` option, set by the project                                                                    |
+| script what the bridge answers              | the `stub` fixture (`ui/stubbed/fixtures.ts`)                                                               |
+| get the VM's browser on a UI                | `test`, `stubbedTest` or `installedTest` (`screenreader/harness/fixtures.ts`)                               |
+| send a screen reader command                | `recordKeys(nvda.readTitle)` (`screenreader/harness/nvda.ts`), its `.text`                                  |
+| open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/harness/fixtures.ts`)                                          |
+| test a new page's title and landmarks       | `announcesTitle`, `walksLandmarks` in `<page>/structure.spec.ts` (`screenreader/harness/page-structure.ts`) |

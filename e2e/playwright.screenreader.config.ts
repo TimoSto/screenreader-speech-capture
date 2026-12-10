@@ -3,10 +3,10 @@ import type {
   SpeechCaptureOptions,
   SpeechCaptureWorkerOptions,
 } from '@screenreader-speech-capture/client/playwright';
-import { browserChannel } from './screenreader/environment.js';
+import { browserChannel } from './screenreader/harness/environment.js';
 
 // The screen reader tests of the web UI (README.md#screen-reader): run by hand against a VM, after
-// `pnpm build`. screenreader/preflight.ts says what is missing.
+// `pnpm build`. screenreader/harness/preflight.ts says what is missing.
 export default defineConfig<SpeechCaptureOptions & SpeechCaptureWorkerOptions>({
   testDir: 'screenreader',
   // One screen reader, one foreground window: tests must run one after the other.
@@ -14,7 +14,7 @@ export default defineConfig<SpeechCaptureOptions & SpeechCaptureWorkerOptions>({
   forbidOnly: Boolean(process.env['CI']),
   // The screen reader takes its time.
   timeout: 90_000,
-  globalSetup: './screenreader/preflight.ts',
+  globalSetup: './screenreader/harness/preflight.ts',
   // Their own folders, next to the UI tests' results.
   outputDir: 'test-results/screenreader',
   // The report holds each test's transcript of the screen reader.
