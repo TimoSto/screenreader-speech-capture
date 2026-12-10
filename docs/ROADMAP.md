@@ -265,7 +265,8 @@ Steps:
         through native input
   - [x] Harness: a bridge under test with a fake voice, and the stub, behind a UI that shows its log
         to the screen reader
-  - `pages.spec.ts`: every page (Monitor, Settings, Setup check and instructions)
+  - `<page>/structure.spec.ts`: every page (Monitor, Settings, Setup check and instructions), with
+    the test bodies of `harness/page-structure.ts`
     - [x] The title is announced on load and read with `Insert+T`
     - [x] Landmark keys reach the banner, "Pages", the main area and each page's own landmarks
           ("Sessions", "Speech log", "Setup", the sections of Settings and Setup), each once and with
@@ -279,13 +280,13 @@ Steps:
     - [ ] An unknown address announces the error page's title and message
     - [ ] A narrow or zoomed window says the same: status chips that are only a dot, a log without
           the `seq` column
-  - `navigation.spec.ts`: the navigation rail and the Setup tabs
+  - `shell/navigation.spec.ts`: the navigation rail and the Setup tabs
     - [ ] The rail's links say their name and which one is current; arrow keys move between them
     - [ ] `Enter` and `Space` open a page: the new title is announced, the focus stays on the link
     - [ ] The link of the page already shown says "current page", every time, and stays
     - [ ] The **Check** and **Instructions** tabs say which is current and announce the new page
     - [ ] The browser's back and forward announce the page
-  - `status.spec.ts`: the status in the header
+  - `shell/status.spec.ts`: the status in the header
     - [ ] Each chip is read once, with name, version and state
     - [ ] While all is well, loading and changing pages say nothing about the status
     - [ ] A crashed or failed service and an unreachable bridge are announced once, and not again on
@@ -294,7 +295,7 @@ Steps:
           ([#406](https://github.com/TimoSto/screenreader-speech-capture/issues/406))
     - [ ] A retry that succeeds is announced, and the focus isn't lost
           ([#407](https://github.com/TimoSto/screenreader-speech-capture/issues/407))
-  - `sessions-list.spec.ts`: choosing a session
+  - `monitor/sessions-list.spec.ts`: choosing a session
     - [ ] Without sessions, the empty text is read and "Records outside sessions" can be chosen
     - [ ] The list is one tab stop on the selected option, which says "Session to show", its name,
           run, state, number and position
@@ -307,7 +308,7 @@ Steps:
     - [ ] A session another client starts or ends doesn't move the focus or talk over the user
     - [ ] The collapse button says its name and whether the pane is expanded, keeps the focus, and a
           collapsed pane offers no hidden options
-  - `sessions-actions.spec.ts`: starting and ending a session
+  - `monitor/sessions-actions.spec.ts`: starting and ending a session
     - [ ] **Start a session** opens a dialog that says its title and focuses a field; name
           (required) and run are read with their help
     - [ ] An empty name and a refusal of the bridge are heard
@@ -317,7 +318,7 @@ Steps:
           afterwards the focus is on **Start a session**
     - [ ] `Escape` and **Cancel** close each dialog, change nothing and return the focus; the page
           behind an open dialog can't be read
-  - `speech-log.spec.ts`: reading the log, with the UI of another machine
+  - `monitor/speech-log.spec.ts`: reading the log, with the UI of another machine
     - [ ] The table says its name and the `seq` explanation; table keys move through rows and
           columns with the header names, "Seq" once
     - [ ] A marker row is read as "Marker:" and its label
@@ -327,7 +328,7 @@ Steps:
           **Jump to latest** is found and the focus isn't lost when it goes away
     - [ ] "No speech yet" and "No entries left" are read
     - [ ] A dropped stream and a refused one are announced, on first load and later
-  - `log-actions.spec.ts`: marker, clear and delete
+  - `monitor/log-actions.spec.ts`: marker, clear and delete
     - [ ] The toolbar and its buttons say their names; **Clear speech** is unavailable on an empty
           log; actions a scope doesn't have aren't there
     - [ ] **Add marker**: title, required label and help are read; an empty label and a refusal are
@@ -337,13 +338,13 @@ Steps:
     - [ ] **Delete session**: the same; afterwards the user can tell which log is shown, and the
           focus isn't lost when the button goes away
     - [ ] A refused clear or delete is heard in its dialog; **Cancel** changes nothing
-  - `hidden-log.spec.ts`: the UI opened on the screen reader's machine
+  - `monitor/hidden-log.spec.ts`: the UI opened on the screen reader's machine
     - [ ] The warning that the log is hidden is read before the log
     - [ ] Browse mode, table keys, `Tab`, the elements list and a click give no row of the log
     - [ ] No feedback loop: with the Monitor open and idle the screen reader falls silent and the
           log stops growing
     - [ ] The toolbar and the sessions list still work
-  - `settings.spec.ts`: the Settings page
+  - `settings/fields.spec.ts`: the Settings page
     - [ ] Every field says its label, value and help, in browse and focus mode: text fields, lists
           and checkboxes
     - [ ] A list opens, reads its options and takes a choice with the keyboard; a checkbox says its
@@ -361,13 +362,13 @@ Steps:
     - [ ] The color theme is a group with a name; each choice is read once with its description,
           changes with the arrow keys and says that it is selected
     - [ ] Unreadable settings are announced, and **Try again** shows them
-  - `setup-check.spec.ts`: is the VM set up?
+  - `setup/check.spec.ts`: is the VM set up?
     - [ ] Each status row is read with label and state, warnings as "Warning"; help and library
           links say what they belong to
     - [ ] **Check again** announces the number of warnings, every time, and keeps the focus
     - [ ] A help link to the screen reader steps lands on that heading and reads it
     - [ ] An unreachable bridge is announced; **Try again** recovers
-  - `speech-test.spec.ts`: the speech test
+  - `setup/speech-test.spec.ts`: the speech test
     - [ ] **Listen**, **Send Insert+T** and **Stop** say whether they are available and keep the
           focus; why keys can't be sent is read
     - [ ] On another machine, progress and each outcome (arrived, nothing, failed, connection lost)

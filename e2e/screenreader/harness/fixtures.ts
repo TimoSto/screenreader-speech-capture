@@ -6,10 +6,10 @@ import {
   test as speechTest,
   type SpeechCapture,
 } from '@screenreader-speech-capture/client/playwright';
-import { startBridge } from '../support/bridge-process.js';
-import { startUiServer } from '../support/ui-server.js';
-import { open, test as bridgeTest } from '../ui/fixtures.js';
-import { test as stubTest } from '../ui/stubbed/fixtures.js';
+import { startBridge } from '../../support/bridge-process.js';
+import { startUiServer } from '../../support/ui-server.js';
+import { open, test as bridgeTest } from '../../ui/fixtures.js';
+import { test as stubTest } from '../../ui/stubbed/fixtures.js';
 import { recordingBridgeUrl, testAddress } from './environment.js';
 
 /** A UI server the VM reaches, in front of the bridge at `bridgeUrl`, for the time of `use`. */
@@ -66,4 +66,4 @@ export async function openAndListen(page: Page, speech: SpeechCapture, path?: st
   });
 }
 
-export { expect, open } from '../ui/fixtures.js';
+export { expect, open } from '../../ui/fixtures.js';

@@ -1,24 +1,22 @@
-// What every page of the UI has to say (docs/ROADMAP.md#m9-e2e-tests-, `pages.spec.ts`).
-import { expect, openAndListen, test } from './fixtures.js';
+// What every page of the UI has to say (docs/ROADMAP.md#m9-e2e-tests-). Each page's
+// `structure.spec.ts` declares the tests with these bodies, so that they are listed under its file.
+import { expect, openAndListen, type test } from './fixtures.js';
 import { nvda } from './nvda.js';
 
-// `heading` is the level 1 heading, which names the main area, `landmarks` what is in it, in order.
-const PAGES = [
-  { path: './', name: 'Monitor', heading: 'Monitor', landmarks: ['Sessions', 'Speech log'] },
-  {
-    path: 'settings',
-    name: 'Settings',
-    heading: 'Settings',
-    landmarks: ['Speech capture', 'Playwright and MCP', 'Bridge log', 'Appearance'],
-  },
-  { path: 'setup', name: 'Setup', heading: 'Setup', landmarks: ['Setup', 'Status', 'Speech test'] },
-  {
-    path: 'setup/instructions',
-    name: 'Setup instructions',
-    heading: 'Setup',
-    landmarks: ['Setup', 'Socket voice', 'Screen reader', 'Test machine'],
-  },
-];
+/** A page of the UI as the screen reader has to present it. */
+export interface PageStructure {
+  /** The page's path below the UI's base URL. */
+  readonly path: string;
+  /** The first part of the title, before "· Speech Capture". */
+  readonly name: string;
+  /** The level 1 heading, which names the main area. */
+  readonly heading: string;
+  /** The landmarks in the main area, in order. */
+  readonly landmarks: readonly string[];
+}
+
+/** The body of a test of `test` (harness/fixtures.ts). */
+type TestBody = Parameters<typeof test>[2];
 
 const texts = (recording: { entries: readonly { text: string }[] }) =>
   recording.entries.map((entry) => entry.text);
@@ -37,12 +35,9 @@ const startsWith = (name: string): RegExp => new RegExp(`^${name}\\b`, 'i');
  */
 const mentions = (name: string): RegExp => new RegExp(`\\b${name}\\b`, 'i');
 
-for (const { path, name, heading, landmarks } of PAGES) {
-  test(`${name}: the title is announced on load and read with Insert+T`, async ({
-    page,
-    speech,
-    recordKeys,
-  }) => {
+/** The title is announced on load and read with Insert+T. */
+export function announcesTitle({ path, name }: PageStructure): TestBody {
+  return async ({ page, speech, recordKeys }) => {
     // The title as one utterance, so that a heading or a link of the page doesn't count. Between
     // its parts is the "·", which the screen reader may leave out or name.
     const title = expect.stringMatching(new RegExp(`^${name}\\W+Speech Capture`));
@@ -53,27 +48,25 @@ for (const { path, name, heading, landmarks } of PAGES) {
 
     const read = await recordKeys(nvda.readTitle);
     expect(texts(read), 'said for Insert+T').toContainEqual(title);
-  });
+  };
+}
 
-  test(`${name}: the landmark keys reach each landmark, which says its name`, async ({
-    page,
-    speech,
-    recordKeys,
-    expectWalk,
-  }) => {
+/** The landmark keys reach each landmark, which says its name, and nothing more. */
+export function walksLandmarks({ path, heading, landmarks }: PageStructure): TestBody {
+  return async ({ page, speech, recordKeys, expectWalk }) => {
     // The banner and the main area have no name of their own. By position, not by name: on the
     // Setup pages the main area and a landmark in it are both "Setup".
     const all = [
       { name: 'Speech Capture', said: mentions('Speech Capture') },
       { name: 'Pages', said: startsWith('Pages') },
       { name: heading, said: mentions(heading) },
-      ...landmarks.map((name) => ({ name, said: startsWith(name) })),
+      ...landmarks.map((landmark) => ({ name: landmark, said: startsWith(landmark) })),
     ];
 
     await openAndListen(page, speech, path);
-    // Reading the page after loading has left the screen reader at its end, in browse mode: no page
-    // puts the focus in a field when it loads, or `d` would be typed there. At the top it is in the
-    // banner, so the first jump goes to the second landmark.
+    // Reading the page after loading has left the screen reader at its end, in browse mode: no
+    // page puts the focus in a field when it loads, or `d` would be typed there. At the top it is
+    // in the banner, so the first jump goes to the second landmark.
     await recordKeys(nvda.top);
 
     await expectWalk(nvda.nextLandmark, [
@@ -89,7 +82,8 @@ for (const { path, name, heading, landmarks } of PAGES) {
         },
       },
     ]);
-    // The way back to the banner passes the same ones: a landmark too many would put it out of step.
+    // The way back to the banner passes the same ones: a landmark too many would put it out of
+    // step.
     await expectWalk(
       nvda.previousLandmark,
       all
@@ -97,5 +91,5 @@ for (const { path, name, heading, landmarks } of PAGES) {
         .reverse()
         .map((landmark) => ({ say: landmark.said, label: `back to ${landmark.name}` })),
     );
-  });
+  };
 }
