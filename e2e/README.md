@@ -155,11 +155,12 @@ nothing can type on the machine.
 ### Screen reader
 
 The harness, a smoke test (`screenreader/smoke.spec.ts`), the pages' titles, landmarks, headings,
-reading, tab stops and elements list (`screenreader/<page>/structure.spec.ts`) and reading the sessions list
-(`screenreader/monitor/sessions-list.spec.ts`) exist; the other use cases are
-*(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
-(`monitor/`, `settings/`, `setup/`; `shell/` for the header and the navigation rail every page has),
-so `pnpm e2e:screenreader monitor/` runs one page's tests.
+reading, tab stops and elements list (`screenreader/<page>/structure.spec.ts`, also for the page of
+an unknown address) and reading the sessions list (`screenreader/monitor/sessions-list.spec.ts`)
+exist; the other use cases are *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in
+one folder per page of the UI (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the
+header and the navigation rail every page has), so `pnpm e2e:screenreader monitor/` runs one page's
+tests.
 
 Two bridges take part. The **recording bridge** is the one installed on the VM: it runs the browser,
 takes the screen reader's keys and records what the screen reader says. The **bridge under test** is
