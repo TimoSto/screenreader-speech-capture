@@ -48,6 +48,13 @@ interface NativeInputServiceDeps {
 const { delayMs } = API_LIMITS.input;
 
 /**
+ * How long a chord's modifiers stay down after its key, as a real key press holds them. In browse
+ * mode NVDA catches `Tab` and sends it on to the browser a moment later; released at once, the
+ * `Shift` of `Shift+Tab` was at times up by then, and the browser got a `Tab` (#689).
+ */
+export const MODIFIER_HOLD_MS = 100;
+
+/**
  * Clicks and key presses on the machine (docs/usage/native-input.md). A request is checked before
  * anything is sent. All requests share one queue, so a click and a chord (or two sequences) never
  * interleave. Modifiers of a chord are released again even when a key fails.
@@ -211,6 +218,8 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
         held.push(modifier);
       }
       await injector.keyTap(key);
+      // No signal: the chord is completed, its modifiers released, even when the client hangs up.
+      if (held.length > 0) await this.#deps.clock.sleep(MODIFIER_HOLD_MS);
     } catch (error) {
       // The chord's own error is the one to report: `release` logs its failures.
       await this.#release(held);
