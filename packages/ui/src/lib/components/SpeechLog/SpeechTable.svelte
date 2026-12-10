@@ -64,7 +64,9 @@
           {#if entry.kind === 'marker'}
             <span class="pill" title={entry.text}>
               <md-icon aria-hidden="true">bookmark</md-icon>
-              <span class="visually-hidden">Marker: </span>
+              <!-- A no-break space: a plain one at the end of the flex item is dropped from the
+                   text the screen reader gets ("Marker:step 2"). -->
+              <span class="visually-hidden">Marker:&nbsp;</span>
               <span class="label mono">{entry.text}</span>
             </span>
           {:else}
