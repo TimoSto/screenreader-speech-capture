@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@screenreader-speech-capture/client": "workspace:*",
     "@screenreader-speech-capture/shared": "workspace:*",
     "vitest": "5.1.2"
