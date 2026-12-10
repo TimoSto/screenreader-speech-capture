@@ -26,8 +26,8 @@
           <span class="aa">Aa</span>
           <span class="chip"></span>
         </span>
-        <!-- Hidden: the radio's name. As text of its own, reading the page would say the radio on
-             a line before it, with nothing but its role and state. -->
+        <!-- Hidden: it is the radio's name. As text of its own beside the radio, reading the page
+             said it twice (JAWS) or the radio on a line of its own without a name (NVDA), #685. -->
         <span class="text" aria-hidden="true">
           <span class="label" id="theme-{theme.value}-label">{theme.label}</span>
           <span class="description" id="theme-{theme.value}-description">{theme.description}</span>
