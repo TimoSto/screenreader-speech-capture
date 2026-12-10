@@ -203,14 +203,16 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
       })),
       end('after the last heading'),
     ]);
-    // The way back passes the same ones: a heading too many would put it out of step.
-    await expectWalk(
-      nvda.previousHeading,
-      outline
-        .slice(0, -1)
-        .reverse()
-        .map((section) => ({ say: mentions(section.name), label: `back to ${section.name}` })),
-    );
+    // The way back passes the same ones: a heading too many would put it out of step. A page with
+    // only its level 1 heading has no way back (a walk needs a stop).
+    if (outline.length > 1)
+      await expectWalk(
+        nvda.previousHeading,
+        outline
+          .slice(0, -1)
+          .reverse()
+          .map((section) => ({ say: mentions(section.name), label: `back to ${section.name}` })),
+      );
 
     // Each level on its own: with the walk above, which fails on any heading not written here,
     // this pins the level of every one.
@@ -256,9 +258,11 @@ const asListed = (name: string): string =>
  * and its position, as in "Stop; unavailable  4 of 4  level 0". The press's last utterance: entering
  * the tree says "tree view" first.
  */
+const LIST_ITEM = /^\s*(.*?)\s+(\d+) of (\d+)\s+level \d+\s*$/;
+
 function listItem(step: { entries: readonly { text: string }[] }) {
   const said = step.entries.at(-1)?.text ?? '';
-  const item = /^\s*(.*?)\s+(\d+) of (\d+)\s+level \d+\s*$/.exec(said);
+  const item = LIST_ITEM.exec(said);
   expect(item, `an item of the list: "${said}"`).not.toBeNull();
   const [name = '', ...states] = item![1]!.split(';').map((part) => part.trim());
   return { name, states, position: Number(item![2]), count: Number(item![3]) };
@@ -308,7 +312,13 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
 
         // The type's radio button, then the tree, which says its first item.
         await recordKeys(type, dialog);
-        expectItem(0, await recordKeys(nvda.tab, dialog));
+        const entered = await recordKeys(nvda.tab, dialog);
+        if (listed.length === 0) {
+          expect(
+            entered.entries.map((entry) => entry.text).filter((text) => LIST_ITEM.test(text)),
+            `no ${kind}`,
+          ).toEqual([]);
+        } else expectItem(0, entered);
         // A walk needs a stop: with one item there is nothing further to reach.
         if (listed.length > 1)
           await expectWalk(
