@@ -14,6 +14,7 @@ import {
   type KeysRequestDto,
   SessionListSchema,
   SpeechEntrySchema,
+  SpeechListSchema,
   StatusSchema,
   type ConfigDto,
   type DtoSchema,
@@ -117,8 +118,8 @@ export type StubRoute =
   | 'GET /config'
   | 'GET /config/overrides'
   | 'POST /input/keys'
-  // Without an answer of their own: only for `refuse`.
   | 'GET /speech'
+  // Without an answer of their own: only for `refuse`.
   | 'POST /markers'
   | 'POST /sessions'
   | 'POST /sessions/end'
@@ -257,6 +258,13 @@ export async function startStubBridge(): Promise<StubBridge> {
         return sendJson(res, 200, config);
       case 'GET /config/overrides':
         return sendJson(res, 200, checked(ConfigOverridesSchema, { overrides: {} }));
+      case 'GET /speech': {
+        // One page with all of them: the tests' scopes are small. A session of `sessions` whose
+        // entries aren't here reads as one whose entries left the buffer.
+        const since = Number(searchParams.get('since') ?? 0);
+        const page = { entries: after(since, session), truncated: false, hasMore: false };
+        return sendJson(res, 200, checked(SpeechListSchema, page));
+      }
       case 'GET /speech/stream': {
         const since = Number(lastEventId ?? 0);
         const start = () => startStream(res, since, session);

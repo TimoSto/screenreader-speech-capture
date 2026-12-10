@@ -323,15 +323,15 @@ Steps:
           activates its confirm button
           ([#708](https://github.com/TimoSto/screenreader-speech-capture/issues/708))
   - `monitor/speech-log.spec.ts`: reading the log, with the UI of another machine
-    - [ ] The table says its name and the `seq` explanation; table keys move through rows and
+    - [x] The table says its name and the `seq` explanation; table keys move through rows and
           columns with the header names, "Seq" once
-    - [ ] A marker row is read as "Marker:" and its label
-    - [ ] New entries are not announced, with the focus in the log or elsewhere, and the reading
+    - [x] A marker row is read as "Marker:" and its label
+    - [x] New entries are not announced, with the focus in the log or elsewhere, and the reading
           position stays
-    - [ ] The log is reached with `Tab` and scrolled with the keyboard; after scrolling up,
+    - [x] The log is reached with `Tab` and scrolled with the keyboard; after scrolling up,
           **Jump to latest** is found and the focus isn't lost when it goes away
-    - [ ] "No speech yet" and "No entries left" are read
-    - [ ] A dropped stream and a refused one are announced, on first load and later
+    - [x] "No speech yet" and "No entries left" are read
+    - [x] A dropped stream and a refused one are announced, on first load and later
   - `monitor/log-actions.spec.ts`: marker, clear and delete
     - [ ] The toolbar and its buttons say their names; **Clear speech** is unavailable on an empty
           log; actions a scope doesn't have aren't there

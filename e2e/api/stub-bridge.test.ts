@@ -67,6 +67,21 @@ describe.each(subjects)('%s', (_name, start) => {
     for (const entry of [seen, missed, live]) expect(entry.id).toBe(String(entry.seq));
   });
 
+  it('lists the speech outside sessions after since', async () => {
+    const { url, say } = await start();
+    const stream = await follow(url, '0');
+    say('first');
+    const first = await nextEntry(stream);
+    say('second');
+    await nextEntry(stream);
+
+    const response = await fetch(`${url}${API_PREFIX}/speech?session=none&since=${first.seq}`);
+    expect(response.status).toBe(200);
+    const page = (await response.json()) as { entries: { text: string }[]; hasMore: boolean };
+    expect(page.entries.map((entry) => entry.text)).toEqual(['second']);
+    expect(page.hasMore).toBe(false);
+  });
+
   it.each([
     ['/status?nope=1', 'nope'],
     ['/speech/stream?since=0', 'since'],
