@@ -326,5 +326,7 @@ The short steps of [VM setup](vm-setup.md), filled with the bridge's values. Eac
 - Choosing a page in the navigation rail, or a tab of Setup, keeps the focus on its link; the
   screen reader says the new page's title. The link to the page already shown says that it is the current page
   (`Settings, current page`) instead of loading the page again.
+- In a dialog, Enter in a text field confirms it, as **Save** or Enter does in Settings. A field
+  says its label and help, but not its character counter (`0 / 1000`), which is only for the eye.
 - Best practice: open the UI from your own machine, not in the VM's desktop session, so it doesn't
   steal focus from the browser under test (see the note under [Actions](#actions)).

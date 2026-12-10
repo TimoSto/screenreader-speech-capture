@@ -236,7 +236,8 @@ describe('SpeechLog', () => {
     await render(SpeechLog, props({ onAddMarker }));
     await page.getByRole('button', { name: 'Add marker' }).click();
     await page.getByRole('button', { name: 'Add', exact: true }).click();
-    await expect.element(page.getByText('Enter a label.')).toBeVisible();
+    // Drawn, and in the field's help copy for its description.
+    await expect.element(page.getByText('Enter a label.').first()).toBeVisible();
     expect(onAddMarker).not.toHaveBeenCalled();
   });
 
