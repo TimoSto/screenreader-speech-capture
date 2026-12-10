@@ -30,6 +30,7 @@ const instructions: PageStructure = {
     { name: 'NVDA', level: 3 },
     { name: 'JAWS', level: 3 },
     { name: 'Test machine', level: 2 },
+    { name: 'Playwright tests', level: 3 },
     { name: 'AI agents', level: 3 },
   ],
 };
