@@ -1,6 +1,8 @@
 // What the screen reader tests ask NVDA to do, as native keys for the client's `recordKeys`: its
 // desktop layout with the default keys, and Insert as the NVDA key.
 
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
 export const nvda = {
   readTitle: 'Insert+T',
   readFocus: 'Insert+Tab',
@@ -13,6 +15,8 @@ export const nvda = {
   // Quick navigation, in browse mode only.
   nextHeading: 'h',
   previousHeading: 'Shift+h',
+  /** The next heading of that level only. */
+  nextHeadingAt: (level: HeadingLevel) => String(level),
   nextLandmark: 'd',
   previousLandmark: 'Shift+d',
   nextLink: 'k',

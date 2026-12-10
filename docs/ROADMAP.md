@@ -271,7 +271,7 @@ Steps:
     - [x] Landmark keys reach the banner, "Pages", the main area and each page's own landmarks
           ("Sessions", "Speech log", "Setup", the sections of Settings and Setup), each once and with
           its name
-    - [ ] Heading keys walk one level 1 heading and the sections below it, without skipped levels
+    - [x] Heading keys walk one level 1 heading and the sections below it, without skipped levels
     - [ ] Reading the whole page in browse mode gives the visual order, with nothing twice, no icon
           names and no empty items
     - [ ] `Tab` and `Shift+Tab` reach every control and no hidden one; each says its name and state,
