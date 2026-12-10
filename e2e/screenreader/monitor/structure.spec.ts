@@ -1,9 +1,10 @@
 // The Monitor's title, landmarks, headings and reading (harness/page-structure.ts).
-import { test } from '../harness/fixtures.js';
+import { stubbedTest, test } from '../harness/fixtures.js';
 import {
   announcesTitle,
   namesElements,
   railLinks,
+  readsSameWhenNarrow,
   readsWholePage,
   STATE,
   walksTabStops,
@@ -90,3 +91,22 @@ test(
   'the elements list names every link and button so that it makes sense out of context',
   namesElements(monitor),
 );
+test(
+  'a narrow or zoomed window says the same as a wide one, the log without its seq column',
+  readsSameWhenNarrow(monitor),
+);
+stubbedTest.describe('with Playwright and MCP running', () => {
+  stubbedTest.beforeEach(({ stub }) => {
+    const { status } = stub;
+    stub.status = {
+      ...status,
+      playwright: { ...status.playwright, state: 'running' },
+      mcp: { ...status.mcp, state: 'running' },
+    };
+  });
+  stubbedTest(
+    'a narrow or zoomed window says the same as a wide one, the status chips only a dot',
+    // The chip shows the service's name and version; narrow, only its dot is left.
+    readsSameWhenNarrow(monitor, (page) => page.getByRole('banner').getByText(/^Playwright \S+$/)),
+  );
+});

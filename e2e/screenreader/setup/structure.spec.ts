@@ -5,6 +5,7 @@ import {
   announcesTitle,
   namesElements,
   railLinks,
+  readsSameWhenNarrow,
   readsWholePage,
   STATE,
   walksTabStops,
@@ -262,6 +263,7 @@ test.describe('Check', () => {
     'the elements list names every link and button so that it makes sense out of context',
     namesElements(check),
   );
+  test('a narrow or zoomed window says the same as a wide one', readsSameWhenNarrow(check));
 });
 
 test.describe('Instructions', () => {
@@ -283,4 +285,5 @@ test.describe('Instructions', () => {
     'the elements list names every link and button so that it makes sense out of context',
     namesElements(instructions),
   );
+  test('a narrow or zoomed window says the same as a wide one', readsSameWhenNarrow(instructions));
 });

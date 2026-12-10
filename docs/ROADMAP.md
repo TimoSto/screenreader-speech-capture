@@ -279,7 +279,7 @@ Steps:
           and the focus never gets trapped
     - [x] The elements list names every link and button so that it makes sense out of context
     - [x] An unknown address announces the error page's title and message
-    - [ ] A narrow or zoomed window says the same: status chips that are only a dot, a log without
+    - [x] A narrow or zoomed window says the same: status chips that are only a dot, a log without
           the `seq` column
   - `shell/navigation.spec.ts`: the navigation rail and the Setup tabs
     - [ ] The rail's links say their name and which one is current; arrow keys move between them
