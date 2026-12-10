@@ -99,9 +99,12 @@ test('the list is reached with Tab after the landmark key, and the arrows read e
     expect(arrived, `the selected option, "${options[start]!.name}"`).toMatch(pattern);
   }
   await expect(items.nth(start)).toBeFocused();
+  await expect(items.nth(start)).toHaveAttribute('aria-selected', 'true');
 
   // Down from the selected option passes every other one and wraps back to it: an option too many
-  // or too few puts the walk out of step.
+  // or too few puts the walk out of step. The arrows move the focus, not the selection. What the
+  // screen reader says about it ("not selected" from NVDA on the others) is in state words of its
+  // own and of its language (e2e/README.md#rules), so the state it reads is checked in the page.
   await expectWalk(
     nvda.down,
     options.map((_, step) => {
@@ -110,7 +113,10 @@ test('the list is reached with Tab after the landmark key, and the arrows read e
       return {
         say: [...option.say, position(index, count)],
         label: `down to "${option.name}"`,
-        check: () => expect(items.nth(index)).toBeFocused(),
+        check: async () => {
+          await expect(items.nth(index)).toBeFocused();
+          await expect(items.nth(index)).toHaveAttribute('aria-selected', String(index === start));
+        },
       };
     }),
   );
