@@ -16,9 +16,16 @@
   <ul>
     {#each items as item (item.href)}
       <li>
+        <!-- No reset, as in the navigation rail: SvelteKit would move the focus to the body, and
+             the next Tab would start from the top. Its announcer still says the new title. -->
         <!-- The caller passes hrefs it built with resolve(). -->
-        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-        <a href={item.href} aria-current={isCurrent(item, currentPath) ? 'page' : undefined}>
+        <!-- eslint-disable svelte/no-navigation-without-resolve -->
+        <a
+          href={item.href}
+          aria-current={isCurrent(item, currentPath) ? 'page' : undefined}
+          data-sveltekit-reset="false"
+        >
+          <!-- eslint-enable svelte/no-navigation-without-resolve -->
           {item.label}
         </a>
       </li>

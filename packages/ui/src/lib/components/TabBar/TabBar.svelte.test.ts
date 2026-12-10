@@ -29,6 +29,15 @@ describe('TabBar', () => {
     expect([...current].map((link) => link.textContent.trim())).toEqual([name]);
   });
 
+  // SvelteKit's option: after the change of page the focus stays on the link (checked with a screen
+  // reader in e2e/screenreader/shell/navigation.spec.ts).
+  it('keeps the focus on the link when it opens its page', async () => {
+    await render(TabBar, props());
+    for (const link of page.getByRole('link').elements()) {
+      expect(link.dataset['sveltekitReset']).toBe('false');
+    }
+  });
+
   it('has no axe violations', async () => {
     const { container } = await render(TabBar, props());
     await expectNoAxeViolations(container);
