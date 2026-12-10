@@ -154,8 +154,9 @@ nothing can type on the machine.
 
 ### Screen reader
 
-The harness, a smoke test (`screenreader/smoke.spec.ts`) and the pages' titles and landmarks
-(`screenreader/<page>/structure.spec.ts`) exist; the other use cases are
+The harness, a smoke test (`screenreader/smoke.spec.ts`), the pages' titles and landmarks
+(`screenreader/<page>/structure.spec.ts`) and reading the sessions list
+(`screenreader/monitor/sessions-list.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`; `shell/` for the header and the navigation rail every page has),
 so `pnpm e2e:screenreader monitor/` runs one page's tests.

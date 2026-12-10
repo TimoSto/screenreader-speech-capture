@@ -297,10 +297,11 @@ Steps:
           ([#407](https://github.com/TimoSto/screenreader-speech-capture/issues/407))
   - `monitor/sessions-list.spec.ts`: choosing a session
     - [ ] Without sessions, the empty text is read and "Records outside sessions" can be chosen
-    - [ ] The list is one tab stop on the selected option, which says "Session to show", its name,
-          run, state, number and position
-    - [ ] In browse mode the selected option is read; in focus mode the arrow keys reach all options
-          and wrap
+    - [x] `Tab` from the "Sessions" landmark lands on the selected option, which says "Session to
+          show", its name, run, state, number and position
+    - [ ] The list is one tab stop: `Tab` and `Shift+Tab` from an option leave the list
+    - [x] In focus mode the arrow keys reach all options and wrap
+    - [ ] In browse mode the selected option is read
     - [ ] `Enter` and `Space` select: the selection is said, the focus stays, and the log's new
           heading is found with the heading keys
     - [ ] With the focus on the live session, or on "Records outside sessions" while no session
