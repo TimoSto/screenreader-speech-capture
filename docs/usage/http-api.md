@@ -119,7 +119,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
     "lastSpeechAt": "2026-11-07T14:03:12.345Z"
   },
   "buffer": { "size": 120, "maxEntries": 10000, "firstSeq": 223, "lastSeq": 342 },
-  "playwright": { "state": "running", "version": "1.65.1", "port": 3000, "restarts": 0, "exitCode": null, "lastError": null },
+  "playwright": { "state": "running", "version": "1.65.2", "port": 3000, "restarts": 0, "exitCode": null, "lastError": null },
   "mcp": { "state": "running", "version": "0.0.86", "port": 8931, "restarts": 1, "exitCode": 1, "lastError": "exited with code 1" },
   "session": { "current": { "id": 7, "name": "checkout test", "run": null, "client": null, "startedAt": "2026-11-07T14:02:55.000Z", "endedAt": null, "startSeq": 339, "firstSeq": 340, "lastSeq": 342, "entries": 3 }, "count": 12 },
   "input": {

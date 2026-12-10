@@ -179,7 +179,7 @@ Something different? The [VM setup](docs/usage/vm-setup.md) has the details (a G
    tcp        127.0.0.1:4449 listening, 1 voice connection, windows-1252, last speech 2026-12-02T09:14:03.120Z
    buffer     4 of 10000 entries (seq 1796235127159-1796235127162)
    session    none current, 0 in the buffer
-   playwright 1.65.1 running, port 3000
+   playwright 1.65.2 running, port 3000
    mcp        0.0.86 running, port 8931
    input      keys/clicks on (robotjs), focus on (koffi)
    ```
@@ -191,7 +191,7 @@ Something different? The [VM setup](docs/usage/vm-setup.md) has the details (a G
    bridge's Playwright, the first number on the `playwright` line:
 
    ```bash
-   npm i -D @playwright/test@1.65.1
+   npm i -D @playwright/test@1.65.2
    ```
 
 3. Add a config and a first test. It brings its own page, so only the VM is needed:
