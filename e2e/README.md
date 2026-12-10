@@ -158,7 +158,7 @@ The harness, a smoke test (`screenreader/smoke.spec.ts`), the pages' titles, lan
 reading, tab stops, elements list and narrow layout (`screenreader/<page>/structure.spec.ts`, also
 for the page of an unknown address), choosing pages with the rail, the Setup tabs and the browser's
 history (`screenreader/shell/navigation.spec.ts`), the header's status
-(`screenreader/shell/status.spec.ts`) and reading the sessions list
+(`screenreader/shell/status.spec.ts`) and choosing a session
 (`screenreader/monitor/sessions-list.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header and the navigation rail
@@ -374,6 +374,12 @@ For screen reader tests:
 - Keys the page handles itself, such as the rail's arrow keys, reach it only in focus mode: NVDA
   keeps them in browse mode. A test switches with `nvda.toggleMode` and back in a `finally`; the
   switch is only a sound, so nothing of it is asserted. A page that loads starts in browse mode.
+- `Tab` into a list or another widget that handles the arrow keys switches NVDA to focus mode by
+  itself; a test that goes on with browse mode keys there switches with `nvda.toggleMode`, and back
+  in a `finally`.
+- That the screen reader says nothing is shown by a recording that waits for the first speech
+  (`firstWithin`) and ends empty, after the page has shown the change: a recording that ends
+  before the change says nothing about it.
 - A test isn't limited to the speech, nor to locators by role and name. It may also use any other
   Playwright locator and check, or other sources such as the API and config file of the bridge under
   test or the stub's requests, for example for a state, the focus or what a change did. Such a check
