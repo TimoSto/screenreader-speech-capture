@@ -288,13 +288,13 @@ Steps:
     - [x] The **Check** and **Instructions** tabs say which is current and announce the new page
     - [x] The browser's back and forward announce the page
   - `shell/status.spec.ts`: the status in the header
-    - [ ] Each chip is read once, with name, version and state
-    - [ ] While all is well, loading and changing pages say nothing about the status
-    - [ ] A crashed or failed service and an unreachable bridge are announced once, and not again on
+    - [x] Each chip is read once, with name, version and state
+    - [x] While all is well, loading and changing pages say nothing about the status
+    - [x] A crashed or failed service and an unreachable bridge are announced once, and not again on
           the next page
-    - [ ] **Refresh status** says its name; a retry that fails is announced
+    - [x] **Refresh status** says its name; a retry that fails is announced
           ([#406](https://github.com/TimoSto/screenreader-speech-capture/issues/406))
-    - [ ] A retry that succeeds is announced, and the focus isn't lost
+    - [x] A retry that succeeds is announced, and the focus isn't lost
           ([#407](https://github.com/TimoSto/screenreader-speech-capture/issues/407))
   - `monitor/sessions-list.spec.ts`: choosing a session
     - [ ] Without sessions, the empty text is read and "Records outside sessions" can be chosen
