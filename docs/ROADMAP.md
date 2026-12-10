@@ -311,15 +311,17 @@ Steps:
     - [x] The collapse button says its name and whether the pane is expanded, keeps the focus, and a
           collapsed pane offers no hidden options
   - `monitor/sessions-actions.spec.ts`: starting and ending a session
-    - [ ] **Start a session** opens a dialog that says its title and focuses a field; name
+    - [x] **Start a session** opens a dialog that says its title and focuses a field; name
           (required) and run are read with their help
-    - [ ] An empty name and a refusal of the bridge are heard
-    - [ ] After the start the focus is on the button, now named **End session** with the number, and
+    - [x] An empty name and a refusal of the bridge are heard
+    - [x] After the start the focus is on the button, now named **End session** with the number, and
           the new session is in the list
-    - [ ] Ending asks with title and consequence, also for a session without entries ("Drop");
+    - [x] Ending asks with title and consequence, also for a session without entries ("Drop");
           afterwards the focus is on **Start a session**
-    - [ ] `Escape` and **Cancel** close each dialog, change nothing and return the focus; the page
-          behind an open dialog can't be read
+    - [x] `Escape` and **Cancel** close each dialog, change nothing and return the focus; the page
+          behind an open dialog can't be read. Open: `Enter` right after a confirm dialog opens
+          activates its confirm button
+          ([#708](https://github.com/TimoSto/screenreader-speech-capture/issues/708))
   - `monitor/speech-log.spec.ts`: reading the log, with the UI of another machine
     - [ ] The table says its name and the `seq` explanation; table keys move through rows and
           columns with the header names, "Seq" once
