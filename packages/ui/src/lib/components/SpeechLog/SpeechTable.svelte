@@ -71,7 +71,7 @@
             {entry.text}
           {/if}
         </td>
-        <td class="seq mono">#{entry.seq}</td>
+        <td class="seq mono"><span class="seq-text">#{entry.seq}</span></td>
       </tr>
     {/each}
     {#if gapPending}
@@ -201,11 +201,31 @@
     }
   }
 
-  /* In a narrow log the sequence number is the first thing to go (the log pane is the container). */
+  /* In a narrow log the sequence number is the first thing to go (the log pane is the container).
+     Out of sight only: the column stays in the table, so a screen reader reads the same log as in a
+     wide window. Its contents leave the layout like `.visually-hidden`, and the empty cells take no
+     room. */
   @container (max-width: 520px) {
     th.seq,
     td.seq {
-      display: none;
+      /* Not the 1% of a wide log, which keeps a few pixels. */
+      width: 0;
+      padding: 0;
+    }
+
+    td.seq {
+      /* Keeps the hidden number in its row, inside the log's scroll area. */
+      position: relative;
+    }
+
+    .seq-head,
+    .seq-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 

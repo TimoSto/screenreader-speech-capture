@@ -33,7 +33,7 @@ const props = (patch: Record<string, unknown> = {}) => ({
 });
 
 describe('SpeechLog', () => {
-  // Wide enough that the seq column is shown (it is hidden in a log narrower than 520px).
+  // Wide enough that the seq column is shown (it is out of sight in a log narrower than 520px).
   beforeEach(async () => {
     await page.viewport(900, 700);
   });
@@ -332,12 +332,21 @@ describe('SpeechLog dialogs when the log changes under them', () => {
 });
 
 describe('SpeechLog in a narrow window', () => {
-  it('hides the seq column', async () => {
+  it('hides the seq column from sight only in a narrow log', async () => {
     await page.viewport(400, 700);
     await render(SpeechLog, props());
-    const headers = page.getByRole('columnheader').elements();
-    await expect
-      .poll(() => headers.filter((h) => getComputedStyle(h).display !== 'none').length)
-      .toBe(2);
+    const table = page.getByRole('table', { name: 'Speech' });
+    const header = table.getByRole('columnheader', { name: 'Seq' });
+    const seq = table.getByRole('cell', { name: '#3', exact: true });
+    // In the accessibility tree, as in a wide log, so a screen reader still has the column…
+    await expect.element(header).toBeInTheDocument();
+    await expect.element(seq).toBeInTheDocument();
+    // …but it takes no room: the text column is as wide as the row less the time.
+    for (const cell of [header, seq]) {
+      expect(cell.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    }
+    // And the page doesn't scroll sideways.
+    const root = document.documentElement;
+    expect(root.scrollWidth).toBe(root.clientWidth);
   });
 });
