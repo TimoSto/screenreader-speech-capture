@@ -297,18 +297,18 @@ Steps:
     - [x] A retry that succeeds is announced, and the focus isn't lost
           ([#407](https://github.com/TimoSto/screenreader-speech-capture/issues/407))
   - `monitor/sessions-list.spec.ts`: choosing a session
-    - [ ] Without sessions, the empty text is read and "Records outside sessions" can be chosen
+    - [x] Without sessions, the empty text is read and "Records outside sessions" can be chosen
     - [x] `Tab` from the "Sessions" landmark lands on the selected option, which says "Session to
           show", its name, run, state, number and position
-    - [ ] The list is one tab stop: `Tab` and `Shift+Tab` from an option leave the list
+    - [x] The list is one tab stop: `Tab` and `Shift+Tab` from an option leave the list
     - [x] In focus mode the arrow keys reach all options and wrap
-    - [ ] In browse mode the selected option is read
-    - [ ] `Enter` and `Space` select: the selection is said, the focus stays, and the log's new
+    - [x] In browse mode the selected option is read
+    - [x] `Enter` and `Space` select: the selection is said, the focus stays, and the log's new
           heading is found with the heading keys
-    - [ ] With the focus on the live session, or on "Records outside sessions" while no session
+    - [x] With the focus on the live session, or on "Records outside sessions" while no session
           runs, the screen reader falls silent although entries keep arriving
-    - [ ] A session another client starts or ends doesn't move the focus or talk over the user
-    - [ ] The collapse button says its name and whether the pane is expanded, keeps the focus, and a
+    - [x] A session another client starts or ends doesn't move the focus or talk over the user
+    - [x] The collapse button says its name and whether the pane is expanded, keeps the focus, and a
           collapsed pane offers no hidden options
   - `monitor/sessions-actions.spec.ts`: starting and ending a session
     - [ ] **Start a session** opens a dialog that says its title and focuses a field; name
