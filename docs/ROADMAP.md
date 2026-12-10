@@ -282,11 +282,11 @@ Steps:
     - [x] A narrow or zoomed window says the same: status chips that are only a dot, a log without
           the `seq` column
   - `shell/navigation.spec.ts`: the navigation rail and the Setup tabs
-    - [ ] The rail's links say their name and which one is current; arrow keys move between them
-    - [ ] `Enter` and `Space` open a page: the new title is announced, the focus stays on the link
-    - [ ] The link of the page already shown says "current page", every time, and stays
-    - [ ] The **Check** and **Instructions** tabs say which is current and announce the new page
-    - [ ] The browser's back and forward announce the page
+    - [x] The rail's links say their name and which one is current; arrow keys move between them
+    - [x] `Enter` and `Space` open a page: the new title is announced, the focus stays on the link
+    - [x] The link of the page already shown says "current page", every time, and stays
+    - [x] The **Check** and **Instructions** tabs say which is current and announce the new page
+    - [x] The browser's back and forward announce the page
   - `shell/status.spec.ts`: the status in the header
     - [ ] Each chip is read once, with name, version and state
     - [ ] While all is well, loading and changing pages say nothing about the status
