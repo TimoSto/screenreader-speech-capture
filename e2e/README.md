@@ -158,8 +158,9 @@ The harness, a smoke test (`screenreader/smoke.spec.ts`), the pages' titles, lan
 reading, tab stops, elements list and narrow layout (`screenreader/<page>/structure.spec.ts`, also
 for the page of an unknown address), choosing pages with the rail, the Setup tabs and the browser's
 history (`screenreader/shell/navigation.spec.ts`), the header's status
-(`screenreader/shell/status.spec.ts`) and choosing a session
-(`screenreader/monitor/sessions-list.spec.ts`) exist; the other use cases are
+(`screenreader/shell/status.spec.ts`), choosing a session
+(`screenreader/monitor/sessions-list.spec.ts`) and starting and ending one
+(`screenreader/monitor/sessions-actions.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header and the navigation rail
 every page has), so `pnpm e2e:screenreader monitor/` runs one page's tests.
@@ -380,6 +381,9 @@ For screen reader tests:
 - That the screen reader says nothing is shown by a recording that waits for the first speech
   (`firstWithin`) and ends empty, after the page has shown the change: a recording that ends
   before the change says nothing about it.
+- A known bug the tests found and that isn't fixed yet gets a test of what should happen, marked
+  `test.fail()` with a link to its issue, and the other tests go around it. Once the bug is fixed,
+  that test fails, and loses its mark.
 - A test isn't limited to the speech, nor to locators by role and name. It may also use any other
   Playwright locator and check, or other sources such as the API and config file of the bridge under
   test or the stub's requests, for example for a state, the focus or what a change did. Such a check
