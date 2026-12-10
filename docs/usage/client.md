@@ -227,8 +227,8 @@ export default defineConfig({
 - **Attaches the transcript** of the test's session to the Playwright report.
 
 It also provides the [native input](native-input.md) as fixtures: `click`, `pressKeys`,
-`recordKeys`, `recordClick` and `setFocus`, and `walkKeys` to
-[walk with a key](#walking-with-a-key).
+`recordKeys`, `recordClick` and `setFocus`, `walkKeys` to
+[walk with a key](#walking-with-a-key) and `expectWalk` to [assert a walk](#asserting-a-walk).
 
 Diagram: [A test with the fixture, step by step](flows/playwright-mcp.md#a-test-with-the-fixture-step-by-step).
 
@@ -343,7 +343,7 @@ If your suite differs:
   focus the other one with `speechClient.setFocus(otherPage)`. A worker-scoped fixture can't use
   `speech`, which belongs to one test.
 - **It has a fixture with the same name** as one of these: `speech…`, `click`, `pressKeys`,
-  `recordKeys`, `recordClick`, `setFocus` or `walkKeys`. If its scope or `auto` differs, the tests don't load
+  `recordKeys`, `recordClick`, `setFocus`, `walkKeys` or `expectWalk`. If its scope or `auto` differs, the tests don't load
   (`Fixture "…" has already been registered`); otherwise the later argument silently replaces the
   earlier one. Rename yours.
 
@@ -378,6 +378,8 @@ Pages the test opens later need `setFocus()`. That fixture doesn't consume the s
 - `setFocus()`: gives the test's `page` OS-level focus, as before each test.
 - `walkKeys(key, options)`: `recordKeys(key)` once per press, up to `max` presses or `until`
   ([Walking with a key](#walking-with-a-key)).
+- `expectWalk(key, stops, options?)`: `recordKeys(key)` once per stop, each checked against its
+  stop ([Asserting a walk](#asserting-a-walk)).
 
 #### Walking with a key
 
@@ -426,10 +428,60 @@ Steps (2):
   3 (no speech) (focus: generic)
 ```
 
-`failure` says which (`silent`, `timeout`, `failed`, `end-not-reached`), `steps` holds the steps,
+`failure` says which (`silent`, `timeout`, `failed`, `end-not-reached`; `mismatch` from
+[`expectWalk`](#asserting-a-walk)), `steps` holds the steps,
 `press` the press that ended it, `entries` what that press said and `cause` its error. An aborted
 `signal` rejects with its reason, not with a `KeyWalkError`. Why the walk works this way:
 [A key walk stops at the first press that says nothing](../implementation/decisions.md#a-key-walk-stops-at-the-first-press-that-says-nothing).
+
+#### Asserting a walk
+
+`expectWalk` takes the stops you wrote, presses the key once per stop and checks each press. It
+returns the steps, as `walkKeys` does.
+
+```ts
+await page.getByLabel('Email').focus();
+await expectWalk('Tab', [
+  { say: /Password/, check: () => expect(page.getByLabel('Password')).toBeFocused() },
+  { say: [/Remember me/, /not checked/], label: 'Remember me' },
+  {
+    say: /Sign in/,
+    check: () => expect(page.getByRole('button', { name: 'Sign in' })).toBeFocused(),
+  },
+]);
+```
+
+- **One press per stop.** The walk can't run past the last stop, so there is no `max` or `until`.
+  The options are those of each press, as for `walkKeys`.
+- **`say`** is a substring, a regular expression, an array of them, or `null`. Every entry has to
+  match the press's text (its utterances joined with a space), in any order, with case and extra
+  whitespace ignored, like `normalize: true` of the waits. `null` doesn't assert the speech, but a
+  press that says nothing still ends the walk.
+- **`check`** runs after the press, with its step, and fails the stop when it throws or rejects. The
+  focus is yours to check there, with Playwright (`toBeFocused`, in the frame it belongs to): the
+  fixture checks only what was said. It runs also when the speech didn't match, so the error tells
+  a wrong announcement from a wrong focus.
+- **`label`** names the stop in the error. **`note`** is added to the error of that stop only: what
+  explains a failure but isn't checked, such as the state the test data should be in. Neither
+  changes what is checked.
+
+The first stop not met ends the walk with a `KeyWalkError` whose `failure` is `mismatch`: `missing`
+holds the patterns the press didn't match, `checkError` (also `cause`) what `check` threw, and
+`label` the stop's label. A press that says nothing, times out or fails ends it as it ends
+`walkKeys`, with the stop's label and note in the message:
+
+```text
+Walk with Tab stopped at press 2 of at most 3 ("Remember me"): the speech did not match /not checked/.
+Steps (1):
+  1 "Password, edit, protected" (focus: textbox "Password")
+  2 "Remember me, check box, checked" (focus: checkbox "Remember me")
+```
+
+A failed `check` adds `the check failed: ` and the first line of its error to that line, and its
+whole message under `Check:` after the steps.
+
+Why the focus is a callback:
+[expectWalk checks the speech; the caller checks the focus](../implementation/decisions.md#expectwalk-checks-the-speech-the-caller-checks-the-focus).
 
 #### Keys and the target window
 

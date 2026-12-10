@@ -21,7 +21,8 @@ export const test = speechCaptureTest({
 export { expect };
 export { KeyWalkError } from './domain/errors.js';
 export type { KeyWalkFailure } from './domain/errors.js';
-export type { FocusedElement, WalkStep } from './domain/key-walk.js';
+export type { FocusedElement, SayPattern, WalkStep, WalkStop } from './domain/key-walk.js';
+export type { ExpectWalkOptions } from './adapters/in/playwright/expect-walk.js';
 export type { WalkKeysOptions } from './adapters/in/playwright/walk-keys.js';
 export type {
   NativeInputFixtures,

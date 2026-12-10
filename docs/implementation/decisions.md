@@ -1346,3 +1346,23 @@ on the last `:focus` match and parsed from its first line: `ariaSnapshot` is in 
 (1.62), unlike a structured snapshot, and the `ai` mode keeps an element without a role, where the
 default mode shows its first child instead. A failed read leaves `focused` out and never fails the
 walk.
+
+## expectWalk checks the speech; the caller checks the focus
+
+`expectWalk` (#662) asserts a walk the test's author wrote: one press per stop, each press matched
+against the stop's `say`. A suite would otherwise write the loop, the matching and the message on
+top of `walkKeys`, and the check has to run inside the loop: after each press, not after the walk.
+
+The focus is not a field of the stop but a `check` callback the caller writes
+(`() => expect(button).toBeFocused()`). Whether an element has focus is plain Playwright, with no
+bridge, speech or native input, which is the line that kept `getTabbableElements` out of this
+package (#636). Getting it right inside iframes (a document keeps its `activeElement` after its
+frame lost focus) is browser behaviour a published API would then own. And the guide keeps the
+tab order to Playwright alone and the screen reader tests to what only speech shows
+([Write the expected Tab stops yourself](../usage/writing-tests.md#write-the-expected-tab-stops-yourself)).
+
+`check` runs even when the speech didn't match, so one error says whether the announcement, the
+focus or both were wrong. The walk still ends at the first stop not met, like `walkKeys`; there is
+no option to collect every mismatch. `say` ignores case and extra whitespace, like the waits'
+`normalize: true`, because the expected names come from the design, not from the reader's casing;
+`walkKeys`' `until` stays case-sensitive as released.

@@ -63,6 +63,9 @@ GitHub issues. This file only tracks milestones.
 - [x] `walkKeys` fixture: one `recordKeys` per press up to `max` or `until`, with the focused
       element; a press that says nothing, times out or fails ends the walk with `KeyWalkError` and
       the steps so far ([walking with a key](usage/client.md#walking-with-a-key))
+- [x] `expectWalk` fixture: one press per hand-written stop, its speech matched against `say`, focus
+      left to the caller's `check`; the first stop not met ends the walk with `KeyWalkError`
+      (`mismatch`) ([asserting a walk](usage/client.md#asserting-a-walk))
 
 ### M5 Web UI ✅
 

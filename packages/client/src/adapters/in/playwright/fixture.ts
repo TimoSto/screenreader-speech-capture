@@ -19,11 +19,12 @@ import type {
 import type { PlaywrightServer } from '../../../application/ports/in/playwright-server.js';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import { CLIENT_NAME_ENV, fixtureClientName } from '../../../domain/client-name.js';
-import type { WalkStep } from '../../../domain/key-walk.js';
+import type { WalkStep, WalkStop } from '../../../domain/key-walk.js';
 import type { InputResult, ScreenPoint } from '../../../domain/native-input.js';
 import { playwrightConnectOptions } from '../../../domain/playwright-endpoint.js';
 import { RUN_ENV, runLabel } from '../../../domain/run-label.js';
 import { checkServerVersion } from './check-version.js';
+import { expectWalk, type ExpectWalkOptions } from './expect-walk.js';
 import { focusAndDrain } from './focus.js';
 import { readFocused } from './focused-element.js';
 import { keyGuard } from './key-guard.js';
@@ -103,6 +104,18 @@ export interface NativeInputFixtures {
    * `until`, reject with `KeyWalkError`, which holds the steps so far.
    */
   walkKeys: (key: string, options: WalkKeysOptions) => Promise<WalkStep[]>;
+  /**
+   * Presses one chord once per stop with `recordKeys` and checks each press: every pattern of the
+   * stop's `say` has to match what it said (case and extra whitespace ignored), then its `check`
+   * (such as `() => expect(button).toBeFocused()`) has to pass. Returns the steps
+   * (docs/usage/client.md#asserting-a-walk). The first stop not met ends the walk with
+   * `KeyWalkError` (`mismatch`), as do the presses that end `walkKeys`.
+   */
+  expectWalk: (
+    key: string,
+    stops: readonly WalkStop[],
+    options?: ExpectWalkOptions,
+  ) => Promise<WalkStep[]>;
   /** `click` plus the speech the click causes, recorded on the bridge like `recordKeys`. */
   recordClick: (
     point: ScreenPoint,
@@ -205,6 +218,11 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
     walkKeys: async ({ recordKeys, page }, use) => {
       await use((key, options) =>
         walkKeys({ recordKeys, readFocused: () => readFocused(page) }, key, options),
+      );
+    },
+    expectWalk: async ({ recordKeys, page }, use) => {
+      await use((key, stops, options) =>
+        expectWalk({ recordKeys, readFocused: () => readFocused(page) }, key, stops, options),
       );
     },
     recordClick: async ({ speechClient }, use) => {

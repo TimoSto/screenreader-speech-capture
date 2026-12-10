@@ -10,6 +10,7 @@ import {
   type AttachMode,
   type TestInfoLike,
 } from '../src/adapters/in/playwright/test-session.js';
+import { expectWalk } from '../src/adapters/in/playwright/expect-walk.js';
 import { walkKeys } from '../src/adapters/in/playwright/walk-keys.js';
 import { KeyWalkError, PlaywrightVersionError, TRUNCATED_HINT } from '../src/domain/errors.js';
 import { SpeechCaptureClient } from '../src/main.js';
@@ -230,6 +231,34 @@ describe('walkKeys against a real bridge', () => {
         'Steps (1):',
         '  1 "Email" (focus: textbox "field 1")',
         '  2 (no speech) (focus: textbox "field 2")',
+      ].join('\n'),
+    );
+  });
+
+  it('expectWalk checks each press against its stop and stops at the first one not met', async () => {
+    const { deps, inputInjector } = await walkOn(['Email, edit', 'Password', 'Help', 'Sign in']);
+    const focusChecks: (string | undefined)[] = [];
+    const error = await expectWalk(
+      deps,
+      'Tab',
+      [
+        { say: 'email', check: (step) => void focusChecks.push(step.focused?.name) },
+        { say: [/password/] },
+        { say: /Sign in/, label: 'Sign in button' },
+        { say: /Sign in/ },
+      ],
+      timing,
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(KeyWalkError);
+    expect(focusChecks).toEqual(['field 1']);
+    expect(inputInjector.calls).toEqual(['tap tab', 'tap tab', 'tap tab']);
+    expect((error as KeyWalkError).message).toBe(
+      [
+        'Walk with Tab stopped at press 3 of at most 4 ("Sign in button"): the speech did not match /Sign in/.',
+        'Steps (2):',
+        '  1 "Email, edit" (focus: textbox "field 1")',
+        '  2 "Password" (focus: textbox "field 2")',
+        '  3 "Help" (focus: textbox "field 3")',
       ].join('\n'),
     );
   });

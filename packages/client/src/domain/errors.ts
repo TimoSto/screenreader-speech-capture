@@ -1,5 +1,11 @@
 import { errorMessage } from '@screenreader-speech-capture/shared/rules';
-import { describeFocused, type FocusedElement, type WalkStep } from './key-walk.js';
+import {
+  describeFocused,
+  describePattern,
+  type FocusedElement,
+  type SayPattern,
+  type WalkStep,
+} from './key-walk.js';
 import type { ForegroundWindow } from './native-input.js';
 import { speechText, type SpeechEntry } from './speech-entry.js';
 
@@ -65,9 +71,11 @@ function seenSpeech(entries: SpeechEntry[]): string {
 /**
  * Why a walk with a key ended without reaching its end: `silent`, a press said nothing; `timeout`,
  * its speech didn't pause (`cause` is the `SpeechTimeoutError`); `failed`, the press failed
- * otherwise (`cause` is its error); `end-not-reached`, `max` presses passed without `until`.
+ * otherwise (`cause` is its error); `end-not-reached`, `max` presses passed without `until`;
+ * `mismatch`, a stop of `expectWalk` wasn't met: its speech missed a pattern (`missing`) or its
+ * `check` failed (`checkError`, also `cause`).
  */
-export type KeyWalkFailure = 'silent' | 'timeout' | 'failed' | 'end-not-reached';
+export type KeyWalkFailure = 'silent' | 'timeout' | 'failed' | 'end-not-reached' | 'mismatch';
 
 /** What a {@link KeyWalkError} knows. */
 export interface KeyWalkDetails {
@@ -83,14 +91,23 @@ export interface KeyWalkDetails {
   focused?: FocusedElement | undefined;
   /** `until` of the walk, for `end-not-reached`. */
   until?: string | RegExp | undefined;
+  /** The `label` of the stop that ended an `expectWalk`, when it has one. */
+  label?: string | undefined;
+  /** The `note` of the stop that ended an `expectWalk`. */
+  note?: string | undefined;
+  /** For `mismatch`: the patterns of `say` the press didn't match. Default none. */
+  missing?: readonly SayPattern[] | undefined;
+  /** For `mismatch`: what the stop's `check` threw; `undefined`, it passed or there was none. */
+  checkError?: unknown;
   cause?: unknown;
 }
 
 /**
- * A walk with a key (`walkKeys` of the Playwright fixture) ended without reaching its end: a press
- * said nothing, its speech didn't pause, it failed, or `max` presses passed without `until`.
- * `steps` holds every press before, so the message can show the walk's transcript; `reason` is
- * the message without it. `cause` is the error of the press, if it had one.
+ * A walk with a key (`walkKeys` / `expectWalk` of the Playwright fixture) ended without reaching
+ * its end: a press said nothing, its speech didn't pause, it failed, `max` presses passed without
+ * `until`, or a stop of `expectWalk` wasn't met. `steps` holds every press before, so the message
+ * can show the walk's transcript; `reason` is the message without it. `cause` is the error of the
+ * press (or of the stop's `check`), if it had one.
  */
 export class KeyWalkError extends Error {
   override name = 'KeyWalkError';
@@ -103,14 +120,23 @@ export class KeyWalkError extends Error {
   readonly entries: SpeechEntry[];
   /** The focused element after press `press`, when it was read. */
   readonly focused?: FocusedElement;
+  /** The `label` of the stop of `expectWalk` that ended the walk, when it has one. */
+  readonly label?: string;
+  /** For `mismatch`: the patterns of the stop's `say` that press `press` didn't match. */
+  readonly missing: readonly SayPattern[];
+  /** For `mismatch`: what the stop's `check` threw, when it failed. */
+  readonly checkError?: unknown;
   readonly reason: string;
 
-  constructor({ failure, key, max, steps, entries = [], focused, until, cause }: KeyWalkDetails) {
+  constructor(details: KeyWalkDetails) {
+    const { failure, key, max, steps, entries = [], focused, until, label, note } = details;
+    const { missing = [], checkError, cause } = details;
     const press = failure === 'end-not-reached' ? steps.length : steps.length + 1;
+    const stop = label === undefined ? '' : ` (${JSON.stringify(label)})`;
     const reason =
       failure === 'end-not-reached'
-        ? `Walk with ${key} did not reach ${typeof until === 'string' ? JSON.stringify(until) : String(until)} within ${max} presses`
-        : `Walk with ${key} stopped at press ${press} of at most ${max}: ${pressFailure(failure, cause)}`;
+        ? `Walk with ${key} did not reach ${until === undefined ? 'its end' : describePattern(until)} within ${max} presses`
+        : `Walk with ${key} stopped at press ${press} of at most ${max}${stop}: ${pressFailure(details)}`;
     const lines = steps.map((step, i) => stepLine(i + 1, JSON.stringify(step.text), step.focused));
     if (failure !== 'end-not-reached') {
       lines.push(stepLine(press, lastPress(failure, entries), focused));
@@ -119,21 +145,35 @@ export class KeyWalkError extends Error {
     if (lines.length > shown.length) {
       shown.unshift(`  … ${lines.length - shown.length} earlier (in error.steps)`);
     }
-    super(
-      `${reason}.\nSteps (${steps.length}):\n${shown.join('\n')}`,
-      cause === undefined ? undefined : { cause },
-    );
+    const parts = [`${reason}.`];
+    if (note !== undefined) parts.push(`Note: ${note}`);
+    parts.push(`Steps (${steps.length}):`, ...shown);
+    if (checkError !== undefined) parts.push('Check:', indent(errorMessage(checkError)));
+    super(parts.join('\n'), cause === undefined ? undefined : { cause });
     this.failure = failure;
     this.key = key;
     this.press = press;
     this.steps = steps;
     this.entries = entries;
     if (focused !== undefined) this.focused = focused;
+    if (label !== undefined) this.label = label;
+    this.missing = missing;
+    if (checkError !== undefined) this.checkError = checkError;
     this.reason = reason;
   }
 }
 
-function pressFailure(failure: KeyWalkFailure, cause: unknown): string {
+function pressFailure({ failure, cause, missing = [], checkError }: KeyWalkDetails): string {
+  if (failure === 'mismatch') {
+    const failed: string[] = [];
+    if (missing.length > 0) {
+      failed.push(`the speech did not match ${missing.map(describePattern).join(', ')}`);
+    }
+    if (checkError !== undefined) {
+      failed.push(`the check failed: ${errorMessage(checkError).split('\n', 1)[0]!.trim()}`);
+    }
+    return failed.join('; ');
+  }
   if (failure === 'silent') return 'it said nothing';
   if (cause instanceof SpeechTimeoutError) return cause.reason;
   return errorMessage(cause);
@@ -143,6 +183,13 @@ function lastPress(failure: KeyWalkFailure, entries: SpeechEntry[]): string {
   if (failure === 'failed') return '(failed)';
   const said = entries.length === 0 ? '(no speech)' : JSON.stringify(speechText(entries));
   return failure === 'timeout' ? `${said} (did not pause)` : said;
+}
+
+function indent(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => (line === '' ? line : `  ${line}`))
+    .join('\n');
 }
 
 function stepLine(press: number, said: string, focused: FocusedElement | undefined): string {
