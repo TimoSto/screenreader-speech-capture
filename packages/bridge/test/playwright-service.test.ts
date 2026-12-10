@@ -40,7 +40,7 @@ describe('Playwright server service', () => {
     expect(current.bridge.state).toBe('ready');
     expect(current.playwright).toEqual({
       state: 'running',
-      version: '1.65.1',
+      version: '1.65.2',
       port,
       restarts: 0,
       exitCode: null,

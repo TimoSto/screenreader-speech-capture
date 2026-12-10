@@ -29,7 +29,7 @@ They run with NVDA and JAWS.
 
    Create `.env.local` from step 1 in the clone's `examples/playwright` before the last command.
 
-`@playwright/test` is pinned to `1.65.1`, the bridge's default Playwright version. A bridge started
+`@playwright/test` is pinned to `1.65.2`, the bridge's default Playwright version. A bridge started
 with another `--playwright-version` needs the same major and minor here
 ([Version](../../docs/usage/playwright-mcp.md#version)).
 
@@ -60,7 +60,7 @@ The example depends on the client through the workspace (`workspace:*`). In your
 install it pinned instead and copy `playwright.config.ts` and a test:
 
 ```bash
-npm i -D @screenreader-speech-capture/client@<version> @playwright/test@1.65.1 @types/node
+npm i -D @screenreader-speech-capture/client@<version> @playwright/test@1.65.2 @types/node
 ```
 
 The steps are in [Setting up a test project](../../docs/usage/client.md#setting-up-a-test-project).
