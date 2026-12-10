@@ -154,7 +154,7 @@ nothing can type on the machine.
 
 ### Screen reader
 
-The harness, a smoke test (`screenreader/smoke.spec.ts`), the pages' titles and landmarks
+The harness, a smoke test (`screenreader/smoke.spec.ts`), the pages' titles, landmarks and headings
 (`screenreader/<page>/structure.spec.ts`) and reading the sessions list
 (`screenreader/monitor/sessions-list.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
@@ -336,7 +336,9 @@ For screen reader tests:
   the VM with the default settings: in `harness/page-structure.ts`, the speech of a landmark key starts with
   the landmark's name (`expectWalk` matches a press's utterances joined, so this holds when the
   landmark's utterance comes first), and a landmark without a name of its own may start with its
-  role and two spaces before the text it is known by. Such a pattern says so in a comment. Check it again after an NVDA update,
+  role and two spaces before the text it is known by. A heading key says the landmark it enters
+  before the heading, so a heading's name is matched anywhere in its press, and its level is
+  checked with the number keys (`1` to `6`), which reach only headings of that level. Such a pattern says so in a comment. Check it again after an NVDA update,
   and give another screen reader its own.
 - A test isn't limited to the speech, nor to locators by role and name. It may also use any other
   Playwright locator and check, or other sources such as the API and config file of the bridge under
@@ -410,4 +412,4 @@ The fake voice speaks the socket voice's
 | get the VM's browser on a UI                | `test`, `stubbedTest` or `installedTest` (`screenreader/harness/fixtures.ts`)                               |
 | send a screen reader command                | `recordKeys(nvda.readTitle)` (`screenreader/harness/nvda.ts`), its `.text`                                  |
 | open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/harness/fixtures.ts`)                                          |
-| test a new page's title and landmarks       | `announcesTitle`, `walksLandmarks` in `<page>/structure.spec.ts` (`screenreader/harness/page-structure.ts`) |
+| test a new page's title, landmarks and headings | `announcesTitle`, `walksLandmarks`, `walksHeadings` in `<page>/structure.spec.ts` (`screenreader/harness/page-structure.ts`) |

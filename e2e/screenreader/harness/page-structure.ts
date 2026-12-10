@@ -1,7 +1,7 @@
 // What every page of the UI has to say (docs/ROADMAP.md#m9-e2e-tests-). Each page's
 // `structure.spec.ts` declares the tests with these bodies, so that they are listed under its file.
 import { expect, openAndListen, type test } from './fixtures.js';
-import { nvda } from './nvda.js';
+import { nvda, type HeadingLevel } from './nvda.js';
 
 /** A page of the UI as the screen reader has to present it. */
 export interface PageStructure {
@@ -13,6 +13,14 @@ export interface PageStructure {
   readonly heading: string;
   /** The landmarks in the main area, in order. */
   readonly landmarks: readonly string[];
+  /** The headings below the level 1 `heading`, in the page's order. */
+  readonly sections: readonly Section[];
+}
+
+/** A heading below the page's level 1 heading. */
+export interface Section {
+  readonly name: string;
+  readonly level: Exclude<HeadingLevel, 1>;
 }
 
 /** The body of a test of `test` (harness/fixtures.ts). */
@@ -26,6 +34,8 @@ const texts = (recording: { entries: readonly { text: string }[] }) =>
 // `expectWalk` matches the whole speech of a press (its utterances joined), so `^` holds when the
 // landmark's utterance comes first in the press.
 
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** A press whose speech starts with `name`: what is named further in doesn't count. */
 const startsWith = (name: string): RegExp => new RegExp(`^${name}\\b`, 'i');
 
@@ -33,7 +43,7 @@ const startsWith = (name: string): RegExp => new RegExp(`^${name}\\b`, 'i');
  * A landmark without a name of its own, known by `name`: the page's text, wherever the screen
  * reader puts it between the role words of its language and its separators.
  */
-const mentions = (name: string): RegExp => new RegExp(`\\b${name}\\b`, 'i');
+const mentions = (name: string): RegExp => new RegExp(`\\b${escapeRegExp(name)}\\b`, 'i');
 
 /** The title is announced on load and read with Insert+T. */
 export function announcesTitle({ path, name }: PageStructure): TestBody {
@@ -91,5 +101,73 @@ export function walksLandmarks({ path, heading, landmarks }: PageStructure): Tes
         .reverse()
         .map((landmark) => ({ say: landmark.said, label: `back to ${landmark.name}` })),
     );
+  };
+}
+
+/**
+ * The heading keys walk the level 1 heading and the sections below it, each with its name and at its
+ * level, and nothing more.
+ */
+export function walksHeadings({ path, heading, sections }: PageStructure): TestBody {
+  return async ({ page, speech, recordKeys, expectWalk }) => {
+    const outline = [{ name: heading, level: 1 as HeadingLevel }, ...sections];
+    // The written outline first: the walks below hear what it says, so a skipped level in it would
+    // pass them.
+    outline.forEach((section, index) => {
+      const above = index === 0 ? 0 : outline[index - 1]!.level;
+      expect(section.level, `the level of "${section.name}"`).toBeLessThanOrEqual(above + 1);
+    });
+
+    // NVDA says the landmark a heading key enters before the heading (default settings, recorded on
+    // the VM), and most sections are landmarks named by their heading: the name is somewhere in the
+    // press's speech, not at its start. `h` reaches only headings and a number key only headings
+    // of that level, so hearing the name there shows the role and the level; the role words are
+    // never asserted (e2e/README.md#rules).
+    const end = (label: string) => ({
+      // After the last one there is no further heading: whatever the screen reader says, no
+      // heading's name.
+      say: null,
+      label,
+      check: (step: { text: string }) => {
+        for (const section of outline)
+          expect(step.text, section.name).not.toMatch(mentions(section.name));
+      },
+    });
+
+    await openAndListen(page, speech, path);
+    // As for the landmarks: browse mode at the end of the page, and no heading in the banner, so
+    // the first jump from the top goes to the level 1 heading.
+    await recordKeys(nvda.top);
+    await expectWalk(nvda.nextHeading, [
+      ...outline.map((section) => ({
+        say: mentions(section.name),
+        label: `forward to ${section.name}`,
+      })),
+      end('after the last heading'),
+    ]);
+    // The way back passes the same ones: a heading too many would put it out of step.
+    await expectWalk(
+      nvda.previousHeading,
+      outline
+        .slice(0, -1)
+        .reverse()
+        .map((section) => ({ say: mentions(section.name), label: `back to ${section.name}` })),
+    );
+
+    // Each level on its own: with the walk above, which fails on any heading not written here,
+    // this pins the level of every one.
+    const levels = [...new Set(outline.map((section) => section.level))];
+    for (const level of levels) {
+      await recordKeys(nvda.top);
+      await expectWalk(nvda.nextHeadingAt(level), [
+        ...outline
+          .filter((section) => section.level === level)
+          .map((section) => ({
+            say: mentions(section.name),
+            label: `level ${level}: ${section.name}`,
+          })),
+        end(`after the last heading of level ${level}`),
+      ]);
+    }
   };
 }
