@@ -264,6 +264,7 @@ holds afterwards. A component's states belong in its component test.
 | `sessions.spec.ts` | the sessions pane: start, end, follow, selection          |
 | `settings.spec.ts` | saving, waiting for a restart, set by a flag, the theme   |
 | `setup.spec.ts`    | the check, **Listen**, the instructions                   |
+| `not-found.spec.ts` | an unknown address, and the way back to Monitor          |
 | `mounted.spec.ts`  | `mounted` only: `/`, navigation, the hidden log          |
 
 ### UI, stubbed bridge

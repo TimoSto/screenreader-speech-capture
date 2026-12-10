@@ -30,6 +30,8 @@ The **Monitor** page:
 ```
 
 The header and the navigation rail are on every page. Settings and Setup are separate pages. An
+address no page has shows **Page not found** (HTTP 404) with a link back to Monitor; any other error
+shows its message there the same way. An
 actions panel below the live log, and a context pane on every page that collapses into a toggle on
 narrow screens, are *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
 

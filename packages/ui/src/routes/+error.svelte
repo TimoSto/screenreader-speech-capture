@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import ErrorPage from '#lib/components/ErrorPage/ErrorPage.svelte';
 </script>
 
-<!-- What SvelteKit's own error page shows, with a title: `app.html` has none to fall back on. -->
+<!-- A title of its own: `app.html` has none to fall back on. -->
 <svelte:head>
-  <title>{page.status} · Speech Capture</title>
+  <title>{page.status === 404 ? 'Page not found' : 'Error'} · Speech Capture</title>
 </svelte:head>
 
-<h1>{page.status}</h1>
-<p>{page.error?.message}</p>
+<ErrorPage status={page.status} message={page.error?.message} homeHref={resolve('/')} />
