@@ -21,7 +21,7 @@
     {/each}
   </ul>
 {/if}
-<!-- Only changes of a problem state speak; a refresh leaves this text as it is. -->
+<!-- Empty on load: the chips say the state. Only the result of a refresh speaks here. -->
 <span class="visually-hidden" role="status">{announcement}</span>
 
 <style>

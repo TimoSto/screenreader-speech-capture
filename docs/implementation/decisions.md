@@ -89,6 +89,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The UI uses SvelteKit's experimental remote functions](#the-ui-uses-sveltekits-experimental-remote-functions) ([#203](https://github.com/TimoSto/screenreader-speech-capture/pull/203))
 - [The speech table follows live scopes over SSE and reads ended sessions once](#the-speech-table-follows-live-scopes-over-sse-and-reads-ended-sessions-once) ([#172](https://github.com/TimoSto/screenreader-speech-capture/pull/172))
 - [The speech table is a real `<table>`](#the-speech-table-is-a-real-table) ([#172](https://github.com/TimoSto/screenreader-speech-capture/pull/172))
+- [The header's status speaks only after Refresh](#the-headers-status-speaks-only-after-refresh)
 - [The UI builds its own lists instead of using `md-list`](#the-ui-builds-its-own-lists-instead-of-using-md-list) ([#159](https://github.com/TimoSto/screenreader-speech-capture/pull/159))
 - [The add-marker action only shows where the marker would land](#the-add-marker-action-only-shows-where-the-marker-would-land) ([#173](https://github.com/TimoSto/screenreader-speech-capture/pull/173))
 - [The UI theme lives in the browser, not in the bridge config](#the-ui-theme-lives-in-the-browser-not-in-the-bridge-config) ([#179](https://github.com/TimoSto/screenreader-speech-capture/pull/179))
@@ -851,6 +852,23 @@ ends while it is shown keeps its rows and is read as an ended one the next time 
 
 The relay passes the bridge's response body through untouched instead of parsing and re-framing events,
 so the UI can't drift from the bridge's SSE format (`docs/usage/flows/sse.md`).
+
+## The header's status speaks only after Refresh
+
+The status chips say their state as text (`Playwright 1.65.1, crashed`), so reading a page hears a
+problem with them. The header's live region used to hold the same words whenever something was
+wrong, and say all read it right after the chips: every problem twice. It also kept its text after a
+retry that failed again, so nothing was announced ([#406](https://github.com/TimoSto/screenreader-speech-capture/issues/406)).
+
+Now the region is empty on load and speaks only the result of **Refresh status**: "Bridge still
+unreachable." or "Bridge connected." with the services in trouble. It is emptied before each
+retry, so the same result is spoken again, and a few seconds after it, so a later reading doesn't
+repeat it next to the chips. There is no polling, so a refresh is the only change after load.
+
+A refresh that reaches the bridge takes the button away. If it had the focus, the focus goes to the
+status itself (a `tabindex="-1"` container around the chips), not the page's body ([#407](https://github.com/TimoSto/screenreader-speech-capture/issues/407)): the
+chips' list doesn't exist while no service runs. Keeping the button shown at all times would avoid
+that, but the header shows it only when there is something to recover from.
 
 ## The speech table is a real `<table>`
 

@@ -26,15 +26,18 @@ test('a starting and a running service each have a chip', async ({ page, stub })
   await expect(chips(page)).toContainText(['Playwright 1.65.1, starting', 'MCP 0.0.86, running']);
 });
 
-test('a crashed and a failed service are shown and announced', async ({ page, stub }) => {
+test('a crashed and a failed service are shown, and said by their chips alone', async ({
+  page,
+  stub,
+}) => {
   services(stub, 'crashed', 'failed');
 
   await open(page);
 
   await expect(chips(page)).toContainText(['Playwright 1.65.1, crashed', 'MCP 0.0.86, failed']);
-  await expect(page.getByRole('status').filter({ hasText: 'Playwright' })).toHaveText(
-    'Playwright 1.65.1, crashed. MCP 0.0.86, failed.',
-  );
+  // The header's live region speaks only the result of a refresh: reading the page would hear the
+  // problems twice.
+  await expect(page.getByRole('banner').getByRole('status')).toHaveText('');
 });
 
 test('a service that is off has no chip', async ({ page, stub }) => {

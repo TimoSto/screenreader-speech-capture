@@ -1,6 +1,6 @@
 import type { StatusDto } from '@screenreader-speech-capture/shared';
 import { describe, expect, it } from 'vitest';
-import { announcement, deriveChips } from './status.js';
+import { deriveChips, refreshResult } from './status.js';
 import { statusWith } from '../../test/status.js';
 
 function status(patch: Partial<StatusDto> = {}): StatusDto {
@@ -47,18 +47,18 @@ describe('deriveChips', () => {
   });
 });
 
-describe('announcement', () => {
-  it('is empty while everything is fine', () => {
-    expect(announcement(deriveChips(status(), true), true)).toBe('');
+describe('refreshResult', () => {
+  it('says that the bridge answered again', () => {
+    expect(refreshResult(deriveChips(status(), true), true)).toBe('Bridge connected.');
   });
 
-  it('names the problems', () => {
+  it('names the problems after it', () => {
     const s = status();
     s.mcp.state = 'failed';
-    expect(announcement(deriveChips(s, true), true)).toBe('MCP 0.0.85, failed.');
+    expect(refreshResult(deriveChips(s, true), true)).toBe('Bridge connected. MCP 0.0.85, failed.');
   });
 
-  it('says when the bridge is unreachable', () => {
-    expect(announcement(deriveChips(status(), false), false)).toBe('Bridge unreachable.');
+  it('says when the bridge is still unreachable', () => {
+    expect(refreshResult(deriveChips(status(), false), false)).toBe('Bridge still unreachable.');
   });
 });

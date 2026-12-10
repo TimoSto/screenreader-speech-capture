@@ -73,13 +73,15 @@ function serviceChip(id: ChipId, name: string, service: ServiceStatusDto): Chip 
 }
 
 /**
- * The words a screen reader gets when the state changes. Empty while everything is fine, so the
- * regular refresh never speaks.
+ * What a screen reader hears after **Refresh status**: whether the bridge answered, and the services
+ * in trouble. A page load says nothing of its own: its chips are read with the page.
  */
-export function announcement(chips: Chip[], reachable: boolean): string {
-  if (!reachable) return 'Bridge unreachable.';
-  return chips
-    .filter((chip) => chip.tone === 'error' || chip.tone === 'warning')
-    .map((chip) => `${chip.description}.`)
-    .join(' ');
+export function refreshResult(chips: Chip[], reachable: boolean): string {
+  if (!reachable) return 'Bridge still unreachable.';
+  return [
+    'Bridge connected.',
+    ...chips
+      .filter((chip) => chip.tone === 'error' || chip.tone === 'warning')
+      .map((chip) => `${chip.description}.`),
+  ].join(' ');
 }
