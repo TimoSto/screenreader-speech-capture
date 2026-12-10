@@ -8,6 +8,9 @@ export const nvda = {
   readFocus: 'Insert+Tab',
   /** NVDA's own dialog: send keys to it with `expectedTarget: 'any'`. */
   elementsList: 'Insert+F7',
+  /** In the elements list: the type of element it lists. */
+  listLinks: 'Alt+k',
+  listButtons: 'Alt+b',
   sayAll: 'Insert+Down',
   /** Between browse mode and focus mode. */
   toggleMode: 'Insert+Space',

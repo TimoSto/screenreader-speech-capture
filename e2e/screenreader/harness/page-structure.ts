@@ -30,6 +30,22 @@ export interface PageStructure {
    * the same on every page, the one of `heading` the current page.
    */
   readonly tabStops: readonly TabStop[];
+  /**
+   * The links and buttons of the whole page in NVDA's elements list, in the page's order: the
+   * rail's links first (`railLinks`).
+   */
+  readonly elements: { readonly links: readonly Listed[]; readonly buttons: readonly Listed[] };
+}
+
+/** A link or button in NVDA's elements list. */
+export interface Listed {
+  /** Its accessible name. */
+  readonly name: string;
+  /**
+   * What the list says after the name: NVDA's words for its states, such as `unavailable`,
+   * `expanded`, and `same page` for a link to the page shown. None if left out.
+   */
+  readonly states?: readonly string[];
 }
 
 /** What a script in the page sees of its document. */
@@ -210,6 +226,106 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
           })),
         end(`after the last heading of level ${level}`),
       ]);
+    }
+  };
+}
+
+/**
+ * The rail's links in the elements list. NVDA says `same page` for a link to the address shown,
+ * not for `aria-current`: the Setup link isn't one on the instructions.
+ */
+export const railLinks = (samePage?: 'Monitor' | 'Settings' | 'Setup'): Listed[] =>
+  (['Monitor', 'Settings', 'Setup'] as const).map((name) => ({
+    name,
+    ...(name === samePage ? { states: ['same page'] } : {}),
+  }));
+
+/**
+ * A name as the elements list says it (recorded on the VM): NVDA leaves out the space before a
+ * `(` and names a `+`.
+ */
+const asListed = (name: string): string =>
+  name
+    .replace(/\s*\+\s*/g, ' plus ')
+    .replace(/\s*\(/g, '(')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * An item of the elements list as NVDA says it on reaching it: the name, its states after a `;`,
+ * and its position, as in "Stop; unavailable  4 of 4  level 0". The press's last utterance: entering
+ * the tree says "tree view" first.
+ */
+function listItem(step: { entries: readonly { text: string }[] }) {
+  const said = step.entries.at(-1)?.text ?? '';
+  const item = /^\s*(.*?)\s+(\d+) of (\d+)\s+level \d+\s*$/.exec(said);
+  expect(item, `an item of the list: "${said}"`).not.toBeNull();
+  const [name = '', ...states] = item![1]!.split(';').map((part) => part.trim());
+  return { name, states, position: Number(item![2]), count: Number(item![3]) };
+}
+
+/** Names that say nothing out of context, whatever the text around them. */
+const VAGUE = /^(click here|here|more|read more|learn more|link|button|this|details)$/i;
+
+/**
+ * NVDA's elements list names every link and button so that it makes sense out of context: each
+ * with its name and states, in the page's order, no two the same, none vague, and nothing more.
+ */
+export function namesElements({ path, elements }: PageStructure): TestBody {
+  return async ({ page, speech, recordKeys, expectWalk }) => {
+    // The written lists first: the walks below hear what they say, so two links of the same name
+    // in them would pass.
+    const names = [...elements.links, ...elements.buttons].map((element) => asListed(element.name));
+    expect(
+      names.filter((name, index) => names.indexOf(name) !== index),
+      'names given twice',
+    ).toEqual([]);
+    expect(
+      names.filter((name) => VAGUE.test(name)),
+      'vague names',
+    ).toEqual([]);
+
+    await openAndListen(page, speech, path);
+    await recordKeys(nvda.top);
+    // NVDA's own dialog is in front, not the browser.
+    const dialog = { expectedTarget: 'any' } as const;
+    const opened = await recordKeys(nvda.elementsList, dialog);
+    try {
+      expect(opened.text, 'the dialog opens').toMatch(mentions('Elements List'));
+      for (const [kind, type, listed] of [
+        ['links', nvda.listLinks, elements.links],
+        ['buttons', nvda.listButtons, elements.buttons],
+      ] as const) {
+        const expectItem = (index: number, step: { entries: readonly { text: string }[] }) => {
+          const item = listItem(step);
+          const want = listed[index]!;
+          expect(item.name, `${kind} ${index + 1}`).toBe(asListed(want.name));
+          expect(item.states, `the states of ${want.name}`).toEqual(want.states ?? []);
+          expect(item.position, `the position of ${want.name}`).toBe(index + 1);
+          // The number of items: none more than written, and none hidden.
+          expect(item.count, `the number of ${kind}`).toBe(listed.length);
+        };
+
+        // The type's radio button, then the tree, which says its first item.
+        await recordKeys(type, dialog);
+        expectItem(0, await recordKeys(nvda.tab, dialog));
+        // A walk needs a stop: with one item there is nothing further to reach.
+        if (listed.length > 1)
+          await expectWalk(
+            nvda.down,
+            listed.slice(1).map((element, index) => ({
+              say: null,
+              label: `${kind}: ${element.name}`,
+              check: (step) => expectItem(index + 1, step),
+            })),
+            dialog,
+          );
+        // Back to the type's radio buttons for the next type.
+        await recordKeys(nvda.shiftTab, dialog);
+      }
+    } finally {
+      // Closed also after a failure, or the next test types into it.
+      await recordKeys(nvda.escape, dialog);
     }
   };
 }

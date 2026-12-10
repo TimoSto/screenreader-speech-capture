@@ -277,7 +277,7 @@ Steps:
           names and no empty items
     - [x] `Tab` and `Shift+Tab` reach every control and no hidden one; each says its name and state,
           and the focus never gets trapped
-    - [ ] The elements list names every link and button so that it makes sense out of context
+    - [x] The elements list names every link and button so that it makes sense out of context
     - [ ] An unknown address announces the error page's title and message
     - [ ] A narrow or zoomed window says the same: status chips that are only a dot, a log without
           the `seq` column
