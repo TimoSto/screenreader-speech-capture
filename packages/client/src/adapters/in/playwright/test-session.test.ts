@@ -4,9 +4,9 @@ import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
 import { SpeechCaptureService } from '../../../application/services/speech-capture-service.js';
 import { BridgeUnreachableError, TRUNCATED_HINT } from '../../../domain/errors.js';
 import { SpeechCursor } from '../../../domain/speech-cursor.js';
-import { withTestSession, type TestInfoLike } from './test-session.js';
+import { failureLabel, withTestSession, type TestInfoLike } from './test-session.js';
 
-function setup(status = 'passed') {
+function setup(status = 'passed', markFailures = true) {
   const api = new FakeBridgeApi();
   const speech = new SpeechCaptureService({
     api,
@@ -19,6 +19,7 @@ function setup(status = 'passed') {
     status,
     expectedStatus: 'passed',
     annotations: [],
+    errors: status === 'passed' ? [] : [{ message: 'Error: the assertion' }],
     attach: (_name, { body }) => {
       attachments.push(body);
       return Promise.resolve();
@@ -29,12 +30,84 @@ function setup(status = 'passed') {
   const warnings = () => warn.mock.calls.map((call) => call.join(' '));
   /** Runs one test through the fixture's session handling. */
   const run = (use: () => void | Promise<void> = () => api.speak('Submit, button')) =>
-    withTestSession(speech, testInfo, { run: 'r', attach: 'always' }, async () => {
+    withTestSession(speech, testInfo, { run: 'r', attach: 'always', markFailures }, async () => {
       await use();
     });
   const current = async () => (await api.listSessions()).currentId;
   return { api, testInfo, attachments, warnings, run, current };
 }
+
+describe('failureLabel', () => {
+  const label = (status: string, ...messages: (string | undefined)[]) =>
+    failureLabel({ status, errors: messages.map((message) => ({ message })) });
+
+  it('names the outcome and the first line of the first error, without colours', () => {
+    expect(
+      label('failed', '\u001b[2mexpect(\u001b[22mlocator\n\n  Expected: x', 'second error'),
+    ).toBe('Test failed: expect(locator');
+    expect(label('timedOut', '\n  Test timeout of 30000ms exceeded.')).toBe(
+      'Test timed out: Test timeout of 30000ms exceeded.',
+    );
+    expect(label('interrupted', undefined, 'Error: stopped')).toBe(
+      'Test interrupted: Error: stopped',
+    );
+    expect(label('passed')).toBe('Test passed, but was expected to fail');
+    expect(label('failed', '   ')).toBe('Test failed');
+  });
+
+  it('fits the marker limit', () => {
+    const text = label('failed', 'x'.repeat(2000));
+    expect(text).toHaveLength(1000);
+    expect(text.endsWith('x…')).toBe(true);
+  });
+});
+
+describe('withTestSession and failures', () => {
+  const fail = () => {
+    throw new Error('the assertion');
+  };
+
+  it('marks a failed test in its session before it reads the transcript and ends it', async () => {
+    const { api, attachments, run } = setup('failed');
+    await expect(run(fail)).rejects.toThrow('the assertion');
+    expect(attachments).toEqual(['[marker] Test failed: Error: the assertion\n(no speech)']);
+    const calls = api.calls.filter((call) => /^(mark|end|list)/.test(call));
+    expect(calls.findIndex((call) => call.startsWith('mark'))).toBeLessThan(
+      calls.findIndex((call) => call.startsWith('end')),
+    );
+  });
+
+  it('marks nothing for a passed test, or when turned off', async () => {
+    for (const [status, markFailures] of [
+      ['passed', true],
+      ['failed', false],
+    ] as const) {
+      const { api, run } = setup(status, markFailures);
+      await run().catch(() => {});
+      expect(api.calls.filter((call) => call.startsWith('mark'))).toEqual([]);
+    }
+  });
+
+  it("does not mark another client's session", async () => {
+    const { api, run, current } = setup('failed');
+    api.clientName = 'worker';
+    await run(async () => {
+      api.clientName = 'agent';
+      await api.startSession({ name: 'audit' });
+    });
+    expect(await current()).toBe(2);
+    expect(api.calls.filter((call) => call.startsWith('mark'))).toEqual([]);
+  });
+
+  it('only warns when the marker cannot be added', async () => {
+    const { api, attachments, warnings, run, current } = setup('failed');
+    api.mark = () => Promise.reject(new BridgeUnreachableError('http://vm:5151'));
+    await expect(run(fail)).rejects.toThrow('the assertion');
+    expect(warnings()).toEqual([expect.stringContaining('could not mark the failure')]);
+    expect(attachments).toEqual(['(no speech)']);
+    expect(await current()).toBeNull();
+  });
+});
 
 describe('withTestSession teardown', () => {
   it('attaches what is left of a transcript the buffer cut off, and ends the session', async () => {

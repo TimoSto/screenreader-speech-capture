@@ -1,4 +1,5 @@
-import { errorMessage } from '@screenreader-speech-capture/shared/rules';
+import { stripVTControlCharacters } from 'node:util';
+import { API_LIMITS, errorMessage } from '@screenreader-speech-capture/shared/rules';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import { BridgeHttpError, SpeechTruncatedError, TRUNCATED_HINT } from '../../../domain/errors.js';
 import { sessionOwnership, type SessionOwnership } from '../../../domain/session-ownership.js';
@@ -14,6 +15,7 @@ export interface TestInfoLike {
   status?: string | undefined;
   expectedStatus: string;
   annotations: { type: string; description?: string }[];
+  errors: { message?: string | undefined }[];
   attach(name: string, options: { body: string; contentType: string }): Promise<void>;
 }
 
@@ -23,8 +25,32 @@ export function sessionName(titlePath: readonly string[]): string {
 }
 
 /**
+ * The marker a failed test leaves in its session (docs/usage/client.md#sessions-and-the-transcript):
+ * how it ended and the first line of its first error, without terminal colours.
+ */
+export function failureLabel(testInfo: Pick<TestInfoLike, 'status' | 'errors'>): string {
+  const outcome = OUTCOMES[testInfo.status ?? ''] ?? 'failed';
+  const message = testInfo.errors.find((error) => error.message !== undefined)?.message ?? '';
+  const firstLine = stripVTControlCharacters(message)
+    .split('\n')
+    .map((line) => line.trim())
+    .find((line) => line !== '');
+  const label = firstLine === undefined ? `Test ${outcome}` : `Test ${outcome}: ${firstLine}`;
+  return label.length <= API_LIMITS.markerLength
+    ? label
+    : `${label.slice(0, API_LIMITS.markerLength - 1)}…`;
+}
+
+const OUTCOMES: Partial<Record<string, string>> = {
+  failed: 'failed',
+  timedOut: 'timed out',
+  interrupted: 'interrupted',
+  passed: 'passed, but was expected to fail',
+};
+
+/**
  * One session per test (docs/usage/client.md#playwright-fixture): starts it, runs the test body
- * (`use`), ends it and attaches the transcript. The buffer is not cleared.
+ * (`use`), marks a failure in it, ends it and attaches the transcript. The buffer is not cleared.
  *
  * There is one screen reader, so a session that replaced another client's, or that is no longer
  * current at the end, is reported in the test (an annotation and a warning). Only its own session
@@ -34,9 +60,9 @@ export function sessionName(titlePath: readonly string[]): string {
  * failure there is a warning: it must not fail a test that passed, nor hide why one failed.
  */
 export async function withTestSession(
-  speech: Pick<SpeechCapture, 'startSession' | 'getSpeech' | 'endSession' | 'sessions'>,
+  speech: Pick<SpeechCapture, 'startSession' | 'getSpeech' | 'endSession' | 'sessions' | 'mark'>,
   testInfo: TestInfoLike,
-  options: { run: string; attach: AttachMode },
+  options: { run: string; attach: AttachMode; markFailures: boolean },
   use: () => Promise<void>,
 ): Promise<void> {
   const session = await speech.startSession(sessionName(testInfo.titlePath), { run: options.run });
@@ -55,6 +81,12 @@ export async function withTestSession(
     const wantsTranscript =
       options.attach === 'always' || (options.attach === 'on-failure' && failed);
     const ownership = await ownershipOf(speech, session);
+    // Only into its own session, and before the read, so the transcript shows it too.
+    if (failed && options.markFailures && ownership.state === 'own') {
+      await attempt('mark the failure in the speech log', () =>
+        speech.mark(failureLabel(testInfo)),
+      );
+    }
     // Read before ending: speech after the end belongs to no session.
     let transcript: string | undefined;
     if (wantsTranscript) {

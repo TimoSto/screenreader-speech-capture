@@ -45,6 +45,7 @@ sequenceDiagram
 One test as its writer sees it, and where the cursor stands after each step: everything before it
 is out of the test's reach, but stays in the transcript. Details:
 [What the fixture does for you](../client.md#what-the-fixture-does-for-you),
+[Sessions and the transcript](../client.md#sessions-and-the-transcript),
 [Asserting on what a step said](../client.md#asserting-on-what-a-step-said). The HTTP calls behind
 it are in the [next diagram](#a-test-with-the-playwright-fixture).
 
@@ -78,6 +79,9 @@ sequenceDiagram
     F-->>T: entries
     Note over F: cursor = end of the step
     Note over T: test ends
+    opt the test failed (speechCaptureMarkFailures)
+        F->>B: marker "Test failed: …" into the session
+    end
     F->>B: read the session's transcript
     F->>B: end the session
     Note over F: attach the transcript to the report<br/>(speechCaptureAttach), trouble here<br/>is a warning, not a failed test
@@ -123,6 +127,9 @@ sequenceDiagram
     R->>F: test ends
     F->>B: GET /api/v1/sessions (still the current session?)
     Note over F: if not: annotation speech-session-lost,<br/>another client's session keeps running
+    opt the test failed and the session is still its own
+        F->>B: POST /api/v1/markers "Test failed: …"
+    end
     F->>B: GET /api/v1/speech?session=id (transcript for the report)
     F->>B: POST /api/v1/sessions/end?session=id
     Note over F: a failure of any of these is a warning,<br/>never a failed test

@@ -224,6 +224,8 @@ export default defineConfig({
 - **Focuses the browser window** before each test, so native keys reach the page. Then it waits
   until what the focusing said has paused and moves the cursor past it, so your test starts clean.
 - **Starts a [session](speech-capture.md#sessions) per test** and ends it afterwards.
+- **Marks a failed test** in its session, so the [web UI](web-ui.md)'s speech log shows where it
+  failed ([Sessions and the transcript](#sessions-and-the-transcript)).
 - **Attaches the transcript** of the test's session to the Playwright report.
 
 It also provides the [native input](native-input.md) as fixtures: `click`, `pressKeys`,
@@ -243,6 +245,7 @@ Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })
 | `speechCaptureFocus` | `true` | Focus the browser window before each test. Set `false` where the bridge has no native input. With `false`, a test that doesn't use `page` opens no browser page. |
 | `speechCaptureGuard` | `true` | Send the keys of `pressKeys` / `recordKeys` only while the bridge's browser is in front ([Keys and the target window](#keys-and-the-target-window)). |
 | `speechCaptureAttach` | `'always'` | When to attach the transcript: `'always'`, `'on-failure'` or `'off'`. |
+| `speechCaptureMarkFailures` | `true` | Put a marker into the session of a test that failed ([Sessions and the transcript](#sessions-and-the-transcript)). |
 
 `speechCaptureUrl` and `speechCaptureExposeNetwork` are worker options: they apply to the whole
 run, not to single tests.
@@ -503,6 +506,14 @@ Playwright run. The fixture doesn't clear the buffer, so earlier tests stay visi
 (`[marker] keys: Tab`), among them [those of native input](native-input.md#markers-in-the-speech-log).
 A transcript cut off by the bridge's full buffer starts with
 `[incomplete: …]` and holds what is left.
+
+When a test fails, times out or is interrupted, the fixture puts a marker into its session after
+the test, before it reads the transcript: `Test failed: ` (or `Test timed out: `, …) and the first
+line of the test's first error, such as `Test failed: Error: expect(locator).toBeFocused() failed`.
+It follows the last speech of the test, so the [web UI](web-ui.md)'s live log and the transcript
+show what was said up to the failure. It marks only the test's own session, never another client's.
+It comes after the test, not at the failing line: with soft assertions, it follows all of them.
+`speechCaptureMarkFailures: false` turns it off.
 
 The fixture never fails a test over the transcript or the cleanup: only a session that can't be
 **started** fails it. If the transcript can't be read, the attachment says why. That, a session
