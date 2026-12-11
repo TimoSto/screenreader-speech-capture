@@ -166,8 +166,9 @@ history (`screenreader/shell/navigation.spec.ts`), the header's status
 (`screenreader/monitor/speech-log.spec.ts`), its toolbar's marker, clear and delete
 (`screenreader/monitor/log-actions.spec.ts`), the log hidden on the screen reader's machine
 (`screenreader/monitor/hidden-log.spec.ts`), the Settings page's fields and saving
-(`screenreader/settings/fields.spec.ts`), the Setup check (`screenreader/setup/check.spec.ts`) and
-its speech test (`screenreader/setup/speech-test.spec.ts`) exist; the other use cases are
+(`screenreader/settings/fields.spec.ts`), the Setup check (`screenreader/setup/check.spec.ts`),
+its speech test (`screenreader/setup/speech-test.spec.ts`) and the setup instructions
+(`screenreader/setup/instructions.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header and the navigation rail
 every page has), so `pnpm e2e:screenreader monitor/` runs one page's tests.
@@ -359,6 +360,9 @@ For screen reader tests:
   whole page (`harness/reading.ts`) allows lines that only leave a container ("out of list") and
   takes an icon's name with or without its underscores. Such a pattern says so in a comment. Check it again after an NVDA update,
   and give another screen reader its own.
+- The socket voice passes on nothing for a single letter that NVDA spells (moving by character):
+  only characters NVDA says as a word ("space", "at" for `@`) reach the bridge. A test of reading
+  by character asserts those.
 - A test of reading a whole page lists the page's texts in their visual order, by hand (the
   `reading` of `harness/page-structure.ts`): every name, and something of every line the screen
   reader reads. Between them only the screen reader's own words may be heard, so a name read twice,

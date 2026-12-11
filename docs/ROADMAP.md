@@ -382,12 +382,12 @@ Steps:
           is hidden
     - [x] The question before sending keys during a session is read; **Cancel** returns the focus
     - [x] Leaving the tab stops a running test without a late announcement
-  - `instructions.spec.ts`: following the setup instructions
-    - [ ] Headings lead to each step, for NVDA and JAWS separately; steps are numbered lists
-    - [ ] Commands are read line by line, character by character if asked
-    - [ ] Each **Copy** button says what it copies; "Copied." or the failure is announced, also the
+  - `setup/instructions.spec.ts`: following the setup instructions
+    - [x] Headings lead to each step, for NVDA and JAWS separately; steps are numbered lists
+    - [x] Commands are read line by line, character by character if asked
+    - [x] Each **Copy** button says what it copies; "Copied." or the failure is announced, also the
           second time
-    - [ ] Warnings (loopback only, a service that is off) are read where they apply, with their link
+    - [x] Warnings (loopback only, a service that is off) are read where they apply, with their link
   - `workflows.spec.ts`: whole tasks by keyboard and speech alone
     - [ ] First setup: find what is missing on the check, follow its help, run the speech test
     - [ ] Explore a page by hand: start a session, add markers, read the log, end it, find it again
