@@ -349,23 +349,23 @@ Steps:
           log stops growing
     - [x] The toolbar and the sessions list still work
   - `settings/fields.spec.ts`: the Settings page
-    - [ ] Every field says its label, value and help, in browse and focus mode: text fields, lists
+    - [x] Every field says its label, value and help, in browse and focus mode: text fields, lists
           and checkboxes
-    - [ ] A list opens, reads its options and takes a choice with the keyboard; a checkbox says its
+    - [x] A list opens, reads its options and takes a choice with the keyboard; a checkbox says its
           change
-    - [ ] **Save** and **Revert** say which section they belong to and that they are unavailable
+    - [x] **Save** and **Revert** say which section they belong to and that they are unavailable
           until something changed
-    - [ ] A save (button or `Enter`) announces "Saved.", with the restart note when one is needed,
+    - [x] A save (button or `Enter`) announces "Saved.", with the restart note when one is needed,
           every time; the focus stays
-    - [ ] An invalid value moves the focus to its field, which says invalid and why; a refusal of
+    - [x] An invalid value moves the focus to its field, which says invalid and why; a refusal of
           the bridge is heard
-    - [ ] A setting waiting for a restart says "Restart pending" and the value in use
-    - [ ] The box of pending changes is found by heading and lists each change; **Check again**
+    - [x] A setting waiting for a restart says "Restart pending" and the value in use
+    - [x] The box of pending changes is found by heading and lists each change; **Check again**
           announces the result and keeps or moves the focus to it
-    - [ ] A setting set by a flag is read as label, value and what sets it
-    - [ ] The color theme is a group with a name; each choice is read once with its description,
+    - [x] A setting set by a flag is read as label, value and what sets it
+    - [x] The color theme is a group with a name; each choice is read once with its description,
           changes with the arrow keys and says that it is selected
-    - [ ] Unreadable settings are announced, and **Try again** shows them
+    - [x] Unreadable settings are announced, and **Try again** shows them
   - `setup/check.spec.ts`: is the VM set up?
     - [ ] Each status row is read with label and state, warnings as "Warning"; help and library
           links say what they belong to
