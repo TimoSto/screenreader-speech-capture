@@ -20,6 +20,7 @@ const entry = (text: string): SpeechEntry => ({
   voice: null,
   connectionId: 1,
   sessionId: null,
+  level: 'info',
 });
 
 /** A press that said `texts`; none: it said nothing. */

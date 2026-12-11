@@ -5,6 +5,7 @@ import {
   endSession,
   getSpeech,
   latestMarker,
+  listSessions,
   startSession,
   startTestBridge,
   waitForSpeech,
@@ -27,6 +28,7 @@ it('a marker lies between the speech around it, and its seq reads the step', asy
     voice: null,
     connectionId: null,
     sessionId: null,
+    level: 'info',
   });
   expect(entries.map((e) => [e.kind, e.text])).toEqual([
     ['speech', 'before'],
@@ -62,4 +64,20 @@ it('GET /markers/latest finds the newest marker of a label in the session scope'
   // Without a current session, `active` is every entry.
   await endSession(bridge);
   expect(await latestMarker(bridge, 'step', 'active')).toEqual(newest);
+});
+
+it('an error marker keeps its level, and its session counts it', async () => {
+  const bridge = await startTestBridge();
+  const passed = await startSession(bridge, 'passed');
+  await addMarker(bridge, 'step 1');
+  const failed = await startSession(bridge, 'failed');
+  const marker = await addMarker(bridge, 'Test failed: boom', 'error');
+
+  expect(marker).toMatchObject({ kind: 'marker', level: 'error', sessionId: failed.id });
+  expect(await latestMarker(bridge, 'Test failed: boom')).toEqual(marker);
+  const { sessions } = await listSessions(bridge);
+  expect(sessions.map((s) => [s.id, s.errorMarkers])).toEqual([
+    [failed.id, 1],
+    [passed.id, 0],
+  ]);
 });

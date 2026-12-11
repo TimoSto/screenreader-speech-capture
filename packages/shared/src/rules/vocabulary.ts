@@ -9,3 +9,7 @@ export const MOUSE_BUTTONS = ['left', 'right', 'middle'] as const;
 
 /** Whose browser a focus or a key press means. */
 export const FOCUS_TARGETS = ['mcp', 'playwright'] as const;
+
+/** How a marker is shown: `error` marks a failure (a failed test). Speech is always `info`. */
+export const MARKER_LEVELS = ['info', 'error'] as const;
+export type MarkerLevel = (typeof MARKER_LEVELS)[number];

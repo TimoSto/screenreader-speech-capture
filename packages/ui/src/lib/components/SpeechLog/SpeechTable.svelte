@@ -1,7 +1,7 @@
 <script lang="ts">
   import '@material/web/icon/icon.js';
   import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
-  import { formatReceivedTime } from '#lib/core/speech.js';
+  import { formatReceivedTime, isErrorMarker } from '#lib/core/speech.js';
 
   type Props = {
     /** Oldest first. */
@@ -58,15 +58,18 @@
       {#if gaps.includes(entry.seq)}
         {@render gap()}
       {/if}
+      {@const error = isErrorMarker(entry)}
       <tr class:fresh={fresh(entry)} class:marker={entry.kind === 'marker'}>
         <td class="time mono">{formatReceivedTime(entry.receivedAt)}</td>
         <td class="text">
           {#if entry.kind === 'marker'}
-            <span class="pill" title={entry.text}>
-              <md-icon aria-hidden="true">bookmark</md-icon>
+            <!-- An error marker (a failed test) differs in more than colour: its icon, and what a
+                 screen reader hears. -->
+            <span class="pill" class:error title={entry.text}>
+              <md-icon aria-hidden="true">{error ? 'error' : 'bookmark'}</md-icon>
               <!-- One text with the label: a hidden "Marker: " of its own loses its space at the
                    end of the flex item, and the screen reader reads "Marker:step 2". -->
-              <span class="visually-hidden">Marker: {entry.text}</span>
+              <span class="visually-hidden">{error ? 'Error marker' : 'Marker'}: {entry.text}</span>
               <span class="label mono" aria-hidden="true">{entry.text}</span>
             </span>
           {:else}
@@ -254,6 +257,11 @@
     font-weight: 500;
     line-height: var(--md-sys-typescale-body-small-line-height);
     vertical-align: middle;
+  }
+
+  .pill.error {
+    background: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
   }
 
   .pill md-icon {

@@ -47,6 +47,18 @@ describe('describeSession', () => {
     expect(late.spoken).toBe(early.spoken);
   });
 
+  it('says that a session with an error marker failed, before what is not news', () => {
+    const ended = describeSession(
+      session({ errorMarkers: 2, endedAt: '2026-11-12T09:00:03.000Z' }),
+      Date.parse('2026-11-12T10:00:00.000Z'),
+    );
+    expect(ended.failed).toBe(true);
+    expect(ended.spoken).toBe('failed, run nightly-42, 3 s, 3 entries, Session 7');
+    const live = describeSession(session({ errorMarkers: 1 }), Date.parse('2026-11-12T09:00:12Z'));
+    expect(live.spoken).toBe('live, failed, run nightly-42, Session 7');
+    expect(describeSession(session(), 0).failed).toBe(false);
+  });
+
   it('measures an ended session up to its end and leaves out a missing run', () => {
     const meta = describeSession(
       session({ run: null, entries: 1, endedAt: '2026-11-12T09:03:12.000Z' }),

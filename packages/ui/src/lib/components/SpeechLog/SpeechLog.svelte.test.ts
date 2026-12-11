@@ -50,6 +50,26 @@ describe('SpeechLog', () => {
     await expect.element(table.getByText('step 3')).toBeVisible();
   });
 
+  it('sets an error marker apart by its icon and what is read, not by colour alone', async () => {
+    const failure = { kind: 'marker' as const, text: 'Test failed: boom', source: 'api' as const };
+    await render(
+      SpeechLog,
+      props({ entries: [entry(1, failure), entry(2, { ...failure, level: 'error' })] }),
+    );
+    const pills = [...document.querySelectorAll('.pill')];
+    expect(pills.map((pill) => pill.querySelector('.visually-hidden')?.textContent)).toEqual([
+      'Marker: Test failed: boom',
+      'Error marker: Test failed: boom',
+    ]);
+    expect(pills.map((pill) => pill.querySelector('md-icon')?.textContent)).toEqual([
+      'bookmark',
+      'error',
+    ]);
+    expect(getComputedStyle(pills[1]).backgroundColor).not.toBe(
+      getComputedStyle(pills[0]).backgroundColor,
+    );
+  });
+
   it('exposes the log to a screen reader unless it is opened on its machine', async () => {
     await render(SpeechLog, props());
     expect(page.getByRole('region', { name: 'Speech log' }).elements()).toHaveLength(1);
@@ -304,7 +324,16 @@ describe('SpeechLog', () => {
   });
 
   it('has no axe violations', async () => {
-    const { container } = await render(SpeechLog, props());
+    const failure = entry(4, {
+      kind: 'marker',
+      text: 'Test failed',
+      source: 'api',
+      level: 'error',
+    });
+    const { container } = await render(
+      SpeechLog,
+      props({ entries: [...props().entries, failure] }),
+    );
     await expectNoAxeViolations(container);
   });
 });

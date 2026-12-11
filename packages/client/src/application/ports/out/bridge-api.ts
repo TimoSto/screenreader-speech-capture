@@ -1,3 +1,4 @@
+import type { MarkerLevel } from '@screenreader-speech-capture/shared/rules';
 import type { CallOptions } from '../../../domain/call-options.js';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import type { Session, SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
@@ -100,7 +101,8 @@ export interface BridgeApi {
    * id or `current`) or of `none`; the session keeps running.
    */
   clear(session?: SessionRef | 'none', call?: CallOptions): Promise<void>;
-  mark(label: string, call?: CallOptions): Promise<SpeechEntry>;
+  /** `POST /markers`. The level is sent only when it is `error`, so any bridge takes the rest. */
+  mark(label: string, level: MarkerLevel, call?: CallOptions): Promise<SpeechEntry>;
   /**
    * The newest marker with this label, in `session`'s scope (all entries without it), `null` if
    * there is none.

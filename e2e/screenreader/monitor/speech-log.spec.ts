@@ -66,6 +66,24 @@ test('a marker row is read as "Marker:" and its label', async ({
   expect(marker).toSay({ words: 'Marker: step 2' });
 });
 
+test('an error marker row is read as "Error marker:" and its label', async ({
+  page,
+  speech,
+  bridge,
+  recordKeys,
+  walkTo,
+}) => {
+  await sayLines(bridge, ['before the marker']);
+  await addMarker(bridge, 'Test failed: boom', 'error');
+  await openAndListen(page, speech);
+  await readLogUntil({ recordKeys, walkTo }, { words: 'Received' });
+
+  await recordKeys(nvda.nextColumn);
+  await recordKeys(nvda.nextRow);
+  const marker = await recordKeys(nvda.nextRow);
+  expect(marker).toSay({ words: 'Error marker: Test failed: boom' });
+});
+
 test('new entries are not announced, with the reading position in the log or the focus on it, and the position stays', async ({
   page,
   speech,

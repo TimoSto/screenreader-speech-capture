@@ -76,6 +76,11 @@ export function isLiveScope(scope: SessionScope, currentId: number | null): bool
   return scope === 'none' || scope === currentId;
 }
 
+/** A marker that reports a failure (a failed test). A bridge before API 1.37 has none. */
+export function isErrorMarker(entry: Pick<SpeechEntryDto, 'kind' | 'level'>): boolean {
+  return entry.kind === 'marker' && entry.level === 'error';
+}
+
 /** `14:03:07.042` in the browser's time zone. */
 export function formatReceivedTime(iso: string): string {
   const date = new Date(iso);

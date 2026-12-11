@@ -18,6 +18,7 @@ export type {
   ClearOptions,
   FindMarkerOptions,
   GetSpeechOptions,
+  MarkOptions,
   GetTextOptions,
   OnSpeechOptions,
   ReadyOptions,

@@ -141,7 +141,7 @@ describe('withTestSession', () => {
       ),
     ).rejects.toThrow('boom');
     expect((await client.sessions()).currentId).toBeNull();
-    expect(attachments[0]?.body).toBe('oops\n[marker] Test failed: Error: boom');
+    expect(attachments[0]?.body).toBe('oops\n[error marker] Test failed: Error: boom');
   });
 });
 

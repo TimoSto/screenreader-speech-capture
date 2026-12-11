@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { API_LIMITS } from './rules/limits.js';
 import { isTrimmedLabel } from './rules/labels.js';
+import { MARKER_LEVELS } from './rules/vocabulary.js';
 import { integer, timestamp } from './schema-helpers.js';
 
 export const SpeechEntrySchema = v.pipe(
@@ -33,6 +34,13 @@ export const SpeechEntrySchema = v.pipe(
       v.optional(v.nullable(integer(1))),
       v.description('The session that was current, `null` outside any session. Added in API 1.3.'),
     ),
+    level: v.pipe(
+      v.optional(v.picklist(MARKER_LEVELS)),
+      v.description(
+        '`error` for a marker that reports a failure (for example a failed test), `info` for ' +
+          'every other entry, speech included. Added in API 1.37: missing means `info`.',
+      ),
+    ),
   }),
   v.description('One recorded speech line or a marker.'),
   v.examples([
@@ -45,6 +53,7 @@ export const SpeechEntrySchema = v.pipe(
       voice: 'ssc5000',
       connectionId: 3,
       sessionId: 7,
+      level: 'info',
     },
   ]),
 );
@@ -123,6 +132,14 @@ export const MarkerRequestSchema = v.strictObject({
       `Marker text. Trimmed, must not be empty, at most ${API_LIMITS.markerLength} characters.`,
     ),
     v.examples(['step 3']),
+  ),
+  level: v.pipe(
+    v.optional(v.picklist(MARKER_LEVELS)),
+    v.description(
+      '`error` for a marker that reports a failure: the UI shows it as an error, and the ' +
+        'session counts it (`errorMarkers`). Default `info`. Added in API 1.37: older bridges ' +
+        'refuse the field.',
+    ),
   ),
 });
 

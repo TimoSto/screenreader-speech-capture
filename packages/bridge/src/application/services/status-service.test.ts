@@ -152,6 +152,7 @@ describe('StatusService', () => {
         firstSeq: null,
         lastSeq: null,
         entries: 0,
+        errorMarkers: 0,
       },
       count: 2,
     });

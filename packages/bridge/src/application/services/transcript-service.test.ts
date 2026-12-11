@@ -14,6 +14,7 @@ const entry = (kind: SpeechEntry['kind'], text: string): SpeechEntry => ({
   voice: null,
   connectionId: kind === 'speech' ? 1 : null,
   sessionId: null,
+  level: 'info',
 });
 
 const session = (endedAt: Date | null): SessionSummary => ({
@@ -27,6 +28,7 @@ const session = (endedAt: Date | null): SessionSummary => ({
   firstSeq: null,
   lastSeq: null,
   entries: 0,
+  errorMarkers: 0,
 });
 
 function setup() {

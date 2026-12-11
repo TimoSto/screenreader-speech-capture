@@ -61,6 +61,7 @@ const entryDto: SpeechEntryDto = {
   voice: null,
   connectionId: 1,
   sessionId: null,
+  level: 'info',
 };
 const sessionDto: SessionDto = {
   id: 2,
@@ -73,6 +74,7 @@ const sessionDto: SessionDto = {
   firstSeq: null,
   lastSeq: null,
   entries: 0,
+  errorMarkers: 0,
 };
 const statusDto = (apiVersion = '1.4'): StatusDto => ({
   bridge: {
@@ -161,13 +163,15 @@ describe('FetchBridgeApi requests', () => {
         : json({ ...sessionDto, replaced: null }, 201),
     );
     const bridge = api(fetch);
-    expect((await bridge.mark('step 1')).kind).toBe('marker');
+    expect((await bridge.mark('step 1', 'info')).kind).toBe('marker');
+    await bridge.mark('Test failed', 'error');
     await bridge.startSession({ name: 'login', run: undefined });
     await bridge.startSession({ name: 'login', run: 'nightly' });
     expect(
       calls.map(({ method, body, headers }) => [method, body, headers['content-type']]),
     ).toEqual([
       ['POST', { label: 'step 1' }, 'application/json'],
+      ['POST', { label: 'Test failed', level: 'error' }, 'application/json'],
       ['POST', { name: 'login' }, 'application/json'],
       ['POST', { name: 'login', run: 'nightly' }, 'application/json'],
     ]);
@@ -492,6 +496,21 @@ describe('FetchBridgeApi errors', () => {
     );
     const page = await readAll(api(fetch).readSpeech({ since: 0 }));
     expect(page.entries).toEqual([entryDto]);
+  });
+
+  it('fills in the level and the error markers an older bridge leaves out', async () => {
+    const oldEntry: Partial<SpeechEntryDto> = { ...entryDto };
+    delete oldEntry.level;
+    const oldSession: Partial<SessionDto> = { ...sessionDto };
+    delete oldSession.errorMarkers;
+    const { fetch } = fakeFetch(({ url }) =>
+      url.includes('/sessions')
+        ? json({ sessions: [oldSession], currentId: 2, outsideEntries: 0 })
+        : json({ entries: [oldEntry], truncated: false, hasMore: false }),
+    );
+    const bridge = api(fetch);
+    expect((await readAll(bridge.readSpeech({ since: 0 }))).entries).toEqual([entryDto]);
+    expect((await bridge.listSessions()).sessions).toEqual([sessionDto]);
   });
 
   it('keeps an error that is not the bridge format as HTTP_ERROR', async () => {

@@ -18,6 +18,8 @@ export interface Session {
   lastSeq: number | null;
   /** Entries of this session still in the buffer. */
   entries: number;
+  /** Markers with level `error` (a failed test) among them. 0 from a bridge before API 1.37. */
+  errorMarkers: number;
 }
 
 /** A session just started, with the session of another client it replaced, if any. */

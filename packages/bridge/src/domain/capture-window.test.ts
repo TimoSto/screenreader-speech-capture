@@ -11,6 +11,7 @@ const spoken = (at: number): SpeechEntry => ({
   voice: null,
   connectionId: 1,
   sessionId: null,
+  level: 'info',
 });
 
 const timing = { quietForMs: 300, firstWithinMs: 500, timeoutMs: 1000 };

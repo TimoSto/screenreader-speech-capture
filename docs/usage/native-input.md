@@ -335,7 +335,7 @@ into it for the input it sends and the windows it focuses (since API 1.34):
 - **Opting out.** `"mark": false` in the body of `/input/keys` or `/input/click` (library:
   `mark: false`, CLI: `--no-mark`) adds none, for example for many keys in a loop. A focus is
   always marked.
-- **Ordinary markers.** They take a place in the buffer, count as entries of the current session,
+- **Ordinary markers.** They have `level: "info"`, take a place in the buffer, count as entries of the current session,
   and `GET /markers/latest` finds them by their label like your own. Waits, captures and reads
   without `includeMarkers` skip them. A long sequence's label is cut at 1000 characters.
 - The typed keys are readable in the log, the [web UI](web-ui.md) and test transcripts.

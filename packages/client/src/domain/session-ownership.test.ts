@@ -13,6 +13,7 @@ const session = (id: number, client: string | null, startSeq = id * 10): Session
   firstSeq: null,
   lastSeq: null,
   entries: 0,
+  errorMarkers: 0,
 });
 
 const started = session(1, 'worker');

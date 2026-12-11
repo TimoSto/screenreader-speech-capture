@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '@material/web/icon/icon.js';
   import ListItem from '#lib/components/ListItem/ListItem.svelte';
   import { describeSession } from '#lib/core/sessions.js';
   import type { SessionDto } from '@screenreader-speech-capture/shared';
@@ -20,6 +21,11 @@
 {#snippet subtitle()}
   <span class="meta">
     {#if live}<span class="dot"></span>{/if}
+    <!-- Not colour alone: the icon and the word. The name says "failed" (aria-hidden here, as
+         everything visible in the row). -->
+    {#if meta.failed}<span class="failed">
+        <md-icon aria-hidden="true">error</md-icon>failed
+      </span>{/if}
     {#if meta.run !== null}<span class="run">{meta.run}</span>{/if}
     <span>{meta.duration}</span>
     <span>{meta.entries}</span>
@@ -73,6 +79,18 @@
 
   .meta > .id {
     flex-shrink: 100;
+  }
+
+  .failed {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--md-sys-color-error);
+    font-weight: 500;
+  }
+
+  .failed md-icon {
+    --md-icon-size: 16px;
   }
 
   .dot {

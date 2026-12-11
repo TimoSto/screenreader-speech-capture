@@ -32,6 +32,8 @@ export type SessionMeta = {
   duration: string;
   /** `4 entries`, `1 entry` */
   entries: string;
+  /** It holds an error marker (a failed test). */
+  failed: boolean;
   /**
    * The facts as a sentence, for the screen reader. A live session's leaves out the duration and
    * the entries: it is part of the row's name, which a screen reader reads again whenever it
@@ -46,8 +48,11 @@ export function describeSession(session: SessionDto, now: number): SessionMeta {
   const duration = formatDuration(end - Date.parse(session.startedAt));
   const live = session.endedAt === null;
   const entries = `${session.entries} ${session.entries === 1 ? 'entry' : 'entries'}`;
+  // A bridge before API 1.37 doesn't count them.
+  const failed = (session.errorMarkers ?? 0) > 0;
   const parts = [
     live ? 'live' : null,
+    failed ? 'failed' : null,
     session.run === null ? null : `run ${session.run}`,
     // Both change while the session is live: reading them would add speech, and speech adds entries.
     live ? null : duration,
@@ -60,6 +65,7 @@ export function describeSession(session: SessionDto, now: number): SessionMeta {
     run: session.run,
     duration,
     entries,
+    failed,
     spoken: parts.filter((part) => part !== null).join(', '),
   };
 }

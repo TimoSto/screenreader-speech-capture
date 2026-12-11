@@ -1,4 +1,4 @@
-import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
+import { API_LIMITS, type MarkerLevel } from '@screenreader-speech-capture/shared/rules';
 import type { SessionFilter } from '../../domain/session.js';
 import type { SpeechPage } from '../../domain/speech-buffer.js';
 import type { SpeechEntry } from '../../domain/speech-entry.js';
@@ -63,8 +63,8 @@ export class SpeechService implements RecordSpeech, ManageSpeech {
   }
 
   /** The speech log trims the label and refuses an empty or too long one. */
-  addMarker(label: string): SpeechEntry {
-    return this.#deps.log.addMarker(label, this.#deps.clock.now());
+  addMarker(label: string, level?: MarkerLevel): SpeechEntry {
+    return this.#deps.log.addMarker(label, this.#deps.clock.now(), level);
   }
 
   latestMarker(label: string, session?: SessionFilter): SpeechEntry | null {

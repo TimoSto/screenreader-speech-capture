@@ -21,6 +21,7 @@ import type { Session, SessionList, SessionRef, StartedSession } from '../src/do
 import type { SpeechEntry } from '../src/domain/speech-entry.js';
 import { resilientFeed } from '../src/adapters/out/http/resilient-feed.js';
 import type { ConnectionOptions, StreamEvent } from '../src/adapters/out/http/speech-stream.js';
+import type { MarkerLevel } from '@screenreader-speech-capture/shared/rules';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { checkApiVersion } from '../src/domain/api-version.js';
 import { BridgeUnreachableError } from '../src/domain/errors.js';
@@ -237,9 +238,9 @@ export class FakeBridgeApi implements BridgeApi {
     return Promise.resolve();
   }
 
-  mark(label: string): Promise<SpeechEntry> {
-    this.calls.push(`mark ${label}`);
-    return this.#fail() ?? Promise.resolve(this.#add('marker', label));
+  mark(label: string, level: MarkerLevel = 'info'): Promise<SpeechEntry> {
+    this.calls.push(`mark ${label}${level === 'info' ? '' : ` level=${level}`}`);
+    return this.#fail() ?? Promise.resolve(this.#add('marker', label, level));
   }
 
   latestMarker(label: string, session?: SessionRef): Promise<SpeechEntry | null> {
@@ -276,6 +277,7 @@ export class FakeBridgeApi implements BridgeApi {
       firstSeq: null,
       lastSeq: null,
       entries: 0,
+      errorMarkers: 0,
     };
     this.allSessions.push(session);
     this.#current = session;
@@ -335,6 +337,7 @@ export class FakeBridgeApi implements BridgeApi {
       firstSeq: own[0]?.seq ?? null,
       lastSeq: own.at(-1)?.seq ?? null,
       entries: own.length,
+      errorMarkers: own.filter((e) => e.level === 'error').length,
     };
   }
 
@@ -538,7 +541,7 @@ export class FakeBridgeApi implements BridgeApi {
   /** The `seq` of the last input's marker. */
   #markedSeq: number | undefined;
 
-  #add(kind: SpeechEntry['kind'], text: string): SpeechEntry {
+  #add(kind: SpeechEntry['kind'], text: string, level: MarkerLevel = 'info'): SpeechEntry {
     const entry: SpeechEntry = {
       seq: ++this.#seq,
       kind,
@@ -548,6 +551,7 @@ export class FakeBridgeApi implements BridgeApi {
       voice: null,
       connectionId: kind === 'speech' ? 1 : null,
       sessionId: this.#current?.id ?? null,
+      level,
     };
     this.entries.push(entry);
     if (this.entries.length > this.maxEntries) {

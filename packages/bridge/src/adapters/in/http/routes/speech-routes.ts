@@ -51,8 +51,8 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
       sendNoContent(res);
     })
     .add('POST', '/markers', { body: MarkerRequestSchema }, ({ res, body }) => {
-      const { label } = typedBody(MarkerRequestSchema, body);
-      sendJson(res, 201, toSpeechEntryDto(speech.addMarker(label)));
+      const { label, level } = typedBody(MarkerRequestSchema, body);
+      sendJson(res, 201, toSpeechEntryDto(speech.addMarker(label, level)));
     })
     .add('GET', '/markers/latest', { query: ['label', 'session'] }, ({ res, url }) => {
       const label = stringParam(url, 'label');

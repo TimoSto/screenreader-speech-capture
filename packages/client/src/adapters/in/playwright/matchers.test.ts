@@ -16,6 +16,7 @@ const entry = (text: string): SpeechEntry => ({
   voice: null,
   connectionId: 1,
   sessionId: null,
+  level: 'info',
 });
 
 const said = (...texts: string[]): InputRecording => ({

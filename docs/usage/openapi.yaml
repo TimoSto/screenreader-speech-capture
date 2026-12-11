@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: screenreader-speech-capture bridge API
-  version: '1.36'
+  version: '1.37'
   summary: Capture what a screen reader says and read it over HTTP.
   description: |
     REST + Server-Sent Events API of the bridge. `info.version` is the API version that
@@ -845,6 +845,12 @@ components:
               minimum: 1
             - type: 'null'
           description: The session that was current, `null` outside any session. Added in API 1.3.
+        level:
+          enum:
+            - info
+            - error
+          type: string
+          description: '`error` for a marker that reports a failure (for example a failed test), `info` for every other entry, speech included. Added in API 1.37: missing means `info`.'
       required:
         - seq
         - kind
@@ -863,6 +869,7 @@ components:
           voice: ssc5000
           connectionId: 3
           sessionId: 7
+          level: info
     SpeechList:
       type: object
       properties:
@@ -905,6 +912,12 @@ components:
           description: Marker text. Trimmed, must not be empty, at most 1000 characters.
           examples:
             - step 3
+        level:
+          enum:
+            - info
+            - error
+          type: string
+          description: '`error` for a marker that reports a failure: the UI shows it as an error, and the session counts it (`errorMarkers`). Default `info`. Added in API 1.37: older bridges refuse the field.'
       required:
         - label
       additionalProperties: false
@@ -1158,6 +1171,10 @@ components:
           type: integer
           minimum: 0
           description: Entries of this session still in the buffer.
+        errorMarkers:
+          type: integer
+          minimum: 0
+          description: 'Markers with level `error` (for example a failed test) among those entries. Added in API 1.37: missing means 0.'
       required:
         - id
         - name
@@ -1181,6 +1198,7 @@ components:
           firstSeq: 340
           lastSeq: 342
           entries: 3
+          errorMarkers: 0
     StartSessionResponse:
       type: object
       properties:
@@ -1229,6 +1247,10 @@ components:
           type: integer
           minimum: 0
           description: Entries of this session still in the buffer.
+        errorMarkers:
+          type: integer
+          minimum: 0
+          description: 'Markers with level `error` (for example a failed test) among those entries. Added in API 1.37: missing means 0.'
         replaced:
           anyOf:
             - $ref: '#/components/schemas/Session'
@@ -1312,7 +1334,7 @@ components:
               type: string
               description: '`<major>.<minor>` of this API.'
               examples:
-                - '1.36'
+                - '1.37'
             state:
               enum:
                 - starting

@@ -12,6 +12,7 @@ const entry = (seq: number, text: string): SpeechEntry => ({
   voice: null,
   connectionId: 1,
   sessionId: null,
+  level: 'info',
 });
 
 const step = (text: string, focused?: WalkStep['focused']): WalkStep => ({

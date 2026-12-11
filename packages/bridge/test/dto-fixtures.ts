@@ -16,6 +16,7 @@ export const entry: SpeechEntry = {
   voice: 'eloquence',
   connectionId: 2,
   sessionId: 1,
+  level: 'info',
 };
 
 export const session = (endedAt: Date | null = null): SessionSummary => ({
@@ -29,6 +30,7 @@ export const session = (endedAt: Date | null = null): SessionSummary => ({
   firstSeq: 3,
   lastSeq: 4,
   entries: 2,
+  errorMarkers: 0,
 });
 
 export const service = (state: ServiceStatus['state']): ServiceStatus => ({

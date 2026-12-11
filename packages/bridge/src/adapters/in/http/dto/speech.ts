@@ -21,6 +21,7 @@ export function toSpeechEntryDto(entry: SpeechEntry): SpeechEntryDto {
     voice: entry.voice,
     connectionId: entry.connectionId,
     sessionId: entry.sessionId,
+    level: entry.level,
   };
 }
 

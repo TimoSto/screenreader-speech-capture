@@ -32,6 +32,7 @@ const OPEN_ENUMS = new Set(['ErrorCode']);
 const FROZEN_ENUMS = {
   'SpeechEntry.kind': ['speech', 'marker'],
   'SpeechEntry.source': ['tcp', 'api'],
+  'SpeechEntry.level': ['info', 'error'],
   'InputCapture.status': ['silent', 'no-speech', 'timeout'],
   'Status.bridge.state': ['starting', 'ready', 'stopping'],
   'Config.log.level': ['error', 'warn', 'info', 'debug'],

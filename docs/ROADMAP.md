@@ -310,6 +310,8 @@ Steps:
     - [x] Without sessions, the empty text is read and "Records outside sessions" can be chosen
     - [x] `Tab` from the "Sessions" landmark lands on the selected option, which says "Session to
           show", its name, run, state, number and position
+    - [ ] A session with an error marker says "failed" in every option walk
+          ([#727](https://github.com/TimoSto/screenreader-speech-capture/issues/727))
     - [x] The list is one tab stop: `Tab` and `Shift+Tab` from an option leave the list
     - [x] In focus mode the arrow keys reach all options and wrap
     - [x] In browse mode the selected option is read
@@ -336,6 +338,8 @@ Steps:
     - [x] The table says its name and the `seq` explanation; table keys move through rows and
           columns with the header names, "Seq" once
     - [x] A marker row is read as "Marker:" and its label
+    - [ ] An error marker (a failed test) is read as "Error marker:" and its label
+          ([#727](https://github.com/TimoSto/screenreader-speech-capture/issues/727))
     - [x] New entries are not announced, with the focus in the log or elsewhere, and the reading
           position stays
     - [x] The log is reached with `Tab` and scrolled with the keyboard; after scrolling up,

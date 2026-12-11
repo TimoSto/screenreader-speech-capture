@@ -12,6 +12,7 @@ const entry = (text: string, kind: SpeechEntry['kind'] = 'speech'): SpeechEntry 
   voice: null,
   connectionId: null,
   sessionId: null,
+  level: 'info',
 });
 
 describe('toMatcher', () => {

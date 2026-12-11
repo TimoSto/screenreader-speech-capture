@@ -162,7 +162,8 @@ A timeout is never an error object but a [result](#results-and-errors). The sche
 
 `session start` prints the new session's id (the whole session with `--json`). `session list`
 prints one line per session, newest first (`#7 checkout test (run nightly-42): current, 3 entries,
-seq 340-342`), or `{ sessions, currentId }` with `--json`. Without a current session, `speech`, `text` and
+seq 340-342`; `ended, failed, …` for one with an error marker), or `{ sessions, currentId }` with
+`--json`. Without a current session, `speech`, `text` and
 `wait` read the whole buffer.
 
 If some of the speech `speech` or `text` asks for is missing (the bridge's buffer was full, or it
@@ -179,7 +180,9 @@ prints `{ "status": "silent" }`, with `--since` or `--first-within` also `{ "sta
 or on timeout the same `timeout` result. `wait-silence` covers all speech: it has no `--session`. On a timeout, stderr lists the speech seen, and if one of those entries
 matches when case and extra whitespace are ignored, a hint to use `--normalize`.
 `mark` prints the marker as `speech --include-markers` does (`#4712 [marker] step-2`), or the
-whole entry with `--json`.
+whole entry with `--json`. `mark --error` inserts an error marker, as the Playwright fixture does
+for a [failed test](client.md#sessions-and-the-transcript) (`#4713 [error marker] Test failed: …`;
+API 1.37).
 
 `focus` brings the browser Playwright MCP drives to the foreground, for
 [native input](native-input.md): the bridge finds the window of the browser it started and brings

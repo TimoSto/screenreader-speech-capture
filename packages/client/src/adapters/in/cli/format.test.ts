@@ -21,6 +21,7 @@ function entry(seq: number, text: string, kind: SpeechEntry['kind'] = 'speech'):
     voice: null,
     connectionId: null,
     sessionId: null,
+    level: 'info',
   };
 }
 
@@ -36,6 +37,7 @@ function session(overrides: Partial<Session> = {}): Session {
     firstSeq: null,
     lastSeq: null,
     entries: 0,
+    errorMarkers: 0,
     ...overrides,
   };
 }
@@ -87,6 +89,9 @@ describe('formatEntry', () => {
   it('prints seq and text, and flags markers', () => {
     expect(formatEntry(entry(3, 'Submit, button'))).toBe('#3 Submit, button');
     expect(formatEntry(entry(4, 'step-2', 'marker'))).toBe('#4 [marker] step-2');
+    expect(formatEntry({ ...entry(5, 'Test failed', 'marker'), level: 'error' })).toBe(
+      '#5 [error marker] Test failed',
+    );
   });
 });
 
@@ -99,6 +104,12 @@ describe('formatSession', () => {
     expect(
       formatSession(session({ run: 'nightly', entries: 1, firstSeq: 5, lastSeq: 5 }), false),
     ).toBe('#2 checkout (run nightly): ended, 1 entry, seq 5-5');
+  });
+
+  it('says that a session with an error marker failed', () => {
+    expect(formatSession(session({ entries: 1, errorMarkers: 1, firstSeq: 3 }), false)).toBe(
+      '#2 checkout: ended, failed, 1 entry, seq 3-3',
+    );
   });
 
   it('falls back to firstSeq when lastSeq is missing', () => {
