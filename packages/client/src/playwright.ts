@@ -35,13 +35,23 @@ export type {
   WalkCount,
   WalkKeysOptions,
   WalkPressOptions,
-  WalkTo,
   WalkToOptions,
+  WalkToStep,
   WalkUntil,
 } from './adapters/in/playwright/walk-keys.js';
+export type { RecordDefaults } from './adapters/in/playwright/record-defaults.js';
 export type {
+  Click,
+  ExpectWalk,
   NativeInputFixtures,
+  PressKeys,
+  RecordClick,
+  RecordKeys,
+  SetFocus,
   SpeechCaptureOptions,
   SpeechCaptureWorkerOptions,
+  SpeechRecorder,
+  WalkKeys,
+  WalkTo,
 } from './adapters/in/playwright/fixture.js';
 export type { AttachMode, NativeInput, SpeechCapture };

@@ -6,7 +6,7 @@ import type {
   SayPattern,
 } from '@screenreader-speech-capture/client/playwright';
 import type { StubBridge } from '../../support/stub-bridge.js';
-import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
+import { expect, openAndListen, PAGE_LOAD, stubbedTest, test } from '../harness/fixtures.js';
 import { nvda } from '../harness/nvda.js';
 
 const PATH = './setup';
@@ -101,7 +101,7 @@ test('Check again announces the number of warnings, every time, and keeps the fo
   await expect(check).toBeFocused();
 
   for (const time of ['first', 'second']) {
-    const checked = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const checked = await recordKeys(nvda.enter);
     expect(checked, time).toSay({ words: result });
     await expect(check, time).toBeFocused();
   }
@@ -118,7 +118,7 @@ test('the help link to the screen reader steps lands on that heading and reads i
   const link = await tabInStatus({ recordKeys, walkTo }, { words: 'help for Voice connected' });
   expect(link).toSay({ words: 'Select the voice (help for Voice connected)' });
 
-  const followed = await recordKeys(nvda.enter, { firstWithin: 5000, quietFor: 3000 });
+  const followed = await recordKeys(nvda.enter, PAGE_LOAD);
   await expect(page).toHaveURL(/\/setup\/instructions#screen-reader-heading$/);
   await expect(page.getByRole('heading', { level: 2, name: 'Screen reader' })).toBeInViewport();
   expect(followed).toSay({ words: 'Screen reader' });
@@ -140,7 +140,7 @@ stubbedTest(
     expect(retry).toSay({ words: 'Try again' });
     stub.up();
     // The stub's bridge is fine: no warnings. The button is the same, with its usual name.
-    const recovered = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const recovered = await recordKeys(nvda.enter);
     expect(recovered).toSay({ words: 'Checked: no warnings.' });
     await expect(button(page, 'Check again')).toBeFocused();
     await expect(statusList(page)).toBeVisible();

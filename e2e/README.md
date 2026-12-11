@@ -341,6 +341,10 @@ For screen reader tests:
 - Speech has no end sign: record each step (`recordKeys`, `speech.record`), and open pages with
   `openAndListen` (`screenreader/harness/fixtures.ts`), which waits until the screen reader has read the
   page.
+- The fixture's steps wait 5 s for the first speech and 1.5 s of quiet
+  (`speechCaptureRecordDefaults` in `playwright.screenreader.config.ts`): give a step its own times
+  only where it needs others. A step that loads a page, or a say all, takes `PAGE_LOAD`
+  (`screenreader/harness/fixtures.ts`); `speech.record` has the bridge's times and gets its own.
 - By default a screen reader reads a whole page once it has loaded: NVDA with its browse mode
   setting **Automatic Say All on page load**, and JAWS does the same (not yet tried with these
   tests). So the recording of a page holds its title and then everything on it. Leave this on: the

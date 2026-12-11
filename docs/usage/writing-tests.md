@@ -150,8 +150,8 @@ settings and the same screen reader state.
   reader update its copy of the page each time. A key pressed meanwhile, even a quick navigation
   key such as NVDA's `d`, can then take more than 2 seconds to be answered: the step reports that
   nothing was said (a `KeyWalkError` that "said nothing"), while the transcript shows the words came
-  later. Raise `firstWithin` for all key steps with the fixture option `speechCaptureFirstWithin`
-  ([Fixture options](client.md#fixture-options)), and consider whether the page needs to change
+  later. Raise `firstWithin` for all key steps with the fixture option `speechCaptureRecordDefaults`
+  ([Default timings](client.md#default-timings)), and consider whether the page needs to change
   that often: the delay hits the screen reader's users too.
 - **Check the bridge first.** In CI, `status --wait-ready` before the run, and look at its
   `playwright`, `mcp` and `input` lines ([Running in CI](client.md#running-in-ci)).

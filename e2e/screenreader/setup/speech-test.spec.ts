@@ -5,11 +5,17 @@
 import type { Page } from '@playwright/test';
 import type {
   NativeInputFixtures,
-  SpeechCapture,
+  SpeechRecorder,
 } from '@screenreader-speech-capture/client/playwright';
 import type { SessionDto } from '@screenreader-speech-capture/shared';
 import type { StubBridge } from '../../support/stub-bridge.js';
-import { expect, hiddenStubbedTest, openAndListen, stubbedTest } from '../harness/fixtures.js';
+import {
+  expect,
+  hiddenStubbedTest,
+  openAndListen,
+  PAGE_LOAD,
+  stubbedTest,
+} from '../harness/fixtures.js';
 import { nvda } from '../harness/nvda.js';
 import { STATE } from '../harness/page-structure.js';
 
@@ -41,12 +47,7 @@ async function tabToListen({ recordKeys, walkTo }: Keys) {
 }
 
 /** What the screen reader says while `action` runs and the page then shows `shown`. */
-function heardUntil(
-  page: Page,
-  speech: Pick<SpeechCapture, 'record'>,
-  action: () => unknown,
-  shown: string,
-) {
+function heardUntil(page: Page, speech: SpeechRecorder, action: () => unknown, shown: string) {
   return speech.record(
     async () => {
       await action();
@@ -76,7 +77,7 @@ stubbedTest(
     await recordKeys(nvda.shiftTab);
     await recordKeys(nvda.shiftTab);
     await expect(listen).toBeFocused();
-    await recordKeys(nvda.enter, { quietFor: 1500 });
+    await recordKeys(nvda.enter);
     await expect(result(page, 'Listening.')).toBeVisible();
     await expect(listen).toBeFocused();
     const busySend = await recordKeys(nvda.tab);
@@ -86,7 +87,7 @@ stubbedTest(
     expect(busyStop).not.toSay(STATE.unavailable);
 
     // Stop: the focus stays on it, now unavailable again.
-    await recordKeys(nvda.enter, { quietFor: 1500 });
+    await recordKeys(nvda.enter);
     await expect(result(page, 'Listening.')).toHaveCount(0);
     await expect(stop).toBeFocused();
     const back = await recordKeys(nvda.shiftTab);
@@ -221,7 +222,7 @@ hiddenStubbedTest(
     await tabToListen({ recordKeys, walkTo });
 
     // The progress is shown, not announced: the screen reader's speech would pass the check.
-    const started = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const started = await recordKeys(nvda.enter);
     await expect(page.getByText(LISTENING)).toBeVisible();
     expect(started).not.toSay({ words: LISTENING });
 
@@ -233,7 +234,7 @@ hiddenStubbedTest(
     await expect(page.getByText(SPOKEN)).toBeVisible();
     await expect(arrived(page)).toHaveCount(0);
     await recordKeys(nvda.top);
-    const read = await recordKeys(nvda.sayAll, { firstWithin: 5000, quietFor: 3000 });
+    const read = await recordKeys(nvda.sayAll, PAGE_LOAD);
     expect(read).toSay({ words: ARRIVED });
     expect(read).not.toSay({ words: SPOKEN });
   },
@@ -261,7 +262,7 @@ stubbedTest(
     await tabToListen({ recordKeys, walkTo });
     await recordKeys(nvda.tab);
 
-    const asked = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const asked = await recordKeys(nvda.enter);
     await expect(page.getByRole('dialog')).toBeVisible();
     expect(asked).toSay([
       /\bSend Insert\s*(?:\+|plus)\s*T during a session\b/i,
@@ -273,7 +274,7 @@ stubbedTest(
     await expect(button(page, 'Cancel')).toBeFocused();
     await recordKeys(nvda.tab);
     await recordKeys(nvda.shiftTab);
-    const cancelled = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const cancelled = await recordKeys(nvda.enter);
     await expect(page.getByRole('dialog')).toBeHidden();
     expect(cancelled).toSay(SEND);
     await expect(sendButton(page)).toBeFocused();
@@ -291,13 +292,10 @@ stubbedTest(
     // To the Instructions tab, by its link.
     await recordKeys(nvda.top);
     await walkTo(nvda.tab, { words: 'Instructions' });
-    await speech.record(
-      async () => {
-        await recordKeys(nvda.enter);
-        await expect(page).toHaveURL(/\/setup\/instructions$/);
-      },
-      { firstWithin: 5000, quietFor: 3000, timeout: 45_000 },
-    );
+    await speech.record(async () => {
+      await recordKeys(nvda.enter);
+      await expect(page).toHaveURL(/\/setup\/instructions$/);
+    }, PAGE_LOAD);
 
     // What would have passed the test arrives, and the time the test waits (30 s) runs out:
     // nothing is said about either.

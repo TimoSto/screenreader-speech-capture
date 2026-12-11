@@ -55,7 +55,7 @@ export interface WalkToOptions extends WalkPressOptions {
 }
 
 /** What `walkTo` returns: the press that said `until`, and every press of the walk. */
-export type WalkTo = WalkStep & {
+export type WalkToStep = WalkStep & {
   /** Every press of the walk, the last one included. */
   steps: WalkStep[];
 };
@@ -104,7 +104,7 @@ export async function walkTo(
   key: string,
   until: SayPattern,
   options: WalkToOptions = {},
-): Promise<WalkTo> {
+): Promise<WalkToStep> {
   const steps = await walkKeys(deps, key, { ...options, until });
   return { ...steps.at(-1)!, steps };
 }

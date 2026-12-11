@@ -6,7 +6,7 @@ import type {
   NativeInputFixtures,
   SayPattern,
 } from '@screenreader-speech-capture/client/playwright';
-import { expect, openAndListen, test } from '../harness/fixtures.js';
+import { expect, openAndListen, PAGE_LOAD, test } from '../harness/fixtures.js';
 import { nvda } from '../harness/nvda.js';
 
 const PATH = './setup/instructions';
@@ -95,7 +95,7 @@ test('each Copy button says what it copies; Copied is announced, also the second
   expect(install).toSay({ words: 'Copy the install commands' });
 
   for (const time of ['first', 'second']) {
-    const copied = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const copied = await recordKeys(nvda.enter);
     expect(copied, time).toSay({ words: COPIED });
     await expect(button(page, 'Copy the install commands'), time).toBeFocused();
   }
@@ -123,7 +123,7 @@ test('a copy the browser refuses is announced, also the second time', async ({
   await tabTo({ recordKeys, walkTo }, { words: 'Copy the install commands' });
 
   for (const time of ['first', 'second']) {
-    const failed = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const failed = await recordKeys(nvda.enter);
     expect(failed, time).toSay({ words: COPY_FAILED });
     await expect(button(page, 'Copy the install commands'), time).toBeFocused();
   }
@@ -166,12 +166,9 @@ test('the warnings are read where they apply, with their link', async ({
   // The link leads to Settings, whose title is announced. The link key puts the cursor on it.
   const link = await recordKeys(nvda.nextLink);
   expect(link).toSay({ words: 'Turn on Playwright MCP in Settings.' });
-  const opened = await speech.record(
-    async () => {
-      await recordKeys(nvda.enter);
-      await expect(page).toHaveURL(/\/settings$/);
-    },
-    { firstWithin: 5000, quietFor: 3000, timeout: 45_000 },
-  );
+  const opened = await speech.record(async () => {
+    await recordKeys(nvda.enter);
+    await expect(page).toHaveURL(/\/settings$/);
+  }, PAGE_LOAD);
   expect(opened).toSay({ words: 'Settings' });
 });

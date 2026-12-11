@@ -147,12 +147,12 @@ hiddenTest(
     await walkTo(nvda.nextHeadingAt(2), { words: 'checkout test' }, { max: 2 });
     const toolbar = await recordKeys(nvda.tab);
     expect(toolbar).toSay({ words: 'Add marker' });
-    await recordKeys(nvda.enter, { quietFor: 1500 });
+    await recordKeys(nvda.enter);
     const label = page.getByRole('textbox', { name: 'Label' });
     await expect(label).toBeFocused();
     await speech.record(() => label.fill('step 3'));
     // What the returning focus says is log-actions.spec.ts's; here only that it returns.
-    await recordKeys(nvda.enter, { quietFor: 1500 });
+    await recordKeys(nvda.enter);
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Add marker', exact: true })).toBeFocused();
     expect(await getEntries(bridge)).toContainEqual(

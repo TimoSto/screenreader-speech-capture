@@ -30,6 +30,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
 - [Speech matchers check a finished recording](#speech-matchers-check-a-finished-recording) ([#729](https://github.com/TimoSto/screenreader-speech-capture/issues/729))
 - [A walk's `until` follows the rules of `say`](#a-walks-until-follows-the-rules-of-say) ([#730](https://github.com/TimoSto/screenreader-speech-capture/issues/730))
+- [The fixture's steps point at the test's line](#the-fixtures-steps-point-at-the-tests-line) ([#731](https://github.com/TimoSto/screenreader-speech-capture/issues/731))
 - [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101), [#329](https://github.com/TimoSto/screenreader-speech-capture/pull/329))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
@@ -1461,3 +1462,21 @@ whole walk in `KeyWalkError`.
 `walkTo` returns the press that said `until` because almost every walk with `until` took
 `.at(-1)!` of it. It has no option to start "from the top": that is a key the screen reader hears
 and reacts to, so the test presses it with `recordKeys` where a reader sees it.
+
+## The fixture's steps point at the test's line
+
+`recordKeys`, `recordClick`, the walks and `setFocus` are boxed `test.step`s (#731), so the report
+shows each press and a failure points at the test, not into the fixture. Playwright fixes a step's
+title when it starts, so what a press said can't be in it. It is an empty step inside instead,
+which the HTML report, the trace and UI mode all show. An attachment would only appear when the
+step is opened.
+
+A boxed step's errors get the stack from below the frame that calls `test.step`. So each fixture
+function the test calls calls `base.step` itself: a helper in between would be that frame, and the
+errors would point into the fixture. Steps nested inside (a walk's presses, what was said) would
+otherwise show the fixture's line. They get the test's line from the caller frame of an `Error`
+made in the fixture function. Where that stack can't be read, Playwright picks the location itself.
+
+`speechCaptureRecordDefaults` covers the recordings the fixture makes, not `speech.record`, which
+stays the library's call with the library's defaults. It replaced `speechCaptureFirstWithin`
+before that was released: one option for every time instead of one option per time.

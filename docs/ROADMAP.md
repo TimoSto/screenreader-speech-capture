@@ -72,6 +72,10 @@ GitHub issues. This file only tracks milestones.
 - [x] `walkTo` fixture: a walk to `until`, returning the press that said it with the walk's steps;
       `until` follows the rules of `say`, and `max` defaults to 20 with `until`
       ([walking to a known end](usage/client.md#walking-to-a-known-end))
+- [x] Fixture steps: `recordKeys`, `recordClick`, the walks and `setFocus` as boxed `test.step`s
+      with what was said (`speechCaptureSteps`), default timings (`speechCaptureRecordDefaults`) and
+      exported helper types (`RecordKeys`, `WalkTo`, `SpeechRecorder`, …)
+      ([steps in the report](usage/client.md#steps-in-the-report))
 
 ### M5 Web UI ✅
 

@@ -235,8 +235,9 @@ Its `expect` is Playwright's, with the speech matchers `toSay` and `toSayInOrder
 ([Asserting what was said](#asserting-what-was-said)).
 
 It also provides the [native input](native-input.md) as fixtures: `click`, `pressKeys`,
-`recordKeys`, `recordClick` and `setFocus`, `walkKeys` to
+`recordKeys`, `recordClick` and `setFocus`, `walkKeys` and `walkTo` to
 [walk with a key](#walking-with-a-key) and `expectWalk` to [assert a walk](#asserting-a-walk).
+Each of them except `click` and `pressKeys` is a [step in the report](#steps-in-the-report).
 
 Diagram: [A test with the fixture, step by step](flows/playwright-mcp.md#a-test-with-the-fixture-step-by-step).
 
@@ -250,7 +251,8 @@ Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })
 | `speechCaptureExposeNetwork` | Not set | Playwright's `exposeNetwork`: hosts of the test machine the VM's browser may reach, such as `'<loopback>'` ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)). |
 | `speechCaptureFocus` | `true` | Focus the browser window before each test. Set `false` where the bridge has no native input. With `false`, a test that doesn't use `page` opens no browser page. |
 | `speechCaptureGuard` | `true` | Send the keys of `pressKeys` / `recordKeys` only while the bridge's browser is in front ([Keys and the target window](#keys-and-the-target-window)). |
-| `speechCaptureFirstWithin` | Not set: the bridge's 2000 ms | How long `recordKeys` and `recordClick` (so also `walkKeys` and `expectWalk`) wait for the first speech, where a call gives no `firstWithin` of its own ([Writing robust tests](writing-tests.md#avoid-flaky-runs)). |
+| `speechCaptureRecordDefaults` | `{}`: the bridge's times | The times (`firstWithin`, `quietFor`, `timeout`, `settle`) of `recordKeys`, `recordClick` and the walks where a call gives none of its own, such as `{ firstWithin: 5000, quietFor: 1500 }` ([Default timings](#default-timings)). |
+| `speechCaptureSteps` | `true` | Show `recordKeys`, `recordClick`, the walks and `setFocus` as steps in the report, with what they said ([Steps in the report](#steps-in-the-report)). |
 | `speechCaptureAttach` | `'always'` | When to attach the transcript: `'always'`, `'on-failure'` or `'off'`. |
 | `speechCaptureMarkFailures` | `true` | Put a marker into the session of a test that failed ([Sessions and the transcript](#sessions-and-the-transcript)). |
 
@@ -394,6 +396,91 @@ Pages the test opens later need `setFocus()`. That fixture doesn't consume the s
   the walk's `steps` ([Walking to a known end](#walking-to-a-known-end)).
 - `expectWalk(key, stops, options?)`: `recordKeys(key)` once per stop, each checked against its
   stop ([Asserting a walk](#asserting-a-walk)).
+
+#### Default timings
+
+`speechCaptureRecordDefaults` gives `recordKeys`, `recordClick`, `walkKeys`, `walkTo` and
+`expectWalk` the times a call leaves out; a call's own value wins. Set it once for the run, where the
+screen reader needs more time than the bridge's defaults (2000 ms for the first speech, 500 ms of
+quiet), so the tests don't repeat the same numbers:
+
+```ts
+// playwright.config.ts
+use: {
+  speechCaptureRecordDefaults: { firstWithin: 5000, quietFor: 1500 },
+},
+```
+
+`speech.record` doesn't use them: it is the library's own call, with the library's defaults.
+
+A page load is slower than a key: the screen reader reads the new page, with pauses. Keep its times
+in a preset of your own and pass it where a step loads a page, or set it with `test.use` for a file
+that only opens pages:
+
+```ts
+import type { RecordDefaults } from '@screenreader-speech-capture/client/playwright';
+
+export const PAGE_LOAD = { firstWithin: 5000, quietFor: 3000 } satisfies RecordDefaults;
+
+const opened = await recordKeys('Enter', PAGE_LOAD); // follows a link
+await speech.record(() => page.goto('/form'), PAGE_LOAD);
+```
+
+#### Steps in the report
+
+Each call of `recordKeys`, `recordClick`, `walkKeys`, `walkTo`, `expectWalk` and `setFocus` is a
+[`test.step`](https://playwright.dev/docs/api/class-test#test-step) in the HTML report, the trace
+and UI mode. Inside it, an empty step shows what was said:
+
+```text
+press Control+Home
+  → "Settings, heading, level 1"
+walk Tab to words "Save"
+  press Tab
+    → "Port, edit, 4449"
+  press Tab
+    → "Save speech capture settings, button"
+expect walk Tab, 2 stops
+  press Tab
+  …
+```
+
+A step's title is fixed when it starts, so what was said can't be part of it. The steps are
+[boxed](https://playwright.dev/docs/api/class-test#test-step-step-options-box): a failure points at
+the line of your test (or your helper) that called the fixture, not into the fixture. Turn them
+off with `speechCaptureSteps: false`.
+
+#### Typing helpers
+
+A helper that takes fixtures names their types instead of writing its own:
+
+```ts
+import type { Page } from '@playwright/test';
+import type {
+  NativeInputFixtures,
+  RecordKeys,
+  SpeechRecorder,
+} from '@screenreader-speech-capture/client/playwright';
+
+type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
+
+async function openDialog({ recordKeys, walkTo }: Keys, button: string) {
+  await walkTo('Tab', { words: button });
+  return recordKeys('Enter');
+}
+
+async function heading(recordKeys: RecordKeys) {
+  return recordKeys('h');
+}
+
+async function reload(speech: SpeechRecorder, page: Page) {
+  return speech.record(() => page.reload());
+}
+```
+
+Each input fixture has a type of its own: `RecordKeys`, `RecordClick`, `PressKeys`, `Click`,
+`WalkKeys`, `WalkTo`, `ExpectWalk` and `SetFocus`. `SpeechRecorder` is the part of `speech` a
+helper that calls `speech.record` needs.
 
 #### Asserting what was said
 
