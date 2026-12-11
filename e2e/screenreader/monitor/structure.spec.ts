@@ -36,6 +36,7 @@ const monitor: PageStructure = {
     'Session to show',
     'Records outside sessions',
     'Speech captured while no session was running',
+    // Heard again, so listed again: only NVDA's own words may come between texts (reviewReading).
     'Records outside sessions',
     'Log actions',
     'Add marker',
