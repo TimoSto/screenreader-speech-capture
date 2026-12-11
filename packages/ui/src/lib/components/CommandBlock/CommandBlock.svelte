@@ -1,6 +1,7 @@
 <script lang="ts">
   import '@material/web/button/text-button.js';
   import '@material/web/icon/icon.js';
+  import { tick } from 'svelte';
 
   type Props = {
     /** What the block holds, for the button's name: `Copy <label>`. */
@@ -22,10 +23,27 @@
         : 'Copying failed: select the text and copy it.',
   );
 
+  let status: HTMLParagraphElement;
+
+  /** Resolves once a frame has been drawn with what the page shows now. */
+  function afterFrame(): Promise<void> {
+    const view = status.ownerDocument.defaultView;
+    if (view === null) return Promise.resolve();
+    return new Promise((done) =>
+      view.requestAnimationFrame(() => view.requestAnimationFrame(() => done())),
+    );
+  }
+
   async function copy(): Promise<void> {
     const wanted = text;
-    copied = null; // so a second copy is announced again
-    copied = { text: wanted, ok: await onCopy(wanted) };
+    // Copied at once, while the click still counts as the user's. Then the status is empty for a
+    // frame, so the same message is announced again: the browser tells the screen reader what
+    // changed between frames, and "Copied." to "" to "Copied." within one is no change.
+    copied = null;
+    const ok = await onCopy(wanted);
+    await tick();
+    await afterFrame();
+    copied = { text: wanted, ok };
   }
 </script>
 
@@ -37,7 +55,7 @@
     Copy
   </md-text-button>
 </div>
-<p class="note" role="status">{result}</p>
+<p class="note" role="status" bind:this={status}>{result}</p>
 
 <style>
   .command {
