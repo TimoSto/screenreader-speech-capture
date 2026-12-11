@@ -5,7 +5,7 @@ import type { SayPattern, SpeechRecorder } from '@screenreader-speech-capture/cl
 import type { BridgeProcess } from '../../support/bridge-process.js';
 import { speak } from '../../support/voice.js';
 import { startSession, waitForSpeech } from '../../ui/api.js';
-import { expect } from './fixtures.js';
+import { ANNOUNCEMENT, expect } from './fixtures.js';
 import type { Keys } from './keys.js';
 import { nvda } from './nvda.js';
 import { dialog } from './ui.js';
@@ -54,16 +54,13 @@ export async function linesArrive(
   { count, within = page }: { count: number; within?: Page | Locator },
 ) {
   const lines = Array.from({ length: count }, (_, index) => `${prefix} ${index}`);
-  const heard = await speech.record(
-    async () => {
-      for (const line of lines) {
-        await speak(bridge.tcpPort, [line]);
-        await page.waitForTimeout(700);
-      }
-      await expect(within.getByText(lines.at(-1)!, { exact: true })).toBeVisible();
-    },
-    { firstWithin: 3000, quietFor: 1500 },
-  );
+  const heard = await speech.record(async () => {
+    for (const line of lines) {
+      await speak(bridge.tcpPort, [line]);
+      await page.waitForTimeout(700);
+    }
+    await expect(within.getByText(lines.at(-1)!, { exact: true })).toBeVisible();
+  }, ANNOUNCEMENT);
   return heard.text;
 }
 
