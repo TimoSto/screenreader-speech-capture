@@ -333,15 +333,15 @@ Steps:
     - [x] "No speech yet" and "No entries left" are read
     - [x] A dropped stream and a refused one are announced, on first load and later
   - `monitor/log-actions.spec.ts`: marker, clear and delete
-    - [ ] The toolbar and its buttons say their names; **Clear speech** is unavailable on an empty
+    - [x] The toolbar and its buttons say their names; **Clear speech** is unavailable on an empty
           log; actions a scope doesn't have aren't there
-    - [ ] **Add marker**: title, required label and help are read; an empty label and a refusal are
+    - [x] **Add marker**: title, required label and help are read; an empty label and a refusal are
           heard; the focus returns to the button
-    - [ ] **Clear speech**: the dialog says which session and that it can't be undone; the focus
+    - [x] **Clear speech**: the dialog says which session and that it can't be undone; the focus
           isn't lost when the button becomes unavailable
-    - [ ] **Delete session**: the same; afterwards the user can tell which log is shown, and the
+    - [x] **Delete session**: the same; afterwards the user can tell which log is shown, and the
           focus isn't lost when the button goes away
-    - [ ] A refused clear or delete is heard in its dialog; **Cancel** changes nothing
+    - [x] A refused clear or delete is heard in its dialog; **Cancel** changes nothing
   - `monitor/hidden-log.spec.ts`: the UI opened on the screen reader's machine
     - [ ] The warning that the log is hidden is read before the log
     - [ ] Browse mode, table keys, `Tab`, the elements list and a click give no row of the log
