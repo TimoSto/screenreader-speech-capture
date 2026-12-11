@@ -2,6 +2,7 @@
 // Playwright fixture, which drives a browser on the VM and records the screen reader; they differ in
 // the UI that `open(page)` opens.
 import { mergeTests, type Page } from '@playwright/test';
+import { LOCAL_HEADER } from '@screenreader-speech-capture/shared';
 import {
   test as speechTest,
   type SpeechCapture,
@@ -32,6 +33,18 @@ export const test = mergeTests(speechTest, bridgeTest).extend({
   },
   baseURL: async ({ bridge }, use) => {
     await underTest(bridge.url, use);
+  },
+});
+
+/**
+ * The UI in front of the bridge under test, as if opened on the bridge's own machine: the browser
+ * sends the header the bridge sets on such a request, and the log is hidden from the screen reader.
+ * The installed UI hides it for real, but it is the VM's build, not the one under test.
+ */
+export const hiddenTest = test.extend({
+  page: async ({ page }, use) => {
+    await page.setExtraHTTPHeaders({ [LOCAL_HEADER]: '1' });
+    await use(page);
   },
 });
 

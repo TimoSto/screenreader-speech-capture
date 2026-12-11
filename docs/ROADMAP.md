@@ -261,7 +261,7 @@ Steps:
     - [x] It asks first while a session runs; off without native input; refused keys and silence
 - [ ] Screen reader tests (`e2e/screenreader/`), NVDA first, then JAWS. Each use case is what a user
       does and what they must hear, or must not hear. The UI under test talks to a second bridge or
-      the stub, except where the log has to be hidden ([setup](../e2e/README.md#screen-reader))
+      the stub, except for the hidden log's feedback loop ([setup](../e2e/README.md#screen-reader))
   - [x] Harness: config, `pnpm e2e:screenreader`, the client's fixture, screen reader commands
         through native input
   - [x] Harness: a bridge under test with a fake voice, and the stub, behind a UI that shows its log
@@ -343,11 +343,11 @@ Steps:
           focus isn't lost when the button goes away
     - [x] A refused clear or delete is heard in its dialog; **Cancel** changes nothing
   - `monitor/hidden-log.spec.ts`: the UI opened on the screen reader's machine
-    - [ ] The warning that the log is hidden is read before the log
-    - [ ] Browse mode, table keys, `Tab`, the elements list and a click give no row of the log
-    - [ ] No feedback loop: with the Monitor open and idle the screen reader falls silent and the
+    - [x] The warning that the log is hidden is read before the log
+    - [x] Browse mode, table keys, `Tab`, the elements list and a click give no row of the log
+    - [x] No feedback loop: with the Monitor open and idle the screen reader falls silent and the
           log stops growing
-    - [ ] The toolbar and the sessions list still work
+    - [x] The toolbar and the sessions list still work
   - `settings/fields.spec.ts`: the Settings page
     - [ ] Every field says its label, value and help, in browse and focus mode: text fields, lists
           and checkboxes
