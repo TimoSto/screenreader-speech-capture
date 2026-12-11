@@ -8,7 +8,7 @@ import type { SessionDto } from '@screenreader-speech-capture/shared';
 import type { StubBridge } from '../../support/stub-bridge.js';
 import {
   expect,
-  hiddenStubbedTest,
+  localStubbedTest,
   openAndListen,
   PAGE_LOAD,
   stubbedTest,
@@ -203,7 +203,7 @@ stubbedTest(
   },
 );
 
-hiddenStubbedTest(
+localStubbedTest(
   "on the bridge's machine only the outcome is announced, and what arrived is hidden",
   async ({ page, speech, stub, recordKeys, walkTo }) => {
     await openAndListen(page, speech, PATH);
