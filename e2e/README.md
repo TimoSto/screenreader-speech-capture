@@ -291,6 +291,45 @@ test('Clear speech is listed but unavailable on an empty log', async ({
 });
 ```
 
+#### A test, step by step
+
+From `screenreader/monitor/log-actions.spec.ts`, shortened. Each comment names the
+[rule](#screen-reader-tests) the step follows. `OUTSIDE` is that spec's pattern for the row of
+records outside sessions; the helpers come from `screenreader/harness/`.
+
+```ts
+test('Clear speech is listed but unavailable on an empty log', async ({
+  page,
+  speech,
+  bridge,
+  recordKeys,
+  walkTo,
+}) => {
+  // Open the page and wait until NVDA has read all of it.
+  await openAndListen(page, speech);
+
+  // A walk starts somewhere visible: the top, then NVDA's key for the next button.
+  await recordKeys(nvda.top);
+  const listed = await walkTo(nvda.nextButton, { words: 'Clear speech' });
+  // A state in NVDA's words (`STATE`); role words are never asserted.
+  expect(listed).toSay(STATE.unavailable);
+
+  // Each key is a step of its own, asserted with the client's matchers.
+  const first = await tabToToolbar({ recordKeys, walkTo }, OUTSIDE);
+  expect(first).toSay({ words: 'Add marker' });
+  const past = await recordKeys(nvda.tab);
+  expect(past).not.toSay({ words: 'Clear speech' });
+
+  // A change happens on the bridge under test; wait for the page's sign before the next key.
+  await sayLine(bridge, 'something to clear');
+  await expect(button(page, 'Clear speech')).not.toHaveAttribute('disabled');
+  const back = await recordKeys(nvda.shiftTab);
+  expect(back).toSay({ words: 'Clear speech' });
+  // Not only speech: the page shows where the focus is.
+  await expect(button(page, 'Clear speech')).toBeFocused();
+});
+```
+
 ## What we test, and how deeply
 
 E2E tests are the smallest layer. They show that the built parts work together; they don't repeat
