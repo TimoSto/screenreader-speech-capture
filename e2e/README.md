@@ -458,9 +458,15 @@ has are in the [reference](#screen-reader-tests-reference).
   NVDA first.
 - **The client's matchers.** Speech is asserted on the recording or the steps, not on their `text`:
   `expect(step).toSay({ words: 'Add marker' })`, `toSayInOrder` for an order, `{ times }` for a
-  count ([Asserting what was said](../docs/usage/client.md#asserting-what-was-said)). A name is
-  whole words. A regular expression is for what words can't say, such as NVDA's "number" for "#"
-  (`numbered` in `harness/patterns.ts`).
+  count ([Asserting what was said](../docs/usage/client.md#asserting-what-was-said)). Pick the
+  pattern by what has to match:
+  - `{ words }` for a name or a text of the page, the default: `{ words: 'Listen' }` doesn't match
+    "Listening".
+  - An anchored regular expression where the place matters, such as `/^Sessions\b/` for a landmark
+    key, whose speech starts with the landmark's name ([landmarks](#screen-reader-tests-reference));
+    a heading of that name inside it says it later. Also for what words can't say, such as NVDA's
+    "number" for "#" (`numbered` in `harness/patterns.ts`) or a line that has to be only `space`.
+  - A plain string matches anywhere, also inside a word, so it isn't used for a name.
 - **A walk starts somewhere visible.** A walk to an element is `walkTo(key, until)` after a visible
   start: `recordKeys(nvda.top)`, a landmark or a heading key. `until` ignores case like `toSay`, so
   it takes no `/…/i`. Leave `max` out (default 20) unless the layout says the end is near, such as
