@@ -76,6 +76,8 @@ test('the Settings page says that the bridge is gone and shows the settings afte
 
   await expect(page.getByRole('textbox', { name: 'Speech buffer size' })).toHaveValue('10000');
   await expect(alert).toHaveCount(0);
+  // The button went away with the alert: the first section's heading has the focus.
+  await expect(page.getByRole('heading', { name: 'Speech capture' })).toBeFocused();
 });
 
 test('the Setup check says that the bridge is gone and shows its rows after Try again', async ({

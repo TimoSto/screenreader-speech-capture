@@ -195,6 +195,8 @@ An error from the bridge is shown under the form, and what was typed stays.
   on every start, so the page shows it as text: the value **in use** and what sets it. A value saved
   through the API meanwhile isn't shown, and no restart is asked for.
 - If the settings can't be read, one message with **Try again** takes the place of these sections.
+  When they can be read again, the focus goes to the first section's heading; when not, it stays on
+  **Try again**.
 
 ### Appearance
 
