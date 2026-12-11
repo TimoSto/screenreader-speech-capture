@@ -29,6 +29,21 @@ describe('CommandBlock', () => {
       .toHaveTextContent('Copying failed: select the text and copy it.');
   });
 
+  // A live region that changes from "Copied." to "Copied." in one update isn't announced again.
+  it('empties its status before a second copy says so again', async () => {
+    await render(CommandBlock, props());
+    const status = page.getByRole('status').element();
+    const texts: string[] = [];
+    const observer = new MutationObserver(() => texts.push(status.textContent ?? ''));
+    observer.observe(status, { childList: true, characterData: true, subtree: true });
+    await copy().click();
+    await expect.element(page.getByRole('status')).toHaveTextContent('Copied.');
+    await copy().click();
+    await expect.poll(() => texts.filter((text) => text === 'Copied.')).toHaveLength(2);
+    observer.disconnect();
+    expect(texts).toEqual(['Copied.', '', 'Copied.']);
+  });
+
   it('forgets the result when the command changes', async () => {
     const { rerender } = await render(CommandBlock, props());
     await copy().click();

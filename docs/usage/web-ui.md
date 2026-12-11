@@ -296,7 +296,8 @@ that speech can pass the test.
 ### Instructions
 
 The short steps of [VM setup](vm-setup.md), filled with the bridge's values. Each command has a
-**Copy** button. Long, rare and one-off topics are links to the docs.
+**Copy** button, which says "Copied." (or how to copy by hand) every time it is used. Long, rare and
+one-off topics are links to the docs.
 
 - **Socket voice:** installing and registering it. If the bridge listens somewhere the default voice
   doesn't send to (`tcp.port`, `tcp.host`), also the command that adds a voice for it.
