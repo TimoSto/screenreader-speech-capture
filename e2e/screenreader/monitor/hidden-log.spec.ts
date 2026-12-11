@@ -3,11 +3,9 @@
 // docs/usage/web-ui.md#accessibility-of-the-ui-itself). The UI under test hides it as it would on
 // the bridge's machine (`hiddenTest`); only the feedback loop itself needs the UI installed on the
 // VM, which these tests only read.
-import type { Page } from '@playwright/test';
-import type { BridgeProcess } from '../../support/bridge-process.js';
-import { speak } from '../../support/voice.js';
-import { getEntries, startSession, waitForSpeech } from '../../ui/api.js';
+import { getEntries, startSession } from '../../ui/api.js';
 import { expect, hiddenTest, installedTest, openAndListen } from '../harness/fixtures.js';
+import { logRows, sayLines } from '../harness/monitor.js';
 import { nvda } from '../harness/nvda.js';
 import {
   namesElements,
@@ -21,16 +19,6 @@ import {
 const WARNING = 'The speech log is hidden from the screen reader.';
 /** A line of the log that the screen reader must never say. */
 const ROW = 'a row nobody may hear';
-
-const logRows = (page: Page) => page.locator('.scroll tbody tr');
-
-/** The bridge under test records each line, in order. */
-async function sayLines(bridge: BridgeProcess, lines: readonly string[]) {
-  for (const line of lines) {
-    await speak(bridge.tcpPort, [line]);
-    await waitForSpeech(bridge, line);
-  }
-}
 
 /**
  * The hidden Monitor with one row outside sessions: its texts, tab stops and buttons are the

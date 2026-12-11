@@ -3,10 +3,7 @@
 // (a real bridge would type on its machine). The screen reader's own speech goes to the recording
 // bridge, never to the stub, so it can't pass the check.
 import type { Page } from '@playwright/test';
-import type {
-  NativeInputFixtures,
-  SpeechRecorder,
-} from '@screenreader-speech-capture/client/playwright';
+import type { SpeechRecorder } from '@screenreader-speech-capture/client/playwright';
 import type { SessionDto } from '@screenreader-speech-capture/shared';
 import type { StubBridge } from '../../support/stub-bridge.js';
 import {
@@ -16,8 +13,11 @@ import {
   PAGE_LOAD,
   stubbedTest,
 } from '../harness/fixtures.js';
+import type { Keys } from '../harness/keys.js';
 import { nvda } from '../harness/nvda.js';
 import { STATE } from '../harness/page-structure.js';
+import { tabToListen } from '../harness/setup.js';
+import { button, status } from '../harness/ui.js';
 
 const PATH = './setup';
 /** What the stub's voice "says": the screen reader must never read it out by itself. */
@@ -29,29 +29,17 @@ const LOST = 'Connection lost, reconnecting';
 // NVDA says "Insert+T" as "Insert plus T" (recorded on the VM).
 const SEND = /\bSend Insert\s*(?:\+|plus)\s*T\b/i;
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const sendButton = (page: Page) => page.getByRole('button', { name: 'Send Insert+T' });
-const result = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
 const arrived = (page: Page) => page.getByRole('list', { name: 'Speech that arrived' });
 /** What the page sent that changes something, in order. */
 const posts = (stub: StubBridge) => stub.requests.filter(({ route }) => route.startsWith('POST '));
-
-/** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
-
-/** To the "Speech test" landmark, then `Tab` to Listen. Returns that `Tab`. */
-async function tabToListen({ recordKeys, walkTo }: Keys) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextLandmark, /^Speech test\b/);
-  return recordKeys(nvda.tab);
-}
 
 /** What the screen reader says while `action` runs and the page then shows `shown`. */
 function heardUntil(page: Page, speech: SpeechRecorder, action: () => unknown, shown: string) {
   return speech.record(
     async () => {
       await action();
-      await expect(result(page, shown)).toBeVisible({ timeout: 40_000 });
+      await expect(status(page, shown)).toBeVisible({ timeout: 40_000 });
     },
     { firstWithin: 3000, quietFor: 1500, timeout: 60_000 },
   );
@@ -78,7 +66,7 @@ stubbedTest(
     await recordKeys(nvda.shiftTab);
     await expect(listen).toBeFocused();
     await recordKeys(nvda.enter);
-    await expect(result(page, 'Listening.')).toBeVisible();
+    await expect(status(page, 'Listening.')).toBeVisible();
     await expect(listen).toBeFocused();
     const busySend = await recordKeys(nvda.tab);
     expect(busySend).toSay([SEND, STATE.unavailable]);
@@ -88,7 +76,7 @@ stubbedTest(
 
     // Stop: the focus stays on it, now unavailable again.
     await recordKeys(nvda.enter);
-    await expect(result(page, 'Listening.')).toHaveCount(0);
+    await expect(status(page, 'Listening.')).toHaveCount(0);
     await expect(stop).toBeFocused();
     const back = await recordKeys(nvda.shiftTab);
     expect(back).toSay(SEND);
@@ -99,11 +87,11 @@ stubbedTest(
 stubbedTest(
   "why the keys can't be sent is read",
   async ({ page, speech, stub, recordKeys, walkKeys, walkTo }) => {
-    const { status } = stub;
+    const { status: before } = stub;
     stub.status = {
-      ...status,
+      ...before,
       input: {
-        ...status.input,
+        ...before.input,
         native: { available: false, backend: null, reason: 'only on Windows' },
       },
     };
@@ -146,7 +134,7 @@ stubbedTest(
 
     // The test gives up after 30 s without speech.
     const silent = await speech.record(
-      () => expect(result(page, NOTHING)).toBeVisible({ timeout: 40_000 }),
+      () => expect(status(page, NOTHING)).toBeVisible({ timeout: 40_000 }),
       { quietFor: 1500, timeout: 60_000 },
     );
     expect(silent).toSay({ words: NOTHING });
@@ -207,7 +195,7 @@ stubbedTest(
 
     // Still lost when the test gives up after 30 s: a failure, not silence.
     const failed = await speech.record(
-      () => expect(result(page, 'The check failed')).toBeVisible({ timeout: 40_000 }),
+      () => expect(status(page, 'The check failed')).toBeVisible({ timeout: 40_000 }),
       { quietFor: 1500, timeout: 60_000 },
     );
     expect(failed).toSay({ words: 'The check failed: The connection to the bridge was lost.' });

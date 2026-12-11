@@ -3,15 +3,12 @@
 import type { Locator, Page } from '@playwright/test';
 import type { RecordKeys } from '@screenreader-speech-capture/client/playwright';
 import { expect, openAndListen, test } from '../harness/fixtures.js';
+import { inFocusMode } from '../harness/keys.js';
 import { nvda } from '../harness/nvda.js';
 import { STATE } from '../harness/page-structure.js';
+import { railLink, setupTab } from '../harness/shell.js';
 
 type Recording = { text: string; entries: readonly { text: string }[] };
-
-const rail = (page: Page, name: string): Locator =>
-  page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name, exact: true });
-const tab = (page: Page, name: string): Locator =>
-  page.getByRole('navigation', { name: 'Setup' }).getByRole('link', { name, exact: true });
 
 /**
  * The title of a page as its own utterance, which the screen reader says when the page changes:
@@ -55,28 +52,25 @@ test("the rail's links say their name and which one is current; arrow keys move 
     label: name,
     check: async (step: Recording) => {
       saysLink(step, name, current);
-      await isFocused(rail(page, name), current);
+      await isFocused(railLink(page, name), current);
     },
   });
 
   // From the link of the page shown, which a script focuses: the screen reader says it like a Tab.
-  const first = await speech.record(() => rail(page, 'Monitor').focus());
+  const first = await speech.record(() => railLink(page, 'Monitor').focus());
   saysLink(first, 'Monitor', true);
 
   // The page moves the focus with the arrow keys; in browse mode NVDA keeps them for itself, so they
   // reach the page in focus mode. The mode switch says nothing that can be checked (a sound).
-  await recordKeys(nvda.toggleMode);
-  try {
+  await inFocusMode(recordKeys, async () => {
     await expectWalk(nvda.down, [link('Settings'), link('Setup')]);
     // At the end the focus stays: no wrapping, and the page doesn't scroll.
     await recordKeys(nvda.down);
-    await isFocused(rail(page, 'Setup'), false);
+    await isFocused(railLink(page, 'Setup'), false);
     await expectWalk(nvda.up, [link('Settings'), link('Monitor', true)]);
     await recordKeys(nvda.up);
-    await isFocused(rail(page, 'Monitor'), true);
-  } finally {
-    await recordKeys(nvda.toggleMode);
-  }
+    await isFocused(railLink(page, 'Monitor'), true);
+  });
 });
 
 test('Enter and Space open a page: the new title is announced, the focus stays on the link', async ({
@@ -87,21 +81,18 @@ test('Enter and Space open a page: the new title is announced, the focus stays o
   await openAndListen(page, speech, './');
 
   // In browse mode, where NVDA activates the link itself.
-  await speech.record(() => rail(page, 'Settings').focus());
-  await opens(page, recordKeys, nvda.enter, rail(page, 'Settings'), 'Settings');
-  await speech.record(() => rail(page, 'Setup').focus());
-  await opens(page, recordKeys, nvda.space, rail(page, 'Setup'), 'Setup');
+  await speech.record(() => railLink(page, 'Settings').focus());
+  await opens(page, recordKeys, nvda.enter, railLink(page, 'Settings'), 'Settings');
+  await speech.record(() => railLink(page, 'Setup').focus());
+  await opens(page, recordKeys, nvda.space, railLink(page, 'Setup'), 'Setup');
 
   // In focus mode the keys reach the page: Space is the rail's own.
-  await recordKeys(nvda.toggleMode);
-  try {
-    await speech.record(() => rail(page, 'Monitor').focus());
-    await opens(page, recordKeys, nvda.enter, rail(page, 'Monitor'), 'Monitor');
-    await speech.record(() => rail(page, 'Settings').focus());
-    await opens(page, recordKeys, nvda.space, rail(page, 'Settings'), 'Settings');
-  } finally {
-    await recordKeys(nvda.toggleMode);
-  }
+  await inFocusMode(recordKeys, async () => {
+    await speech.record(() => railLink(page, 'Monitor').focus());
+    await opens(page, recordKeys, nvda.enter, railLink(page, 'Monitor'), 'Monitor');
+    await speech.record(() => railLink(page, 'Settings').focus());
+    await opens(page, recordKeys, nvda.space, railLink(page, 'Settings'), 'Settings');
+  });
 });
 
 test('the link of the page already shown says "current page", every time, and stays', async ({
@@ -110,7 +101,7 @@ test('the link of the page already shown says "current page", every time, and st
   recordKeys,
 }) => {
   await openAndListen(page, speech, 'settings');
-  const link = rail(page, 'Settings');
+  const link = railLink(page, 'Settings');
   const url = page.url();
   await speech.record(() => link.focus());
 
@@ -130,24 +121,24 @@ test('the Check and Instructions tabs say which is current and announce the new 
   recordKeys,
 }) => {
   await openAndListen(page, speech, 'setup');
-  saysLink(await speech.record(() => tab(page, 'Check').focus()), 'Check', true);
+  saysLink(await speech.record(() => setupTab(page, 'Check').focus()), 'Check', true);
   saysLink(await recordKeys(nvda.tab), 'Instructions', false);
 
-  await opens(page, recordKeys, nvda.enter, tab(page, 'Instructions'), 'Setup instructions');
+  await opens(page, recordKeys, nvda.enter, setupTab(page, 'Instructions'), 'Setup instructions');
   saysLink(await recordKeys(nvda.readFocus), 'Instructions', true);
 
   // Back to the other tab from where the focus stayed.
   saysLink(await recordKeys(nvda.shiftTab), 'Check', false);
-  await opens(page, recordKeys, nvda.enter, tab(page, 'Check'), 'Setup');
+  await opens(page, recordKeys, nvda.enter, setupTab(page, 'Check'), 'Setup');
   saysLink(await recordKeys(nvda.readFocus), 'Check', true);
 });
 
 test("the browser's back and forward announce the page", async ({ page, speech, recordKeys }) => {
   await openAndListen(page, speech, './');
-  await speech.record(() => rail(page, 'Settings').focus());
-  await opens(page, recordKeys, nvda.enter, rail(page, 'Settings'), 'Settings');
-  await speech.record(() => rail(page, 'Setup').focus());
-  await opens(page, recordKeys, nvda.enter, rail(page, 'Setup'), 'Setup');
+  await speech.record(() => railLink(page, 'Settings').focus());
+  await opens(page, recordKeys, nvda.enter, railLink(page, 'Settings'), 'Settings');
+  await speech.record(() => railLink(page, 'Setup').focus());
+  await opens(page, recordKeys, nvda.enter, railLink(page, 'Setup'), 'Setup');
 
   for (const [key, name] of [
     [nvda.back, 'Settings'],
