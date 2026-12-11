@@ -163,8 +163,9 @@ history (`screenreader/shell/navigation.spec.ts`), the header's status
 (`screenreader/shell/status.spec.ts`), choosing a session
 (`screenreader/monitor/sessions-list.spec.ts`), starting and ending one
 (`screenreader/monitor/sessions-actions.spec.ts`), reading the speech log
-(`screenreader/monitor/speech-log.spec.ts`) and its toolbar's marker, clear and delete
-(`screenreader/monitor/log-actions.spec.ts`) exist; the other use cases are
+(`screenreader/monitor/speech-log.spec.ts`), its toolbar's marker, clear and delete
+(`screenreader/monitor/log-actions.spec.ts`) and the log hidden on the screen reader's machine
+(`screenreader/monitor/hidden-log.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header and the navigation rail
 every page has), so `pnpm e2e:screenreader monitor/` runs one page's tests.
@@ -201,7 +202,7 @@ flowchart LR
   ui -- "HTTP /api/v1 and SSE" --> under
   voice -- TCP --> under
   test -. "sets up and checks" .-> under
-  browser -. "only for the hidden log:<br/>the recording bridge's /ui/" .-> recording
+  browser -. "only for the feedback loop:<br/>the recording bridge's /ui/" .-> recording
 ```
 
 The browser on the VM has to reach the UI under test, so that server listens on the test machine's
@@ -211,17 +212,21 @@ can't type or move windows on the test machine: it is started with `nativeInput:
 (`support/no-native-input.mjs`), which keeps its native libraries from loading.
 
 A UI [hides its log](../docs/usage/web-ui.md#accessibility-of-the-ui-itself) only when it is opened
-on its bridge's own machine. The tests of that view open `<SR_SPEECH_URL>/ui/`, the UI installed on
-the VM, and only read it.
+on its bridge's own machine: the bridge marks such a request with a header (`LOCAL_HEADER` of
+`shared`), which the UI reads. The UI installed on the VM is the VM's build, not the one under test,
+so the tests of that view send the header themselves to the UI under test (`hiddenTest`). Only the
+feedback loop needs the real one: that test opens `<SR_SPEECH_URL>/ui/`, the UI installed on the VM,
+and only reads it.
 
-`screenreader/harness/fixtures.ts` has a `test` for each of the three, all with the client's fixture, so
+`screenreader/harness/fixtures.ts` has a `test` for each, all with the client's fixture, so
 `open(page)` opens that UI:
 
 | `test`          | The UI in front of                   |
 | --------------- | ------------------------------------ |
-| `test`          | a bridge under test (`bridge`)       |
-| `stubbedTest`   | the stub (`stub`)                    |
-| `installedTest` | the recording bridge, its own `/ui/` |
+| `test`          | a bridge under test (`bridge`)                           |
+| `hiddenTest`    | a bridge under test, as if opened on its machine: no log |
+| `stubbedTest`   | the stub (`stub`)                                        |
+| `installedTest` | the recording bridge, its own `/ui/`                     |
 
 ## What we test, and how deeply
 
@@ -429,7 +434,7 @@ e2e/                              listed in pnpm-workspace.yaml
     stubbed/*.spec.ts             stubbed bridge
   screenreader/
     harness/
-      fixtures.ts                 the three test objects and openAndListen()
+      fixtures.ts                 the test objects and openAndListen()
       environment.ts              reads the variables and .env.local
       preflight.ts                checks the setup before the first test
       nvda.ts                     NVDA's keys by purpose
@@ -458,7 +463,7 @@ The fake voice speaks the socket voice's
 | read the speech log                         | the `speechLog` fixture                                                                                     |
 | know which UI the test has                  | the `mounted` option, set by the project                                                                    |
 | script what the bridge answers              | the `stub` fixture (`ui/stubbed/fixtures.ts`)                                                               |
-| get the VM's browser on a UI                | `test`, `stubbedTest` or `installedTest` (`screenreader/harness/fixtures.ts`)                               |
+| get the VM's browser on a UI                | `test`, `hiddenTest`, `stubbedTest` or `installedTest` (`screenreader/harness/fixtures.ts`)                 |
 | send a screen reader command                | `recordKeys(nvda.readTitle)` (`screenreader/harness/nvda.ts`), its `.text`                                  |
 | open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/harness/fixtures.ts`)                                          |
 | test a new page's title, landmarks, headings, reading and tab stops | `announcesTitle`, `walksLandmarks`, `walksHeadings`, `readsWholePage`, `walksTabStops` in `<page>/structure.spec.ts` (`screenreader/harness/page-structure.ts`) |
