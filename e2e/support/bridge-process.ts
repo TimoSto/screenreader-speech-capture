@@ -19,6 +19,11 @@ export interface BridgeOptions {
   args?: readonly string[];
   /** Environment variables, on top of the shell's without its `SR_SPEECH_*`. */
   env?: Readonly<Record<string, string>>;
+  /**
+   * `flag` (the default): a free speech port by `--tcp-port`, which the config file can't change.
+   * `config`: the one `config` sets (`tcp.port`), so the Settings page can change it.
+   */
+  tcpPort?: 'flag' | 'config';
   /** What the config file holds at the start, also settings no bridge knows. Default: no file. */
   config?: ConfigPatchDto | Record<string, unknown>;
   /**
@@ -66,12 +71,15 @@ export interface BridgeProcess {
  * The bound ports and the output, once the whole ready summary is there (`native input` is its
  * last row).
  */
-function readyPorts(output: string): { tcp: number; http: number; output: string } | undefined {
+function readyPorts(
+  output: string,
+): { tcp: number; http: number; httpHost: string; output: string } | undefined {
   if (!/ INFO .* native input +\S+/.test(output)) return undefined;
   const tcp = / speech capture +127\.0\.0\.1:(\d+)/.exec(output)?.[1];
-  const http = / HTTP API.* http:\/\/127\.0\.0\.1:(\d+)/.exec(output)?.[1];
-  if (tcp === undefined || http === undefined) return undefined;
-  return { tcp: Number(tcp), http: Number(http), output };
+  // 127.0.0.1, or the address `--http-host` names.
+  const http = / HTTP API.* http:\/\/(\[[^\]]+\]|[^\s:/]+):(\d+)/.exec(output);
+  if (tcp === undefined || http === null) return undefined;
+  return { tcp: Number(tcp), http: Number(http[2]), httpHost: http[1]!, output };
 }
 
 /** The environment without the developer's bridge settings (`SR_SPEECH_*`), plus `env`. */
@@ -96,12 +104,15 @@ async function createFiles(config: BridgeOptions['config']) {
 type Files = Awaited<ReturnType<typeof createFiles>>;
 
 /** What every bridge runs with: free loopback ports, no services, no real input, its own files. */
-function command(files: Files, { args = [], env, nativeInput = 'fake' }: BridgeOptions) {
+function command(
+  files: Files,
+  { args = [], env, nativeInput = 'fake', tcpPort = 'flag' }: BridgeOptions,
+) {
   return {
     script: CLI,
     nodeArgs: ['--import', NATIVE_INPUT[nativeInput]],
     args: [
-      ...['--tcp-host', '127.0.0.1', '--tcp-port', '0'],
+      ...['--tcp-host', '127.0.0.1', ...(tcpPort === 'flag' ? ['--tcp-port', '0'] : [])],
       ...['--http-host', '127.0.0.1', '--http-port', '0'],
       ...['--no-playwright', '--no-mcp'],
       ...['--config', files.configFile],
@@ -158,7 +169,7 @@ async function launch(files: Files, options: BridgeOptions): Promise<BridgeProce
     throw error;
   }
   return {
-    url: `http://127.0.0.1:${server.ready.http}`,
+    url: `http://${server.ready.httpHost}:${server.ready.http}`,
     tcpPort: server.ready.tcp,
     configFile: files.configFile,
     logFile: files.logFile,
