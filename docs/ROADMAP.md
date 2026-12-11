@@ -46,6 +46,8 @@ GitHub issues. This file only tracks milestones.
 - [x] Playwright fixture (`connectOptions`, `headless: false`, one session per test instead of
       clearing, transcript attachment) as the client's `./playwright` subpath export
       (`@playwright/test` an optional peer dependency, external in the bundle)
+- [x] Screen reader keys for NVDA and JAWS (experimental) in the fixture: option `speechCaptureScreenReader`,
+      fixture `keys` ([client](usage/client.md#screen-reader-keys))
 
 ### M4 Native input ✅
 

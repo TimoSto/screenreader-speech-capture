@@ -1480,3 +1480,27 @@ made in the fixture function. Where that stack can't be read, Playwright picks t
 `speechCaptureRecordDefaults` covers the recordings the fixture makes, not `speech.record`, which
 stays the library's call with the library's defaults. It replaced `speechCaptureFirstWithin`
 before that was released: one option for every time instead of one option per time.
+
+## The screen reader's keys live in the client, its words in the tests
+
+Every project that tests with NVDA or JAWS needs the same keys (`d` or `r` for the next landmark,
+`Insert+Space` or `Insert+Z` to switch mode), and a hand-copied table rots when a default changes. So
+the table is `client/src/adapters/in/playwright/screen-reader-keys.ts`, next to the Playwright fixture that
+offers it as `keys`. It is not `shared` (nothing else uses it) and not the domain: a key is a fact about a
+screen reader, and no rule of the model depends on it, so it is presentation for the test's author, like
+`steps.ts`. If a second driving adapter needs it (a CLI `press` by command), promote the names then.
+
+The fixture picks it with the option `speechCaptureScreenReader` (the environment's
+`SR_SPEECH_SCREEN_READER` as its default). An option rather than an import: `test.use` and Playwright projects then run one suite with both.
+
+A command a screen reader has no key for throws when read, with `keys.supports` to ask first. The
+close key (`nextLink` in JAWS) must not become a quiet `u`: the test would assert on another
+element. JAWS is experimental in the docs until its keys are tried on a VM, because a key in a
+release is a contract.
+
+What a screen reader says (its words for a list's end, a role, a landmark, whether it speaks
+parentheses) isn't in the library: it changes with the version, the verbosity and the language, and
+a table of it would be wrong for someone. It stays in the tests (`e2e/screenreader/harness/reading.ts`).
+Later: the bridge naming the screen reader that runs, so the option can default to it and a preflight
+can tell a mismatch from a page bug.
+

@@ -48,7 +48,7 @@ it doesn't depend on the setting.
 On web pages, NVDA and JAWS have two modes:
 
 - **Browse mode** (JAWS: virtual cursor): the screen reader reads the page with its own cursor.
-  Single letters are commands: `h` next heading, `d` (JAWS: `r`) next landmark, `f` next field.
+  Single letters are commands: `h` next heading, `d` (JAWS: `r`) next landmark (`keys.nextLandmark`), `f` next field.
 - **Focus mode** (JAWS: forms mode): keys go to the page. A letter is typed into the field or picks
   an option.
 
@@ -62,7 +62,8 @@ shows no heading.
 - Before a letter command, make sure focus isn't on a field. Start from a known place, for example
   `recordKeys('Control+Home')` (top of the page) in browse mode, as the example tests do.
 - To leave focus mode in NVDA, `Escape` works when NVDA switched by itself; `Insert+Space` toggles.
-  The keys per screen reader and what is verified are in the agent skill's
+  The `keys` fixture has the keys of the screen reader the test runs with
+  ([Screen reader keys](client.md#screen-reader-keys)); the agent skill's
   [screen reader keys](../../packages/client/skills/screenreader-audit/references/screen-reader-keys.md).
 
 ## Assert on what the page controls

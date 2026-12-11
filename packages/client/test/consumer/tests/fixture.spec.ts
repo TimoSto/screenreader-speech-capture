@@ -7,6 +7,7 @@ import {
 import {
   expect,
   KeyWalkError,
+  ScreenReaderKeyError,
   test,
   type AttachMode,
   type Click,
@@ -22,6 +23,9 @@ import {
   type SaidText,
   type SayOptions,
   type SayPattern,
+  type ScreenReaderCommand,
+  type ScreenReaderKeys,
+  type ScreenReaderName,
   type SetFocus,
   type SpeechRecorder,
   type WalkKeys,
@@ -54,6 +58,9 @@ export const named: [
   SayOptions?,
   ExpectWalkOptions?,
   RecordDefaults?,
+  ScreenReaderKeys?,
+  ScreenReaderName?,
+  ScreenReaderCommand?,
 ] = [];
 
 // The fixture types a helper takes.
@@ -83,6 +90,7 @@ test.use({
   speechCaptureFocus: false,
   speechCaptureSteps: true,
   speechCaptureRecordDefaults: { firstWithin: 5000, quietFor: 1500 },
+  speechCaptureScreenReader: 'jaws',
 });
 
 test('uses the fixtures', async ({ page, speech, setFocus, recordKeys, recordClick }) => {
@@ -92,6 +100,17 @@ test('uses the fixtures', async ({ page, speech, setFocus, recordKeys, recordCli
   const keys = await recordKeys('h', { quietFor: 500 });
   const click = await recordClick({ x: 1, y: 1 });
   expect([...keys.entries, ...click.entries]).toBeDefined();
+});
+
+test('uses the screen reader keys', async ({ keys, walkTo }) => {
+  await walkTo(keys.nextLandmark, /Status/, { max: 4 });
+  await walkTo(keys.nextHeadingAt(2), /Sessions/);
+  if (keys.supports('nextLink')) await walkTo(keys.nextLink, /Docs/);
+  try {
+    keys.elementsList;
+  } catch (error) {
+    expect(error instanceof ScreenReaderKeyError).toBe(true);
+  }
 });
 
 test('uses the input fixtures', async ({ click, pressKeys }) => {

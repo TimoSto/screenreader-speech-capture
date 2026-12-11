@@ -22,6 +22,13 @@ import { CLIENT_NAME_ENV, fixtureClientName } from '../../../domain/client-name.
 import type { WalkStep } from '../../../domain/key-walk.js';
 import type { InputResult, ScreenPoint } from '../../../domain/native-input.js';
 import type { SayPattern } from '../../../domain/say-pattern.js';
+import {
+  checkScreenReaderName,
+  keysFor,
+  SCREEN_READER_ENV,
+  type ScreenReaderKeys,
+  type ScreenReaderName,
+} from './screen-reader-keys.js';
 import { playwrightConnectOptions } from '../../../domain/playwright-endpoint.js';
 import { RUN_ENV, runLabel } from '../../../domain/run-label.js';
 import { checkServerVersion } from './check-version.js';
@@ -114,6 +121,12 @@ export interface SpeechCaptureOptions {
    * (docs/usage/client.md#steps-in-the-report). Default `true`.
    */
   speechCaptureSteps: boolean;
+  /**
+   * The screen reader on the VM, which decides the keys of `keys` (docs/usage/client.md#screen-reader-keys):
+   * `'nvda'` or `'jaws'` (experimental). Default: `SR_SPEECH_SCREEN_READER`, then `'nvda'`. Set it per
+   * Playwright project to run one suite with both.
+   */
+  speechCaptureScreenReader: ScreenReaderName;
 }
 
 /** The page-bound native input fixtures (docs/usage/native-input.md). */
@@ -201,6 +214,8 @@ export interface Workers extends SpeechCaptureWorkerOptions {
 }
 
 export interface Fixtures extends NativeInputFixtures, SpeechCaptureOptions {
+  /** The keys of the screen reader `speechCaptureScreenReader` names. */
+  keys: ScreenReaderKeys;
   speech: SpeechCapture;
   speechClient: SpeechCapture & NativeInput;
   speechKeyOptions: ReturnType<typeof keyGuard>;
@@ -224,6 +239,15 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
     speechCaptureGuard: [true, { option: true }],
     speechCaptureRecordDefaults: [{}, { option: true }],
     speechCaptureSteps: [true, { option: true }],
+    // The environment's value is checked where `keys` uses it: a typo is an error of the test.
+    speechCaptureScreenReader: [
+      (deps.env[SCREEN_READER_ENV]?.trim() || 'nvda') as ScreenReaderName,
+      { option: true },
+    ],
+
+    keys: async ({ speechCaptureScreenReader }, use) => {
+      await use(keysFor(checkScreenReaderName(speechCaptureScreenReader)));
+    },
 
     speechBridgeUrl: [
       async ({ speechCaptureUrl }, use, workerInfo) => {

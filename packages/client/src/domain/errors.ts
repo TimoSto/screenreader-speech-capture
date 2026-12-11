@@ -363,6 +363,23 @@ function describeCause(cause: unknown): string | undefined {
   return inner instanceof Error ? inner.message : cause.message;
 }
 
+/**
+ * A test asked for a key that its screen reader has no key for (`keys.nextLink` with JAWS): pressing
+ * another screen reader's key would test something else. Ask `keys.supports` to skip instead.
+ */
+export class ScreenReaderKeyError extends Error {
+  override name = 'ScreenReaderKeyError';
+  constructor(
+    readonly screenReader: string,
+    readonly command: string,
+  ) {
+    super(
+      `${screenReader.toUpperCase()} has no key for ${command}: ask keys.supports('${command}') ` +
+        'to skip the test for such a screen reader',
+    );
+  }
+}
+
 /** The config file or a configured value is invalid, or the file can't be read or written. */
 export class ClientConfigError extends Error {
   override name = 'ClientConfigError';
