@@ -373,15 +373,15 @@ Steps:
     - [x] A help link to the screen reader steps lands on that heading and reads it
     - [x] An unreachable bridge is announced; **Try again** recovers
   - `setup/speech-test.spec.ts`: the speech test
-    - [ ] **Listen**, **Send Insert+T** and **Stop** say whether they are available and keep the
+    - [x] **Listen**, **Send Insert+T** and **Stop** say whether they are available and keep the
           focus; why keys can't be sent is read
-    - [ ] On another machine, progress and each outcome (arrived, nothing, failed, connection lost)
+    - [x] On another machine, progress and each outcome (arrived, nothing, failed, connection lost)
           are announced, never the spoken text itself; the arrived list and the hints can be read
           afterwards
-    - [ ] On the bridge's machine, progress isn't announced, only the outcome, and the arrived list
+    - [x] On the bridge's machine, progress isn't announced, only the outcome, and the arrived list
           is hidden
-    - [ ] The question before sending keys during a session is read; **Cancel** returns the focus
-    - [ ] Leaving the tab stops a running test without a late announcement
+    - [x] The question before sending keys during a session is read; **Cancel** returns the focus
+    - [x] Leaving the tab stops a running test without a late announcement
   - `instructions.spec.ts`: following the setup instructions
     - [ ] Headings lead to each step, for NVDA and JAWS separately; steps are numbered lists
     - [ ] Commands are read line by line, character by character if asked
