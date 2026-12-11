@@ -51,13 +51,15 @@
   }
 
   let retryButton = $state<HTMLElement>();
+  let firstHeading = $state<HTMLElement>();
 
   async function retry(): Promise<void> {
     await configStore.refresh();
     await tick();
     // The progress bar replaced the button. It only comes back if the read failed; then it gets the
-    // focus again.
-    retryButton?.focus();
+    // focus again. Otherwise the settings did, and the first section's heading takes the focus, so
+    // a screen reader says that they are there instead of nothing.
+    (retryButton ?? firstHeading)?.focus();
   }
 
   onMount(() => {
@@ -80,7 +82,8 @@
     <RestartSummary changes={waiting} reachable={configStore.reachable} onRefresh={checkAgain} />
 
     <section class="part" aria-labelledby="capture-heading">
-      <h2 id="capture-heading">Speech capture</h2>
+      <!-- Takes the focus after a successful Try again (`retry`). -->
+      <h2 id="capture-heading" tabindex="-1" bind:this={firstHeading}>Speech capture</h2>
       <SettingsForm
         name="speech capture"
         settings={[TCP_PORT, TEXT_ENCODING, BUFFER_SIZE]}
