@@ -166,8 +166,8 @@ history (`screenreader/shell/navigation.spec.ts`), the header's status
 (`screenreader/monitor/speech-log.spec.ts`), its toolbar's marker, clear and delete
 (`screenreader/monitor/log-actions.spec.ts`), the log hidden on the screen reader's machine
 (`screenreader/monitor/hidden-log.spec.ts`), the Settings page's fields and saving
-(`screenreader/settings/fields.spec.ts`) and the Setup check (`screenreader/setup/check.spec.ts`)
-exist; the other use cases are
+(`screenreader/settings/fields.spec.ts`), the Setup check (`screenreader/setup/check.spec.ts`) and
+its speech test (`screenreader/setup/speech-test.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header and the navigation rail
 every page has), so `pnpm e2e:screenreader monitor/` runs one page's tests.
@@ -223,12 +223,13 @@ and only reads it.
 `screenreader/harness/fixtures.ts` has a `test` for each, all with the client's fixture, so
 `open(page)` opens that UI:
 
-| `test`          | The UI in front of                   |
-| --------------- | ------------------------------------ |
-| `test`          | a bridge under test (`bridge`)                           |
-| `hiddenTest`    | a bridge under test, as if opened on its machine: no log |
-| `stubbedTest`   | the stub (`stub`)                                        |
-| `installedTest` | the recording bridge, its own `/ui/`                     |
+| `test`              | The UI in front of                                       |
+| ------------------- | -------------------------------------------------------- |
+| `test`              | a bridge under test (`bridge`)                           |
+| `hiddenTest`        | a bridge under test, as if opened on its machine: no log |
+| `hiddenStubbedTest` | the stub, as if opened on its bridge's machine           |
+| `stubbedTest`       | the stub (`stub`)                                        |
+| `installedTest`     | the recording bridge, its own `/ui/`                     |
 
 ## What we test, and how deeply
 
@@ -465,7 +466,7 @@ The fake voice speaks the socket voice's
 | read the speech log                         | the `speechLog` fixture                                                                                     |
 | know which UI the test has                  | the `mounted` option, set by the project                                                                    |
 | script what the bridge answers              | the `stub` fixture (`ui/stubbed/fixtures.ts`)                                                               |
-| get the VM's browser on a UI                | `test`, `hiddenTest`, `stubbedTest` or `installedTest` (`screenreader/harness/fixtures.ts`)                 |
+| get the VM's browser on a UI                | `test`, `stubbedTest`, `installedTest` or a hidden one (`screenreader/harness/fixtures.ts`)                 |
 | send a screen reader command                | `recordKeys(nvda.readTitle)` (`screenreader/harness/nvda.ts`), its `.text`                                  |
 | open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/harness/fixtures.ts`)                                          |
 | test a new page's title, landmarks, headings, reading and tab stops | `announcesTitle`, `walksLandmarks`, `walksHeadings`, `readsWholePage`, `walksTabStops` in `<page>/structure.spec.ts` (`screenreader/harness/page-structure.ts`) |
