@@ -5,10 +5,10 @@
 import { getConfig, updateConfig } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
 import { tabTo } from '../harness/keys.js';
-import { nvda } from '../harness/nvda.js';
 import { STATE } from '../harness/page-structure.js';
 import { bufferField, select } from '../harness/settings.js';
 import { button } from '../harness/ui.js';
+import { pageKeys } from '../harness/page-keys.js';
 
 // NVDA's word for a field whose value is refused (default settings, recorded on the VM).
 const INVALID = /\binvalid entry\b/i;
@@ -28,6 +28,7 @@ test('every field says its label, value and help, in browse mode and in focus mo
   speech,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await openAndListen(page, speech, PATH);
   const fields = [
@@ -38,17 +39,17 @@ test('every field says its label, value and help, in browse mode and in focus mo
   ];
 
   // Browse mode: the field key, from the top. It stops at the buttons too.
-  await recordKeys(nvda.top);
+  await recordKeys(keys.top);
   for (const { name, value, help } of fields) {
-    const field = await walkTo(nvda.nextField, { words: name }, { max: 4 });
+    const field = await walkTo(keys.nextField, { words: name }, { max: 4 });
     const said = [...(value === null ? [] : [value]), help].map((words) => ({ words }));
     expect(field, name).toSay(said);
   }
 
   // Focus mode: Tab, with the Save and Revert buttons between the sections.
-  await recordKeys(nvda.top);
+  await recordKeys(keys.top);
   for (const { name, value, help } of fields) {
-    const field = await walkTo(nvda.tab, { words: name });
+    const field = await walkTo(pageKeys.tab, { words: name });
     const said = [...(value === null ? [] : [value]), help].map((words) => ({ words }));
     expect(field, name).toSay(said);
   }
@@ -56,24 +57,24 @@ test('every field says its label, value and help, in browse mode and in focus mo
 
 stubbedTest(
   'a checkbox says its label, state and help, and its change',
-  async ({ page, speech, recordKeys, walkTo }) => {
+  async ({ page, speech, recordKeys, walkTo, keys }) => {
     // The stub's bridge has Playwright off, and no flag that sets it.
     await openAndListen(page, speech, `./${PATH}`);
     const checkbox = page.getByRole('checkbox', { name: 'Playwright server' });
     await expect(checkbox).not.toBeChecked();
 
-    await recordKeys(nvda.top);
-    const browse = await walkTo(nvda.nextField, { words: 'Playwright server' });
+    await recordKeys(keys.top);
+    const browse = await walkTo(keys.nextField, { words: 'Playwright server' });
     expect(browse).toSay([{ words: 'not checked' }, { words: PLAYWRIGHT_HELP }]);
 
-    const focused = await tabTo({ recordKeys, walkTo }, { words: 'Playwright server' });
+    const focused = await tabTo({ recordKeys, walkTo, keys }, { words: 'Playwright server' });
     expect(focused).toSay([{ words: 'not checked' }, { words: PLAYWRIGHT_HELP }]);
     await expect(checkbox).toBeFocused();
 
-    const checked = await recordKeys(nvda.space);
+    const checked = await recordKeys(pageKeys.space);
     expect(checked).toSay(STATE.checked);
     await expect(checkbox).toBeChecked();
-    const unchecked = await recordKeys(nvda.space);
+    const unchecked = await recordKeys(pageKeys.space);
     expect(unchecked).toSay({ words: 'not checked' });
     await expect(checkbox).not.toBeChecked();
   },
@@ -84,22 +85,23 @@ test('a list opens, reads its options and takes a choice with the keyboard', asy
   speech,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await openAndListen(page, speech, PATH);
   const encoding = select(page, 'Text encoding');
-  await tabTo({ recordKeys, walkTo }, { words: 'Text encoding' });
+  await tabTo({ recordKeys, walkTo, keys }, { words: 'Text encoding' });
   await expect(encoding).toBeFocused();
 
   // Tab to a combobox switches NVDA to focus mode, so the keys reach the list. NVDA says the list
   // and its selected option with its position, not "expanded" (recorded on the VM).
-  const opened = await recordKeys(nvda.enter);
+  const opened = await recordKeys(pageKeys.enter);
   expect(opened).toSay([{ words: 'windows-1252 (Western European)' }, /\b4 of 15\b/]);
   await expect(encoding).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('option', { name: 'windows-1253 (Greek)' })).toBeVisible();
 
-  const next = await recordKeys(nvda.down);
+  const next = await recordKeys(pageKeys.down);
   expect(next).toSay({ words: 'windows-1253 (Greek)' });
-  const chosen = await recordKeys(nvda.enter);
+  const chosen = await recordKeys(pageKeys.enter);
   expect(chosen).toSay({ words: 'windows-1253 (Greek)' });
   await expect(encoding).toContainText('windows-1253 (Greek)');
   await expect(encoding).toBeFocused();
@@ -110,50 +112,51 @@ test('Save and Revert say their section, and that they are unavailable until som
   speech,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await openAndListen(page, speech, PATH);
-  await tabTo({ recordKeys, walkTo }, { words: 'Speech buffer size' });
+  await tabTo({ recordKeys, walkTo, keys }, { words: 'Speech buffer size' });
 
-  const save = await recordKeys(nvda.tab);
+  const save = await recordKeys(pageKeys.tab);
   expect(save).toSay([{ words: 'Save speech capture settings' }, STATE.unavailable]);
-  const revert = await recordKeys(nvda.tab);
+  const revert = await recordKeys(pageKeys.tab);
   expect(revert).toSay([{ words: 'Revert speech capture settings' }, STATE.unavailable]);
 
   // Changed through the browser, which focuses the field: typing isn't what is tested.
   await speech.record(() => bufferField(page).fill('500'));
-  const available = await recordKeys(nvda.tab);
+  const available = await recordKeys(pageKeys.tab);
   expect(available).toSay({ words: 'Save speech capture settings' });
   expect(available).not.toSay(STATE.unavailable);
-  const again = await recordKeys(nvda.tab);
+  const again = await recordKeys(pageKeys.tab);
   expect(again).toSay({ words: 'Revert speech capture settings' });
   expect(again).not.toSay(STATE.unavailable);
 });
 
 // A save announces Saved, with the restart note when one is needed, every time; the focus stays.
-test('a save is announced', async ({ page, speech, bridge, recordKeys, walkTo }) => {
+test('a save is announced', async ({ page, speech, bridge, recordKeys, walkTo, keys }) => {
   await openAndListen(page, speech, PATH);
-  await tabTo({ recordKeys, walkTo }, { words: 'Speech buffer size' });
+  await tabTo({ recordKeys, walkTo, keys }, { words: 'Speech buffer size' });
   const size = bufferField(page);
 
   // With the button: the new value waits for a restart.
   await speech.record(() => size.fill('500'));
-  await recordKeys(nvda.tab);
-  const first = await recordKeys(nvda.enter);
+  await recordKeys(pageKeys.tab);
+  const first = await recordKeys(pageKeys.enter);
   expect(first).toSay({ words: SAVED_RESTART });
   await expect(button(page, 'Save speech capture settings')).toBeFocused();
   expect((await getConfig(bridge)).buffer.maxEntries).toBe(10_000);
 
   // With Enter in the field: back to the value in use, which needs no restart.
-  await recordKeys(nvda.shiftTab);
+  await recordKeys(pageKeys.shiftTab);
   await speech.record(() => size.fill('10000'));
-  const second = await recordKeys(nvda.enter);
+  const second = await recordKeys(pageKeys.enter);
   expect(second).toSay(/\bSaved\.?(?!\s*Restart)/i);
   expect(second).not.toSay({ words: 'Restart the bridge' });
   await expect(size).toBeFocused();
 
   // Once more: said again, though it is the same message.
   await speech.record(() => size.fill('500'));
-  const third = await recordKeys(nvda.enter);
+  const third = await recordKeys(pageKeys.enter);
   expect(third).toSay({ words: SAVED_RESTART });
   await expect(size).toBeFocused();
 });
@@ -163,29 +166,30 @@ test('an invalid value moves the focus to its field, which says invalid and why'
   speech,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await openAndListen(page, speech, PATH);
-  await tabTo({ recordKeys, walkTo }, { words: 'Speech buffer size' });
+  await tabTo({ recordKeys, walkTo, keys }, { words: 'Speech buffer size' });
   await speech.record(() => bufferField(page).fill('lots'));
-  await recordKeys(nvda.tab);
+  await recordKeys(pageKeys.tab);
   await expect(button(page, 'Save speech capture settings')).toBeFocused();
 
-  const refused = await recordKeys(nvda.enter);
+  const refused = await recordKeys(pageKeys.enter);
   await expect(bufferField(page)).toBeFocused();
   expect(refused).toSay([{ words: 'Speech buffer size' }, INVALID, WHOLE_NUMBER]);
 });
 
 stubbedTest(
   'a refusal of the bridge is heard, at the field it names',
-  async ({ page, speech, stub, recordKeys, walkTo }) => {
+  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
     stub.refuse('PUT /config', 'INVALID_REQUEST', 'buffer.maxEntries: too large for this VM', {
       field: 'buffer.maxEntries',
     });
     await openAndListen(page, speech, `./${PATH}`);
-    await tabTo({ recordKeys, walkTo }, { words: 'Speech buffer size' });
+    await tabTo({ recordKeys, walkTo, keys }, { words: 'Speech buffer size' });
     await speech.record(() => bufferField(page).fill('500'));
 
-    const refused = await recordKeys(nvda.enter);
+    const refused = await recordKeys(pageKeys.enter);
     expect(refused).toSay([
       { words: 'Speech buffer size: too large for this VM.' },
       { words: 'Nothing was saved.' },
@@ -201,11 +205,12 @@ test('a setting waiting for a restart says Restart pending and the value in use'
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await updateConfig(bridge, { buffer: { maxEntries: 500 } });
   await openAndListen(page, speech, PATH);
 
-  const focused = await tabTo({ recordKeys, walkTo }, { words: 'Speech buffer size' });
+  const focused = await tabTo({ recordKeys, walkTo, keys }, { words: 'Speech buffer size' });
   expect(focused).toSay([
     { words: '500' },
     { words: 'Restart pending, in use: 10000.' },
@@ -223,14 +228,15 @@ test('the box of pending changes', async ({
   recordKeys,
   walkKeys,
   walkTo,
+  keys,
 }) => {
   await updateConfig(bridge, { buffer: { maxEntries: 500 }, log: { level: 'debug' } });
   await openAndListen(page, speech, PATH);
 
   // The heading key finds it first, before the sections; the arrows read its list.
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextHeadingAt(2), { words: '2 changes wait for a restart' }, { max: 1 });
-  const read = await walkKeys(nvda.down, { until: { words: 'Check again' } });
+  await recordKeys(keys.top);
+  await walkTo(keys.nextHeadingAt(2), { words: '2 changes wait for a restart' }, { max: 1 });
+  const read = await walkKeys(pageKeys.down, { until: { words: 'Check again' } });
   expect(read).toSay([
     /Speech buffer size:\s+10000\s+(?:→|right arrow)?\s*500/,
     /Log level:\s+info\s+(?:→|right arrow)?\s*debug/,
@@ -240,13 +246,13 @@ test('the box of pending changes', async ({
   // Without a restart: the answer is said, and the focus stays on the button. The arrows left
   // NVDA's cursor on it, so Enter activates it.
   const check = page.getByRole('button', { name: 'Check again' });
-  const still = await recordKeys(nvda.enter);
+  const still = await recordKeys(pageKeys.enter);
   expect(still).toSay({ words: 'Checked: 2 changes wait for a restart.' });
   await expect(check).toBeFocused();
 
   // After the restart the box goes away with its button: the focus goes to the answer.
   await restartBridge();
-  const done = await recordKeys(nvda.enter);
+  const done = await recordKeys(pageKeys.enter);
   expect(done).toSay({ words: 'No changes wait for a restart.' });
   await expect(page.getByRole('status').filter({ hasText: 'No changes wait' })).toBeFocused();
   await expect(check).toHaveCount(0);
@@ -258,12 +264,13 @@ test('a setting set by a flag is read as label, value and what sets it', async (
   recordKeys,
   walkKeys,
   walkTo,
+  keys,
 }) => {
   await openAndListen(page, speech, PATH);
   // The harness starts the bridge under test with `--tcp-port 0`.
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextHeadingAt(2), { words: 'Speech capture' }, { max: 2 });
-  const read = await walkKeys(nvda.down, {
+  await recordKeys(keys.top);
+  await walkTo(keys.nextHeadingAt(2), { words: 'Speech capture' }, { max: 2 });
+  const read = await walkKeys(pageKeys.down, {
     until: { words: 'Change it where the bridge is started' },
   });
   expect(read).toSayInOrder([
@@ -277,17 +284,17 @@ test('a setting set by a flag is read as label, value and what sets it', async (
 
 // The color theme is a named group; each choice is read once with its description and changes with
 // the arrows.
-test('the color theme group', async ({ page, speech, recordKeys, walkTo }) => {
+test('the color theme group', async ({ page, speech, recordKeys, walkTo, keys }) => {
   await openAndListen(page, speech, PATH);
   // The section's landmark, then Tab: the group is one stop, on the checked theme.
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextLandmark, /^Appearance\b/);
-  const light = await recordKeys(nvda.tab);
+  await recordKeys(keys.top);
+  await walkTo(keys.nextLandmark, /^Appearance\b/);
+  const light = await recordKeys(pageKeys.tab);
   expect(light).toSay([{ words: 'Color theme' }, { words: 'Light' }, STATE.checked]);
   expect(light).toSay({ words: 'Default light scheme' }, { times: 1 });
 
   // Radio buttons take the arrows in focus mode: the next one is checked.
-  const dark = await recordKeys(nvda.down);
+  const dark = await recordKeys(pageKeys.down);
   expect(dark).toSay([{ words: 'Dark' }, STATE.checked]);
   expect(dark).toSay({ words: 'Default dark scheme' }, { times: 1 });
   await expect(page.getByRole('radio', { name: /^Dark Default/ })).toBeChecked();
@@ -296,14 +303,14 @@ test('the color theme group', async ({ page, speech, recordKeys, walkTo }) => {
 
 stubbedTest(
   'unreadable settings are announced, and Try again shows them',
-  async ({ page, speech, stub, recordKeys, walkTo }) => {
+  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
     stub.down();
     const loaded = await openAndListen(page, speech, `./${PATH}`);
     expect(loaded).toSay({ words: "The bridge is not reachable, so its settings can't be read." });
 
-    await tabTo({ recordKeys, walkTo }, { words: 'Try again' });
+    await tabTo({ recordKeys, walkTo, keys }, { words: 'Try again' });
     stub.up();
-    const shown = await recordKeys(nvda.enter, { quietFor: 2000 });
+    const shown = await recordKeys(pageKeys.enter, { quietFor: 2000 });
     await expect(bufferField(page)).toHaveValue('10000');
     // The button went away: the first section's heading has the focus and says so.
     expect(shown).toSay({ words: 'Speech capture' });

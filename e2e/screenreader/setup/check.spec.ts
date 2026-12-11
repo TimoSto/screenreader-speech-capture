@@ -5,8 +5,8 @@ import type { SayPattern } from '@screenreader-speech-capture/client/playwright'
 import type { StubBridge } from '../../support/stub-bridge.js';
 import { expect, openAndListen, PAGE_LOAD, stubbedTest, test } from '../harness/fixtures.js';
 import { tabIn, type Keys } from '../harness/keys.js';
-import { nvda } from '../harness/nvda.js';
 import { button } from '../harness/ui.js';
+import { pageKeys } from '../harness/page-keys.js';
 
 const PATH = './setup';
 
@@ -46,15 +46,15 @@ function mixedStatus(stub: StubBridge) {
 // belong to.
 stubbedTest(
   'the status rows and their links',
-  async ({ page, speech, stub, recordKeys, walkKeys, walkTo }) => {
+  async ({ page, speech, stub, recordKeys, walkKeys, walkTo, keys }) => {
     mixedStatus(stub);
     await openAndListen(page, speech, PATH);
     await expect(warningRows(page)).toHaveCount(2);
 
     // The arrows from the "Status" heading through the list, up to the button after it.
-    await recordKeys(nvda.top);
-    await walkTo(nvda.nextHeadingAt(2), { words: 'Status' }, { max: 1 });
-    const read = await walkKeys(nvda.down, { until: { words: 'Check again' }, max: 30 });
+    await recordKeys(keys.top);
+    await walkTo(keys.nextHeadingAt(2), { words: 'Status' }, { max: 1 });
+    const read = await walkKeys(pageKeys.down, { until: { words: 'Check again' }, max: 30 });
     for (const row of [
       ['Speech listener', 'Listening on port 4449 (windows-1252)'],
       // NVDA reads the voice's name "sscEnglish" as two words (recorded on the VM).
@@ -70,13 +70,13 @@ stubbedTest(
     expect(read).toSay({ words: 'Warning' }, { times: 2 });
 
     // The links, with Tab: a library says it is on GitHub, a help link which row it helps with.
-    const robotjs = await tabInStatus({ recordKeys, walkTo }, { words: 'robotjs' });
+    const robotjs = await tabInStatus({ recordKeys, walkTo, keys }, { words: 'robotjs' });
     expect(robotjs).toSay(onGitHub('robotjs'));
-    const koffi = await recordKeys(nvda.tab);
+    const koffi = await recordKeys(pageKeys.tab);
     expect(koffi).toSay(onGitHub('koffi'));
-    const help = await recordKeys(nvda.tab);
+    const help = await recordKeys(pageKeys.tab);
     expect(help).toSay({ words: 'Bringing the browser to the front (help for Window focus)' });
-    const services = await walkTo(nvda.tab, { words: 'help for Playwright MCP' }, { max: 3 });
+    const services = await walkTo(pageKeys.tab, { words: 'help for Playwright MCP' }, { max: 3 });
     expect(services).toSay({ words: 'Child services (help for Playwright MCP)' });
   },
 );
@@ -86,17 +86,18 @@ test('Check again announces the number of warnings, every time, and keeps the fo
   speech,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   // The bridge under test: no native input, and window focus only where the platform has it.
   await openAndListen(page, speech, PATH);
   const warnings = await warningRows(page).count();
   const result = `Checked: ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}.`;
-  await tabInStatus({ recordKeys, walkTo }, { words: 'Check again' });
+  await tabInStatus({ recordKeys, walkTo, keys }, { words: 'Check again' });
   const check = button(page, 'Check again');
   await expect(check).toBeFocused();
 
   for (const time of ['first', 'second']) {
-    const checked = await recordKeys(nvda.enter);
+    const checked = await recordKeys(pageKeys.enter);
     expect(checked, time).toSay({ words: result });
     await expect(check, time).toBeFocused();
   }
@@ -107,18 +108,22 @@ test('the help link to the screen reader steps lands on that heading and reads i
   speech,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   // No voice has connected to the bridge under test: "Voice connected" offers its help.
   await openAndListen(page, speech, PATH);
-  const link = await tabInStatus({ recordKeys, walkTo }, { words: 'help for Voice connected' });
+  const link = await tabInStatus(
+    { recordKeys, walkTo, keys },
+    { words: 'help for Voice connected' },
+  );
   expect(link).toSay({ words: 'Select the voice (help for Voice connected)' });
 
-  const followed = await recordKeys(nvda.enter, PAGE_LOAD);
+  const followed = await recordKeys(pageKeys.enter, PAGE_LOAD);
   await expect(page).toHaveURL(/\/setup\/instructions#screen-reader-heading$/);
   await expect(page.getByRole('heading', { level: 2, name: 'Screen reader' })).toBeInViewport();
   expect(followed).toSay({ words: 'Screen reader' });
   // Reading on goes on from the heading: its first line, not the top of the page.
-  const next = await recordKeys(nvda.down);
+  const next = await recordKeys(pageKeys.down);
   expect(next).toSay({
     words: 'Select the socket voice of the language your screen reader speaks',
   });
@@ -126,16 +131,16 @@ test('the help link to the screen reader steps lands on that heading and reads i
 
 stubbedTest(
   'an unreachable bridge is announced, and Try again recovers',
-  async ({ page, speech, stub, recordKeys, walkTo }) => {
+  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
     stub.down();
     const loaded = await openAndListen(page, speech, PATH);
     expect(loaded).toSay({ words: 'The bridge is not reachable.' });
 
-    const retry = await tabInStatus({ recordKeys, walkTo }, { words: 'Try again' });
+    const retry = await tabInStatus({ recordKeys, walkTo, keys }, { words: 'Try again' });
     expect(retry).toSay({ words: 'Try again' });
     stub.up();
     // The stub's bridge is fine: no warnings. The button is the same, with its usual name.
-    const recovered = await recordKeys(nvda.enter);
+    const recovered = await recordKeys(pageKeys.enter);
     expect(recovered).toSay({ words: 'Checked: no warnings.' });
     await expect(button(page, 'Check again')).toBeFocused();
     await expect(statusList(page)).toBeVisible();

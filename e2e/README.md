@@ -265,26 +265,27 @@ test('Clear speech is listed but unavailable on an empty log', async ({
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   // Open the page and wait until NVDA has read all of it.
   await openAndListen(page, speech);
 
   // A walk starts somewhere visible: the top, then NVDA's key for the next button.
-  await recordKeys(nvda.top);
-  const listed = await walkTo(nvda.nextButton, { words: 'Clear speech' });
+  await recordKeys(keys.top);
+  const listed = await walkTo(keys.nextButton, { words: 'Clear speech' });
   // A state in NVDA's words (`STATE`); role words are never asserted.
   expect(listed).toSay(STATE.unavailable);
 
   // Each key is a step of its own, asserted with the client's matchers.
-  const first = await tabToToolbar({ recordKeys, walkTo }, OUTSIDE);
+  const first = await tabToToolbar({ recordKeys, walkTo, keys }, OUTSIDE);
   expect(first).toSay({ words: 'Add marker' });
-  const past = await recordKeys(nvda.tab);
+  const past = await recordKeys(pageKeys.tab);
   expect(past).not.toSay({ words: 'Clear speech' });
 
   // A change happens on the bridge under test; wait for the page's sign before the next key.
   await sayLine(bridge, 'something to clear');
   await expect(button(page, 'Clear speech')).not.toHaveAttribute('disabled');
-  const back = await recordKeys(nvda.shiftTab);
+  const back = await recordKeys(pageKeys.shiftTab);
   expect(back).toSay({ words: 'Clear speech' });
   // Not only speech: the page shows where the focus is.
   await expect(button(page, 'Clear speech')).toBeFocused();
@@ -304,26 +305,27 @@ test('Clear speech is listed but unavailable on an empty log', async ({
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   // Open the page and wait until NVDA has read all of it.
   await openAndListen(page, speech);
 
   // A walk starts somewhere visible: the top, then NVDA's key for the next button.
-  await recordKeys(nvda.top);
-  const listed = await walkTo(nvda.nextButton, { words: 'Clear speech' });
+  await recordKeys(keys.top);
+  const listed = await walkTo(keys.nextButton, { words: 'Clear speech' });
   // A state in NVDA's words (`STATE`); role words are never asserted.
   expect(listed).toSay(STATE.unavailable);
 
   // Each key is a step of its own, asserted with the client's matchers.
-  const first = await tabToToolbar({ recordKeys, walkTo }, OUTSIDE);
+  const first = await tabToToolbar({ recordKeys, walkTo, keys }, OUTSIDE);
   expect(first).toSay({ words: 'Add marker' });
-  const past = await recordKeys(nvda.tab);
+  const past = await recordKeys(pageKeys.tab);
   expect(past).not.toSay({ words: 'Clear speech' });
 
   // A change happens on the bridge under test; wait for the page's sign before the next key.
   await sayLine(bridge, 'something to clear');
   await expect(button(page, 'Clear speech')).not.toHaveAttribute('disabled');
-  const back = await recordKeys(nvda.shiftTab);
+  const back = await recordKeys(pageKeys.shiftTab);
   expect(back).toSay({ words: 'Clear speech' });
   // Not only speech: the page shows where the focus is.
   await expect(button(page, 'Clear speech')).toBeFocused();
@@ -432,7 +434,7 @@ has are in the [reference](#screen-reader-tests-reference).
 - **The client's fixture.** The tests use the client's
   [fixture](../docs/usage/client.md#playwright-fixture) with `workers: 1`; the browser runs on the VM.
 - **Native keys, to the VM only.** Screen reader commands are native keys: `recordKeys` with a name
-  of `screenreader/harness/nvda.ts`. Playwright's keyboard doesn't reach the screen reader. Keys go
+  of the client's `keys` fixture ([Screen reader keys](../docs/usage/client.md#screen-reader-keys)) or of `screenreader/harness/page-keys.ts`. Playwright's keyboard doesn't reach the screen reader. Keys go
   through the recording bridge. The bridge under test has no native input, so what needs **Send
   Insert+T** to be available is tested in front of the stub.
 - **Record every step.** Speech has no end sign, so each step is a recording (`recordKeys`,
@@ -448,7 +450,7 @@ has are in the [reference](#screen-reader-tests-reference).
   hear what a user with the defaults hears. So the recording of a page holds its title and then
   everything on it, and an assertion picks the utterance it means with a pattern the rest of the
   page doesn't match. A test of reading the page starts that itself (NVDA: `Insert+Down`,
-  `nvda.sayAll`), so it doesn't depend on the setting.
+  `keys.sayAll`), so it doesn't depend on the setting.
 - **A bridge under test or stub per test.** Everything that changes something happens there. On the
   recording bridge, apart from what the fixture does, tests don't start, end, clear or delete
   sessions, add no markers and save no settings.
@@ -468,7 +470,7 @@ has are in the [reference](#screen-reader-tests-reference).
     "number" for "#" (`numbered` in `harness/patterns.ts`) or a line that has to be only `space`.
   - A plain string matches anywhere, also inside a word, so it isn't used for a name.
 - **A walk starts somewhere visible.** A walk to an element is `walkTo(key, until)` after a visible
-  start: `recordKeys(nvda.top)`, a landmark or a heading key. `until` ignores case like `toSay`, so
+  start: `recordKeys(keys.top)`, a landmark or a heading key. `until` ignores case like `toSay`, so
   it takes no `/…/i`. Leave `max` out (default 20) unless the layout says the end is near, such as
   `max: 1` for the next heading
   ([Walking to a known end](../docs/usage/client.md#walking-to-a-known-end)).
@@ -580,7 +582,7 @@ e2e/                              listed in pnpm-workspace.yaml
       fixtures.ts                 the test objects, openAndListen(), PAGE_LOAD, ANNOUNCEMENT
       environment.ts              reads the variables and .env.local
       preflight.ts                checks the setup before the first test
-      nvda.ts                     NVDA's keys by purpose
+      page-keys.ts                the keys of the page and the browser (Tab, Enter, …)
       keys.ts                     getting around by key: tabTo, tabIn, inOtherMode, …
       ui.ts                       locators every page uses: button, dialog, status
       shell.ts, monitor.ts,       each area's page objects and helpers (the Monitor's
@@ -614,7 +616,7 @@ The fake voice speaks the socket voice's
 | know which UI the test has                  | the `mounted` option, set by the project                                                                    |
 | script what the bridge answers              | the `stub` fixture (`ui/stubbed/fixtures.ts`)                                                               |
 | get the VM's browser on a UI                | `test`, `stubbedTest`, `installedTest`, `localTest` or `localStubbedTest` (`screenreader/harness/fixtures.ts`)                 |
-| send a screen reader command                | `recordKeys(nvda.readTitle)` (`screenreader/harness/nvda.ts`), its `.text`                                  |
+| send a screen reader command                | `recordKeys(keys.readTitle)` (the client's `keys` fixture), its `.text`                                  |
 | open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/harness/fixtures.ts`)                                          |
 | get to an element by key                    | `tabTo`, `tabIn` (landmark, then `Tab`), `toHeading`, `follow` (`screenreader/harness/keys.ts`)             |
 | press keys in the other NVDA mode           | `inOtherMode` (`screenreader/harness/keys.ts`)                                                              |

@@ -5,17 +5,20 @@ import type {
   NativeInputFixtures,
   RecordKeys,
   SayPattern,
+  ScreenReaderKeys,
 } from '@screenreader-speech-capture/client/playwright';
 import { expect, PAGE_LOAD } from './fixtures.js';
-import { nvda } from './nvda.js';
+import { pageKeys } from './page-keys.js';
 
 /** The fixtures that press keys. */
-export type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
+export type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'> & {
+  keys: ScreenReaderKeys;
+};
 
 /** From the top, `Tab` until `until`; returns that `Tab`. */
-export async function tabTo({ recordKeys, walkTo }: Keys, until: SayPattern) {
-  await recordKeys(nvda.top);
-  return walkTo(nvda.tab, until);
+export async function tabTo({ recordKeys, walkTo, keys }: Keys, until: SayPattern) {
+  await recordKeys(keys.top);
+  return walkTo(pageKeys.tab, until);
 }
 
 /**
@@ -23,25 +26,25 @@ export async function tabTo({ recordKeys, walkTo }: Keys, until: SayPattern) {
  * (at most `max`); returns that `Tab`.
  */
 export async function tabIn(
-  { recordKeys, walkTo }: Keys,
+  { recordKeys, walkTo, keys }: Keys,
   landmark: SayPattern,
   until: SayPattern,
   { max }: { max?: number } = {},
 ) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextLandmark, landmark, { max: 4 });
-  return walkTo(nvda.tab, until, { max });
+  await recordKeys(keys.top);
+  await walkTo(keys.nextLandmark, landmark, { max: 4 });
+  return walkTo(pageKeys.tab, until, { max });
 }
 
 /** From the top, the heading key until `heading`. */
-export async function toHeading({ recordKeys, walkTo }: Keys, heading: SayPattern) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextHeading, heading);
+export async function toHeading({ recordKeys, walkTo, keys }: Keys, heading: SayPattern) {
+  await recordKeys(keys.top);
+  await walkTo(keys.nextHeading, heading);
 }
 
 /** `Enter` on a link to another page: what is said until the new page has been read. */
 export async function follow({ recordKeys }: Keys, page: Page, url: RegExp) {
-  const followed = await recordKeys(nvda.enter, PAGE_LOAD);
+  const followed = await recordKeys(pageKeys.enter, PAGE_LOAD);
   await expect(page).toHaveURL(url);
   return followed;
 }
@@ -54,11 +57,15 @@ export async function follow({ recordKeys }: Keys, page: Page, url: RegExp) {
  * neither the fixture nor this helper can tell which mode NVDA is in: say at the call site which
  * mode `fn` needs.
  */
-export async function inOtherMode<T>(recordKeys: RecordKeys, fn: () => Promise<T>): Promise<T> {
-  await recordKeys(nvda.toggleMode);
+export async function inOtherMode<T>(
+  recordKeys: RecordKeys,
+  keys: ScreenReaderKeys,
+  fn: () => Promise<T>,
+): Promise<T> {
+  await recordKeys(keys.toggleMode);
   try {
     return await fn();
   } finally {
-    await recordKeys(nvda.toggleMode);
+    await recordKeys(keys.toggleMode);
   }
 }
