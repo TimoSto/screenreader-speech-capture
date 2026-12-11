@@ -4,7 +4,7 @@
 import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
 import { listSessions, startSession } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
-import { inBrowseMode, tabIn, type Keys } from '../harness/keys.js';
+import { inOtherMode, tabIn, type Keys } from '../harness/keys.js';
 import { liveSessionWithEntry, nameField, openDialog, runField } from '../harness/monitor.js';
 import { nvda } from '../harness/nvda.js';
 import { numbered } from '../harness/patterns.js';
@@ -174,7 +174,7 @@ test('Escape and Cancel close the start dialog, start nothing and return the foc
 
   // Reading the open dialog from its top in browse mode stays in it.
   await openDialog({ recordKeys, walkTo }, page);
-  const read = await inBrowseMode(recordKeys, async () => {
+  const read = await inOtherMode(recordKeys, async () => {
     await recordKeys(nvda.top);
     return recordKeys(nvda.sayAll, { quietFor: 2500 });
   });

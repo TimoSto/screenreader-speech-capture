@@ -410,11 +410,11 @@ For screen reader tests:
   read in the same order. Not the same lines: NVDA breaks lines where they are on screen. The
   chips need running services, so Monitor has a second test in front of the stub.
 - Keys the page handles itself, such as the rail's arrow keys, reach it only in focus mode: NVDA
-  keeps them in browse mode. A test presses them in `inFocusMode(recordKeys, …)`, which switches
-  back afterwards, also on a failure; the switch is only a sound, so nothing of it is asserted. A
-  page that loads starts in browse mode.
+  keeps them in browse mode. A test presses them in `inOtherMode(recordKeys, …)`, which switches
+  back afterwards, also on a failure; the switch is only a sound, so nothing of it is asserted, and
+  a comment at the call says which mode the keys need. A page that loads starts in browse mode.
 - `Tab` into a list, a dialog or another widget that handles the arrow keys switches NVDA to focus
-  mode by itself; a test that goes on with browse mode keys there uses `inBrowseMode`.
+  mode by itself; a test that goes on with browse mode keys there uses `inOtherMode` too.
 - A helper that more than one spec needs, or a page object of an area, goes into
   `screenreader/harness/` (`keys.ts`, `ui.ts` or the area's file), not into a copy in each spec.
 - That the screen reader says nothing is shown by a recording that waits for the first speech
@@ -468,7 +468,7 @@ e2e/                              listed in pnpm-workspace.yaml
       environment.ts              reads the variables and .env.local
       preflight.ts                checks the setup before the first test
       nvda.ts                     NVDA's keys by purpose
-      keys.ts                     getting around by key: tabTo, tabIn, inFocusMode, …
+      keys.ts                     getting around by key: tabTo, tabIn, inOtherMode, …
       ui.ts                       locators every page uses: button, dialog, status
       shell.ts, monitor.ts,       each area's page objects and helpers (the Monitor's
       settings.ts, setup.ts         dialogs, toolbar and log lines, …)
@@ -504,6 +504,6 @@ The fake voice speaks the socket voice's
 | send a screen reader command                | `recordKeys(nvda.readTitle)` (`screenreader/harness/nvda.ts`), its `.text`                                  |
 | open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/harness/fixtures.ts`)                                          |
 | get to an element by key                    | `tabTo`, `tabIn` (landmark, then `Tab`), `toHeading`, `follow` (`screenreader/harness/keys.ts`)             |
-| press keys in the other NVDA mode           | `inFocusMode` / `inBrowseMode` (`screenreader/harness/keys.ts`)                                             |
+| press keys in the other NVDA mode           | `inOtherMode` (`screenreader/harness/keys.ts`)                                                              |
 | open and confirm a Monitor dialog, reach its toolbar, speak log lines | `openDialog`, `confirm`, `tabToToolbar`, `sayLine`, `linesArrive` (`screenreader/harness/monitor.ts`) |
 | test a new page's title, landmarks, headings, reading and tab stops | `announcesTitle`, `walksLandmarks`, `walksHeadings`, `readsWholePage`, `walksTabStops` in `<page>/structure.spec.ts` (`screenreader/harness/page-structure.ts`) |
