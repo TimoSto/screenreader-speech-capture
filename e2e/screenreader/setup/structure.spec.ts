@@ -251,10 +251,7 @@ test.describe('Check', () => {
   test('the title is announced on load and read with Insert+T', announcesTitle(check));
   test('the landmark keys reach each landmark, which says its name', walksLandmarks(check));
   test('the heading keys walk one level 1 heading and the sections below it', walksHeadings(check));
-  test(
-    'reading the whole page gives the visual order, with nothing twice, no icon names and no empty items',
-    readsWholePage(check),
-  );
+  test('reading the whole page gives the visual order', readsWholePage(check));
   test(
     'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
     walksTabStops(check),
@@ -273,10 +270,7 @@ test.describe('Instructions', () => {
     'the heading keys walk one level 1 heading and the sections below it',
     walksHeadings(instructions),
   );
-  test(
-    'reading the whole page gives the visual order, with nothing twice, no icon names and no empty items',
-    readsWholePage(instructions),
-  );
+  test('reading the whole page gives the visual order', readsWholePage(instructions));
   test(
     'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
     walksTabStops(instructions),

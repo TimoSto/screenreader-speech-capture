@@ -14,13 +14,9 @@ const SEQ_HELP =
   "Seq is the entry's number in the API (since, --since). It is large because it starts at the " +
   "bridge's start time; only its order matters. Numbers can be skipped.";
 
-test('the table says its name and the seq explanation; table keys read rows and columns by their headers', async ({
-  page,
-  speech,
-  bridge,
-  recordKeys,
-  walkKeys,
-}) => {
+// The table says its name and the seq explanation; table keys read rows and columns by their
+// headers.
+test('the log table and its headers', async ({ page, speech, bridge, recordKeys, walkKeys }) => {
   await sayLines(bridge, ['first line', 'second line']);
   await openAndListen(page, speech);
 
@@ -84,13 +80,9 @@ test('an error marker row is read as "Error marker:" and its label', async ({
   expect(marker).toSay({ words: 'Error marker: Test failed: boom' });
 });
 
-test('new entries are not announced, with the reading position in the log or the focus on it, and the position stays', async ({
-  page,
-  speech,
-  bridge,
-  recordKeys,
-  walkTo,
-}) => {
+// New entries are not announced, with the reading position in the log or the focus on it, and the
+// position stays.
+test('new log entries are not announced', async ({ page, speech, bridge, recordKeys, walkTo }) => {
   await sayLines(bridge, ['first line', 'second line']);
   await openAndListen(page, speech);
 
@@ -119,7 +111,9 @@ test('new entries are not announced, with the reading position in the log or the
   await expect(logRegion(page)).toBeFocused();
 });
 
-test('the log is reached with Tab and scrolled with the keyboard; Jump to latest is found and leaves the focus on the log', async ({
+// The log is reached with Tab and scrolled with the keyboard; Jump to latest is found and leaves
+// the focus on the log.
+test('scrolling the log and Jump to latest', async ({
   page,
   speech,
   bridge,

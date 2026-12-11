@@ -80,10 +80,7 @@ const monitor: PageStructure = {
 test('the title is announced on load and read with Insert+T', announcesTitle(monitor));
 test('the landmark keys reach each landmark, which says its name', walksLandmarks(monitor));
 test('the heading keys walk one level 1 heading and the sections below it', walksHeadings(monitor));
-test(
-  'reading the whole page gives the visual order, with nothing twice, no icon names and no empty items',
-  readsWholePage(monitor),
-);
+test('reading the whole page gives the visual order', readsWholePage(monitor));
 test(
   'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
   walksTabStops(monitor),
@@ -97,14 +94,7 @@ test(
   readsSameWhenNarrow(monitor),
 );
 stubbedTest.describe('with Playwright and MCP running', () => {
-  stubbedTest.beforeEach(({ stub }) => {
-    const { status } = stub;
-    stub.status = {
-      ...status,
-      playwright: { ...status.playwright, state: 'running' },
-      mcp: { ...status.mcp, state: 'running' },
-    };
-  });
+  stubbedTest.beforeEach(({ stub }) => stub.setServices('running'));
   stubbedTest(
     'a narrow or zoomed window says the same as a wide one, the status chips only a dot',
     // The chip shows the service's name and version; narrow, only its dot is left.

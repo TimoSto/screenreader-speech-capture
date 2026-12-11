@@ -39,12 +39,7 @@ test('the check shows a service that runs and warns about one that failed', asyn
   page,
   stub,
 }) => {
-  const { status } = stub;
-  stub.status = {
-    ...status,
-    playwright: { ...status.playwright, state: 'running' },
-    mcp: { ...status.mcp, state: 'failed' },
-  };
+  stub.setServices('running', 'failed');
 
   await open(page, './setup');
 

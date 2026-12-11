@@ -172,19 +172,18 @@ localTest(
   },
 );
 
-installedTest(
-  'no feedback loop: with the Monitor open and idle, the screen reader falls silent and the log stops growing',
-  async ({ page, speech }) => {
-    // The UI the VM's bridge serves itself: reading it is recorded by the same bridge.
-    await openAndListen(page, speech);
-    await expect(page.getByRole('note')).toContainText(WARNING);
-    const rows = await logRows(page).count();
+// No feedback loop: with the Monitor open and idle, the screen reader falls silent and the log
+// stops growing.
+installedTest('no feedback loop with the Monitor open and idle', async ({ page, speech }) => {
+  // The UI the VM's bridge serves itself: reading it is recorded by the same bridge.
+  await openAndListen(page, speech);
+  await expect(page.getByRole('note')).toContainText(WARNING);
+  const rows = await logRows(page).count();
 
-    const idle = await speech.record(() => page.waitForTimeout(5000), {
-      firstWithin: 6000,
-      quietFor: 1500,
-    });
-    expect(idle.text).toBe('');
-    expect(await logRows(page).count()).toBe(rows);
-  },
-);
+  const idle = await speech.record(() => page.waitForTimeout(5000), {
+    firstWithin: 6000,
+    quietFor: 1500,
+  });
+  expect(idle.text).toBe('');
+  expect(await logRows(page).count()).toBe(rows);
+});

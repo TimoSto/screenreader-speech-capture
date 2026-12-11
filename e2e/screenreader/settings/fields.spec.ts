@@ -129,13 +129,8 @@ test('Save and Revert say their section, and that they are unavailable until som
   expect(again).not.toSay(STATE.unavailable);
 });
 
-test('a save announces Saved, with the restart note when one is needed, every time; the focus stays', async ({
-  page,
-  speech,
-  bridge,
-  recordKeys,
-  walkTo,
-}) => {
+// A save announces Saved, with the restart note when one is needed, every time; the focus stays.
+test('a save is announced', async ({ page, speech, bridge, recordKeys, walkTo }) => {
   await openAndListen(page, speech, PATH);
   await tabTo({ recordKeys, walkTo }, { words: 'Speech buffer size' });
   const size = bufferField(page);
@@ -218,7 +213,9 @@ test('a setting waiting for a restart says Restart pending and the value in use'
   ]);
 });
 
-test('the box of pending changes is found by its heading and lists each change; Check again announces the result', async ({
+// The box of pending changes is found by its heading and lists each change; Check again announces
+// the result.
+test('the box of pending changes', async ({
   page,
   speech,
   bridge,
@@ -278,12 +275,9 @@ test('a setting set by a flag is read as label, value and what sets it', async (
   await expect(page.getByRole('textbox', { name: 'TCP port' })).toHaveCount(0);
 });
 
-test('the color theme is a named group; each choice is read once with its description and changes with the arrows', async ({
-  page,
-  speech,
-  recordKeys,
-  walkTo,
-}) => {
+// The color theme is a named group; each choice is read once with its description and changes with
+// the arrows.
+test('the color theme group', async ({ page, speech, recordKeys, walkTo }) => {
   await openAndListen(page, speech, PATH);
   // The section's landmark, then Tab: the group is one stop, on the checked theme.
   await recordKeys(nvda.top);
