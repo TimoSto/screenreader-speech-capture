@@ -1416,7 +1416,7 @@ Some of the UI's names have a part that is only for the screen reader: "Marker:"
 label, "Warning:" before a state, "on GitHub" after a library and "(help for …)" after a help link,
 in a `visually-hidden` span. Chrome drops a space at the edge of such a span from the text it gives
 the screen reader, so the words ran together: NVDA said "Marker:step 2", "robotjson Git Hub" and
-"Select the voice(help for Voice connected)" (#711, #715). Playwright's and the component tests'
+"Select the voice(help for Voice connected)" (#711, #716). Playwright's and the component tests'
 accessible names keep the space, so only the screen reader tests heard it.
 
 So the hidden span holds the whole text, with the spaces inside it ("robotjs on GitHub"), and the
