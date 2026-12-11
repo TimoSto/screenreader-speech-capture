@@ -1,6 +1,7 @@
 // What every page of the UI has to say (docs/ROADMAP.md#m9-e2e-tests-). Each page's
 // `structure.spec.ts` declares the tests with these bodies, so that they are listed under its file.
 import type { Locator, Page } from '@playwright/test';
+import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
 import { expect, openAndListen, type test } from './fixtures.js';
 import { nvda, type HeadingLevel } from './nvda.js';
 import { reviewReading } from './reading.js';
@@ -92,8 +93,6 @@ const texts = (recording: { entries: readonly { text: string }[] }) =>
 // `expectWalk` matches the whole speech of a press (its utterances joined), so `^` holds when the
 // landmark's utterance comes first in the press.
 
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 /** A press whose speech starts with `name`: what is named further in doesn't count. */
 const startsWith = (name: string): RegExp => new RegExp(`^${name}\\b`, 'i');
 
@@ -101,7 +100,7 @@ const startsWith = (name: string): RegExp => new RegExp(`^${name}\\b`, 'i');
  * A landmark without a name of its own, known by `name`: the page's text, wherever the screen
  * reader puts it between the role words of its language and its separators.
  */
-const mentions = (name: string): RegExp => new RegExp(`\\b${escapeRegExp(name)}\\b`, 'i');
+const mentions = (name: string): SayPattern => ({ words: name });
 
 /** The title is announced on load and read with Insert+T. */
 export function announcesTitle({ path, name }: PageStructure): TestBody {
@@ -146,7 +145,7 @@ export function walksLandmarks({ path, heading, landmarks }: PageStructure): Tes
         say: null,
         label: 'after the last landmark',
         check: (step) => {
-          for (const landmark of all) expect(step.text, landmark.name).not.toMatch(landmark.said);
+          expect(step).not.toSay(all.map((landmark) => landmark.said));
         },
       },
     ]);
@@ -187,8 +186,7 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
       say: null,
       label,
       check: (step: { text: string }) => {
-        for (const section of outline)
-          expect(step.text, section.name).not.toMatch(mentions(section.name));
+        expect(step).not.toSay(outline.map((section) => mentions(section.name)));
       },
     });
 
@@ -291,7 +289,7 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
     const dialog = { expectedTarget: 'any' } as const;
     const opened = await recordKeys(nvda.elementsList, dialog);
     try {
-      expect(opened.text, 'the dialog opens').toMatch(mentions('Elements List'));
+      expect(opened, 'the dialog opens').toSay(mentions('Elements List'));
       for (const [kind, type, listed] of [
         ['links', nvda.listLinks, elements.links],
         ['buttons', nvda.listButtons, elements.buttons],
@@ -429,17 +427,10 @@ export function readsSameWhenNarrow(
   };
 }
 
-/** `text` as the screen reader says it: its words, and not part of a longer word. */
-const heard = (text: string): RegExp =>
-  new RegExp(
-    `(?<![\\w-])${text.trim().split(/\s+/).map(escapeRegExp).join('\\s+')}(?![\\w-])`,
-    'i',
-  );
-
-/** What the press to `stop` has to say. */
-const sayOf = (stop: TabStop): RegExp[] => [
-  ...(typeof stop.name === 'string' ? [heard(stop.name)] : []),
-  ...(stop.say ?? []).map((part) => (typeof part === 'string' ? heard(part) : part)),
+/** What the press to `stop` has to say: a text as words of its own, not part of a longer word. */
+const sayOf = (stop: TabStop): SayPattern[] => [
+  ...(typeof stop.name === 'string' ? [{ words: stop.name }] : []),
+  ...(stop.say ?? []).map((part) => (typeof part === 'string' ? { words: part } : part)),
 ];
 
 /** The rail's links, which come first on every page. */
@@ -475,19 +466,17 @@ export function walksTabStops({ path, heading, tabStops }: PageStructure): TestB
     const name = (index: number) => String(stops[index]!.name);
 
     /** The checks of the press that reached `stops[index]`. */
-    const reached = async (index: number, text: string) => {
+    const reached = async (index: number, step: { text: string }) => {
       const listed = stops[index]!.say ?? [];
-      for (const state of Object.values(STATE)) {
-        if (!listed.includes(state))
-          expect(text, `${name(index)}: ${state.source}`).not.toMatch(state);
-      }
+      const unlisted = Object.values(STATE).filter((state) => !listed.includes(state));
+      expect(step, `${name(index)}: no state it doesn't list`).not.toSay(unlisted);
       await expect(controls[index]!, `${name(index)} has the focus`).toBeFocused();
       await expect(controls[index]!, `${name(index)} is shown`).toBeVisible();
     };
     const stop = (index: number, label: string) => ({
       say: sayOf(stops[index]!),
       label: `${label} ${name(index)}`,
-      check: (step: { text: string }) => reached(index, step.text),
+      check: (step: { text: string }) => reached(index, step),
     });
     const leaves = (label: string) => ({
       // The browser's own controls: not asserted.
@@ -510,8 +499,8 @@ export function walksTabStops({ path, heading, tabStops }: PageStructure): TestB
     await openAndListen(page, speech, path);
     // From the first control, which a script focuses: the screen reader says it like a Tab to it.
     const first = await speech.record(() => controls[0]!.focus());
-    for (const part of sayOf(stops[0]!)) expect(first.text, `focus on ${name(0)}`).toMatch(part);
-    await reached(0, first.text);
+    expect(first, `focus on ${name(0)}`).toSay(sayOf(stops[0]!));
+    await reached(0, first);
 
     await expectWalk(nvda.tab, [
       ...stops.slice(1).map((_, index) => stop(index + 1, 'Tab to')),

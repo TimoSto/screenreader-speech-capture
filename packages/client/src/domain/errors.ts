@@ -1,12 +1,7 @@
 import { errorMessage } from '@screenreader-speech-capture/shared/rules';
-import {
-  describeFocused,
-  describePattern,
-  type FocusedElement,
-  type SayPattern,
-  type WalkStep,
-} from './key-walk.js';
+import { describeFocused, type FocusedElement, type WalkStep } from './key-walk.js';
 import type { ForegroundWindow } from './native-input.js';
+import { describePattern, type SayPattern } from './say-pattern.js';
 import { speechText, type SpeechEntry } from './speech-entry.js';
 
 /** The last entries a {@link SpeechTimeoutError} message lists; `entries` holds them all. */
@@ -90,7 +85,7 @@ export interface KeyWalkDetails {
   /** The focused element after the press that ended the walk, when it was read. */
   focused?: FocusedElement | undefined;
   /** `until` of the walk, for `end-not-reached`. */
-  until?: string | RegExp | undefined;
+  until?: SayPattern | undefined;
   /** The `label` of the stop that ended an `expectWalk`, when it has one. */
   label?: string | undefined;
   /** The `note` of the stop that ended an `expectWalk`. */

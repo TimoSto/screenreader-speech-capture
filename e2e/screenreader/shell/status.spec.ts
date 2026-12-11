@@ -22,12 +22,6 @@ function services(stub: StubBridge, playwright: State, mcp: State) {
   };
 }
 
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** How often `text` is said in `said`, as words of its own. */
-const times = (said: { text: string }, text: string) =>
-  said.text.match(new RegExp(`(?<![\\w-])${escapeRegExp(text)}(?![\\w-])`, 'gi'))?.length ?? 0;
-
 /** The words of the header's status: its chips, its button and the results of a refresh. */
 const STATUS_WORDS =
   /\b(Playwright|MCP|Bridge (unreachable|connected|still unreachable)|Refresh status)\b/i;
@@ -64,7 +58,7 @@ test('each chip is read once, with name, version and state', async ({
     timeout: 60_000,
   });
 
-  for (const chip of Object.values(chips)) expect(times(read, chip), chip).toBe(1);
+  for (const chip of Object.values(chips)) expect(read).toSay({ words: chip }, { times: 1 });
 });
 
 test('while all is well, loading and changing pages say nothing about the status', async ({
@@ -76,12 +70,12 @@ test('while all is well, loading and changing pages say nothing about the status
   const chips = services(stub, 'running', 'running');
   // Loading reads the page, chips included: each once, and nothing more of the status.
   const loaded = await openAndListen(page, speech, './');
-  for (const chip of Object.values(chips)) expect(times(loaded, chip), chip).toBe(1);
-  expect(loaded.text).not.toMatch(/\bBridge (unreachable|connected)\b/i);
+  for (const chip of Object.values(chips)) expect(loaded).toSay({ words: chip }, { times: 1 });
+  expect(loaded).not.toSay(/\bBridge (unreachable|connected)\b/i);
 
   for (const name of ['Settings', 'Setup', 'Monitor']) {
     const changed = await changePage(page, speech, recordKeys, name);
-    expect(changed.text, `opening ${name}`).not.toMatch(STATUS_WORDS);
+    expect(changed, `opening ${name}`).not.toSay(STATUS_WORDS);
   }
 });
 
@@ -93,11 +87,11 @@ test('a crashed or failed service is announced once, and not again on the next p
 }) => {
   const chips = services(stub, 'crashed', 'failed');
   const loaded = await openAndListen(page, speech, './');
-  for (const chip of Object.values(chips)) expect(times(loaded, chip), chip).toBe(1);
+  for (const chip of Object.values(chips)) expect(loaded).toSay({ words: chip }, { times: 1 });
 
   for (const name of ['Settings', 'Setup']) {
     const changed = await changePage(page, speech, recordKeys, name);
-    expect(changed.text, `opening ${name}`).not.toMatch(/\b(crashed|failed)\b/i);
+    expect(changed, `opening ${name}`).not.toSay(/\b(crashed|failed)\b/i);
   }
 });
 
@@ -111,13 +105,17 @@ test('an unreachable bridge is announced, and not again on the next page', async
   // The page's own messages say it while it loads ("The bridge is not reachable."); the header
   // doesn't add its own.
   const loaded = await openAndListen(page, speech, './');
-  expect(loaded.text).toMatch(/\bnot reachable\b/i);
-  expect(times(loaded, 'Bridge unreachable')).toBeLessThanOrEqual(1);
+  expect(loaded).toSay({ words: 'not reachable' });
+  // At most once: not twice.
+  expect(loaded).not.toSayInOrder([
+    { words: 'Bridge unreachable' },
+    { words: 'Bridge unreachable' },
+  ]);
 
   // The next page's own message is about its own content ("its settings can't be read"); the
   // header's status isn't said again.
   const changed = await changePage(page, speech, recordKeys, 'Settings');
-  expect(changed.text).not.toMatch(/\bBridge unreachable\b/i);
+  expect(changed).not.toSay({ words: 'Bridge unreachable' });
 });
 
 test('Refresh status says its name; a retry that fails is announced', async ({
@@ -129,12 +127,12 @@ test('Refresh status says its name; a retry that fails is announced', async ({
   stub.down();
   await openAndListen(page, speech, './');
   const focused = await speech.record(() => refresh(page).focus());
-  expect(focused.text).toMatch(/\bRefresh status\b/i);
+  expect(focused).toSay({ words: 'Refresh status' });
 
   // Every time: a second failure in a row is said again.
   for (const attempt of ['first', 'second']) {
     const retried = await recordKeys(nvda.enter);
-    expect(retried.text, `the ${attempt} retry`).toMatch(/\bBridge still unreachable\b/i);
+    expect(retried, `the ${attempt} retry`).toSay({ words: 'Bridge still unreachable' });
     await expect(refresh(page)).toBeFocused();
   }
 });
@@ -151,11 +149,11 @@ test("a retry that succeeds is announced, and the focus isn't lost", async ({
 
   stub.up();
   const retried = await recordKeys(nvda.enter);
-  expect(retried.text).toMatch(/\bBridge connected\b/i);
+  expect(retried).toSay({ words: 'Bridge connected' });
   await expect(refresh(page)).toHaveCount(0);
 
   // The focus stayed in the header: the next Tab goes on to the rail, not to the page's start.
   const next = await recordKeys(nvda.tab);
   await expect(railLink(page, 'Monitor')).toBeFocused();
-  expect(next.text).toMatch(/\bMonitor\b/i);
+  expect(next).toSay({ words: 'Monitor' });
 });

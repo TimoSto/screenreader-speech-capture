@@ -3,25 +3,16 @@
 // can't produce on demand (a session whose entries left, a dropped or refused stream) are the
 // stub's.
 import type { Page } from '@playwright/test';
+import type {
+  NativeInputFixtures,
+  SpeechCapture,
+} from '@screenreader-speech-capture/client/playwright';
 import type { SessionDto } from '@screenreader-speech-capture/shared';
 import type { BridgeProcess } from '../../support/bridge-process.js';
 import { speak } from '../../support/voice.js';
 import { addMarker, waitForSpeech } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
 import { nvda } from '../harness/nvda.js';
-
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** `text` as words of its own, with any whitespace between them. */
-const words = (text: string): RegExp =>
-  new RegExp(
-    `(?<![\\w-])${text.trim().split(/\s+/).map(escapeRegExp).join('\\s+')}(?![\\w-])`,
-    'i',
-  );
-
-/** How often `text` is said in `said`, as words of its own. */
-const times = (said: string, text: string) =>
-  said.match(new RegExp(words(text).source, 'gi'))?.length ?? 0;
 
 const SEQ_HELP =
   "Seq is the entry's number in the API (since, --since). It is large because it starts at the " +
@@ -38,24 +29,7 @@ async function sayLines(bridge: BridgeProcess, lines: readonly string[]) {
 }
 
 /** The fixtures that press keys. */
-interface Keys {
-  readonly recordKeys: (
-    keys: string,
-    options?: { quietFor?: number; firstWithin?: number },
-  ) => Promise<{ text: string }>;
-  readonly walkKeys: (
-    keys: string,
-    options: { until: RegExp; max: number },
-  ) => Promise<{ text: string }[]>;
-}
-
-/** The fixture's `speech`, as far as these tests record with it. */
-interface SpeechRecorder {
-  record(
-    action: () => Promise<unknown>,
-    options?: { firstWithin?: number; quietFor?: number },
-  ): Promise<{ text: string }>;
-}
+type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkKeys'>;
 
 /** To the "Speech log" landmark, then on with the arrow keys until `until`. */
 async function readLogUntil({ recordKeys, walkKeys }: Keys, until: RegExp) {
@@ -71,7 +45,7 @@ async function readLogUntil({ recordKeys, walkKeys }: Keys, until: RegExp) {
 async function linesArrive(
   page: Page,
   bridge: BridgeProcess,
-  speech: SpeechRecorder,
+  speech: Pick<SpeechCapture, 'record'>,
   prefix: string,
 ) {
   const lines = [0, 1, 2].map((index) => `${prefix} ${index}`);
@@ -102,26 +76,24 @@ test('the table says its name and the seq explanation; table keys read rows and 
   // on, as lines of its own, before the first cell.
   await recordKeys(nvda.top);
   const table = await recordKeys(nvda.nextTable);
-  expect(table.text).toMatch(/^.*\bSpeech\s+table\b/i);
+  expect(table).toSay(/^.*\bSpeech\s+table\b/i);
   const head = await walkKeys(nvda.down, { until: /\bReceived\b/i, max: 4 });
-  const description = [table, ...head].map((step) => step.text).join(' ');
-  expect(description).toMatch(words(SEQ_HELP));
+  expect([table, ...head]).toSay({ words: SEQ_HELP });
 
   // From the header row. A move to another column says its header, "Seq" once; a move to another
   // row says its number and the cell (NVDA, recorded on the VM).
   const row = await recordKeys(nvda.nextRow);
-  expect(row.text).toMatch(/\b\d{2}:\d{2}:\d{2}\.\d{3}\b/);
+  expect(row).toSay(/\b\d{2}:\d{2}:\d{2}\.\d{3}\b/);
   const text = await recordKeys(nvda.nextColumn);
-  expect(text.text).toMatch(words('Spoken text'));
-  expect(text.text).toMatch(words('first line'));
+  expect(text).toSay([{ words: 'Spoken text' }, { words: 'first line' }]);
   const seq = await recordKeys(nvda.nextColumn);
-  expect(times(seq.text, 'Seq'), seq.text).toBe(1);
-  expect(seq.text).toMatch(/\d{5,}/);
+  expect(seq).toSay({ words: 'Seq' }, { times: 1 });
+  expect(seq).toSay(/\d{5,}/);
   const next = await recordKeys(nvda.nextRow);
-  expect(times(next.text, 'Seq'), next.text).toBeLessThanOrEqual(1);
+  // At most once: not twice in a row.
+  expect(next).not.toSayInOrder([{ words: 'Seq' }, { words: 'Seq' }]);
   const back = await recordKeys(nvda.previousColumn);
-  expect(back.text).toMatch(words('Spoken text'));
-  expect(back.text).toMatch(words('second line'));
+  expect(back).toSay([{ words: 'Spoken text' }, { words: 'second line' }]);
 });
 
 test('a marker row is read as "Marker:" and its label', async ({
@@ -139,7 +111,7 @@ test('a marker row is read as "Marker:" and its label', async ({
   await recordKeys(nvda.nextColumn);
   await recordKeys(nvda.nextRow);
   const marker = await recordKeys(nvda.nextRow);
-  expect(marker.text).toMatch(words('Marker: step 2'));
+  expect(marker).toSay({ words: 'Marker: step 2' });
 });
 
 test('new entries are not announced, with the reading position in the log or the focus on it, and the position stays', async ({
@@ -156,10 +128,10 @@ test('new entries are not announced, with the reading position in the log or the
   await readLogUntil({ recordKeys, walkKeys }, /\bReceived\b/i);
   await recordKeys(nvda.nextColumn);
   const before = await recordKeys(nvda.nextRow);
-  expect(before.text).toMatch(words('first line'));
+  expect(before).toSay({ words: 'first line' });
   expect(await linesArrive(page, bridge, speech, 'a line while reading')).toBe('');
   const line = await recordKeys('Insert+Up');
-  expect(line.text, 'the line read before').toMatch(words('first line'));
+  expect(line, 'the line read before').toSay({ words: 'first line' });
 
   // The focus on the log, as after Tab.
   await speech.record(() => logRegion(page).focus());
@@ -200,11 +172,11 @@ test('the log is reached with Tab and scrolled with the keyboard; Jump to latest
     await expect(jump).toBeVisible();
 
     const found = await recordKeys(nvda.tab);
-    expect(found.text).toMatch(words('Jump to latest'));
+    expect(found).toSay({ words: 'Jump to latest' });
     await expect(jump).toBeFocused();
     const jumped = await recordKeys(nvda.enter, { quietFor: 1500 });
     await expect(jump).toBeHidden();
-    expect(jumped.text).toMatch(words('Speech log'));
+    expect(jumped).toSay({ words: 'Speech log' });
     await expect(scroller).toBeFocused();
     await expect.poll(scrollTop).toBeGreaterThanOrEqual(bottom);
   } finally {
@@ -216,9 +188,7 @@ test('"No speech yet" is read in an empty log', async ({ page, speech, recordKey
   await openAndListen(page, speech);
   const read = await readLogUntil({ recordKeys, walkKeys }, /\bNo speech yet\b/i);
   const after = await recordKeys(nvda.down);
-  expect([...read, after].map((step) => step.text).join(' ')).toMatch(
-    words('Make the screen reader speak.'),
-  );
+  expect([...read, after]).toSay({ words: 'Make the screen reader speak.' });
 });
 
 const ENDED: SessionDto = {
@@ -242,9 +212,9 @@ stubbedTest(
     await openAndListen(page, speech, `./?session=${ENDED.id}`);
     const read = await readLogUntil({ recordKeys, walkKeys }, /\bNo entries left\b/i);
     const after = await recordKeys(nvda.down);
-    expect([...read, after].map((step) => step.text).join(' ')).toMatch(
-      words("This session's entries are no longer in the buffer."),
-    );
+    expect([...read, after]).toSay({
+      words: "This session's entries are no longer in the buffer.",
+    });
   },
 );
 
@@ -265,7 +235,7 @@ stubbedTest(
       },
       { firstWithin: 3000, quietFor: 1500 },
     );
-    expect(dropped.text).toMatch(words(LOST));
+    expect(dropped).toSay({ words: LOST });
 
     // The browser tries again after a few seconds, and gives up on the refusal.
     stub.refuse('GET /speech/stream', 'SERVICE_UNAVAILABLE', REFUSAL);
@@ -278,7 +248,7 @@ stubbedTest(
       },
       { firstWithin: 3000, quietFor: 1500 },
     );
-    expect(refused.text).toMatch(words(FAILED));
+    expect(refused).toSay({ words: FAILED });
   },
 );
 
@@ -286,5 +256,5 @@ stubbedTest('a stream refused on the first load is announced', async ({ page, sp
   stub.refuse('GET /speech/stream', 'SERVICE_UNAVAILABLE', REFUSAL);
   const loaded = await openAndListen(page, speech, './');
   await expect(page.getByRole('alert').filter({ hasText: FAILED })).toBeVisible();
-  expect(loaded.text).toMatch(words(FAILED));
+  expect(loaded).toSay({ words: FAILED });
 });

@@ -66,6 +66,9 @@ GitHub issues. This file only tracks milestones.
 - [x] `expectWalk` fixture: one press per hand-written stop, its speech matched against `say`, focus
       left to the caller's `check`; the first stop not met ends the walk with `KeyWalkError`
       (`mismatch`) ([asserting a walk](usage/client.md#asserting-a-walk))
+- [x] Speech matchers `toSay` / `toSayInOrder` on the fixture's `expect`, with the action and each
+      utterance in the failure, and whole-word patterns `{ words }` for `say` and `until`
+      ([asserting what was said](usage/client.md#asserting-what-was-said))
 
 ### M5 Web UI ✅
 
