@@ -86,13 +86,21 @@ export const installedTest = speechTest.extend({
 /**
  * The times of a step that loads a page (docs/usage/client.md#default-timings): the screen reader
  * reads the whole page after loading, with pauses of more than a second. Waiting for them to end
- * keeps that speech out of the next step.
+ * keeps that speech out of the next step. A recording still going at its `timeout` fails, and
+ * reading a whole page takes longer than the default 10 s.
  */
 export const PAGE_LOAD = {
   firstWithin: 5000,
   quietFor: 3000,
   timeout: 45_000,
 } satisfies RecordDefaults;
+
+/**
+ * The times of a `speech.record` around a change in the page that the screen reader announces by
+ * itself (a status, an alert, a live region): `speech.record` doesn't get the fixture's defaults
+ * (docs/usage/client.md#default-timings), and the bridge's 2 s / 0.5 s end before NVDA has finished.
+ */
+export const ANNOUNCEMENT = { firstWithin: 3000, quietFor: 1500 } satisfies RecordDefaults;
 
 /** Opens a page of the UI and returns what the screen reader says about it ({@link PAGE_LOAD}). */
 export async function openAndListen(page: Page, speech: SpeechRecorder, path?: string) {

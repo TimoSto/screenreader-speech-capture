@@ -5,7 +5,7 @@
 import type { SessionDto } from '@screenreader-speech-capture/shared';
 import { speak } from '../../support/voice.js';
 import { addMarker, waitForSpeech } from '../../ui/api.js';
-import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
+import { ANNOUNCEMENT, expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
 import { inOtherMode } from '../harness/keys.js';
 import { linesArrive, logRegion, readLogUntil, sayLines } from '../harness/monitor.js';
 import { nvda } from '../harness/nvda.js';
@@ -187,26 +187,20 @@ stubbedTest(
     stub.say('before');
     await openAndListen(page, speech, './');
 
-    const dropped = await speech.record(
-      async () => {
-        stub.dropStreams();
-        await expect(page.getByRole('status').filter({ hasText: LOST })).toBeVisible();
-      },
-      { firstWithin: 3000, quietFor: 1500 },
-    );
+    const dropped = await speech.record(async () => {
+      stub.dropStreams();
+      await expect(page.getByRole('status').filter({ hasText: LOST })).toBeVisible();
+    }, ANNOUNCEMENT);
     expect(dropped).toSay({ words: LOST });
 
     // The browser tries again after a few seconds, and gives up on the refusal.
     stub.refuse('GET /speech/stream', 'SERVICE_UNAVAILABLE', REFUSAL);
-    const refused = await speech.record(
-      async () => {
-        stub.resumeStreams();
-        await expect(page.getByRole('alert').filter({ hasText: FAILED })).toBeVisible({
-          timeout: 15_000,
-        });
-      },
-      { firstWithin: 3000, quietFor: 1500 },
-    );
+    const refused = await speech.record(async () => {
+      stub.resumeStreams();
+      await expect(page.getByRole('alert').filter({ hasText: FAILED })).toBeVisible({
+        timeout: 15_000,
+      });
+    }, ANNOUNCEMENT);
     expect(refused).toSay({ words: FAILED });
   },
 );

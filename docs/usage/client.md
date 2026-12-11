@@ -415,12 +415,17 @@ use: {
 
 A page load is slower than a key: the screen reader reads the new page, with pauses. Keep its times
 in a preset of your own and pass it where a step loads a page, or set it with `test.use` for a file
-that only opens pages:
+that only opens pages. Give it a `timeout` too: a recording still going at its `timeout` (default
+10 s) fails, and reading a whole page often takes longer.
 
 ```ts
 import type { RecordDefaults } from '@screenreader-speech-capture/client/playwright';
 
-export const PAGE_LOAD = { firstWithin: 5000, quietFor: 3000 } satisfies RecordDefaults;
+export const PAGE_LOAD = {
+  firstWithin: 5000,
+  quietFor: 3000,
+  timeout: 45_000,
+} satisfies RecordDefaults;
 
 const opened = await recordKeys('Enter', PAGE_LOAD); // follows a link
 await speech.record(() => page.goto('/form'), PAGE_LOAD);
