@@ -52,6 +52,8 @@ They run by hand against a VM:
 3. Let the VM reach the UI under test through this machine's firewall: TCP port `5190`, or
    `E2E_TEST_PORT`.
 4. Run `pnpm build`, then `pnpm e2e:screenreader`, and leave the VM's desktop alone until it ends.
+   `pnpm e2e:screenreader:ui` opens the same tests in Playwright's UI mode, to pick and rerun single
+   tests and step through their transcripts; it still sends keys to the VM.
 
 Before the first test, `screenreader/harness/preflight.ts` says what is missing: a variable, the test
 address, the bridge, its Playwright server or its native input. A page that doesn't load usually
@@ -433,7 +435,7 @@ out of the hexagon packages.
 
 ```
 e2e/                              listed in pnpm-workspace.yaml
-  package.json                    scripts api, ui, screenreader, typecheck
+  package.json                    scripts api, ui, screenreader, screenreader:ui, typecheck
   tsconfig.json                   reads the client from source, so type checks need no build
   vitest.config.ts                API tests; not a project of the root vitest.config.ts
   playwright.ui.config.ts
@@ -473,10 +475,12 @@ e2e/                              listed in pnpm-workspace.yaml
       page-structure.ts           the bodies of the tests every page has
       reading.ts                  reviews what reading a whole page said
     smoke.spec.ts                 the harness itself
+    workflows.spec.ts             whole tasks from start to end
     monitor/*.spec.ts             one folder per page of the UI
     settings/*.spec.ts
     setup/*.spec.ts
-    shell/*.spec.ts               the header and the navigation rail (planned)
+    not-found/*.spec.ts           the page of an unknown address
+    shell/*.spec.ts               the header and the navigation rail
 ```
 
 The fake voice speaks the socket voice's

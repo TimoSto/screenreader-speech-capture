@@ -38,6 +38,7 @@ pnpm e2e:api             # e2e/api against the built bridge (`pnpm build` first;
 pnpm e2e:ui              # e2e/ui (Playwright) against the built UI and bridge (`pnpm build` first)
 pnpm e2e:screenreader    # e2e/screenreader against a VM with NVDA (e2e/README.md); sends real keys
                          # to that VM, not part of CI
+pnpm e2e:screenreader:ui # the same in Playwright's UI mode (still sends keys to the VM)
 pnpm lint                # eslint . (type-checked rules + architecture import rules)
 pnpm format:check        # prettier (singleQuote, printWidth 100, trailingComma all)
 pnpm typecheck           # tsc --noEmit in every package
