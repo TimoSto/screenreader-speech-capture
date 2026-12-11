@@ -29,6 +29,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The enums of API answers are frozen](#the-enums-of-api-answers-are-frozen) ([#328](https://github.com/TimoSto/screenreader-speech-capture/pull/328))
 - [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
 - [Speech matchers check a finished recording](#speech-matchers-check-a-finished-recording) ([#729](https://github.com/TimoSto/screenreader-speech-capture/issues/729))
+- [A walk's `until` follows the rules of `say`](#a-walks-until-follows-the-rules-of-say) ([#730](https://github.com/TimoSto/screenreader-speech-capture/issues/730))
 - [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101), [#329](https://github.com/TimoSto/screenreader-speech-capture/pull/329))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
@@ -1409,7 +1410,8 @@ tab order to Playwright alone and the screen reader tests to what only speech sh
 focus or both were wrong. The walk still ends at the first stop not met, like `walkKeys`; there is
 no option to collect every mismatch. `say` ignores case and extra whitespace, like the waits'
 `normalize: true`, because the expected names come from the design, not from the reader's casing;
-`walkKeys`' `until` stays case-sensitive as released.
+`walkKeys`' `until` followed later ([A walk's `until` follows the rules of
+`say`](#a-walks-until-follows-the-rules-of-say)).
 
 ## Text only a screen reader hears is whole in its hidden span
 
@@ -1443,3 +1445,19 @@ recordings and steps work.
 (`{ words }`) rather than the meaning of a plain string, which would have broken every substring
 `say` and `until` already written, and their message reads like the text, unlike a generated
 regular expression. They stay in the client: the bridge's `GET /speech/wait` has no use for them.
+
+## A walk's `until` follows the rules of `say`
+
+`walkKeys`' `until` was case-sensitive while `say` and the matchers ignore case and extra
+whitespace, so every `until` in the screen reader tests carried an `/…/i` (#730). `until` names an
+element the page sets, as `say` does, so it now follows the same rules. This breaks a walk whose
+`until` relied on case to skip a stop; such a walk now ends earlier. No such walk was known.
+
+`max` stays required without `until`: there it is the walk. With `until` it defaults to 20, a
+bound against running into the browser's own controls, not a guess about the page; a test sets it
+lower only to say that the end is near. A walk that doesn't reach `until` still fails with the
+whole walk in `KeyWalkError`.
+
+`walkTo` returns the press that said `until` because almost every walk with `until` took
+`.at(-1)!` of it. It has no option to start "from the top": that is a key the screen reader hears
+and reacts to, so the test presses it with `recordKeys` where a reader sees it.

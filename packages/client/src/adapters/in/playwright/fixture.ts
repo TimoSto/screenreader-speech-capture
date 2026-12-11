@@ -21,6 +21,7 @@ import type { SpeechCapture } from '../../../application/ports/in/speech-capture
 import { CLIENT_NAME_ENV, fixtureClientName } from '../../../domain/client-name.js';
 import type { WalkStep } from '../../../domain/key-walk.js';
 import type { InputResult, ScreenPoint } from '../../../domain/native-input.js';
+import type { SayPattern } from '../../../domain/say-pattern.js';
 import { playwrightConnectOptions } from '../../../domain/playwright-endpoint.js';
 import { RUN_ENV, runLabel } from '../../../domain/run-label.js';
 import { checkServerVersion } from './check-version.js';
@@ -31,7 +32,13 @@ import { readFocused } from './focused-element.js';
 import { keyGuard } from './key-guard.js';
 import { describeKeys, rememberSaid } from './matchers.js';
 import { withTestSession, type AttachMode } from './test-session.js';
-import { walkKeys, type WalkKeysOptions } from './walk-keys.js';
+import {
+  walkKeys,
+  walkTo,
+  type WalkKeysOptions,
+  type WalkTo,
+  type WalkToOptions,
+} from './walk-keys.js';
 import { workersWarning } from './workers-warning.js';
 
 /** What the fixture takes from the composition root. */
@@ -111,13 +118,20 @@ export interface NativeInputFixtures {
     options?: PressKeysOptions & InputRecordOptions,
   ) => Promise<InputRecording>;
   /**
-   * Presses one chord (`'Tab'`, `'Shift+Tab'`, `'d'`) once per step with `recordKeys`, up to `max`
-   * times or until a step's speech matches `until`, and returns what each press said and the
-   * focused element of `page` after it (docs/usage/client.md#walking-with-a-key). Asserts nothing.
-   * A press that says nothing, whose speech doesn't pause or that fails, and `max` presses without
-   * `until`, reject with `KeyWalkError`, which holds the steps so far.
+   * Presses one chord (`'Tab'`, `'Shift+Tab'`, `'d'`) once per step with `recordKeys`, `max` times
+   * or until a step's speech matches `until` (the rules of `say`; `max` then defaults to 20), and
+   * returns what each press said and the focused element of `page` after it
+   * (docs/usage/client.md#walking-with-a-key). Asserts nothing. A press that says nothing, whose
+   * speech doesn't pause or that fails, and `max` presses without `until`, reject with
+   * `KeyWalkError`, which holds the steps so far.
    */
   walkKeys: (key: string, options: WalkKeysOptions) => Promise<WalkStep[]>;
+  /**
+   * `walkKeys` with `until`: presses one chord until a step says `until` and returns that step,
+   * with every step of the walk in `steps` (docs/usage/client.md#walking-with-a-key). Fails like
+   * `walkKeys`.
+   */
+  walkTo: (key: string, until: SayPattern, options?: WalkToOptions) => Promise<WalkTo>;
   /**
    * Presses one chord once per stop with `recordKeys` and checks each press: every pattern of the
    * stop's `say` has to match what it said (case and extra whitespace ignored), then its `check`
@@ -252,6 +266,20 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
           options.firstWithin ?? speechCaptureFirstWithin,
         ),
       );
+    },
+    walkTo: async ({ recordKeys, page, speechCaptureFirstWithin }, use) => {
+      await use(async (key, until, options) => {
+        const reached = await walkTo(
+          { recordKeys, readFocused: () => readFocused(page) },
+          key,
+          until,
+          options,
+        );
+        const firstWithin = options?.firstWithin ?? speechCaptureFirstWithin;
+        rememberSteps(reached.steps, key, firstWithin);
+        rememberSaid(reached, `press ${reached.steps.length} of ${describeKeys(key)}`, firstWithin);
+        return reached;
+      });
     },
     expectWalk: async ({ recordKeys, page, speechCaptureFirstWithin }, use) => {
       await use(async (key, stops, options) =>

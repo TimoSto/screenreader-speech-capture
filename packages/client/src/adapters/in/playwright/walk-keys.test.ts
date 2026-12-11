@@ -7,7 +7,7 @@ import type {
 import { BridgeHttpError, KeyWalkError, SpeechTimeoutError } from '../../../domain/errors.js';
 import type { FocusedElement } from '../../../domain/key-walk.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
-import { walkKeys, type WalkDeps } from './walk-keys.js';
+import { walkKeys, walkTo, type WalkDeps } from './walk-keys.js';
 
 let seq = 0;
 const entry = (text: string): SpeechEntry => ({
@@ -128,6 +128,31 @@ describe('walkKeys', () => {
     expect(steps.map((s) => s.text)).toEqual(['Signing', 'sign  IN button']);
   });
 
+  it('ends by the rules of say: case and extra whitespace ignored', async () => {
+    const { deps } = fake([said('Email'), said('SIGN', ' in  button'), said('Help')]);
+    const steps = await walkKeys(deps, 'Tab', { max: 3, until: /sign in/ });
+    expect(steps.map((s) => s.text)).toEqual(['Email', 'SIGN  in  button']);
+  });
+
+  it('presses at most 20 times with until and no max', async () => {
+    const presses = Array.from({ length: 25 }, (_, i) => said(`item ${i + 1}`));
+    const { deps, calls } = fake(presses);
+    const error = await walkError(walkKeys(deps, 'ArrowDown', { until: 'Sign in' }));
+    expect(calls.filter((c) => c.startsWith('press'))).toHaveLength(20);
+    expect(error).toMatchObject({ failure: 'end-not-reached', press: 20 });
+    expect(error.steps).toHaveLength(20);
+    expect(error.message).toMatch(
+      /^Walk with ArrowDown did not reach "Sign in" within 20 presses\./,
+    );
+  });
+
+  it('keeps a max given with until', async () => {
+    const { deps, calls } = fake([said('a'), said('b'), said('Sign in')]);
+    const error = await walkError(walkKeys(deps, 'Tab', { until: 'Sign in', max: 2 }));
+    expect(calls.filter((c) => c.startsWith('press'))).toHaveLength(2);
+    expect(error.message).toMatch(/within 2 presses\./);
+  });
+
   it('returns max steps without until', async () => {
     expect(await walkKeys(fake([said('a')]).deps, 'Tab', { max: 1 })).toHaveLength(1);
   });
@@ -201,5 +226,35 @@ describe('walkKeys', () => {
       );
       expect(calls).toEqual([]);
     }
+  });
+});
+
+describe('walkTo', () => {
+  it('returns the press that said until, with every press of the walk', async () => {
+    const { deps } = fake(
+      [said('Email'), said('Sign in button'), said('Help')],
+      [textbox('Email'), { role: 'button', name: 'Sign in' }],
+    );
+    const reached = await walkTo(deps, 'Tab', { words: 'sign in' });
+    expect(reached).toMatchObject({
+      text: 'Sign in button',
+      focused: { role: 'button', name: 'Sign in' },
+    });
+    expect(reached.steps.map((s) => s.text)).toEqual(['Email', 'Sign in button']);
+    expect(reached.steps.at(-1)).toMatchObject({ text: reached.text });
+  });
+
+  it('passes its options on, with max', async () => {
+    const { deps, options } = fake([said('a'), said('b')]);
+    const error = await walkError(walkTo(deps, 'd', 'x', { max: 2, settle: 300 }));
+    expect(error).toMatchObject({ failure: 'end-not-reached', press: 2 });
+    expect(options).toEqual([{ settle: 300 }, { settle: 300 }]);
+  });
+
+  it('fails like walkKeys', async () => {
+    const { deps } = fake([said('Email'), said()]);
+    const error = await walkError(walkTo(deps, 'Tab', 'Sign in'));
+    expect(error).toMatchObject({ failure: 'silent', press: 2 });
+    expect(error.message).toMatch(/^Walk with Tab stopped at press 2 of at most 20: /);
   });
 });

@@ -86,18 +86,17 @@ async function fillBridge(bridge: BridgeProcess) {
 const listbox = (page: Page) => page.getByRole('listbox', { name: 'Session to show' });
 
 /** The fixtures a test of the list needs to reach it. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkKeys'>;
+type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
 
 /**
  * The way a screen reader user gets to the list: to the "Sessions" landmark, then `Tab`. The buttons
  * of the pane's header come first; which of them can be focused depends on the data, so they are
  * passed without asserting them. Returns what the last `Tab` said.
  */
-async function tabToList({ recordKeys, walkKeys }: Keys) {
+async function tabToList({ recordKeys, walkTo }: Keys) {
   await recordKeys(nvda.top);
-  await walkKeys(nvda.nextLandmark, { until: /^Sessions\b/i, max: 4 });
-  const tabs = await walkKeys(nvda.tab, { until: /Session to show/i, max: 5 });
-  return tabs.at(-1)!;
+  await walkTo(nvda.nextLandmark, /^Sessions\b/, { max: 4 });
+  return walkTo(nvda.tab, /Session to show/);
 }
 
 /**
@@ -130,7 +129,7 @@ test('the list is reached with Tab after the landmark key, and the arrows read e
   speech,
   bridge,
   recordKeys,
-  walkKeys,
+  walkTo,
   expectWalk,
 }) => {
   await fillBridge(bridge);
@@ -143,7 +142,7 @@ test('the list is reached with Tab after the landmark key, and the arrows read e
   await expect(items, 'the options the bridge has').toHaveCount(count);
 
   // One tab stop, on the selected option, which says the list's name and its own.
-  const arrived = await tabToList({ recordKeys, walkKeys });
+  const arrived = await tabToList({ recordKeys, walkTo });
   expect(arrived).toSay('Session to show');
   expect(arrived, `the selected option, "${options[start]!.name}"`).toSay([
     ...options[start]!.say,
@@ -177,7 +176,7 @@ test('without sessions, the empty text is read and "Records outside sessions" ca
   page,
   speech,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   await openAndListen(page, speech);
   const options = listbox(page).getByRole('option');
@@ -185,14 +184,11 @@ test('without sessions, the empty text is read and "Records outside sessions" ca
 
   // Reading on from the landmark, the text comes after the pane's buttons.
   await recordKeys(nvda.top);
-  await walkKeys(nvda.nextLandmark, { until: /^Sessions\b/i, max: 4 });
-  await walkKeys(nvda.down, {
-    until: /No sessions in the buffer\.\s+Start one with the play button\./i,
-    max: 5,
-  });
+  await walkTo(nvda.nextLandmark, /^Sessions\b/, { max: 4 });
+  await walkTo(nvda.down, /No sessions in the buffer\.\s+Start one with the play button\./);
 
   // The list still holds the speech outside sessions, which is selected.
-  const arrived = await tabToList({ recordKeys, walkKeys });
+  const arrived = await tabToList({ recordKeys, walkTo });
   expect(arrived).toSay([{ words: 'Records outside sessions' }, position(0, 1)]);
   await expect(options).toBeFocused();
   await expect(options).toHaveAttribute('aria-selected', 'true');
@@ -209,11 +205,11 @@ test('the list is one tab stop: Tab and Shift+Tab from an option leave it', asyn
   speech,
   bridge,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
-  await tabToList({ recordKeys, walkKeys });
+  await tabToList({ recordKeys, walkTo });
   const selected = listbox(page).getByRole('option', { selected: true });
   await expect(selected).toBeFocused();
 
@@ -237,7 +233,7 @@ test('in browse mode the list reads its selected option', async ({
   speech,
   bridge,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
@@ -247,9 +243,8 @@ test('in browse mode the list reads its selected option', async ({
 
   // Reading on from the landmark with the arrow keys: the list is one line, its selected option.
   await recordKeys(nvda.top);
-  await walkKeys(nvda.nextLandmark, { until: /^Sessions\b/i, max: 4 });
-  const lines = await walkKeys(nvda.down, { until: /Session to show/i, max: 6 });
-  const line = lines.at(-1)!;
+  await walkTo(nvda.nextLandmark, /^Sessions\b/, { max: 4 });
+  const line = await walkTo(nvda.down, /Session to show/);
   expect(line, options[start]!.name).toSay(options[start]!.say);
   const others = options.filter((_, index) => index !== start);
   expect(line).not.toSay(others.map((other) => ({ words: other.name })));
@@ -260,14 +255,14 @@ test('Enter and Space select an option: it is said, the focus stays, and the log
   speech,
   bridge,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
   const list = await listSessions(bridge);
   const options = expectedOptions(list);
   const items = listbox(page).getByRole('option');
-  await tabToList({ recordKeys, walkKeys });
+  await tabToList({ recordKeys, walkTo });
 
   // `Tab` into the list switches NVDA to focus mode, so the arrows reach the page. They only move
   // the focus (the first test), so each key moves on and then selects. The first navigation of a
@@ -306,12 +301,12 @@ test('with the focus on the live session the screen reader falls silent as entri
   speech,
   bridge,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
   const list = await listSessions(bridge);
-  const arrived = await tabToList({ recordKeys, walkKeys });
+  const arrived = await tabToList({ recordKeys, walkTo });
   expect(arrived).toSay({ words: 'search test' });
   await expect(listbox(page).getByRole('option').nth(selectedIndex(list))).toBeFocused();
 
@@ -323,11 +318,11 @@ test('with the focus on "Records outside sessions" and no session running, it fa
   speech,
   bridge,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   await say(bridge, 'a line outside sessions');
   await openAndListen(page, speech);
-  const arrived = await tabToList({ recordKeys, walkKeys });
+  const arrived = await tabToList({ recordKeys, walkTo });
   expect(arrived).toSay({ words: 'Records outside sessions' });
 
   expect(await linesArrive(page, bridge, speech, 'another line outside')).toBe('');
@@ -338,11 +333,11 @@ test('a session another client starts or ends moves no focus and says nothing', 
   speech,
   bridge,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
-  await tabToList({ recordKeys, walkKeys });
+  await tabToList({ recordKeys, walkTo });
   // An ended session's option: one that stays in the list, whatever starts or ends.
   await recordKeys(nvda.down);
   const focused = listbox(page).getByRole('option', { name: /^login test\b/ });
@@ -370,14 +365,15 @@ test('the collapse button says whether the pane is expanded, keeps the focus, an
   bridge,
   recordKeys,
   walkKeys,
+  walkTo,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
-  await tabToList({ recordKeys, walkKeys });
+  await tabToList({ recordKeys, walkTo });
 
   // Back from the list past the header's buttons to the first. Its states are NVDA's words.
-  const back = await walkKeys(nvda.shiftTab, { until: /Collapse sessions/i, max: 4 });
-  expect(back.at(-1)!).toSay(STATE.expanded);
+  const back = await walkTo(nvda.shiftTab, /Collapse sessions/, { max: 4 });
+  expect(back).toSay(STATE.expanded);
   const collapse = page.getByRole('button', { name: 'Collapse sessions' });
   await expect(collapse).toBeFocused();
 
@@ -387,7 +383,7 @@ test('the collapse button says whether the pane is expanded, keeps the focus, an
   const expand = page.getByRole('button', { name: 'Expand sessions' });
   await expect(expand).toBeFocused();
   await expect(listbox(page)).toHaveCount(0);
-  const tabs = await walkKeys(nvda.tab, { until: /\bAdd marker\b/i, max: 3 });
+  const tabs = await walkKeys(nvda.tab, { until: { words: 'Add marker' }, max: 3 });
   expect(tabs).not.toSay('Session to show');
 
   // Expanded again with Space, from the button.

@@ -6,6 +6,7 @@
 import type { Page } from '@playwright/test';
 import type {
   NativeInputFixtures,
+  SayPattern,
   SpeechCapture,
 } from '@screenreader-speech-capture/client/playwright';
 import type { BridgeProcess } from '../support/bridge-process.js';
@@ -22,21 +23,19 @@ const dialog = (page: Page) => page.getByRole('dialog');
 const status = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
 
 /** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkKeys'>;
+type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
 
 /** From the top, the landmark key until `landmark`, then `Tab` until `until`; that `Tab`. */
-async function tabIn({ recordKeys, walkKeys }: Keys, landmark: RegExp, until: RegExp, max = 8) {
+async function tabIn({ recordKeys, walkTo }: Keys, landmark: RegExp, until: SayPattern) {
   await recordKeys(nvda.top);
-  await walkKeys(nvda.nextLandmark, { until: landmark, max: 8 });
-  const tabs = await walkKeys(nvda.tab, { until, max });
-  return tabs.at(-1)!;
+  await walkTo(nvda.nextLandmark, landmark);
+  return walkTo(nvda.tab, until);
 }
 
 /** From the top, `Tab` until `until`; returns that `Tab`. */
-async function tabTo({ recordKeys, walkKeys }: Keys, until: RegExp, max = 12) {
+async function tabTo({ recordKeys, walkTo }: Keys, until: SayPattern) {
   await recordKeys(nvda.top);
-  const tabs = await walkKeys(nvda.tab, { until, max });
-  return tabs.at(-1)!;
+  return walkTo(nvda.tab, until);
 }
 
 /** `Enter` on a link to another page: what is said until the new page has been read. */
@@ -54,33 +53,33 @@ async function openDialog({ recordKeys }: Keys, page: Page) {
 }
 
 /** From Cancel, which has the focus when a dialog opens, to its confirm button, and `Enter`. */
-async function confirm({ recordKeys, walkKeys }: Keys, label: string) {
-  await walkKeys(nvda.tab, { until: new RegExp(`^\\s*${label}\\b`, 'i'), max: 2 });
+async function confirm({ recordKeys, walkTo }: Keys, label: string) {
+  await walkTo(nvda.tab, new RegExp(`^\\s*${label}\\b`), { max: 2 });
   return recordKeys(nvda.enter, { quietFor: 2000 });
 }
 
 stubbedTest(
   'first setup: find what is missing on the check, follow its help, run the speech test',
-  async ({ page, speech, stub, recordKeys, walkKeys }) => {
-    const keys = { recordKeys, walkKeys };
+  async ({ page, speech, stub, recordKeys, walkKeys, walkTo }) => {
+    const keys = { recordKeys, walkTo };
     // The stub's VM is set up but for the screen reader's voice: none has connected.
     await openAndListen(page, speech, './setup');
 
     // What is missing: reading the check's rows with the arrows, one hasn't anything yet.
     await recordKeys(nvda.top);
-    await walkKeys(nvda.nextHeadingAt(2), { until: /\bStatus\b/i, max: 1 });
-    const rows = await walkKeys(nvda.down, { until: /\bNone yet\b/i, max: 12 });
+    await walkTo(nvda.nextHeadingAt(2), { words: 'Status' }, { max: 1 });
+    const rows = await walkKeys(nvda.down, { until: { words: 'None yet' } });
     expect(rows.slice(-2)).toSayInOrder([
       { words: 'Voice connected' },
       { words: 'None yet: the voice connects with its first words' },
     ]);
 
     // Its help, the link that names the row: the steps for the screen reader.
-    const help = await tabIn(keys, /^Status\b/i, /\bhelp for Voice connected\b/i);
+    const help = await tabIn(keys, /^Status\b/, { words: 'help for Voice connected' });
     expect(help).toSay({ words: 'Select the voice (help for Voice connected)' });
     const steps = await follow(keys, page, /\/setup\/instructions#screen-reader-heading$/);
     expect(steps).toSay({ words: 'Screen reader' });
-    const nvdaSteps = await walkKeys(nvda.down, { until: /\bOpen the NVDA menu\b/i, max: 12 });
+    const nvdaSteps = await walkKeys(nvda.down, { until: { words: 'Open the NVDA menu' } });
     expect(nvdaSteps).toSay({ words: 'Select the socket voice' });
 
     // The user selects the voice in NVDA; then back to the check, which finds it.
@@ -94,17 +93,17 @@ stubbedTest(
     };
     await recordKeys(nvda.back, { firstWithin: 5000, quietFor: 3000 });
     await expect(page).toHaveURL(/\/setup$/);
-    await tabIn(keys, /^Status\b/i, /\bCheck again\b/i);
+    await tabIn(keys, /^Status\b/, { words: 'Check again' });
     await recordKeys(nvda.enter, { quietFor: 1500 });
     await recordKeys(nvda.top);
-    await walkKeys(nvda.nextHeadingAt(2), { until: /\bStatus\b/i, max: 1 });
+    await walkTo(nvda.nextHeadingAt(2), { words: 'Status' }, { max: 1 });
     // NVDA reads the voice's name "sscEnglish" as two words (recorded on the VM).
-    const found = await walkKeys(nvda.down, { until: /\b1 connection\b/i, max: 12 });
-    expect(found.at(-1)!).toSay(/\b1 connection \(voice ssc\s*English\)/i);
+    const found = await walkTo(nvda.down, { words: '1 connection' });
+    expect(found).toSay(/\b1 connection \(voice ssc\s*English\)/i);
 
     // And the speech test: listening, then the voice's speech arrives.
     await recordKeys(nvda.top);
-    await walkKeys(nvda.nextLandmark, { until: /^Speech test\b/i, max: 8 });
+    await walkTo(nvda.nextLandmark, /^Speech test\b/);
     const listen = await recordKeys(nvda.tab);
     expect(listen).toSay({ words: 'Listen' });
     const listening = await speech.record(
@@ -136,9 +135,9 @@ async function sayLine(bridge: BridgeProcess, line: string) {
  * To the log toolbar's first button: the heading key to the log's `heading`, then `Tab`, which
  * says the toolbar's name.
  */
-async function tabToToolbar({ recordKeys, walkKeys }: Keys, heading: RegExp) {
+async function tabToToolbar({ recordKeys, walkTo }: Keys, heading: RegExp) {
   await recordKeys(nvda.top);
-  await walkKeys(nvda.nextHeadingAt(2), { until: heading, max: 2 });
+  await walkTo(nvda.nextHeadingAt(2), heading, { max: 2 });
   const tab = await recordKeys(nvda.tab);
   expect(tab).toSay({ words: 'Log actions' });
   return tab;
@@ -168,12 +167,13 @@ test('explore a page by hand: start a session, add markers, read the log, end it
   bridge,
   recordKeys,
   walkKeys,
+  walkTo,
 }) => {
-  const keys = { recordKeys, walkKeys };
+  const keys = { recordKeys, walkTo };
   await openAndListen(page, speech);
 
   // Start a session from the sessions pane.
-  await tabIn(keys, /^Sessions\b/i, /\bStart a session\b/i, 4);
+  await tabIn(keys, /^Sessions\b/, { words: 'Start a session' });
   const opened = await openDialog(keys, page);
   expect(opened).toSay({ words: 'Start a session' });
   await speech.record(() => page.getByRole('textbox', { name: 'Name' }).fill('explore test'));
@@ -194,8 +194,8 @@ test('explore a page by hand: start a session, add markers, read the log, end it
   // Read the log with the arrows, in browse mode: markers and lines, in their order.
   await recordKeys(nvda.escape);
   await recordKeys(nvda.top);
-  await walkKeys(nvda.nextLandmark, { until: /\bSpeech log\b/i, max: 6 });
-  const read = await walkKeys(nvda.down, { until: /\bthe second step speaks\b/i, max: 20 });
+  await walkTo(nvda.nextLandmark, { words: 'Speech log' });
+  const read = await walkKeys(nvda.down, { until: { words: 'the second step speaks' } });
   expect(read).toSayInOrder([
     'Marker: step 1',
     'the first step speaks',
@@ -204,7 +204,7 @@ test('explore a page by hand: start a session, add markers, read the log, end it
   ]);
 
   // End it: the focus goes back to Start a session.
-  await tabIn(keys, /^Sessions\b/i, /\bEnd session\b/i, 4);
+  await tabIn(keys, /^Sessions\b/, { words: 'End session' });
   const asked = await openDialog(keys, page);
   expect(asked).toSay(numbered('End session', id!));
   const ended = await confirm(keys, 'End session');
@@ -212,7 +212,7 @@ test('explore a page by hand: start a session, add markers, read the log, end it
   await expect(button(page, 'Start a session')).toBeFocused();
 
   // Find it again in the list: still the one shown, no longer live.
-  const listed = await tabIn(keys, /^Sessions\b/i, /\bSession to show\b/i, 5);
+  const listed = await tabIn(keys, /^Sessions\b/, { words: 'Session to show' });
   expect(listed).toSay({ words: 'explore test' });
   expect(listed).not.toSay({ words: 'live' });
   await expect(page.getByRole('option', { name: /^explore test\b/, selected: true })).toBeFocused();
@@ -244,14 +244,15 @@ test.describe('with the speech port from the config file', () => {
     restartBridge,
     recordKeys,
     walkKeys,
+    walkTo,
   }) => {
-    const keys = { recordKeys, walkKeys };
+    const keys = { recordKeys, walkTo };
     const oldPort = bridge.tcpPort;
     const newPort = await freePort('127.0.0.1');
     await openAndListen(page, speech, './settings');
 
     // The field, its value, and a new one saved with Enter.
-    const field = await tabTo(keys, /\bTCP port\b/i);
+    const field = await tabTo(keys, { words: 'TCP port' });
     expect(field).toSay({ words: String(oldPort) });
     await speech.record(() =>
       page.getByRole('textbox', { name: 'TCP port' }).fill(String(newPort)),
@@ -264,8 +265,8 @@ test.describe('with the speech port from the config file', () => {
     // field's focus mode, so the heading key isn't typed into it.
     await recordKeys(nvda.escape);
     await recordKeys(nvda.top);
-    await walkKeys(nvda.nextHeadingAt(2), { until: /\b1 change waits for a restart\b/i, max: 1 });
-    const pending = await walkKeys(nvda.down, { until: /\bCheck again\b/i, max: 10 });
+    await walkTo(nvda.nextHeadingAt(2), { words: '1 change waits for a restart' }, { max: 1 });
+    const pending = await walkKeys(nvda.down, { until: { words: 'Check again' } });
     expect(pending).toSay(
       new RegExp(`TCP port:\\s+${oldPort}\\s+(?:→|right arrow)?\\s*${newPort}`),
     );
@@ -276,16 +277,16 @@ test.describe('with the speech port from the config file', () => {
     expect(checked).toSay({ words: 'No changes wait for a restart.' });
 
     // The voice for the new port: the instructions' command, read and copied.
-    await tabTo(keys, /^\s*Setup\b/i);
+    await tabTo(keys, /^\s*Setup\b/);
     await follow(keys, page, /\/setup$/);
-    await tabTo(keys, /\bInstructions\b/i);
+    await tabTo(keys, { words: 'Instructions' });
     await follow(keys, page, /\/setup\/instructions$/);
     await recordKeys(nvda.top);
-    await walkKeys(nvda.nextHeading, { until: /\bSocket voice\b/i, max: 8 });
-    const command = await walkKeys(nvda.down, { until: /\badd-voice\b/i, max: 12 });
-    expect(command.at(-1)!).toSay({ words: String(newPort) });
-    expect(command.at(-1)!).not.toSay({ words: String(oldPort) });
-    await walkKeys(nvda.tab, { until: /\bCopy the voice commands\b/i, max: 4 });
+    await walkTo(nvda.nextHeading, { words: 'Socket voice' });
+    const command = await walkTo(nvda.down, /\badd-voice\b/);
+    expect(command).toSay({ words: String(newPort) });
+    expect(command).not.toSay({ words: String(oldPort) });
+    await walkTo(nvda.tab, { words: 'Copy the voice commands' }, { max: 4 });
     const copied = await recordKeys(nvda.enter, { quietFor: 1500 });
     expect(copied).toSay({ words: 'Copied.' });
   });
@@ -310,6 +311,7 @@ test.describe('with the UI the bridge mounts', () => {
     restartBridge,
     recordKeys,
     walkKeys,
+    walkTo,
   }) => {
     for (const line of ['the first line', 'the second line', 'the third line']) {
       await sayLine(bridge, line);
@@ -318,8 +320,8 @@ test.describe('with the UI the bridge mounts', () => {
 
     // Reading the log with the arrows.
     await recordKeys(nvda.top);
-    await walkKeys(nvda.nextLandmark, { until: /\bSpeech log\b/i, max: 6 });
-    await walkKeys(nvda.down, { until: /\bthe first line\b/i, max: 8 });
+    await walkTo(nvda.nextLandmark, { words: 'Speech log' });
+    await walkTo(nvda.down, { words: 'the first line' });
 
     // The bridge goes away and comes back (a restart): the loss is said, and so is the return.
     const restarted = await speech.record(
@@ -339,7 +341,7 @@ test.describe('with the UI the bridge mounts', () => {
     expect(restarted).not.toSay({ words: 'said after the restart' });
 
     // Reading goes on where it was, through the lines before the loss to the new one.
-    const rest = await walkKeys(nvda.down, { until: /\bsaid after the restart\b/i, max: 12 });
+    const rest = await walkKeys(nvda.down, { until: { words: 'said after the restart' } });
     expect(rest).toSayInOrder([
       { words: 'the second line' },
       { words: 'the third line' },

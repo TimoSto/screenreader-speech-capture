@@ -25,6 +25,9 @@ export interface WalkStep {
   focused?: FocusedElement | undefined;
 }
 
+/** `max` of a walk with `until` that doesn't set it. */
+export const UNTIL_MAX_DEFAULT = 20;
+
 /** `max` of a walk: an integer of at least 1. */
 export function checkWalkMax(max: number): void {
   if (!Number.isInteger(max) || max < 1) {

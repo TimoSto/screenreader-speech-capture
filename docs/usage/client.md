@@ -388,8 +388,10 @@ Pages the test opens later need `setFocus()`. That fixture doesn't consume the s
   causes, recorded on the bridge, like [`recordKeys` / `recordClick`](client-api.md#functions) of
   the library.
 - `setFocus()`: gives the test's `page` OS-level focus, as before each test.
-- `walkKeys(key, options)`: `recordKeys(key)` once per press, up to `max` presses or `until`
+- `walkKeys(key, options)`: `recordKeys(key)` once per press, `max` presses or until `until`
   ([Walking with a key](#walking-with-a-key)).
+- `walkTo(key, until, options?)`: `walkKeys` until `until`; returns the press that said it, with
+  the walk's `steps` ([Walking to a known end](#walking-to-a-known-end)).
 - `expectWalk(key, stops, options?)`: `recordKeys(key)` once per stop, each checked against its
   stop ([Asserting a walk](#asserting-a-walk)).
 
@@ -404,7 +406,7 @@ expect(save).toSay({ words: 'Save settings' });
 expect(save).not.toSay([{ words: 'Saved' }, /unavailable/]);
 expect(save).toSay({ words: 'Warning' }, { times: 1 });
 
-const read = await walkKeys('ArrowDown', { max: 8, until: { words: 'step 2' } });
+const read = await walkKeys('ArrowDown', { until: { words: 'step 2' } });
 expect(read).toSayInOrder(['Marker: step 1', 'the first step speaks', 'Marker: step 2']);
 ```
 
@@ -414,8 +416,8 @@ expect(read).toSayInOrder(['Marker: step 1', 'the first step speaks', 'Marker: s
   `normalize: true` of the waits.
 - **Whole words** (`{ words }`) match only where no letter, digit, `_` or `-` comes right before or
   after, so `{ words: 'Listen' }` doesn't match "Listening", and any whitespace may be between the
-  words. A substring matches anywhere. `say` of `expectWalk` and `until` of `walkKeys` take the
-  same patterns; in `until` only whole words ignore case.
+  words. A substring matches anywhere. `say` of `expectWalk` and `until` of `walkKeys` / `walkTo`
+  take the same patterns, by the same rules.
 - **`toSay(patterns, { times? })`:** every pattern is said. With `.not`, **none** of them is.
   `times` counts one pattern: it is said exactly that often (with `.not`, any other count).
 - **`toSayInOrder(patterns)`:** each pattern is said after the end of the one before it; the same
@@ -446,7 +448,7 @@ press said. It asserts nothing: you write the expected stops
 
 ```ts
 await page.getByLabel('Email').focus();
-const steps = await walkKeys('Tab', { max: 3, until: { words: 'Sign in' } });
+const steps = await walkKeys('Tab', { until: { words: 'Sign in' } });
 expect(steps.map((step) => step.text)).toEqual([
   expect.stringMatching(/Password/),
   expect.stringMatching(/Remember me/),
@@ -459,13 +461,14 @@ expect(steps.map((step) => step.text)).toEqual([
   ([Keys and the target window](#keys-and-the-target-window)). Every option but `max` and `until`
   goes to each press: `settle`, `firstWithin`, `quietFor`, `timeout`, `mark`, `expectedTarget`,
   `signal`.
-- **`max`** (required, an integer of at least 1) bounds the walk, so it can't run into the browser's
-  own controls. Without `until` the walk returns after `max` presses.
-- **`until`** (a substring or a regular expression, case-sensitive, or
-  [whole words](#asserting-what-was-said), case ignored) is the known end: the walk
-  returns after the first press whose whole text matches, that press included. The text is the
-  press's utterances joined with a space, so a pattern can span them. With `until`, `max` presses
-  that never match it fail the walk.
+- **`until`** (a substring, a regular expression or [whole words](#asserting-what-was-said), case
+  and extra whitespace ignored like `say`) is the known end: the walk returns after the first press
+  whose whole text matches, that press included. The text is the press's utterances joined with a
+  space, so a pattern can span them.
+- **`max`** (an integer of at least 1) bounds the walk, so it can't run into the browser's own
+  controls. Without `until` it is required, and the walk returns after `max` presses. With `until`
+  it defaults to 20, and `max` presses that never match it fail the walk; set it lower where the
+  page's layout says the end is near (`max: 1`: the very next press).
 - **Each step** has `text`, `entries`, `truncated`, `startSeq` and `window`, as a recording of
   `recordKeys`, and `focused`: the role and accessible name of the element that has focus in
   `page` after the press, such as `{ role: 'textbox', name: 'Email' }`, read from Playwright's ARIA
@@ -491,6 +494,24 @@ Steps (2):
 `press` the press that ended it, `entries` what that press said and `cause` its error. An aborted
 `signal` rejects with its reason, not with a `KeyWalkError`. Why the walk works this way:
 [A key walk stops at the first press that says nothing](../implementation/decisions.md#a-key-walk-stops-at-the-first-press-that-says-nothing).
+
+#### Walking to a known end
+
+Most tests walk to one element and check what it said. `walkTo(key, until, options?)` is
+`walkKeys` with `until`: it returns the press that said `until`, and every press of the walk,
+that one included, in `steps`:
+
+```ts
+await recordKeys('Control+Home');
+const save = await walkTo('Tab', { words: 'Save settings' });
+expect(save).toSay(/unavailable/);
+expect(save.steps).not.toSay({ words: 'Delete' });
+```
+
+Its options are those of `walkKeys` without `until`; `max` defaults to 20. It fails like `walkKeys`.
+Where the walk starts is up to the test: "from the top" is a key press the screen reader hears
+(`Control+Home` above, or a landmark or heading key), so it stays a visible `recordKeys`, not an
+option ([why](../implementation/decisions.md#a-walks-until-follows-the-rules-of-say)).
 
 #### Asserting a walk
 
