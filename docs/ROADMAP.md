@@ -367,11 +367,11 @@ Steps:
           changes with the arrow keys and says that it is selected
     - [x] Unreadable settings are announced, and **Try again** shows them
   - `setup/check.spec.ts`: is the VM set up?
-    - [ ] Each status row is read with label and state, warnings as "Warning"; help and library
+    - [x] Each status row is read with label and state, warnings as "Warning"; help and library
           links say what they belong to
-    - [ ] **Check again** announces the number of warnings, every time, and keeps the focus
-    - [ ] A help link to the screen reader steps lands on that heading and reads it
-    - [ ] An unreachable bridge is announced; **Try again** recovers
+    - [x] **Check again** announces the number of warnings, every time, and keeps the focus
+    - [x] A help link to the screen reader steps lands on that heading and reads it
+    - [x] An unreachable bridge is announced; **Try again** recovers
   - `setup/speech-test.spec.ts`: the speech test
     - [ ] **Listen**, **Send Insert+T** and **Stop** say whether they are available and keep the
           focus; why keys can't be sent is read
