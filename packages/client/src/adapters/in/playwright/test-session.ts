@@ -4,7 +4,7 @@ import type { SpeechCapture } from '../../../application/ports/in/speech-capture
 import { BridgeHttpError, SpeechTruncatedError, TRUNCATED_HINT } from '../../../domain/errors.js';
 import { sessionOwnership, type SessionOwnership } from '../../../domain/session-ownership.js';
 import type { Session, SessionList } from '../../../domain/session.js';
-import { isSpeech, type SpeechEntry } from '../../../domain/speech-entry.js';
+import { isSpeech, markerTag, type SpeechEntry } from '../../../domain/speech-entry.js';
 
 /** When the fixture attaches the speech transcript of a test to the Playwright report. */
 export type AttachMode = 'always' | 'on-failure' | 'off';
@@ -84,7 +84,7 @@ export async function withTestSession(
     // Only into its own session, and before the read, so the transcript shows it too.
     if (failed && options.markFailures && ownership.state === 'own') {
       await attempt('mark the failure in the speech log', () =>
-        speech.mark(failureLabel(testInfo)),
+        markFailure(speech, failureLabel(testInfo)),
       );
     }
     // Read before ending: speech after the end belongs to no session.
@@ -108,6 +108,19 @@ export async function withTestSession(
         testInfo.attach('speech-transcript', { body: transcript, contentType: 'text/plain' }),
       );
     }
+  }
+}
+
+/**
+ * Marks the failure as an `error` marker. A bridge before API 1.37 refuses the level
+ * (`field: level`): it gets a plain marker, which still says what failed.
+ */
+async function markFailure(speech: Pick<SpeechCapture, 'mark'>, label: string): Promise<void> {
+  try {
+    await speech.mark(label, { level: 'error' });
+  } catch (error) {
+    if (!(error instanceof BridgeHttpError && error.details?.['field'] === 'level')) throw error;
+    await speech.mark(label);
   }
 }
 
@@ -182,7 +195,10 @@ async function transcriptOf(
       entries = error.entries;
       note = `[incomplete: ${TRUNCATED_HINT}]\n`;
     }
-    const lines = entries.map((e) => (isSpeech(e) ? e.text : `[marker] ${e.text}`));
+    const lines = entries.map((e) => {
+      const tag = markerTag(e);
+      return tag === undefined ? e.text : `${tag} ${e.text}`;
+    });
     if (!entries.some(isSpeech)) lines.push('(no speech)');
     return `${note}${lines.join('\n')}`;
   } catch (error) {

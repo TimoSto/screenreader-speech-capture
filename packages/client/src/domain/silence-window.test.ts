@@ -142,6 +142,7 @@ describe('silenceVerdict', () => {
       voice: null,
       connectionId: 1,
       sessionId: null,
+      level: 'info',
     },
   ];
   const fromCall: SilenceTiming = { quietFor: 500, firstWithin: undefined, timeout: 10_000 };

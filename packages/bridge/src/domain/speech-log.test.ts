@@ -144,6 +144,7 @@ describe('SpeechLog', () => {
         firstSeq: null,
         lastSeq: null,
         entries: 0,
+        errorMarkers: 0,
       });
       log.record(line('a1'));
       const { ended, started } = log.startSession({
@@ -221,6 +222,37 @@ describe('SpeechLog', () => {
       expect(log.outsideEntries()).toBe(2);
       log.clear();
       expect(log.outsideEntries()).toBe(0);
+    });
+
+    it('counts the error markers of a session that are still in the buffer', () => {
+      const log = new SpeechLog(4);
+      const errors = () => log.sessions().map((s) => [s.name, s.errorMarkers]);
+      start(log, 'a');
+      log.addMarker('step', at(0));
+      log.addMarker('Test failed: one', at(0), 'error');
+      expect(errors()).toEqual([['a', 1]]);
+      log.addMarker('Test failed: two', at(0), 'error');
+      expect(errors()).toEqual([['a', 2]]);
+      expect(log.endSession(at(1))).toMatchObject({ errorMarkers: 2 });
+
+      start(log, 'b');
+      log.record(line('b1'));
+      log.record(line('b2'));
+      log.record(line('b3')); // over the cap: the info marker is dropped, then an error marker
+      expect(errors()).toEqual([
+        ['b', 0],
+        ['a', 1],
+      ]);
+      log.addMarker('Test failed: b', at(1), 'error'); // drops a's last entry: a is forgotten
+      expect(errors()).toEqual([['b', 1]]);
+      log.clear('current');
+      expect(errors()).toEqual([['b', 0]]);
+      log.addMarker('Test failed: b', at(1), 'error');
+      log.endSession(at(2));
+      start(log, 'c');
+      log.addMarker('Test failed: c', at(2), 'error');
+      log.clear();
+      expect(errors()).toEqual([['c', 0]]);
     });
 
     it('pages the entries outside sessions, truncated only when one of them was dropped', () => {
@@ -427,7 +459,12 @@ describe('SpeechLog', () => {
         voice: null,
         connectionId: null,
         sessionId: null,
+        level: 'info',
       });
+    });
+
+    it('stores the level of an error marker', () => {
+      expect(new SpeechLog(10).addMarker('Test failed', at(3), 'error').level).toBe('error');
     });
 
     it('trims a marker and finds it by a trimmed label', () => {

@@ -4,7 +4,7 @@
 import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
 import type { SessionListDto } from '@screenreader-speech-capture/shared';
 import type { BridgeProcess } from '../../support/bridge-process.js';
-import { endSession, listSessions, startSession } from '../../ui/api.js';
+import { addMarker, endSession, listSessions, startSession } from '../../ui/api.js';
 import { expect, openAndListen, test } from '../harness/fixtures.js';
 import { inOtherMode, tabIn, type Keys } from '../harness/keys.js';
 import { linesArrive, sayLine, sessionsList } from '../harness/monitor.js';
@@ -31,6 +31,8 @@ function expectedOptions(list: SessionListDto): ExpectedOption[] {
       say: [
         { words: session.name },
         ...(session.id === list.currentId ? [{ words: 'live' }] : []),
+        // A session with an error marker (a failed test) says so, not only by its icon.
+        ...((session.errorMarkers ?? 0) > 0 ? [{ words: 'failed' }] : []),
         ...(session.run === null ? [] : [{ words: `run ${session.run}` }]),
         { words: `Session ${session.id}` },
       ],
@@ -59,7 +61,7 @@ const SELECTED = /(?<!\bnot )\bselected\b/i;
 /**
  * Three sessions and speech outside them: "checkout test" (run "nightly-42") and "login test" ended,
  * "search test" live. Ended sessions stay in the list only while they have entries, so each one
- * says a line.
+ * says a line. "login test" failed: it holds an error marker.
  */
 async function fillBridge(bridge: BridgeProcess) {
   await sayLine(bridge, 'a line outside sessions');
@@ -68,6 +70,7 @@ async function fillBridge(bridge: BridgeProcess) {
   await endSession(bridge);
   await startSession(bridge, 'login test');
   await sayLine(bridge, 'a line of the login test');
+  await addMarker(bridge, 'Test failed: boom', 'error');
   await endSession(bridge);
   await startSession(bridge, 'search test');
   await sayLine(bridge, 'a line of the search test');

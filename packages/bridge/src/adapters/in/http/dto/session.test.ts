@@ -15,6 +15,7 @@ describe('session DTOs', () => {
       firstSeq: 3,
       lastSeq: 4,
       entries: 2,
+      errorMarkers: 0,
     });
   });
 

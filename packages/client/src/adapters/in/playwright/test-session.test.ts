@@ -70,11 +70,27 @@ describe('withTestSession and failures', () => {
   it('marks a failed test in its session before it reads the transcript and ends it', async () => {
     const { api, attachments, run } = setup('failed');
     await expect(run(fail)).rejects.toThrow('the assertion');
-    expect(attachments).toEqual(['[marker] Test failed: Error: the assertion\n(no speech)']);
+    expect(attachments).toEqual(['[error marker] Test failed: Error: the assertion\n(no speech)']);
+    expect(api.calls).toContain('mark Test failed: Error: the assertion level=error');
     const calls = api.calls.filter((call) => /^(mark|end|list)/.test(call));
     expect(calls.findIndex((call) => call.startsWith('mark'))).toBeLessThan(
       calls.findIndex((call) => call.startsWith('end')),
     );
+  });
+
+  it('puts a plain marker when an older bridge refuses the level', async () => {
+    const { api, attachments, warnings, run } = setup('failed');
+    const mark = api.mark.bind(api);
+    vi.spyOn(api, 'mark').mockImplementation((label, level) =>
+      level === 'error'
+        ? Promise.reject(
+            httpError(400, 'INVALID_REQUEST', 'Unknown field', { details: { field: 'level' } }),
+          )
+        : mark(label, level),
+    );
+    await expect(run(fail)).rejects.toThrow('the assertion');
+    expect(attachments).toEqual(['[marker] Test failed: Error: the assertion\n(no speech)']);
+    expect(warnings()).toEqual([]);
   });
 
   it('marks nothing for a passed test, or when turned off', async () => {

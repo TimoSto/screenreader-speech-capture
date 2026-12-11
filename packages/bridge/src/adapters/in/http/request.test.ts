@@ -233,7 +233,7 @@ describe('typedBody', () => {
       { keys: ['a'], delayMs: 0, expectedTarget: 'mcp', mark: false, capture },
     ],
     ['session', StartSessionRequestSchema, { name: 'n', run: 'r' }],
-    ['marker', MarkerRequestSchema, { label: 'l' }],
+    ['marker', MarkerRequestSchema, { label: 'l', level: 'error' }],
   ])('accepts a full %s request', (_name, schema, body) => {
     expect(Object.keys(body)).toEqual(Object.keys(schema.entries));
     expect(typedBody(schema, body)).toBe(body);

@@ -85,6 +85,7 @@ export const toEntry = (dto: SpeechEntryDto): SpeechEntry => ({
   voice: dto.voice,
   connectionId: dto.connectionId,
   sessionId: dto.sessionId ?? null,
+  level: dto.level ?? 'info',
 });
 
 // Field by field, so a field the domain model gains without a DTO source is a compile error.
@@ -99,6 +100,7 @@ export const toSession = (dto: SessionDto): Session => ({
   firstSeq: dto.firstSeq,
   lastSeq: dto.lastSeq,
   entries: dto.entries,
+  errorMarkers: dto.errorMarkers ?? 0,
 });
 
 const toServiceStatus = (dto: ServiceStatusDto): ServiceStatus => ({

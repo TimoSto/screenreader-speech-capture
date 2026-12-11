@@ -62,7 +62,7 @@ async function uses(): Promise<Use[]> {
     () => api.status(),
     () => readAll(api.readSpeech({ since: 0 })),
     () => api.clear(),
-    () => api.mark('x'),
+    () => api.mark('x', 'info'),
     () => api.latestMarker('x'),
     () => api.startSession({ name: 'x' }),
     () => api.endSession(),

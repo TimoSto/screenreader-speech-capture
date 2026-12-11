@@ -12,6 +12,7 @@ const entry: SpeechEntry = {
   voice: 'JAWS',
   connectionId: 1,
   sessionId: null,
+  level: 'info',
 };
 
 const session: SessionSummary = {
@@ -25,6 +26,7 @@ const session: SessionSummary = {
   firstSeq: null,
   lastSeq: null,
   entries: 0,
+  errorMarkers: 0,
 };
 
 /** The `field: value` lines of one frame. */

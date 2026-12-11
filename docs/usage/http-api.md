@@ -22,7 +22,8 @@ format for every endpoint (see [Errors](#errors)).
   "source": "tcp",                       // "tcp" | "api" (markers)
   "voice": "ssc5000",                    // tcpHeader of the sending voice, null if not set
   "connectionId": 3,                     // TCP connection that delivered it
-  "sessionId": 1794641987000             // session that was current, null outside any session
+  "sessionId": 1794641987000,            // session that was current, null outside any session
+  "level": "info"                        // "info" | "error": a marker reporting a failure (since API 1.37)
 }
 
 // Session (see Sessions in speech-capture.md)
@@ -36,7 +37,8 @@ format for every endpoint (see [Errors](#errors)).
   "startSeq": 339,                       // last seq before the session started (since API 1.9)
   "firstSeq": 340,                       // first and last entry still in the buffer, null if none
   "lastSeq": 342,
-  "entries": 3                           // entries of this session still in the buffer
+  "entries": 3,                          // entries of this session still in the buffer
+  "errorMarkers": 0                      // error markers among them, e.g. a failed test (since API 1.37)
 }
 ```
 
@@ -87,7 +89,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 | `DELETE /api/v1/speech?session=<id>` | Without `session`: wipe the buffer and all ended sessions (`204`, no body). The current session stays current. Tests and agents start a session instead (see [Sessions](speech-capture.md#sessions)). With `session` (the current session's `id`, `current`, `active` or `none`; since API 1.17): drop only that scope's entries and markers. The session keeps running, empty. `400` for an ended session (delete it with `DELETE /sessions`), `404` for `current` with none current or an id this run never gave out. |
 | `GET /api/v1/speech/stream?session=<id>` | Server-Sent Events: without `Last-Event-ID`, a `position` event first (`data: {}`, its `id` is the highest `seq` handed out so far, also counting dropped and cleared entries; since API 1.12), so a client whose connection drops before its first entry reconnects with it and loses nothing; one `entry` event per new entry (event `id` = `seq`), a `clear` event after a clear (its data is `{}`, or `{ "sessionId": 3 }` / `{ "sessionId": null }` after a clear of one scope, since API 1.17), and a `session` event (data: the `Session`) when a session starts or ends. `session` (an `id`, `current`, `active` or `none`) limits `entry` events to that session; `session` events are always sent, and `clear` events unless they only cleared another scope. A reconnect with `Last-Event-ID` first gets the entries it missed from the buffer, preceded by a `truncated` event if some of them were already dropped because the buffer was full. After a bridge restart it goes on with the new run, also preceded by `truncated` (since API 1.29), which comes again with every reconnect until an entry of the new run arrives. A `Last-Event-ID` above every `seq` the bridge has handed out (after the clock went back) gets `truncated`, then the whole buffer (since API 1.12). The replay follows the client's reading speed; if entries are dropped while it runs, another `truncated` event comes at that point, and `clear` and `session` events that happen meanwhile come between the replayed entries. A `: ping` comment every 15 s keeps the connection open. A client that stops reading live events is disconnected once about 1 MiB is waiting for it; it reconnects with `Last-Event-ID`. |
 | `GET /api/v1/speech/wait?contains=<text>&since=<seq>&timeoutMs=<n>` | Long-poll until a speech entry with `seq > since` matches (also if it arrived before the request). `regex=<pattern>` can be used instead of `contains` (1 to 500 characters; it runs on every new entry, so a pattern that backtracks badly, such as `(a+)+$`, is slow and holds up the capture while it runs), `normalize=1` ignores case and extra whitespace, `session=<id>\|current\|active\|none` only matches that session's entries. Markers never match. `since` defaults to `0`, `timeoutMs` to `5000` (max `300000`). A `since` of an earlier run waits like any other: the answer doesn't say that speech is gone. Always `200`: `{ "matched": true, "entry": {...} }`, or on timeout `{ "matched": false, "entries": [...], "omitted": 0 }` with the last 1000 entries seen after `since` and how many earlier ones were left out (`omitted`, since API 1.11). The buffer is looked through in steps, so a long one doesn't hold up speech capture. `timeoutMs` counts from when the speech already buffered has been looked through, so even `0` finds a match there, and a long buffer can make the answer take longer than `timeoutMs`. A timeout is an expected answer, not an error (a `408` would make browsers and proxies repeat the request). |
-| `POST /api/v1/markers` `{ "label": "step 3" }` | Insert a marker into the timeline (shown in the UI, returned in lists). Requires `content-type: application/json` (a web page can't send that cross-origin without a CORS preflight). Returns `201` with the new entry. |
+| `POST /api/v1/markers` `{ "label": "step 3", "level": "info" }` | Insert a marker into the timeline (shown in the UI, returned in lists). `level` is optional: `error` marks a failure, such as the [failed test](client.md#sessions-and-the-transcript) the Playwright fixture marks; the UI shows it as an error and its session counts it in `errorMarkers` (since API 1.37; an older bridge answers `400` with `field: level`). Requires `content-type: application/json` (a web page can't send that cross-origin without a CORS preflight). Returns `201` with the new entry. |
 | `GET /api/v1/markers/latest?label=step%203&session=<id>\|current\|active\|none` | The newest marker whose text is `label` (trimmed, compared exactly), in the session's scope or in all entries (since API 1.20). Always `200`: `{ "marker": {...} }`, or `{ "marker": null }` when there is none (also when it was dropped or cleared). Its `seq` is the `since` to read the step from. `400` for a missing or empty label, `404` for an unknown session. |
 | `POST /api/v1/sessions` `{ "name": "checkout test", "run": "nightly-42" }` | Start a [session](speech-capture.md#sessions): it becomes current and the previous one ends. `name` is required, `run` optional (both trimmed, not empty, at most 1000 characters). Requires `content-type: application/json`. Returns `201` with the new `Session`; its `startSeq` is the `since` that reads it from its start. If another client's session was current (see [Clients](#clients)), it is not refused: the bridge logs a warning and the answer has that session in `replaced` (otherwise `null`, since API 1.10). |
 | `POST /api/v1/sessions/end?session=<id>` | End the current session (`204`). Entries after this have `sessionId: null`. Does nothing if no session is current. Ending another client's session is logged as a warning. With `session` (an `id`, since API 1.27), end it only if it has that id, and say what happened: `200 { "ended": Session }`, or `{ "ended": null }` when that session is not current and nothing was ended. `404` for an id this run never gave out, also one from [before a restart](#data-model) (since API 1.29). |
@@ -106,7 +108,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 {
   "bridge": {
     "version": "0.3.0",
-    "apiVersion": "1.36",
+    "apiVersion": "1.37",
     "state": "ready",
     "startedAt": "2026-11-07T14:00:58.000Z"
   },
@@ -121,7 +123,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
   "buffer": { "size": 120, "maxEntries": 10000, "firstSeq": 223, "lastSeq": 342 },
   "playwright": { "state": "running", "version": "1.65.2", "port": 3000, "restarts": 0, "exitCode": null, "lastError": null },
   "mcp": { "state": "running", "version": "0.0.86", "port": 8931, "restarts": 1, "exitCode": 1, "lastError": "exited with code 1" },
-  "session": { "current": { "id": 7, "name": "checkout test", "run": null, "client": null, "startedAt": "2026-11-07T14:02:55.000Z", "endedAt": null, "startSeq": 339, "firstSeq": 340, "lastSeq": 342, "entries": 3 }, "count": 12 },
+  "session": { "current": { "id": 7, "name": "checkout test", "run": null, "client": null, "startedAt": "2026-11-07T14:02:55.000Z", "endedAt": null, "startSeq": 339, "firstSeq": 340, "lastSeq": 342, "entries": 3, "errorMarkers": 0 }, "count": 12 },
   "input": {
     "native": { "available": true, "backend": "robotjs", "reason": null },
     "focus": { "available": true, "backend": "koffi", "reason": null }

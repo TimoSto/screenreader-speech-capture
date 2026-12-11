@@ -1,5 +1,6 @@
 // The checks behind the speech matchers `toSay` and `toSayInOrder`
 // (docs/usage/client.md#asserting-what-was-said): synchronous, on speech already recorded.
+import { markerTag } from './speech-entry.js';
 import { describeFocused, type FocusedElement } from './key-walk.js';
 import {
   describePattern,
@@ -20,6 +21,7 @@ export interface SaidText {
     readonly text: string;
     readonly seq?: number | undefined;
     readonly kind?: string | undefined;
+    readonly level?: string | undefined;
   }[];
   /** A recording of an input: `no-speech` when nothing was said within `firstWithin`. */
   readonly status?: string;
@@ -263,11 +265,12 @@ function aboutStep({ status, focused }: SaidText): string {
 function utterancesOf({ text, entries }: SaidText): string[] {
   if (entries === undefined) return text === '' ? ['(nothing)'] : [JSON.stringify(text)];
   if (entries.length === 0) return ['(nothing)'];
-  return entries.map(({ seq, kind, text: said }) =>
-    [
-      ...(seq === undefined ? [] : [`#${seq}`]),
-      ...(kind === 'marker' ? ['[marker]'] : []),
-      said,
-    ].join(' '),
-  );
+  return entries.map((entry) => {
+    const tag = markerTag(entry);
+    return [
+      ...(entry.seq === undefined ? [] : [`#${entry.seq}`]),
+      ...(tag === undefined ? [] : [tag]),
+      entry.text,
+    ].join(' ');
+  });
 }

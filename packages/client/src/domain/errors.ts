@@ -2,7 +2,7 @@ import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { describeFocused, type FocusedElement, type WalkStep } from './key-walk.js';
 import type { ForegroundWindow } from './native-input.js';
 import { describePattern, type SayPattern } from './say-pattern.js';
-import { speechText, type SpeechEntry } from './speech-entry.js';
+import { markerTag, speechText, type SpeechEntry } from './speech-entry.js';
 
 /** The last entries a {@link SpeechTimeoutError} message lists; `entries` holds them all. */
 export const SEEN_IN_MESSAGE = 20;
@@ -56,9 +56,10 @@ function seenSpeech(entries: SpeechEntry[]): string {
   if (entries.length === 0) return 'No speech arrived.';
   const shown = entries.slice(-SEEN_IN_MESSAGE);
   const earlier = entries.length - shown.length;
-  const lines = shown.map(
-    ({ seq, kind, text }) => `  #${seq} ${kind === 'marker' ? '[marker] ' : ''}${text}`,
-  );
+  const lines = shown.map((entry) => {
+    const tag = markerTag(entry);
+    return `  #${entry.seq} ${tag === undefined ? '' : `${tag} `}${entry.text}`;
+  });
   if (earlier > 0) lines.unshift(`  … ${earlier} earlier (in error.entries)`);
   return `Speech seen (${entries.length}):\n${lines.join('\n')}`;
 }

@@ -16,6 +16,7 @@ import type {
   ClearOptions,
   EndSessionOptions,
   FindMarkerOptions,
+  MarkOptions,
   GetSpeechOptions,
   GetTextOptions,
   OnSpeechOptions,
@@ -145,8 +146,8 @@ export class SpeechCaptureService implements SpeechCapture {
     return this.#deps.api.listSessions(options);
   }
 
-  async mark(label: string, options?: CallOptions): Promise<SpeechEntry> {
-    return this.#deps.api.mark(label, options);
+  async mark(label: string, options: MarkOptions = {}): Promise<SpeechEntry> {
+    return this.#deps.api.mark(label, options.level ?? 'info', options);
   }
 
   async findMarker(

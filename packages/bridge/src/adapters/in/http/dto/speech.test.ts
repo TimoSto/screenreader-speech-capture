@@ -11,6 +11,7 @@ const entryDto = {
   voice: 'eloquence',
   connectionId: 2,
   sessionId: 1,
+  level: 'info',
 };
 
 describe('speech DTOs', () => {

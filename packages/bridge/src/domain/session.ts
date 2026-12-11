@@ -31,15 +31,23 @@ export interface SessionStats {
   readonly lastSeq: number | null;
   /** Entries of the session still in the buffer. */
   readonly entries: number;
+  /** Markers with level `error` among them. */
+  readonly errorMarkers: number;
 }
 
-export const EMPTY_SESSION_STATS: SessionStats = { firstSeq: null, lastSeq: null, entries: 0 };
+export const EMPTY_SESSION_STATS: SessionStats = {
+  firstSeq: null,
+  lastSeq: null,
+  entries: 0,
+  errorMarkers: 0,
+};
 
 /** A session with what the buffer still holds of it, as listed and in the status. */
 export interface SessionSummary extends Session {
   readonly firstSeq: number | null;
   readonly lastSeq: number | null;
   readonly entries: number;
+  readonly errorMarkers: number;
 }
 
 /**
@@ -55,6 +63,7 @@ export function summarize(session: Session, stats: SessionStats): SessionSummary
     firstSeq: stats.firstSeq,
     lastSeq: stats.lastSeq,
     entries: stats.entries,
+    errorMarkers: stats.errorMarkers,
   };
 }
 

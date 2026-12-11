@@ -46,6 +46,13 @@ const sessionEntries = {
     v.description('Last entry still in the buffer, `null` if none.'),
   ),
   entries: v.pipe(integer(0), v.description('Entries of this session still in the buffer.')),
+  errorMarkers: v.pipe(
+    v.optional(integer(0)),
+    v.description(
+      'Markers with level `error` (for example a failed test) among those entries. Added in API ' +
+        '1.37: missing means 0.',
+    ),
+  ),
 };
 
 export const SessionSchema = v.pipe(
@@ -63,6 +70,7 @@ export const SessionSchema = v.pipe(
       firstSeq: 340,
       lastSeq: 342,
       entries: 3,
+      errorMarkers: 0,
     },
   ]),
 );

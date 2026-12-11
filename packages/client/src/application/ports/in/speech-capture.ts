@@ -1,3 +1,4 @@
+import type { MarkerLevel } from '@screenreader-speech-capture/shared/rules';
 import type { CallOptions } from '../../../domain/call-options.js';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import type { Session, SessionList, SessionRef, StartedSession } from '../../../domain/session.js';
@@ -65,6 +66,11 @@ export interface WaitOptions extends CallOptions {
    * or all entries when none is current). Default: all entries.
    */
   session?: SessionRef | undefined;
+}
+
+export interface MarkOptions extends CallOptions {
+  /** `error` for a marker that reports a failure. Default `info`. */
+  level?: MarkerLevel | undefined;
 }
 
 export interface FindMarkerOptions extends CallOptions {
@@ -242,8 +248,11 @@ export interface SpeechSessions {
 
 /** Markers: labelled places in the speech. */
 export interface SpeechMarkers {
-  /** Inserts a marker. Its `seq` can be used as `since`. */
-  mark(label: string, options?: CallOptions): Promise<SpeechEntry>;
+  /**
+   * Inserts a marker. Its `seq` can be used as `since`. `level: 'error'` marks a failure: the
+   * web UI shows it as an error and the session counts it (API 1.37: an older bridge rejects it).
+   */
+  mark(label: string, options?: MarkOptions): Promise<SpeechEntry>;
   /**
    * The newest marker with this label, so a step marked in another process can be read
    * from its `seq`. With `session`, only in that session (`'current'`: the current one); all

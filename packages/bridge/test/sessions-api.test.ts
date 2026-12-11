@@ -98,6 +98,7 @@ describe('Sessions API', () => {
       firstSeq: null,
       lastSeq: null,
       entries: 0,
+      errorMarkers: 0,
       replaced: null,
     });
     await say(bridge, 'a1', 'a2');
@@ -129,6 +130,20 @@ describe('Sessions API', () => {
     expect(status.session).toEqual({ current: null, count: 2 });
     // Without a current session, `active` is everything, where `current` is a 404.
     expect(await texts(bridge, 'session=active')).toEqual(['before', 'a1', 'a2', 'b1', 'after']);
+  });
+
+  it('counts the error markers of each session', async () => {
+    const bridge = await start();
+    await startSession(bridge, { name: 'passed' });
+    await post(bridge, '/markers', { label: 'step 1' });
+    await startSession(bridge, { name: 'failed' });
+    await post(bridge, '/markers', { label: 'Test failed: boom', level: 'error' });
+
+    const list = await json<SessionListDto>(await fetch(api(bridge, '/sessions')));
+    expect(list.sessions.map((s) => [s.name, s.entries, s.errorMarkers])).toEqual([
+      ['failed', 1, 1],
+      ['passed', 1, 0],
+    ]);
   });
 
   it('answers 404 for current without a session or an unknown id, on every read', async () => {

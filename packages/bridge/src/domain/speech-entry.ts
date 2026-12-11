@@ -1,3 +1,5 @@
+import type { MarkerLevel } from '@screenreader-speech-capture/shared/rules';
+
 /** One recorded speech line (`kind: "speech"`) or a marker set through the API. */
 export interface SpeechEntry {
   /**
@@ -13,4 +15,6 @@ export interface SpeechEntry {
   readonly connectionId: number | null;
   /** The session that was current when it was recorded, `null` outside any session. */
   readonly sessionId: number | null;
+  /** `error` for a marker that reports a failure (a failed test), `info` otherwise, speech too. */
+  readonly level: MarkerLevel;
 }

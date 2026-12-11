@@ -1,3 +1,5 @@
+import type { MarkerLevel } from '@screenreader-speech-capture/shared/rules';
+
 /** One recorded speech entry or marker (docs/usage/http-api.md#data-model). */
 export interface SpeechEntry {
   /**
@@ -18,9 +20,26 @@ export interface SpeechEntry {
   connectionId: number | null;
   /** The session that was current when it was recorded, `null` outside any session. */
   sessionId: number | null;
+  /**
+   * `error` for a marker that reports a failure (a failed test), `info` for every other entry,
+   * speech included. `info` from a bridge before API 1.37.
+   */
+  level: MarkerLevel;
 }
 
 export const isSpeech = (entry: SpeechEntry): boolean => entry.kind === 'speech';
+
+/**
+ * How text output tags a marker: `[error marker]` for one that reports a failure, `[marker]`
+ * for the others, `undefined` for speech (or an entry of unknown kind).
+ */
+export function markerTag(entry: {
+  readonly kind?: string | undefined;
+  readonly level?: string | undefined;
+}): string | undefined {
+  if (entry.kind !== 'marker') return undefined;
+  return entry.level === 'error' ? '[error marker]' : '[marker]';
+}
 
 /**
  * The texts of a recording's entries joined with a space, so an assertion's pattern can span

@@ -1,4 +1,4 @@
-import { firstSeqOfRun } from '@screenreader-speech-capture/shared/rules';
+import { firstSeqOfRun, type MarkerLevel } from '@screenreader-speech-capture/shared/rules';
 import { AppError, invalidField } from './errors.js';
 import { markerLabel } from './label.js';
 import { SeqQueue } from './seq-queue.js';
@@ -66,6 +66,8 @@ export class SpeechLog {
   #droppedUpToSeq = 0;
   /** The same per session id (`null`: entries outside sessions), for a session's `truncated`. */
   readonly #droppedBySession = new Map<number | null, number>();
+  /** How many of each session's entries in the buffer are `error` markers; absent: none. */
+  readonly #errorMarkers = new Map<number | null, number>();
 
   /** The current session and the ended ones with entries, oldest first. */
   readonly #sessions = new Map<number, Session>();
@@ -108,15 +110,23 @@ export class SpeechLog {
   /** Stores a speech line as it came in the current session (if any), and returns it. */
   record(line: SpeechLine): SpeechEntry {
     const { text, voice, connectionId, source, receivedAt } = line;
-    return this.#append({ kind: 'speech', text, voice, connectionId, source, receivedAt });
+    return this.#append({
+      kind: 'speech',
+      text,
+      voice,
+      connectionId,
+      source,
+      receivedAt,
+      level: 'info',
+    });
   }
 
   /**
    * Stores a marker in the current session (if any), and returns it. A marker comes from the API
    * and has no voice or connection. Its text is a label (`markerLabel`): trimmed, `invalid` if
-   * empty or too long.
+   * empty or too long. An `error` marker reports a failure, and its session counts it.
    */
-  addMarker(label: string, receivedAt: Date): SpeechEntry {
+  addMarker(label: string, receivedAt: Date, level: MarkerLevel = 'info'): SpeechEntry {
     const text = markerLabel(label);
     return this.#append({
       kind: 'marker',
@@ -125,6 +135,7 @@ export class SpeechLog {
       voice: null,
       connectionId: null,
       receivedAt,
+      level,
     });
   }
 
@@ -141,6 +152,7 @@ export class SpeechLog {
       this.#bySession.set(entry.sessionId, own);
     }
     own.push(entry);
+    if (entry.level === 'error') this.#countError(entry.sessionId, 1);
     if (entry.kind === 'speech') this.#lastSpeechAt = entry.receivedAt;
     this.#trim();
     this.#onEvent({ type: 'entry', entry });
@@ -199,6 +211,7 @@ export class SpeechLog {
     this.#entries.removeWhere((entry) => entry.sessionId === scope);
     this.#bySession.delete(scope);
     this.#droppedBySession.delete(scope);
+    this.#errorMarkers.delete(scope);
     this.#onEvent({ type: 'clear', sessionId: scope });
     return scope;
   }
@@ -208,6 +221,7 @@ export class SpeechLog {
     this.#bySession.clear();
     this.#droppedUpToSeq = 0;
     this.#droppedBySession.clear();
+    this.#errorMarkers.clear();
     for (const session of this.#sessions.values()) {
       if (session.endedAt !== null) this.#sessions.delete(session.id);
     }
@@ -289,6 +303,7 @@ export class SpeechLog {
     this.#entries.removeWhere((entry) => entry.sessionId === id);
     this.#bySession.delete(id);
     this.#droppedBySession.delete(id);
+    this.#errorMarkers.delete(id);
     this.#sessions.delete(id);
   }
 
@@ -342,13 +357,25 @@ export class SpeechLog {
   #statsOf(sessionId: number): SessionStats {
     const queue = this.#bySession.get(sessionId);
     if (!queue) return EMPTY_SESSION_STATS;
-    return { firstSeq: queue.first()!.seq, lastSeq: queue.last()!.seq, entries: queue.size };
+    return {
+      firstSeq: queue.first()!.seq,
+      lastSeq: queue.last()!.seq,
+      entries: queue.size,
+      errorMarkers: this.#errorMarkers.get(sessionId) ?? 0,
+    };
+  }
+
+  #countError(sessionId: number | null, change: 1 | -1): void {
+    const count = (this.#errorMarkers.get(sessionId) ?? 0) + change;
+    if (count > 0) this.#errorMarkers.set(sessionId, count);
+    else this.#errorMarkers.delete(sessionId);
   }
 
   #trim(): void {
     while (this.#entries.size > this.#maxEntries) {
-      const { seq, sessionId } = this.#entries.shift()!;
+      const { seq, sessionId, level } = this.#entries.shift()!;
       this.#droppedUpToSeq = seq;
+      if (level === 'error') this.#countError(sessionId, -1);
       this.#droppedBySession.set(sessionId, seq);
       const own = this.#bySession.get(sessionId)!;
       own.shift();

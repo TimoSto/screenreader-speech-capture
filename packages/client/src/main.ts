@@ -12,6 +12,7 @@ import type {
   ClearOptions,
   EndSessionOptions,
   FindMarkerOptions,
+  MarkOptions,
   GetSpeechOptions,
   GetTextOptions,
   OnSpeechOptions,
@@ -195,7 +196,7 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput, Playwrig
     return this.#service.sessions(options);
   }
 
-  mark(label: string, options?: CallOptions): Promise<SpeechEntry> {
+  mark(label: string, options?: MarkOptions): Promise<SpeechEntry> {
     return this.#service.mark(label, options);
   }
 

@@ -15,7 +15,7 @@ import {
   type FocusRequestDto,
   type StartSessionRequestDto,
 } from '@screenreader-speech-capture/shared';
-import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
+import { API_LIMITS, type MarkerLevel } from '@screenreader-speech-capture/shared/rules';
 import type {
   BridgeApi,
   CaptureRequest,
@@ -101,9 +101,10 @@ export class FetchBridgeApi implements BridgeApi {
     });
   }
 
-  mark(label: string, call?: CallOptions): Promise<SpeechEntry> {
+  mark(label: string, level: MarkerLevel, call?: CallOptions): Promise<SpeechEntry> {
     return cancellable(call, async (cancel) => {
-      const body: MarkerRequestDto = { label };
+      // Only `error` is sent: a bridge before API 1.37 refuses the field.
+      const body: MarkerRequestDto = level === 'info' ? { label } : { label, level };
       return toEntry(
         await this.#http.json(SpeechEntrySchema, 'POST', '/markers', { body, cancel }),
       );

@@ -1,5 +1,6 @@
 // The CLI's `--json` output, one schema per command (docs/usage/client-cli.md#command-output). Scripts
 // and agents parse it, so it is a contract like the HTTP API: the commands can only print what these schemas describe.
+import { MARKER_LEVELS } from '@screenreader-speech-capture/shared/rules';
 import * as v from 'valibot';
 import { CONFIG_KEYS } from '../../../domain/client-config.js';
 
@@ -37,6 +38,10 @@ export const SpeechEntryOutput = v.pipe(
       nullableInteger(1),
       v.description('The session that was current when it was recorded, `null` outside any.'),
     ),
+    level: v.pipe(
+      v.picklist(MARKER_LEVELS),
+      v.description('`error` for a marker that reports a failure (a failed test), else `info`.'),
+    ),
   }),
   v.description('One recorded speech entry or marker.'),
 );
@@ -61,6 +66,10 @@ const sessionEntries = {
   firstSeq: v.pipe(nullableInteger(1), v.description('First entry still in the buffer.')),
   lastSeq: v.pipe(nullableInteger(1), v.description('Last entry still in the buffer.')),
   entries: v.pipe(integer(0), v.description('Entries of this session still in the buffer.')),
+  errorMarkers: v.pipe(
+    integer(0),
+    v.description('Markers with level `error` (a failed test) among those entries.'),
+  ),
 };
 
 export const SessionOutput = v.pipe(

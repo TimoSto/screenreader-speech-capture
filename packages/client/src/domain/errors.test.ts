@@ -76,6 +76,7 @@ describe('client errors', () => {
       voice: null,
       connectionId: null,
       sessionId: null,
+      level: 'info',
     });
     expect(new SpeechTimeoutError('No speech matched "x" within 5 ms', []).message).toBe(
       'No speech matched "x" within 5 ms. No speech arrived.',

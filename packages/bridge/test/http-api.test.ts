@@ -94,6 +94,7 @@ describe('HTTP API', () => {
         voice: 'dev',
         connectionId: 1,
         sessionId: null,
+        level: 'info',
       },
     ]);
     expect(new Date(entry!.receivedAt).toISOString()).toBe(entry!.receivedAt);
@@ -162,7 +163,21 @@ describe('HTTP API', () => {
       voice: null,
       connectionId: null,
       sessionId: null,
+      level: 'info',
     });
+
+    const failure = await fetch(
+      api(bridge, '/markers'),
+      postJson(JSON.stringify({ label: 'Test failed', level: 'error' })),
+    );
+    expect(failure.status).toBe(201);
+    expect(await json<SpeechEntryDto>(failure)).toMatchObject({ kind: 'marker', level: 'error' });
+    const badLevel = await fetch(
+      api(bridge, '/markers'),
+      postJson(JSON.stringify({ label: 'x', level: 'warning' })),
+    );
+    expect(badLevel.status).toBe(400);
+    expect((await errorOf(badLevel)).details).toEqual({ field: 'level' });
 
     const missing = await fetch(api(bridge, '/markers'), postJson('{}'));
     expect(missing.status).toBe(400);

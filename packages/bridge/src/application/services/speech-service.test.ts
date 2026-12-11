@@ -39,6 +39,7 @@ describe('SpeechService', () => {
       voice: 'dev',
       connectionId: 3,
       sessionId: null,
+      level: 'info',
     });
     expect(published).toEqual([{ type: 'entry', entry }]);
   });

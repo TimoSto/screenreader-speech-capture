@@ -56,6 +56,7 @@ describe('SessionService', () => {
       firstSeq: null,
       lastSeq: null,
       entries: 0,
+      errorMarkers: 0,
     });
     expect(published).toEqual([{ type: 'session', session }]);
     expect(sessions.list()).toEqual({ sessions: [session], currentId: 1, outsideEntries: 0 });

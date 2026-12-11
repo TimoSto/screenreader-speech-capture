@@ -65,7 +65,8 @@ and agent tasks apart.
 
 - Sessions are listed newest first (grouping by `run` is *(planned)*). Each shows its name, then
   run, duration, number of entries and, last, its number (the `id`, which is long). The current
-  session has a "live" badge. A screen reader
+  session has a "live" badge. A session with an [error marker](#live-log) (a failed test) shows an
+  error icon and "failed" in that line, and a screen reader hears "failed" after its name. A screen reader
   doesn't hear its duration and number of entries, nor the number of **Records outside sessions**
   while no session is running: they keep changing, and it would read the focused row again each time
   (and record that, too).
@@ -97,7 +98,9 @@ The main area. It shows the entries of the selected session, oldest first, newes
 - The heading is `<session name> #<session id>`, or "Records outside sessions" for the speech
   outside any session.
 - Each row shows when it arrived (`receivedAt`, `hh:mm:ss.mmm`), the text, and its `seq`. A marker
-  entry (added through the API) is a row with a bookmark pill. A row that just arrived is tinted
+  entry (added through the API) is a row with a bookmark pill. An error marker (`level: "error"`,
+  such as the one the Playwright fixture puts after a [failed test](client.md#sessions-and-the-transcript))
+  has a red pill with an error icon, and a screen reader hears "Error marker:" instead of "Marker:". A row that just arrived is tinted
   briefly. The `seq` column is out of sight when the log is narrow; a screen reader still
   reads it. Hovering the "?" in its header
   explains the number (see the [data model](http-api.md#data-model)); a screen reader reads the

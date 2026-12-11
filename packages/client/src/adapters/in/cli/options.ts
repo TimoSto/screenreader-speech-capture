@@ -35,6 +35,7 @@ export const OPTIONS = {
   delay: { type: 'string' },
   expect: { type: 'string' },
   'no-mark': { type: 'boolean' },
+  error: { type: 'boolean' },
   capture: { type: 'boolean' },
   script: { type: 'boolean' },
   geometry: { type: 'string' },

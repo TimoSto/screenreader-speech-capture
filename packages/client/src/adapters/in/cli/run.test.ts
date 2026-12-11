@@ -330,6 +330,19 @@ describe('speech commands', () => {
     expect(fake.api.calls).toEqual([]);
   });
 
+  it('mark --error puts an error marker, which sessions count', async () => {
+    const fake = fakeSpeech();
+    await fake.api.startSession({ name: 'login' });
+    expect((await cli(['mark', 'Test failed', '--error'], fake)).stdout).toBe(
+      '#1 [error marker] Test failed\n',
+    );
+    expect(fake.api.calls).toContain('mark Test failed level=error');
+    expect(JSON.parse((await cli(['session', 'list', '--json'], fake)).stdout)).toMatchObject({
+      sessions: [{ name: 'login', errorMarkers: 1 }],
+    });
+    expect((await cli(['session', 'list'], fake)).stdout).toContain('current, failed, 1 entry');
+  });
+
   it('clear, mark, speech and text; --since takes a marker seq', async () => {
     const fake = fakeSpeech();
     fake.api.speak('old');

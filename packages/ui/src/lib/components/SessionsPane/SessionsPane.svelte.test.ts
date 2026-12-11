@@ -173,6 +173,22 @@ describe('SessionsPane', () => {
     }
   });
 
+  it('says and shows that a session with an error marker failed', async () => {
+    const failed = { ...ended, errorMarkers: 1 };
+    await render(SessionsPane, props({ sessions: [live, failed] }));
+    await expect
+      .element(
+        page.getByRole('option', {
+          name: 'manual: explore header, failed, 7 s, 12 entries, Session 6',
+        }),
+      )
+      .toBeInTheDocument();
+    const meta = [...document.querySelectorAll('.meta')];
+    expect(meta[0].querySelector('.failed')).toBeNull();
+    expect(meta[1].querySelector('.failed md-icon')?.textContent).toBe('error');
+    expect(meta[1].textContent).toContain('failed');
+  });
+
   it('labels the entry count in the visible meta line', async () => {
     await render(SessionsPane, props());
     const meta = [...document.querySelectorAll('.meta')].map((el) => el.textContent);
@@ -546,6 +562,20 @@ describe('SessionsPane', () => {
 
   it('has no accessibility violations', async () => {
     const screen = await render(SessionsPane, props());
+    await expectNoAxeViolations(screen.container);
+  });
+
+  // The red "failed" on the selected row's background as well as on the others'.
+  it('has no accessibility violations with failed sessions, one of them selected', async () => {
+    const screen = await render(
+      SessionsPane,
+      props({
+        sessions: [
+          { ...live, errorMarkers: 1 },
+          { ...ended, errorMarkers: 2 },
+        ],
+      }),
+    );
     await expectNoAxeViolations(screen.container);
   });
 });

@@ -41,6 +41,26 @@ test('the monitor shows the speech and markers from before it was opened', async
   ]);
 });
 
+test("a failed test's error marker stands out, and its session says it failed", async ({
+  page,
+  bridge,
+  speechLog,
+}) => {
+  const { id } = await startSession(bridge, 'login test');
+  await addMarker(bridge, 'keys: Tab');
+  await addMarker(bridge, 'Test failed: boom', 'error');
+  await endSession(bridge);
+
+  await open(page, `./?session=${id}`);
+
+  await expect(speechLog.rows).toHaveText([
+    /Spoken text/,
+    /Marker: keys: Tab/,
+    /Error marker: Test failed: boom/,
+  ]);
+  await expect(page.getByRole('option', { name: /^login test, failed, / })).toBeVisible();
+});
+
 test('an ended session longer than one page of the API is shown whole', async ({
   page,
   bridge,

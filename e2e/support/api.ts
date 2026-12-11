@@ -149,8 +149,12 @@ export function waitRequest(
 }
 
 /** `POST /markers`: the new entry. */
-export function addMarker(bridge: BridgeProcess, label: string): Promise<SpeechEntryDto> {
-  const body: MarkerRequestDto = { label };
+export function addMarker(
+  bridge: BridgeProcess,
+  label: string,
+  level?: MarkerRequestDto['level'],
+): Promise<SpeechEntryDto> {
+  const body: MarkerRequestDto = level === undefined ? { label } : { label, level };
   return call(bridge, 'POST', '/markers', 201, SpeechEntrySchema, { body });
 }
 

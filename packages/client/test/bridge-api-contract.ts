@@ -86,7 +86,7 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
     it('describes speech and markers', async () => {
       const subject = await setup();
       await subject.speak('one');
-      await subject.api().mark('step');
+      await subject.api().mark('step', 'info');
       const { entries } = await readAll(subject.api().readSpeech({ since: 0 }));
       expect(entries).toMatchObject([
         { seq: 1, kind: 'speech', source: 'tcp', voice: null, sessionId: null },
@@ -173,11 +173,11 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
     it('finds the newest marker with a label, in a scope', async () => {
       const subject = await setup();
       const api = subject.api();
-      await api.mark('step');
+      await api.mark('step', 'info');
       const session = await api.startSession({ name: 'one' });
-      const inside = await api.mark('step');
+      const inside = await api.mark('step', 'info');
       await api.endSession();
-      const newest = await api.mark('step');
+      const newest = await api.mark('step', 'info');
       expect(await api.latestMarker('step')).toEqual(newest);
       expect(await api.latestMarker('step', session.id)).toEqual(inside);
       expect(await api.latestMarker('step', 'active')).toEqual(newest);
@@ -187,6 +187,19 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
   });
 
   describe('sessions', () => {
+    it('counts the error markers of a session', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      const session = await api.startSession({ name: 'failing' });
+      await api.mark('step', 'info');
+      expect(await api.mark('Test failed', 'error')).toMatchObject({ level: 'error' });
+      const { sessions } = await api.listSessions();
+      expect(sessions.find((s) => s.id === session.id)).toMatchObject({
+        entries: 2,
+        errorMarkers: 1,
+      });
+    });
+
     it('starts a session after the speech so far, which ends the one before', async () => {
       const subject = await setup();
       const api = subject.api('worker');

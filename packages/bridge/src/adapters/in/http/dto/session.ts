@@ -25,6 +25,7 @@ export function toSessionDto(session: SessionSummary): SessionDto {
     firstSeq: session.firstSeq,
     lastSeq: session.lastSeq,
     entries: session.entries,
+    errorMarkers: session.errorMarkers,
   };
 }
 

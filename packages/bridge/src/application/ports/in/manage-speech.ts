@@ -1,3 +1,4 @@
+import type { MarkerLevel } from '@screenreader-speech-capture/shared/rules';
 import type { SessionFilter } from '../../../domain/session.js';
 import type { SpeechPage } from '../../../domain/speech-buffer.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
@@ -73,8 +74,11 @@ export interface ManageSpeech {
    * `seq` keeps counting.
    */
   clear(session?: SessionFilter): void;
-  /** Inserts a marker. `invalid` for an empty or too long label. */
-  addMarker(label: string): SpeechEntry;
+  /**
+   * Inserts a marker, `info` unless `level` says otherwise (`error`: it reports a failure). `invalid`
+   * for an empty or too long label.
+   */
+  addMarker(label: string, level?: MarkerLevel): SpeechEntry;
   /**
    * The newest marker whose text is `label` (trimmed), in the scope of `session` (all entries
    * without it), `null` if there is none. Throws like `addMarker` for a bad label, and

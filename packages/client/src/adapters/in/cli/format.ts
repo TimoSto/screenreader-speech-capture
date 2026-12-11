@@ -7,7 +7,7 @@ import type {
 } from '../../../domain/bridge-status.js';
 import type { Session } from '../../../domain/session.js';
 import type { ForegroundWindow } from '../../../domain/native-input.js';
-import type { SpeechEntry } from '../../../domain/speech-entry.js';
+import { markerTag, type SpeechEntry } from '../../../domain/speech-entry.js';
 
 /** On stderr when a read or capture lost speech to the bridge's full buffer (`truncated`). */
 export const TRUNCATED_WARNING =
@@ -39,20 +39,20 @@ export function sourceLabel(key: ConfigKey, source: ValueSource): string {
 }
 
 export function formatEntry(entry: SpeechEntry): string {
-  return entry.kind === 'marker'
-    ? `#${entry.seq} [marker] ${entry.text}`
-    : `#${entry.seq} ${entry.text}`;
+  const tag = markerTag(entry);
+  return tag === undefined ? `#${entry.seq} ${entry.text}` : `#${entry.seq} ${tag} ${entry.text}`;
 }
 
 export function formatSession(session: Session, current: boolean): string {
   const run = session.run === null ? '' : ` (run ${session.run})`;
   const state = current ? 'current' : 'ended';
   const count = `${session.entries} entr${session.entries === 1 ? 'y' : 'ies'}`;
+  const failed = session.errorMarkers > 0 ? ', failed' : '';
   const range =
     session.firstSeq === null
       ? ''
       : `, seq ${session.firstSeq}-${session.lastSeq ?? session.firstSeq}`;
-  return `#${session.id} ${session.name}${run}: ${state}, ${count}${range}`;
+  return `#${session.id} ${session.name}${run}: ${state}${failed}, ${count}${range}`;
 }
 
 /** A session event in `tail`. */

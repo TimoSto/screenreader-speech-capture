@@ -14,6 +14,7 @@ function entry(text: string, kind: SpeechEntry['kind'] = 'speech'): SpeechEntry 
     voice: null,
     connectionId: 1,
     sessionId: null,
+    level: 'info',
   };
 }
 

@@ -248,19 +248,20 @@ export const waitSilence: Command = {
 };
 
 const MARK: HelpLine = {
-  usage: 'mark <label>',
+  usage: 'mark <label> [--error]',
   description: [
     'Insert a marker and print it (#<seq> [marker] <label>);',
-    '--since mark:<label> reads from the newest marker with that label',
+    '--since mark:<label> reads from the newest marker with that label.',
+    '--error marks a failure: an error marker (API 1.37)',
   ],
 };
 
 export const mark: Command = {
-  options: [],
+  options: ['error'],
   help: [MARK],
-  async run(args, { speech, out }) {
+  async run(args, { speech, out, values }) {
     const [label] = expectArgs(args, 1, MARK.usage);
-    const entry = await speech().mark(label);
+    const entry = await speech().mark(label, values.error ? { level: 'error' } : {});
     out('mark', entry, formatEntry(entry));
     return EXIT.ok;
   },
