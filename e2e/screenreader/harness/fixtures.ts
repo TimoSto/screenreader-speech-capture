@@ -55,6 +55,14 @@ export const stubbedTest = mergeTests(speechTest, stubTest).extend({
   },
 });
 
+/** The UI in front of `stub`, as if opened on the bridge's own machine (see `hiddenTest`). */
+export const hiddenStubbedTest = stubbedTest.extend({
+  page: async ({ page }, use) => {
+    await page.setExtraHTTPHeaders({ [LOCAL_HEADER]: '1' });
+    await use(page);
+  },
+});
+
 /**
  * The UI the bridge on the VM serves itself, which hides its log from the screen reader. That bridge
  * records the test: only read it, don't change anything in this UI.
