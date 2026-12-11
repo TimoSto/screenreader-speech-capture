@@ -72,10 +72,12 @@ sequenceDiagram
     Note over F: cursor = end of the step
     Note over T: expect(r.text).toMatch(/Name/)
     T->>F: recordKeys("h")
+    Note over F: step "press h"<br/>(speechCaptureSteps)
     F->>B: press h, record until the speech pauses
     B->>SR: native key h
     SR->>B: "Contact, heading, level 2"
     B-->>F: entries
+    Note over F: step → "Contact, heading, level 2"
     F-->>T: entries
     Note over F: cursor = end of the step
     Note over T: test ends

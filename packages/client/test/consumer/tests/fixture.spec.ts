@@ -9,18 +9,28 @@ import {
   KeyWalkError,
   test,
   type AttachMode,
+  type Click,
+  type ExpectWalk,
   type ExpectWalkOptions,
   type FocusedElement,
   type KeyWalkFailure,
+  type PressKeys,
+  type RecordClick,
+  type RecordDefaults,
+  type RecordKeys,
   type Said,
   type SaidText,
   type SayOptions,
   type SayPattern,
+  type SetFocus,
+  type SpeechRecorder,
+  type WalkKeys,
   type WalkKeysOptions,
   type WalkStep,
   type WalkStop,
   type WalkTo,
   type WalkToOptions,
+  type WalkToStep,
   type WordsPattern,
 } from '@screenreader-speech-capture/client/playwright';
 
@@ -35,7 +45,7 @@ export const named: [
   WalkKeysOptions?,
   WalkStep?,
   WalkStop?,
-  WalkTo?,
+  WalkToStep?,
   WalkToOptions?,
   SayPattern?,
   WordsPattern?,
@@ -43,10 +53,37 @@ export const named: [
   SaidText?,
   SayOptions?,
   ExpectWalkOptions?,
+  RecordDefaults?,
 ] = [];
 
+// The fixture types a helper takes.
+export async function helper(
+  recordKeys: RecordKeys,
+  recordClick: RecordClick,
+  pressKeys: PressKeys,
+  click: Click,
+  walkKeys: WalkKeys,
+  walkTo: WalkTo,
+  expectWalk: ExpectWalk,
+  setFocus: SetFocus,
+  speech: SpeechRecorder,
+): Promise<void> {
+  await setFocus();
+  await speech.record(() => click({ x: 1, y: 1 }));
+  await pressKeys('h');
+  await recordClick({ x: 1, y: 1 });
+  const reached = await walkTo('Tab', 'Save');
+  await walkKeys('Tab', { max: 1 });
+  await expectWalk('Tab', [{ say: 'Save' }]);
+  expect(await recordKeys('h')).toSay(reached.text);
+}
+
 // Every fixture and option, so a type that a Playwright version lacks shows here.
-test.use({ speechCaptureFocus: false });
+test.use({
+  speechCaptureFocus: false,
+  speechCaptureSteps: true,
+  speechCaptureRecordDefaults: { firstWithin: 5000, quietFor: 1500 },
+});
 
 test('uses the fixtures', async ({ page, speech, setFocus, recordKeys, recordClick }) => {
   await setFocus();

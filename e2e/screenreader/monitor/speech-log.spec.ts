@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 import type {
   NativeInputFixtures,
   SayPattern,
-  SpeechCapture,
+  SpeechRecorder,
 } from '@screenreader-speech-capture/client/playwright';
 import type { SessionDto } from '@screenreader-speech-capture/shared';
 import type { BridgeProcess } from '../../support/bridge-process.js';
@@ -46,7 +46,7 @@ async function readLogUntil({ recordKeys, walkTo }: Keys, until: SayPattern) {
 async function linesArrive(
   page: Page,
   bridge: BridgeProcess,
-  speech: Pick<SpeechCapture, 'record'>,
+  speech: SpeechRecorder,
   prefix: string,
 ) {
   const lines = [0, 1, 2].map((index) => `${prefix} ${index}`);
@@ -175,7 +175,7 @@ test('the log is reached with Tab and scrolled with the keyboard; Jump to latest
     const found = await recordKeys(nvda.tab);
     expect(found).toSay({ words: 'Jump to latest' });
     await expect(jump).toBeFocused();
-    const jumped = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const jumped = await recordKeys(nvda.enter);
     await expect(jump).toBeHidden();
     expect(jumped).toSay({ words: 'Speech log' });
     await expect(scroller).toBeFocused();

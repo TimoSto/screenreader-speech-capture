@@ -42,7 +42,7 @@ async function tabToButton({ recordKeys, walkTo }: Keys, name: SayPattern) {
 
 /** Opens the dialog of the focused button with `Enter`, and returns what that says. */
 async function openDialog({ recordKeys }: Keys, page: Page) {
-  const opened = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const opened = await recordKeys(nvda.enter);
   await expect(dialog(page)).toBeVisible();
   return opened;
 }
@@ -93,7 +93,7 @@ test('an empty name is heard, and no session starts', async ({
   await openDialog({ recordKeys, walkTo }, page);
 
   // Enter in the empty field confirms the dialog, which refuses it.
-  const refused = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const refused = await recordKeys(nvda.enter);
   expect(refused).toSay({ words: 'Enter a name.' });
   await expect(nameField(page)).toBeFocused();
   await expect(dialog(page)).toBeVisible();
@@ -111,7 +111,7 @@ stubbedTest(
     // Typing isn't what is tested: filled through the browser, then confirmed with Enter.
     await speech.record(() => nameField(page).fill('checkout test'));
 
-    const refused = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const refused = await recordKeys(nvda.enter);
     expect(refused).toSay({ words: message });
     await expect(dialog(page)).toBeVisible();
     await expect(nameField(page)).toHaveValue('checkout test');
@@ -132,7 +132,7 @@ test('after the start the focus is on End session with its number, and the sessi
   await recordKeys(nvda.tab);
   await speech.record(() => runField(page).fill('nightly-42'));
 
-  const started = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const started = await recordKeys(nvda.enter);
   await expect(dialog(page)).toBeHidden();
   const list = await listSessions(bridge);
   const session = list.sessions.find((candidate) => candidate.id === list.currentId)!;
@@ -163,7 +163,7 @@ test('ending asks with title and consequence; afterwards the focus is on Start a
 
   // From Cancel, which has the focus first, to the confirm button.
   await walkTo(nvda.tab, /^\s*End session\b/, { max: 2 });
-  const ended = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const ended = await recordKeys(nvda.enter);
   expect(ended).toSay({ words: 'Start a session' });
   await expect(button(page, 'Start a session')).toBeFocused();
   expect((await listSessions(bridge)).currentId).toBeNull();
@@ -184,7 +184,7 @@ test('ending a session without entries asks to drop it; afterwards the focus is 
   expect(asked).toSay([numbered('Drop session', session.id), { words: DROP_CONSEQUENCE }]);
 
   await walkTo(nvda.tab, /^\s*End session\b/, { max: 2 });
-  const ended = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const ended = await recordKeys(nvda.enter);
   expect(ended).toSay({ words: 'Start a session' });
   await expect(button(page, 'Start a session')).toBeFocused();
   expect((await listSessions(bridge)).sessions).toEqual([]);
@@ -215,7 +215,7 @@ test('Escape and Cancel close the start dialog, start nothing and return the foc
 
   // Escape, from the field.
   await speech.record(() => nameField(page).focus());
-  const escaped = await recordKeys(nvda.escape, { quietFor: 1500 });
+  const escaped = await recordKeys(nvda.escape);
   await expect(dialog(page)).toBeHidden();
   expect(escaped).toSay({ words: 'Start a session' });
   await expect(start).toBeFocused();
@@ -223,7 +223,7 @@ test('Escape and Cancel close the start dialog, start nothing and return the foc
   // Cancel, reached with Tab.
   await openDialog({ recordKeys, walkTo }, page);
   await walkTo(nvda.tab, { words: 'Cancel' }, { max: 3 });
-  const cancelled = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const cancelled = await recordKeys(nvda.enter);
   await expect(dialog(page)).toBeHidden();
   expect(cancelled).toSay({ words: 'Start a session' });
   await expect(start).toBeFocused();
@@ -244,7 +244,7 @@ test('Escape and Cancel close the end dialog, end nothing and return the focus',
   const end = button(page, `End session #${session.id}`);
 
   await openDialog({ recordKeys, walkTo }, page);
-  const escaped = await recordKeys(nvda.escape, { quietFor: 1500 });
+  const escaped = await recordKeys(nvda.escape);
   await expect(dialog(page)).toBeHidden();
   expect(escaped).toSay(numbered('End session', session.id));
   await expect(end).toBeFocused();
@@ -257,7 +257,7 @@ test('Escape and Cancel close the end dialog, end nothing and return the focus',
   const back = await recordKeys(nvda.shiftTab);
   expect(back).toSay({ words: 'Cancel' });
   await expect(button(page, 'Cancel')).toBeFocused();
-  const cancelled = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const cancelled = await recordKeys(nvda.enter);
   await expect(dialog(page)).toBeHidden();
   expect(cancelled).toSay(numbered('End session', session.id));
   await expect(end).toBeFocused();
@@ -283,7 +283,7 @@ test('Enter right after the end dialog opens activates Cancel, the focused butto
   await openDialog({ recordKeys, walkTo }, page);
   await expect(button(page, 'Cancel')).toBeFocused();
 
-  await recordKeys(nvda.enter, { quietFor: 1500 });
+  await recordKeys(nvda.enter);
   await expect(dialog(page)).toBeHidden();
   expect((await listSessions(bridge)).currentId).toBe(session.id);
 });

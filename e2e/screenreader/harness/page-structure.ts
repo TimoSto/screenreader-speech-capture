@@ -2,7 +2,7 @@
 // `structure.spec.ts` declares the tests with these bodies, so that they are listed under its file.
 import type { Locator, Page } from '@playwright/test';
 import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
-import { expect, openAndListen, type test } from './fixtures.js';
+import { expect, openAndListen, PAGE_LOAD, type test } from './fixtures.js';
 import { nvda, type HeadingLevel } from './nvda.js';
 import { reviewReading } from './reading.js';
 
@@ -344,11 +344,7 @@ type Reader = Pick<Parameters<TestBody>[0], 'page' | 'speech' | 'recordKeys'>;
 async function sayAll(recordKeys: Reader['recordKeys']): Promise<string[]> {
   await recordKeys(nvda.top);
   // Like the reading after loading: it pauses between elements and takes long on a long page.
-  const read = await recordKeys(nvda.sayAll, {
-    firstWithin: 5000,
-    quietFor: 3000,
-    timeout: 60_000,
-  });
+  const read = await recordKeys(nvda.sayAll, { ...PAGE_LOAD, timeout: 60_000 });
   expect(read.truncated, 'speech is missing from the recording').toBe(false);
   return texts(read);
 }

@@ -7,13 +7,13 @@ import type { Page } from '@playwright/test';
 import type {
   NativeInputFixtures,
   SayPattern,
-  SpeechCapture,
+  SpeechRecorder,
 } from '@screenreader-speech-capture/client/playwright';
 import type { BridgeProcess } from '../support/bridge-process.js';
 import { freePort } from '../support/ui-server.js';
 import { speak } from '../support/voice.js';
 import { getConfig, listSessions, waitForSpeech } from '../ui/api.js';
-import { expect, openAndListen, stubbedTest, test } from './harness/fixtures.js';
+import { expect, openAndListen, PAGE_LOAD, stubbedTest, test } from './harness/fixtures.js';
 import { testAddress } from './harness/environment.js';
 import { nvda } from './harness/nvda.js';
 import { numbered } from './harness/patterns.js';
@@ -40,14 +40,14 @@ async function tabTo({ recordKeys, walkTo }: Keys, until: SayPattern) {
 
 /** `Enter` on a link to another page: what is said until the new page has been read. */
 async function follow({ recordKeys }: Keys, page: Page, url: RegExp) {
-  const followed = await recordKeys(nvda.enter, { firstWithin: 5000, quietFor: 3000 });
+  const followed = await recordKeys(nvda.enter, PAGE_LOAD);
   await expect(page).toHaveURL(url);
   return followed;
 }
 
 /** Opens the dialog of the focused button with `Enter`, and returns what that says. */
 async function openDialog({ recordKeys }: Keys, page: Page) {
-  const opened = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const opened = await recordKeys(nvda.enter);
   await expect(dialog(page)).toBeVisible();
   return opened;
 }
@@ -91,10 +91,10 @@ stubbedTest(
         connections: [{ id: 1, voice: 'sscEnglish', connectedAt: '2026-01-01T00:00:01.000Z' }],
       },
     };
-    await recordKeys(nvda.back, { firstWithin: 5000, quietFor: 3000 });
+    await recordKeys(nvda.back, PAGE_LOAD);
     await expect(page).toHaveURL(/\/setup$/);
     await tabIn(keys, /^Status\b/, { words: 'Check again' });
-    await recordKeys(nvda.enter, { quietFor: 1500 });
+    await recordKeys(nvda.enter);
     await recordKeys(nvda.top);
     await walkTo(nvda.nextHeadingAt(2), { words: 'Status' }, { max: 1 });
     // NVDA reads the voice's name "sscEnglish" as two words (recorded on the VM).
@@ -147,16 +147,11 @@ async function tabToToolbar({ recordKeys, walkTo }: Keys, heading: RegExp) {
  * Adds a marker with `label` from the focused Add marker. Afterwards the focus is back on it, and
  * NVDA is in focus mode: Escape returns to browse mode.
  */
-async function addMarker(
-  keys: Keys,
-  page: Page,
-  speech: Pick<SpeechCapture, 'record'>,
-  label: string,
-) {
+async function addMarker(keys: Keys, page: Page, speech: SpeechRecorder, label: string) {
   await expect(button(page, 'Add marker')).toBeFocused();
   await openDialog(keys, page);
   await speech.record(() => page.getByRole('textbox', { name: 'Label' }).fill(label));
-  await keys.recordKeys(nvda.enter, { quietFor: 1500 });
+  await keys.recordKeys(nvda.enter);
   await expect(dialog(page)).toBeHidden();
   await expect(button(page, 'Add marker')).toBeFocused();
 }
@@ -177,7 +172,7 @@ test('explore a page by hand: start a session, add markers, read the log, end it
   const opened = await openDialog(keys, page);
   expect(opened).toSay({ words: 'Start a session' });
   await speech.record(() => page.getByRole('textbox', { name: 'Name' }).fill('explore test'));
-  const started = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const started = await recordKeys(nvda.enter);
   const { currentId: id } = await listSessions(bridge);
   expect(id).not.toBeNull();
   expect(started).toSay(numbered('End session', id!));
@@ -257,7 +252,7 @@ test.describe('with the speech port from the config file', () => {
     await speech.record(() =>
       page.getByRole('textbox', { name: 'TCP port' }).fill(String(newPort)),
     );
-    const saved = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const saved = await recordKeys(nvda.enter);
     expect(saved).toSay({ words: 'Saved. Restart the bridge to apply.' });
     expect((await getConfig(bridge, 'saved')).tcp.port).toBe(newPort);
 
@@ -273,7 +268,7 @@ test.describe('with the speech port from the config file', () => {
 
     // The restart, then Check again: nothing waits any more.
     await restartBridge();
-    const checked = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const checked = await recordKeys(nvda.enter);
     expect(checked).toSay({ words: 'No changes wait for a restart.' });
 
     // The voice for the new port: the instructions' command, read and copied.
@@ -287,7 +282,7 @@ test.describe('with the speech port from the config file', () => {
     expect(command).toSay({ words: String(newPort) });
     expect(command).not.toSay({ words: String(oldPort) });
     await walkTo(nvda.tab, { words: 'Copy the voice commands' }, { max: 4 });
-    const copied = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const copied = await recordKeys(nvda.enter);
     expect(copied).toSay({ words: 'Copied.' });
   });
 });

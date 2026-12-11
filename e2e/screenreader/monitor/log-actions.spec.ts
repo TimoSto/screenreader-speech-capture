@@ -56,7 +56,7 @@ async function toolbarStops(keys: Keys, heading: SayPattern) {
 
 /** Opens the dialog of the focused button with `Enter`, and returns what that says. */
 async function openDialog({ recordKeys }: Keys, page: Page) {
-  const opened = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const opened = await recordKeys(nvda.enter);
   await expect(dialog(page)).toBeVisible();
   return opened;
 }
@@ -165,14 +165,14 @@ test('Add marker opens a dialog with its title and the help of its required labe
   await expect(labelField(page)).toHaveAttribute('required');
 
   // Enter in the empty field confirms the dialog, which refuses it.
-  const refused = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const refused = await recordKeys(nvda.enter);
   expect(refused).toSay({ words: 'Enter a label.' });
   await expect(labelField(page)).toBeFocused();
   await expect(dialog(page)).toBeVisible();
 
   // Typing isn't what is tested: filled through the browser, then confirmed with Enter.
   await speech.record(() => labelField(page).fill('step 3'));
-  const added = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const added = await recordKeys(nvda.enter);
   await expect(dialog(page)).toBeHidden();
   expect(added).toSay({ words: 'Add marker' });
   await expect(button(page, 'Add marker')).toBeFocused();
@@ -188,7 +188,7 @@ stubbedTest(
     await openDialog({ recordKeys, walkTo }, page);
     await speech.record(() => labelField(page).fill('step 3'));
 
-    const refused = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const refused = await recordKeys(nvda.enter);
     expect(refused).toSay({ words: REFUSAL });
     await expect(dialog(page)).toBeVisible();
     await expect(labelField(page)).toHaveValue('step 3');
@@ -314,7 +314,7 @@ test('Cancel in the clear and the delete dialog changes nothing and returns the 
     await expect(button(page, 'Cancel')).toBeFocused();
     await recordKeys(nvda.tab);
     await recordKeys(nvda.shiftTab);
-    const cancelled = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const cancelled = await recordKeys(nvda.enter);
     await expect(dialog(page)).toBeHidden();
     return cancelled;
   };

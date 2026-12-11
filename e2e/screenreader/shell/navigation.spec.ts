@@ -1,6 +1,7 @@
 // The navigation rail and the Setup tabs: choosing a page by keyboard, and the browser's history.
 // The pages' own structure is in `<page>/structure.spec.ts`.
 import type { Locator, Page } from '@playwright/test';
+import type { RecordKeys } from '@screenreader-speech-capture/client/playwright';
 import { expect, openAndListen, test } from '../harness/fixtures.js';
 import { nvda } from '../harness/nvda.js';
 import { STATE } from '../harness/page-structure.js';
@@ -35,13 +36,7 @@ function saysLink(recording: Recording, name: string, current: boolean) {
 }
 
 /** A press of `key` on a link that opens the page `name`: its title is said, the focus stays. */
-async function opens(
-  page: Page,
-  recordKeys: (key: string) => Promise<Recording>,
-  key: string,
-  link: Locator,
-  name: string,
-) {
+async function opens(page: Page, recordKeys: RecordKeys, key: string, link: Locator, name: string) {
   const opened = await recordKeys(key);
   await expect(page).toHaveTitle(`${name} · Speech Capture`);
   expect(said(opened), `${key} announces the new page`).toContainEqual(title(name));

@@ -23,8 +23,9 @@ export default defineConfig<SpeechCaptureOptions & SpeechCaptureWorkerOptions>({
     // The bridge on the VM; the preflight insists on it.
     speechCaptureUrl: process.env['SR_SPEECH_URL'],
     // A live session's duration changes the Monitor every second, and NVDA can then take more than
-    // the bridge's 2 seconds to answer a key (docs/usage/writing-tests.md#avoid-flaky-runs).
-    speechCaptureFirstWithin: 5000,
+    // the bridge's 2 seconds to answer a key (docs/usage/writing-tests.md#avoid-flaky-runs). After
+    // a key that changes the page, NVDA pauses before the rest of the announcement.
+    speechCaptureRecordDefaults: { firstWithin: 5000, quietFor: 1500 },
     channel: browserChannel(),
     // The window as it is, as the screen reader's user sees it.
     viewport: null,

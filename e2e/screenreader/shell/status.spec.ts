@@ -2,8 +2,9 @@
 // trouble or take the bridge away on demand.
 import type { ServiceStatusDto } from '@screenreader-speech-capture/shared';
 import type { Page } from '@playwright/test';
+import type { RecordKeys, SpeechRecorder } from '@screenreader-speech-capture/client/playwright';
 import type { StubBridge } from '../../support/stub-bridge.js';
-import { expect, openAndListen, stubbedTest as test } from '../harness/fixtures.js';
+import { expect, openAndListen, PAGE_LOAD, stubbedTest as test } from '../harness/fixtures.js';
 import { nvda } from '../harness/nvda.js';
 
 type State = ServiceStatusDto['state'];
@@ -33,8 +34,8 @@ const refresh = (page: Page) => page.getByRole('button', { name: 'Refresh status
 /** Opens `name` from the rail with `Enter`, and returns what that says. */
 async function changePage(
   page: Page,
-  speech: { record: (action: () => Promise<void>) => Promise<unknown> },
-  recordKeys: (key: string) => Promise<{ text: string }>,
+  speech: SpeechRecorder,
+  recordKeys: RecordKeys,
   name: string,
 ) {
   await speech.record(() => railLink(page, name).focus());
@@ -52,11 +53,7 @@ test('each chip is read once, with name, version and state', async ({
   const chips = services(stub, 'running', 'failed');
   await openAndListen(page, speech, './');
   await recordKeys(nvda.top);
-  const read = await recordKeys(nvda.sayAll, {
-    firstWithin: 5000,
-    quietFor: 3000,
-    timeout: 60_000,
-  });
+  const read = await recordKeys(nvda.sayAll, { ...PAGE_LOAD, timeout: 60_000 });
 
   for (const chip of Object.values(chips)) expect(read).toSay({ words: chip }, { times: 1 });
 });
