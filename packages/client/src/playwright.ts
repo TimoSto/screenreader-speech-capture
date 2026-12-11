@@ -31,7 +31,14 @@ export type { SayPattern, WordsPattern } from './domain/say-pattern.js';
 export type { Said, SaidText } from './domain/said.js';
 export type { SayOptions } from './adapters/in/playwright/matchers.js';
 export type { ExpectWalkOptions, WalkStop } from './adapters/in/playwright/expect-walk.js';
-export type { WalkKeysOptions } from './adapters/in/playwright/walk-keys.js';
+export type {
+  WalkCount,
+  WalkKeysOptions,
+  WalkPressOptions,
+  WalkTo,
+  WalkToOptions,
+  WalkUntil,
+} from './adapters/in/playwright/walk-keys.js';
 export type {
   NativeInputFixtures,
   SpeechCaptureOptions,

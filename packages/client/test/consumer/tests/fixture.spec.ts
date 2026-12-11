@@ -19,6 +19,8 @@ import {
   type WalkKeysOptions,
   type WalkStep,
   type WalkStop,
+  type WalkTo,
+  type WalkToOptions,
   type WordsPattern,
 } from '@screenreader-speech-capture/client/playwright';
 
@@ -33,6 +35,8 @@ export const named: [
   WalkKeysOptions?,
   WalkStep?,
   WalkStop?,
+  WalkTo?,
+  WalkToOptions?,
   SayPattern?,
   WordsPattern?,
   Said?,
@@ -96,4 +100,17 @@ test('asserts what was said', async ({ speech, recordKeys, walkKeys }) => {
   expect([recording, ...steps]).toSay('Email');
   // @ts-expect-error A string is no recording: assert on the recording itself.
   expect(keys.text).toSay('Sign in');
+});
+
+test('walks to a known end', async ({ recordKeys, walkKeys, walkTo }) => {
+  await recordKeys('Control+Home');
+  const save = await walkTo('Tab', { words: 'Save' }, { settle: 100 });
+  await walkTo('Tab', /cancel/, { max: 3 });
+  expect(save).toSay(/unavailable/);
+  expect(save.steps).toSayInOrder(['Email', 'Save']);
+  expect(save.focused?.name).toBeDefined();
+  const lines = await walkKeys('ArrowDown', { until: 'end' });
+  expect(lines.length).toBeDefined();
+  // @ts-expect-error Without until a walk needs max.
+  await walkKeys('Tab', { settle: 100 });
 });

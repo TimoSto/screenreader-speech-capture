@@ -31,12 +31,12 @@ const arrived = (page: Page) => page.getByRole('list', { name: 'Speech that arri
 const posts = (stub: StubBridge) => stub.requests.filter(({ route }) => route.startsWith('POST '));
 
 /** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkKeys'>;
+type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
 
 /** To the "Speech test" landmark, then `Tab` to Listen. Returns that `Tab`. */
-async function tabToListen({ recordKeys, walkKeys }: Keys) {
+async function tabToListen({ recordKeys, walkTo }: Keys) {
   await recordKeys(nvda.top);
-  await walkKeys(nvda.nextLandmark, { until: /^Speech test\b/i, max: 8 });
+  await walkTo(nvda.nextLandmark, /^Speech test\b/);
   return recordKeys(nvda.tab);
 }
 
@@ -58,12 +58,12 @@ function heardUntil(
 
 stubbedTest(
   'Listen, Send Insert+T and Stop say whether they are available, and keep the focus',
-  async ({ page, speech, recordKeys, walkKeys }) => {
+  async ({ page, speech, recordKeys, walkTo }) => {
     await openAndListen(page, speech, PATH);
     const listen = button(page, 'Listen');
     const stop = button(page, 'Stop');
 
-    const first = await tabToListen({ recordKeys, walkKeys });
+    const first = await tabToListen({ recordKeys, walkTo });
     expect(first).toSay({ words: 'Listen' });
     expect(first).not.toSay(STATE.unavailable);
     const send = await recordKeys(nvda.tab);
@@ -97,7 +97,7 @@ stubbedTest(
 
 stubbedTest(
   "why the keys can't be sent is read",
-  async ({ page, speech, stub, recordKeys, walkKeys }) => {
+  async ({ page, speech, stub, recordKeys, walkKeys, walkTo }) => {
     const { status } = stub;
     stub.status = {
       ...status,
@@ -110,17 +110,17 @@ stubbedTest(
 
     // Browse mode: to the button, then on with the arrows to the line below the buttons.
     await recordKeys(nvda.top);
-    await walkKeys(nvda.nextButton, { until: SEND, max: 8 });
-    const read = await walkKeys(nvda.down, { until: /can't be sent/i, max: 4 });
+    await walkTo(nvda.nextButton, SEND);
+    const read = await walkKeys(nvda.down, { until: /can't be sent/, max: 4 });
     expect(read).toSay(/Insert\s*(?:\+|plus)\s*T can't be sent: only on Windows/);
   },
 );
 
 stubbedTest(
   'speech that arrives is announced, never read out; the list of what arrived can be read afterwards',
-  async ({ page, speech, stub, recordKeys, walkKeys }) => {
+  async ({ page, speech, stub, recordKeys, walkKeys, walkTo }) => {
     await openAndListen(page, speech, PATH);
-    await tabToListen({ recordKeys, walkKeys });
+    await tabToListen({ recordKeys, walkTo });
 
     const listening = await heardUntil(page, speech, () => recordKeys(nvda.enter), 'Listening.');
     expect(listening).toSay({ words: LISTENING });
@@ -131,16 +131,16 @@ stubbedTest(
 
     // Afterwards, in browse mode: the list with what arrived.
     await expect(arrived(page).getByRole('listitem')).toHaveText([SPOKEN]);
-    const read = await walkKeys(nvda.down, { until: { words: SPOKEN }, max: 8 });
+    const read = await walkKeys(nvda.down, { until: { words: SPOKEN } });
     expect(read).toSay({ words: 'Speech that arrived' });
   },
 );
 
 stubbedTest(
   'nothing arriving is announced, and the hints can be read afterwards',
-  async ({ page, speech, recordKeys, walkKeys }) => {
+  async ({ page, speech, recordKeys, walkKeys, walkTo }) => {
     await openAndListen(page, speech, PATH);
-    await tabToListen({ recordKeys, walkKeys });
+    await tabToListen({ recordKeys, walkTo });
     await heardUntil(page, speech, () => recordKeys(nvda.enter), 'Listening.');
 
     // The test gives up after 30 s without speech.
@@ -150,7 +150,7 @@ stubbedTest(
     );
     expect(silent).toSay({ words: NOTHING });
 
-    const read = await walkKeys(nvda.down, { until: /Detect Language Changes/i, max: 12 });
+    const read = await walkKeys(nvda.down, { until: /Detect Language Changes/ });
     expect(read).toSay([
       { words: 'Select the socket voice' },
       { words: 'The voice must send to port 4449' },
@@ -168,25 +168,25 @@ async function tabToSend(keys: Keys, page: Page) {
 
 stubbedTest(
   'keys that bring nothing are announced, and the hint can be read afterwards',
-  async ({ page, speech, recordKeys, walkKeys }) => {
+  async ({ page, speech, recordKeys, walkKeys, walkTo }) => {
     await openAndListen(page, speech, PATH);
-    await tabToSend({ recordKeys, walkKeys }, page);
+    await tabToSend({ recordKeys, walkTo }, page);
 
     // The stub answers at once, with nothing spoken.
     const silent = await heardUntil(page, speech, () => recordKeys(nvda.enter), NOTHING);
     expect(silent).toSay({ words: NOTHING });
     await expect(sendButton(page)).toBeFocused();
-    const read = await walkKeys(nvda.down, { until: /\btroubleshooting\b/i, max: 8 });
+    const read = await walkKeys(nvda.down, { until: { words: 'troubleshooting' } });
     expect(read).toSay(/Insert\s*(?:\+|plus)\s*T was sent/);
   },
 );
 
 stubbedTest(
   'refused keys are announced with the reason',
-  async ({ page, speech, stub, recordKeys, walkKeys }) => {
+  async ({ page, speech, stub, recordKeys, walkTo }) => {
     stub.refuse('POST /input/keys', 'INPUT_DISABLED', 'There is no desktop to type into');
     await openAndListen(page, speech, PATH);
-    await tabToSend({ recordKeys, walkKeys }, page);
+    await tabToSend({ recordKeys, walkTo }, page);
 
     const failed = await heardUntil(page, speech, () => recordKeys(nvda.enter), 'The check failed');
     expect(failed).toSay({ words: 'The check failed: There is no desktop to type into' });
@@ -196,9 +196,9 @@ stubbedTest(
 
 stubbedTest(
   'a connection lost while listening is announced, and so is the failure',
-  async ({ page, speech, stub, recordKeys, walkKeys }) => {
+  async ({ page, speech, stub, recordKeys, walkTo }) => {
     await openAndListen(page, speech, PATH);
-    await tabToListen({ recordKeys, walkKeys });
+    await tabToListen({ recordKeys, walkTo });
     await heardUntil(page, speech, () => recordKeys(nvda.enter), 'Listening.');
 
     const lost = await heardUntil(page, speech, () => stub.dropStreams(), LOST);
@@ -216,9 +216,9 @@ stubbedTest(
 
 hiddenStubbedTest(
   "on the bridge's machine only the outcome is announced, and what arrived is hidden",
-  async ({ page, speech, stub, recordKeys, walkKeys }) => {
+  async ({ page, speech, stub, recordKeys, walkTo }) => {
     await openAndListen(page, speech, PATH);
-    await tabToListen({ recordKeys, walkKeys });
+    await tabToListen({ recordKeys, walkTo });
 
     // The progress is shown, not announced: the screen reader's speech would pass the check.
     const started = await recordKeys(nvda.enter, { quietFor: 1500 });
@@ -255,10 +255,10 @@ const RUNNING: SessionDto = {
 
 stubbedTest(
   'the question before sending keys during a session is read; Cancel returns the focus',
-  async ({ page, speech, stub, recordKeys, walkKeys }) => {
+  async ({ page, speech, stub, recordKeys, walkTo }) => {
     stub.status = { ...stub.status, session: { current: RUNNING, count: 1 } };
     await openAndListen(page, speech, PATH);
-    await tabToListen({ recordKeys, walkKeys });
+    await tabToListen({ recordKeys, walkTo });
     await recordKeys(nvda.tab);
 
     const asked = await recordKeys(nvda.enter, { quietFor: 1500 });
@@ -283,14 +283,14 @@ stubbedTest(
 
 stubbedTest(
   'leaving the tab stops a running test without a late announcement',
-  async ({ page, speech, stub, recordKeys, walkKeys }) => {
+  async ({ page, speech, stub, recordKeys, walkTo }) => {
     await openAndListen(page, speech, PATH);
-    await tabToListen({ recordKeys, walkKeys });
+    await tabToListen({ recordKeys, walkTo });
     await heardUntil(page, speech, () => recordKeys(nvda.enter), 'Listening.');
 
     // To the Instructions tab, by its link.
     await recordKeys(nvda.top);
-    await walkKeys(nvda.tab, { until: /\bInstructions\b/i, max: 8 });
+    await walkTo(nvda.tab, { words: 'Instructions' });
     await speech.record(
       async () => {
         await recordKeys(nvda.enter);
