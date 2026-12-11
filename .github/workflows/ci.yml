@@ -344,7 +344,8 @@ jobs:
         run: cat "$RUNNER_TEMP/bridge.out"
 
   # Shows what the manual Publish workflow would release from this branch
-  # (see docs/implementation/development.md#releases).
+  # (see docs/implementation/development.md#releases). What main would release once the branch's PR
+  # is merged is the `Determine versions` job of the PR title workflow.
   determine-version:
     name: Determine versions
     # Publishing only happens from branches of this repository.

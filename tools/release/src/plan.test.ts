@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReleasePackage } from './config.js';
 import { renderNotes } from './notes.js';
-import { planPreview, planRelease } from './plan.js';
+import { planOnMerge, planPreview, planRelease } from './plan.js';
 
 const bridge: ReleasePackage = {
   scope: 'bridge',
@@ -51,6 +51,31 @@ describe('planRelease', () => {
   it('rejects an invalid last version', () => {
     expect(() => planRelease(bridge, '0.0.0-stage', [])).toThrow(/not a valid version/);
   });
+});
+
+describe('planOnMerge', () => {
+  it('releases the package the PR title names, with the PR number in the notes', () => {
+    const plan = planOnMerge(bridge, '0.8.1', [], 'feat(bridge): markers', 42);
+    expect(plan.version).toBe('0.9.0');
+    expect(plan.entries).toEqual([{ kind: 'feature', description: 'markers', pr: 42, sha: '' }]);
+  });
+
+  it('adds the title to the unreleased commits on the base, the highest bump winning', () => {
+    const base = commits.slice(3); // fix(bridge)
+    expect(planOnMerge(bridge, '0.8.1', base, 'fix(bridge): x', 1).version).toBe('0.8.2');
+    expect(planOnMerge(bridge, '0.8.1', base, 'feat(bridge)!: x', 1).version).toBe('1.0.0');
+    expect(
+      planOnMerge(bridge, '0.8.1', base, 'feat(bridge): x', 1).entries.map((e) => e.description),
+    ).toEqual(['keep the TCP socket open', 'x']);
+  });
+
+  it.each(['test: only tests', 'not conventional', 'feat(client): other package'])(
+    'leaves only the base commits for the title %j',
+    (title) => {
+      expect(planOnMerge(bridge, '0.8.1', [], title, 1).version).toBeNull();
+      expect(planOnMerge(bridge, '0.8.1', commits.slice(3), title, 1).version).toBe('0.8.2');
+    },
+  );
 });
 
 describe('planPreview', () => {

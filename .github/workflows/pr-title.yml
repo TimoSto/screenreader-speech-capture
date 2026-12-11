@@ -1,7 +1,7 @@
 name: PR title
 
 # The PR title becomes the squash commit title on main, which decides the package versions
-# (see docs/implementation/development.md#releases).
+# (see docs/implementation/development.md#releases). Both jobs run again when the title is edited.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
@@ -30,4 +30,25 @@ jobs:
       - run: pnpm release:check-title
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_REF: origin/${{ github.event.pull_request.base.ref }}
+
+  # The stable versions Publish would release from main once this PR is squash-merged: the
+  # unreleased commits on the base plus this title.
+  determine-version:
+    name: Determine versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all commits and tags
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm release:determine-version
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_REF: origin/${{ github.event.pull_request.base.ref }}
