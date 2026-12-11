@@ -15,11 +15,11 @@ describe('walkEndTest', () => {
   it('matches the whole text of a step, so a pattern spans its utterances', () => {
     expect(walkEndTest(/Sign in/)('Sign in button')).toBe(true);
     expect(walkEndTest('in button')('Sign in button')).toBe(true);
-    expect(walkEndTest(/sign in/)('Sign in')).toBe(false);
-    expect(walkEndTest('sign in')('Sign in')).toBe(false);
   });
 
-  it('ignores case for whole words', () => {
+  it('follows the rules of say: case and extra whitespace ignored', () => {
+    expect(walkEndTest(/sign in/)('Sign  In')).toBe(true);
+    expect(walkEndTest('sign in')('Sign\nIN button')).toBe(true);
     expect(walkEndTest({ words: 'sign in' })('Sign  In button')).toBe(true);
     expect(walkEndTest({ words: 'Sign' })('Signed in')).toBe(false);
   });

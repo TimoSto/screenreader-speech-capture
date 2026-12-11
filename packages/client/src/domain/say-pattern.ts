@@ -124,11 +124,11 @@ export function describePattern(pattern: SayPattern): string {
 
 /**
  * The test for `until`: whether a step's whole text (its entries joined with a space, so a
- * pattern can span them) reaches the walk's end. A substring and a regular expression are
- * case-sensitive (`g` / `y` are dropped); whole words ignore case.
+ * pattern can span them) reaches the walk's end. The rules of `say`: case and extra whitespace are
+ * ignored (`g` / `y` are dropped).
  */
 export function walkEndTest(until: SayPattern): (text: string) => boolean {
-  const test = compileSay(until, false);
+  const test = compileSay(until, true);
   if (test === undefined) throw new TypeError('until must not be empty');
   return (text) => test.test(text);
 }

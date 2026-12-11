@@ -69,6 +69,9 @@ GitHub issues. This file only tracks milestones.
 - [x] Speech matchers `toSay` / `toSayInOrder` on the fixture's `expect`, with the action and each
       utterance in the failure, and whole-word patterns `{ words }` for `say` and `until`
       ([asserting what was said](usage/client.md#asserting-what-was-said))
+- [x] `walkTo` fixture: a walk to `until`, returning the press that said it with the walk's steps;
+      `until` follows the rules of `say`, and `max` defaults to 20 with `until`
+      ([walking to a known end](usage/client.md#walking-to-a-known-end))
 
 ### M5 Web UI ✅
 
