@@ -4,59 +4,25 @@
 // tested: a field is filled through the browser once the screen reader has reached it. What the
 // single steps say in detail is in the specs of their pages.
 import type { Page } from '@playwright/test';
-import type {
-  NativeInputFixtures,
-  SayPattern,
-  SpeechRecorder,
-} from '@screenreader-speech-capture/client/playwright';
-import type { BridgeProcess } from '../support/bridge-process.js';
+import type { SpeechRecorder } from '@screenreader-speech-capture/client/playwright';
 import { freePort } from '../support/ui-server.js';
-import { speak } from '../support/voice.js';
-import { getConfig, listSessions, waitForSpeech } from '../ui/api.js';
+import { getConfig, listSessions } from '../ui/api.js';
 import { expect, openAndListen, PAGE_LOAD, stubbedTest, test } from './harness/fixtures.js';
 import { testAddress } from './harness/environment.js';
+import { follow, tabIn, tabTo, type Keys } from './harness/keys.js';
+import {
+  confirm,
+  labelField,
+  nameField,
+  openDialog,
+  sayLine,
+  tabToToolbar,
+} from './harness/monitor.js';
 import { nvda } from './harness/nvda.js';
 import { numbered } from './harness/patterns.js';
-
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const dialog = (page: Page) => page.getByRole('dialog');
-const status = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
-
-/** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
-
-/** From the top, the landmark key until `landmark`, then `Tab` until `until`; that `Tab`. */
-async function tabIn({ recordKeys, walkTo }: Keys, landmark: RegExp, until: SayPattern) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextLandmark, landmark);
-  return walkTo(nvda.tab, until);
-}
-
-/** From the top, `Tab` until `until`; returns that `Tab`. */
-async function tabTo({ recordKeys, walkTo }: Keys, until: SayPattern) {
-  await recordKeys(nvda.top);
-  return walkTo(nvda.tab, until);
-}
-
-/** `Enter` on a link to another page: what is said until the new page has been read. */
-async function follow({ recordKeys }: Keys, page: Page, url: RegExp) {
-  const followed = await recordKeys(nvda.enter, PAGE_LOAD);
-  await expect(page).toHaveURL(url);
-  return followed;
-}
-
-/** Opens the dialog of the focused button with `Enter`, and returns what that says. */
-async function openDialog({ recordKeys }: Keys, page: Page) {
-  const opened = await recordKeys(nvda.enter);
-  await expect(dialog(page)).toBeVisible();
-  return opened;
-}
-
-/** From Cancel, which has the focus when a dialog opens, to its confirm button, and `Enter`. */
-async function confirm({ recordKeys, walkTo }: Keys, label: string) {
-  await walkTo(nvda.tab, new RegExp(`^\\s*${label}\\b`), { max: 2 });
-  return recordKeys(nvda.enter, { quietFor: 2000 });
-}
+import { field } from './harness/settings.js';
+import { tabToListen } from './harness/setup.js';
+import { button, dialog, status } from './harness/ui.js';
 
 stubbedTest(
   'first setup: find what is missing on the check, follow its help, run the speech test',
@@ -102,9 +68,7 @@ stubbedTest(
     expect(found).toSay(/\b1 connection \(voice ssc\s*English\)/i);
 
     // And the speech test: listening, then the voice's speech arrives.
-    await recordKeys(nvda.top);
-    await walkTo(nvda.nextLandmark, /^Speech test\b/);
-    const listen = await recordKeys(nvda.tab);
+    const listen = await tabToListen(keys);
     expect(listen).toSay({ words: 'Listen' });
     const listening = await speech.record(
       async () => {
@@ -125,24 +89,6 @@ stubbedTest(
   },
 );
 
-/** The bridge under test records `line`, in the current session if one runs. */
-async function sayLine(bridge: BridgeProcess, line: string) {
-  await speak(bridge.tcpPort, [line]);
-  await waitForSpeech(bridge, line);
-}
-
-/**
- * To the log toolbar's first button: the heading key to the log's `heading`, then `Tab`, which
- * says the toolbar's name.
- */
-async function tabToToolbar({ recordKeys, walkTo }: Keys, heading: RegExp) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextHeadingAt(2), heading, { max: 2 });
-  const tab = await recordKeys(nvda.tab);
-  expect(tab).toSay({ words: 'Log actions' });
-  return tab;
-}
-
 /**
  * Adds a marker with `label` from the focused Add marker. Afterwards the focus is back on it, and
  * NVDA is in focus mode: Escape returns to browse mode.
@@ -150,7 +96,7 @@ async function tabToToolbar({ recordKeys, walkTo }: Keys, heading: RegExp) {
 async function addMarker(keys: Keys, page: Page, speech: SpeechRecorder, label: string) {
   await expect(button(page, 'Add marker')).toBeFocused();
   await openDialog(keys, page);
-  await speech.record(() => page.getByRole('textbox', { name: 'Label' }).fill(label));
+  await speech.record(() => labelField(page).fill(label));
   await keys.recordKeys(nvda.enter);
   await expect(dialog(page)).toBeHidden();
   await expect(button(page, 'Add marker')).toBeFocused();
@@ -171,7 +117,7 @@ test('explore a page by hand: start a session, add markers, read the log, end it
   await tabIn(keys, /^Sessions\b/, { words: 'Start a session' });
   const opened = await openDialog(keys, page);
   expect(opened).toSay({ words: 'Start a session' });
-  await speech.record(() => page.getByRole('textbox', { name: 'Name' }).fill('explore test'));
+  await speech.record(() => nameField(page).fill('explore test'));
   const started = await recordKeys(nvda.enter);
   const { currentId: id } = await listSessions(bridge);
   expect(id).not.toBeNull();
@@ -247,11 +193,9 @@ test.describe('with the speech port from the config file', () => {
     await openAndListen(page, speech, './settings');
 
     // The field, its value, and a new one saved with Enter.
-    const field = await tabTo(keys, { words: 'TCP port' });
-    expect(field).toSay({ words: String(oldPort) });
-    await speech.record(() =>
-      page.getByRole('textbox', { name: 'TCP port' }).fill(String(newPort)),
-    );
+    const port = await tabTo(keys, { words: 'TCP port' });
+    expect(port).toSay({ words: String(oldPort) });
+    await speech.record(() => field(page, 'TCP port').fill(String(newPort)));
     const saved = await recordKeys(nvda.enter);
     expect(saved).toSay({ words: 'Saved. Restart the bridge to apply.' });
     expect((await getConfig(bridge, 'saved')).tcp.port).toBe(newPort);

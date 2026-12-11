@@ -1,36 +1,16 @@
 // Following the setup instructions (docs/ROADMAP.md#m9-e2e-tests-, `instructions.spec.ts`). In
 // front of the bridge under test, which listens on loopback only and runs without Playwright and
 // MCP: the page shows both kinds of warning.
-import type { Page } from '@playwright/test';
-import type {
-  NativeInputFixtures,
-  SayPattern,
-} from '@screenreader-speech-capture/client/playwright';
 import { expect, openAndListen, PAGE_LOAD, test } from '../harness/fixtures.js';
+import { tabTo, toHeading } from '../harness/keys.js';
 import { nvda } from '../harness/nvda.js';
+import { button } from '../harness/ui.js';
 
 const PATH = './setup/instructions';
 const COPIED = 'Copied.';
 const COPY_FAILED = 'Copying failed: select the text and copy it.';
 // NVDA says a list's size when it enters it (default settings, recorded on the VM).
 const listOf = (count: number) => new RegExp(`\\blist\\s+with\\s+${count}\\s+items\\b`, 'i');
-
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-
-/** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
-
-/** From the top, the heading key until `heading`. */
-async function toHeading({ recordKeys, walkTo }: Keys, heading: SayPattern) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextHeading, heading);
-}
-
-/** From the top, `Tab` until `until`; returns that `Tab`. */
-async function tabTo({ recordKeys, walkTo }: Keys, until: SayPattern) {
-  await recordKeys(nvda.top);
-  return walkTo(nvda.tab, until);
-}
 
 test('the headings lead to the steps for NVDA and for JAWS, each a numbered list', async ({
   page,

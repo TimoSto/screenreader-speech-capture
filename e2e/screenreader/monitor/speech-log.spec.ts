@@ -2,66 +2,17 @@
 // (docs/ROADMAP.md#m9-e2e-tests-, `monitor/speech-log.spec.ts`). The log's states a real bridge
 // can't produce on demand (a session whose entries left, a dropped or refused stream) are the
 // stub's.
-import type { Page } from '@playwright/test';
-import type {
-  NativeInputFixtures,
-  SayPattern,
-  SpeechRecorder,
-} from '@screenreader-speech-capture/client/playwright';
 import type { SessionDto } from '@screenreader-speech-capture/shared';
-import type { BridgeProcess } from '../../support/bridge-process.js';
 import { speak } from '../../support/voice.js';
 import { addMarker, waitForSpeech } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
+import { inFocusMode } from '../harness/keys.js';
+import { linesArrive, logRegion, readLogUntil, sayLines } from '../harness/monitor.js';
 import { nvda } from '../harness/nvda.js';
 
 const SEQ_HELP =
   "Seq is the entry's number in the API (since, --since). It is large because it starts at the " +
   "bridge's start time; only its order matters. Numbers can be skipped.";
-
-const logRegion = (page: Page) => page.getByRole('region', { name: 'Speech log' });
-
-/** The bridge under test records each line, in order. */
-async function sayLines(bridge: BridgeProcess, lines: readonly string[]) {
-  for (const line of lines) {
-    await speak(bridge.tcpPort, [line]);
-    await waitForSpeech(bridge, line);
-  }
-}
-
-/** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
-
-/** To the "Speech log" landmark, then on with the arrow keys until `until`. */
-async function readLogUntil({ recordKeys, walkTo }: Keys, until: SayPattern) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextLandmark, { words: 'Speech log' });
-  return (await walkTo(nvda.down, until)).steps;
-}
-
-/**
- * Lets the bridge under test record a line every 700 ms, three times, and returns what the screen
- * reader says meanwhile, once the page shows the last line.
- */
-async function linesArrive(
-  page: Page,
-  bridge: BridgeProcess,
-  speech: SpeechRecorder,
-  prefix: string,
-) {
-  const lines = [0, 1, 2].map((index) => `${prefix} ${index}`);
-  const heard = await speech.record(
-    async () => {
-      for (const line of lines) {
-        await speak(bridge.tcpPort, [line]);
-        await page.waitForTimeout(700);
-      }
-      await expect(logRegion(page).getByText(lines.at(-1)!, { exact: true })).toBeVisible();
-    },
-    { firstWithin: 3000, quietFor: 1500 },
-  );
-  return heard.text;
-}
 
 test('the table says its name and the seq explanation; table keys read rows and columns by their headers', async ({
   page,
@@ -130,13 +81,23 @@ test('new entries are not announced, with the reading position in the log or the
   await recordKeys(nvda.nextColumn);
   const before = await recordKeys(nvda.nextRow);
   expect(before).toSay({ words: 'first line' });
-  expect(await linesArrive(page, bridge, speech, 'a line while reading')).toBe('');
+  expect(
+    await linesArrive(page, bridge, speech, 'a line while reading', {
+      count: 3,
+      within: logRegion(page),
+    }),
+  ).toBe('');
   const line = await recordKeys('Insert+Up');
   expect(line, 'the line read before').toSay({ words: 'first line' });
 
   // The focus on the log, as after Tab.
   await speech.record(() => logRegion(page).focus());
-  expect(await linesArrive(page, bridge, speech, 'a line while focused')).toBe('');
+  expect(
+    await linesArrive(page, bridge, speech, 'a line while focused', {
+      count: 3,
+      within: logRegion(page),
+    }),
+  ).toBe('');
   await expect(logRegion(page)).toBeFocused();
 });
 
@@ -164,8 +125,7 @@ test('the log is reached with Tab and scrolled with the keyboard; Jump to latest
   expect(bottom).toBeGreaterThan(0);
 
   // The page's keys scroll it in focus mode, which the region doesn't switch to by itself.
-  await recordKeys(nvda.toggleMode);
-  try {
+  await inFocusMode(recordKeys, async () => {
     await recordKeys('PageUp');
     await recordKeys('PageUp');
     expect(await scrollTop()).toBeLessThan(bottom);
@@ -180,9 +140,7 @@ test('the log is reached with Tab and scrolled with the keyboard; Jump to latest
     expect(jumped).toSay({ words: 'Speech log' });
     await expect(scroller).toBeFocused();
     await expect.poll(scrollTop).toBeGreaterThanOrEqual(bottom);
-  } finally {
-    await recordKeys(nvda.toggleMode);
-  }
+  });
 });
 
 test('"No speech yet" is read in an empty log', async ({ page, speech, recordKeys, walkTo }) => {

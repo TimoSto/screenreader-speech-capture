@@ -6,6 +6,7 @@ import type { RecordKeys, SpeechRecorder } from '@screenreader-speech-capture/cl
 import type { StubBridge } from '../../support/stub-bridge.js';
 import { expect, openAndListen, PAGE_LOAD, stubbedTest as test } from '../harness/fixtures.js';
 import { nvda } from '../harness/nvda.js';
+import { railLink } from '../harness/shell.js';
 
 type State = ServiceStatusDto['state'];
 
@@ -27,8 +28,6 @@ function services(stub: StubBridge, playwright: State, mcp: State) {
 const STATUS_WORDS =
   /\b(Playwright|MCP|Bridge (unreachable|connected|still unreachable)|Refresh status)\b/i;
 
-const railLink = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name, exact: true });
 const refresh = (page: Page) => page.getByRole('button', { name: 'Refresh status' });
 
 /** Opens `name` from the rail with `Enter`, and returns what that says. */

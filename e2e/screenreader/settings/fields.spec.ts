@@ -2,15 +2,13 @@
 // (docs/ROADMAP.md#m9-e2e-tests-, `settings/fields.spec.ts`). The settings are the bridge under
 // test's. Its harness turns Playwright and MCP off with flags, so their checkboxes and a refusal
 // are the stub's.
-import type { Page } from '@playwright/test';
-import type {
-  NativeInputFixtures,
-  SayPattern,
-} from '@screenreader-speech-capture/client/playwright';
 import { getConfig, updateConfig } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
+import { tabTo } from '../harness/keys.js';
 import { nvda } from '../harness/nvda.js';
 import { STATE } from '../harness/page-structure.js';
+import { bufferField, select } from '../harness/settings.js';
+import { button } from '../harness/ui.js';
 
 // NVDA's word for a field whose value is refused (default settings, recorded on the VM).
 const INVALID = /\binvalid entry\b/i;
@@ -24,20 +22,6 @@ const SAVED_RESTART = 'Saved. Restart the bridge to apply.';
 const WHOLE_NUMBER = /Enter a whole number from \d+ to \d+/i;
 
 const PATH = 'settings';
-
-const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
-const select = (page: Page, name: string) => page.getByRole('combobox', { name, exact: true });
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const bufferField = (page: Page) => field(page, 'Speech buffer size');
-
-/** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
-
-/** From the top, `Tab` until `until` is said; returns that `Tab`. */
-async function tabTo({ recordKeys, walkTo }: Keys, until: SayPattern) {
-  await recordKeys(nvda.top);
-  return walkTo(nvda.tab, until);
-}
 
 test('every field says its label, value and help, in browse mode and in focus mode', async ({
   page,
