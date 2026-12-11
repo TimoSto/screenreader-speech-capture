@@ -5,7 +5,8 @@ import { mergeTests, type Page } from '@playwright/test';
 import { LOCAL_HEADER } from '@screenreader-speech-capture/shared';
 import {
   test as speechTest,
-  type SpeechCapture,
+  type RecordDefaults,
+  type SpeechRecorder,
 } from '@screenreader-speech-capture/client/playwright';
 import { startBridge } from '../../support/bridge-process.js';
 import { startUiServer } from '../../support/ui-server.js';
@@ -75,16 +76,19 @@ export const installedTest = speechTest.extend({
 });
 
 /**
- * Opens a page of the UI and returns what the screen reader says about it. It reads the whole page
- * after loading, with pauses of more than a second: waiting for them to end keeps that speech out of
- * the next step.
+ * The times of a step that loads a page (docs/usage/client.md#default-timings): the screen reader
+ * reads the whole page after loading, with pauses of more than a second. Waiting for them to end
+ * keeps that speech out of the next step.
  */
-export async function openAndListen(page: Page, speech: SpeechCapture, path?: string) {
-  return speech.record(() => open(page, path), {
-    firstWithin: 5000,
-    quietFor: 3000,
-    timeout: 45_000,
-  });
+export const PAGE_LOAD = {
+  firstWithin: 5000,
+  quietFor: 3000,
+  timeout: 45_000,
+} satisfies RecordDefaults;
+
+/** Opens a page of the UI and returns what the screen reader says about it ({@link PAGE_LOAD}). */
+export async function openAndListen(page: Page, speech: SpeechRecorder, path?: string) {
+  return speech.record(() => open(page, path), PAGE_LOAD);
 }
 
 // The client's `expect`: Playwright's, plus the speech matchers `toSay` and `toSayInOrder`.

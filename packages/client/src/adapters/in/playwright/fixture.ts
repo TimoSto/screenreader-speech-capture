@@ -26,18 +26,29 @@ import { playwrightConnectOptions } from '../../../domain/playwright-endpoint.js
 import { RUN_ENV, runLabel } from '../../../domain/run-label.js';
 import { checkServerVersion } from './check-version.js';
 import { expectWalk, type ExpectWalkOptions, type WalkStop } from './expect-walk.js';
-import { withFirstWithin } from './first-within.js';
 import { focusAndDrain } from './focus.js';
 import { readFocused } from './focused-element.js';
 import { keyGuard } from './key-guard.js';
 import { describeKeys, rememberSaid } from './matchers.js';
+import { withRecordDefaults, type RecordDefaults } from './record-defaults.js';
+import {
+  clickTitle,
+  expectWalkTitle,
+  FOCUS_TITLE,
+  pressTitle,
+  saidTitle,
+  walkTitle,
+  walkToTitle,
+  stepAt,
+} from './steps.js';
 import { withTestSession, type AttachMode } from './test-session.js';
 import {
   walkKeys,
   walkTo,
+  type WalkDeps,
   type WalkKeysOptions,
-  type WalkTo,
   type WalkToOptions,
+  type WalkToStep,
 } from './walk-keys.js';
 import { workersWarning } from './workers-warning.js';
 
@@ -91,12 +102,18 @@ export interface SpeechCaptureOptions {
    */
   speechCaptureGuard: boolean;
   /**
-   * Milliseconds `recordKeys` and `recordClick` (so also `walkKeys` and `expectWalk`) wait for the
-   * first speech, where a call gives no `firstWithin` of its own. Not set: the bridge's default,
-   * 2000. Raise it where the screen reader can be slow to answer, such as on a page that changes
-   * every second.
+   * The times of `recordKeys` and `recordClick` (so also of `walkKeys`, `walkTo` and `expectWalk`)
+   * where a call gives none of its own, such as `{ firstWithin: 5000, quietFor: 1500 }`
+   * (docs/usage/client.md#default-timings). `speech.record` doesn't use them. Default `{}`: the
+   * bridge's times.
    */
-  speechCaptureFirstWithin: number | undefined;
+  speechCaptureRecordDefaults: RecordDefaults;
+  /**
+   * Show each `recordKeys`, `recordClick`, walk and `setFocus` as a boxed `test.step` in the report,
+   * with what it said, so a failure points at the test's line
+   * (docs/usage/client.md#steps-in-the-report). Default `true`.
+   */
+  speechCaptureSteps: boolean;
 }
 
 /** The page-bound native input fixtures (docs/usage/native-input.md). */
@@ -131,7 +148,7 @@ export interface NativeInputFixtures {
    * with every step of the walk in `steps` (docs/usage/client.md#walking-with-a-key). Fails like
    * `walkKeys`.
    */
-  walkTo: (key: string, until: SayPattern, options?: WalkToOptions) => Promise<WalkTo>;
+  walkTo: (key: string, until: SayPattern, options?: WalkToOptions) => Promise<WalkToStep>;
   /**
    * Presses one chord once per stop with `recordKeys` and checks each press: every pattern of the
    * stop's `say` has to match what it said (case and extra whitespace ignored), then its `check`
@@ -157,6 +174,28 @@ export interface NativeInputFixtures {
   setFocus: () => Promise<void>;
 }
 
+/**
+ * The type of the `recordKeys` fixture, for a helper's parameter
+ * (docs/usage/client.md#typing-helpers).
+ */
+export type RecordKeys = NativeInputFixtures['recordKeys'];
+/** The type of the `recordClick` fixture. */
+export type RecordClick = NativeInputFixtures['recordClick'];
+/** The type of the `pressKeys` fixture. */
+export type PressKeys = NativeInputFixtures['pressKeys'];
+/** The type of the `click` fixture. */
+export type Click = NativeInputFixtures['click'];
+/** The type of the `walkKeys` fixture. */
+export type WalkKeys = NativeInputFixtures['walkKeys'];
+/** The type of the `walkTo` fixture. */
+export type WalkTo = NativeInputFixtures['walkTo'];
+/** The type of the `expectWalk` fixture. */
+export type ExpectWalk = NativeInputFixtures['expectWalk'];
+/** The type of the `setFocus` fixture. */
+export type SetFocus = NativeInputFixtures['setFocus'];
+/** What a helper that records with `speech.record` needs of the `speech` fixture. */
+export type SpeechRecorder = Pick<SpeechCapture, 'record'>;
+
 export interface Workers extends SpeechCaptureWorkerOptions {
   speechBridgeUrl: string;
 }
@@ -165,6 +204,8 @@ export interface Fixtures extends NativeInputFixtures, SpeechCaptureOptions {
   speech: SpeechCapture;
   speechClient: SpeechCapture & NativeInput;
   speechKeyOptions: ReturnType<typeof keyGuard>;
+  /** `recordKeys` without its step: the walks make their own steps around each press. */
+  speechRecordKeys: NativeInputFixtures['recordKeys'];
 }
 
 export type SpeechCaptureTest = TestType<
@@ -181,7 +222,8 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
     speechCaptureMarkFailures: [true, { option: true }],
     speechCaptureFocus: [true, { option: true }],
     speechCaptureGuard: [true, { option: true }],
-    speechCaptureFirstWithin: [undefined, { option: true }],
+    speechCaptureRecordDefaults: [{}, { option: true }],
+    speechCaptureSteps: [true, { option: true }],
 
     speechBridgeUrl: [
       async ({ speechCaptureUrl }, use, workerInfo) => {
@@ -243,68 +285,149 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
         speechClient.pressKeys(keys, await speechKeyOptions(options)),
       );
     },
-    recordKeys: async ({ speechClient, speechKeyOptions, speechCaptureFirstWithin }, use) => {
+    // Without steps: the press, its key guard and the default timings.
+    speechRecordKeys: async (
+      { speechClient, speechKeyOptions, speechCaptureRecordDefaults },
+      use,
+    ) => {
       await use(async (keys, options) => {
-        const keyOptions = withFirstWithin(
+        const keyOptions = withRecordDefaults<PressKeysOptions & InputRecordOptions>(
           await speechKeyOptions(options),
-          speechCaptureFirstWithin,
+          speechCaptureRecordDefaults,
         );
         const said = await speechClient.recordKeys(keys, keyOptions);
-        rememberSaid(
-          said,
-          `pressed ${describeKeys(keys)}`,
-          options?.firstWithin ?? speechCaptureFirstWithin,
-        );
+        rememberSaid(said, `pressed ${describeKeys(keys)}`, keyOptions.firstWithin);
         return said;
       });
     },
-    walkKeys: async ({ recordKeys, page, speechCaptureFirstWithin }, use) => {
-      await use(async (key, options) =>
-        rememberSteps(
-          await walkKeys({ recordKeys, readFocused: () => readFocused(page) }, key, options),
-          key,
-          options.firstWithin ?? speechCaptureFirstWithin,
-        ),
-      );
+
+    // Each function below that a test calls calls `base.step` itself, without a helper in between:
+    // a boxed step's errors take their stack from the frame right below the `test.step` call, so a
+    // helper would point them into this file instead of the test. Steps inside them (a walk's
+    // presses, what a press said) get the test's line from `stepAt`
+    // (docs/implementation/decisions.md#the-fixtures-steps-point-at-the-tests-line).
+    recordKeys: async ({ speechRecordKeys, speechCaptureSteps }, use) => {
+      await use(async (keys, options) => {
+        if (!speechCaptureSteps) return speechRecordKeys(keys, options);
+        const at = stepAt(new Error());
+        return await base.step(
+          pressTitle(keys),
+          () => withSaid(speechRecordKeys(keys, options), at),
+          { box: true, ...at },
+        );
+      });
     },
-    walkTo: async ({ recordKeys, page, speechCaptureFirstWithin }, use) => {
-      await use(async (key, until, options) => {
+    walkKeys: async (
+      { speechRecordKeys, page, speechCaptureRecordDefaults, speechCaptureSteps },
+      use,
+    ) => {
+      const walk = async (record: WalkDeps['recordKeys'], key: string, options: WalkKeysOptions) =>
+        rememberSteps(
+          await walkKeys(
+            { recordKeys: record, readFocused: () => readFocused(page) },
+            key,
+            options,
+          ),
+          key,
+          options.firstWithin ?? speechCaptureRecordDefaults.firstWithin,
+        );
+      await use(async (key, options) => {
+        if (!speechCaptureSteps) return walk(speechRecordKeys, key, options);
+        const at = stepAt(new Error());
+        return await base.step(
+          walkTitle(key, options),
+          () => walk(pressSteps(speechRecordKeys, at), key, options),
+          { box: true, ...at },
+        );
+      });
+    },
+    walkTo: async (
+      { speechRecordKeys, page, speechCaptureRecordDefaults, speechCaptureSteps },
+      use,
+    ) => {
+      const walk = async (
+        record: WalkDeps['recordKeys'],
+        key: string,
+        until: SayPattern,
+        options: WalkToOptions | undefined,
+      ) => {
         const reached = await walkTo(
-          { recordKeys, readFocused: () => readFocused(page) },
+          { recordKeys: record, readFocused: () => readFocused(page) },
           key,
           until,
           options,
         );
-        const firstWithin = options?.firstWithin ?? speechCaptureFirstWithin;
+        const firstWithin = options?.firstWithin ?? speechCaptureRecordDefaults.firstWithin;
         rememberSteps(reached.steps, key, firstWithin);
         rememberSaid(reached, `press ${reached.steps.length} of ${describeKeys(key)}`, firstWithin);
         return reached;
+      };
+      await use(async (key, until, options) => {
+        if (!speechCaptureSteps) return walk(speechRecordKeys, key, until, options);
+        const at = stepAt(new Error());
+        return await base.step(
+          walkToTitle(key, until),
+          () => walk(pressSteps(speechRecordKeys, at), key, until, options),
+          { box: true, ...at },
+        );
       });
     },
-    expectWalk: async ({ recordKeys, page, speechCaptureFirstWithin }, use) => {
-      await use(async (key, stops, options) =>
+    expectWalk: async (
+      { speechRecordKeys, page, speechCaptureRecordDefaults, speechCaptureSteps },
+      use,
+    ) => {
+      const walk = async (
+        record: WalkDeps['recordKeys'],
+        key: string,
+        stops: readonly WalkStop[],
+        options: ExpectWalkOptions | undefined,
+      ) =>
         rememberSteps(
           await expectWalk(
-            { recordKeys, readFocused: () => readFocused(page) },
+            { recordKeys: record, readFocused: () => readFocused(page) },
             key,
             stops,
             options,
           ),
           key,
-          options?.firstWithin ?? speechCaptureFirstWithin,
-        ),
-      );
+          options?.firstWithin ?? speechCaptureRecordDefaults.firstWithin,
+        );
+      await use(async (key, stops, options) => {
+        if (!speechCaptureSteps) return walk(speechRecordKeys, key, stops, options);
+        const at = stepAt(new Error());
+        return await base.step(
+          expectWalkTitle(key, stops.length),
+          () => walk(pressSteps(speechRecordKeys, at), key, stops, options),
+          { box: true, ...at },
+        );
+      });
     },
-    recordClick: async ({ speechClient, speechCaptureFirstWithin }, use) => {
-      await use(async (point, options) => {
-        const clickOptions = withFirstWithin(options ?? {}, speechCaptureFirstWithin);
+    recordClick: async ({ speechClient, speechCaptureRecordDefaults, speechCaptureSteps }, use) => {
+      const record = async (
+        point: ScreenPoint,
+        options: (ClickOptions & InputRecordOptions) | undefined,
+      ) => {
+        const clickOptions = withRecordDefaults(options ?? {}, speechCaptureRecordDefaults);
         const said = await speechClient.recordClick(point, clickOptions);
         rememberSaid(said, `clicked at ${point.x}, ${point.y}`, clickOptions.firstWithin);
         return said;
+      };
+      await use(async (point, options) => {
+        if (!speechCaptureSteps) return record(point, options);
+        const at = stepAt(new Error());
+        return await base.step(clickTitle(point), () => withSaid(record(point, options), at), {
+          box: true,
+          ...at,
+        });
       });
     },
-    setFocus: async ({ speechClient, page }, use) => {
-      await use(() => speechClient.setFocus(page, { reload: true }));
+    setFocus: async ({ speechClient, page, speechCaptureSteps }, use) => {
+      await use(async () => {
+        if (!speechCaptureSteps) return speechClient.setFocus(page, { reload: true });
+        return await base.step(FOCUS_TITLE, () => speechClient.setFocus(page, { reload: true }), {
+          box: true,
+        });
+      });
     },
 
     // Focus the window once the session runs, so its speech belongs to the test's transcript, but
@@ -318,6 +441,25 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
       await use(page);
     },
   });
+}
+
+/** Where the steps inside a fixture's step are shown: the test's line. */
+type StepAt = ReturnType<typeof stepAt>;
+
+/**
+ * A walk's `recordKeys` with each press a step inside the walk's, at the test's line: the walk's
+ * box already holds the stack its errors get.
+ */
+function pressSteps(record: WalkDeps['recordKeys'], at: StepAt): WalkDeps['recordKeys'] {
+  return (keys, options) =>
+    base.step(pressTitle(keys), () => withSaid(record(keys, options), at), { box: true, ...at });
+}
+
+/** Waits for a recording and adds what it said as an empty step, so the report shows it. */
+async function withSaid<R extends { text: string }>(recording: Promise<R>, at: StepAt): Promise<R> {
+  const said = await recording;
+  await base.step(saidTitle(said.text), () => {}, at);
+  return said;
 }
 
 /** Names each step of a walk for the speech matchers' messages. */

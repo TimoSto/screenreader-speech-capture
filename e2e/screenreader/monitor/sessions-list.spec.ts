@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import type {
   NativeInputFixtures,
   SayPattern,
-  SpeechCapture,
+  SpeechRecorder,
 } from '@screenreader-speech-capture/client/playwright';
 import type { SessionListDto } from '@screenreader-speech-capture/shared';
 import type { BridgeProcess } from '../../support/bridge-process.js';
@@ -107,7 +107,7 @@ async function tabToList({ recordKeys, walkTo }: Keys) {
 async function linesArrive(
   page: Page,
   bridge: BridgeProcess,
-  speech: Pick<SpeechCapture, 'record'>,
+  speech: SpeechRecorder,
   prefix: string,
 ) {
   const lines = [0, 1, 2, 3].map((index) => `${prefix} ${index}`);

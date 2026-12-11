@@ -115,7 +115,7 @@ test('a list opens, reads its options and takes a choice with the keyboard', asy
 
   const next = await recordKeys(nvda.down);
   expect(next).toSay({ words: 'windows-1253 (Greek)' });
-  const chosen = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const chosen = await recordKeys(nvda.enter);
   expect(chosen).toSay({ words: 'windows-1253 (Greek)' });
   await expect(encoding).toContainText('windows-1253 (Greek)');
   await expect(encoding).toBeFocused();
@@ -159,7 +159,7 @@ test('a save announces Saved, with the restart note when one is needed, every ti
   // With the button: the new value waits for a restart.
   await speech.record(() => size.fill('500'));
   await recordKeys(nvda.tab);
-  const first = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const first = await recordKeys(nvda.enter);
   expect(first).toSay({ words: SAVED_RESTART });
   await expect(button(page, 'Save speech capture settings')).toBeFocused();
   expect((await getConfig(bridge)).buffer.maxEntries).toBe(10_000);
@@ -167,14 +167,14 @@ test('a save announces Saved, with the restart note when one is needed, every ti
   // With Enter in the field: back to the value in use, which needs no restart.
   await recordKeys(nvda.shiftTab);
   await speech.record(() => size.fill('10000'));
-  const second = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const second = await recordKeys(nvda.enter);
   expect(second).toSay(/\bSaved\.?(?!\s*Restart)/i);
   expect(second).not.toSay({ words: 'Restart the bridge' });
   await expect(size).toBeFocused();
 
   // Once more: said again, though it is the same message.
   await speech.record(() => size.fill('500'));
-  const third = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const third = await recordKeys(nvda.enter);
   expect(third).toSay({ words: SAVED_RESTART });
   await expect(size).toBeFocused();
 });
@@ -191,7 +191,7 @@ test('an invalid value moves the focus to its field, which says invalid and why'
   await recordKeys(nvda.tab);
   await expect(button(page, 'Save speech capture settings')).toBeFocused();
 
-  const refused = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const refused = await recordKeys(nvda.enter);
   await expect(bufferField(page)).toBeFocused();
   expect(refused).toSay([{ words: 'Speech buffer size' }, INVALID, WHOLE_NUMBER]);
 });
@@ -206,7 +206,7 @@ stubbedTest(
     await tabTo({ recordKeys, walkTo }, { words: 'Speech buffer size' });
     await speech.record(() => bufferField(page).fill('500'));
 
-    const refused = await recordKeys(nvda.enter, { quietFor: 1500 });
+    const refused = await recordKeys(nvda.enter);
     expect(refused).toSay([
       { words: 'Speech buffer size: too large for this VM.' },
       { words: 'Nothing was saved.' },
@@ -259,13 +259,13 @@ test('the box of pending changes is found by its heading and lists each change; 
   // Without a restart: the answer is said, and the focus stays on the button. The arrows left
   // NVDA's cursor on it, so Enter activates it.
   const check = page.getByRole('button', { name: 'Check again' });
-  const still = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const still = await recordKeys(nvda.enter);
   expect(still).toSay({ words: 'Checked: 2 changes wait for a restart.' });
   await expect(check).toBeFocused();
 
   // After the restart the box goes away with its button: the focus goes to the answer.
   await restartBridge();
-  const done = await recordKeys(nvda.enter, { quietFor: 1500 });
+  const done = await recordKeys(nvda.enter);
   expect(done).toSay({ words: 'No changes wait for a restart.' });
   await expect(page.getByRole('status').filter({ hasText: 'No changes wait' })).toBeFocused();
   await expect(check).toHaveCount(0);
