@@ -5,8 +5,6 @@ import { getStatus, waitForSpeech } from '../ui/api.js';
 import { expect, installedTest, openAndListen, stubbedTest, test } from './harness/fixtures.js';
 import { nvda } from './harness/nvda.js';
 
-const SILENT = 'What the screen reader said (nothing: is it running with the socket voice?)';
-
 test('the screen reader reads the UI in front of a second bridge', async ({
   page,
   speech,
@@ -23,10 +21,9 @@ test('the screen reader reads the UI in front of a second bridge', async ({
 
   await openAndListen(page, speech);
   await expect(speechLog.cell('a line of the fake voice')).toBeVisible();
-  const said = (await recordKeys(nvda.readTitle)).text;
+  const said = await recordKeys(nvda.readTitle);
 
-  expect(said, SILENT).toMatch(/Monitor/i);
-  expect(said).toMatch(/Speech Capture/i);
+  expect(said).toSay(['Monitor', 'Speech Capture']);
 });
 
 stubbedTest(
@@ -36,10 +33,9 @@ stubbedTest(
 
     await openAndListen(page, speech);
     await expect(page.getByRole('cell', { name: 'a line of the stub' })).toBeVisible();
-    const said = (await recordKeys(nvda.readTitle)).text;
+    const said = await recordKeys(nvda.readTitle);
 
-    expect(said, SILENT).toMatch(/Monitor/i);
-    expect(said).toMatch(/Speech Capture/i);
+    expect(said).toSay(['Monitor', 'Speech Capture']);
   },
 );
 
@@ -51,9 +47,8 @@ installedTest(
     await expect(page.getByRole('note')).toContainText(
       'The speech log is hidden from the screen reader.',
     );
-    const said = (await recordKeys(nvda.readTitle)).text;
+    const said = await recordKeys(nvda.readTitle);
 
-    expect(said, SILENT).toMatch(/Monitor/i);
-    expect(said).toMatch(/Speech Capture/i);
+    expect(said).toSay(['Monitor', 'Speech Capture']);
   },
 );

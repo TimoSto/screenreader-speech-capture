@@ -18,15 +18,6 @@ import {
   type PageStructure,
 } from '../harness/page-structure.js';
 
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** `text` as words of its own, with any whitespace between them. */
-const words = (text: string): RegExp =>
-  new RegExp(
-    `(?<![\\w-])${text.trim().split(/\s+/).map(escapeRegExp).join('\\s+')}(?![\\w-])`,
-    'i',
-  );
-
 const WARNING = 'The speech log is hidden from the screen reader.';
 /** A line of the log that the screen reader must never say. */
 const ROW = 'a row nobody may hear';
@@ -115,10 +106,8 @@ withRow('the warning that the log is hidden is read before the log', async ({ pa
   const loaded = await openAndListen(page, speech);
   await expect(page.getByRole('note')).toContainText(WARNING);
   await expect(logRows(page).filter({ hasText: ROW })).toBeVisible();
-  const warning = loaded.text.search(words(WARNING));
-  expect(warning, 'the warning is read').toBeGreaterThanOrEqual(0);
-  expect(loaded.text.slice(warning)).toMatch(words('Log actions'));
-  expect(loaded.text).not.toMatch(words(ROW));
+  expect(loaded).toSayInOrder([{ words: WARNING }, { words: 'Log actions' }]);
+  expect(loaded).not.toSay({ words: ROW });
 });
 
 withRow(
@@ -135,12 +124,11 @@ withRow(
 
     await recordKeys(nvda.top);
     const table = await recordKeys(nvda.nextTable);
-    expect(table.text).not.toMatch(words(ROW));
-    expect(table.text).not.toMatch(words('Spoken text'));
+    expect(table).not.toSay([{ words: ROW }, { words: 'Spoken text' }]);
 
     const row = logRows(page).filter({ hasText: ROW });
     const clicked = await speech.record(() => row.click(), { firstWithin: 3000, quietFor: 1500 });
-    expect(clicked.text).not.toMatch(words(ROW));
+    expect(clicked).not.toSay({ words: ROW });
     // The log lets go of the focus a click gives it.
     await expect(page.locator('.scroll')).not.toBeFocused();
   },
@@ -158,7 +146,7 @@ hiddenTest(
     await recordKeys(nvda.top);
     await walkKeys(nvda.nextHeadingAt(2), { until: /\bcheckout test\b/i, max: 2 });
     const toolbar = await recordKeys(nvda.tab);
-    expect(toolbar.text).toMatch(words('Add marker'));
+    expect(toolbar).toSay({ words: 'Add marker' });
     await recordKeys(nvda.enter, { quietFor: 1500 });
     const label = page.getByRole('textbox', { name: 'Label' });
     await expect(label).toBeFocused();
@@ -174,7 +162,7 @@ hiddenTest(
     // The speech outside sessions, from the list: back with Shift+Tab to its selected option, the
     // live session (focus mode), then the arrows and Enter.
     const back = await recordKeys(nvda.shiftTab);
-    expect(back.text).toMatch(words('checkout test'));
+    expect(back).toSay({ words: 'checkout test' });
     // The live session first, then the pinned "Records outside sessions".
     const outside = page
       .getByRole('listbox', { name: 'Session to show' })
@@ -182,7 +170,7 @@ hiddenTest(
     await recordKeys(nvda.down);
     await expect(outside).toBeFocused();
     const chosen = await recordKeys(nvda.enter);
-    expect(chosen.text).toMatch(/(?<!\bnot )\bselected\b/i);
+    expect(chosen).toSay(/(?<!\bnot )\bselected\b/i);
     await expect(outside).toHaveAttribute('aria-selected', 'true');
     await expect(
       page.getByRole('heading', { level: 2, name: 'Records outside sessions' }),

@@ -87,4 +87,6 @@ export async function openAndListen(page: Page, speech: SpeechCapture, path?: st
   });
 }
 
-export { expect, open } from '../../ui/fixtures.js';
+// The client's `expect`: Playwright's, plus the speech matchers `toSay` and `toSayInOrder`.
+export { expect } from '@screenreader-speech-capture/client/playwright';
+export { open } from '../../ui/fixtures.js';

@@ -12,7 +12,7 @@ don't search the whole transcript for a phrase. Record each step and assert on w
 
 ```ts
 const step = await speech.record(() => page.getByLabel('Email').focus());
-expect(step.text).toMatch(/Email/);
+expect(step).toSay({ words: 'Email' });
 ```
 
 `record` waits for the first speech, then until it pauses, and moves the [cursor](client.md#the-cursor)
@@ -21,6 +21,8 @@ the other cases: screen reader commands (`recordKeys`), announcements that come 
 `since`), and checking that nothing more is said.
 
 A recording's `text` is its entries' texts joined with a space, so a pattern can span entries.
+[`toSay`](client.md#asserting-what-was-said) checks it and, when it fails, lists what the step
+said; `{ words }` keeps "Listen" from matching "Listening".
 
 ## Let the page finish loading
 

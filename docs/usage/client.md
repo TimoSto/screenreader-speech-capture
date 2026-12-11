@@ -138,6 +138,9 @@ const { entries } = await speech.record(() => page.keyboard.press('Tab')); // Pl
 const heading = await sr.recordKeys('h'); // native input
 ```
 
+In a Playwright test, assert on the recording with
+[`expect(…).toSay(…)`](#asserting-what-was-said).
+
 Where the action and the assertion are apart (another process, several actions), set a `mark`
 before and read from it:
 
@@ -154,7 +157,7 @@ A recording returns its speech and consumes it. To wait for it afterwards, pass 
 
 | You want to check | Use |
 |---|---|
-| What a Playwright action made the screen reader say (focus, `Tab`, a click) | `speech.record(() => action)`, then assert on its `entries` |
+| What a Playwright action made the screen reader say (focus, `Tab`, a click) | `speech.record(() => action)`, then [`expect(recording).toSay(…)`](#asserting-what-was-said) |
 | What a screen reader command or another native key said (`h`, `Insert+T`) | `recordKeys(keys)` (CLI: `press <keys> --capture`) |
 | An announcement that comes after the action's speech has paused (a live region after a save) | `mark()` before the action, then `waitForOutput(match, { since: seq })` |
 | A step whose action and assertion are apart (several actions, another process) | `mark()` before, then `waitForOutput` / `getText` with `since` |
@@ -182,16 +185,16 @@ test('form fields are announced', async ({ page, speech, recordKeys }) => {
   // Playwright input: focus changes are announced. Record each step and assert on the names the
   // page sets, not on the screen reader's exact wording.
   const name = await speech.record(() => page.getByRole('textbox', { name: 'Name' }).focus());
-  expect(name.text).toMatch(/Name/);
+  expect(name).toSay({ words: 'Name' });
 
   const submit = await speech.record(() => page.keyboard.press('Tab'));
-  expect(submit.text).toMatch(/Submit/);
+  expect(submit).toSay({ words: 'Submit' });
 
   // Native input: screen reader commands (browse mode), and what they said. From the top, `h`
   // only reaches headings, so hearing the name shows it is one, in any screen reader language.
   await recordKeys('Control+Home');
   const heading = await recordKeys('h');
-  expect(heading.text).toMatch(/Delivery address/);
+  expect(heading).toSay({ words: 'Delivery address' });
 });
 ```
 
@@ -227,6 +230,9 @@ export default defineConfig({
 - **Marks a failed test** in its session, so the [web UI](web-ui.md)'s speech log shows where it
   failed ([Sessions and the transcript](#sessions-and-the-transcript)).
 - **Attaches the transcript** of the test's session to the Playwright report.
+
+Its `expect` is Playwright's, with the speech matchers `toSay` and `toSayInOrder`
+([Asserting what was said](#asserting-what-was-said)).
 
 It also provides the [native input](native-input.md) as fixtures: `click`, `pressKeys`,
 `recordKeys`, `recordClick` and `setFocus`, `walkKeys` to
@@ -302,7 +308,9 @@ export const test = mergeTests(speechTest, appTest).extend({
     await use(app);
   },
 });
-export { expect } from '@playwright/test';
+// The client's `expect`: Playwright's with the speech matchers. Combine it with one of your own
+// through Playwright's `mergeExpects`.
+export { expect } from '@screenreader-speech-capture/client/playwright';
 ```
 
 ```ts
@@ -310,8 +318,8 @@ export { expect } from '@playwright/test';
 import { test, expect } from './fixtures.sr.js';
 
 test('the new order button is announced', async ({ app, speech }) => {
-  const { text } = await speech.record(() => app.newOrder.focus());
-  expect(text).toMatch(/New order/);
+  const focused = await speech.record(() => app.newOrder.focus());
+  expect(focused).toSay({ words: 'New order' });
 });
 ```
 
@@ -384,6 +392,51 @@ Pages the test opens later need `setFocus()`. That fixture doesn't consume the s
 - `expectWalk(key, stops, options?)`: `recordKeys(key)` once per stop, each checked against its
   stop ([Asserting a walk](#asserting-a-walk)).
 
+#### Asserting what was said
+
+The fixture's `expect` has two matchers for what a recording or a walk said. Each pattern is a
+substring, a regular expression, or whole words (`{ words: 'Start a session' }`):
+
+```ts
+const save = await recordKeys('Tab');
+expect(save).toSay({ words: 'Save settings' });
+expect(save).not.toSay([{ words: 'Saved' }, /unavailable/]);
+expect(save).toSay({ words: 'Warning' }, { times: 1 });
+
+const read = await walkKeys('ArrowDown', { max: 8, until: { words: 'step 2' } });
+expect(read).toSayInOrder(['Marker: step 1', 'the first step speaks', 'Marker: step 2']);
+```
+
+- **What they check:** a recording (`speech.record`, `recordKeys`, `recordClick`), a walk step, or
+  a list of them, such as the steps of a walk or `[recording, ...steps]`. The texts of a list are
+  joined with a space, so a pattern can span steps. Case and extra whitespace are ignored, like
+  `normalize: true` of the waits.
+- **Whole words** (`{ words }`) match only where no letter, digit, `_` or `-` comes right before or
+  after, so `{ words: 'Listen' }` doesn't match "Listening", and any whitespace may be between the
+  words. A substring matches anywhere. `say` of `expectWalk` and `until` of `walkKeys` take the
+  same patterns; in `until` only whole words ignore case.
+- **`toSay(patterns, { times? })`:** every pattern is said. With `.not`, **none** of them is.
+  `times` counts one pattern: it is said exactly that often (with `.not`, any other count).
+- **`toSayInOrder(patterns)`:** each pattern is said after the end of the one before it; the same
+  text twice needs two matches.
+- **No retries.** The matchers check the speech the call already recorded, at once. They never
+  press a key again or wait for more: speech is an event, not a state
+  ([why](../implementation/decisions.md#speech-matchers-check-a-finished-recording)).
+
+A failure names what was pressed and how long the recording waited, and lists what was said,
+utterance by utterance, with the focus after each step of a walk:
+
+```text
+expect(said).toSay: pressed `Tab` did not say words "Save settings"
+Said after pressed `Tab` (status: silent):
+  #118 Revert settings
+  #119 button
+```
+
+When nothing was said, the first line says so: `pressed `Tab` said nothing within 2000 ms`. That
+line is also the failed test's [marker](#sessions-and-the-transcript). For `speech.record` the
+fixture doesn't know the action, so the message lists only the speech.
+
 #### Walking with a key
 
 `walkKeys` presses one chord (`'Tab'`, `'Shift+Tab'`, `'d'`) again and again and returns what each
@@ -392,7 +445,7 @@ press said. It asserts nothing: you write the expected stops
 
 ```ts
 await page.getByLabel('Email').focus();
-const steps = await walkKeys('Tab', { max: 3, until: /Sign in/ });
+const steps = await walkKeys('Tab', { max: 3, until: { words: 'Sign in' } });
 expect(steps.map((step) => step.text)).toEqual([
   expect.stringMatching(/Password/),
   expect.stringMatching(/Remember me/),
@@ -407,7 +460,8 @@ expect(steps.map((step) => step.text)).toEqual([
   `signal`.
 - **`max`** (required, an integer of at least 1) bounds the walk, so it can't run into the browser's
   own controls. Without `until` the walk returns after `max` presses.
-- **`until`** (a substring or a regular expression, case-sensitive) is the known end: the walk
+- **`until`** (a substring or a regular expression, case-sensitive, or
+  [whole words](#asserting-what-was-said), case ignored) is the known end: the walk
   returns after the first press whose whole text matches, that press included. The text is the
   press's utterances joined with a space, so a pattern can span them. With `until`, `max` presses
   that never match it fail the walk.
@@ -446,9 +500,9 @@ returns the steps, as `walkKeys` does.
 await page.getByLabel('Email').focus();
 await expectWalk('Tab', [
   { say: /Password/, check: () => expect(page.getByLabel('Password')).toBeFocused() },
-  { say: [/Remember me/, /not checked/], label: 'Remember me' },
+  { say: [{ words: 'Remember me' }, /not checked/], label: 'Remember me' },
   {
-    say: /Sign in/,
+    say: { words: 'Sign in' },
     check: () => expect(page.getByRole('button', { name: 'Sign in' })).toBeFocused(),
   },
 ]);
@@ -456,7 +510,8 @@ await expectWalk('Tab', [
 
 - **One press per stop.** The walk can't run past the last stop, so there is no `max` or `until`.
   The options are those of each press, as for `walkKeys`.
-- **`say`** is a substring, a regular expression, an array of them, or `null`. Every entry has to
+- **`say`** is a substring, a regular expression, [whole words](#asserting-what-was-said)
+  (`{ words: 'Sign in' }`), an array of them, or `null`. Every entry has to
   match the press's text (its utterances joined with a space), in any order, with case and extra
   whitespace ignored, like `normalize: true` of the waits. `null` doesn't assert the speech, but a
   press that says nothing still ends the walk.

@@ -6,12 +6,8 @@ import type {
   PressKeysOptions,
 } from '../../../application/ports/in/native-input.js';
 import { KeyWalkError, SpeechTimeoutError, type KeyWalkDetails } from '../../../domain/errors.js';
-import {
-  checkWalkMax,
-  walkEndTest,
-  type FocusedElement,
-  type WalkStep,
-} from '../../../domain/key-walk.js';
+import { checkWalkMax, type FocusedElement, type WalkStep } from '../../../domain/key-walk.js';
+import { walkEndTest, type SayPattern } from '../../../domain/say-pattern.js';
 
 export interface WalkKeysOptions extends PressKeysOptions, InputRecordOptions {
   /**
@@ -22,9 +18,10 @@ export interface WalkKeysOptions extends PressKeysOptions, InputRecordOptions {
   max: number;
   /**
    * The known end: the walk returns after the first press whose whole text (its utterances joined
-   * with a space) matches. A substring or a regular expression, case-sensitive.
+   * with a space) matches. A substring or a regular expression, case-sensitive, or whole words
+   * (`{ words: 'Save' }`), case ignored.
    */
-  until?: string | RegExp | undefined;
+  until?: SayPattern | undefined;
 }
 
 /** What a walk needs: the fixture's `recordKeys`, with its key guard, and the page's focus. */
