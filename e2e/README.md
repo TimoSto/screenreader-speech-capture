@@ -164,8 +164,9 @@ history (`screenreader/shell/navigation.spec.ts`), the header's status
 (`screenreader/monitor/sessions-list.spec.ts`), starting and ending one
 (`screenreader/monitor/sessions-actions.spec.ts`), reading the speech log
 (`screenreader/monitor/speech-log.spec.ts`), its toolbar's marker, clear and delete
-(`screenreader/monitor/log-actions.spec.ts`) and the log hidden on the screen reader's machine
-(`screenreader/monitor/hidden-log.spec.ts`) exist; the other use cases are
+(`screenreader/monitor/log-actions.spec.ts`), the log hidden on the screen reader's machine
+(`screenreader/monitor/hidden-log.spec.ts`) and the Settings page's fields and saving
+(`screenreader/settings/fields.spec.ts`) exist; the other use cases are
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header and the navigation rail
 every page has), so `pnpm e2e:screenreader monitor/` runs one page's tests.
