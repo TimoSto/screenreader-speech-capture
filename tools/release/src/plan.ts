@@ -42,6 +42,22 @@ export function planRelease(
 }
 
 /**
+ * Plans the stable release `main` would make after a PR is squash-merged: the commits already on
+ * the base since `last` (newest first) plus the PR title as the newest commit, with ` (#pr)` as
+ * GitHub appends it.
+ */
+export function planOnMerge(
+  pkg: ReleasePackage,
+  last: string,
+  baseCommits: readonly Commit[],
+  title: string,
+  pr: number | null,
+): PackagePlan {
+  const subject = pr === null ? title : `${title} (#${pr})`;
+  return planRelease(pkg, last, [{ sha: '', subject }, ...baseCommits]);
+}
+
+/**
  * Plans a preview of one package from a branch: `<next version>-<slug>.<run>`. A package is
  * previewed when its files changed on the branch (`changed`), even without a releasing commit
  * title (then as a patch).

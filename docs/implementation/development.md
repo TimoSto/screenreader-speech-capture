@@ -338,8 +338,11 @@ from the commit titles. PRs are squash-merged, so the commit title is the **PR t
   doesn't name the package.
 
 **Versions** live only in git tags (`<npm name>@<version>`, e.g. `@screenreader-speech-capture/bridge@0.1.0`).
-Every package.json says `0.0.0-dev`. The `Determine versions` job runs in CI on every push and
-shows in its summary what publishing that branch would release.
+Every package.json says `0.0.0-dev`. Two `Determine versions` jobs show versions in their
+summaries: the one in CI runs on every push and shows what publishing that branch would release
+(previews), the one in the `PR title` workflow runs on every PR (again when its title is edited)
+and shows the stable versions publishing `main` would release once the PR is merged: the
+unreleased commits on the base branch plus the PR title.
 
 **Publishing** is manual and has two steps:
 
@@ -376,8 +379,9 @@ them, start a new run.
 
 The **GitHub releases are the changelog**: one per package and stable version, with the commit
 titles grouped into breaking changes, features and fixes. There is no `CHANGELOG.md`. Run
-`pnpm release:determine-version` for a local dry run (it needs the tags), and
-`PR_TITLE='feat(bridge): …' pnpm release:check-title` to check a title.
+`pnpm release:determine-version` for a local dry run (it needs the tags),
+`PR_TITLE='feat(bridge): …' pnpm release:determine-version` for the versions on merging a PR with
+that title, and `PR_TITLE='feat(bridge): …' pnpm release:check-title` to check a title.
 
 **One-time setup** of a new package:
 

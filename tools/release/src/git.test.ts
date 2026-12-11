@@ -59,6 +59,7 @@ describe('git helpers', () => {
       { sha: a, subject: 'feat(pkg): one' },
     ]);
     expect(commitsSince('HEAD')).toEqual([]);
+    expect(commitsSince('pkg@1.10.0', a)).toEqual([{ sha: a, subject: 'feat(pkg): one' }]);
   });
 
   it('currentBranch and changedFilesSince the merge base', () => {

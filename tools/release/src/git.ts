@@ -17,9 +17,9 @@ export function lastTaggedVersion(name: string): string | null {
   return last ? formatVersion(last) : null;
 }
 
-/** Commits on the first-parent line from `ref` (exclusive) to HEAD, newest first. */
-export function commitsSince(ref: string): Commit[] {
-  return git('log', '--first-parent', '--format=%H%x1f%s%x1e', `${ref}..HEAD`)
+/** Commits on the first-parent line from `ref` (exclusive) to `head`, newest first. */
+export function commitsSince(ref: string, head = 'HEAD'): Commit[] {
+  return git('log', '--first-parent', '--format=%H%x1f%s%x1e', `${ref}..${head}`)
     .split('\x1e')
     .map((record) => record.trim())
     .filter((record) => record !== '')
