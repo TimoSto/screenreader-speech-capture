@@ -1,32 +1,25 @@
 // The Setup check: is the VM set up? (docs/ROADMAP.md#m9-e2e-tests-, `setup/check.spec.ts`). The
 // states of the status rows are the stub's; the bridge under test has one set of them only.
 import type { Page } from '@playwright/test';
-import type {
-  NativeInputFixtures,
-  SayPattern,
-} from '@screenreader-speech-capture/client/playwright';
+import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
 import type { StubBridge } from '../../support/stub-bridge.js';
 import { expect, openAndListen, PAGE_LOAD, stubbedTest, test } from '../harness/fixtures.js';
+import { tabIn, type Keys } from '../harness/keys.js';
 import { nvda } from '../harness/nvda.js';
+import { button } from '../harness/ui.js';
 
 const PATH = './setup';
 
 // NVDA says "GitHub" as two words, "Git Hub" (recorded on the VM).
 const onGitHub = (name: string) => new RegExp(`\\b${name} on Git\\s*Hub\\b`, 'i');
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const statusList = (page: Page) => page.getByRole('list', { name: 'Setup status' });
 const warningRows = (page: Page) =>
   statusList(page).getByRole('listitem').filter({ hasText: 'Warning:' });
 
-/** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
-
 /** To the "Status" landmark, then `Tab` until `until`; returns that `Tab`. */
-async function tabInStatus({ recordKeys, walkTo }: Keys, until: SayPattern) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextLandmark, /^Status\b/, { max: 4 });
-  return walkTo(nvda.tab, until);
+function tabInStatus(keys: Keys, until: SayPattern) {
+  return tabIn(keys, /^Status\b/, until);
 }
 
 /**

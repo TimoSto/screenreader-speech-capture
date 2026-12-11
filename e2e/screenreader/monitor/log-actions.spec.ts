@@ -1,19 +1,25 @@
 // The log's toolbar: adding a marker, clearing the speech and deleting a session
 // (docs/ROADMAP.md#m9-e2e-tests-, `monitor/log-actions.spec.ts`). The sessions and speech are the
 // bridge under test's; only a refusal needs the stub.
-import type { Page } from '@playwright/test';
-import type {
-  NativeInputFixtures,
-  SayPattern,
-} from '@screenreader-speech-capture/client/playwright';
+import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
 import type { SessionDto } from '@screenreader-speech-capture/shared';
 import type { BridgeProcess } from '../../support/bridge-process.js';
-import { speak } from '../../support/voice.js';
-import { endSession, getEntries, listSessions, startSession, waitForSpeech } from '../../ui/api.js';
+import { endSession, getEntries, listSessions, startSession } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
+import type { Keys } from '../harness/keys.js';
+import {
+  confirm,
+  labelField,
+  logHeading,
+  logToolbar,
+  openDialog,
+  sayLine,
+  tabToToolbar,
+} from '../harness/monitor.js';
 import { nvda } from '../harness/nvda.js';
 import { STATE } from '../harness/page-structure.js';
 import { numbered } from '../harness/patterns.js';
+import { button, dialog } from '../harness/ui.js';
 
 // Without its quotes around "step 3", which depend on NVDA's punctuation level.
 const LABEL_HELP = 'Shows in the log as a row of its own, for example';
@@ -21,56 +27,14 @@ const CLEAR_CONSEQUENCE = 'The session keeps running. This cannot be undone.';
 const DELETE_CONSEQUENCE = 'and its speech are removed from the bridge. This cannot be undone.';
 const REFUSAL = 'The bridge is shutting down';
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Log actions' });
-const labelField = (page: Page) => page.getByRole('textbox', { name: 'Label' });
-const dialog = (page: Page) => page.getByRole('dialog');
-const logHeading = (page: Page, name: string) =>
-  page.getByRole('heading', { level: 2, name, exact: true });
-
-/** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
-
 /** The log's heading without sessions, or while it shows the speech outside them. */
 const OUTSIDE: SayPattern = { words: 'Records outside sessions' };
-
-/**
- * To the toolbar's first button the way a screen reader user gets there: the heading key to the
- * log's `heading`, then `Tab`, which goes on from there and says the toolbar's name. Returns what
- * that `Tab` said.
- */
-async function tabToToolbar({ recordKeys, walkTo }: Keys, heading: SayPattern) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextHeadingAt(2), heading, { max: 2 });
-  const tab = await recordKeys(nvda.tab);
-  expect(tab).toSay({ words: 'Log actions' });
-  return tab;
-}
 
 /** From the toolbar's first button, every `Tab` up to the log: what the toolbar's stops say. */
 async function toolbarStops(keys: Keys, heading: SayPattern) {
   const first = await tabToToolbar(keys, heading);
   const log = await keys.walkTo(nvda.tab, { words: 'Speech log' }, { max: 4 });
   return [first, ...log.steps];
-}
-
-/** Opens the dialog of the focused button with `Enter`, and returns what that says. */
-async function openDialog({ recordKeys }: Keys, page: Page) {
-  const opened = await recordKeys(nvda.enter);
-  await expect(dialog(page)).toBeVisible();
-  return opened;
-}
-
-/** From Cancel, which has the focus when a dialog opens, to its confirm button, and `Enter`. */
-async function confirm({ recordKeys, walkTo }: Keys, label: string) {
-  await walkTo(nvda.tab, new RegExp(`^\\s*${label}\\b`), { max: 2 });
-  return recordKeys(nvda.enter, { quietFor: 2000 });
-}
-
-/** The bridge under test records `line`, in the current session if one runs. */
-async function sayLine(bridge: BridgeProcess, line: string) {
-  await speak(bridge.tcpPort, [line]);
-  await waitForSpeech(bridge, line);
 }
 
 /** A session with one entry, ended if `ended`. */
@@ -131,21 +95,21 @@ test("actions a scope doesn't have aren't there", async ({
   const shown = await toolbarStops({ recordKeys, walkTo }, numbered('live test', live.id));
   expect(shown).toSay([{ words: 'Add marker' }, { words: 'Clear speech' }]);
   expect(shown).not.toSay({ words: 'Delete session' });
-  await expect(toolbar(page).getByRole('button')).toHaveCount(2);
+  await expect(logToolbar(page).getByRole('button')).toHaveCount(2);
 
   // An ended session: only delete.
   await openAndListen(page, speech, `./?session=${ended.id}`);
   const old = await toolbarStops({ recordKeys, walkTo }, numbered('older test', ended.id));
   expect(old).toSay({ words: 'Delete session' });
   expect(old).not.toSay([{ words: 'Add marker' }, { words: 'Clear speech' }]);
-  await expect(toolbar(page).getByRole('button')).toHaveCount(1);
+  await expect(logToolbar(page).getByRole('button')).toHaveCount(1);
 
   // The speech outside while a session runs: a marker would land in the session, so only clearing.
   await openAndListen(page, speech, './?session=none');
   const outside = await toolbarStops({ recordKeys, walkTo }, OUTSIDE);
   expect(outside).toSay({ words: 'Clear speech' });
   expect(outside).not.toSay([{ words: 'Add marker' }, { words: 'Delete session' }]);
-  await expect(toolbar(page).getByRole('button')).toHaveCount(1);
+  await expect(logToolbar(page).getByRole('button')).toHaveCount(1);
 });
 
 test('Add marker opens a dialog with its title and the help of its required label; an empty label is heard; the focus returns', async ({

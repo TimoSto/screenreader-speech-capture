@@ -52,6 +52,8 @@ They run by hand against a VM:
 3. Let the VM reach the UI under test through this machine's firewall: TCP port `5190`, or
    `E2E_TEST_PORT`.
 4. Run `pnpm build`, then `pnpm e2e:screenreader`, and leave the VM's desktop alone until it ends.
+   `pnpm e2e:screenreader:ui` opens the same tests in Playwright's UI mode, to pick and rerun single
+   tests and step through their transcripts; it still sends keys to the VM.
 
 Before the first test, `screenreader/harness/preflight.ts` says what is missing: a variable, the test
 address, the bridge, its Playwright server or its native input. A page that doesn't load usually
@@ -408,11 +410,13 @@ For screen reader tests:
   read in the same order. Not the same lines: NVDA breaks lines where they are on screen. The
   chips need running services, so Monitor has a second test in front of the stub.
 - Keys the page handles itself, such as the rail's arrow keys, reach it only in focus mode: NVDA
-  keeps them in browse mode. A test switches with `nvda.toggleMode` and back in a `finally`; the
-  switch is only a sound, so nothing of it is asserted. A page that loads starts in browse mode.
-- `Tab` into a list or another widget that handles the arrow keys switches NVDA to focus mode by
-  itself; a test that goes on with browse mode keys there switches with `nvda.toggleMode`, and back
-  in a `finally`.
+  keeps them in browse mode. A test presses them in `inFocusMode(recordKeys, …)`, which switches
+  back afterwards, also on a failure; the switch is only a sound, so nothing of it is asserted. A
+  page that loads starts in browse mode.
+- `Tab` into a list, a dialog or another widget that handles the arrow keys switches NVDA to focus
+  mode by itself; a test that goes on with browse mode keys there uses `inBrowseMode`.
+- A helper that more than one spec needs, or a page object of an area, goes into
+  `screenreader/harness/` (`keys.ts`, `ui.ts` or the area's file), not into a copy in each spec.
 - That the screen reader says nothing is shown by a recording that waits for the first speech
   (`firstWithin`) and ends empty, after the page has shown the change: a recording that ends
   before the change says nothing about it.
@@ -431,7 +435,7 @@ out of the hexagon packages.
 
 ```
 e2e/                              listed in pnpm-workspace.yaml
-  package.json                    scripts api, ui, screenreader, typecheck
+  package.json                    scripts api, ui, screenreader, screenreader:ui, typecheck
   tsconfig.json                   reads the client from source, so type checks need no build
   vitest.config.ts                API tests; not a project of the root vitest.config.ts
   playwright.ui.config.ts
@@ -464,13 +468,19 @@ e2e/                              listed in pnpm-workspace.yaml
       environment.ts              reads the variables and .env.local
       preflight.ts                checks the setup before the first test
       nvda.ts                     NVDA's keys by purpose
+      keys.ts                     getting around by key: tabTo, tabIn, inFocusMode, …
+      ui.ts                       locators every page uses: button, dialog, status
+      shell.ts, monitor.ts,       each area's page objects and helpers (the Monitor's
+      settings.ts, setup.ts         dialogs, toolbar and log lines, …)
       page-structure.ts           the bodies of the tests every page has
       reading.ts                  reviews what reading a whole page said
     smoke.spec.ts                 the harness itself
+    workflows.spec.ts             whole tasks from start to end
     monitor/*.spec.ts             one folder per page of the UI
     settings/*.spec.ts
     setup/*.spec.ts
-    shell/*.spec.ts               the header and the navigation rail (planned)
+    not-found/*.spec.ts           the page of an unknown address
+    shell/*.spec.ts               the header and the navigation rail
 ```
 
 The fake voice speaks the socket voice's
@@ -493,4 +503,7 @@ The fake voice speaks the socket voice's
 | get the VM's browser on a UI                | `test`, `stubbedTest`, `installedTest` or a hidden one (`screenreader/harness/fixtures.ts`)                 |
 | send a screen reader command                | `recordKeys(nvda.readTitle)` (`screenreader/harness/nvda.ts`), its `.text`                                  |
 | open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/harness/fixtures.ts`)                                          |
+| get to an element by key                    | `tabTo`, `tabIn` (landmark, then `Tab`), `toHeading`, `follow` (`screenreader/harness/keys.ts`)             |
+| press keys in the other NVDA mode           | `inFocusMode` / `inBrowseMode` (`screenreader/harness/keys.ts`)                                             |
+| open and confirm a Monitor dialog, reach its toolbar, speak log lines | `openDialog`, `confirm`, `tabToToolbar`, `sayLine`, `linesArrive` (`screenreader/harness/monitor.ts`) |
 | test a new page's title, landmarks, headings, reading and tab stops | `announcesTitle`, `walksLandmarks`, `walksHeadings`, `readsWholePage`, `walksTabStops` in `<page>/structure.spec.ts` (`screenreader/harness/page-structure.ts`) |

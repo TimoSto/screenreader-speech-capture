@@ -18,6 +18,7 @@
     "e2e:api": "pnpm --filter @screenreader-speech-capture/e2e run api",
     "e2e:ui": "pnpm --filter @screenreader-speech-capture/e2e run ui",
     "e2e:screenreader": "pnpm --filter @screenreader-speech-capture/e2e run screenreader",
+    "e2e:screenreader:ui": "pnpm --filter @screenreader-speech-capture/e2e run screenreader:ui",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

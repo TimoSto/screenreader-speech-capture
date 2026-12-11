@@ -1,0 +1,101 @@
+// The page objects of the Monitor: its sessions pane, the log toolbar with its dialogs, and the
+// speech log, plus the bridge under test speaking lines into that log.
+import type { Locator, Page } from '@playwright/test';
+import type { SayPattern, SpeechRecorder } from '@screenreader-speech-capture/client/playwright';
+import type { BridgeProcess } from '../../support/bridge-process.js';
+import { speak } from '../../support/voice.js';
+import { startSession, waitForSpeech } from '../../ui/api.js';
+import { expect } from './fixtures.js';
+import type { Keys } from './keys.js';
+import { nvda } from './nvda.js';
+import { dialog } from './ui.js';
+
+export const logRegion = (page: Page) => page.getByRole('region', { name: 'Speech log' });
+/** The log's heading `name`: the session it shows, or "Records outside sessions". */
+export const logHeading = (page: Page, name: string) =>
+  page.getByRole('heading', { level: 2, name, exact: true });
+export const logToolbar = (page: Page) => page.getByRole('toolbar', { name: 'Log actions' });
+/** The log's rows, also where the table is hidden from the screen reader. */
+export const logRows = (page: Page) => page.locator('.scroll tbody tr');
+export const sessionsList = (page: Page) => page.getByRole('listbox', { name: 'Session to show' });
+/** The fields of the dialogs: Add marker's label, Start a session's name and run. */
+export const labelField = (page: Page) => page.getByRole('textbox', { name: 'Label' });
+export const nameField = (page: Page) => page.getByRole('textbox', { name: 'Name' });
+export const runField = (page: Page) => page.getByRole('textbox', { name: 'Run (optional)' });
+
+/** The bridge under test records `line`, in the current session if one runs. */
+export async function sayLine(bridge: BridgeProcess, line: string) {
+  await speak(bridge.tcpPort, [line]);
+  await waitForSpeech(bridge, line);
+}
+
+/** The bridge under test records each line, in order. */
+export async function sayLines(bridge: BridgeProcess, lines: readonly string[]) {
+  for (const line of lines) await sayLine(bridge, line);
+}
+
+/** A live session with one entry, the bridge under test's current one. */
+export async function liveSessionWithEntry(bridge: BridgeProcess) {
+  const session = await startSession(bridge, 'checkout test');
+  await sayLine(bridge, 'a line of the checkout test');
+  return session;
+}
+
+/**
+ * Lets the bridge under test record a line every 700 ms, `count` times, and returns what the screen
+ * reader says meanwhile, once `within` shows the last line. 700 ms is longer than a line takes to
+ * reach the page, so each line is a change of the page on its own.
+ */
+export async function linesArrive(
+  page: Page,
+  bridge: BridgeProcess,
+  speech: SpeechRecorder,
+  prefix: string,
+  { count, within = page }: { count: number; within?: Page | Locator },
+) {
+  const lines = Array.from({ length: count }, (_, index) => `${prefix} ${index}`);
+  const heard = await speech.record(
+    async () => {
+      for (const line of lines) {
+        await speak(bridge.tcpPort, [line]);
+        await page.waitForTimeout(700);
+      }
+      await expect(within.getByText(lines.at(-1)!, { exact: true })).toBeVisible();
+    },
+    { firstWithin: 3000, quietFor: 1500 },
+  );
+  return heard.text;
+}
+
+/** To the "Speech log" landmark, then on with the arrow keys until `until`; returns every step. */
+export async function readLogUntil({ recordKeys, walkTo }: Keys, until: SayPattern) {
+  await recordKeys(nvda.top);
+  await walkTo(nvda.nextLandmark, { words: 'Speech log' });
+  return (await walkTo(nvda.down, until)).steps;
+}
+
+/**
+ * To the log toolbar's first button the way a screen reader user gets there: the heading key to the
+ * log's `heading`, then `Tab`, which goes on from there and says the toolbar's name. Returns what
+ * that `Tab` said.
+ */
+export async function tabToToolbar({ recordKeys, walkTo }: Keys, heading: SayPattern) {
+  await recordKeys(nvda.top);
+  await walkTo(nvda.nextHeadingAt(2), heading, { max: 2 });
+  const tab = await recordKeys(nvda.tab);
+  expect(tab).toSay({ words: 'Log actions' });
+  return tab;
+}
+
+/** Opens the dialog of the focused button with `Enter`, and returns what that says. */
+export async function openDialog({ recordKeys }: Keys, page: Page) {
+  const opened = await recordKeys(nvda.enter);
+  await expect(dialog(page)).toBeVisible();
+  return opened;
+}
+
+/** From Cancel, which has the focus when a dialog opens, to its confirm button, and `Enter`. */
+export async function confirm({ recordKeys, walkTo }: Keys, label: string) {
+  await walkTo(nvda.tab, new RegExp(`^\\s*${label}\\b`), { max: 2 });
+  return recordKeys(nvda.enter, { quietFor: 2000 });
+}

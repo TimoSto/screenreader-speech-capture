@@ -1,17 +1,14 @@
 // Starting and ending a session from the sessions pane (docs/ROADMAP.md#m9-e2e-tests-,
 // `monitor/sessions-actions.spec.ts`). The sessions are the bridge under test's; only a refusal
 // needs the stub.
-import type { Page } from '@playwright/test';
-import type {
-  NativeInputFixtures,
-  SayPattern,
-} from '@screenreader-speech-capture/client/playwright';
-import type { BridgeProcess } from '../../support/bridge-process.js';
-import { speak } from '../../support/voice.js';
-import { listSessions, startSession, waitForSpeech } from '../../ui/api.js';
+import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
+import { listSessions, startSession } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
+import { inBrowseMode, tabIn, type Keys } from '../harness/keys.js';
+import { liveSessionWithEntry, nameField, openDialog, runField } from '../harness/monitor.js';
 import { nvda } from '../harness/nvda.js';
 import { numbered } from '../harness/patterns.js';
+import { button, dialog } from '../harness/ui.js';
 
 const RUN_HELP = 'Groups sessions, for example one run id per test run.';
 const END_CONSEQUENCE = 'Speech captured after this belongs to no session.';
@@ -21,38 +18,12 @@ const DROP_CONSEQUENCE =
 /** The texts of the page behind a dialog, which reading the dialog must not reach. */
 const BEHIND = ['Session to show', 'Records outside sessions', 'Speech log', 'Log actions'];
 
-const button = (page: Page, name: string | RegExp) =>
-  page.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name });
-const nameField = (page: Page) => page.getByRole('textbox', { name: 'Name' });
-const runField = (page: Page) => page.getByRole('textbox', { name: 'Run (optional)' });
-const dialog = (page: Page) => page.getByRole('dialog');
-
-/** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
-
 /**
  * To the pane's start or end button the way a screen reader user gets there: the "Sessions"
  * landmark, then `Tab` past the buttons before it. Returns what the last `Tab` said.
  */
-async function tabToButton({ recordKeys, walkTo }: Keys, name: SayPattern) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextLandmark, /^Sessions\b/, { max: 4 });
-  return walkTo(nvda.tab, name, { max: 4 });
-}
-
-/** Opens the dialog of the focused button with `Enter`, and returns what that says. */
-async function openDialog({ recordKeys }: Keys, page: Page) {
-  const opened = await recordKeys(nvda.enter);
-  await expect(dialog(page)).toBeVisible();
-  return opened;
-}
-
-/** A live session with one entry, the bridge under test's current one. */
-async function liveSessionWithEntry(bridge: BridgeProcess) {
-  const session = await startSession(bridge, 'checkout test');
-  await speak(bridge.tcpPort, ['a line of the checkout test']);
-  await waitForSpeech(bridge, 'a line of the checkout test');
-  return session;
+function tabToButton(keys: Keys, name: SayPattern) {
+  return tabIn(keys, /^Sessions\b/, name, { max: 4 });
 }
 
 test('Start a session opens a dialog that says its title and focuses the name; both fields are read with their help', async ({
@@ -203,14 +174,10 @@ test('Escape and Cancel close the start dialog, start nothing and return the foc
 
   // Reading the open dialog from its top in browse mode stays in it.
   await openDialog({ recordKeys, walkTo }, page);
-  await recordKeys(nvda.toggleMode);
-  let read;
-  try {
+  const read = await inBrowseMode(recordKeys, async () => {
     await recordKeys(nvda.top);
-    read = await recordKeys(nvda.sayAll, { quietFor: 2500 });
-  } finally {
-    await recordKeys(nvda.toggleMode);
-  }
+    return recordKeys(nvda.sayAll, { quietFor: 2500 });
+  });
   expect(read).not.toSay(BEHIND.map((text) => ({ words: text })));
 
   // Escape, from the field.
