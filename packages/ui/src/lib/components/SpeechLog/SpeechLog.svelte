@@ -8,6 +8,7 @@
   import ClearSpeechDialog from './ClearSpeechDialog.svelte';
   import DeleteSessionDialog from './DeleteSessionDialog.svelte';
   import MarkerDialog from './MarkerDialog.svelte';
+  import { untrack } from 'svelte';
   import SpeechTable from './SpeechTable.svelte';
 
   type Props = {
@@ -78,6 +79,46 @@
     if (!canDelete) deleteOpen = false;
   });
 
+  let headingElement: HTMLElement | undefined = $state();
+  /** The toolbar button whose dialog was opened last: its action may disable it or take it away. */
+  let opener: HTMLElement | null = null;
+
+  function openDialog(event: Event, open: () => void): void {
+    opener = event.currentTarget as HTMLElement;
+    open();
+  }
+
+  /**
+   * After "Clear speech" (now unavailable) or "Delete session" (gone with its session), the focus
+   * would fall to the page, where a screen reader says nothing useful: the log's heading takes it,
+   * and says which log is shown. Run when a dialog has closed and when the log changes, as either
+   * may come first.
+   */
+  function keepFocus(): void {
+    if (opener === null) return;
+    const { activeElement: active, body } = opener.ownerDocument;
+    // A closed dialog keeps the focus until it is hidden, unless the button it came from takes it.
+    const dialog = active?.closest<HTMLElement & { open: boolean }>('md-dialog');
+    const lost = active === null || active === body || active === opener || dialog?.open === false;
+    if (!lost) {
+      // In an open dialog the action may still come; anywhere else the user has moved on.
+      if (!dialog) opener = null;
+      return;
+    }
+    if (opener.isConnected && !(opener as HTMLElement & { disabled: boolean }).disabled) return;
+    // Until a closing dialog has let go of the page, the heading can't take the focus: the dialog's
+    // `closed` event tries again.
+    headingElement?.focus();
+    if (opener.ownerDocument.activeElement === headingElement) opener = null;
+  }
+
+  $effect(() => {
+    void entries.length;
+    void canClear;
+    void canDelete;
+    untrack(keepFocus);
+  });
+
   /** Scrolled up further than this from the end, the log stops following new rows. */
   const FOLLOW_SLACK_PX = 48;
 
@@ -122,7 +163,8 @@
 <!-- Not named by the heading: as a landmark of that name, a screen reader would say it twice. -->
 <section class="log">
   <header>
-    <h2 class="trunc">{heading}</h2>
+    <!-- Takes the focus when the button of a log action is taken away (`keepFocus`). -->
+    <h2 class="trunc" tabindex="-1" bind:this={headingElement}>{heading}</h2>
     {#if canMark || canClear || canDelete}
       <div role="toolbar" aria-label="Log actions">
         {#if canMark}
@@ -130,7 +172,7 @@
           <md-icon-button
             title="Add marker"
             aria-label="Add marker"
-            onclick={() => (markerOpen = true)}
+            onclick={(event: Event) => openDialog(event, () => (markerOpen = true))}
           >
             <md-icon aria-hidden="true">bookmark_add</md-icon>
           </md-icon-button>
@@ -141,7 +183,7 @@
             title="Clear speech"
             aria-label="Clear speech"
             disabled={entries.length === 0}
-            onclick={() => (clearOpen = true)}
+            onclick={(event: Event) => openDialog(event, () => (clearOpen = true))}
           >
             <md-icon aria-hidden="true">delete_sweep</md-icon>
           </md-icon-button>
@@ -151,7 +193,7 @@
           <md-icon-button
             title="Delete session"
             aria-label="Delete session"
-            onclick={() => (deleteOpen = true)}
+            onclick={(event: Event) => openDialog(event, () => (deleteOpen = true))}
           >
             <md-icon aria-hidden="true">delete</md-icon>
           </md-icon-button>
@@ -210,8 +252,24 @@
 
 <!-- Always there, so a dialog that closes does so properly and gives the focus back. -->
 <MarkerDialog open={markerOpen} onAdd={onAddMarker} onClose={() => (markerOpen = false)} />
-<ClearSpeechDialog open={clearOpen} {heading} {onClear} onClose={() => (clearOpen = false)} />
-<DeleteSessionDialog open={deleteOpen} {heading} {onDelete} onClose={() => (deleteOpen = false)} />
+<ClearSpeechDialog
+  open={clearOpen}
+  {heading}
+  {onClear}
+  onClose={() => {
+    clearOpen = false;
+    keepFocus();
+  }}
+/>
+<DeleteSessionDialog
+  open={deleteOpen}
+  {heading}
+  {onDelete}
+  onClose={() => {
+    deleteOpen = false;
+    keepFocus();
+  }}
+/>
 
 <style>
   .log {
