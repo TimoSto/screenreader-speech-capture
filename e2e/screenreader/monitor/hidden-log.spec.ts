@@ -1,10 +1,10 @@
 // The Monitor opened on the screen reader's own machine, which hides the log's rows from the screen
 // reader (docs/ROADMAP.md#m9-e2e-tests-, `monitor/hidden-log.spec.ts`;
 // docs/usage/web-ui.md#accessibility-of-the-ui-itself). The UI under test hides it as it would on
-// the bridge's machine (`hiddenTest`); only the feedback loop itself needs the UI installed on the
+// the bridge's machine (`localTest`); only the feedback loop itself needs the UI installed on the
 // VM, which these tests only read.
 import { getEntries, startSession } from '../../ui/api.js';
-import { expect, hiddenTest, installedTest, openAndListen } from '../harness/fixtures.js';
+import { expect, localTest, installedTest, openAndListen } from '../harness/fixtures.js';
 import { logRows, sayLines } from '../harness/monitor.js';
 import { nvda } from '../harness/nvda.js';
 import {
@@ -80,7 +80,7 @@ const hiddenMonitor: PageStructure = {
 };
 
 /** A row in the log, for the tests of the whole page. */
-const withRow = hiddenTest.extend<{ row: void }>({
+const withRow = localTest.extend<{ row: void }>({
   row: [
     async ({ bridge }, use) => {
       await sayLines(bridge, [ROW]);
@@ -122,7 +122,7 @@ withRow(
   },
 );
 
-hiddenTest(
+localTest(
   'the toolbar adds a marker, and the sessions list shows another log',
   async ({ page, speech, bridge, recordKeys, walkTo }) => {
     await sayLines(bridge, ['a line outside']);
