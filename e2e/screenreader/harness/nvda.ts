@@ -26,6 +26,7 @@ export const nvda = {
   nextButton: 'b',
   nextField: 'f',
   nextTable: 't',
+  nextList: 'l',
   nextColumn: 'Control+Alt+Right',
   previousColumn: 'Control+Alt+Left',
   nextRow: 'Control+Alt+Down',
