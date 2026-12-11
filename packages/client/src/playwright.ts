@@ -2,8 +2,9 @@
 // A driving adapter wired here, like the CLI in `bin/`; the root entry never imports it, so
 // `@playwright/test` stays an optional peer dependency.
 import { hostname } from 'node:os';
-import { expect } from '@playwright/test';
+import { expect as baseExpect } from '@playwright/test';
 import { speechCaptureTest } from './adapters/in/playwright/fixture.js';
+import { speechMatchers } from './adapters/in/playwright/matchers.js';
 import type { AttachMode } from './adapters/in/playwright/test-session.js';
 import type { NativeInput } from './application/ports/in/native-input.js';
 import type { SpeechCapture } from './application/ports/in/speech-capture.js';
@@ -18,11 +19,18 @@ export const test = speechCaptureTest({
   createClient: (options) => new SpeechCaptureClient(options),
 });
 
-export { expect };
+/**
+ * Playwright's `expect` with the speech matchers `toSay` and `toSayInOrder`
+ * (docs/usage/client.md#asserting-what-was-said).
+ */
+export const expect = baseExpect.extend(speechMatchers);
 export { KeyWalkError } from './domain/errors.js';
 export type { KeyWalkFailure } from './domain/errors.js';
-export type { FocusedElement, SayPattern, WalkStep, WalkStop } from './domain/key-walk.js';
-export type { ExpectWalkOptions } from './adapters/in/playwright/expect-walk.js';
+export type { FocusedElement, WalkStep } from './domain/key-walk.js';
+export type { SayPattern, WordsPattern } from './domain/say-pattern.js';
+export type { Said, SaidText } from './domain/said.js';
+export type { SayOptions } from './adapters/in/playwright/matchers.js';
+export type { ExpectWalkOptions, WalkStop } from './adapters/in/playwright/expect-walk.js';
 export type { WalkKeysOptions } from './adapters/in/playwright/walk-keys.js';
 export type {
   NativeInputFixtures,

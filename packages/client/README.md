@@ -39,12 +39,12 @@ test('submit button is announced', async ({ page, speech, recordKeys }) => {
   });
   // An action and what it said
   const focused = await speech.record(() => page.getByRole('button', { name: 'Submit' }).focus());
-  expect(focused.text).toMatch(/Submit/);
+  expect(focused).toSay({ words: 'Submit' });
 
   // Screen reader commands and what they said: from the top, `h` only reaches headings
   await recordKeys('Control+Home');
   const heading = await recordKeys('h');
-  expect(heading.text).toMatch(/Delivery address/);
+  expect(heading).toSay({ words: 'Delivery address' });
 });
 ```
 

@@ -31,22 +31,21 @@ test.beforeEach(async ({ page, speech }) => {
 
 test('the page title and heading are announced', async ({ page, speech }) => {
   // Reloading makes the screen reader announce the page again.
-  const { text } = await speech.record(() => page.reload(), loadOptions);
-  expect(text).toMatch(/Example form/);
-  expect(text).toMatch(/Contact/);
+  const reloaded = await speech.record(() => page.reload(), loadOptions);
+  expect(reloaded).toSay([{ words: 'Example form' }, { words: 'Contact' }]);
 });
 
 test('a focused input is announced with its name', async ({ page, speech }) => {
-  const { text } = await speech.record(() => page.keyboard.press('Tab'));
+  const focused = await speech.record(() => page.keyboard.press('Tab'));
   // Only the name the page sets: the words for the role depend on the screen reader and its
   // language.
-  expect(text).toMatch(/Name/);
+  expect(focused).toSay({ words: 'Name' });
 });
 
 test('Tab moves to the next control and announces it', async ({ page, speech }) => {
   await page.getByLabel('Name').focus();
-  const { text } = await speech.record(() => page.keyboard.press('Tab'));
-  expect(text).toMatch(/Submit/);
+  const next = await speech.record(() => page.keyboard.press('Tab'));
+  expect(next).toSay({ words: 'Submit' });
 });
 
 test('a live region announces its update', async ({ page, speech }) => {

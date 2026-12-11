@@ -122,6 +122,12 @@ describe('walkKeys', () => {
     ).toHaveLength(2);
   });
 
+  it('ends at whole words, case ignored', async () => {
+    const { deps } = fake([said('Signing'), said('sign  IN button'), said('Help')]);
+    const steps = await walkKeys(deps, 'Tab', { max: 3, until: { words: 'Sign in' } });
+    expect(steps.map((s) => s.text)).toEqual(['Signing', 'sign  IN button']);
+  });
+
   it('returns max steps without until', async () => {
     expect(await walkKeys(fake([said('a')]).deps, 'Tab', { max: 1 })).toHaveLength(1);
   });

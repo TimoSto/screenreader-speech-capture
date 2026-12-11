@@ -28,6 +28,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client checks the API version on every answer](#the-client-checks-the-api-version-on-every-answer) ([#224](https://github.com/TimoSto/screenreader-speech-capture/pull/224))
 - [The enums of API answers are frozen](#the-enums-of-api-answers-are-frozen) ([#328](https://github.com/TimoSto/screenreader-speech-capture/pull/328))
 - [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
+- [Speech matchers check a finished recording](#speech-matchers-check-a-finished-recording) ([#729](https://github.com/TimoSto/screenreader-speech-capture/issues/729))
 - [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101), [#329](https://github.com/TimoSto/screenreader-speech-capture/pull/329))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
@@ -1422,3 +1423,23 @@ accessible names keep the space, so only the screen reader tests heard it.
 So the hidden span holds the whole text, with the spaces inside it ("robotjs on GitHub"), and the
 visible part beside it is `aria-hidden`. A no-break space at the edge was tried first and changed the
 row's visible text, which the UI tests read (#710, #711).
+
+## Speech matchers check a finished recording
+
+The fixture's `expect` has `toSay` and `toSayInOrder` (#729), so a test asserts on a recording, not
+on its `text` with `toMatch`, whose failure says only `Received string ''`. The matchers are
+synchronous: unlike Playwright's web-first assertions they don't retry (#728). Speech is an event,
+not a state. A retry would have to press the key again, which changes the page and can hide the
+very announcement bug the test is there to find.
+
+What made a recording (the keys, `firstWithin`) isn't part of the recording. The fixture remembers it
+in a `WeakMap` for the recordings it returns, so the message can say ``pressed `Tab` said nothing
+within 2000 ms`` without a field in the API. The subject is typed by its shape (`{ text }` with
+optional `entries`, `status`, `focused`), so a suite's own narrower types and mixed lists of
+recordings and steps work.
+
+`.not.toSay([a, b])` means none of them is said, not "not all": the patterns a test lists after
+`.not` are each things that must not be heard. Whole words are a pattern kind of their own
+(`{ words }`) rather than the meaning of a plain string, which would have broken every substring
+`say` and `until` already written, and their message reads like the text, unlike a generated
+regular expression. They stay in the client: the bridge's `GET /speech/wait` has no use for them.

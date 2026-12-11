@@ -356,6 +356,11 @@ For screen reader tests:
   its language. A role is checked through its navigation key
   ([Assert on what the page controls](../docs/usage/writing-tests.md#assert-on-what-the-page-controls)).
   NVDA first.
+- Speech is asserted with the client's matchers, on the recording or the steps, not on their
+  `text`: `expect(step).toSay({ words: 'Add marker' })`, `toSayInOrder` for an order, `{ times }`
+  for a count ([Asserting what was said](../docs/usage/client.md#asserting-what-was-said)). A name
+  is whole words; a regular expression is for what they can't say, such as NVDA's
+  "number" for "#" (`numbered` in `harness/patterns.ts`).
 - Where a pattern depends on how the screen reader says something, it is NVDA's output, recorded on
   the VM with the default settings: in `harness/page-structure.ts`, the speech of a landmark key starts with
   the landmark's name (`expectWalk` matches a press's utterances joined, so this holds when the

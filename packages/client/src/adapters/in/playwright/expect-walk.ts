@@ -7,14 +7,30 @@ import type {
   PressKeysOptions,
 } from '../../../application/ports/in/native-input.js';
 import { KeyWalkError } from '../../../domain/errors.js';
-import {
-  checkWalkMax,
-  missingSay,
-  sayTests,
-  type WalkStep,
-  type WalkStop,
-} from '../../../domain/key-walk.js';
+import { checkWalkMax, type WalkStep } from '../../../domain/key-walk.js';
+import { missingSay, sayTests, type SayPattern } from '../../../domain/say-pattern.js';
 import { pressStep, type WalkDeps, type WalkFail } from './walk-keys.js';
+
+/**
+ * One stop of `expectWalk`: what its press has to say, and the caller's own check after it
+ * (docs/usage/client.md#asserting-a-walk).
+ */
+export interface WalkStop {
+  /**
+   * What the press has to say: every pattern has to match its whole text, in any order, with case
+   * and extra whitespace ignored. `null`: the speech is not asserted.
+   */
+  say: SayPattern | readonly SayPattern[] | null;
+  /**
+   * Runs after the press, with its step, such as `() => expect(button).toBeFocused()`; throwing or
+   * rejecting fails the stop. Runs also when the speech didn't match, so the error tells both apart.
+   */
+  check?: ((step: WalkStep) => unknown) | undefined;
+  /** Names the stop in the error. Default: none, the press number only. */
+  label?: string | undefined;
+  /** Added to the error of this stop only: what explains a failure but isn't checked. */
+  note?: string | undefined;
+}
 
 /** The options of each press of `expectWalk`; it presses once per stop. */
 export type ExpectWalkOptions = PressKeysOptions & InputRecordOptions;
