@@ -30,7 +30,7 @@ export interface UiServerOptions {
 }
 
 /** A port of `host` that was free a moment ago. */
-async function freePort(host: string): Promise<number> {
+export async function freePort(host: string): Promise<number> {
   const server = net.createServer().listen(0, host);
   await once(server, 'listening');
   const { port } = server.address() as net.AddressInfo;

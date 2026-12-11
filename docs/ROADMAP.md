@@ -389,12 +389,12 @@ Steps:
           second time
     - [x] Warnings (loopback only, a service that is off) are read where they apply, with their link
   - `workflows.spec.ts`: whole tasks by keyboard and speech alone
-    - [ ] First setup: find what is missing on the check, follow its help, run the speech test
-    - [ ] Explore a page by hand: start a session, add markers, read the log, end it, find it again
+    - [x] First setup: find what is missing on the check, follow its help, run the speech test
+    - [x] Explore a page by hand: start a session, add markers, read the log, end it, find it again
           and delete it
-    - [ ] Change the TCP port and add the new voice's command: save, read what waits for a restart,
+    - [x] Change the TCP port and add the new voice's command: save, read what waits for a restart,
           restart, check again
-    - [ ] Lose the bridge while reading the log, notice it, and carry on once it is back
+    - [x] Lose the bridge while reading the log, notice it, and carry on once it is back
 - [x] Docs: running, setups, scope, layout and rules in [e2e/README.md](../e2e/README.md)
 
 ### Later
