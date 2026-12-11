@@ -167,8 +167,9 @@ history (`screenreader/shell/navigation.spec.ts`), the header's status
 (`screenreader/monitor/log-actions.spec.ts`), the log hidden on the screen reader's machine
 (`screenreader/monitor/hidden-log.spec.ts`), the Settings page's fields and saving
 (`screenreader/settings/fields.spec.ts`), the Setup check (`screenreader/setup/check.spec.ts`),
-its speech test (`screenreader/setup/speech-test.spec.ts`) and the setup instructions
-(`screenreader/setup/instructions.spec.ts`) exist; the other use cases are
+its speech test (`screenreader/setup/speech-test.spec.ts`), the setup instructions
+(`screenreader/setup/instructions.spec.ts`) and whole tasks from start to end
+(`screenreader/workflows.spec.ts`) exist, all with NVDA; JAWS is
 *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
 (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header and the navigation rail
 every page has), so `pnpm e2e:screenreader monitor/` runs one page's tests.
@@ -220,6 +221,11 @@ on its bridge's own machine: the bridge marks such a request with a header (`LOC
 so the tests of that view send the header themselves to the UI under test (`hiddenTest`). Only the
 feedback loop needs the real one: that test opens `<SR_SPEECH_URL>/ui/`, the UI installed on the VM,
 and only reads it.
+
+One workflow needs the UI the bridge mounts: losing the bridge. With a UI server of its own, the
+page's server stays while the bridge is gone, which never happens to the UI that ships. That test
+starts the bridge under test on `E2E_TEST_HOST:E2E_TEST_PORT` (`--http-host`, `--http-port`) and
+opens its own `/ui/`; opened from the VM, it shows the log.
 
 `screenreader/harness/fixtures.ts` has a `test` for each, all with the client's fixture, so
 `open(page)` opens that UI:
@@ -467,6 +473,7 @@ The fake voice speaks the socket voice's
 | see what the bridge typed or clicked        | `inputCalls()` of the bridge                                                                                |
 | get a bridge and a UI in a UI test          | the `bridge` fixture; `page` opens the UI that talks to it                                                  |
 | give that bridge flags or a config file     | `test.use({ bridgeOptions: { args, config } })`                                                             |
+| let Settings change that bridge's TCP port  | `bridgeOptions: { tcpPort: 'config', config: { tcp: { port } } }`, a port from `freePort`                   |
 | read the speech log                         | the `speechLog` fixture                                                                                     |
 | know which UI the test has                  | the `mounted` option, set by the project                                                                    |
 | script what the bridge answers              | the `stub` fixture (`ui/stubbed/fixtures.ts`)                                                               |
