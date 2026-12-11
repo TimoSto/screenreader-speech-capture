@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { RecordKeys } from '@screenreader-speech-capture/client/playwright';
 import { expect, openAndListen, test } from '../harness/fixtures.js';
-import { inFocusMode } from '../harness/keys.js';
+import { inOtherMode } from '../harness/keys.js';
 import { nvda } from '../harness/nvda.js';
 import { STATE } from '../harness/page-structure.js';
 import { railLink, setupTab } from '../harness/shell.js';
@@ -62,7 +62,7 @@ test("the rail's links say their name and which one is current; arrow keys move 
 
   // The page moves the focus with the arrow keys; in browse mode NVDA keeps them for itself, so they
   // reach the page in focus mode. The mode switch says nothing that can be checked (a sound).
-  await inFocusMode(recordKeys, async () => {
+  await inOtherMode(recordKeys, async () => {
     await expectWalk(nvda.down, [link('Settings'), link('Setup')]);
     // At the end the focus stays: no wrapping, and the page doesn't scroll.
     await recordKeys(nvda.down);
@@ -87,7 +87,7 @@ test('Enter and Space open a page: the new title is announced, the focus stays o
   await opens(page, recordKeys, nvda.space, railLink(page, 'Setup'), 'Setup');
 
   // In focus mode the keys reach the page: Space is the rail's own.
-  await inFocusMode(recordKeys, async () => {
+  await inOtherMode(recordKeys, async () => {
     await speech.record(() => railLink(page, 'Monitor').focus());
     await opens(page, recordKeys, nvda.enter, railLink(page, 'Monitor'), 'Monitor');
     await speech.record(() => railLink(page, 'Settings').focus());

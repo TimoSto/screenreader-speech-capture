@@ -6,7 +6,7 @@ import type { SessionDto } from '@screenreader-speech-capture/shared';
 import { speak } from '../../support/voice.js';
 import { addMarker, waitForSpeech } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
-import { inFocusMode } from '../harness/keys.js';
+import { inOtherMode } from '../harness/keys.js';
 import { linesArrive, logRegion, readLogUntil, sayLines } from '../harness/monitor.js';
 import { nvda } from '../harness/nvda.js';
 
@@ -125,7 +125,7 @@ test('the log is reached with Tab and scrolled with the keyboard; Jump to latest
   expect(bottom).toBeGreaterThan(0);
 
   // The page's keys scroll it in focus mode, which the region doesn't switch to by itself.
-  await inFocusMode(recordKeys, async () => {
+  await inOtherMode(recordKeys, async () => {
     await recordKeys('PageUp');
     await recordKeys('PageUp');
     expect(await scrollTop()).toBeLessThan(bottom);

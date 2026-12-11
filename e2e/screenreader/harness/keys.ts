@@ -47,24 +47,14 @@ export async function follow({ recordKeys }: Keys, page: Page, url: RegExp) {
 }
 
 /**
- * Runs `fn` in NVDA's focus mode, where keys such as the arrows reach the page, then switches back,
- * also when `fn` fails. Call it in browse mode, which a page is in after loading: the switch is
- * only a sound, so neither the fixture nor this helper can tell which mode NVDA is in.
+ * Switches NVDA to its other mode, runs `fn`, and switches back, also when `fn` fails. From browse
+ * mode, which a page is in after loading, `fn` runs in focus mode, where keys such as the arrows
+ * reach the page. From focus mode, which NVDA switches to by itself in a dialog or a list, `fn` runs
+ * in browse mode, where quick navigation keys such as `h` work. The switch is only a sound, so
+ * neither the fixture nor this helper can tell which mode NVDA is in: say at the call site which
+ * mode `fn` needs.
  */
-export function inFocusMode<T>(recordKeys: RecordKeys, fn: () => Promise<T>): Promise<T> {
-  return toggledMode(recordKeys, fn);
-}
-
-/**
- * Runs `fn` in NVDA's browse mode, where quick navigation keys such as `h` work, then switches back,
- * also when `fn` fails. Call it in focus mode: in a dialog, or in a list NVDA switched to focus mode
- * by itself (see `inFocusMode`).
- */
-export function inBrowseMode<T>(recordKeys: RecordKeys, fn: () => Promise<T>): Promise<T> {
-  return toggledMode(recordKeys, fn);
-}
-
-async function toggledMode<T>(recordKeys: RecordKeys, fn: () => Promise<T>): Promise<T> {
+export async function inOtherMode<T>(recordKeys: RecordKeys, fn: () => Promise<T>): Promise<T> {
   await recordKeys(nvda.toggleMode);
   try {
     return await fn();

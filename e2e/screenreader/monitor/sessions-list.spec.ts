@@ -6,7 +6,7 @@ import type { SessionListDto } from '@screenreader-speech-capture/shared';
 import type { BridgeProcess } from '../../support/bridge-process.js';
 import { endSession, listSessions, startSession } from '../../ui/api.js';
 import { expect, openAndListen, test } from '../harness/fixtures.js';
-import { inBrowseMode, tabIn, type Keys } from '../harness/keys.js';
+import { inOtherMode, tabIn, type Keys } from '../harness/keys.js';
 import { linesArrive, sayLine, sessionsList } from '../harness/monitor.js';
 import { nvda } from '../harness/nvda.js';
 import { STATE } from '../harness/page-structure.js';
@@ -238,7 +238,7 @@ test('Enter and Space select an option: it is said, the focus stays, and the log
   // The heading of the log names the session last chosen, found with the heading key in browse
   // mode: the next heading after the list. NVDA says "#" as "number".
   const session = list.sessions[start + 2]!;
-  const heading = await inBrowseMode(recordKeys, () => recordKeys(nvda.nextHeading));
+  const heading = await inOtherMode(recordKeys, () => recordKeys(nvda.nextHeading));
   expect(heading).toSay([{ words: session.name }, { words: String(session.id) }]);
   await expect(
     page.getByRole('heading', { level: 2, name: `${session.name} #${session.id}` }),
