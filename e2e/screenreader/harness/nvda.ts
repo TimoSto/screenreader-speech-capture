@@ -5,6 +5,8 @@ export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
 export const nvda = {
   readTitle: 'Insert+T',
+  /** Stops the speech, say all included. */
+  stopSpeech: 'Control',
   readFocus: 'Insert+Tab',
   /** NVDA's own dialog: send keys to it with `expectedTarget: 'any'`. */
   elementsList: 'Insert+F7',

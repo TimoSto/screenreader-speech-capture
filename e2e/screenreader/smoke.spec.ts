@@ -51,7 +51,12 @@ installedTest(
     await expect(page.getByRole('note')).toContainText(
       'The speech log is hidden from the screen reader.',
     );
-    const said = (await recordKeys(nvda.readTitle)).text;
+    // On this page NVDA's reading on load can pause for seconds mid-page (cause unknown: it didn't
+    // reproduce on the stub), so the quiet `openAndListen` waits for doesn't mean it has finished,
+    // and a line of it can still come seconds after the next key. Stop the reading first; the long
+    // windows take in such a late line, here and before the title.
+    await recordKeys(nvda.stopSpeech, { firstWithin: 3000, quietFor: 3000 });
+    const said = (await recordKeys(nvda.readTitle, { quietFor: 3000 })).text;
 
     expect(said, SILENT).toMatch(/Monitor/i);
     expect(said).toMatch(/Speech Capture/i);
