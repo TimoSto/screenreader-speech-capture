@@ -44,7 +44,7 @@ They run by hand against a VM:
    `E2E_CHANNEL`. Apart from the voice, leave NVDA's settings at their defaults: the tests rely on
    *Automatic Say All on page load* (browse mode), *Landmarks and regions* (document formatting),
    and the default punctuation/symbol level and verbosity, which decide how an utterance is split
-   into parts ([landmark patterns](#rules)). Take a snapshot of the VM once it is set up, and go
+   into parts ([landmark patterns](#screen-reader-tests-reference)). Take a snapshot of the VM once it is set up, and go
    back to it when a run fails for no reason in the page.
 2. On the test machine: copy `.env.example` to `.env.local` (gitignored) and set the bridge's URL
    (`SR_SPEECH_URL`) and this machine's address as the VM sees it (`E2E_TEST_HOST`). A variable set
@@ -158,23 +158,28 @@ nothing can type on the machine.
 
 ### Screen reader
 
-The harness, a smoke test (`screenreader/smoke.spec.ts`), the pages' titles, landmarks, headings,
-reading, tab stops, elements list and narrow layout (`screenreader/<page>/structure.spec.ts`, also
-for the page of an unknown address), choosing pages with the rail, the Setup tabs and the browser's
-history (`screenreader/shell/navigation.spec.ts`), the header's status
-(`screenreader/shell/status.spec.ts`), choosing a session
-(`screenreader/monitor/sessions-list.spec.ts`), starting and ending one
-(`screenreader/monitor/sessions-actions.spec.ts`), reading the speech log
-(`screenreader/monitor/speech-log.spec.ts`), its toolbar's marker, clear and delete
-(`screenreader/monitor/log-actions.spec.ts`), the log hidden on the screen reader's machine
-(`screenreader/monitor/hidden-log.spec.ts`), the Settings page's fields and saving
-(`screenreader/settings/fields.spec.ts`), the Setup check (`screenreader/setup/check.spec.ts`),
-its speech test (`screenreader/setup/speech-test.spec.ts`), the setup instructions
-(`screenreader/setup/instructions.spec.ts`) and whole tasks from start to end
-(`screenreader/workflows.spec.ts`) exist, all with NVDA; JAWS is
-*(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one folder per page of the UI
-(`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header and the navigation rail
-every page has), so `pnpm e2e:screenreader monitor/` runs one page's tests.
+These specs exist, in `e2e/screenreader/`:
+
+| Spec                              | Covers                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `smoke.spec.ts`                   | the harness itself                                                                                                     |
+| `<page>/structure.spec.ts`        | the page's title, landmarks, headings, reading, tab stops, elements list and narrow layout; also the unknown address's |
+| `shell/navigation.spec.ts`        | choosing pages with the rail, the Setup tabs and the browser's history                                                 |
+| `shell/status.spec.ts`            | the header's status                                                                                                    |
+| `monitor/sessions-list.spec.ts`   | choosing a session                                                                                                     |
+| `monitor/sessions-actions.spec.ts` | starting and ending one                                                                                               |
+| `monitor/speech-log.spec.ts`      | reading the speech log                                                                                                 |
+| `monitor/log-actions.spec.ts`     | the log toolbar's marker, clear and delete                                                                             |
+| `monitor/hidden-log.spec.ts`      | the log hidden on the screen reader's machine                                                                          |
+| `settings/fields.spec.ts`         | the Settings page's fields and saving                                                                                  |
+| `setup/check.spec.ts`             | the Setup check                                                                                                        |
+| `setup/speech-test.spec.ts`       | the Setup speech test                                                                                                  |
+| `setup/instructions.spec.ts`      | the setup instructions                                                                                                 |
+| `workflows.spec.ts`               | whole tasks from start to end                                                                                          |
+
+All run with NVDA; JAWS is *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one
+folder per page of the UI (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header
+and the navigation rail every page has), so `pnpm e2e:screenreader monitor/` runs one page's tests.
 
 Two bridges take part. The **recording bridge** is the one installed on the VM: it runs the browser,
 takes the screen reader's keys and records what the screen reader says. The **bridge under test** is
@@ -239,6 +244,45 @@ opens its own `/ui/`; opened from the VM, it shows the log.
 | `hiddenStubbedTest` | the stub, as if opened on its bridge's machine           |
 | `stubbedTest`       | the stub (`stub`)                                        |
 | `installedTest`     | the recording bridge, its own `/ui/`                     |
+
+#### A test, step by step
+
+From `screenreader/monitor/log-actions.spec.ts`, shortened. Each comment names the
+[rule](#screen-reader-tests) the step follows. `OUTSIDE` is that spec's pattern for the row of
+records outside sessions; the helpers come from `screenreader/harness/`.
+
+```ts
+test('Clear speech is listed but unavailable on an empty log', async ({
+  page,
+  speech,
+  bridge,
+  recordKeys,
+  walkTo,
+}) => {
+  // Open the page and wait until NVDA has read all of it.
+  await openAndListen(page, speech);
+
+  // A walk starts somewhere visible: the top, then NVDA's key for the next button.
+  await recordKeys(nvda.top);
+  const listed = await walkTo(nvda.nextButton, { words: 'Clear speech' });
+  // A state in NVDA's words (`STATE`); role words are never asserted.
+  expect(listed).toSay(STATE.unavailable);
+
+  // Each key is a step of its own, asserted with the client's matchers.
+  const first = await tabToToolbar({ recordKeys, walkTo }, OUTSIDE);
+  expect(first).toSay({ words: 'Add marker' });
+  const past = await recordKeys(nvda.tab);
+  expect(past).not.toSay({ words: 'Clear speech' });
+
+  // A change happens on the bridge under test; wait for the page's sign before the next key.
+  await sayLine(bridge, 'something to clear');
+  await expect(button(page, 'Clear speech')).not.toHaveAttribute('disabled');
+  const back = await recordKeys(nvda.shiftTab);
+  expect(back).toSay({ words: 'Clear speech' });
+  // Not only speech: the page shows where the focus is.
+  await expect(button(page, 'Clear speech')).toBeFocused();
+});
+```
 
 ## What we test, and how deeply
 
@@ -334,99 +378,115 @@ For UI tests:
   speech the mounted UI hides needs `includeHidden: mounted`.
 - Capture is asynchronous: after the voice speaks, wait for the line before building on it.
 
-For screen reader tests:
+### Screen reader tests
 
-- They use the client's [fixture](../docs/usage/client.md#playwright-fixture) with `workers: 1`; the
-  browser runs on the VM.
-- Screen reader commands are native keys (`recordKeys` with a name of `screenreader/harness/nvda.ts`):
-  Playwright's keyboard doesn't reach the screen reader.
-- Speech has no end sign: record each step (`recordKeys`, `speech.record`), and open pages with
-  `openAndListen` (`screenreader/harness/fixtures.ts`), which waits until the screen reader has read the
-  page.
-- The fixture's steps wait 5 s for the first speech and 1.5 s of quiet
-  (`speechCaptureRecordDefaults` in `playwright.screenreader.config.ts`): give a step its own times
+The rules every screen reader test follows. The details of NVDA's output and of the tests every page
+has are in the [reference](#screen-reader-tests-reference).
+
+- **The client's fixture.** The tests use the client's
+  [fixture](../docs/usage/client.md#playwright-fixture) with `workers: 1`; the browser runs on the VM.
+- **Native keys, to the VM only.** Screen reader commands are native keys: `recordKeys` with a name
+  of `screenreader/harness/nvda.ts`. Playwright's keyboard doesn't reach the screen reader. Keys go
+  through the recording bridge. The bridge under test has no native input, so what needs **Send
+  Insert+T** to be available is tested in front of the stub.
+- **Record every step.** Speech has no end sign, so each step is a recording (`recordKeys`,
+  `speech.record`). Open a page with `openAndListen` (`screenreader/harness/fixtures.ts`), which
+  waits until the screen reader has read the page.
+- **Default timings.** The fixture's steps wait 5 s for the first speech and 1.5 s of quiet
+  (`speechCaptureRecordDefaults` in `playwright.screenreader.config.ts`). Give a step its own times
   only where it needs others. A step that loads a page, or a say all, takes `PAGE_LOAD`
-  (`screenreader/harness/fixtures.ts`); `speech.record` has the bridge's times and gets its own.
-- By default a screen reader reads a whole page once it has loaded: NVDA with its browse mode
-  setting **Automatic Say All on page load**, and JAWS does the same (not yet tried with these
-  tests). So the recording of a page holds its title and then everything on it. Leave this on: the
-  tests hear what a user with the defaults hears. An assertion therefore picks the utterance it
-  means, with a pattern the rest of the page doesn't match. A test of reading the page starts that
-  itself (NVDA: `Insert+Down`, `nvda.sayAll`), so it doesn't depend on the setting.
+  (`screenreader/harness/fixtures.ts`). `speech.record` has the bridge's times, so it gets its own.
+- **A page is read once it has loaded.** NVDA does this with its browse mode setting **Automatic Say
+  All on page load**; JAWS does the same (not yet tried with these tests). Leave it on: the tests
+  hear what a user with the defaults hears. So the recording of a page holds its title and then
+  everything on it, and an assertion picks the utterance it means with a pattern the rest of the
+  page doesn't match. A test of reading the page starts that itself (NVDA: `Insert+Down`,
+  `nvda.sayAll`), so it doesn't depend on the setting.
 - **A bridge under test or stub per test.** Everything that changes something happens there. On the
   recording bridge, apart from what the fixture does, tests don't start, end, clear or delete
   sessions, add no markers and save no settings.
-- **Keys go to the VM only,** through the recording bridge. The bridge under test has no native
-  input, so what needs **Send Insert+T** to be available is tested in front of the stub.
-- Assertions on speech check accessible names, not role words, which depend on the screen reader and
-  its language. A role is checked through its navigation key
+- **Names, not role words.** Assertions on speech check accessible names. Role words depend on the
+  screen reader and its language, so a role is checked through its navigation key
   ([Assert on what the page controls](../docs/usage/writing-tests.md#assert-on-what-the-page-controls)).
   NVDA first.
-- Speech is asserted with the client's matchers, on the recording or the steps, not on their
-  `text`: `expect(step).toSay({ words: 'Add marker' })`, `toSayInOrder` for an order, `{ times }`
-  for a count ([Asserting what was said](../docs/usage/client.md#asserting-what-was-said)). A name
-  is whole words; a regular expression is for what they can't say, such as NVDA's
-  "number" for "#" (`numbered` in `harness/patterns.ts`).
-- A walk to an element is `walkTo(key, until)` after a visible start (`recordKeys(nvda.top)`, a
-  landmark or heading key), with no `/…/i` (`until` ignores case like `toSay`). `max` is left out
-  (default 20) unless the layout says the end is near, such as `max: 1` for the next heading
+- **The client's matchers.** Speech is asserted on the recording or the steps, not on their `text`:
+  `expect(step).toSay({ words: 'Add marker' })`, `toSayInOrder` for an order, `{ times }` for a
+  count ([Asserting what was said](../docs/usage/client.md#asserting-what-was-said)). A name is
+  whole words. A regular expression is for what words can't say, such as NVDA's "number" for "#"
+  (`numbered` in `harness/patterns.ts`).
+- **A walk starts somewhere visible.** A walk to an element is `walkTo(key, until)` after a visible
+  start: `recordKeys(nvda.top)`, a landmark or a heading key. `until` ignores case like `toSay`, so
+  it takes no `/…/i`. Leave `max` out (default 20) unless the layout says the end is near, such as
+  `max: 1` for the next heading
   ([Walking to a known end](../docs/usage/client.md#walking-to-a-known-end)).
-- Where a pattern depends on how the screen reader says something, it is NVDA's output, recorded on
-  the VM with the default settings: in `harness/page-structure.ts`, the speech of a landmark key starts with
-  the landmark's name (`expectWalk` matches a press's utterances joined, so this holds when the
-  landmark's utterance comes first), and a landmark without a name of its own may start with its
-  role and two spaces before the text it is known by. A heading key says the landmark it enters
-  before the heading, so a heading's name is matched anywhere in its press, and its level is
-  checked with the number keys (`1` to `6`), which reach only headings of that level. Reading a
-  whole page (`harness/reading.ts`) allows lines that only leave a container ("out of list") and
-  takes an icon's name with or without its underscores. Such a pattern says so in a comment. Check it again after an NVDA update,
-  and give another screen reader its own.
-- The socket voice passes on nothing for a single letter that NVDA spells (moving by character):
-  only characters NVDA says as a word ("space", "at" for `@`) reach the bridge. A test of reading
-  by character asserts those.
-- A test of reading a whole page lists the page's texts in their visual order, by hand (the
-  `reading` of `harness/page-structure.ts`): every name, and something of every line the screen
-  reader reads. Between them only the screen reader's own words may be heard, so a name read twice,
-  an icon's name or a line without text of the page fails it, and a new text on the page has to be
-  added to the list.
-- A test of the tab stops lists each page's controls by hand too (`tabStops`), with their role to
-  find them and NVDA's words for their state (`STATE` in `harness/page-structure.ts`, recorded on the
-  VM). Each press has to say the name and the listed states and no other, and move the focus to that
-  control, shown. Past the last control and before the first, the focus leaves the page. A
-  recording bridge that releases a chord's modifiers at once (before
-  [#689](https://github.com/TimoSto/screenreader-speech-capture/issues/689) was fixed) at times
-  sends `Shift+Tab` as `Tab`, and the walk back fails on a stop it passed.
-- A test of the elements list (NVDA's `Insert+F7`) lists each page's links and buttons by hand
-  (`elements`), with the states the list says after a `;` (NVDA's words, such as `same page` for a
-  link to the address shown). Each type is chosen with its key and walked with `Down`; every item
-  has to have its name, states and position, and the count the list says has to be the number
-  written. No two names may be the same and none vague ("click here", "more"), so each makes sense
-  out of context. NVDA's dialog is in front, so its keys go with `expectedTarget: 'any'`, and the
-  test closes it with `Escape` also after a failure.
-- A test of a narrow or zoomed window reads the whole page with say all three times: as opened,
-  in a 360px wide viewport, and zoomed to 200% with the browser's own keys (`Control+numpadplus`,
-  reset with `Control+0` also after a failure). It checks first that the page is laid out narrow
-  (below the 800px at which the status chips keep only their dot), then that the same words are
-  read in the same order. Not the same lines: NVDA breaks lines where they are on screen. The
-  chips need running services, so Monitor has a second test in front of the stub.
-- Keys the page handles itself, such as the rail's arrow keys, reach it only in focus mode: NVDA
-  keeps them in browse mode. A test presses them in `inOtherMode(recordKeys, …)`, which switches
-  back afterwards, also on a failure; the switch is only a sound, so nothing of it is asserted, and
-  a comment at the call says which mode the keys need. A page that loads starts in browse mode.
-- `Tab` into a list, a dialog or another widget that handles the arrow keys switches NVDA to focus
-  mode by itself; a test that goes on with browse mode keys there uses `inOtherMode` too.
-- A helper that more than one spec needs, or a page object of an area, goes into
-  `screenreader/harness/` (`keys.ts`, `ui.ts` or the area's file), not into a copy in each spec.
-- That the screen reader says nothing is shown by a recording that waits for the first speech
-  (`firstWithin`) and ends empty, after the page has shown the change: a recording that ends
-  before the change says nothing about it.
-- A known bug the tests found and that isn't fixed yet gets a test of what should happen, marked
-  `test.fail()` with a link to its issue, and the other tests go around it. Once the bug is fixed,
-  that test fails, and loses its mark.
-- A test isn't limited to the speech, nor to locators by role and name. It may also use any other
-  Playwright locator and check, or other sources such as the API and config file of the bridge under
-  test or the stub's requests, for example for a state, the focus or what a change did. Such a check
-  shows that a state is set, not that the screen reader says it.
+- **Silence after a change.** That the screen reader says nothing is shown by a recording that waits
+  for the first speech (`firstWithin`) and ends empty, after the page has shown the change: a
+  recording that ends before the change says nothing about it.
+- **Browse and focus mode.** A page that loads starts in browse mode. Keys the page handles itself,
+  such as the rail's arrow keys, reach it only in focus mode: NVDA keeps them in browse mode. And
+  `Tab` into a list, a dialog or another widget that handles the arrow keys switches NVDA to focus
+  mode by itself, where browse mode keys don't work. Either way, press the keys in
+  `inOtherMode(recordKeys, …)`, which switches back afterwards, also on a failure. The switch is
+  only a sound, so nothing of it is asserted, and a comment at the call says which mode the keys
+  need.
+- **Shared helpers in the harness.** A helper that more than one spec needs, or a page object of an
+  area, goes into `screenreader/harness/` (`keys.ts`, `ui.ts` or the area's file), not into a copy
+  in each spec.
+- **Known bugs.** A bug the tests found and that isn't fixed yet gets a test of what should happen,
+  marked `test.fail()` with a link to its issue, and the other tests go around it. Once the bug is
+  fixed, that test fails, and loses its mark.
+- **Not only speech.** A test may also use any other Playwright locator and check, or other sources
+  such as the API and config file of the bridge under test or the stub's requests, for example for
+  a state, the focus or what a change did. Such a check shows that a state is set, not that the
+  screen reader says it.
+
+### Screen reader tests: reference
+
+**NVDA's output.** Where a pattern depends on how the screen reader says something, it is NVDA's
+output, recorded on the VM with the default settings. Such a pattern says so in a comment. Check it
+again after an NVDA update, and give another screen reader its own. The patterns:
+
+- **Landmarks** (`harness/page-structure.ts`). The speech of a landmark key starts with the
+  landmark's name. `expectWalk` matches a press's utterances joined, so this holds when the
+  landmark's utterance comes first. A landmark without a name of its own may start with its role and
+  two spaces before the text it is known by.
+- **Headings.** A heading key says the landmark it enters before the heading, so a heading's name is
+  matched anywhere in its press. Its level is checked with the number keys (`1` to `6`), which reach
+  only headings of that level.
+- **Reading a whole page** (`harness/reading.ts`) allows lines that only leave a container ("out of
+  list"), and takes an icon's name with or without its underscores.
+- **Single letters.** The socket voice passes on nothing for a single letter that NVDA spells
+  (moving by character). Only characters NVDA says as a word ("space", "at" for `@`) reach the
+  bridge, so a test of reading by character asserts those.
+
+**Reading a whole page.** The test lists the page's texts in their visual order, by hand (the
+`reading` of `harness/page-structure.ts`): every name, and something of every line the screen reader
+reads. Between them only the screen reader's own words may be heard. So a name read twice, an icon's
+name or a line without text of the page fails it, and a new text on the page has to be added to the
+list.
+
+**Tab stops.** The test lists each page's controls by hand too (`tabStops`), with their role to find
+them and NVDA's words for their state (`STATE` in `harness/page-structure.ts`, recorded on the VM).
+Each press has to say the name and the listed states and no other, and move the focus to that
+control, shown. Past the last control and before the first, the focus leaves the page. A recording
+bridge that releases a chord's modifiers at once (before
+[#689](https://github.com/TimoSto/screenreader-speech-capture/issues/689) was fixed) at times sends
+`Shift+Tab` as `Tab`, and the walk back then fails on a stop it passed.
+
+**Elements list.** The test opens NVDA's elements list (`Insert+F7`) and lists each page's links and
+buttons by hand (`elements`). The states the list says come after a `;`, in NVDA's words, such as
+`same page` for a link to the address shown. Each type is chosen with its key and walked with
+`Down`. Every item has to have its name, states and position, and the count the list says has to be
+the number written. No two names may be the same and none vague ("click here", "more"), so each
+makes sense out of context. NVDA's dialog is in front, so its keys go with `expectedTarget: 'any'`,
+and the test closes it with `Escape`, also after a failure.
+
+**Narrow or zoomed window.** The test reads the whole page with say all three times: as opened, in a
+360px wide viewport, and zoomed to 200% with the browser's own keys (`Control+numpadplus`, reset
+with `Control+0` also after a failure). It first checks that the page is laid out narrow: below
+800px, the status chips keep only their dot. Then it checks that the same words are read in the
+same order. Not the same lines: NVDA breaks lines where they are on screen. The chips need running
+services, so Monitor has a second test in front of the stub.
 
 ## Layout and harness
 
