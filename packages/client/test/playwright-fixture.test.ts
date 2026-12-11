@@ -31,6 +31,7 @@ function testInfo(status: string, titlePath = ['a.spec.ts', 'suite', 'works']) {
     status,
     expectedStatus: 'passed',
     annotations: [],
+    errors: status === 'passed' ? [] : [{ message: 'Error: boom\n\n  at a.spec.ts:3' }],
     attach: (name, o) => {
       attachments.push({ name, body: o.body });
       return Promise.resolve();
@@ -50,7 +51,7 @@ describe('withTestSession', () => {
     const { say, client } = await setup();
     const { info, attachments } = testInfo(status);
     await say('before');
-    await withTestSession(client, info, { run: 'run 1', attach }, async () => {
+    await withTestSession(client, info, { run: 'run 1', attach, markFailures: true }, async () => {
       await say('Submit, button');
     });
     return { client, attachments };
@@ -81,10 +82,15 @@ describe('withTestSession', () => {
     const client = new SpeechCaptureClient({ baseUrl: `http://127.0.0.1:${b.httpPort}`, env });
     const { info, attachments } = testInfo('passed');
     const lines = Array.from({ length: 12 }, (_, i) => `line ${i + 1}`);
-    await withTestSession(client, info, { run: 'r', attach: 'always' }, async () => {
-      await send(b.tcpPort, lines.map((line) => `${line}\r\n`).join(''));
-      await client.waitForOutput('line 12');
-    });
+    await withTestSession(
+      client,
+      info,
+      { run: 'r', attach: 'always', markFailures: true },
+      async () => {
+        await send(b.tcpPort, lines.map((line) => `${line}\r\n`).join(''));
+        await client.waitForOutput('line 12');
+      },
+    );
     expect((await client.sessions()).currentId).toBeNull();
     expect(attachments[0]?.body).toBe(
       `[incomplete: ${TRUNCATED_HINT}]\n${lines.slice(-5).join('\n')}`,
@@ -100,11 +106,16 @@ describe('withTestSession', () => {
     const { info, attachments } = testInfo('passed');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     onTestFinished(() => warn.mockRestore());
-    await withTestSession(mine!, info, { run: 'r', attach: 'always' }, async () => {
-      await send(b.tcpPort, 'mine\r\n');
-      await mine!.waitForOutput('mine');
-      await other!.startSession('audit');
-    });
+    await withTestSession(
+      mine!,
+      info,
+      { run: 'r', attach: 'always', markFailures: true },
+      async () => {
+        await send(b.tcpPort, 'mine\r\n');
+        await mine!.waitForOutput('mine');
+        await other!.startSession('audit');
+      },
+    );
     expect((await mine!.sessions()).currentId).toBe(2);
     expect(attachments[0]?.body).toBe('mine');
     expect(info.annotations).toEqual([
@@ -115,17 +126,22 @@ describe('withTestSession', () => {
     ]);
   });
 
-  it('ends the session and attaches when the test body throws', async () => {
+  it('ends the session and attaches, with the failure marked, when the test body throws', async () => {
     const { say, client } = await setup();
     const { info, attachments } = testInfo('failed');
     await expect(
-      withTestSession(client, info, { run: 'r', attach: 'on-failure' }, async () => {
-        await say('oops');
-        throw new Error('boom');
-      }),
+      withTestSession(
+        client,
+        info,
+        { run: 'r', attach: 'on-failure', markFailures: true },
+        async () => {
+          await say('oops');
+          throw new Error('boom');
+        },
+      ),
     ).rejects.toThrow('boom');
     expect((await client.sessions()).currentId).toBeNull();
-    expect(attachments[0]?.body).toBe('oops');
+    expect(attachments[0]?.body).toBe('oops\n[marker] Test failed: Error: boom');
   });
 });
 

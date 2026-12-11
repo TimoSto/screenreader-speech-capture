@@ -64,6 +64,11 @@ export interface SpeechCaptureOptions {
   /** Attach the speech transcript of a test to the report. Default `'always'`. */
   speechCaptureAttach: AttachMode;
   /**
+   * Put a marker such as `Test failed: <first line of the error>` into the session of a test that
+   * failed, so the web UI's speech log shows where it failed. Default `true`.
+   */
+  speechCaptureMarkFailures: boolean;
+  /**
    * Give the browser window OS-level focus before each test (`setFocus`), so native keys reach
    * the page, and move the `speech` cursor past what that says. Default `true`; turn off where the
    * bridge has no native input.
@@ -150,6 +155,7 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
     speechCaptureUrl: [undefined, { option: true, scope: 'worker' }],
     speechCaptureExposeNetwork: [undefined, { option: true, scope: 'worker' }],
     speechCaptureAttach: ['always', { option: true }],
+    speechCaptureMarkFailures: [true, { option: true }],
     speechCaptureFocus: [true, { option: true }],
     speechCaptureGuard: [true, { option: true }],
 
@@ -189,10 +195,13 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
     },
 
     speech: [
-      async ({ speechClient, speechCaptureAttach }, use, testInfo) => {
+      async ({ speechClient, speechCaptureAttach, speechCaptureMarkFailures }, use, testInfo) => {
         const run = runLabel(deps.env[RUN_ENV], deps.ppid);
-        await withTestSession(speechClient, testInfo, { run, attach: speechCaptureAttach }, () =>
-          use(speechClient),
+        await withTestSession(
+          speechClient,
+          testInfo,
+          { run, attach: speechCaptureAttach, markFailures: speechCaptureMarkFailures },
+          () => use(speechClient),
         );
       },
       // Auto: the session also covers tests that only use `page`.
