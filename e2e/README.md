@@ -441,7 +441,8 @@ has are in the [reference](#screen-reader-tests-reference).
 - **Default timings.** The fixture's steps wait 5 s for the first speech and 1.5 s of quiet
   (`speechCaptureRecordDefaults` in `playwright.screenreader.config.ts`). Give a step its own times
   only where it needs others. A step that loads a page, or a say all, takes `PAGE_LOAD`
-  (`screenreader/harness/fixtures.ts`). `speech.record` has the bridge's times, so it gets its own.
+  (`screenreader/harness/fixtures.ts`). `speech.record` has the bridge's times, so it gets its own:
+  `ANNOUNCEMENT` for a change in the page that the screen reader announces by itself.
 - **A page is read once it has loaded.** NVDA does this with its browse mode setting **Automatic Say
   All on page load**; JAWS does the same (not yet tried with these tests). Leave it on: the tests
   hear what a user with the defaults hears. So the recording of a page holds its title and then
@@ -570,7 +571,7 @@ e2e/                              listed in pnpm-workspace.yaml
     stubbed/*.spec.ts             stubbed bridge
   screenreader/
     harness/
-      fixtures.ts                 the test objects and openAndListen()
+      fixtures.ts                 the test objects, openAndListen(), PAGE_LOAD, ANNOUNCEMENT
       environment.ts              reads the variables and .env.local
       preflight.ts                checks the setup before the first test
       nvda.ts                     NVDA's keys by purpose

@@ -7,7 +7,14 @@ import type { Page } from '@playwright/test';
 import type { SpeechRecorder } from '@screenreader-speech-capture/client/playwright';
 import { freePort } from '../support/ui-server.js';
 import { getConfig, listSessions } from '../ui/api.js';
-import { expect, openAndListen, PAGE_LOAD, stubbedTest, test } from './harness/fixtures.js';
+import {
+  ANNOUNCEMENT,
+  expect,
+  openAndListen,
+  PAGE_LOAD,
+  stubbedTest,
+  test,
+} from './harness/fixtures.js';
 import { testAddress } from './harness/environment.js';
 import { follow, tabIn, tabTo, type Keys } from './harness/keys.js';
 import {
@@ -70,21 +77,15 @@ stubbedTest(
     // And the speech test: listening, then the voice's speech arrives.
     const listen = await tabToListen(keys);
     expect(listen).toSay({ words: 'Listen' });
-    const listening = await speech.record(
-      async () => {
-        await recordKeys(nvda.enter);
-        await expect(status(page, 'Listening.')).toBeVisible();
-      },
-      { firstWithin: 3000, quietFor: 1500 },
-    );
+    const listening = await speech.record(async () => {
+      await recordKeys(nvda.enter);
+      await expect(status(page, 'Listening.')).toBeVisible();
+    }, ANNOUNCEMENT);
     expect(listening).toSay({ words: 'Listening.' });
-    const heard = await speech.record(
-      async () => {
-        stub.say('Window title of the test');
-        await expect(status(page, 'Speech arrived.')).toBeVisible();
-      },
-      { firstWithin: 3000, quietFor: 1500 },
-    );
+    const heard = await speech.record(async () => {
+      stub.say('Window title of the test');
+      await expect(status(page, 'Speech arrived.')).toBeVisible();
+    }, ANNOUNCEMENT);
     expect(heard).toSay({ words: 'Speech arrived.' });
   },
 );

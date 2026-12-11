@@ -4,7 +4,13 @@
 // the bridge's machine (`localTest`); only the feedback loop itself needs the UI installed on the
 // VM, which these tests only read.
 import { getEntries, startSession } from '../../ui/api.js';
-import { expect, localTest, installedTest, openAndListen } from '../harness/fixtures.js';
+import {
+  ANNOUNCEMENT,
+  expect,
+  localTest,
+  installedTest,
+  openAndListen,
+} from '../harness/fixtures.js';
 import { logRows, sayLines } from '../harness/monitor.js';
 import { nvda } from '../harness/nvda.js';
 import {
@@ -115,7 +121,7 @@ withRow(
     expect(table).not.toSay([{ words: ROW }, { words: 'Spoken text' }]);
 
     const row = logRows(page).filter({ hasText: ROW });
-    const clicked = await speech.record(() => row.click(), { firstWithin: 3000, quietFor: 1500 });
+    const clicked = await speech.record(() => row.click(), ANNOUNCEMENT);
     expect(clicked).not.toSay({ words: ROW });
     // The log lets go of the focus a click gives it.
     await expect(page.locator('.scroll')).not.toBeFocused();
