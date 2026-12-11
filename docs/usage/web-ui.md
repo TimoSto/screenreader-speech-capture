@@ -131,6 +131,9 @@ The main area. It shows the entries of the selected session, oldest first, newes
 - An open dialog closes without doing anything when its button disappears from the log. **Clear
   speech** and **Delete session** also close when the log switches to another scope, for example
   while following the current session, so a confirmation never hits another one.
+- When **Clear speech** leaves its button disabled, or **Delete session** takes its button away
+  with the session, the focus goes to the log's heading, which says which log is shown, instead of
+  falling to the page. After **Cancel** it goes back to the button.
 
 Planned, not implemented yet *(planned, [M5](../ROADMAP.md#m5-web-ui-))*:
 

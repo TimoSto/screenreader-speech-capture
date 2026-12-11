@@ -345,6 +345,42 @@ describe('SpeechLog dialogs when the log changes under them', () => {
     await expect.element(page.getByLabelText('Label')).toHaveValue('step 4');
   });
 
+  const heading = (name: string) => page.getByRole('heading', { level: 2, name });
+
+  it('gives the focus to the heading when a clear leaves Clear speech unavailable', async () => {
+    const screen = await render(SpeechLog, props(only('canClear')));
+    await page.getByRole('button', { name: 'Clear speech' }).click();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect.poll(openDialogs).toBe(0);
+    await screen.rerender({ entries: [] });
+    await expect.element(page.getByRole('button', { name: 'Clear speech' })).toBeDisabled();
+    await expect.poll(() => document.activeElement).toBe(heading('Checkout flow #3').element());
+  });
+
+  it('gives the focus to the heading of the log shown after Delete session', async () => {
+    const onDelete = vi.fn(() => Promise.resolve());
+    const screen = await render(SpeechLog, props({ ...only('canDelete'), onDelete }));
+    await page.getByRole('button', { name: 'Delete session' }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    // The page shows the next session, which can't be deleted, before the dialog has closed.
+    await vi.waitFor(() => expect(onDelete).toHaveBeenCalledOnce());
+    await screen.rerender({ scope: 4, heading: 'Another run #4', canDelete: false });
+    await expect.poll(openDialogs).toBe(0);
+    await expect.poll(() => document.activeElement).toBe(heading('Another run #4').element());
+  });
+
+  it('leaves the focus on Clear speech after Cancel', async () => {
+    await render(SpeechLog, props(only('canClear')));
+    const clear = page.getByRole('button', { name: 'Clear speech' });
+    await clear.click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect.poll(openDialogs).toBe(0);
+    // The host, not its inner button that the locator finds.
+    await expect
+      .poll(() => document.activeElement?.getAttribute('aria-label'))
+      .toBe('Clear speech');
+  });
+
   it('stays open while the log only gets new speech', async () => {
     const screen = await render(SpeechLog, props(only('canClear')));
     await page.getByRole('button', { name: 'Clear speech' }).click();
