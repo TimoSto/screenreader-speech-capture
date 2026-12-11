@@ -242,14 +242,10 @@ export const railLinks = (samePage?: 'Monitor' | 'Settings' | 'Setup'): Listed[]
     ...(name === samePage ? { states: ['same page'] } : {}),
   }));
 
-/**
- * A name as the elements list says it (recorded on the VM): NVDA leaves out the space before a
- * `(` and names a `+`.
- */
+/** A name as the elements list says it (recorded on the VM): NVDA names a `+`. */
 const asListed = (name: string): string =>
   name
     .replace(/\s*\+\s*/g, ' plus ')
-    .replace(/\s*\(/g, '(')
     .replace(/\s+/g, ' ')
     .trim();
 

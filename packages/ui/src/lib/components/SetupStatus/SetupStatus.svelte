@@ -54,13 +54,22 @@
         <md-icon aria-hidden="true">{ICONS[row.tone]}</md-icon>
         <span class="label">{row.label}</span>
         <span class="state">
-          {#if row.tone === 'warning'}<span class="visually-hidden">Warning:</span>{/if}
-          {row.state}
+          <!-- The screen reader's text is whole in the hidden span, with its spaces: Chrome drops a
+               space at the edge of a hidden span, which ran words together ("robotjson GitHub"). -->
+          {#if row.tone === 'warning'}
+            <span class="visually-hidden">Warning: {row.state}</span><span aria-hidden="true">
+              {row.state}
+            </span>
+          {:else}
+            {row.state}
+          {/if}
           {#if row.library !== null}
             {@const { name, href } = row.library}
             <span>
               ({#if href === null}{name}{:else}<ExternalLink {href}>
-                  {name}<span class="visually-hidden"> on GitHub</span>
+                  <span aria-hidden="true">{name}</span><span class="visually-hidden">
+                    {name} on GitHub
+                  </span>
                 </ExternalLink>{/if})
             </span>
           {/if}
@@ -68,11 +77,15 @@
             <span class="help">
               {#if 'href' in row.help}
                 <ExternalLink href={row.help.href}>
-                  {row.help.label}<span class="visually-hidden"> (help for {row.label})</span>
+                  <span aria-hidden="true">{row.help.label}</span><span class="visually-hidden">
+                    {row.help.label} (help for {row.label})
+                  </span>
                 </ExternalLink>
               {:else}
                 <ScreenReaderLink>
-                  {row.help.label}<span class="visually-hidden"> (help for {row.label})</span>
+                  <span aria-hidden="true">{row.help.label}</span><span class="visually-hidden">
+                    {row.help.label} (help for {row.label})
+                  </span>
                 </ScreenReaderLink>
               {/if}
             </span>
