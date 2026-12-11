@@ -53,10 +53,7 @@ test(
   'the heading keys walk one level 1 heading and the sections below it',
   walksHeadings(notFound),
 );
-test(
-  'reading the whole page gives the visual order, with nothing twice, no icon names and no empty items',
-  readsWholePage(notFound),
-);
+test('reading the whole page gives the visual order', readsWholePage(notFound));
 test(
   'Tab and Shift+Tab reach every control and no hidden one, each with its name and state',
   walksTabStops(notFound),

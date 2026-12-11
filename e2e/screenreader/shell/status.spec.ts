@@ -12,12 +12,8 @@ type State = ServiceStatusDto['state'];
 
 /** Puts Playwright and MCP into these states; returns what their chips say. */
 function services(stub: StubBridge, playwright: State, mcp: State) {
+  stub.setServices(playwright, mcp);
   const { status } = stub;
-  stub.status = {
-    ...status,
-    playwright: { ...status.playwright, state: playwright },
-    mcp: { ...status.mcp, state: mcp },
-  };
   return {
     playwright: `Playwright ${status.playwright.version}, ${playwright}`,
     mcp: `MCP ${status.mcp.version}, ${mcp}`,

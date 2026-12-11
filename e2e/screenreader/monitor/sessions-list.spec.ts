@@ -316,7 +316,8 @@ test('a session another client starts or ends moves no focus and says nothing', 
   await expect(focused).toBeFocused();
 });
 
-test('the collapse button says whether the pane is expanded, keeps the focus, and hides the options', async ({
+// The collapse button says whether the pane is expanded, keeps the focus, and hides the options.
+test('the collapse button of the sessions pane', async ({
   page,
   speech,
   bridge,

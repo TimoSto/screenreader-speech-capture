@@ -105,8 +105,10 @@ stubbedTest(
   },
 );
 
+// Speech that arrives is announced, never read out; the list of what arrived can be read
+// afterwards.
 stubbedTest(
-  'speech that arrives is announced, never read out; the list of what arrived can be read afterwards',
+  'speech that arrives is announced, not read out',
   async ({ page, speech, stub, recordKeys, walkKeys, walkTo }) => {
     await openAndListen(page, speech, PATH);
     await tabToListen({ recordKeys, walkTo });

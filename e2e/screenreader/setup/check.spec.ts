@@ -42,8 +42,10 @@ function mixedStatus(stub: StubBridge) {
   };
 }
 
+// Each status row is read with label and state, warnings as "Warning"; its links say what they
+// belong to.
 stubbedTest(
-  'each status row is read with label and state, warnings as "Warning"; its links say what they belong to',
+  'the status rows and their links',
   async ({ page, speech, stub, recordKeys, walkKeys, walkTo }) => {
     mixedStatus(stub);
     await openAndListen(page, speech, PATH);

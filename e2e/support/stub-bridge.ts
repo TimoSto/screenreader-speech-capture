@@ -142,6 +142,8 @@ export interface StubBridge {
   readonly url: string;
   /** What `GET /status` answers. Starts as an idle, healthy bridge. */
   status: StatusDto;
+  /** Puts Playwright and MCP (by default the same as Playwright) into these states; the rest of `status` stays. */
+  setServices(playwright: ServiceStatusDto['state'], mcp?: ServiceStatusDto['state']): void;
   /** What `GET /sessions` answers. Starts without any. */
   sessions: SessionListDto;
   /** The requests received, oldest first. */
@@ -315,6 +317,13 @@ export async function startStubBridge(): Promise<StubBridge> {
     },
     set status(next) {
       status = checked(StatusSchema, next);
+    },
+    setServices: (playwright, mcp = playwright) => {
+      status = checked(StatusSchema, {
+        ...status,
+        playwright: { ...status.playwright, state: playwright },
+        mcp: { ...status.mcp, state: mcp },
+      });
     },
     get sessions() {
       return sessions;

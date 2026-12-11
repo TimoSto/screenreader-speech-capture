@@ -49,7 +49,8 @@ async function sessionWithEntry(
   return session;
 }
 
-test('the toolbar says its name and each button its own; Clear speech is unavailable on an empty log', async ({
+// The toolbar says its name and each button its own; Clear speech is unavailable on an empty log.
+test('the log toolbar and its buttons are named', async ({
   page,
   speech,
   bridge,
@@ -112,13 +113,9 @@ test("actions a scope doesn't have aren't there", async ({
   await expect(logToolbar(page).getByRole('button')).toHaveCount(1);
 });
 
-test('Add marker opens a dialog with its title and the help of its required label; an empty label is heard; the focus returns', async ({
-  page,
-  speech,
-  bridge,
-  recordKeys,
-  walkTo,
-}) => {
+// Add marker opens a dialog with its title and the help of its required label; an empty label is
+// heard; the focus returns.
+test('the Add marker dialog', async ({ page, speech, bridge, recordKeys, walkTo }) => {
   await openAndListen(page, speech);
   await tabToToolbar({ recordKeys, walkTo }, OUTSIDE);
 
@@ -159,13 +156,9 @@ stubbedTest(
   },
 );
 
-test("Clear speech says which session and that it can't be undone; the focus isn't lost when the button becomes unavailable", async ({
-  page,
-  speech,
-  bridge,
-  recordKeys,
-  walkTo,
-}) => {
+// Clear speech says which session and that it can't be undone; the focus isn't lost when the button
+// becomes unavailable.
+test('the Clear speech dialog', async ({ page, speech, bridge, recordKeys, walkTo }) => {
   const session = await sessionWithEntry(bridge, 'checkout test');
   await openAndListen(page, speech);
   await tabToToolbar({ recordKeys, walkTo }, numbered('checkout test', session.id));
@@ -187,13 +180,9 @@ test("Clear speech says which session and that it can't be undone; the focus isn
   expect(cleared).toSay(numbered('checkout test', session.id));
 });
 
-test("Delete session says which session and that it can't be undone; afterwards the log shown is heard and the focus isn't lost", async ({
-  page,
-  speech,
-  bridge,
-  recordKeys,
-  walkTo,
-}) => {
+// Delete session says which session and that it can't be undone; afterwards the log shown is heard
+// and the focus isn't lost.
+test('the Delete session dialog', async ({ page, speech, bridge, recordKeys, walkTo }) => {
   const older = await sessionWithEntry(bridge, 'older test', { ended: true });
   const live = await sessionWithEntry(bridge, 'live test');
   await openAndListen(page, speech, `./?session=${older.id}`);

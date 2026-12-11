@@ -1,25 +1,11 @@
-import type { ServiceStatusDto } from '@screenreader-speech-capture/shared';
 import type { Page } from '@playwright/test';
-import type { StubBridge } from '../../support/stub-bridge.js';
 import { expect, open, test } from './fixtures.js';
-
-type State = ServiceStatusDto['state'];
-
-/** Puts Playwright and MCP into these states. */
-function services(stub: StubBridge, playwright: State, mcp: State): void {
-  const { status } = stub;
-  stub.status = {
-    ...status,
-    playwright: { ...status.playwright, state: playwright },
-    mcp: { ...status.mcp, state: mcp },
-  };
-}
 
 const chips = (page: Page) =>
   page.getByRole('list', { name: 'Bridge status' }).getByRole('listitem');
 
 test('a starting and a running service each have a chip', async ({ page, stub }) => {
-  services(stub, 'starting', 'running');
+  stub.setServices('starting', 'running');
 
   await open(page);
 
@@ -30,7 +16,7 @@ test('a crashed and a failed service are shown, and said by their chips alone', 
   page,
   stub,
 }) => {
-  services(stub, 'crashed', 'failed');
+  stub.setServices('crashed', 'failed');
 
   await open(page);
 
@@ -41,7 +27,7 @@ test('a crashed and a failed service are shown, and said by their chips alone', 
 });
 
 test('a service that is off has no chip', async ({ page, stub }) => {
-  services(stub, 'stopped', 'running');
+  stub.setServices('stopped', 'running');
 
   await open(page);
 

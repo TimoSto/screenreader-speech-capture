@@ -26,12 +26,9 @@ function tabToButton(keys: Keys, name: SayPattern) {
   return tabIn(keys, /^Sessions\b/, name, { max: 4 });
 }
 
-test('Start a session opens a dialog that says its title and focuses the name; both fields are read with their help', async ({
-  page,
-  speech,
-  recordKeys,
-  walkTo,
-}) => {
+// Start a session opens a dialog that says its title and focuses the name; both fields are read
+// with their help.
+test('the Start a session dialog', async ({ page, speech, recordKeys, walkTo }) => {
   await openAndListen(page, speech);
   await tabToButton({ recordKeys, walkTo }, { words: 'Start a session' });
 
@@ -89,13 +86,8 @@ stubbedTest(
   },
 );
 
-test('after the start the focus is on End session with its number, and the session is in the list', async ({
-  page,
-  speech,
-  bridge,
-  recordKeys,
-  walkTo,
-}) => {
+// After the start the focus is on End session with its number, and the session is in the list.
+test('after starting a session', async ({ page, speech, bridge, recordKeys, walkTo }) => {
   await openAndListen(page, speech);
   await tabToButton({ recordKeys, walkTo }, { words: 'Start a session' });
   await openDialog({ recordKeys, walkTo }, page);
@@ -140,13 +132,8 @@ test('ending asks with title and consequence; afterwards the focus is on Start a
   expect((await listSessions(bridge)).currentId).toBeNull();
 });
 
-test('ending a session without entries asks to drop it; afterwards the focus is on Start a session', async ({
-  page,
-  speech,
-  bridge,
-  recordKeys,
-  walkTo,
-}) => {
+// Ending a session without entries asks to drop it; afterwards the focus is on Start a session.
+test('ending a session without entries', async ({ page, speech, bridge, recordKeys, walkTo }) => {
   const session = await startSession(bridge, 'empty test');
   await openAndListen(page, speech);
   await tabToButton({ recordKeys, walkTo }, { words: 'End session' });
@@ -161,7 +148,9 @@ test('ending a session without entries asks to drop it; afterwards the focus is 
   expect((await listSessions(bridge)).sessions).toEqual([]);
 });
 
-test('Escape and Cancel close the start dialog, start nothing and return the focus; the page behind it is not read', async ({
+// Escape and Cancel close the start dialog, start nothing and return the focus; the page behind it
+// is not read.
+test('Escape and Cancel in the start dialog', async ({
   page,
   speech,
   bridge,

@@ -103,14 +103,9 @@ async function addMarker(keys: Keys, page: Page, speech: SpeechRecorder, label: 
   await expect(button(page, 'Add marker')).toBeFocused();
 }
 
-test('explore a page by hand: start a session, add markers, read the log, end it, find it again and delete it', async ({
-  page,
-  speech,
-  bridge,
-  recordKeys,
-  walkKeys,
-  walkTo,
-}) => {
+// Explore a page by hand: start a session, add markers, read the log, end it, find it again and
+// delete it.
+test('explore a page by hand', async ({ page, speech, bridge, recordKeys, walkKeys, walkTo }) => {
   const keys = { recordKeys, walkTo };
   await openAndListen(page, speech);
 
@@ -179,7 +174,9 @@ test.describe('with the speech port from the config file', () => {
     },
   });
 
-  test("change the TCP port and add the new voice's command: save, read what waits for a restart, restart, check again", async ({
+  // Change the TCP port and add the new voice's command: save, read what waits for a restart,
+  // restart, check again.
+  test('change the TCP port', async ({
     page,
     speech,
     bridge,
