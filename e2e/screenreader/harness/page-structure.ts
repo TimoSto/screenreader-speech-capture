@@ -20,10 +20,12 @@ export interface PageStructure {
   readonly sections: readonly Section[];
   /**
    * The texts of the main area in its visual order, as reading the whole page has to say them: the
-   * names and texts the page sets, each where it is shown and as often. Every line the screen
-   * reader reads holds one, and every name is in it. Where the screen reader speaks a symbol (`+`,
-   * `→`, `--`, `@`, `/`), the list holds the words around it. The banner and the rail before it are
-   * the same on every page (`SHELL`).
+   * names and texts the page sets, each where it is shown and as often. Between them only the
+   * screen reader's own words (roles, states) may be heard, so a text said twice is listed twice
+   * ({@link reviewReading} in harness/reading.ts). Every line the screen reader reads holds one,
+   * and every name is in it. Where the screen reader speaks a symbol (`+`, `→`, `--`, `@`, `/`),
+   * the list holds the words around it. The banner and the rail before it are the same on every
+   * page (`SHELL`).
    */
   readonly reading: readonly string[];
   /**
