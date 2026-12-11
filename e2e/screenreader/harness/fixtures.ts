@@ -1,6 +1,11 @@
 // The screen reader tests' `test` objects (e2e/README.md#screen-reader). Each is the client's
 // Playwright fixture, which drives a browser on the VM and records the screen reader; they differ in
-// the UI that `open(page)` opens.
+// the UI that `open(page)` opens. Their fixtures come from three places:
+// - `speech`, `recordKeys`, `walkKeys`, `walkTo`, `expectWalk`: the client's fixture
+//   (`@screenreader-speech-capture/client/playwright`), on the recording bridge on the VM;
+// - `bridge`, `bridgeOptions`, `speechLog`, `mounted`: the UI tests' `ui/fixtures.ts`, with `bridge`
+//   replaced here by one without native input;
+// - `stub`: `ui/stubbed/fixtures.ts`.
 import { mergeTests, type Page } from '@playwright/test';
 import { LOCAL_HEADER } from '@screenreader-speech-capture/shared';
 import {
@@ -39,10 +44,10 @@ export const test = mergeTests(speechTest, bridgeTest).extend({
 
 /**
  * The UI in front of the bridge under test, as if opened on the bridge's own machine: the browser
- * sends the header the bridge sets on such a request, and the log is hidden from the screen reader.
- * The installed UI hides it for real, but it is the VM's build, not the one under test.
+ * sends `LOCAL_HEADER`, as the bridge does for such a request, so the UI hides its log from the
+ * screen reader. The installed UI hides it for real, but it is the VM's build, not the one under test.
  */
-export const hiddenTest = test.extend({
+export const localTest = test.extend({
   page: async ({ page }, use) => {
     await page.setExtraHTTPHeaders({ [LOCAL_HEADER]: '1' });
     await use(page);
@@ -56,8 +61,11 @@ export const stubbedTest = mergeTests(speechTest, stubTest).extend({
   },
 });
 
-/** The UI in front of `stub`, as if opened on the bridge's own machine (see `hiddenTest`). */
-export const hiddenStubbedTest = stubbedTest.extend({
+/**
+ * The UI in front of `stub`, as if opened on the bridge's own machine: the log is hidden (see
+ * `localTest`).
+ */
+export const localStubbedTest = stubbedTest.extend({
   page: async ({ page }, use) => {
     await page.setExtraHTTPHeaders({ [LOCAL_HEADER]: '1' });
     await use(page);

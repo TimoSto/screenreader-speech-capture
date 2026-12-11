@@ -44,8 +44,8 @@ They run by hand against a VM:
    `E2E_CHANNEL`. Apart from the voice, leave NVDA's settings at their defaults: the tests rely on
    *Automatic Say All on page load* (browse mode), *Landmarks and regions* (document formatting),
    and the default punctuation/symbol level and verbosity, which decide how an utterance is split
-   into parts ([landmark patterns](#screen-reader-tests-reference)). Take a snapshot of the VM once it is set up, and go
-   back to it when a run fails for no reason in the page.
+   into parts ([landmark patterns](#screen-reader-tests-reference)). Take a snapshot of the VM once
+   it is set up, and go back to it when a run fails for no reason in the page.
 2. On the test machine: copy `.env.example` to `.env.local` (gitignored) and set the bridge's URL
    (`SR_SPEECH_URL`) and this machine's address as the VM sees it (`E2E_TEST_HOST`). A variable set
    in the shell wins.
@@ -185,7 +185,9 @@ Two bridges take part. The **recording bridge** is the one installed on the VM: 
 takes the screen reader's keys and records what the screen reader says. The **bridge under test** is
 a second one, which the test starts on the test machine and feeds with a fake voice, with a
 standalone UI server in front of it. The [stub](#ui-stubbed-bridge) takes its place for what a real
-bridge can't produce on demand.
+bridge can't produce on demand. In the tests, the `bridge` fixture is the bridge under test and
+`stub` the stub; the recording bridge has no fixture: the client's fixture reaches it at
+`SR_SPEECH_URL`.
 
 The second bridge lets a test start and delete sessions, save settings or stop the bridge without
 touching the recording. Its UI also shows the log to the screen reader, and reading it adds nothing
@@ -225,7 +227,7 @@ can't type or move windows on the test machine: it is started with `nativeInput:
 A UI [hides its log](../docs/usage/web-ui.md#accessibility-of-the-ui-itself) only when it is opened
 on its bridge's own machine: the bridge marks such a request with a header (`LOCAL_HEADER` of
 `shared`), which the UI reads. The UI installed on the VM is the VM's build, not the one under test,
-so the tests of that view send the header themselves to the UI under test (`hiddenTest`). Only the
+so the tests of that view send the header themselves to the UI under test (`localTest`). Only the
 feedback loop needs the real one: that test opens `<SR_SPEECH_URL>/ui/`, the UI installed on the VM,
 and only reads it.
 
@@ -237,13 +239,57 @@ opens its own `/ui/`; opened from the VM, it shows the log.
 `screenreader/harness/fixtures.ts` has a `test` for each, all with the client's fixture, so
 `open(page)` opens that UI:
 
-| `test`              | The UI in front of                                       |
-| ------------------- | -------------------------------------------------------- |
-| `test`              | a bridge under test (`bridge`)                           |
-| `hiddenTest`        | a bridge under test, as if opened on its machine: no log |
-| `hiddenStubbedTest` | the stub, as if opened on its bridge's machine           |
-| `stubbedTest`       | the stub (`stub`)                                        |
-| `installedTest`     | the recording bridge, its own `/ui/`                     |
+| `test`             | The UI in front of                                                  |
+| ------------------ | ------------------------------------------------------------------- |
+| `test`             | a bridge under test (`bridge`)                                      |
+| `localTest`        | a bridge under test, as if opened on its machine: the log is hidden |
+| `localStubbedTest` | the stub, as if opened on its bridge's machine: the log is hidden   |
+| `stubbedTest`      | the stub (`stub`)                                                   |
+| `installedTest`    | the recording bridge, its own `/ui/`                                |
+
+Their fixtures come from three places: `speech`, `recordKeys`, `walkKeys`, `walkTo` and
+`expectWalk` from the client's fixture; `bridge`, `bridgeOptions`, `speechLog` and `mounted` from
+the UI tests' `ui/fixtures.ts` (`bridge` without native input here); `stub` from
+`ui/stubbed/fixtures.ts`.
+
+#### A test, step by step
+
+From `screenreader/monitor/log-actions.spec.ts`, shortened. Each comment names the
+[rule](#screen-reader-tests) the step follows. `OUTSIDE` is that spec's pattern for the row of
+records outside sessions; the helpers come from `screenreader/harness/`.
+
+```ts
+test('Clear speech is listed but unavailable on an empty log', async ({
+  page,
+  speech,
+  bridge,
+  recordKeys,
+  walkTo,
+}) => {
+  // Open the page and wait until NVDA has read all of it.
+  await openAndListen(page, speech);
+
+  // A walk starts somewhere visible: the top, then NVDA's key for the next button.
+  await recordKeys(nvda.top);
+  const listed = await walkTo(nvda.nextButton, { words: 'Clear speech' });
+  // A state in NVDA's words (`STATE`); role words are never asserted.
+  expect(listed).toSay(STATE.unavailable);
+
+  // Each key is a step of its own, asserted with the client's matchers.
+  const first = await tabToToolbar({ recordKeys, walkTo }, OUTSIDE);
+  expect(first).toSay({ words: 'Add marker' });
+  const past = await recordKeys(nvda.tab);
+  expect(past).not.toSay({ words: 'Clear speech' });
+
+  // A change happens on the bridge under test; wait for the page's sign before the next key.
+  await sayLine(bridge, 'something to clear');
+  await expect(button(page, 'Clear speech')).not.toHaveAttribute('disabled');
+  const back = await recordKeys(nvda.shiftTab);
+  expect(back).toSay({ words: 'Clear speech' });
+  // Not only speech: the page shows where the focus is.
+  await expect(button(page, 'Clear speech')).toBeFocused();
+});
+```
 
 #### A test, step by step
 
@@ -560,7 +606,7 @@ The fake voice speaks the socket voice's
 | read the speech log                         | the `speechLog` fixture                                                                                     |
 | know which UI the test has                  | the `mounted` option, set by the project                                                                    |
 | script what the bridge answers              | the `stub` fixture (`ui/stubbed/fixtures.ts`)                                                               |
-| get the VM's browser on a UI                | `test`, `stubbedTest`, `installedTest` or a hidden one (`screenreader/harness/fixtures.ts`)                 |
+| get the VM's browser on a UI                | `test`, `stubbedTest`, `installedTest`, `localTest` or `localStubbedTest` (`screenreader/harness/fixtures.ts`)                 |
 | send a screen reader command                | `recordKeys(nvda.readTitle)` (`screenreader/harness/nvda.ts`), its `.text`                                  |
 | open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/harness/fixtures.ts`)                                          |
 | get to an element by key                    | `tabTo`, `tabIn` (landmark, then `Tab`), `toHeading`, `follow` (`screenreader/harness/keys.ts`)             |
