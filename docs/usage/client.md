@@ -244,6 +244,7 @@ Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })
 | `speechCaptureExposeNetwork` | Not set | Playwright's `exposeNetwork`: hosts of the test machine the VM's browser may reach, such as `'<loopback>'` ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)). |
 | `speechCaptureFocus` | `true` | Focus the browser window before each test. Set `false` where the bridge has no native input. With `false`, a test that doesn't use `page` opens no browser page. |
 | `speechCaptureGuard` | `true` | Send the keys of `pressKeys` / `recordKeys` only while the bridge's browser is in front ([Keys and the target window](#keys-and-the-target-window)). |
+| `speechCaptureFirstWithin` | Not set: the bridge's 2000 ms | How long `recordKeys` and `recordClick` (so also `walkKeys` and `expectWalk`) wait for the first speech, where a call gives no `firstWithin` of its own ([Writing robust tests](writing-tests.md#avoid-flaky-runs)). |
 | `speechCaptureAttach` | `'always'` | When to attach the transcript: `'always'`, `'on-failure'` or `'off'`. |
 | `speechCaptureMarkFailures` | `true` | Put a marker into the session of a test that failed ([Sessions and the transcript](#sessions-and-the-transcript)). |
 

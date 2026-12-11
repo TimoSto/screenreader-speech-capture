@@ -25,6 +25,7 @@ import { playwrightConnectOptions } from '../../../domain/playwright-endpoint.js
 import { RUN_ENV, runLabel } from '../../../domain/run-label.js';
 import { checkServerVersion } from './check-version.js';
 import { expectWalk, type ExpectWalkOptions } from './expect-walk.js';
+import { withFirstWithin } from './first-within.js';
 import { focusAndDrain } from './focus.js';
 import { readFocused } from './focused-element.js';
 import { keyGuard } from './key-guard.js';
@@ -81,6 +82,13 @@ export interface SpeechCaptureOptions {
    * screen reader's dialogs, or pass `expectedTarget: 'any'` to one call.
    */
   speechCaptureGuard: boolean;
+  /**
+   * Milliseconds `recordKeys` and `recordClick` (so also `walkKeys` and `expectWalk`) wait for the
+   * first speech, where a call gives no `firstWithin` of its own. Not set: the bridge's default,
+   * 2000. Raise it where the screen reader can be slow to answer, such as on a page that changes
+   * every second.
+   */
+  speechCaptureFirstWithin: number | undefined;
 }
 
 /** The page-bound native input fixtures (docs/usage/native-input.md). */
@@ -158,6 +166,7 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
     speechCaptureMarkFailures: [true, { option: true }],
     speechCaptureFocus: [true, { option: true }],
     speechCaptureGuard: [true, { option: true }],
+    speechCaptureFirstWithin: [undefined, { option: true }],
 
     speechBridgeUrl: [
       async ({ speechCaptureUrl }, use, workerInfo) => {
@@ -219,9 +228,12 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
         speechClient.pressKeys(keys, await speechKeyOptions(options)),
       );
     },
-    recordKeys: async ({ speechClient, speechKeyOptions }, use) => {
+    recordKeys: async ({ speechClient, speechKeyOptions, speechCaptureFirstWithin }, use) => {
       await use(async (keys, options) =>
-        speechClient.recordKeys(keys, await speechKeyOptions(options)),
+        speechClient.recordKeys(
+          keys,
+          withFirstWithin(await speechKeyOptions(options), speechCaptureFirstWithin),
+        ),
       );
     },
     walkKeys: async ({ recordKeys, page }, use) => {
@@ -234,8 +246,10 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
         expectWalk({ recordKeys, readFocused: () => readFocused(page) }, key, stops, options),
       );
     },
-    recordClick: async ({ speechClient }, use) => {
-      await use((point, options) => speechClient.recordClick(point, options));
+    recordClick: async ({ speechClient, speechCaptureFirstWithin }, use) => {
+      await use((point, options) =>
+        speechClient.recordClick(point, withFirstWithin(options ?? {}, speechCaptureFirstWithin)),
+      );
     },
     setFocus: async ({ speechClient, page }, use) => {
       await use(() => speechClient.setFocus(page, { reload: true }));
