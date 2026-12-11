@@ -1,5 +1,6 @@
 // The titles of the fixture's `test.step`s (docs/usage/client.md#steps-in-the-report). A step's
 // title is fixed when it starts, so what a press said is the title of an empty step inside it.
+import { normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ScreenPoint } from '../../../domain/native-input.js';
 import { describePattern, type SayPattern } from '../../../domain/say-pattern.js';
@@ -59,8 +60,9 @@ export interface StepLocation {
 const FRAME = /^\s*at (?:.*? \()?(.+?):(\d+):(\d+)\)?$/;
 
 /**
- * The caller of the function that made `error`: the second frame of its stack. `undefined` when the
- * stack can't be read, so Playwright finds a location itself.
+ * The caller of the function that made `error`: the second frame of its stack, as a path with the
+ * platform's separators (a source-mapped stack on Windows has `D:/…`). `undefined` when the stack
+ * can't be read, so Playwright finds a location itself.
  */
 export function callerOf(error: Error): StepLocation | undefined {
   const frames = (error.stack ?? '').split('\n').filter((line) => /^\s*at /.test(line));
@@ -68,7 +70,7 @@ export function callerOf(error: Error): StepLocation | undefined {
   if (match === null) return undefined;
   const [, file, line, column] = match as unknown as [string, string, string, string];
   return {
-    file: file.startsWith('file://') ? fileURLToPath(file) : file,
+    file: file.startsWith('file://') ? fileURLToPath(file) : normalize(file),
     line: Number(line),
     column: Number(column),
   };

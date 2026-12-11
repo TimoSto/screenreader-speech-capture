@@ -1,4 +1,5 @@
-import { fileURLToPath } from 'node:url';
+import { normalize, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   callerOf,
@@ -39,15 +40,22 @@ describe('callerOf', () => {
 
   it('reads the second frame, named or not, path or file URL', () => {
     expect(callerOf(stack('    at f (/a/fixture.ts:1:2)', '    at /a/b.spec.ts:81:3'))).toEqual({
-      file: '/a/b.spec.ts',
+      file: normalize('/a/b.spec.ts'),
       line: 81,
       column: 3,
     });
+    // An absolute path of this platform: a file URL without a drive letter is invalid on Windows.
+    const spaced = resolve('/a/b c.ts');
+    const url = pathToFileURL(spaced).href;
     expect(
-      callerOf(
-        stack('    at f (/a/fixture.ts:1:2)', '    at async helper (file:///a/b%20c.ts:7:9)'),
-      ),
-    ).toEqual({ file: '/a/b c.ts', line: 7, column: 9 });
+      callerOf(stack('    at f (/a/fixture.ts:1:2)', `    at async helper (${url}:7:9)`)),
+    ).toEqual({ file: spaced, line: 7, column: 9 });
+  });
+
+  it('gives a path with the platform separators', () => {
+    expect(callerOf(stack('    at f (x:1:2)', '    at D:/a/b.spec.ts:4:5'))?.file).toBe(
+      normalize('D:/a/b.spec.ts'),
+    );
   });
 
   it('gives undefined for a stack it cannot read', () => {
