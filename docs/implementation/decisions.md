@@ -1409,3 +1409,16 @@ focus or both were wrong. The walk still ends at the first stop not met, like `w
 no option to collect every mismatch. `say` ignores case and extra whitespace, like the waits'
 `normalize: true`, because the expected names come from the design, not from the reader's casing;
 `walkKeys`' `until` stays case-sensitive as released.
+
+## Text only a screen reader hears is whole in its hidden span
+
+Some of the UI's names have a part that is only for the screen reader: "Marker:" before a marker's
+label, "Warning:" before a state, "on GitHub" after a library and "(help for …)" after a help link,
+in a `visually-hidden` span. Chrome drops a space at the edge of such a span from the text it gives
+the screen reader, so the words ran together: NVDA said "Marker:step 2", "robotjson Git Hub" and
+"Select the voice(help for Voice connected)" (#711, #715). Playwright's and the component tests'
+accessible names keep the space, so only the screen reader tests heard it.
+
+So the hidden span holds the whole text, with the spaces inside it ("robotjs on GitHub"), and the
+visible part beside it is `aria-hidden`. A no-break space at the edge was tried first and changed the
+row's visible text, which the UI tests read (#710, #711).
