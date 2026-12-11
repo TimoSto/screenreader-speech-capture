@@ -1,7 +1,9 @@
 // The speech fixture next to a suite's own fixtures
 // (docs/usage/client.md#adding-it-to-an-existing-suite).
-import { expect, mergeTests } from '@playwright/test';
-import { test as speechTest } from '@screenreader-speech-capture/client/playwright';
+import { mergeTests } from '@playwright/test';
+// The client's `expect` is Playwright's with the speech matchers (`toSay`, `toSayInOrder`). With an
+// `expect` of your own, combine them with `mergeExpects`.
+import { expect, test as speechTest } from '@screenreader-speech-capture/client/playwright';
 import { test as appTest } from './app-fixtures.js';
 
 const test = mergeTests(speechTest, appTest).extend({
@@ -16,6 +18,6 @@ const test = mergeTests(speechTest, appTest).extend({
 test.setTimeout(90_000);
 
 test('a control behind the sign-in is announced', async ({ app, speech }) => {
-  const { text } = await speech.record(() => app.newOrder.focus());
-  expect(text).toMatch(/New order/);
+  const focused = await speech.record(() => app.newOrder.focus());
+  expect(focused).toSay({ words: 'New order' });
 });

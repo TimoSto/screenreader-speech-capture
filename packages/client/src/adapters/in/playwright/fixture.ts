@@ -19,16 +19,17 @@ import type {
 import type { PlaywrightServer } from '../../../application/ports/in/playwright-server.js';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import { CLIENT_NAME_ENV, fixtureClientName } from '../../../domain/client-name.js';
-import type { WalkStep, WalkStop } from '../../../domain/key-walk.js';
+import type { WalkStep } from '../../../domain/key-walk.js';
 import type { InputResult, ScreenPoint } from '../../../domain/native-input.js';
 import { playwrightConnectOptions } from '../../../domain/playwright-endpoint.js';
 import { RUN_ENV, runLabel } from '../../../domain/run-label.js';
 import { checkServerVersion } from './check-version.js';
-import { expectWalk, type ExpectWalkOptions } from './expect-walk.js';
+import { expectWalk, type ExpectWalkOptions, type WalkStop } from './expect-walk.js';
 import { withFirstWithin } from './first-within.js';
 import { focusAndDrain } from './focus.js';
 import { readFocused } from './focused-element.js';
 import { keyGuard } from './key-guard.js';
+import { describeKeys, rememberSaid } from './matchers.js';
 import { withTestSession, type AttachMode } from './test-session.js';
 import { walkKeys, type WalkKeysOptions } from './walk-keys.js';
 import { workersWarning } from './workers-warning.js';
@@ -229,27 +230,50 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
       );
     },
     recordKeys: async ({ speechClient, speechKeyOptions, speechCaptureFirstWithin }, use) => {
-      await use(async (keys, options) =>
-        speechClient.recordKeys(
-          keys,
-          withFirstWithin(await speechKeyOptions(options), speechCaptureFirstWithin),
+      await use(async (keys, options) => {
+        const keyOptions = withFirstWithin(
+          await speechKeyOptions(options),
+          speechCaptureFirstWithin,
+        );
+        const said = await speechClient.recordKeys(keys, keyOptions);
+        rememberSaid(
+          said,
+          `pressed ${describeKeys(keys)}`,
+          options?.firstWithin ?? speechCaptureFirstWithin,
+        );
+        return said;
+      });
+    },
+    walkKeys: async ({ recordKeys, page, speechCaptureFirstWithin }, use) => {
+      await use(async (key, options) =>
+        rememberSteps(
+          await walkKeys({ recordKeys, readFocused: () => readFocused(page) }, key, options),
+          key,
+          options.firstWithin ?? speechCaptureFirstWithin,
         ),
       );
     },
-    walkKeys: async ({ recordKeys, page }, use) => {
-      await use((key, options) =>
-        walkKeys({ recordKeys, readFocused: () => readFocused(page) }, key, options),
-      );
-    },
-    expectWalk: async ({ recordKeys, page }, use) => {
-      await use((key, stops, options) =>
-        expectWalk({ recordKeys, readFocused: () => readFocused(page) }, key, stops, options),
+    expectWalk: async ({ recordKeys, page, speechCaptureFirstWithin }, use) => {
+      await use(async (key, stops, options) =>
+        rememberSteps(
+          await expectWalk(
+            { recordKeys, readFocused: () => readFocused(page) },
+            key,
+            stops,
+            options,
+          ),
+          key,
+          options?.firstWithin ?? speechCaptureFirstWithin,
+        ),
       );
     },
     recordClick: async ({ speechClient, speechCaptureFirstWithin }, use) => {
-      await use((point, options) =>
-        speechClient.recordClick(point, withFirstWithin(options ?? {}, speechCaptureFirstWithin)),
-      );
+      await use(async (point, options) => {
+        const clickOptions = withFirstWithin(options ?? {}, speechCaptureFirstWithin);
+        const said = await speechClient.recordClick(point, clickOptions);
+        rememberSaid(said, `clicked at ${point.x}, ${point.y}`, clickOptions.firstWithin);
+        return said;
+      });
     },
     setFocus: async ({ speechClient, page }, use) => {
       await use(() => speechClient.setFocus(page, { reload: true }));
@@ -266,4 +290,12 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
       await use(page);
     },
   });
+}
+
+/** Names each step of a walk for the speech matchers' messages. */
+function rememberSteps(steps: WalkStep[], key: string, firstWithin: number | undefined) {
+  for (const [i, step] of steps.entries()) {
+    rememberSaid(step, `press ${i + 1} of ${describeKeys(key)}`, firstWithin);
+  }
+  return steps;
 }

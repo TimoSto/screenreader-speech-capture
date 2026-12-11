@@ -32,10 +32,16 @@ test('Tab from Email reaches each control of the sign-in form, by name', async (
   // (docs/usage/writing-tests.md#write-the-expected-tab-stops-yourself). The speech is checked by
   // the fixture, the focus by each stop's own `check`.
   await expectWalk('Tab', [
-    { say: /Password/, check: () => expect(page.getByLabel('Password')).toBeFocused() },
-    { say: /Remember me/, check: () => expect(page.getByLabel('Remember me')).toBeFocused() },
     {
-      say: /Sign in/,
+      say: { words: 'Password' },
+      check: () => expect(page.getByLabel('Password')).toBeFocused(),
+    },
+    {
+      say: { words: 'Remember me' },
+      check: () => expect(page.getByLabel('Remember me')).toBeFocused(),
+    },
+    {
+      say: { words: 'Sign in' },
       check: () => expect(page.getByRole('button', { name: 'Sign in' })).toBeFocused(),
     },
   ]);

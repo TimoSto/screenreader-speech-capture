@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KeyWalkError, SEEN_IN_MESSAGE, SpeechTimeoutError } from './errors.js';
-import {
-  checkWalkMax,
-  describeFocused,
-  describePattern,
-  missingSay,
-  sayTests,
-  walkEndTest,
-  type WalkStep,
-} from './key-walk.js';
+import { checkWalkMax, describeFocused, type WalkStep } from './key-walk.js';
 import type { SpeechEntry } from './speech-entry.js';
 
 const entry = (seq: number, text: string): SpeechEntry => ({
@@ -38,49 +30,6 @@ describe('checkWalkMax', () => {
 
   it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])('rejects %s', (max) => {
     expect(() => checkWalkMax(max)).toThrow(RangeError);
-  });
-});
-
-describe('walkEndTest', () => {
-  it('matches the whole text of a step, so a pattern spans its utterances', () => {
-    expect(walkEndTest(/Sign in/)('Sign in button')).toBe(true);
-    expect(walkEndTest('in button')('Sign in button')).toBe(true);
-    expect(walkEndTest(/sign in/)('Sign in')).toBe(false);
-  });
-
-  it('keeps no state between steps, even with g or y', () => {
-    for (const until of [/Sign/g, /Sign/y]) {
-      const test = walkEndTest(until);
-      expect([test('Sign in'), test('Sign in'), test('Sign in')]).toEqual([true, true, true]);
-    }
-  });
-
-  it('rejects an empty substring', () => {
-    expect(() => walkEndTest('')).toThrow(TypeError);
-  });
-});
-
-describe('sayTests and missingSay', () => {
-  it('lists the patterns a text misses, in their order, ignoring case and extra whitespace', () => {
-    const tests = sayTests([/sign in/, 'BUTTON', /Help/, 'in  but']);
-    expect(missingSay(tests, 'Sign in   button')).toEqual([/Help/]);
-  });
-
-  it('takes one pattern, and none for null', () => {
-    expect(missingSay(sayTests('Email'), 'email, edit')).toEqual([]);
-    expect(missingSay(sayTests(/Phone/g), 'Email')).toEqual([/Phone/g]);
-    expect(sayTests(null)).toEqual([]);
-  });
-
-  it('rejects an empty substring', () => {
-    expect(() => sayTests(['a', ' '])).toThrow(TypeError);
-  });
-});
-
-describe('describePattern', () => {
-  it('quotes a substring and shows a regular expression as written', () => {
-    expect(describePattern('Sign "in"')).toBe('"Sign \\"in\\""');
-    expect(describePattern(/Sign in/i)).toBe('/Sign in/i');
   });
 });
 

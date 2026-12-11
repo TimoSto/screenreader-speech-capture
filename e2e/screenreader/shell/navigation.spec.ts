@@ -29,9 +29,9 @@ async function isFocused(link: Locator, current: boolean) {
 
 /** What the press to a link says: its name, and the state it has. */
 function saysLink(recording: Recording, name: string, current: boolean) {
-  expect(recording.text, name).toMatch(new RegExp(`\\b${name}\\b`, 'i'));
-  if (current) expect(recording.text, `${name}: current`).toMatch(STATE.current);
-  else expect(recording.text, `${name}: not current`).not.toMatch(STATE.current);
+  expect(recording, name).toSay({ words: name });
+  if (current) expect(recording, `${name}: current`).toSay(STATE.current);
+  else expect(recording, `${name}: not current`).not.toSay(STATE.current);
 }
 
 /** A press of `key` on a link that opens the page `name`: its title is said, the focus stays. */

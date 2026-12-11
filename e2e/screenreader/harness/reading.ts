@@ -1,5 +1,6 @@
 // Reviews what the screen reader read of a whole page against the texts written for it
 // (harness/page-structure.ts, `readsWholePage`). Pure, so it can be tried on a recorded transcript.
+import { spokenSource } from './patterns.js';
 
 /**
  * The Material Symbols the UI shows. Their names are the icons' text (ligatures), which a screen
@@ -29,17 +30,8 @@ export const ICON_NAMES = [
   'warning',
 ] as const;
 
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/**
- * `text` as the screen reader says it: its words with any whitespace between them, and not part of
- * a longer word ("Listen" isn't in "Listening", "register" not in "engine-register").
- */
-const spoken = (text: string): RegExp =>
-  new RegExp(
-    `(?<![\\w-])${text.trim().split(/\s+/).map(escapeRegExp).join('\\s+')}(?![\\w-])`,
-    'gi',
-  );
+/** `text` as the screen reader says it, as `{ words }` matches it; global, to scan a reading. */
+const spoken = (text: string): RegExp => new RegExp(spokenSource(text), 'gi');
 
 /**
  * An icon's name, with or without its underscores: at NVDA's default punctuation level an

@@ -30,19 +30,23 @@ test('the screen reader jumps to the next heading', async ({ recordKeys }) => {
   // Browse mode: to the top of the page, then H, the next heading (NVDA / JAWS quick navigation).
   // The bridge records from right before the key until the speech pauses.
   await recordKeys('Control+Home');
-  const { text } = await recordKeys('h');
-  expect(text).toMatch(/Delivery address/);
+  const heading = await recordKeys('h');
+  expect(heading).toSay({ words: 'Delivery address' });
 });
 
 test('h walks the headings in order', async ({ recordKeys, expectWalk }) => {
   await recordKeys('Control+Home');
   // In browse mode the focus doesn't follow the reading position, so the stops check only the
   // speech: no `check` (docs/usage/client.md#asserting-a-walk).
-  await expectWalk('h', [{ say: /Delivery address/ }, { say: /Payment/ }, { say: /Summary/ }]);
+  await expectWalk('h', [
+    { say: { words: 'Delivery address' } },
+    { say: { words: 'Payment' } },
+    { say: { words: 'Summary' } },
+  ]);
 });
 
 test('Insert + T gives the page title', async ({ recordKeys }) => {
   // The native input Insert + T makes NVDA read the page title.
-  const { text } = await recordKeys('Insert+T');
-  expect(text).toMatch(/Your basket/);
+  const title = await recordKeys('Insert+T');
+  expect(title).toSay({ words: 'Your basket' });
 });

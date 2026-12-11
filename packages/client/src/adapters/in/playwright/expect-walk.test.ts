@@ -94,6 +94,15 @@ describe('expectWalk', () => {
     ).resolves.toHaveLength(1);
   });
 
+  it('matches whole words', async () => {
+    const { deps } = fake([said('Listen, button'), said('Listening')]);
+    const error = await walkError(
+      expectWalk(deps, 'Tab', [{ say: { words: 'Listen' } }, { say: [{ words: 'Listen' }] }]),
+    );
+    expect(error).toMatchObject({ press: 2, missing: [{ words: 'Listen' }] });
+    expect(error.message).toContain('the speech did not match words "Listen"');
+  });
+
   it('does not assert the speech of a stop whose say is null', async () => {
     const { deps } = fake([said('button')]);
     await expect(expectWalk(deps, 'Tab', [{ say: null }])).resolves.toHaveLength(1);

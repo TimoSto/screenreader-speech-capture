@@ -12,10 +12,14 @@ import {
   type ExpectWalkOptions,
   type FocusedElement,
   type KeyWalkFailure,
+  type Said,
+  type SaidText,
+  type SayOptions,
   type SayPattern,
   type WalkKeysOptions,
   type WalkStep,
   type WalkStop,
+  type WordsPattern,
 } from '@screenreader-speech-capture/client/playwright';
 
 // Types a project may want to name.
@@ -30,6 +34,10 @@ export const named: [
   WalkStep?,
   WalkStop?,
   SayPattern?,
+  WordsPattern?,
+  Said?,
+  SaidText?,
+  SayOptions?,
   ExpectWalkOptions?,
 ] = [];
 
@@ -74,4 +82,18 @@ test('asserts a walk', async ({ page, expectWalk }) => {
     { quietFor: 500 },
   );
   expect(steps.map((step) => step.text)).toBeDefined();
+});
+
+test('asserts what was said', async ({ speech, recordKeys, walkKeys }) => {
+  const keys = await recordKeys('Tab');
+  expect(keys).toSay({ words: 'Sign in' });
+  expect(keys).not.toSay(['Help', /unavailable/]);
+  expect(keys).toSay(/button/, { times: 1 });
+  const steps = await walkKeys('Tab', { max: 3, until: { words: 'Sign in' } });
+  expect(steps).toSayInOrder(['Email', { words: 'Sign in' }]);
+  expect(steps.at(-1)!).toSay('Sign in');
+  const recording = await speech.record(() => Promise.resolve());
+  expect([recording, ...steps]).toSay('Email');
+  // @ts-expect-error A string is no recording: assert on the recording itself.
+  expect(keys.text).toSay('Sign in');
 });
