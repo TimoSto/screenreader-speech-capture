@@ -131,9 +131,33 @@
       scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= FOLLOW_SLACK_PX;
   }
 
+  /**
+   * How long "Connected again." stays in the status. Spoken by then, it is emptied, so reading the
+   * log later doesn't come across it.
+   */
+  const RECONNECTED_KEPT_MS = 5000;
+
+  /** The stream came back after it was lost: said, or a screen reader user never learns it. */
+  let reconnected = $state(false);
+  let lost = false;
+  let reconnectedTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    const back = connection === 'live' && lost;
+    lost = connection === 'reconnecting';
+    clearTimeout(reconnectedTimer);
+    // Not read here, so writing it doesn't run this again.
+    reconnected = back;
+    if (back) reconnectedTimer = setTimeout(() => (reconnected = false), RECONNECTED_KEPT_MS);
+  });
+  $effect(() => () => clearTimeout(reconnectedTimer));
+
   /** The status's text: empty, without a blank, so that `:empty` keeps it out of the layout. */
-  const reconnecting = $derived(
-    connection === 'reconnecting' ? 'Connection lost, reconnecting…' : '',
+  const statusText = $derived(
+    connection === 'reconnecting'
+      ? 'Connection lost, reconnecting…'
+      : reconnected
+        ? 'Connected again.'
+        : '',
   );
 
   function jumpToLatest(): void {
@@ -235,8 +259,13 @@
 
   <!-- Always there, and with it the status: a live region that comes with its text isn't
        announced. Without anything to show it takes no room. -->
-  <footer class:idle={connection !== 'reconnecting' && connection !== 'failed' && following}>
-    <p role="status" class="mono">{reconnecting}</p>
+  <footer
+    class:idle={connection !== 'reconnecting' &&
+      connection !== 'failed' &&
+      !reconnected &&
+      following}
+  >
+    <p role="status" class="mono">{statusText}</p>
     {#if connection === 'failed'}
       <p role="alert" class="mono failed">The speech could not be loaded.</p>
     {/if}

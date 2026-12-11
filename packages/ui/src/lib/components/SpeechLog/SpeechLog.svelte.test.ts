@@ -268,6 +268,19 @@ describe('SpeechLog', () => {
     expect(status.element()).toBe(region);
   });
 
+  it('says when the stream is back after it was lost, and only then', async () => {
+    const screen = await render(SpeechLog, props({ connection: 'connecting' }));
+    const status = page.getByRole('status');
+    await screen.rerender({ connection: 'live' });
+    await expect.poll(() => status.element().textContent).toBe('');
+    await screen.rerender({ connection: 'reconnecting' });
+    await expect.element(status).toHaveTextContent('Connection lost, reconnecting…');
+    await screen.rerender({ connection: 'live' });
+    await expect.element(status).toHaveTextContent('Connected again.');
+    // Emptied after a while, so reading the log later doesn't come across it.
+    await expect.poll(() => status.element().textContent, { timeout: 7000 }).toBe('');
+  });
+
   it('moves the focus to the log when Jump to latest goes away', async () => {
     const { scroll } = await renderScrolling({});
     scroll.scrollTop = 0;
