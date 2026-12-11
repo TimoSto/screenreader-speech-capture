@@ -101,7 +101,7 @@ test('the list is reached with Tab after the landmark key, and the arrows read e
 
   // One tab stop, on the selected option, which says the list's name and its own.
   const arrived = await tabToList({ recordKeys, walkTo });
-  expect(arrived).toSay('Session to show');
+  expect(arrived).toSay({ words: 'Session to show' });
   expect(arrived, `the selected option, "${options[start]!.name}"`).toSay([
     ...options[start]!.say,
     position(start, count),
@@ -173,16 +173,16 @@ test('the list is one tab stop: Tab and Shift+Tab from an option leave it', asyn
 
   // Forward: past the other options, to the log's first control.
   const forward = await recordKeys(nvda.tab);
-  expect(forward).not.toSay('Session to show');
+  expect(forward).not.toSay({ words: 'Session to show' });
   await expect(page.getByRole('button', { name: 'Add marker' })).toBeFocused();
 
   // Back to the selected option, and on to the button before the list.
   const back = await recordKeys(nvda.shiftTab);
-  expect(back).toSay('Session to show');
+  expect(back).toSay({ words: 'Session to show' });
   await expect(selected).toBeFocused();
   const before = await recordKeys(nvda.shiftTab);
   expect(before).toSay({ words: 'End session' });
-  expect(before).not.toSay('Session to show');
+  expect(before).not.toSay({ words: 'Session to show' });
   await expect(page.getByRole('button', { name: /^End session #\d+$/ })).toBeFocused();
 });
 
@@ -338,7 +338,7 @@ test('the collapse button says whether the pane is expanded, keeps the focus, an
   await expect(expand).toBeFocused();
   await expect(sessionsList(page)).toHaveCount(0);
   const tabs = await walkKeys(nvda.tab, { until: { words: 'Add marker' }, max: 3 });
-  expect(tabs).not.toSay('Session to show');
+  expect(tabs).not.toSay({ words: 'Session to show' });
 
   // Expanded again with Space, from the button.
   await speech.record(() => expand.focus());
