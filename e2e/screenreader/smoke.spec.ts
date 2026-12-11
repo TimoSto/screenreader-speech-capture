@@ -52,7 +52,7 @@ installedTest(
     // and a line of it can still come seconds after the next key. Stop the reading first; the long
     // windows take in such a late line, here and before the title.
     await recordKeys(nvda.stopSpeech, { firstWithin: 3000, quietFor: 3000 });
-    const said = (await recordKeys(nvda.readTitle, { quietFor: 3000 })).text;
+    const said = await recordKeys(nvda.readTitle, { quietFor: 3000 });
 
     expect(said).toSay(['Monitor', 'Speech Capture']);
   },
