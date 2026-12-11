@@ -136,7 +136,7 @@ withRow(
 
 hiddenTest(
   'the toolbar adds a marker, and the sessions list shows another log',
-  async ({ page, speech, bridge, recordKeys, walkKeys }) => {
+  async ({ page, speech, bridge, recordKeys, walkTo }) => {
     await sayLines(bridge, ['a line outside']);
     const session = await startSession(bridge, 'checkout test');
     await sayLines(bridge, ['a line of the checkout test']);
@@ -144,7 +144,7 @@ hiddenTest(
 
     // The marker, from the toolbar: the log's heading, then Tab.
     await recordKeys(nvda.top);
-    await walkKeys(nvda.nextHeadingAt(2), { until: /\bcheckout test\b/i, max: 2 });
+    await walkTo(nvda.nextHeadingAt(2), { words: 'checkout test' }, { max: 2 });
     const toolbar = await recordKeys(nvda.tab);
     expect(toolbar).toSay({ words: 'Add marker' });
     await recordKeys(nvda.enter, { quietFor: 1500 });

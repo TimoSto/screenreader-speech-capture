@@ -361,6 +361,10 @@ For screen reader tests:
   for a count ([Asserting what was said](../docs/usage/client.md#asserting-what-was-said)). A name
   is whole words; a regular expression is for what they can't say, such as NVDA's
   "number" for "#" (`numbered` in `harness/patterns.ts`).
+- A walk to an element is `walkTo(key, until)` after a visible start (`recordKeys(nvda.top)`, a
+  landmark or heading key), with no `/…/i` (`until` ignores case like `toSay`). `max` is left out
+  (default 20) unless the layout says the end is near, such as `max: 1` for the next heading
+  ([Walking to a known end](../docs/usage/client.md#walking-to-a-known-end)).
 - Where a pattern depends on how the screen reader says something, it is NVDA's output, recorded on
   the VM with the default settings: in `harness/page-structure.ts`, the speech of a landmark key starts with
   the landmark's name (`expectWalk` matches a press's utterances joined, so this holds when the

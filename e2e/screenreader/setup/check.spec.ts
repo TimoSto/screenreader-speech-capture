@@ -1,7 +1,10 @@
 // The Setup check: is the VM set up? (docs/ROADMAP.md#m9-e2e-tests-, `setup/check.spec.ts`). The
 // states of the status rows are the stub's; the bridge under test has one set of them only.
 import type { Page } from '@playwright/test';
-import type { NativeInputFixtures } from '@screenreader-speech-capture/client/playwright';
+import type {
+  NativeInputFixtures,
+  SayPattern,
+} from '@screenreader-speech-capture/client/playwright';
 import type { StubBridge } from '../../support/stub-bridge.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
 import { nvda } from '../harness/nvda.js';
@@ -17,14 +20,13 @@ const warningRows = (page: Page) =>
   statusList(page).getByRole('listitem').filter({ hasText: 'Warning:' });
 
 /** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkKeys'>;
+type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
 
 /** To the "Status" landmark, then `Tab` until `until`; returns that `Tab`. */
-async function tabInStatus({ recordKeys, walkKeys }: Keys, until: RegExp, max = 8) {
+async function tabInStatus({ recordKeys, walkTo }: Keys, until: SayPattern) {
   await recordKeys(nvda.top);
-  await walkKeys(nvda.nextLandmark, { until: /^Status\b/i, max: 4 });
-  const tabs = await walkKeys(nvda.tab, { until, max });
-  return tabs.at(-1)!;
+  await walkTo(nvda.nextLandmark, /^Status\b/, { max: 4 });
+  return walkTo(nvda.tab, until);
 }
 
 /**
@@ -49,15 +51,15 @@ function mixedStatus(stub: StubBridge) {
 
 stubbedTest(
   'each status row is read with label and state, warnings as "Warning"; its links say what they belong to',
-  async ({ page, speech, stub, recordKeys, walkKeys }) => {
+  async ({ page, speech, stub, recordKeys, walkKeys, walkTo }) => {
     mixedStatus(stub);
     await openAndListen(page, speech, PATH);
     await expect(warningRows(page)).toHaveCount(2);
 
     // The arrows from the "Status" heading through the list, up to the button after it.
     await recordKeys(nvda.top);
-    await walkKeys(nvda.nextHeadingAt(2), { until: /\bStatus\b/i, max: 1 });
-    const read = await walkKeys(nvda.down, { until: /\bCheck again\b/i, max: 30 });
+    await walkTo(nvda.nextHeadingAt(2), { words: 'Status' }, { max: 1 });
+    const read = await walkKeys(nvda.down, { until: { words: 'Check again' }, max: 30 });
     for (const row of [
       ['Speech listener', 'Listening on port 4449 (windows-1252)'],
       // NVDA reads the voice's name "sscEnglish" as two words (recorded on the VM).
@@ -73,14 +75,14 @@ stubbedTest(
     expect(read).toSay({ words: 'Warning' }, { times: 2 });
 
     // The links, with Tab: a library says it is on GitHub, a help link which row it helps with.
-    const robotjs = await tabInStatus({ recordKeys, walkKeys }, /\brobotjs\b/i);
+    const robotjs = await tabInStatus({ recordKeys, walkTo }, { words: 'robotjs' });
     expect(robotjs).toSay(onGitHub('robotjs'));
     const koffi = await recordKeys(nvda.tab);
     expect(koffi).toSay(onGitHub('koffi'));
     const help = await recordKeys(nvda.tab);
     expect(help).toSay({ words: 'Bringing the browser to the front (help for Window focus)' });
-    const services = await walkKeys(nvda.tab, { until: /\bhelp for Playwright MCP\b/i, max: 3 });
-    expect(services.at(-1)!).toSay({ words: 'Child services (help for Playwright MCP)' });
+    const services = await walkTo(nvda.tab, { words: 'help for Playwright MCP' }, { max: 3 });
+    expect(services).toSay({ words: 'Child services (help for Playwright MCP)' });
   },
 );
 
@@ -88,13 +90,13 @@ test('Check again announces the number of warnings, every time, and keeps the fo
   page,
   speech,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   // The bridge under test: no native input, and window focus only where the platform has it.
   await openAndListen(page, speech, PATH);
   const warnings = await warningRows(page).count();
   const result = `Checked: ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}.`;
-  await tabInStatus({ recordKeys, walkKeys }, /\bCheck again\b/i);
+  await tabInStatus({ recordKeys, walkTo }, { words: 'Check again' });
   const check = button(page, 'Check again');
   await expect(check).toBeFocused();
 
@@ -109,11 +111,11 @@ test('the help link to the screen reader steps lands on that heading and reads i
   page,
   speech,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   // No voice has connected to the bridge under test: "Voice connected" offers its help.
   await openAndListen(page, speech, PATH);
-  const link = await tabInStatus({ recordKeys, walkKeys }, /\bhelp for Voice connected\b/i);
+  const link = await tabInStatus({ recordKeys, walkTo }, { words: 'help for Voice connected' });
   expect(link).toSay({ words: 'Select the voice (help for Voice connected)' });
 
   const followed = await recordKeys(nvda.enter, { firstWithin: 5000, quietFor: 3000 });
@@ -129,12 +131,12 @@ test('the help link to the screen reader steps lands on that heading and reads i
 
 stubbedTest(
   'an unreachable bridge is announced, and Try again recovers',
-  async ({ page, speech, stub, recordKeys, walkKeys }) => {
+  async ({ page, speech, stub, recordKeys, walkTo }) => {
     stub.down();
     const loaded = await openAndListen(page, speech, PATH);
     expect(loaded).toSay({ words: 'The bridge is not reachable.' });
 
-    const retry = await tabInStatus({ recordKeys, walkKeys }, /\bTry again\b/i);
+    const retry = await tabInStatus({ recordKeys, walkTo }, { words: 'Try again' });
     expect(retry).toSay({ words: 'Try again' });
     stub.up();
     // The stub's bridge is fine: no warnings. The button is the same, with its usual name.

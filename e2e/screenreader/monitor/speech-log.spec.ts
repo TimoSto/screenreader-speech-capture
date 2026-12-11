@@ -5,6 +5,7 @@
 import type { Page } from '@playwright/test';
 import type {
   NativeInputFixtures,
+  SayPattern,
   SpeechCapture,
 } from '@screenreader-speech-capture/client/playwright';
 import type { SessionDto } from '@screenreader-speech-capture/shared';
@@ -29,13 +30,13 @@ async function sayLines(bridge: BridgeProcess, lines: readonly string[]) {
 }
 
 /** The fixtures that press keys. */
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkKeys'>;
+type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
 
 /** To the "Speech log" landmark, then on with the arrow keys until `until`. */
-async function readLogUntil({ recordKeys, walkKeys }: Keys, until: RegExp) {
+async function readLogUntil({ recordKeys, walkTo }: Keys, until: SayPattern) {
   await recordKeys(nvda.top);
-  await walkKeys(nvda.nextLandmark, { until: /\bSpeech log\b/i, max: 6 });
-  return walkKeys(nvda.down, { until, max: 8 });
+  await walkTo(nvda.nextLandmark, { words: 'Speech log' });
+  return (await walkTo(nvda.down, until)).steps;
 }
 
 /**
@@ -77,7 +78,7 @@ test('the table says its name and the seq explanation; table keys read rows and 
   await recordKeys(nvda.top);
   const table = await recordKeys(nvda.nextTable);
   expect(table).toSay(/^.*\bSpeech\s+table\b/i);
-  const head = await walkKeys(nvda.down, { until: /\bReceived\b/i, max: 4 });
+  const head = await walkKeys(nvda.down, { until: { words: 'Received' }, max: 4 });
   expect([table, ...head]).toSay({ words: SEQ_HELP });
 
   // From the header row. A move to another column says its header, "Seq" once; a move to another
@@ -101,12 +102,12 @@ test('a marker row is read as "Marker:" and its label', async ({
   speech,
   bridge,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   await sayLines(bridge, ['before the marker']);
   await addMarker(bridge, 'step 2');
   await openAndListen(page, speech);
-  await readLogUntil({ recordKeys, walkKeys }, /\bReceived\b/i);
+  await readLogUntil({ recordKeys, walkTo }, { words: 'Received' });
 
   await recordKeys(nvda.nextColumn);
   await recordKeys(nvda.nextRow);
@@ -119,13 +120,13 @@ test('new entries are not announced, with the reading position in the log or the
   speech,
   bridge,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   await sayLines(bridge, ['first line', 'second line']);
   await openAndListen(page, speech);
 
   // The browse mode cursor on a row of the table.
-  await readLogUntil({ recordKeys, walkKeys }, /\bReceived\b/i);
+  await readLogUntil({ recordKeys, walkTo }, { words: 'Received' });
   await recordKeys(nvda.nextColumn);
   const before = await recordKeys(nvda.nextRow);
   expect(before).toSay({ words: 'first line' });
@@ -144,7 +145,7 @@ test('the log is reached with Tab and scrolled with the keyboard; Jump to latest
   speech,
   bridge,
   recordKeys,
-  walkKeys,
+  walkTo,
 }) => {
   const lines = Array.from({ length: 60 }, (_, index) => `line ${index + 1}`);
   await speak(bridge.tcpPort, lines);
@@ -155,7 +156,7 @@ test('the log is reached with Tab and scrolled with the keyboard; Jump to latest
   const scrollTop = () => scroller.evaluate((element: { scrollTop: number }) => element.scrollTop);
 
   await recordKeys(nvda.top);
-  await walkKeys(nvda.tab, { until: /\bSpeech log\b/i, max: 12 });
+  await walkTo(nvda.tab, { words: 'Speech log' });
   await expect(scroller).toBeFocused();
   // At its end: the log follows the newest row.
   await expect(logRegion(page).getByText('line 60', { exact: true })).toBeInViewport();
@@ -184,9 +185,9 @@ test('the log is reached with Tab and scrolled with the keyboard; Jump to latest
   }
 });
 
-test('"No speech yet" is read in an empty log', async ({ page, speech, recordKeys, walkKeys }) => {
+test('"No speech yet" is read in an empty log', async ({ page, speech, recordKeys, walkTo }) => {
   await openAndListen(page, speech);
-  const read = await readLogUntil({ recordKeys, walkKeys }, /\bNo speech yet\b/i);
+  const read = await readLogUntil({ recordKeys, walkTo }, { words: 'No speech yet' });
   const after = await recordKeys(nvda.down);
   expect([...read, after]).toSay({ words: 'Make the screen reader speak.' });
 });
@@ -206,11 +207,11 @@ const ENDED: SessionDto = {
 
 stubbedTest(
   '"No entries left" is read for a session whose entries left the buffer',
-  async ({ page, speech, stub, recordKeys, walkKeys }) => {
+  async ({ page, speech, stub, recordKeys, walkTo }) => {
     // The list still has the session, the buffer none of its entries.
     stub.sessions = { sessions: [ENDED], currentId: null, outsideEntries: 0 };
     await openAndListen(page, speech, `./?session=${ENDED.id}`);
-    const read = await readLogUntil({ recordKeys, walkKeys }, /\bNo entries left\b/i);
+    const read = await readLogUntil({ recordKeys, walkTo }, { words: 'No entries left' });
     const after = await recordKeys(nvda.down);
     expect([...read, after]).toSay({
       words: "This session's entries are no longer in the buffer.",
