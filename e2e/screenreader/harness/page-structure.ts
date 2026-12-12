@@ -127,22 +127,24 @@ export function walksLandmarks({ path, heading, landmarks }: PageStructure): Tes
   return async ({ page, speech, recordKeys, expectWalk, keys }) => {
     // The banner and the main area have no name of their own. By position, not by name: on the
     // Setup pages the main area and a landmark in it are both "Setup".
+    // JAWS says the main area as "main region" alone; NVDA goes on to the heading in it.
+    const jaws = keys.name === 'jaws';
     const all = [
       { name: 'Speech Capture', said: mentions('Speech Capture') },
       { name: 'Pages', said: startsWith('Pages') },
-      { name: heading, said: mentions(heading) },
+      { name: heading, said: mentions(jaws ? 'main' : heading) },
       ...landmarks.map((landmark) => ({ name: landmark, said: startsWith(landmark) })),
     ];
 
     await openAndListen(page, speech, path);
     // Reading the page after loading has left the screen reader at its end, in browse mode: no
-    // page puts the focus in a field when it loads, or `d` would be typed there. At the top it is
-    // in the banner, so the first jump goes to the second landmark.
+    // page puts the focus in a field when it loads, or `d` would be typed there. At the top NVDA is
+    // in the banner, so its first jump goes to the second landmark; JAWS's goes to the banner.
     await recordKeys(keys.top);
 
     await expectWalk(keys.nextLandmark, [
       ...all
-        .slice(1)
+        .slice(jaws ? 0 : 1)
         .map((landmark) => ({ say: landmark.said, label: `forward to ${landmark.name}` })),
       {
         // After the last one there is no further landmark.

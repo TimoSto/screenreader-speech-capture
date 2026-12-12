@@ -58,17 +58,22 @@ link does say it ("Check Current Page Link"). To hear the state, leave the link 
 | A landmark's name | Not seen on entering and leaving | On entering ("Sessions region") and on leaving |
 | A list's size | "list with 3 items" | "list of 3 items" |
 | Parentheses in the text | Spoken | Not spoken |
-| A long number (a session's id) | As a number: "number 7" | Digit by digit: "number 1 7 9 7 0 1 5 0 5 1 7 0 3" |
+| A hyphen ("windows-1252") | Spoken | A space: "windows 1252" |
+| A long number (a session's id, "10000") | As a number: "number 7" | Digit by digit: "number 1 7 9 7 0 1 5 0 5 1 7 0 3" |
 
 `reviewReading` (`e2e/screenreader/harness/reading.ts`) leaves out the title, the ends of
-containers and a landmark's name on entering, and a text with parentheses matches with or without
-them.
+containers and a landmark's name on entering. The tests' `spoken` pattern
+(`e2e/screenreader/harness/patterns.ts`) matches a text with or without its parentheses, a
+hyphen as a hyphen or a space, and a number of five or more digits also digit by digit; the
+client's `{ words }` needs them as written.
 
 ## Keys and moving
 
 | | NVDA | JAWS |
 |---|---|---|
 | The button key (`b`) and an unavailable button | Lists it ("unavailable") | **Skips it**: with the log empty it went round the three available buttons and never reached "Clear speech". `Tab` reaches it, as it stays in the tab order |
+| The first landmark from the top | The second one: at the top NVDA is already in the banner | The banner |
+| The main area, reached by the landmark key | With its heading | "main region" alone |
 | A key for the next link | `k` | None: `u` for an unvisited, `v` for a visited one |
 | Switching modes | `Insert+Space` | `Insert+Space` starts a layered command, so never send it; `Insert+Z` is *not verified* |
 | `Tab` into a group | Says the group's name first | Says it when focus comes **from a control of the page** ("Log actions Tool bar" from the sessions list). From a heading the virtual cursor is on, where nothing has the focus, only the title and the button ("Add marker Button") |

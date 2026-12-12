@@ -8,6 +8,7 @@ import { tabTo } from '../harness/keys.js';
 import { STATE } from '../harness/page-structure.js';
 import { bufferField, select } from '../harness/settings.js';
 import { button } from '../harness/ui.js';
+import { spoken } from '../harness/patterns.js';
 import { pageKeys } from '../harness/page-keys.js';
 
 // NVDA's word for a field whose value is refused (default settings, recorded on the VM).
@@ -42,7 +43,7 @@ test('every field says its label, value and help, in browse mode and in focus mo
   await recordKeys(keys.top);
   for (const { name, value, help } of fields) {
     const field = await walkTo(keys.nextField, { words: name }, { max: 4 });
-    const said = [...(value === null ? [] : [value]), help].map((words) => ({ words }));
+    const said = [...(value === null ? [] : [value]), help].map(spoken);
     expect(field, name).toSay(said);
   }
 
@@ -50,7 +51,7 @@ test('every field says its label, value and help, in browse mode and in focus mo
   await recordKeys(keys.top);
   for (const { name, value, help } of fields) {
     const field = await walkTo(pageKeys.tab, { words: name });
-    const said = [...(value === null ? [] : [value]), help].map((words) => ({ words }));
+    const said = [...(value === null ? [] : [value]), help].map(spoken);
     expect(field, name).toSay(said);
   }
 });
@@ -95,14 +96,14 @@ test('a list opens, reads its options and takes a choice with the keyboard', asy
   // Tab to a combobox switches NVDA to focus mode, so the keys reach the list. NVDA says the list
   // and its selected option with its position, not "expanded" (recorded on the VM).
   const opened = await recordKeys(pageKeys.enter);
-  expect(opened).toSay([{ words: 'windows-1252 (Western European)' }, /\b4 of 15\b/]);
+  expect(opened).toSay([spoken('windows-1252 (Western European)'), /\b4 of 15\b/]);
   await expect(encoding).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('option', { name: 'windows-1253 (Greek)' })).toBeVisible();
 
   const next = await recordKeys(pageKeys.down);
-  expect(next).toSay({ words: 'windows-1253 (Greek)' });
+  expect(next).toSay(spoken('windows-1253 (Greek)'));
   const chosen = await recordKeys(pageKeys.enter);
-  expect(chosen).toSay({ words: 'windows-1253 (Greek)' });
+  expect(chosen).toSay(spoken('windows-1253 (Greek)'));
   await expect(encoding).toContainText('windows-1253 (Greek)');
   await expect(encoding).toBeFocused();
 });
@@ -213,7 +214,7 @@ test('a setting waiting for a restart says Restart pending and the value in use'
   const focused = await tabTo({ recordKeys, walkTo, keys }, { words: 'Speech buffer size' });
   expect(focused).toSay([
     { words: '500' },
-    { words: 'Restart pending, in use: 10000.' },
+    spoken('Restart pending, in use: 10000.'),
     { words: BUFFER_HELP },
   ]);
 });
@@ -238,7 +239,7 @@ test('the box of pending changes', async ({
   await walkTo(keys.nextHeadingAt(2), { words: '2 changes wait for a restart' }, { max: 1 });
   const read = await walkKeys(pageKeys.down, { until: { words: 'Check again' } });
   expect(read).toSay([
-    /Speech buffer size:\s+10000\s+(?:→|right arrow)?\s*500/,
+    /Speech buffer size:\s+1\s*0\s*0\s*0\s*0\s+(?:→|right arrow)?\s*500/,
     /Log level:\s+info\s+(?:→|right arrow)?\s*debug/,
     { words: 'Restarting the bridge empties the recorded speech and sessions.' },
   ]);

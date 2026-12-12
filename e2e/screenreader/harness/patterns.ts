@@ -12,9 +12,22 @@ export const spokenSource = (text: string): string =>
   `(?<![\\w-])${text
     .trim()
     .split(/\s+/)
-    // JAWS doesn't speak parentheses, NVDA does: either is the same text.
-    .map((word) => escapeRegExp(word).replace(/\\([()])/g, '\\$1?'))
+    // NVDA speaks parentheses and hyphens. JAWS leaves parentheses out and says a space for a
+    // hyphen ("windows 1252"): either is the same text. It also reads a number of five or more
+    // digits digit by digit ("1 0 0 0 0").
+    .map((word) =>
+      escapeRegExp(word)
+        .replace(/\\([()])/g, '\\$1?')
+        .replaceAll('-', '(?:-|\\s+)')
+        .replace(/\d{5,}/g, (number) => number.split('').join('\\s*')),
+    )
     .join('\\s+')}(?![\\w-])`;
+
+/**
+ * `text` as a pattern for `toSay` and `toSayInOrder`: use it instead of `{ words }` for a text with
+ * parentheses, a hyphen or a long number, which not every screen reader speaks as written.
+ */
+export const spoken = (text: string): RegExp => new RegExp(spokenSource(text), 'i');
 
 /**
  * `text` and a session's id. NVDA says "#" as "number" (recorded on the VM): "explore test #7" is
