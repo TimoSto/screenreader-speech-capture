@@ -16,7 +16,7 @@ by looking at the page and asking.
 A dossier says **what happens, not how it sounds**. Don't ask the user what a screen reader should say:
 it follows from the outcome and general rules, and `screenreader-audit` works it out before it listens.
 Don't listen to a screen reader either: what it says today may be the bug. If the user demands a
-certain announcement on their own, write it down as their requirement.
+certain announcement on their own, write it down as their requirement. Don't offer to add one.
 
 You **describe, you don't audit**. A missing label, a wrong name in the tree or a heading that isn't
 one is the audit's to find: it tests deeper, and it will find them because the dossier says what is

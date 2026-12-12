@@ -72,7 +72,8 @@ there or what has changed afterwards, with the source.
 - An outcome nobody saw or confirmed stays out of the steps; put it in `questions.md`.
 - One workflow per goal. An error path that starts differently is its own workflow.
 
-Then `## Pass criteria`: what must be true for the whole workflow.
+Then `## Pass criteria`: what must be true for the whole workflow, as what the person can do or learns
+("learns why nothing was sent"), not as what is heard or announced.
 
 ## Questions
 
