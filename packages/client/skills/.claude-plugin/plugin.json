@@ -1,7 +1,7 @@
 {
   "name": "screenreader-speech-capture",
   "description": "Screen reader (NVDA/JAWS) skills for the speech-capture bridge.",
-  "skills": ["./screenreader-audit"],
+  "skills": ["./screenreader-audit", "./dossier-author"],
   "author": { "name": "TimoSto" },
   "license": "MIT",
   "repository": "https://github.com/TimoSto/screenreader-speech-capture"

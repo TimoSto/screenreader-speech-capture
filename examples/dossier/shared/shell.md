@@ -7,7 +7,8 @@ dossier: 1
 The outer layout most apps sit in.
 
 - Landmarks: banner, navigation "Apps", main.
-- The first Tab stop is a link "Skip to content"; activating it moves focus into main.
-- After a route change, the new page's main heading gets focus and is announced.
+- The first Tab stop is a link "Skip to content"; activating it jumps into main.
+- Going to another page of the app doesn't reload the browser page. The person continues at the new
+  page's main heading.
 
 The shell's own workflows are tested with the shell, not again in every app.

@@ -7,6 +7,6 @@ notes: [date-picker]
 
 ## Steps
 
-1. Choose a start date with the date picker.
-2. Activate "Request" without an end date. Expect an error that names the end date, announced
-   without moving focus, or focus moving to the field (source: spec).
+1. Choose a start date with the date picker. The field shows the date (source: visible UI).
+2. Activate "Request" without an end date. An error names the missing end date, and nothing is sent
+   (source: spec).

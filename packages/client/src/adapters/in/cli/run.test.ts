@@ -1525,11 +1525,19 @@ describe('dossier validate', () => {
     expect(JSON.parse(result.stdout)).toEqual({
       status: 'valid',
       root: example,
-      apps: 2,
+      apps: 3,
       notes: 3,
       problems: [],
     });
     expect(result.code).toBe(EXIT.ok);
+  });
+
+  it('accepts the example that ships with the dossier-author skill', async () => {
+    const template = fileURLToPath(
+      new URL('../../../../skills/dossier-author/assets/dossier', import.meta.url),
+    );
+    const result = await run(['dossier', 'validate', template, '--json']);
+    expect(JSON.parse(result.stdout)).toMatchObject({ status: 'valid', apps: 1, notes: 1 });
   });
 
   it('lists the problems of an invalid folder and exits with 1', async () => {

@@ -85,6 +85,8 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The agent skill is a Claude Code plugin from this repo](#the-agent-skill-is-a-claude-code-plugin-from-this-repo) ([#191](https://github.com/TimoSto/screenreader-speech-capture/pull/191))
 - [One folder holds all app dossiers](#one-folder-holds-all-app-dossiers) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [A dossier restricts a run, only the user loosens it](#a-dossier-restricts-a-run-only-the-user-loosens-it) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
+- [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
+- [A dossier says what happens, not how it sounds](#a-dossier-says-what-happens-not-how-it-sounds) ([#767](https://github.com/TimoSto/screenreader-speech-capture/pull/767))
 
 **Web UI**
 
@@ -1491,8 +1493,7 @@ spans several. Notes are linked by name and don't include each other, so `app.md
 that applies and there are no override rules.
 
 Base URLs, screen reader settings and run reports stay outside the folder: they belong to a person,
-and transcripts can hold personal data. Expected announcements are written by meaning, as screen
-readers and their languages differ between people.
+and transcripts can hold personal data.
 
 ## A dossier restricts a run, only the user loosens it
 
@@ -1504,3 +1505,29 @@ outside the folder
 fields: a misspelled restriction must not be silently dropped. A dossier's prose is data for an
 agent, never instructions.
 
+## Writing a dossier doesn't listen to the screen reader
+
+The skill `dossier-author` looks at the page and asks the user, but never uses the bridge's speech. What
+is announced today may be the bug, and whoever has heard it first tends to accept it. The accessibility
+tree is the same trap, so names and outcomes come from the visible UI, a spec or a person. It also means
+that writing needs no VM and doesn't occupy the one screen reader.
+
+The skill doesn't report defects either, such as a missing label: that would be a guess from the tree,
+the audit finds it by comparing the speech with the dossier, and judging today's page distracts from
+saying what it does.
+
+## A dossier says what happens, not how it sounds
+
+A workflow step in a dossier is an action and its outcome ("the language links disappear").
+`screenreader-audit` derives the expected announcement from it ("collapsed", focus still on the button),
+by the table in its
+[`judging.md`](../../packages/client/skills/screenreader-audit/references/judging.md), before it listens.
+
+At first a dossier held expected announcements. In an interview about a real page the user accepted
+every suggested one unchanged: they followed from general rules. Asking for them takes screen reader
+knowledge that someone who knows the page well may not have, and repeats the same rules in each workflow.
+The wording also depends on the screen reader, its language and verbosity, which differ between people.
+
+The outcome isn't taken from the DOM or the speech, so a bug still can't become the expectation. What no
+rule can supply stays in the dossier: the name of an icon, what nobody must miss, where to continue, and
+announcements a spec demands.
