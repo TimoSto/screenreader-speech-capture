@@ -21,6 +21,7 @@ import {
   type PageStructure,
 } from '../harness/page-structure.js';
 import { pageKeys } from '../harness/page-keys.js';
+import { dialog } from '../harness/ui.js';
 
 const WARNING = 'The speech log is hidden from the screen reader.';
 /** A line of the log that the screen reader must never say. */
@@ -147,7 +148,7 @@ localTest(
     await speech.record(() => label.fill('step 3'));
     // What the returning focus says is log-actions.spec.ts's; here only that it returns.
     await recordKeys(pageKeys.enter);
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(dialog(page)).toBeHidden();
     await expect(page.getByRole('button', { name: 'Add marker', exact: true })).toBeFocused();
     expect(await getEntries(bridge)).toContainEqual(
       expect.objectContaining({ kind: 'marker', text: 'step 3', sessionId: session.id }),

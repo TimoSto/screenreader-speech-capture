@@ -336,6 +336,8 @@ one-off topics are links to the docs.
 - Choosing a page in the navigation rail, or a tab of Setup, keeps the focus on its link; the
   screen reader says the new page's title. The link to the page already shown says that it is the current page
   (`Settings, current page`) instead of loading the page again.
+- A dialog that only asks (Clear speech, Delete session, End session, Clear all, sending keys) is
+  an alert dialog, so the screen reader reads the question when it opens.
 - In a dialog, Enter in a text field confirms it, as **Save** or Enter does in Settings. A field
   says its label and help, but not its character counter (`0 / 1000`), which is only for the eye.
 - Best practice: open the UI from your own machine, not in the VM's desktop session, so it doesn't

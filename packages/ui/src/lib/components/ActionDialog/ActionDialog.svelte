@@ -1,5 +1,5 @@
 <!--
-  The shell of every dialog: a question or a short form, with "Cancel" and one confirm button.
+  The shell of every dialog: a `question` or a short form, with "Cancel" and one confirm button.
 -->
 <script lang="ts">
   import '@material/web/button/text-button.js';
@@ -9,6 +9,11 @@
   type Props = {
     open: boolean;
     headline: string;
+    /**
+     * The dialog only asks something, with no field: an alert dialog, whose text a screen reader
+     * reads when it opens. JAWS said nothing for one that was a plain dialog.
+     */
+    question?: boolean;
     confirmLabel: string;
     /** Shown when `onConfirm` rejects with something that is no `Error`. */
     failureMessage: string;
@@ -24,6 +29,7 @@
   let {
     open,
     headline,
+    question = false,
     confirmLabel,
     failureMessage,
     onConfirm,
@@ -70,7 +76,7 @@
   }
 </script>
 
-<md-dialog {open} onclosed={onClose}>
+<md-dialog {open} type={question ? 'alert' : undefined} onclosed={onClose}>
   <div slot="headline">{headline}</div>
   <!-- `none`: Chromium makes a landmark of a form, which the screen reader announces on entering
        the first field. The dialog names what it is about, as the Settings sections do. -->

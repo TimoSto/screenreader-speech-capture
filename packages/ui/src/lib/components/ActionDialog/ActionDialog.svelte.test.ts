@@ -21,6 +21,15 @@ const confirmButton = () => page.getByRole('button', { name: 'Delete', exact: tr
 const host = (): HTMLElement => document.querySelectorAll<HTMLElement>('md-text-button')[1];
 
 describe('ActionDialog', () => {
+  it.each([
+    [true, 'alertdialog'],
+    [false, null],
+  ])('is an alert dialog only for a question (%s)', async (question, role) => {
+    await render(ActionDialog, props({ question }));
+    const inner = document.querySelector('md-dialog')?.shadowRoot?.querySelector('dialog');
+    await expect.poll(() => inner?.getAttribute('role') ?? null).toBe(role);
+  });
+
   it('closes once the action is done', async () => {
     const onClose = vi.fn();
     await render(ActionDialog, props({ onClose }));

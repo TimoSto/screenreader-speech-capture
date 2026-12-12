@@ -13,6 +13,7 @@
 
 <ActionDialog
   {open}
+  question
   headline="Send {CHECK_CHORD} during a session?"
   confirmLabel="Send"
   failureMessage="The keys could not be sent."
