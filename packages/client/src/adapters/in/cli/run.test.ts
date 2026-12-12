@@ -1525,7 +1525,7 @@ describe('dossier validate', () => {
     expect(JSON.parse(result.stdout)).toEqual({
       status: 'valid',
       root: example,
-      apps: 2,
+      apps: 3,
       notes: 3,
       problems: [],
     });

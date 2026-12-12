@@ -9,7 +9,7 @@ The skill [`dossier-author`](agents.md#writing-dossiers-dossier-author) writes o
 [validator](#validate) checks it. `screenreader-audit` doesn't read dossiers by itself yet
 *(planned, [M6](../ROADMAP.md#m6-agents-))*: until then, pass it the files.
 
-[`examples/dossier/`](../../examples/dossier) is a folder with two apps and three shared notes.
+[`examples/dossier/`](../../examples/dossier) is a folder with three apps and three shared notes.
 
 ## Layout
 

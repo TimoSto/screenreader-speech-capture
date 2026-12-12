@@ -224,6 +224,8 @@ and questions files and [validates](dossiers.md#validate) them, so the client mu
 - It only looks, and asks before anything that submits, saves, sends or deletes. These are rules in
   the skill's text, nothing enforces them yet *(planned, [M6](../ROADMAP.md#m6-agents-))*.
 - What you don't know goes to `questions.md`.
+- It offers the page's subpages once and describes the ones you pick, each in its own file. It doesn't
+  crawl the app.
 - It describes the page and doesn't look for defects: finding them is the audit's job.
 
 ### Without the plugin

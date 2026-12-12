@@ -71,9 +71,14 @@ Done when the page is open and you know what you may do on it.
 ## Step 3: Look
 
 Follow [exploring a page](references/exploring.md): screenshot first, then the tree. Then tell the
-user in three to six lines what you take the page to be and what can be done on it. A wrong picture costs less to correct now than after twenty questions.
+user in three to six lines what you take the page to be and what can be done on it. A wrong picture
+costs less to correct now than after twenty questions.
 
-Done when every region and control you can reach without a change is in your notes.
+If the page links to [subpages](references/exploring.md#subpages), ask once which of them to describe
+too. That is a question of its own.
+
+Done when every region and control you can reach without a change is in your notes, and you know which
+pages to describe.
 
 ## Step 4: Interview
 
@@ -93,6 +98,10 @@ Done when all of these hold:
 - you know which actions a test must never trigger, which data it can use and how to reset it;
 - everything else is an entry for `questions.md`.
 
+With several pages, finish one before you start the next: play it back, write it, then look at the
+next one. What holds for the whole app (environment, restrictions, account, parts to ignore) is
+settled after the first, so don't ask it again.
+
 Then play it back briefly: the page's purpose, the workflows with their steps, the restrictions and
 the open questions. Write only after the user agrees.
 
@@ -107,7 +116,8 @@ the open questions. Write only after the user agrees.
    Keep the file names, also when a button got a new label: results of later runs are filed by them.
 4. Run `screenreader-speech-capture-client dossier validate <folder> --json` until it says `valid`.
 5. Read your files once more for what the validator can't see: base URLs, personal data and
-   secrets in the prose, and expectations that came from the tree.
+   secrets in the prose, and names that came from the tree. Every name, also in `destructive`, must be
+   the visible label or one the user gave.
 
 Report the files you wrote, the open questions, anything you changed on the system, and that
 `screenreader-audit` can test the workflows. Leave committing and sharing to the user.

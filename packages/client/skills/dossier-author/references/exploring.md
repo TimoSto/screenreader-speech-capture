@@ -1,7 +1,7 @@
 # Exploring a page
 
-Stay on the page and the workflows that start there; don't crawl the app. The ground rules in
-`SKILL.md` say what counts as a change.
+Stay on the page, the workflows that start there and the [subpages](#subpages) the user chose; don't
+crawl the app. The ground rules in `SKILL.md` say what counts as a change.
 
 ## Order
 
@@ -13,6 +13,9 @@ Stay on the page and the workflows that start there; don't crawl the app. The gr
 3. **Open what is closed**: menus, tabs, disclosures, dialogs, date pickers, "more" buttons. Look
    at each, then close it. A dialog has its own controls.
 4. **Scroll and resize** if content loads late or the layout has a narrow form the user cares about.
+5. **Reload after changing the view** (a folded section, a sort order, a filter, a closed notice). If
+   the page remembers it, put it back, and write the start state into the page file: a test that
+   begins in the last one's leftovers fails for no reason.
 
 Screenshots stay on your side: none goes into the dossier folder. If a tool saved one there, move it
 out.
@@ -36,6 +39,24 @@ workflow. Page scripts are a clue at best: they may be unreadable, and they don'
 on a test system, ask for the one action that shows it ("May I press 'Send invite' with the email
 empty?"), do it, and look right away, as messages can disappear after seconds. Without that yes, and
 always on production, ask the user what happens, and say in `questions.md` what nobody has seen.
+
+## Subpages
+
+A subpage belongs to this page: a detail view, a step, a tab with its own address, an entry below this
+page in a side navigation. The app's general navigation, other sites, downloads and links that do
+something ("Log out", "Delete") are not subpages.
+
+- **Offer them by name** and suggest the few that matter for the workflows. If there are many, name the
+  groups. Only the ones the user picks are described.
+- **A picked page** gets its own file and goes through steps 3 to 5 like the first one.
+- **A page a workflow passes through** gets a short file even if it wasn't picked: what it is for, its
+  path and the controls the workflow uses. Tell the user.
+- **Every other link** is only mentioned on the page it is on.
+- **One level at a time:** the subpages of a subpage are a new question.
+- **One kind of page, one file:** for a page per record (each member, each order), open one, describe
+  the kind and leave `path` out.
+
+Pages have no parent in the dossier. The page that holds the link says where it leads.
 
 ## Ask about purpose, not about defects
 
