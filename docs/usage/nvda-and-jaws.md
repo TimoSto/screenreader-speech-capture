@@ -62,6 +62,13 @@ them.
 The project's tests name the links in order, none more, and the buttons among the form fields, and
 leave the states unasserted under JAWS.
 
+## Dialogs
+
+A dialog with a text field was announced by JAWS ("Add a marker Modal dialog", then the field). One
+with only buttons and `role="dialog"` was not: after `Enter` JAWS said only "Enter", with the focus
+on "Cancel". The web UI's questions are alert dialogs now; what JAWS says for those is *not
+verified*.
+
 ## Tables
 
 NVDA says "Speech table" and then the table's description (`aria-describedby`). JAWS says "table
