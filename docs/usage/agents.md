@@ -220,8 +220,8 @@ decide](../implementation/decisions.md#the-audit-asks-what-only-the-user-can-dec
 
 | When | What |
 |---|---|
-| Before it opens the page, only if missing | the address and whether it is test or production, the screen reader, permission for steps that change data |
-| With the plan, one reply | your yes, whether a difference to the dossier is a bug or the file is outdated, open questions the run depends on |
+| Before it opens the page, only if missing | the address and whether it is test or production, permission for steps that change data |
+| With the plan, one reply | your yes, the screen reader setup, whether a difference to the dossier is a bug or the file is outdated, open questions the run depends on |
 | After the report | each finding: accept, reject or edit; whether to write answers into the dossier |
 
 A step that depends on an unanswered question is marked in the report, the others run, and the question

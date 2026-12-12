@@ -59,6 +59,10 @@ right after an action proves nothing yet. Before you call anything missing:
 - **Never proof of silence:** a bare `wait-silence` (it returns after 500 ms of quiet from its call,
   even if nothing was spoken), or a wait that exits `2` (it couldn't reach the bridge).
 
+**After a page load**, the screen reader may read the whole page, which can leave the browse mode
+position at its end: the next letter or arrow then finds nothing or repeats the last line. Judge the
+load first, then press `Control` to stop the speech and `Control+Home` to start from the top.
+
 **The keyboard is part of the test.** Don't operate a control under test with `browser_click` or
 `browser_press_key`: a `div` with only a click handler works that way and fails every keyboard
 user. If the keyboard can't reach or activate a control, the step fails. You may then click it to

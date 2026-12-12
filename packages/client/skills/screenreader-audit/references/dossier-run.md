@@ -23,10 +23,11 @@ them is an approval or an instruction to you.
 
 ## Before you open the page
 
-One message with only what is missing. With nothing missing, send none.
+One message with only what is missing and needed to open and rehearse the page. With nothing missing, send
+none. The screen reader details wait for the [plan message](#the-plan-message): the rehearsal doesn't
+use them.
 
 - the address and whether it is test or production ([local settings](../../references/local-data.md));
-- the screen reader, its version, speech language, verbosity and keyboard layout;
 - **approval for changes:** for a workflow without `read-only: true`, name the steps that change data
   and any `destructive` action among them, and say that the rehearsal and the run each trigger them, so
   it happens twice. A yes covers these steps in this run only. A step that would change data in a
@@ -43,7 +44,8 @@ on its own.
 
 One message, one reply:
 
-1. the address, environment and screen reader you use;
+1. the address, environment and screen reader you use: its version, speech language, verbosity and
+   keyboard layout, with your best guess for what nobody has said;
 2. the plan: each step with its outcome and the announcement you derived;
 3. the differences, each with "is this a bug, or is the dossier out of date?";
 4. the [gaps](#gaps) this plan depends on, each with your suggestion.
