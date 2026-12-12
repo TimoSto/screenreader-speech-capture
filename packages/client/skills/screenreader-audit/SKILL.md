@@ -221,10 +221,11 @@ screenreader-speech-capture-client press Tab --expect mcp --capture --json
 ```
 
 One call presses the keys and returns the speech they caused, without earlier speech. `status` is
-`silent` (spoke, then paused), `no-speech` (nothing within `--first-within`, default 2000 ms) or
-`timeout` (exit 1: speech didn't pause before `--timeout`, default 10000 ms; `entries` holds what
-was said). Several arguments are a sequence (`press h h Insert+Down`), one argument with `+` a
-chord. [Check the window](#check-the-window) before you judge the speech.
+`silent` (spoke, then paused; exit `0`), `no-speech` (nothing within `--first-within`, default
+2000 ms; `entries` is empty; **also exit `0`**) or `timeout` (speech didn't pause before
+`--timeout`, default 10000 ms; exit `1`; `entries` holds what was said). Several arguments are a
+sequence (`press h h Insert+Down`), one argument with `+` a chord.
+[Check the window](#check-the-window) before you judge the speech.
 
 **Activate** (`Enter`, `Space`, `Escape`), or any key whose announcement may come late (a server
 error, a toast, a page load). Mark first, so you can read again without pressing again:
@@ -250,18 +251,20 @@ screenreader-speech-capture-client wait-silence --since mark:step-3 --first-with
 screenreader-speech-capture-client speech --since mark:step-3 --json
 ```
 
-**Late speech is not silence.** A capture ends at the first pause (500 ms), and a bare
-`wait-silence` returns after that much quiet counted from its call, even if nothing was spoken. So
-missing speech right after an action proves nothing yet. Wait for the expected text
-(`wait … --since mark:…`). Without one, use `wait-silence --since` the step's marker (or the
-capture's `startSeq`) with a `--first-within` longer than the delay seen in the rehearsal: it waits
-for speech first. Check its `status`: `no-speech` exits `0`. Any speech counts as the first (typing
-echo, a button's name), so for a second, late announcement also raise `--quiet-for`. Then read with
-`speech --since`. For a slow step, also raise `--first-within` / `--quiet-for` on its capture.
-A wait that exits `2` couldn't reach the bridge: it is never evidence of silence.
+**Late speech is not silence.** A capture ends at the first pause (500 ms), so missing speech
+right after an action proves nothing yet. Before you call anything missing:
 
-`wait` returns only the matching entry, so judge the step from `speech --since`. A `wait` without
-`--since` can match an earlier step's speech: always pass it.
+- **You know the text:** `wait '<text>' --since mark:<label> --timeout <ms>`. It returns only the
+  matching entry, so judge the step from `speech --since`. Without `--since` it can match an earlier
+  step's speech: always pass it.
+- **You don't know the text:** `wait-silence --since mark:<label>` (or the capture's `startSeq`)
+  with a `--first-within` longer than the delay seen in the rehearsal, so it waits for speech first;
+  then `speech --since`. Check `status`: `no-speech` exits `0`.
+- **A second announcement after an early one:** any speech counts as the first (typing echo, a
+  button's name), so also raise `--quiet-for`.
+- **A slow step:** raise `--first-within` / `--quiet-for` on its capture too.
+- **Never proof of silence:** a bare `wait-silence` (it returns after 500 ms of quiet from its call,
+  even if nothing was spoken), or a wait that exits `2` (it couldn't reach the bridge).
 
 **The keyboard is part of the test.** Don't operate a control under test with `browser_click` or
 `browser_press_key`: a `div` with only a click handler works that way and fails every keyboard
