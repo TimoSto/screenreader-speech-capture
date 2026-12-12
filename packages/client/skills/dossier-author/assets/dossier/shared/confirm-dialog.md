@@ -6,6 +6,6 @@ dossier: 1
 
 The design system's dialog for questions such as "End this loan?".
 
-- Opening it moves focus into the dialog. Expect its title, the role dialog and the question.
+- It opens over the page and shows its title and the question. The person continues inside it.
 - Tab stays inside the dialog.
-- Escape or "Cancel" closes it without a change, and focus returns to the control that opened it.
+- Escape or "Cancel" closes it without a change, and the person is back at the control that opened it.

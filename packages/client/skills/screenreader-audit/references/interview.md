@@ -8,8 +8,8 @@
   questions from the answers.
 - Offer your best guess as the default, so the user can just confirm.
 - A vague answer ("just test it") gets a follow-up.
-- If the user doesn't know an expectation, propose one from the visible UI or the specs and ask them
-  to accept it.
+- If the user doesn't know an outcome, propose one from the visible UI or the specs and ask them to
+  accept it.
 
 ## Facts you look up, decisions you ask
 
@@ -28,6 +28,8 @@
   meaning (`--regex` or `--normalize`), not exact strings.
 - **Navigation style**: sequential Tab/keyboard flow, screen reader browse mode (headings/landmarks/
   forms), or both?
-- **Expectations**: what should be announced at each important step (names, roles, states, error
-  messages, live-region updates, page title on load)? Which wordings are mandatory, which are flexible?
+- **Outcomes**: what happens at each important step, and which change must nobody miss? Where does someone
+  continue when several places make sense? Don't ask what should be announced: derive it
+  ([judging](judging.md#from-outcome-to-announcement)). Is a wording or an announcement mandatory, for
+  example by a spec?
 - **Done criteria and scope**: what counts as a failure? Which areas are out of scope?

@@ -18,8 +18,8 @@ authoring or testing tools. They get an overview and go on to the right document
   "Languages/Translations" below the sidebar.
 - The link "All Translations".
 - A button that folds these options away, all but "Skip to Content". It reads "Hide Options" while they
-  are shown and "Show Customization, Languages, Translations" while they are hidden. It is expanded or
-  collapsed. Locator: `#showoptions`.
+  are shown and "Show Customization, Languages, Translations" while they are hidden.
+  Locator: `#showoptions`.
 
 ## Article
 
@@ -47,13 +47,12 @@ Headings, in order:
   doesn't use them.
 - **"Back to Top":** a link that appears in the corner after scrolling down.
 
-## What is announced on changes
+## What changes
 
-- Following a link in "Page Contents": the section's heading with its level. Reading continues from
-  there.
-- Folding the options away or showing them: "collapsed" or "expanded", with focus still on the button.
-  The new label may be announced too, but needn't be.
-- Choosing a language: the title of the new page, in that language.
+- A link in "Page Contents" jumps to the section's heading. Reading continues from there.
+- The options button hides the options or shows them, and changes its own label. The person stays at the
+  button.
+- A language link opens the page in that language.
 
 ## The translations
 

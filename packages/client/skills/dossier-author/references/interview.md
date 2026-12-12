@@ -11,9 +11,11 @@ interview is done.
   each workflow's steps, then details.
 - Keep a message short enough to answer at a glance: one decision, not a bundle of suggestions to wave
   through.
-- Refer to what you both can see: "the red line under 'Amount'", not "the aria-live region".
+- Refer to what you both can see: "the red line under 'Amount'", not "the aria-live region". Ask about
+  the page, not about speech: "would someone be in trouble if they missed 'Role saved'?", not "what
+  should be announced?".
 - Follow up on anything vague. "Just the normal flow": say the steps you think that means and ask
-  what is missing. "It should be accessible": say what you would expect to hear and ask if that is it.
+  what is missing. "It should be accessible": ask what someone must be able to find out or do here.
 - "I don't know" is an answer. Put the question in `questions.md`, with who could know it, and go on.
   Don't ask it again in other words.
 - Every few questions, say what is still open, so the user can see the end.
@@ -32,10 +34,11 @@ ask for that action.
 - **Workflows:** what do people come here to do? Which of these must never break? For each: start
   state, end, the usual path, and the errors worth testing (empty required field, invalid value,
   nothing found, server error).
-- **Expectations:** what should be heard at each step, above all for changes a sighted person
-  notices by looking: an error, a total that changes, a message that fades. Is a wording mandatory
-  (from a spec) or is the meaning enough?
-- **Keyboard:** shortcuts, where focus goes after a dialog closes or an item is removed.
+- **What matters:** which changes must nobody miss: an error, a total that changes, a message that fades?
+  What is an icon or a repeated button called, so it can be told apart?
+- **Where to continue:** only where several answers make sense: after a row is removed, after a step
+  that closes a part of the page. Shortcuts the page offers.
+- **Requirements:** does a spec demand a wording, or something to be announced?
 - **Restrictions:** what must a test never trigger? Who would get an email, what costs money, what
   can't be undone?
 - **Test data:** which account type or records, can a run be repeated, how is it reset?

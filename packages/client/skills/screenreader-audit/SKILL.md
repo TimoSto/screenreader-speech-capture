@@ -91,8 +91,9 @@ you ask about the page.
 
 ## Step 1: Gather context
 
-Ask whether the user has markdown files (specs, user stories, component docs, a11y requirements)
-describing what the page does, and read any they give (paths may be passed as arguments). Also get the
+Ask whether the user has markdown files (specs, user stories, component docs, a11y requirements,
+an app dossier) describing what the page does, and read any they give (paths may be passed as
+arguments). A dossier's workflow already has steps and outcomes: don't ask for them again. Also get the
 **page URL** and whether it needs a login. If it does, tell the user now that they will sign in by
 hand on the VM; the MCP browser starts with a fresh profile every session, so there are no cookies.
 
@@ -117,14 +118,19 @@ Show the user what the rehearsal found, then interview them by
 [the interview guide](references/interview.md) (read it first). Always settle whether it is **NVDA
 or JAWS**, and its version, **speech language** and **verbosity** (the guide's "Screen reader"
 topic): the bridge doesn't say, and the wording of every expected announcement depends on them.
-The interview is done only when every step has a start state, an action, an expected announcement
-with its source (visible UI, spec or user) and a pass criterion, and no decision is left open. Don't
-fill a gap with your own assumption unless the user accepts it.
+The interview is done only when every step has a start state, an action, an **outcome** with its source
+(visible UI, spec, dossier or user) and a pass criterion, and no decision is left open. Don't fill a gap
+with your own assumption unless the user accepts it.
 
-Finish by writing the plan back as a numbered list of those steps, and get a yes before
-executing. The plan is the contract. Take
-expected announcements from the visible UI, the specs and the user, **never from the DOM**:
-otherwise a wrong label becomes the expectation and passes.
+Ask the user what should **happen**, not what should be spoken: the expected announcement follows from
+the outcome. Derive it for every step by
+[from outcome to announcement](references/judging.md#from-outcome-to-announcement) (read it first), and
+ask only where those rules leave a decision open.
+
+Finish by writing the plan back as a numbered list of the steps, each with its outcome and the
+announcement you derived, and get one yes for the whole plan before executing. The plan is the contract.
+Take outcomes and names from the visible UI, the specs, the dossier and the user, **never from the
+DOM**: otherwise a wrong label becomes the expectation and passes.
 
 ## Step 4: Start the run and put the browser in the foreground
 

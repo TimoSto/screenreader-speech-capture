@@ -10,18 +10,13 @@ shown.
 
 ## Steps
 
-1. Tab to "Français" in the top bar. Expect a link with this name (source: visible UI).
-2. Activate it. Expect the title of the French page, "Règles pour l’accessibilité des contenus Web
-   (WCAG) 2 – Vue d’ensemble" first (source: user).
-3. Move to the main heading and read on. Expect the French text, spoken with French pronunciation
-   (source: user).
-4. Tab to "English" in the top bar and activate it. Expect the title of the English page
-   (source: visible UI).
-
-Step 3 needs a screen reader that switches languages by itself and has a French voice. Without one,
-note that the pronunciation wasn't checked: that is not a failure. Captured speech is text and doesn't
-show the pronunciation, so a person has to listen.
+1. Go to "Français" in the top bar (source: visible UI).
+2. Activate it. The French version of the page opens. Its title starts with "Règles pour l’accessibilité
+   des contenus Web (WCAG) 2 – Vue d’ensemble" (source: visible UI).
+3. Read the main heading and the text below it. Both are in French (source: visible UI).
+4. Activate "English" in the top bar. The English page is back (source: visible UI).
 
 ## Pass criteria
 
-The reader notices from the title alone that the language has changed, and finds the way back.
+The reader notices at once that the language has changed, can follow the French text, and finds the way
+back.

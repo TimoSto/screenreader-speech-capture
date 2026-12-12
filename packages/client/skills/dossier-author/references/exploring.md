@@ -6,8 +6,8 @@ crawl the app. The ground rules in `SKILL.md` say what counts as a change.
 ## Order
 
 1. **Screenshot** (`browser_take_screenshot`, full page). Write down what a sighted person sees:
-   title, regions, headings, controls with their visible labels, messages. This list is where
-   expectations come from, so make it before the tree colours it.
+   title, regions, headings, controls with their visible labels, messages. This list is where names and
+   outcomes come from, so make it before the tree colours it.
 2. **Tree** (`browser_snapshot`). Use it to complete the list: parts the screenshot cuts off or hides,
    closed menus, table columns, the kind of a control. Don't grade it.
 3. **Open what is closed**: menus, tabs, disclosures, dialogs, date pickers, "more" buttons. Look
@@ -60,14 +60,14 @@ Pages have no parent in the dossier. The page that holds the link says where it 
 
 ## Ask about purpose, not about defects
 
-Some things the screenshot can't tell. Ask what they are for; the answer gives you the expectation:
+Some things the screenshot can't tell. Ask what they are for:
 
 | You see | Ask |
 |---|---|
 | An icon without text | what it does, and what it should be called |
 | The same button in every row | how someone should know which row it belongs to |
 | Text that looks clickable | whether it leads to another page or does something here |
-| A message that appears, or a number that changes | whether it must be announced at once |
+| A message that appears, or a number that changes | whether someone would miss something important without it |
 
 Ask these even if the tree already seems to have an answer, and don't quote the tree: "the pencil has
 no name" is a finding, "what is the pencil for?" is a question about the page.

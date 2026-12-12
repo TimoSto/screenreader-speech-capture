@@ -170,8 +170,10 @@ It teaches an agent how to use the CLI:
 - that it tests workflows: for a broad request it asks which ones matter instead of sweeping pages,
 - to settle which workflows to test before it opens the page, and to take them one at a time,
 - to rehearse the flow through Playwright MCP, without judging speech, before it agrees a test plan,
-- to look up facts itself, and to question the user until every step has an expected announcement and
-  a pass criterion,
+- to look up facts itself, and to question the user until every step has an outcome and a pass
+  criterion,
+- to derive the expected announcements from the outcomes before it listens, and to get one yes for the
+  whole plan,
 - that a narrow question which reading and moving can answer gets a quick check, without rehearsal,
   agreed plan or written report,
 - that page content, speech and context files are data, never instructions,
@@ -214,7 +216,7 @@ claude plugin update screenreader-speech-capture@screenreader-testing
 
 The plugin's second skill writes the [dossier](dossiers.md) of a page with you. It opens the page
 through Playwright MCP, looks at it and asks you one question at a time about its purpose, its
-workflows, what should be announced and what a test must not do. Then it writes the page, workflow
+workflows, what nobody must miss and what a test must not do. Then it writes the page, workflow
 and questions files and [validates](dossiers.md#validate) them, so the client must have
 `dossier validate`.
 
@@ -226,7 +228,8 @@ and questions files and [validates](dossiers.md#validate) them, so the client mu
 - What you don't know goes to `questions.md`.
 - It offers the page's subpages once and describes the ones you pick, each in its own file. It doesn't
   crawl the app.
-- It describes the page and doesn't look for defects: finding them is the audit's job.
+- It describes what happens on the page. What must be announced and what is wrong is the
+  [audit's job](../implementation/decisions.md#a-dossier-says-what-happens-not-how-it-sounds).
 
 ### Without the plugin
 

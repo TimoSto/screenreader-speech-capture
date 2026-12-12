@@ -33,8 +33,8 @@ production host the user named.
 ## Page
 
 Describe what a user should get, not the markup. Useful headings for a page with more than a few
-controls: page title and landmarks, heading outline, controls, what is announced on changes, start
-state and test data, known and accepted. Leave out what a shared note says.
+controls: page title and landmarks, heading outline, controls, what changes and who must not miss it,
+start state and test data, known and accepted. Leave out what a shared note says.
 
 Name a control by its visible label and where it is. Where that doesn't settle which element is meant
 (an icon without text, two "Save" buttons, a label that differs from the name in the tree), add a
@@ -45,26 +45,31 @@ Name a control by its visible label and where it is. Where that doesn't settle w
   Locator: `[data-testid="edit-member"]`.
 ```
 
-A locator says which element is meant, never what is announced. Leave it out if there is only a
+A locator says which element is meant, never what it is called. Leave it out if there is only a
 generated id (`:r3:`, `mui-1042`), a class or a position: an XPath breaks with the next layout change
 and then points at the wrong control. Say where the control is instead. Workflows use the control's
 name from the page file and don't repeat the locator.
 
 ## Workflow
 
-Needs a `## Steps` section with a numbered list. Each step is one action and what should be heard,
-with the source:
+Needs a `## Steps` section with a numbered list. Each step is one action and its **outcome**: what is
+there or what has changed afterwards, with the source.
 
 ```markdown
-3. Activate "Save" with the name empty. Expect the message "Enter a name" to be announced, and focus
-   on the field, which is invalid and required (source: user).
+3. Activate "Save" with the name empty. The message "Enter a name" appears under the field, nothing is
+   saved, and the person goes on in the field (source: visible UI, user).
 ```
 
-- **Write by meaning**: name, role, state and the message the UI shows. Readers and their languages
-  word it differently, so don't write "Save button" as a quote of a screen reader.
+- **Say what happens, not how it sounds.** "The language links disappear", not "collapsed is announced".
+  The audit knows that names, roles, states and changes must be announced, and derives it.
+- **Mark what matters** where the outcome doesn't show it: "Nobody must miss this message: it is gone
+  after 4 seconds."
+- **A required announcement or wording** goes in only if a spec or the user demands it, as such:
+  "Required: the remaining time is announced every minute (source: spec 'Booking', 3.2)." It wins over
+  the general rules.
 - **Source** is one of: visible UI, spec (name it), user, or a shared note. The accessibility tree is
   none.
-- Keep an expectation nobody confirmed out of the steps; put it in `questions.md`.
+- An outcome nobody saw or confirmed stays out of the steps; put it in `questions.md`.
 - One workflow per goal. An error path that starts differently is its own workflow.
 
 Then `## Pass criteria`: what must be true for the whole workflow.

@@ -9,12 +9,12 @@ Start with one product in the cart.
 
 ## Steps
 
-1. Tab to the quantity field. Expect its name with the product's name, the role and the value
+1. Go to the quantity field of the product. It shows 1, and it is clear which product it belongs to
    (source: visible UI).
-2. Tab to the delivery date and choose a day. See the date picker note.
-3. Activate "Place order". Expect the confirmation "Order placed" without moving focus
-   (source: spec).
+2. Go to the delivery date and choose a day. See the date picker note.
+3. Activate "Place order". The confirmation "Order placed" appears on the same page (source: spec).
+   Nobody must miss it: there is no other sign that the order went through.
 
 ## Pass criteria
 
-The order can be placed with the keyboard alone, and every change is announced.
+The order can be placed with the keyboard alone, and the customer knows that it went through.
