@@ -541,7 +541,7 @@ expect(save).toSay({ words: 'Save settings' });
 expect(save).not.toSay([{ words: 'Saved' }, /unavailable/]);
 expect(save).toSay({ words: 'Warning' }, { times: 1 });
 
-const read = await walkKeys('ArrowDown', { until: { words: 'step 2' } });
+const read = await walkKeys('Down', { until: { words: 'step 2' } });
 expect(read).toSayInOrder(['Marker: step 1', 'the first step speaks', 'Marker: step 2']);
 ```
 
