@@ -199,8 +199,9 @@ claude plugin marketplace add TimoSto/screenreader-speech-capture
 claude plugin install screenreader-speech-capture@screenreader-testing
 ```
 
-The skills are then `/screenreader-speech-capture:screenreader-audit` and
-`/screenreader-speech-capture:dossier-author`. The plugin installs
+The skills are then `/screenreader-speech-capture:screenreader-audit`,
+`/screenreader-speech-capture:dossier-author` and
+`/screenreader-speech-capture:write-playwright-tests`. The plugin installs
 neither the CLI nor the [MCP registration](#setup).
 
 The plugin has no version of its own: it is versioned by commit. Claude Code doesn't update a
@@ -247,6 +248,25 @@ and questions files and [validates](dossiers.md#validate) them, so the client mu
   crawl the app.
 - It describes what happens on the page. What must be announced and what is wrong is the
   [audit's job](../implementation/decisions.md#a-dossier-says-what-happens-not-how-it-sounds).
+
+### Tests from an audit: `write-playwright-tests`
+
+The plugin's third skill turns the steps of a finished audit into Playwright tests that check the real
+speech, so the workflow can be checked again without an agent. It takes the report from the conversation
+or from the [local reports](dossiers.md#what-stays-local).
+
+- It needs a Playwright project that runs, and that signs in by itself where the page needs it. The
+  skill never writes a sign-in.
+- If the [speech fixture](client.md#adding-it-to-an-existing-suite) is missing, it proposes the packages
+  and files and adds them after your yes.
+- The tests assert [what the page controls](writing-tests.md#assert-on-what-the-page-controls), not the
+  audit's transcript ([why](../implementation/decisions.md#tests-from-an-audit-assert-the-outcome-not-the-transcript)).
+  A date or count is checked by its shape or against the test's own data.
+- A finding you accepted becomes a test marked `test.fail()`, which tells you when the bug is fixed.
+- It runs the tests if you allow it: that sends keys to the VM and repeats what the workflow changes.
+
+Read the tests before you rely on them. Timings, test data and the words for states may need adjusting to
+your VM and language; the skill lists what it couldn't check.
 
 ### Without the plugin
 

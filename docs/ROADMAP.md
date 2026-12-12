@@ -111,7 +111,8 @@ GitHub issues. This file only tracks milestones.
 - [x] Agent skill (`SKILL.md`, in `packages/client/skills/`; tried once on a VM with
       NVDA)
 - [x] Claude Code plugin for the skill (`.claude-plugin/` marketplace in the repo)
-- [ ] Add Skill to write Playwright tests for Screenreader support
+- [x] Skill that writes Playwright tests from an audit: `write-playwright-tests`
+      ([Agents](usage/agents.md#tests-from-an-audit-write-playwright-tests))
 - [x] App dossier format and `dossier validate` ([App dossiers](usage/dossiers.md))
 - [x] Skill that writes dossiers: `dossier-author` ([Agents](usage/agents.md#writing-dossiers-dossier-author))
 - [ ] Skills that test from dossiers, keep the local data and enforce a run mode

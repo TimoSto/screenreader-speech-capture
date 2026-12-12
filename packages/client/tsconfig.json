@@ -1,6 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "noEmit": true },
-  "include": ["src", "test", "*.ts"],
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": { "@screenreader-speech-capture/client/playwright": ["./src/playwright.ts"] }
+  },
+  "include": ["src", "test", "skills/*/assets/*.ts", "*.ts"],
   "exclude": ["test/consumer"]
 }
