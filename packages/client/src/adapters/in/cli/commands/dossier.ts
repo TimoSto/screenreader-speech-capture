@@ -4,10 +4,10 @@ import { withSubcommands } from './subcommands.js';
 
 const VALIDATE: HelpLine = {
   usage: 'dossier validate <path>',
-  description: ['Check a dossier repo (no bridge needed); exit 1 if it is invalid'],
+  description: ['Check a dossier folder (no bridge needed); exit 1 if it is invalid'],
 };
 
-/** The company dossier repo (docs/usage/dossiers.md). */
+/** The dossier folder (docs/usage/dossiers.md). */
 export const dossier = withSubcommands('dossier', {
   validate: {
     help: VALIDATE,

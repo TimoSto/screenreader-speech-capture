@@ -1520,7 +1520,7 @@ describe('errors', () => {
 describe('dossier validate', () => {
   const example = fileURLToPath(new URL('../../../../../../examples/dossier', import.meta.url));
 
-  it('accepts the example repo', async () => {
+  it('accepts the example folder', async () => {
     const result = await run(['dossier', 'validate', example, '--json']);
     expect(JSON.parse(result.stdout)).toEqual({
       status: 'valid',
@@ -1532,7 +1532,7 @@ describe('dossier validate', () => {
     expect(result.code).toBe(EXIT.ok);
   });
 
-  it('lists the problems of an invalid repo and exits with 1', async () => {
+  it('lists the problems of an invalid folder and exits with 1', async () => {
     const repo = await mkdtemp(join(tmpdir(), 'dossier-'));
     await mkdir(join(repo, 'apps/shop'), { recursive: true });
     const result = await run(['dossier', 'validate', repo]);

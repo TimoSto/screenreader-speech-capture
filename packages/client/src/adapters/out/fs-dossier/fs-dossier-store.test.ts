@@ -8,23 +8,23 @@ import { FsDossierStore } from './fs-dossier-store.js';
 
 const APP = '---\ndossier: 1\nenvironments:\n  test: test\n---\n';
 
-let repo: string;
+let root: string;
 beforeEach(async () => {
-  repo = await mkdtemp(join(tmpdir(), 'dossier-'));
+  root = await mkdtemp(join(tmpdir(), 'dossier-'));
 });
-afterEach(() => rm(repo, { recursive: true, force: true }));
+afterEach(() => rm(root, { recursive: true, force: true }));
 
 async function write(files: Record<string, string>) {
   for (const [path, content] of Object.entries(files)) {
-    await mkdir(dirname(join(repo, path)), { recursive: true });
-    await writeFile(join(repo, path), content);
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), content);
   }
 }
 
-/** The problems of a repo with these files, as `file: message`. */
+/** The problems of a folder with these files, as `file: message`. */
 async function problems(files: Record<string, string>) {
   await write(files);
-  const report = await new DossierService({ store: new FsDossierStore() }).validate(repo);
+  const report = await new DossierService({ store: new FsDossierStore() }).validate(root);
   return report.problems.map((p) => `${p.file}: ${p.message}`);
 }
 
@@ -32,7 +32,7 @@ const ofApp = (frontMatter: string) =>
   problems({ 'apps/shop/app.md': `---\n${frontMatter}\n---\n` });
 
 describe('FsDossierStore', () => {
-  it('accepts the smallest repo, also with a BOM and CRLF line ends', async () => {
+  it('accepts the smallest dossier, also with a BOM and CRLF line ends', async () => {
     expect(await problems({ 'apps/shop/app.md': `\uFEFF${APP.replaceAll('\n', '\r\n')}` })).toEqual(
       [],
     );
@@ -102,15 +102,15 @@ describe('FsDossierStore', () => {
   // Windows needs a privilege to create a link.
   it.skipIf(process.platform === 'win32')('does not follow links', async () => {
     await write({ 'apps/shop/app.md': APP });
-    await mkdir(join(repo, 'shared'));
-    await symlink(join(repo, 'apps/shop/app.md'), join(repo, 'shared/link.md'));
+    await mkdir(join(root, 'shared'));
+    await symlink(join(root, 'apps/shop/app.md'), join(root, 'shared/link.md'));
     expect(await problems({})).toEqual([
       'shared/link.md: symbolic links are not followed: use a real file',
     ]);
   });
 
-  it('rejects when the repo cannot be read', async () => {
-    await expect(new FsDossierStore().load(join(repo, 'nowhere'))).rejects.toThrow(
+  it('rejects when the folder cannot be read', async () => {
+    await expect(new FsDossierStore().load(join(root, 'nowhere'))).rejects.toThrow(
       DossierReadError,
     );
   });

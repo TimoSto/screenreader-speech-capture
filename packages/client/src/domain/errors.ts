@@ -382,7 +382,7 @@ export class ClientConfigError extends Error {
   override name = 'ClientConfigError';
 }
 
-/** The dossier repo to check doesn't exist or can't be read. */
+/** The dossier folder to check doesn't exist or can't be read. */
 export class DossierReadError extends Error {
   override name = 'DossierReadError';
 }

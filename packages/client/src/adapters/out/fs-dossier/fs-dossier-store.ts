@@ -7,7 +7,7 @@ import {
   type DossierDocument,
   type DossierEntry,
   type DossierProblem,
-  type DossierRepo,
+  type DossierFolder,
 } from '../../../domain/dossier.js';
 import { DossierReadError } from '../../../domain/errors.js';
 import { readDocument } from './front-matter.js';
@@ -17,9 +17,9 @@ const FOLDERS = ['apps', 'shared'];
 const typeOf = (e: { isSymbolicLink(): boolean; isDirectory(): boolean }): DossierEntry['type'] =>
   e.isSymbolicLink() ? 'symlink' : e.isDirectory() ? 'directory' : 'file';
 
-/** Reads a dossier repo from a folder. Links aren't followed, so nothing outside it is read. */
+/** Reads a dossier folder. Links aren't followed, so nothing outside it is read. */
 export class FsDossierStore implements DossierStore {
-  async load(path: string): Promise<DossierRepo> {
+  async load(path: string): Promise<DossierFolder> {
     const root = resolve(path);
     try {
       const entries: DossierEntry[] = [];
@@ -40,7 +40,7 @@ export class FsDossierStore implements DossierStore {
       }
       return { root, entries, documents, problems };
     } catch (error) {
-      throw new DossierReadError(`Can't read the dossier repo ${root}: ${errorMessage(error)}`, {
+      throw new DossierReadError(`Can't read the dossier folder ${root}: ${errorMessage(error)}`, {
         cause: error,
       });
     }

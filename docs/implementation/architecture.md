@@ -362,7 +362,7 @@ packages/client/src/
                        session ownership, bridge status, feed events, text matching +
                        normalize, API version compatibility, capture defaults, the silence
                        window and verdict (waitForSilence, record), window geometry → click
-                       point, the dossier repo's layout and links, errors
+                       point, the dossier folder's layout and links, errors
   application/
     ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput,
                        ValidateDossier
@@ -379,7 +379,7 @@ packages/client/src/
                        before it, key guard, reporting, the key walk (walk-keys.ts, with the
                        focused element from focused-element.ts)
     out/fs-config/     client.json in %APPDATA% / ~/.config, atomic writes
-    out/fs-dossier/    a dossier repo: its files and their front matter (YAML + valibot)
+    out/fs-dossier/    a dossier folder: its files and their front matter (YAML + valibot)
     out/http/          BridgeApi on fetch: FetchBridgeApi (a method per use of an endpoint) on
                        bridge-transport (one request: time limit, cancelling, the API version
                        header check, errors), http-error (what an error answer means),

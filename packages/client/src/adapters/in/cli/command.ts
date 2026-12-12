@@ -15,7 +15,7 @@ export interface CliIo {
   speech: (url: string | undefined) => SpeechCapture;
   /** The same for native input (`click`, `press`). */
   input: (url: string | undefined) => NativeInput;
-  /** Checks a dossier repo (`dossier validate`). */
+  /** Checks a dossier folder (`dossier validate`). */
   dossiers: () => ValidateDossier;
   stdout: (text: string) => void;
   stderr: (text: string) => void;

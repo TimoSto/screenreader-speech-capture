@@ -1,14 +1,14 @@
 # App dossiers
 
 An **app dossier** is what the screen reader skills know about one app: its environments, what a run
-must not do, its pages and the workflows to test. The dossiers of all apps live in one **company
-dossier repo**, a git repo that people clone, extend locally or change through merge requests
-([why](../implementation/decisions.md#one-company-repo-holds-the-app-dossiers)).
+must not do, its pages and the workflows to test. The dossiers of all apps live in one **dossier
+folder**: a plain directory is enough, and [there are several ways to share it](#sharing-the-folder)
+([why](../implementation/decisions.md#one-folder-holds-all-app-dossiers)).
 
 The format and the [validator](#validate) exist. No skill reads or writes a dossier yet
 *(planned, [M6](../ROADMAP.md#m6-agents-))*.
 
-[`examples/dossier/`](../../examples/dossier) is a repo with two apps and three shared notes.
+[`examples/dossier/`](../../examples/dossier) is a folder with two apps and three shared notes.
 
 ## Layout
 
@@ -92,12 +92,24 @@ company sign-in, the shell layout most apps sit in. Its front matter is `dossier
 list other notes, and an app doesn't inherit anything from another app. Test the shell's own
 workflows in a folder of its own under `apps/`.
 
-## What never goes into the repo
+## Sharing the folder
+
+Nothing depends on how the folder gets to people. Skills write drafts and open questions straight
+into it.
+
+| Way | What to know |
+|---|---|
+| Only on your machine | A directory you write by hand or let the skills fill. |
+| git repo | History and review: `git diff` shows your changes, a merge request shares them, and CI can [validate](#validate) each one. Recommended for a team. |
+| Network share or synced folder | Everyone sees an edit at once, also a skill's draft, with no review. Work on a copy to keep changes to yourself. |
+| Copy or zip | Simple, but the copies drift apart. |
+
+## What never goes into the folder
 
 - **Passwords, one-time codes and other secrets.** Signing in is the user's job.
 - **Base URLs.** They differ between people.
-- **Approvals.** The repo can restrict a run, never loosen it: a permission in a file anyone can
-  change would act on every clone ([why](../implementation/decisions.md#a-dossier-restricts-a-run-only-the-user-loosens-it)).
+- **Approvals.** A dossier can restrict a run, never loosen it: a permission in a file others can
+  change would act on everyone who uses it ([why](../implementation/decisions.md#a-dossier-restricts-a-run-only-the-user-loosens-it)).
 - **Reports and transcripts.** They can hold names and account data.
 
 The validator refuses front matter fields named after the first three and a `runs/` folder. **It
@@ -105,26 +117,25 @@ can't find a secret written in the prose**: review what you merge.
 
 ## What stays local
 
-*(planned, [M6](../ROADMAP.md#m6-agents-))* Each person keeps these outside the clone:
+*(planned, [M6](../ROADMAP.md#m6-agents-))* Each person keeps these outside the dossier folder:
 
 | What | How |
 |---|---|
-| Path of the clone | In the client's [config file](client.md#bridge-url); a path given in a request wins. Without one, a skill asks once. No dossier repo is a valid setup. |
+| Path of the dossier folder | In the client's [config file](client.md#bridge-url); a path given in a request wins. Without one, a skill asks once. Having no dossier folder is a valid setup. |
 | Base URLs | Per app and environment, asked once. The user confirms the environment an address belongs to. An address that isn't assigned counts as production. |
 | Screen reader | NVDA or JAWS, its language and verbosity. Each run records them. |
 | Approvals | What the user allows beyond the dossier, asked again when the dossier's restrictions change. |
 | Runs | Reports and findings, per app and workflow. Kept: the last 5 per workflow (configurable), the latest accepted one and pinned ones. A small log says which findings were accepted, rejected or edited. |
 
-Skills write drafts and open questions into the clone, so `git diff` shows what could go into a
-merge request. They don't pull, but say when the clone is behind.
+If the folder is a git clone, skills don't pull, but say when it is behind its remote.
 
 ## Validate
 
 ```bash
-npx @screenreader-speech-capture/client dossier validate <path-to-the-repo>
+npx @screenreader-speech-capture/client dossier validate <path-to-the-folder>
 ```
 
-It needs no bridge and no VM, so the dossier repo's CI can run it on every merge request. It lists
+It needs no bridge and no VM, so CI can run it on every change. It lists
 every problem and exits `1` if there is one, `3` if the folder can't be read
 ([output](client-cli.md#command-output)).
 

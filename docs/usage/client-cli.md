@@ -74,7 +74,7 @@ npx @screenreader-speech-capture/client click --x 640 --y 12  # native click (ne
 npx @screenreader-speech-capture/client press "Insert+T"      # native keys, several args = sequence (--delay <time>)
 npx @screenreader-speech-capture/client press h --capture [--first-within 2s] [--quiet-for 500ms] [--timeout 10s] [--settle 0]   # … and print the speech it caused (also click)
 npx @screenreader-speech-capture/client tail [--since <seq>]  # live feed until Ctrl+C (NDJSON with --json)
-npx @screenreader-speech-capture/client dossier validate <path>   # check a dossier repo; no bridge needed
+npx @screenreader-speech-capture/client dossier validate <path>   # check a dossier folder; no bridge needed
 ```
 
 Exit codes, so agents can branch on them without parsing output:
@@ -82,9 +82,9 @@ Exit codes, so agents can branch on them without parsing output:
 | Code | Meaning |
 |---|---|
 | `0` | Success (for `wait`: match found) |
-| `1` | Timeout / no match (also `status --wait-ready`, `wait-silence`, and `--capture` when the speech didn't pause), or an invalid [dossier repo](dossiers.md#validate): a [result with a `status`](#results-and-errors), not an error |
+| `1` | Timeout / no match (also `status --wait-ready`, `wait-silence`, and `--capture` when the speech didn't pause), or an invalid [dossier folder](dossiers.md#validate): a [result with a `status`](#results-and-errors), not an error |
 | `2` | Bridge not reachable, HTTP error, or incompatible bridge version |
-| `3` | Invalid usage or client config, or a dossier repo that can't be read |
+| `3` | Invalid usage or client config, or a dossier folder that can't be read |
 | `4` | Internal error: a bug in the client (the stack goes to stderr; please report it) |
 
 A reader that closes stdout or stderr early (`speech --json | head -c 100`) is no error: the command
@@ -122,7 +122,7 @@ One rule tells what a command's exit code comes with:
 | Exit code | Meaning | With `--json` |
 |---|---|---|
 | `0` | Success. | The command's result. |
-| `1` | An expected outcome that isn't success: a wait timed out, the bridge wasn't ready in time, a dossier repo is invalid. | The command's result, with a `status` that says what happened, and the data seen. |
+| `1` | An expected outcome that isn't success: a wait timed out, the bridge wasn't ready in time, a dossier folder is invalid. | The command's result, with a `status` that says what happened, and the data seen. |
 | `2`–`4` | Something went wrong. | An [error object](#errors-with---json). |
 
 The commands that wait put a `status` in their result:
@@ -243,5 +243,5 @@ bridge) ends it with exit code `2`, and with `--json` with the
 For the typical agent loop, see [Agents](agents.md#agent-loop).
 
 `dossier validate` prints one line per problem (`<file>: <what is wrong>`) and a count, or that the
-repo is valid. With `--json` it prints `{ status, root, apps, notes, problems: [{ file, message }] }`;
+folder is valid. With `--json` it prints `{ status, root, apps, notes, problems: [{ file, message }] }`;
 `file` is relative to `root` ([what it checks](dossiers.md#validate)).

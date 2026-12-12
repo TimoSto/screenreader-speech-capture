@@ -1,30 +1,30 @@
-// The company dossier repo: its layout and the rules across files (docs/usage/dossiers.md). The
+// The dossier folder: its layout and the rules across files (docs/usage/dossiers.md). The
 // front matter of a single file is checked by the adapter that reads it.
 
 /** The version of the format, `dossier:` in the front matter. */
 export const DOSSIER_VERSION = 1;
 
-/** Something that makes the repo invalid. `file` is relative to the repo, `.` the repo itself. */
+/** Something that makes the dossiers invalid. `file` is relative to the folder, `.` the folder itself. */
 export interface DossierProblem {
   file: string;
   message: string;
 }
 
-/** A file, folder or link under `apps/` or `shared/`, as a `/`-separated path in the repo. */
+/** A file, folder or link under `apps/` or `shared/`, as a `/`-separated path in the folder. */
 export interface DossierEntry {
   path: string;
   type: 'file' | 'directory' | 'symlink';
 }
 
-/** What a markdown file of the repo holds that the rules across files need. */
+/** What a markdown file of the folder holds that the rules across files need. */
 export type DossierDocument =
   | { kind: 'app'; path: string; uses: readonly string[] }
   | { kind: 'page'; path: string }
   | { kind: 'workflow'; path: string; page: string; notes: readonly string[]; body: string }
   | { kind: 'note'; path: string };
 
-export interface DossierRepo {
-  /** The absolute path of the repo. */
+export interface DossierFolder {
+  /** The absolute path of the folder. */
   root: string;
   entries: readonly DossierEntry[];
   /** The files whose front matter is valid. */
@@ -37,7 +37,7 @@ export interface DossierReport {
   root: string;
   apps: number;
   notes: number;
-  /** Sorted by file; the repo is valid without any. */
+  /** Sorted by file; valid without any. */
   problems: DossierProblem[];
 }
 
@@ -95,7 +95,7 @@ export function dossierRole({ path, type }: DossierEntry): DossierRole {
       if (second === 'questions.md' || !second.endsWith('.md')) return { role: 'ignored' };
       return unexpected('expected app.md, questions.md, pages/ or workflows/');
     }
-    if (second === 'runs') return unexpected('runs are kept locally, never in the dossier repo');
+    if (second === 'runs') return unexpected('runs are kept locally, never in the dossier folder');
     return sub
       ? { role: 'folder' }
       : unexpected('expected app.md, questions.md, pages/ or workflows/');
@@ -124,17 +124,17 @@ export function hasSteps(body: string): boolean {
 }
 
 /** The rules across files: the layout and every link. */
-export function checkDossier(repo: DossierRepo): DossierReport {
-  const problems: DossierProblem[] = [...repo.problems];
+export function checkDossier(dossiers: DossierFolder): DossierReport {
+  const problems: DossierProblem[] = [...dossiers.problems];
   const report = (file: string, message: string) => problems.push({ file, message });
-  const files = new Set(repo.entries.filter((e) => e.type === 'file').map((e) => e.path));
+  const files = new Set(dossiers.entries.filter((e) => e.type === 'file').map((e) => e.path));
   const apps: string[] = [];
   let notes = 0;
 
-  if (!repo.entries.some((e) => e.path === 'apps' || e.path === 'shared')) {
-    report('.', 'neither "apps/" nor "shared/" is here: pass the root of the dossier repo');
+  if (!dossiers.entries.some((e) => e.path === 'apps' || e.path === 'shared')) {
+    report('.', 'neither "apps/" nor "shared/" is here: pass the root of the dossier folder');
   }
-  for (const entry of repo.entries) {
+  for (const entry of dossiers.entries) {
     const role = dossierRole(entry);
     if (role.role === 'unexpected') report(entry.path, role.message);
     if (role.role === 'note') notes++;
@@ -152,7 +152,7 @@ export function checkDossier(repo: DossierRepo): DossierReport {
       if (!files.has(target)) report(file, `\`${field}\`: there is no note "${name}" (${target})`);
     }
   };
-  for (const document of repo.documents) {
+  for (const document of dossiers.documents) {
     if (document.kind === 'app') links(document.path, 'uses', document.uses);
     if (document.kind !== 'workflow') continue;
     links(document.path, 'notes', document.notes);
@@ -167,5 +167,5 @@ export function checkDossier(repo: DossierRepo): DossierReport {
   }
 
   problems.sort((a, b) => a.file.localeCompare(b.file, 'en'));
-  return { root: repo.root, apps: apps.length, notes, problems };
+  return { root: dossiers.root, apps: apps.length, notes, problems };
 }

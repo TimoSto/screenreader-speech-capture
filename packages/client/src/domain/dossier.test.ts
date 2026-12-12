@@ -31,11 +31,11 @@ const entries = [
 ];
 
 const check = (more: DossierEntry[] = [], documents: DossierDocument[] = [app, workflow]) =>
-  checkDossier({ root: '/repo', entries: [...entries, ...more], documents, problems: [] });
+  checkDossier({ root: '/dossiers', entries: [...entries, ...more], documents, problems: [] });
 
 describe('checkDossier', () => {
-  it('accepts a repo whose links resolve, and counts apps and notes', () => {
-    expect(check()).toEqual({ root: '/repo', apps: 1, notes: 1, problems: [] });
+  it('accepts dossiers whose links resolve, and counts apps and notes', () => {
+    expect(check()).toEqual({ root: '/dossiers', apps: 1, notes: 1, problems: [] });
   });
 
   it('reports a note or page that a link names but that is not there', () => {
@@ -68,7 +68,7 @@ describe('checkDossier', () => {
     ]);
   });
 
-  it('reports a folder that holds no dossier repo', () => {
+  it('reports a folder that holds no dossiers', () => {
     const report = checkDossier({ root: '/x', entries: [], documents: [], problems: [] });
     expect(report.problems).toMatchObject([{ file: '.' }]);
   });

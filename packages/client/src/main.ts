@@ -80,7 +80,7 @@ export function createClientConfig(env: NodeJS.ProcessEnv = process.env): Manage
   });
 }
 
-/** Checks a company dossier repo (docs/usage/dossiers.md#validate). Only the CLI uses it. */
+/** Checks a dossier folder (docs/usage/dossiers.md#validate). Only the CLI uses it. */
 export function createDossierValidator(): ValidateDossier {
   return new DossierService({ store: new FsDossierStore() });
 }

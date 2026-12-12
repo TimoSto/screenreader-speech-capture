@@ -44,7 +44,7 @@ const SCHEMAS = {
   note: v.strictObject({ dossier: version }),
 };
 
-/** Keys that stand for something the repo must never hold. */
+/** Keys that stand for something a dossier must never hold. */
 const FORBIDDEN = /password|passwd|secret|token|otp|approv|^url$|^base[-_]?url$/i;
 
 /** Removes the forbidden keys of `value`, at any depth, and returns their paths. */
@@ -94,8 +94,7 @@ export function readDocument(
     return { problems: [`the front matter is not valid YAML: ${first ?? ''}`] };
   }
   const forbidden = takeForbidden(data).map(
-    (field) =>
-      `\`${field}\`: passwords, secrets, approvals and base URLs never go into the dossier repo`,
+    (field) => `\`${field}\`: passwords, secrets, approvals and base URLs never go into a dossier`,
   );
   const checked = v.safeParse(SCHEMAS[kind], data);
   if (!checked.success) return { problems: [...forbidden, ...checked.issues.map(describe)] };
