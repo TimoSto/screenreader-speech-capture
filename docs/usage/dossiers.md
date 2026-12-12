@@ -5,8 +5,9 @@ must not do, its pages and the workflows to test. The dossiers of all apps live 
 folder**: a plain directory is enough, and [there are several ways to share it](#sharing-the-folder)
 ([why](../implementation/decisions.md#one-folder-holds-all-app-dossiers)).
 
-The format and the [validator](#validate) exist. No skill reads or writes a dossier yet
-*(planned, [M6](../ROADMAP.md#m6-agents-))*.
+The skill [`dossier-author`](agents.md#writing-dossiers-dossier-author) writes one with you, and the
+[validator](#validate) checks it. `screenreader-audit` doesn't read dossiers by itself yet
+*(planned, [M6](../ROADMAP.md#m6-agents-))*: until then, pass it the files.
 
 [`examples/dossier/`](../../examples/dossier) is a folder with two apps and three shared notes.
 
@@ -67,7 +68,10 @@ For a page with more than a few controls, these headings help. Nothing checks th
 - the start state and test data, and how to get back to it;
 - what is known and accepted, so it isn't reported again.
 
-Describe what a user should get, not the markup.
+Describe what a user should get, not the markup. Name a control by its visible label and its place.
+Where that is ambiguous (an icon without text, two buttons with the same label), add a locator that is
+made to last: ``Locator: `[data-testid="edit-member"]` ``. It says which element is meant, not what is
+announced. No XPaths and no generated ids: they break with the next layout change or build.
 [`returns.md`](../../examples/dossier/apps/shop/pages/returns.md) is a detailed example.
 
 ### Workflows

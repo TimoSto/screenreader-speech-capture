@@ -1,6 +1,6 @@
 # Agents
 
-How AI agents use the bridge: the CLI, the agent skill and Playwright MCP.
+How AI agents use the bridge: the CLI, the agent skills and Playwright MCP.
 
 > **Partly planned.** The CLI loop, native input and Playwright MCP work today. `install-skill` and the subagents come with [M6](../ROADMAP.md#m6-agents-).
 
@@ -25,7 +25,7 @@ On the agent's machine, with the [VM set up](vm-setup.md#checklist):
    claude mcp add --transport http playwright-vm http://<vm-ip>:5151/playwright-mcp
    ```
 
-3. Optional: install the [agent skill](#agent-skill).
+3. Optional: install the [agent skills](#agent-skill).
 4. Restart the agent's session, then run the [preflight](#preflight).
 
 ## Preflight
@@ -197,7 +197,8 @@ claude plugin marketplace add TimoSto/screenreader-speech-capture
 claude plugin install screenreader-speech-capture@screenreader-testing
 ```
 
-The skill is then `/screenreader-speech-capture:screenreader-audit`. The plugin installs
+The skills are then `/screenreader-speech-capture:screenreader-audit` and
+`/screenreader-speech-capture:dossier-author`. The plugin installs
 neither the CLI nor the [MCP registration](#setup).
 
 The plugin has no version of its own: it is versioned by commit. Claude Code doesn't update a
@@ -209,7 +210,25 @@ claude plugin marketplace update screenreader-testing
 claude plugin update screenreader-speech-capture@screenreader-testing
 ```
 
-*(planned, [M6](../ROADMAP.md#m6-agents-))* Install it into a project (or into `~/.claude/skills/`
+### Writing dossiers: `dossier-author`
+
+The plugin's second skill writes the [dossier](dossiers.md) of a page with you. It opens the page
+through Playwright MCP, looks at it and asks you one question at a time about its purpose, its
+workflows, what should be announced and what a test must not do. Then it writes the page, workflow
+and questions files and [validates](dossiers.md#validate) them, so the client must have
+`dossier validate`.
+
+- It needs no bridge, VM or screen reader, as it
+  [doesn't listen](../implementation/decisions.md#writing-a-dossier-doesnt-listen-to-the-screen-reader):
+  any Playwright MCP works. To sign in, you need to see its browser.
+- It only looks, and asks before anything that submits, saves, sends or deletes. These are rules in
+  the skill's text, nothing enforces them yet *(planned, [M6](../ROADMAP.md#m6-agents-))*.
+- What you don't know goes to `questions.md`.
+- It describes the page and doesn't look for defects: finding them is the audit's job.
+
+### Without the plugin
+
+*(planned, [M6](../ROADMAP.md#m6-agents-))* Install the skills into a project (or into `~/.claude/skills/`
 for all projects) without the plugin:
 
 ```bash

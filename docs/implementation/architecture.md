@@ -13,7 +13,7 @@ packages/          the product
   bridge/          runs next to the screen reader: TCP listener, HTTP API, native input,
                    process supervisor (hexagonal)
   client/          library, CLI and Playwright fixture for tests and agents (hexagonal);
-                   skills/ holds the agent skill, not part of the npm package
+                   skills/ holds the agent skills, not part of the npm package
   ui/              web UI: a SvelteKit BFF, mounted in the bridge process (hexagonal-lite)
   shared/          the HTTP API contract (schemas and rules), used by bridge, UI and client
 tools/             for development, not published

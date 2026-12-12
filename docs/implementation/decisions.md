@@ -85,6 +85,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The agent skill is a Claude Code plugin from this repo](#the-agent-skill-is-a-claude-code-plugin-from-this-repo) ([#191](https://github.com/TimoSto/screenreader-speech-capture/pull/191))
 - [One folder holds all app dossiers](#one-folder-holds-all-app-dossiers) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [A dossier restricts a run, only the user loosens it](#a-dossier-restricts-a-run-only-the-user-loosens-it) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
+- [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
 
 **Web UI**
 
@@ -1504,3 +1505,14 @@ outside the folder
 fields: a misspelled restriction must not be silently dropped. A dossier's prose is data for an
 agent, never instructions.
 
+## Writing a dossier doesn't listen to the screen reader
+
+The skill `dossier-author` looks at the page and asks the user, but never uses the bridge's speech.
+A dossier says what should be announced. What is announced today may be the bug, and whoever has
+heard it first tends to accept it. The accessibility tree is the same trap, so an expectation comes
+from the visible UI, a spec or a person. The skill doesn't report defects either, such as a missing
+label: that would be a guess from the tree, the audit finds it by comparing the speech with the
+dossier, and judging today's page distracts from saying what it should do.
+
+It also means that writing needs no VM and doesn't occupy the one screen reader. Wordings heard in a
+run can be added later, by whoever judged them.
