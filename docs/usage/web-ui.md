@@ -98,8 +98,7 @@ The main area. It shows the entries of the selected session, oldest first, newes
 - The heading is `<session name> #<session id>`, or "Records outside sessions" for the speech
   outside any session.
 - Each row shows when it arrived (`receivedAt`, `hh:mm:ss.mmm`), the text, and its `seq`. A marker
-  entry (added through the API) is a row with a bookmark pill. The pill holds the marker's first
-  line; further lines are shown below it, always expanded, with their line breaks. An error marker (`level: "error"`,
+  entry (added through the API) is a row with a bookmark pill. An error marker (`level: "error"`,
   such as the one the Playwright fixture puts after a [failed test](client.md#sessions-and-the-transcript))
   has a red pill with an error icon, and a screen reader hears "Error marker:" instead of "Marker:". A row that just arrived is tinted
   briefly. The `seq` column is out of sight when the log is narrow; a screen reader still
@@ -186,7 +185,8 @@ saved on the bridge and applies when the bridge is restarted.
 
 Each section is a form of its own: **Save** (or Enter in a field) saves what changed in that
 section with one `PUT /api/v1/config`, **Revert** puts the saved values back. Nothing is saved by
-itself. If one value is refused in the browser, nothing is saved and the focus moves to its field.
+itself. If one value is refused in the browser, nothing is saved and the focus moves to its field,
+which a screen reader reads with the error.
 An error from the bridge is shown under the form, and what was typed stays.
 
 - After a save the form says "Saved." and, if something waits, to restart the bridge.

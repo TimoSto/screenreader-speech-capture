@@ -181,8 +181,7 @@ or on timeout the same `timeout` result. `wait-silence` covers all speech: it ha
 matches when case and extra whitespace are ignored, a hint to use `--normalize`.
 `mark` prints the marker as `speech --include-markers` does (`#4712 [marker] step-2`), or the
 whole entry with `--json`. `mark --error` inserts an error marker, as the Playwright fixture does
-for a [failed test](client.md#sessions-and-the-transcript) (`#4713 [error marker] Test failed: …`,
-the further lines of a marker indented;
+for a [failed test](client.md#sessions-and-the-transcript) (`#4713 [error marker] Test failed: …`;
 API 1.37).
 
 `focus` brings the browser Playwright MCP drives to the foreground, for
