@@ -1,0 +1,75 @@
+# NVDA and JAWS: what differs in tests
+
+Where JAWS speaks, moves or waits differently from NVDA, as the bridge recorded it. Most of it is
+why a test that passes with one fails with the other, and what the project's own
+[screen reader tests](../../e2e/README.md) do about it. The keys are in
+[Screen reader keys](client.md#screen-reader-keys); what a test may assert is in
+[Writing robust tests](writing-tests.md).
+
+**Recorded with:** JAWS 2027 (`2027.2610.428`) and NVDA with their default settings, the desktop
+layout, in Chrome. The NVDA column is what the project's tests have relied on since they were
+written with NVDA; "Not seen" is something no NVDA recording of the project showed. Rows marked *not verified* are expectations from the documentation, not
+recordings: record the speech before you rely on them. Other versions, languages and verbosity
+settings can differ.
+
+## After a page loads
+
+| | NVDA | JAWS |
+|---|---|---|
+| Reads the page by itself | Yes, with *Automatic Say All on page load* | No: the title and a page summary ("Page has 4 Regions, 3 headings and 3 links"), then silence |
+| Says the summary again | No | **Yes, once more about 2.6 to 3.1 s after the first**, when it has built the page |
+| Moves to an element a script focuses right then | Says the element | Says the title (twice) and **not the element**, if it comes before that second summary |
+
+So a test that needs the page's text starts say all itself, and a test that moves on after a load
+waits longer than JAWS needs. A pause of 3 s ended right at the edge and made the first control's
+test pass or fail from one run to the next. The project's `PAGE_LOAD` waits 4.5 s for JAWS
+(`pageLoadQuietMs` in `e2e/screenreader/harness/environment.ts`). Press `Control+Home` and `Tab`
+to reach the first control instead of focusing it from a script.
+
+## Reading the page (say all)
+
+| | NVDA | JAWS |
+|---|---|---|
+| The title | Not seen | Read first ("Monitor Speech Capture") |
+| The end of a container | "out of list", "out of region" | "list end", "Pages navigation region end", "tool bar end", and a lone "end" at the page's end |
+| A landmark's name | Not seen on entering and leaving | On entering ("Sessions region") and on leaving |
+| A list's size | "list with 3 items" | "list of 3 items" |
+| Parentheses in the text | Spoken | Not spoken |
+| A long number (a session's id) | As a number: "number 7" | Digit by digit: "number 1 7 9 7 0 1 5 0 5 1 7 0 3" |
+
+`reviewReading` (`e2e/screenreader/harness/reading.ts`) leaves out the title, the ends of
+containers and a landmark's name on entering, and a text with parentheses matches with or without
+them.
+
+## Keys and moving
+
+| | NVDA | JAWS |
+|---|---|---|
+| The button key (`b`) and an unavailable button | Lists it ("unavailable") | **Skips it**: with the log empty it went round the three available buttons and never reached "Clear speech". `Tab` reaches it, as it stays in the tab order |
+| A key for the next link | `k` | None: `u` for an unvisited, `v` for a visited one |
+| Switching modes | `Insert+Space` | `Insert+Space` starts a layered command, so never send it; `Insert+Z` is *not verified* |
+| `Tab` into a group | Says the group's name first | Says it when focus comes **from a control of the page** ("Log actions Tool bar" from the sessions list). From a heading the virtual cursor is on, where nothing has the focus, only the title and the button ("Add marker Button") |
+
+## The lists of elements
+
+| | NVDA | JAWS |
+|---|---|---|
+| Open | `Insert+F7`, one dialog for every kind (`Alt+K`, `Alt+B`) | `Insert+F7` links, `Insert+F5` form fields (the buttons among them) |
+| An item | "Stop; unavailable  4 of 4  level 0" | "Current Page Monitor", then "1 of 3"; the form fields list says "Collapse sessions Button", "1 of 6" |
+| States | After the name | The current page's link says "Current Page" first; other states are *not verified* |
+| After the last item | | Silent |
+
+The project's tests name the links in order, none more, and the buttons among the form fields, and
+leave the states unasserted under JAWS.
+
+## Tables
+
+NVDA says "Speech table" and then the table's description (`aria-describedby`). JAWS says "table
+with N columns and M rows" around the name. Whether JAWS reads a table's description is *not
+verified*, so the project's test asserts the name for both and the description for NVDA only.
+
+## Adding to this page
+
+A new difference needs a recording, not a guess: the speech of the step on the bridge (the
+transcript the fixture attaches, or `GET /api/v1/speech?session=<id>`), with the version of the
+screen reader. Link a test or helper that handles it, so the page stays the one home of the fact.

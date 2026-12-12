@@ -1,6 +1,6 @@
 // The page of an unknown address: its title, message, landmarks, headings and reading
 // (harness/page-structure.ts).
-import { expect, openAndListen, test } from '../harness/fixtures.js';
+import { expect, openAndListen, test, readPage } from '../harness/fixtures.js';
 import {
   announcesTitle,
   namesElements,
@@ -29,9 +29,14 @@ const notFound: PageStructure = {
 test("an unknown address announces the error page's title and message", async ({
   page,
   speech,
+  recordKeys,
+  keys,
 }) => {
+  // The title is what loading says; the heading and the message come from say all, which JAWS
+  // doesn't start by itself.
   const loaded = await openAndListen(page, speech, notFound.path);
-  const said = loaded.entries.map((entry) => entry.text);
+  const read = await readPage(recordKeys, keys);
+  const said = [...loaded.entries, ...read.entries].map((entry) => entry.text);
   /** The first utterance from `from` on that matches `pattern`. */
   const find = (pattern: RegExp, from = 0) =>
     said.findIndex((text, index) => index >= from && pattern.test(text));

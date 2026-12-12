@@ -9,8 +9,9 @@ import { pageKeys } from '../harness/page-keys.js';
 const PATH = './setup/instructions';
 const COPIED = 'Copied.';
 const COPY_FAILED = 'Copying failed: select the text and copy it.';
-// NVDA says a list's size when it enters it (default settings, recorded on the VM).
-const listOf = (count: number) => new RegExp(`\\blist\\s+with\\s+${count}\\s+items\\b`, 'i');
+// A screen reader says a list's size when it enters it: NVDA "list with 3 items", JAWS "list of 3
+// items" (default settings, recorded on the VM).
+const listOf = (count: number) => new RegExp(`\\blist\\s+(?:with|of)\\s+${count}\\s+items\\b`, 'i');
 
 test('the headings lead to the steps for NVDA and for JAWS, each a numbered list', async ({
   page,
@@ -121,6 +122,7 @@ test('the warnings are read where they apply, with their link', async ({
   walkTo,
   keys,
 }) => {
+  test.skip(!keys.supports('nextLink'), 'JAWS has no key for any link (#752)');
   await openAndListen(page, speech, PATH);
 
   // Loopback only: the first thing under "Test machine".

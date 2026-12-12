@@ -27,7 +27,9 @@ said; `{ words }` keeps "Listen" from matching "Listening".
 ## Let the page finish loading
 
 By default NVDA reads a page aloud once it has loaded (its browse mode setting *Automatic Say All on
-page load*), and JAWS does the same. That speech arrives after `page.goto` returns and can take
+page load*). JAWS doesn't: it says the title and a page summary and waits, so start say all
+yourself when you need the page's text ([NVDA and JAWS](nvda-and-jaws.md) has the other
+differences, among them JAWS's second page summary a few seconds later). The loading speech arrives after `page.goto` returns and can take
 several seconds. Record the load itself, with more time than the defaults give:
 
 ```ts

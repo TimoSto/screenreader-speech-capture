@@ -3,7 +3,14 @@
 import type { Page } from '@playwright/test';
 import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
 import type { StubBridge } from '../../support/stub-bridge.js';
-import { expect, openAndListen, PAGE_LOAD, stubbedTest, test } from '../harness/fixtures.js';
+import {
+  expect,
+  openAndListen,
+  PAGE_LOAD,
+  stubbedTest,
+  test,
+  openAndRead,
+} from '../harness/fixtures.js';
 import { tabIn, type Keys } from '../harness/keys.js';
 import { button } from '../harness/ui.js';
 import { pageKeys } from '../harness/page-keys.js';
@@ -133,7 +140,8 @@ stubbedTest(
   'an unreachable bridge is announced, and Try again recovers',
   async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
     stub.down();
-    const loaded = await openAndListen(page, speech, PATH);
+    // Say all, not the reading after loading: JAWS doesn't read the page by itself.
+    const loaded = await openAndRead(page, speech, recordKeys, keys, PATH);
     expect(loaded).toSay({ words: 'The bridge is not reachable.' });
 
     const retry = await tabInStatus({ recordKeys, walkTo, keys }, { words: 'Try again' });

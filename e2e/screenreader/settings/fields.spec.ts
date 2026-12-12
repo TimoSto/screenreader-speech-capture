@@ -3,7 +3,7 @@
 // test's. Its harness turns Playwright and MCP off with flags, so their checkboxes and a refusal
 // are the stub's.
 import { getConfig, updateConfig } from '../../ui/api.js';
-import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
+import { expect, openAndListen, stubbedTest, test, openAndRead } from '../harness/fixtures.js';
 import { tabTo } from '../harness/keys.js';
 import { STATE } from '../harness/page-structure.js';
 import { bufferField, select } from '../harness/settings.js';
@@ -305,7 +305,8 @@ stubbedTest(
   'unreadable settings are announced, and Try again shows them',
   async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
     stub.down();
-    const loaded = await openAndListen(page, speech, `./${PATH}`);
+    // Say all, not the reading after loading: JAWS doesn't read the page by itself.
+    const loaded = await openAndRead(page, speech, recordKeys, keys, `./${PATH}`);
     expect(loaded).toSay({ words: "The bridge is not reachable, so its settings can't be read." });
 
     await tabTo({ recordKeys, walkTo, keys }, { words: 'Try again' });

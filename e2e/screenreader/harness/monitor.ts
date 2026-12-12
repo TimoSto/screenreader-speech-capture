@@ -73,14 +73,16 @@ export async function readLogUntil({ recordKeys, walkTo, keys }: Keys, until: Sa
 
 /**
  * To the log toolbar's first button the way a screen reader user gets there: the heading key to the
- * log's `heading`, then `Tab`, which goes on from there and says the toolbar's name. Returns what
+ * log's `heading`, then `Tab`, which goes on from there. NVDA says the toolbar's name; JAWS says
+ * it when focus comes from another control of the page (the sessions list), but not from the
+ * heading, where nothing has the focus: only "Add marker Button" (recorded on the VM). Returns what
  * that `Tab` said.
  */
 export async function tabToToolbar({ recordKeys, walkTo, keys }: Keys, heading: SayPattern) {
   await recordKeys(keys.top);
   await walkTo(keys.nextHeadingAt(2), heading, { max: 2 });
   const tab = await recordKeys(pageKeys.tab);
-  expect(tab).toSay({ words: 'Log actions' });
+  expect(tab).toSay({ words: keys.name === 'nvda' ? 'Log actions' : 'Add marker' });
   return tab;
 }
 

@@ -13,7 +13,7 @@ import {
   PAGE_LOAD,
   stubbedTest,
 } from '../harness/fixtures.js';
-import type { Keys } from '../harness/keys.js';
+import { tabTo, type Keys } from '../harness/keys.js';
 import { STATE } from '../harness/page-structure.js';
 import { tabToListen } from '../harness/setup.js';
 import { button, status, dialog } from '../harness/ui.js';
@@ -97,9 +97,14 @@ stubbedTest(
     };
     await openAndListen(page, speech, PATH);
 
-    // Browse mode: to the button, then on with the arrows to the line below the buttons.
-    await recordKeys(keys.top);
-    await walkTo(keys.nextButton, SEND);
+    // Browse mode: to the button, then on with the arrows to the line below the buttons. The button
+    // is unavailable without native input: NVDA's button key lists it, JAWS's skips it, so JAWS
+    // gets there with Tab, which reaches an unavailable button too.
+    if (keys.name === 'jaws') await tabTo({ recordKeys, walkTo, keys }, SEND);
+    else {
+      await recordKeys(keys.top);
+      await walkTo(keys.nextButton, SEND);
+    }
     const read = await walkKeys(pageKeys.down, { until: /can't be sent/, max: 4 });
     expect(read).toSay(/Insert\s*(?:\+|plus)\s*T can't be sent: only on Windows/);
   },
