@@ -6,11 +6,13 @@ dossier: 1
 
 The design system's date picker.
 
-| Key | Effect | A screen reader user should hear |
-|---|---|---|
-| Enter on the button | opens the calendar | a dialog, its name and the focused day with its month |
-| Arrow keys | move by day or week | the new date, and whether it can be chosen |
-| Enter on a day | chooses it and closes | the button again, now with the chosen date |
-| Escape | closes without choosing | the button, unchanged |
+| Key | What happens |
+|---|---|
+| Enter on the button | the calendar opens in a dialog, at the chosen day or today |
+| Arrow keys | move by day or week; days that can't be chosen are greyed out, and nobody must miss that |
+| Enter on a day | chooses it and closes the calendar; the button now shows the date |
+| Escape | closes the calendar without a change |
+
+After closing, the person is back at the button.
 
 Known and accepted: the month is repeated with every day.

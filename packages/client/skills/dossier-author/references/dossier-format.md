@@ -1,0 +1,81 @@
+# The dossier format
+
+`../assets/dossier/` is a small complete example: read it before you write. The validator has the
+last word. Full description:
+<https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/dossiers.md>.
+
+```
+shared/<note>.md                  used by several apps
+apps/<app>/app.md                 required
+apps/<app>/pages/<page>.md
+apps/<app>/workflows/<name>.md
+apps/<app>/questions.md           no front matter
+```
+
+Names of apps, pages, workflows, notes and environments are lowercase kebab-case. Nothing else goes
+into these folders: no images, no reports.
+
+## Front matter
+
+Unknown fields are errors. Leave out what you don't know.
+
+| File | Required | Optional |
+|---|---|---|
+| `app.md` | `dossier: 1`, `environments:` (name → `test` or `production`) | `uiLanguage`, `uses: [note]`, `productionHosts: [host]`, `destructive: [action]` |
+| page | – (no front matter needed) | `path: /cart`, relative to the base URL |
+| workflow | `page:` (a file name in `pages/`, without `.md`) | `read-only: true` if it changes no data, `notes: [note]` |
+| shared note | `dossier: 1` | – |
+
+`destructive` lists the actions no test may trigger without approval, in the words of the UI. A
+missing one can cost real data, so ask for it rather than guess. Only list an environment or a
+production host the user named.
+
+## Page
+
+Describe what a user should get, not the markup. Useful headings for a page with more than a few
+controls: page title and landmarks, heading outline, controls, what changes and who must not miss it,
+start state and test data, known and accepted. Leave out what a shared note says.
+
+Name a control by its visible label and where it is. Where that doesn't settle which element is meant
+(an icon without text, two "Save" buttons, a label that differs from the name in the tree), add a
+**locator** that is made to last, a test id or an id someone wrote by hand:
+
+```markdown
+- A pencil icon in each row, a button named "Edit" and the member's name.
+  Locator: `[data-testid="edit-member"]`.
+```
+
+A locator says which element is meant, never what it is called. Leave it out if there is only a
+generated id (`:r3:`, `mui-1042`), a class or a position: an XPath breaks with the next layout change
+and then points at the wrong control. Say where the control is instead. Workflows use the control's
+name from the page file and don't repeat the locator.
+
+## Workflow
+
+Needs a `## Steps` section with a numbered list. Each step is one action and its **outcome**: what is
+there or what has changed afterwards, with the source.
+
+```markdown
+3. Activate "Save" with the name empty. The message "Enter a name" appears under the field, nothing is
+   saved, and the person goes on in the field (source: visible UI, user).
+```
+
+- **Say what happens, not how it sounds.** "The language links disappear", not "collapsed is announced".
+  The audit knows that names, roles, states and changes must be announced, and derives it.
+- **Mark what matters** where the outcome doesn't show it: "Nobody must miss this message: it is gone
+  after 4 seconds."
+- **A required announcement or wording** goes in only if a spec or the user demands it, as such:
+  "Required: the remaining time is announced every minute (source: spec 'Booking', 3.2)." It wins over
+  the general rules.
+- **Source** is one of: visible UI, spec (name it), user, or a shared note. The accessibility tree is
+  none.
+- An outcome nobody saw or confirmed stays out of the steps; put it in `questions.md`.
+- One workflow per goal. An error path that starts differently is its own workflow.
+
+Then `## Pass criteria`: what must be true for the whole workflow.
+
+## Questions
+
+One list item per open question, concrete enough to answer without you: which page or workflow,
+what you saw, what depends on it, and who could know. Remove an entry once it is answered and its
+answer is in the files.

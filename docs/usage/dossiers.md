@@ -5,10 +5,11 @@ must not do, its pages and the workflows to test. The dossiers of all apps live 
 folder**: a plain directory is enough, and [there are several ways to share it](#sharing-the-folder)
 ([why](../implementation/decisions.md#one-folder-holds-all-app-dossiers)).
 
-The format and the [validator](#validate) exist. No skill reads or writes a dossier yet
-*(planned, [M6](../ROADMAP.md#m6-agents-))*.
+The skill [`dossier-author`](agents.md#writing-dossiers-dossier-author) writes one with you, and the
+[validator](#validate) checks it. `screenreader-audit` doesn't read dossiers by itself yet
+*(planned, [M6](../ROADMAP.md#m6-agents-))*: until then, pass it the files.
 
-[`examples/dossier/`](../../examples/dossier) is a folder with two apps and three shared notes.
+[`examples/dossier/`](../../examples/dossier) is a folder with three apps and three shared notes.
 
 ## Layout
 
@@ -62,12 +63,15 @@ base URL, so the same files work on every system.
 For a page with more than a few controls, these headings help. Nothing checks them:
 
 - the page title and landmarks, and the heading outline;
-- each control with its expected name, role and state;
-- what is announced when something changes;
+- each control with its name, what it does and its start state;
+- what changes on the page, and what nobody must miss;
 - the start state and test data, and how to get back to it;
 - what is known and accepted, so it isn't reported again.
 
-Describe what a user should get, not the markup.
+Describe what is there and what happens, not the markup. Name a control by its visible label and its place.
+Where that is ambiguous (an icon without text, two buttons with the same label), add a locator that is
+made to last: ``Locator: `[data-testid="edit-member"]` ``. It says which element is meant, not what it
+is called. No XPaths and no generated ids: they break with the next layout change or build.
 [`returns.md`](../../examples/dossier/apps/shop/pages/returns.md) is a detailed example.
 
 ### Workflows
@@ -80,10 +84,17 @@ Describe what a user should get, not the markup.
 
 The body needs a `## Steps` section with a numbered list.
 
-**Write expected announcements by meaning**: the name, role and state, and the message the UI shows,
-with where the expectation comes from (visible UI, spec or a person), never from the DOM. Screen
-readers, their languages and their verbosity differ between people. An exact wording is optional;
-say which screen reader and language it was heard in.
+**Each step says what happens, not how it sounds**: an action and its outcome, with the source (visible
+UI, spec, a shared note or a person, never the DOM). `Activate "Hide Options". The language links
+disappear.` The audit [derives](../implementation/decisions.md#a-dossier-says-what-happens-not-how-it-sounds)
+from it what must be announced, for the screen reader and language of the run. Say in the dossier what no
+rule can supply:
+
+- what an icon or a repeated button is called;
+- which changes nobody must miss;
+- where someone continues when several places make sense, for example after removing a row;
+- an announcement or wording that a spec or the team demands, marked as required. It wins over the
+  rules.
 
 ### Shared notes
 

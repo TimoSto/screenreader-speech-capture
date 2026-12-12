@@ -7,5 +7,6 @@ read-only: true
 
 ## Steps
 
-1. Move through the cart table in browse mode. Expect column headers with each cell.
-2. Move to the "Place order" button. Expect its name and role. Don't activate it.
+1. Read the cart table cell by cell. It is clear for every value which product and which column it
+   belongs to (source: visible UI).
+2. Go to the button "Place order" below the table (source: visible UI). Don't activate it.
