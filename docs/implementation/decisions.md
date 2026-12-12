@@ -83,6 +83,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 **Agents**
 
 - [The agent skill is a Claude Code plugin from this repo](#the-agent-skill-is-a-claude-code-plugin-from-this-repo) ([#191](https://github.com/TimoSto/screenreader-speech-capture/pull/191))
+- [Skills share references at the plugin root](#skills-share-references-at-the-plugin-root) ([#666](https://github.com/TimoSto/screenreader-speech-capture/issues/666))
 - [One folder holds all app dossiers](#one-folder-holds-all-app-dossiers) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [A dossier restricts a run, only the user loosens it](#a-dossier-restricts-a-run-only-the-user-loosens-it) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
@@ -963,8 +964,19 @@ the CLI's `--help` wins where they disagree.
 
 An installed plugin has no `docs/` folder. The skill therefore links the docs by URL, and what an
 agent needs during a test is part of the skill. The table of failures and next steps lives only
-there ([`when-a-step-fails.md`](../../packages/client/skills/screenreader-audit/references/when-a-step-fails.md)),
+there ([`when-a-step-fails.md`](../../packages/client/skills/references/when-a-step-fails.md)),
 and the docs link to it: an exception to "each fact has one home in `docs/`".
+
+## Skills share references at the plugin root
+
+What more than one skill needs (preflight, logins, focusing, keys, reading speech, judging, failures)
+lives once, in [`packages/client/skills/references/`](../../packages/client/skills/references/). What
+only one skill needs stays in its own folder. Shared files don't link into a skill.
+
+Skills link them by relative path (`../references/x.md`), not through `${CLAUDE_PLUGIN_ROOT}`: Claude
+Code documents that variable for `SKILL.md`, not for the files it reads later, which link each other.
+Relative links also work on GitHub and in a copy made without the plugin. Copies per skill made at build
+time and a skill that only loads text were the other options; both add a step for the same result.
 
 ## The bridge refuses what it would ignore
 
@@ -1521,7 +1533,7 @@ saying what it does.
 A workflow step in a dossier is an action and its outcome ("the language links disappear").
 `screenreader-audit` derives the expected announcement from it ("collapsed", focus still on the button),
 by the table in its
-[`judging.md`](../../packages/client/skills/screenreader-audit/references/judging.md), before it listens.
+[`judging.md`](../../packages/client/skills/references/judging.md), before it listens.
 
 At first a dossier held expected announcements. In an interview about a real page the user accepted
 every suggested one unchanged: they followed from general rules. Asking for them takes screen reader

@@ -62,10 +62,8 @@ Done when you know the folder, the app, the page's name and URL, and what is alr
    ends in `/playwright-mcp`), others may be using that browser: run
    `screenreader-speech-capture-client status --json` and ask before you touch it if
    `session.current` is set.
-3. `browser_navigate` to the page. If a sign-in shows up, ask the user to sign in in that browser
-   and to tell you when they are done. Until then send no input and take no snapshot or screenshot:
-   they can contain what is typed. Check by URL and title (`browser_tabs`) before you look again. If
-   the browser is headless or the user can't reach it, say so and agree on another one.
+3. `browser_navigate` to the page. If a sign-in shows up, follow
+   [logins](../references/logins.md) (read it first).
 
 Done when the page is open and you know what you may do on it.
 

@@ -14,9 +14,9 @@ screenreader-speech-capture-client focus && screenreader-speech-capture-client p
 ```
 
 If the speech names the browser's menu, toolbar, tabs or address bar,
-[focus the page](../SKILL.md#focus-the-page) and run the command again. The same on `WRONG_WINDOW`:
+[focus the page](focus.md#focus-the-page) and run the command again. The same on `WRONG_WINDOW`:
 no key was sent to the other window. Where you can't use `--expect`
-([check the window](../SKILL.md#check-the-window)), drop it and check the answer's `window`, which
+([check the window](focus.md#check-the-window)), drop it and check the answer's `window`, which
 is only known once the key is sent.
 
 **A key that activates** (`Enter`, `Space`, `Escape`): focus, check and key, so the key is only sent
@@ -29,7 +29,7 @@ screenreader-speech-capture-client focus && screenreader-speech-capture-client p
 For `<name to role>`, copy what the screen reader said for the control, from its name through its
 role, for example `Settings Link`. The name alone isn't enough: with focus on the document, the same
 check reads the page title, which may contain that name. The text comes from the page, so keep it in
-single quotes and take a part without quote characters (ground rules in `SKILL.md`).
+single quotes and take a part without quote characters (the skill's ground rules).
 
 If the command stops at the check, focus the page, `Tab` to the control and run it again. If it
 stops although the control has focus, tell the user; don't send the key without the check.

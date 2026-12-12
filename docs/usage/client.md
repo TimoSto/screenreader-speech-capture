@@ -280,7 +280,7 @@ The commands: `readTitle`, `stopSpeech`, `readFocus`, `sayAll`, `toggleMode`, `t
 `previousColumn`, `nextRow`, `previousRow`, `elementsList`, `listLinks` and `listButtons`. They are
 the desktop layout with `Insert` as the screen reader key; the table is `SCREEN_READER_KEYS` in
 `packages/client/src/adapters/in/playwright/screen-reader-keys.ts`, and the agent skill's
-[screen reader keys](../../packages/client/skills/screenreader-audit/references/screen-reader-keys.md)
+[screen reader keys](../../packages/client/skills/references/screen-reader-keys.md)
 has the sources and more keys.
 
 A screen reader without a key for a command (JAWS: `nextLink`, which only has unvisited and visited
