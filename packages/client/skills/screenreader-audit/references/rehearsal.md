@@ -3,7 +3,7 @@
 Walk the described flow once with Playwright MCP before you plan the test. It shows what a
 description leaves out (cookie banners, dialogs, validation, extra steps, slow loading) and whether
 the flow works at all, so a later failure isn't mistaken for a screen reader problem. The ground
-rules in `SKILL.md` apply; a sign-in step goes to the user ([logins](logins.md)).
+rules in `SKILL.md` apply; a sign-in step goes to the user ([logins](../../references/logins.md)).
 
 1. MCP `browser_navigate`, `browser_snapshot`, then go through the flow with MCP clicks and typing.
    Stay on the described flow; don't crawl the application.

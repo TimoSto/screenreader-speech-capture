@@ -152,7 +152,7 @@ to check a step: it searches the whole session and can match what an earlier ste
 Exit `1` is a result, exit `2` and `3` come with an [error object](client-cli.md#errors-with---json)
 ([Results and errors](client-cli.md#results-and-errors)). What each failure likely means and what to do
 next is in the skill's
-[failure table](../../packages/client/skills/screenreader-audit/references/when-a-step-fails.md)
+[failure table](../../packages/client/skills/references/when-a-step-fails.md)
 ([flow](flows/agents.md#recovering-from-a-silent-step)).
 
 ## Agent skill
@@ -234,7 +234,7 @@ and questions files and [validates](dossiers.md#validate) them, so the client mu
 ### Without the plugin
 
 *(planned, [M6](../ROADMAP.md#m6-agents-))* Install the skills into a project (or into `~/.claude/skills/`
-for all projects) without the plugin:
+for all projects) without the plugin. The shared `references/` folder is installed next to them:
 
 ```bash
 npx @screenreader-speech-capture/client install-skill [--dir .claude/skills]

@@ -30,6 +30,6 @@
   forms), or both?
 - **Outcomes**: what happens at each important step, and which change must nobody miss? Where does someone
   continue when several places make sense? Don't ask what should be announced: derive it
-  ([judging](judging.md#from-outcome-to-announcement)). Is a wording or an announcement mandatory, for
+  ([judging](../../references/judging.md#from-outcome-to-announcement)). Is a wording or an announcement mandatory, for
   example by a spec?
 - **Done criteria and scope**: what counts as a failure? Which areas are out of scope?

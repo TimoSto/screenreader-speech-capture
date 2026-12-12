@@ -1,0 +1,65 @@
+# Pressing keys and reading speech
+
+Read this before the first step. `client` is short for `screenreader-speech-capture-client`.
+
+Pick the pattern by what the step does, and give each marker a new label. The report cites each
+entry's `seq`.
+
+**Move or read** (`Tab`, `Shift+Tab`, arrows, screen reader commands):
+
+```bash
+screenreader-speech-capture-client press Tab --expect mcp --capture --json
+# → {"status": "silent", "entries": [{"seq": 4712, "text": "Email, edit, required", …}],
+#    "window": {"title": "Sign up - Google Chrome", "pid": 4242}, …}
+```
+
+One call presses the keys and returns the speech they caused, without earlier speech. `status` is
+`silent` (spoke, then paused; exit `0`), `no-speech` (nothing within `--first-within`, default
+2000 ms; `entries` is empty; **also exit `0`**) or `timeout` (speech didn't pause before
+`--timeout`, default 10000 ms; exit `1`; `entries` holds what was said). Several arguments are a
+sequence (`press h h Insert+Down`), one argument with `+` a chord.
+[Check the window](focus.md#check-the-window) before you judge the speech.
+
+**Activate** (`Enter`, `Space`, `Escape`), or any key whose announcement may come late (a server
+error, a toast, a page load). Mark first, so you can read again without pressing again:
+
+```bash
+screenreader-speech-capture-client mark step-4
+screenreader-speech-capture-client press Enter --expect mcp --capture --json   # the immediate speech
+screenreader-speech-capture-client wait 'saved' --since mark:step-4 --normalize --timeout 15000 --json   # the expected announcement
+screenreader-speech-capture-client wait-silence --json                     # let the rest finish; exit 1 = speech didn't pause
+screenreader-speech-capture-client speech --since mark:step-4 --json       # everything the step said: judge this
+```
+
+Before `Enter` or `Space`, make sure the last capture or `document.activeElement` shows the
+control you mean, above all near an action that must never be triggered.
+
+**Type text** (Playwright MCP; also for setting up a state). Reach the field with `press Tab`, then
+`browser_type` into that same field, with `submit` off: `Enter` is a step of its own.
+
+```bash
+screenreader-speech-capture-client mark step-3                             # before the action: MCP runs in another process
+# … MCP browser_type …
+screenreader-speech-capture-client wait-silence --since mark:step-3 --first-within 5000 --json
+screenreader-speech-capture-client speech --since mark:step-3 --json
+```
+
+**Late speech is not silence.** A capture ends at the first pause (500 ms), so missing speech
+right after an action proves nothing yet. Before you call anything missing:
+
+- **You know the text:** `wait '<text>' --since mark:<label> --timeout <ms>`. It returns only the
+  matching entry, so judge the step from `speech --since`. Without `--since` it can match an earlier
+  step's speech: always pass it.
+- **You don't know the text:** `wait-silence --since mark:<label>` (or the capture's `startSeq`)
+  with a `--first-within` longer than the delay seen in the rehearsal, so it waits for speech first;
+  then `speech --since`. Check `status`: `no-speech` exits `0`.
+- **A second announcement after an early one:** any speech counts as the first (typing echo, a
+  button's name), so also raise `--quiet-for`.
+- **A slow step:** raise `--first-within` / `--quiet-for` on its capture too.
+- **Never proof of silence:** a bare `wait-silence` (it returns after 500 ms of quiet from its call,
+  even if nothing was spoken), or a wait that exits `2` (it couldn't reach the bridge).
+
+**The keyboard is part of the test.** Don't operate a control under test with `browser_click` or
+`browser_press_key`: a `div` with only a click handler works that way and fails every keyboard
+user. If the keyboard can't reach or activate a control, the step fails. You may then click it to
+reach the next step; say so in the report.

@@ -66,7 +66,7 @@ shows no heading.
 - To leave focus mode in NVDA, `Escape` works when NVDA switched by itself; `Insert+Space` toggles.
   The `keys` fixture has the keys of the screen reader the test runs with
   ([Screen reader keys](client.md#screen-reader-keys)); the agent skill's
-  [screen reader keys](../../packages/client/skills/screenreader-audit/references/screen-reader-keys.md).
+  [screen reader keys](../../packages/client/skills/references/screen-reader-keys.md).
 
 ## Assert on what the page controls
 
@@ -81,7 +81,7 @@ verbosity: NVDA and JAWS say a role differently, and for an empty text field a G
   holds across screen readers and settings, and it checks what you control.
 - **Check a role with its navigation key, not its word.** In browse mode, `h` only reaches headings
   (`1` to `6`: of that level), `b` buttons, `e` text fields and `x` checkboxes
-  ([screen reader keys](../../packages/client/skills/screenreader-audit/references/screen-reader-keys.md)
+  ([screen reader keys](../../packages/client/skills/references/screen-reader-keys.md)
   has more, and where JAWS differs). Hearing the name in that step shows the role in any language.
   Hearing it on `Tab` shows that the control can be reached and is named, not what it is:
   `/Submit/` also passes for a focusable `div`. `f` doesn't tell the kind of form field, and a key
