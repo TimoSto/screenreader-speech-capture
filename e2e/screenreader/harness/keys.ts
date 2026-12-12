@@ -22,8 +22,14 @@ export async function tabTo({ recordKeys, walkTo, keys }: Keys, until: SayPatter
 }
 
 /**
- * From the top, the landmark key until `landmark` (at most 4 landmarks), then `Tab` until `until`
- * (at most `max`); returns that `Tab`.
+ * The bound of a walk with the landmark key from the top, above the deepest landmark a page has.
+ * JAWS needs one press more than NVDA: its first one goes to the banner, where NVDA already is.
+ */
+export const LANDMARK_MAX = 7;
+
+/**
+ * From the top, the landmark key until `landmark`, then `Tab` until `until` (at most `max`);
+ * returns that `Tab`.
  */
 export async function tabIn(
   { recordKeys, walkTo, keys }: Keys,
@@ -32,7 +38,7 @@ export async function tabIn(
   { max }: { max?: number } = {},
 ) {
   await recordKeys(keys.top);
-  await walkTo(keys.nextLandmark, landmark, { max: 4 });
+  await walkTo(keys.nextLandmark, landmark, { max: LANDMARK_MAX });
   return walkTo(pageKeys.tab, until, { max });
 }
 

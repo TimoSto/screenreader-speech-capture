@@ -11,13 +11,14 @@ import { LOCAL_HEADER } from '@screenreader-speech-capture/shared';
 import {
   test as speechTest,
   type RecordDefaults,
+  type ScreenReaderKeys,
   type SpeechRecorder,
 } from '@screenreader-speech-capture/client/playwright';
 import { startBridge } from '../../support/bridge-process.js';
 import { startUiServer } from '../../support/ui-server.js';
 import { open, test as bridgeTest } from '../../ui/fixtures.js';
 import { test as stubTest } from '../../ui/stubbed/fixtures.js';
-import { recordingBridgeUrl, testAddress } from './environment.js';
+import { pageLoadQuietMs, recordingBridgeUrl, testAddress } from './environment.js';
 
 /** A UI server the VM reaches, in front of the bridge at `bridgeUrl`, for the time of `use`. */
 async function underTest(bridgeUrl: string, use: (baseUrl: string) => Promise<void>) {
@@ -91,7 +92,7 @@ export const installedTest = speechTest.extend({
  */
 export const PAGE_LOAD = {
   firstWithin: 5000,
-  quietFor: 3000,
+  quietFor: pageLoadQuietMs(),
   timeout: 45_000,
 } satisfies RecordDefaults;
 
@@ -110,3 +111,28 @@ export async function openAndListen(page: Page, speech: SpeechRecorder, path?: s
 // The client's `expect`: Playwright's, plus the speech matchers `toSay` and `toSayInOrder`.
 export { expect } from '@screenreader-speech-capture/client/playwright';
 export { open } from '../../ui/fixtures.js';
+
+type RecordKeys = Parameters<Parameters<typeof speechTest>[2]>[0]['recordKeys'];
+
+/**
+ * Opens a page and has the screen reader read it from the top with say all, so the recording holds
+ * the page's text whatever the screen reader does by itself after loading: NVDA reads the page only
+ * with its setting *Automatic Say All on page load*, JAWS says its title and page summary and
+ * waits. Use it instead of {@link openAndListen} when the test asserts on what the page says.
+ */
+export async function openAndRead(
+  page: Page,
+  speech: SpeechRecorder,
+  recordKeys: RecordKeys,
+  keys: ScreenReaderKeys,
+  path?: string,
+) {
+  await openAndListen(page, speech, path);
+  return readPage(recordKeys, keys);
+}
+
+/** Say all from the top of the page that is open, with the times of reading a page. */
+export async function readPage(recordKeys: RecordKeys, keys: ScreenReaderKeys) {
+  await recordKeys(keys.top);
+  return recordKeys(keys.sayAll, { ...PAGE_LOAD, timeout: 60_000 });
+}

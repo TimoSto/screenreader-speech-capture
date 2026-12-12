@@ -1,9 +1,10 @@
 // What every page of the UI has to say (docs/ROADMAP.md#m9-e2e-tests-). Each page's
 // `structure.spec.ts` declares the tests with these bodies, so that they are listed under its file.
-import type { Locator, Page } from '@playwright/test';
+import { test as playwrightTest, type Locator, type Page } from '@playwright/test';
 import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
 import { expect, openAndListen, PAGE_LOAD, type test } from './fixtures.js';
 import type { HeadingLevel } from '@screenreader-speech-capture/client/playwright';
+import { spokenSource } from './patterns.js';
 import { reviewReading } from './reading.js';
 import { pageKeys } from './page-keys.js';
 
@@ -126,22 +127,24 @@ export function walksLandmarks({ path, heading, landmarks }: PageStructure): Tes
   return async ({ page, speech, recordKeys, expectWalk, keys }) => {
     // The banner and the main area have no name of their own. By position, not by name: on the
     // Setup pages the main area and a landmark in it are both "Setup".
+    // JAWS says the main area as "main region" alone; NVDA goes on to the heading in it.
+    const jaws = keys.name === 'jaws';
     const all = [
       { name: 'Speech Capture', said: mentions('Speech Capture') },
       { name: 'Pages', said: startsWith('Pages') },
-      { name: heading, said: mentions(heading) },
+      { name: heading, said: mentions(jaws ? 'main' : heading) },
       ...landmarks.map((landmark) => ({ name: landmark, said: startsWith(landmark) })),
     ];
 
     await openAndListen(page, speech, path);
     // Reading the page after loading has left the screen reader at its end, in browse mode: no
-    // page puts the focus in a field when it loads, or `d` would be typed there. At the top it is
-    // in the banner, so the first jump goes to the second landmark.
+    // page puts the focus in a field when it loads, or `d` would be typed there. At the top NVDA is
+    // in the banner, so its first jump goes to the second landmark; JAWS's goes to the banner.
     await recordKeys(keys.top);
 
     await expectWalk(keys.nextLandmark, [
       ...all
-        .slice(1)
+        .slice(jaws ? 0 : 1)
         .map((landmark) => ({ say: landmark.said, label: `forward to ${landmark.name}` })),
       {
         // After the last one there is no further landmark.
@@ -265,6 +268,17 @@ function listItem(step: { entries: readonly { text: string }[] }) {
   return { name, states, position: Number(item![2]), count: Number(item![3]) };
 }
 
+/**
+ * JAWS's lists, not yet verified on a VM (#752): the links list (`Insert+F7`) and the form fields
+ * list (`Insert+F5`), which holds the buttons among the page's other fields. Not in the client's
+ * keys until they are: the table is a contract.
+ */
+const JAWS_LISTS = { links: 'Insert+F7', buttons: 'Insert+F5' } as const;
+
+/** Whether `said` holds `name` as words of its own, as the lists say it. */
+const hasName = (said: string, name: string) =>
+  new RegExp(spokenSource(asListed(name)), 'i').test(said);
+
 /** Names that say nothing out of context, whatever the text around them. */
 const VAGUE = /^(click here|here|more|read more|learn more|link|button|this|details)$/i;
 
@@ -286,6 +300,14 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
       'vague names',
     ).toEqual([]);
 
+    playwrightTest.skip(
+      !keys.supports('elementsList') && keys.name !== 'jaws',
+      `no elements list known for ${keys.name}`,
+    );
+    if (keys.name === 'jaws') {
+      await listsInJaws({ page, speech, recordKeys, keys }, path, elements);
+      return;
+    }
     await openAndListen(page, speech, path);
     await recordKeys(keys.top);
     // NVDA's own dialog is in front, not the browser.
@@ -337,6 +359,67 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
   };
 }
 
+/**
+ * JAWS's lists of links and form fields name every link and button as well: the links list in the
+ * page's order with none more than written, and the buttons among the form fields. Item wording
+ * (states such as "same page") isn't asserted: the names are, as words of their own. Written
+ * without a JAWS recording of the dialogs, so the first run may show what to adjust (#752).
+ */
+async function listsInJaws(
+  { page, speech, recordKeys, keys }: Pick<Reader, 'page' | 'speech' | 'recordKeys' | 'keys'>,
+  path: string,
+  elements: PageStructure['elements'],
+) {
+  // JAWS's own dialog is in front, not the browser.
+  const dialog = { expectedTarget: 'any' } as const;
+  await openAndListen(page, speech, path);
+  await recordKeys(keys.top);
+  playwrightTest.info().annotations.push({
+    type: 'not asserted',
+    description: "jaws: the items' states and the number of form fields (#752)",
+  });
+
+  for (const [kind, key, listed, exact] of [
+    ['links', JAWS_LISTS.links, elements.links, true],
+    ['buttons', JAWS_LISTS.buttons, elements.buttons, false],
+  ] as const) {
+    if (listed.length === 0) continue;
+    const opened = await recordKeys(key, dialog);
+    try {
+      // What is said on the way: the dialog and its first item, then each press of Down.
+      const said = [texts(opened).join(' ')];
+      let found = 0;
+      const take = () => {
+        while (found < listed.length && hasName(said.at(-1)!, listed[found]!.name)) found++;
+      };
+      take();
+      // Links: exactly the written ones. Form fields: until the buttons are found.
+      for (
+        let press = 0;
+        press < (exact ? listed.length - 1 : 40) && found < listed.length;
+        press++
+      ) {
+        said.push(texts(await recordKeys(pageKeys.down, dialog)).join(' '));
+        take();
+      }
+      expect(
+        found,
+        `${kind} the list says, in order: ${listed.map((item) => item.name).join(', ')}; it said:\n${said.join('\n')}`,
+      ).toBe(listed.length);
+      if (exact) {
+        // Past the last link: silence, or the last link again, but no other.
+        const beyond = texts(await recordKeys(pageKeys.down, dialog)).filter(
+          (text) => text.trim() !== '' && !hasName(text, listed.at(-1)!.name),
+        );
+        expect(beyond, `nothing after the last link`).toEqual([]);
+      }
+    } finally {
+      // Closed also after a failure, or the next test types into it.
+      await recordKeys(pageKeys.escape, dialog);
+    }
+  }
+}
+
 /** What the banner and the navigation rail say on every page, before the main area. */
 const SHELL = ['Speech Capture', 'Pages', 'Monitor', 'Settings', 'Setup'];
 
@@ -356,13 +439,13 @@ async function sayAll(recordKeys: Reader['recordKeys'], keys: Reader['keys']): P
  * Reading the whole page in browse mode says its texts in the visual order, with nothing twice, no
  * icon names and no empty items (`reviewReading` in harness/reading.ts).
  */
-export function readsWholePage({ path, reading }: PageStructure): TestBody {
+export function readsWholePage({ path, name, landmarks, reading }: PageStructure): TestBody {
   return async ({ page, speech, recordKeys, keys }) => {
     await openAndListen(page, speech, path);
     // Read from the top with say all, not the reading after loading: that depends on a setting.
     const said = await sayAll(recordKeys, keys);
     expect(
-      reviewReading(said, [...SHELL, ...reading]),
+      reviewReading(said, [...SHELL, ...reading], { title: name, landmarks }),
       `what say all read:\n${said.join('\n')}`,
     ).toEqual([]);
   };
@@ -459,7 +542,7 @@ function locate(page: Page, stops: readonly TabStop[]): Locator[] {
  * it leaves the page.
  */
 export function walksTabStops({ path, heading, tabStops }: PageStructure): TestBody {
-  return async ({ page, speech, expectWalk }) => {
+  return async ({ page, speech, recordKeys, expectWalk, keys }) => {
     const stops = [...railStops(heading), ...tabStops];
     const controls = locate(page, stops);
     const last = stops.length - 1;
@@ -497,9 +580,11 @@ export function walksTabStops({ path, heading, tabStops }: PageStructure): TestB
     });
 
     await openAndListen(page, speech, path);
-    // From the first control, which a script focuses: the screen reader says it like a Tab to it.
-    const first = await speech.record(() => controls[0]!.focus());
-    expect(first, `focus on ${name(0)}`).toSay(sayOf(stops[0]!));
+    // From the top, Tab to the first control, as a user does. A script's `focus()` here raced with
+    // JAWS finishing the page: it said the title and not the control.
+    await recordKeys(keys.top);
+    const first = await recordKeys(pageKeys.tab);
+    expect(first, `Tab to ${name(0)}`).toSay(sayOf(stops[0]!));
     await reached(0, first);
 
     await expectWalk(pageKeys.tab, [

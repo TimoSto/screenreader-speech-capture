@@ -25,7 +25,7 @@ import {
   sayLine,
   tabToToolbar,
 } from './harness/monitor.js';
-import { numbered } from './harness/patterns.js';
+import { numbered, spoken } from './harness/patterns.js';
 import { field } from './harness/settings.js';
 import { tabToListen } from './harness/setup.js';
 import { button, dialog, status } from './harness/ui.js';
@@ -49,7 +49,7 @@ stubbedTest(
 
     // Its help, the link that names the row: the steps for the screen reader.
     const help = await tabIn(press, /^Status\b/, { words: 'help for Voice connected' });
-    expect(help).toSay({ words: 'Select the voice (help for Voice connected)' });
+    expect(help).toSay(spoken('Select the voice (help for Voice connected)'));
     const steps = await follow(press, page, /\/setup\/instructions#screen-reader-heading$/);
     expect(steps).toSay({ words: 'Screen reader' });
     const nvdaSteps = await walkKeys(pageKeys.down, { until: { words: 'Open the NVDA menu' } });

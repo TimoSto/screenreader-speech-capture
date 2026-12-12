@@ -5,7 +5,14 @@
 import type { SessionDto } from '@screenreader-speech-capture/shared';
 import { speak } from '../../support/voice.js';
 import { addMarker, waitForSpeech } from '../../ui/api.js';
-import { ANNOUNCEMENT, expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
+import {
+  ANNOUNCEMENT,
+  expect,
+  openAndListen,
+  stubbedTest,
+  test,
+  openAndRead,
+} from '../harness/fixtures.js';
 import { inOtherMode } from '../harness/keys.js';
 import { linesArrive, logRegion, readLogUntil, sayLines } from '../harness/monitor.js';
 import { pageKeys } from '../harness/page-keys.js';
@@ -27,13 +34,22 @@ test('the log table and its headers', async ({
   await sayLines(bridge, ['first line', 'second line']);
   await openAndListen(page, speech);
 
-  // The table key reaches the table by its name and description. NVDA reads the description
-  // on, as lines of its own, before the first cell.
+  // The table key reaches the table by its name: NVDA says "Speech table", JAWS "table with 3
+  // columns and 3 rows" around it, so only the name is asserted (the role is the key's).
   await recordKeys(keys.top);
   const table = await recordKeys(keys.nextTable);
-  expect(table).toSay(/^.*\bSpeech\s+table\b/i);
+  expect(table).toSay({ words: 'Speech' });
   const head = await walkKeys(pageKeys.down, { until: { words: 'Received' }, max: 4 });
-  expect([table, ...head]).toSay({ words: SEQ_HELP });
+  // The description (`aria-describedby`) is read on, as lines of its own, before the first cell:
+  // NVDA does; JAWS may not read a table's description (not verified, #752).
+  if (keys.name === 'nvda') {
+    expect([table, ...head]).toSay({ words: SEQ_HELP });
+  } else {
+    test.info().annotations.push({
+      type: 'not asserted',
+      description: `${keys.name}: the table's description before the first cell (#752)`,
+    });
+  }
 
   // From the header row. A move to another column says its header, "Seq" once; a move to another
   // row says its number and the cell (NVDA, recorded on the VM).
@@ -240,9 +256,13 @@ stubbedTest(
   },
 );
 
-stubbedTest('a stream refused on the first load is announced', async ({ page, speech, stub }) => {
-  stub.refuse('GET /speech/stream', 'SERVICE_UNAVAILABLE', REFUSAL);
-  const loaded = await openAndListen(page, speech, './');
-  await expect(page.getByRole('alert').filter({ hasText: FAILED })).toBeVisible();
-  expect(loaded).toSay({ words: FAILED });
-});
+stubbedTest(
+  'a stream refused on the first load is announced',
+  async ({ page, speech, stub, recordKeys, keys }) => {
+    stub.refuse('GET /speech/stream', 'SERVICE_UNAVAILABLE', REFUSAL);
+    // Say all, not the reading after loading: JAWS doesn't read the page by itself.
+    const loaded = await openAndRead(page, speech, recordKeys, keys, './');
+    await expect(page.getByRole('alert').filter({ hasText: FAILED })).toBeVisible();
+    expect(loaded).toSay({ words: FAILED });
+  },
+);

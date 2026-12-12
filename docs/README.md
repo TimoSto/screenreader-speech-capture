@@ -18,6 +18,7 @@ that order; the [Glossary](usage/glossary.md) explains the terms.
 | [Library reference](usage/client-api.md) | Every function and its options, times, cancelling, errors |
 | [CLI reference](usage/client-cli.md) | Commands, exit codes, `--json` output |
 | [Writing robust tests](usage/writing-tests.md) | Recording steps, page load, browse and focus mode, assertions that survive wording changes, flaky runs |
+| [NVDA and JAWS](usage/nvda-and-jaws.md) | Where JAWS speaks, moves or waits differently from NVDA, recorded: page load, say all, keys, lists, tables |
 | [Example tests](../examples/playwright) | A runnable Playwright project with the fixture |
 | [Native input](usage/native-input.md) | Real clicks and key presses: when Playwright input isn't enough |
 | [Remote Playwright & MCP](usage/playwright-mcp.md) | The Playwright server and Playwright MCP run by the bridge |

@@ -6,7 +6,7 @@ import { listSessions, startSession } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
 import { inOtherMode, tabIn, type Keys } from '../harness/keys.js';
 import { liveSessionWithEntry, nameField, openDialog, runField } from '../harness/monitor.js';
-import { numbered } from '../harness/patterns.js';
+import { numbered, spoken } from '../harness/patterns.js';
 import { button, dialog } from '../harness/ui.js';
 import { pageKeys } from '../harness/page-keys.js';
 
@@ -40,7 +40,7 @@ test('the Start a session dialog', async ({ page, speech, recordKeys, walkTo, ke
   await expect(nameField(page)).toHaveAttribute('required');
 
   const run = await recordKeys(pageKeys.tab);
-  expect(run).toSay([{ words: 'Run (optional)' }, { words: RUN_HELP }]);
+  expect(run).toSay([spoken('Run (optional)'), { words: RUN_HELP }]);
   await expect(runField(page)).toBeFocused();
 
   // Back on the name, which has no help: nothing is read for it but its name and state.

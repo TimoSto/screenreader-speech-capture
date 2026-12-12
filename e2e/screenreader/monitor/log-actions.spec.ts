@@ -60,10 +60,19 @@ test('the log toolbar and its buttons are named', async ({
 }) => {
   await openAndListen(page, speech);
 
-  // Browse mode lists the button, unavailable.
-  await recordKeys(keys.top);
-  const listed = await walkTo(keys.nextButton, { words: 'Clear speech' });
-  expect(listed).toSay(STATE.unavailable);
+  // Browse mode lists the button, unavailable. JAWS's button key skips an unavailable button (it
+  // went round Collapse sessions, Start a session and Add marker): Tab and Shift+Tab below are
+  // what reaches it there.
+  if (keys.name === 'jaws') {
+    test.info().annotations.push({
+      type: 'not asserted',
+      description: 'jaws: the button key reaching the unavailable Clear speech button',
+    });
+  } else {
+    await recordKeys(keys.top);
+    const listed = await walkTo(keys.nextButton, { words: 'Clear speech' });
+    expect(listed).toSay(STATE.unavailable);
+  }
 
   // Tab passes it.
   const first = await tabToToolbar({ recordKeys, walkTo, keys }, OUTSIDE);

@@ -3,9 +3,17 @@
 import type { Page } from '@playwright/test';
 import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
 import type { StubBridge } from '../../support/stub-bridge.js';
-import { expect, openAndListen, PAGE_LOAD, stubbedTest, test } from '../harness/fixtures.js';
+import {
+  expect,
+  openAndListen,
+  PAGE_LOAD,
+  stubbedTest,
+  test,
+  openAndRead,
+} from '../harness/fixtures.js';
 import { tabIn, type Keys } from '../harness/keys.js';
 import { button } from '../harness/ui.js';
+import { spoken } from '../harness/patterns.js';
 import { pageKeys } from '../harness/page-keys.js';
 
 const PATH = './setup';
@@ -64,7 +72,7 @@ stubbedTest(
       ['Playwright server', 'Off'],
       ['Playwright MCP', 'Warning', 'Failed, version 0.0.86'],
     ]) {
-      expect(read, row[0]).toSayInOrder(row.map((part) => ({ words: part })));
+      expect(read, row[0]).toSayInOrder(row.map(spoken));
     }
     // Only the two rows with a problem are warnings.
     expect(read).toSay({ words: 'Warning' }, { times: 2 });
@@ -75,9 +83,9 @@ stubbedTest(
     const koffi = await recordKeys(pageKeys.tab);
     expect(koffi).toSay(onGitHub('koffi'));
     const help = await recordKeys(pageKeys.tab);
-    expect(help).toSay({ words: 'Bringing the browser to the front (help for Window focus)' });
+    expect(help).toSay(spoken('Bringing the browser to the front (help for Window focus)'));
     const services = await walkTo(pageKeys.tab, { words: 'help for Playwright MCP' }, { max: 3 });
-    expect(services).toSay({ words: 'Child services (help for Playwright MCP)' });
+    expect(services).toSay(spoken('Child services (help for Playwright MCP)'));
   },
 );
 
@@ -116,7 +124,7 @@ test('the help link to the screen reader steps lands on that heading and reads i
     { recordKeys, walkTo, keys },
     { words: 'help for Voice connected' },
   );
-  expect(link).toSay({ words: 'Select the voice (help for Voice connected)' });
+  expect(link).toSay(spoken('Select the voice (help for Voice connected)'));
 
   const followed = await recordKeys(pageKeys.enter, PAGE_LOAD);
   await expect(page).toHaveURL(/\/setup\/instructions#screen-reader-heading$/);
@@ -133,7 +141,8 @@ stubbedTest(
   'an unreachable bridge is announced, and Try again recovers',
   async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
     stub.down();
-    const loaded = await openAndListen(page, speech, PATH);
+    // Say all, not the reading after loading: JAWS doesn't read the page by itself.
+    const loaded = await openAndRead(page, speech, recordKeys, keys, PATH);
     expect(loaded).toSay({ words: 'The bridge is not reachable.' });
 
     const retry = await tabInStatus({ recordKeys, walkTo, keys }, { words: 'Try again' });

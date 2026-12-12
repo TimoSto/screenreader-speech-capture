@@ -185,6 +185,22 @@ describe('SettingsForm with the TCP port', () => {
     await expect.poll(focused).toBe('md-outlined-text-field');
   });
 
+  it('has no alert for the error the focus reads, and one when the focus was there', async () => {
+    await render(SettingsForm, props());
+    await field().fill('x');
+    await save().click();
+    await expect.poll(focused).toBe('md-outlined-text-field');
+    await expect.element(field()).toHaveAccessibleDescription(/Enter a port/);
+    expect(page.getByRole('alert').elements()).toHaveLength(0);
+
+    // Typing takes the error away; Enter in the field, then, has no focus move to read it.
+    await field().fill('y');
+    await userEvent.keyboard('{Enter}');
+    await expect
+      .element(page.getByRole('alert'))
+      .toHaveTextContent('Enter a port from 1 to 65535.');
+  });
+
   it('shows a port a flag sets as text, with what sets it', async () => {
     await render(SettingsForm, props({ overrides: { 'tcp.port': '--tcp-port' } }));
     await expect.element(page.getByRole('definition').first()).toHaveTextContent('4449');
