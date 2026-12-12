@@ -2,7 +2,7 @@
 
 ```
 # Screen reader test: <task name>
-Page: <url> | Screen reader: <NVDA/JAWS, version, verbosity if known> | Bridge: <url> | Session id: <id>
+Page: <url> | Screen reader: <NVDA/JAWS, version, speech language, verbosity; "unknown" for what the user can't say> | Bridge: <url> | Session id: <id>
 WCAG: <version the references use, 2.2 unless the user named another>
 
 ## Summary
