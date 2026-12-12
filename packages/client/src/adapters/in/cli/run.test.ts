@@ -1,3 +1,7 @@
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { httpError } from '../../out/http/http-error.js';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -5,6 +9,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { expectCliOutput } from '../../../../test/cli-output.js';
 import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
+import { createDossierValidator } from '../../../main.js';
 import type {
   ExplicitValues,
   ManageClientConfig,
@@ -88,6 +93,7 @@ async function run(
     pinnedSession,
     speech: fake.speech,
     input: fake.input,
+    dossiers: () => createDossierValidator(),
     stdout: (t) => (stdout += t),
     stderr: (t) => (stderr += t),
     version: '1.2.3',
@@ -1279,6 +1285,7 @@ describe('tail', () => {
       config: fakeConfig().config,
       speech: speech.speech,
       input: speech.input,
+      dossiers: createDossierValidator,
       stdout: (t) => (output.stdout += t),
       stderr: (t) => (output.stderr += t),
       version: '1.2.3',
@@ -1507,5 +1514,38 @@ describe('errors', () => {
     expect(errorOf(result.stdout)).toEqual({ type: 'InternalError', message: 'boom' });
     expect(result.stderr).toContain('internal error, please report it: TypeError: boom');
     expect(result.stderr).toContain('run.test.ts');
+  });
+});
+
+describe('dossier validate', () => {
+  const example = fileURLToPath(new URL('../../../../../../examples/dossier', import.meta.url));
+
+  it('accepts the example folder', async () => {
+    const result = await run(['dossier', 'validate', example, '--json']);
+    expect(JSON.parse(result.stdout)).toEqual({
+      status: 'valid',
+      root: example,
+      apps: 2,
+      notes: 3,
+      problems: [],
+    });
+    expect(result.code).toBe(EXIT.ok);
+  });
+
+  it('lists the problems of an invalid folder and exits with 1', async () => {
+    const repo = await mkdtemp(join(tmpdir(), 'dossier-'));
+    await mkdir(join(repo, 'apps/shop'), { recursive: true });
+    const result = await run(['dossier', 'validate', repo]);
+    expect(result.stdout).toBe(
+      `apps/shop/app.md: missing: every app folder needs an app.md\n1 problem(s) in ${repo}\n`,
+    );
+    expect(result.code).toBe(EXIT.timeout);
+    await rm(repo, { recursive: true });
+  });
+
+  it('exits with 3 for a path that is not there', async () => {
+    const result = await run(['dossier', 'validate', join(example, 'nowhere'), '--json']);
+    expect(result.code).toBe(EXIT.usage);
+    expect(JSON.parse(result.stdout)).toMatchObject({ error: { type: 'DossierReadError' } });
   });
 });

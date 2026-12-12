@@ -362,11 +362,13 @@ packages/client/src/
                        session ownership, bridge status, feed events, text matching +
                        normalize, API version compatibility, capture defaults, the silence
                        window and verdict (waitForSilence, record), window geometry → click
-                       point, errors
+                       point, the dossier folder's layout and links, errors
   application/
-    ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput
-    ports/out/         ClientConfigStore, BridgeApi (with its request and answer types), Clock
-    services/          ClientConfigService, SpeechCaptureService (transcript, sessions, markers,
+    ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput,
+                       ValidateDossier
+    ports/out/         ClientConfigStore, DossierStore, BridgeApi (with its request and answer
+                       types), Clock
+    services/          ClientConfigService, DossierService, SpeechCaptureService (transcript, sessions, markers,
                        cursor, readiness; forwards the waits), SpeechWaitService (waits and
                        recordings), NativeInputService (keys, clicks, captures, focus),
                        SpeechReader (reads of the buffer), follow-speech (the live feed with
@@ -377,6 +379,7 @@ packages/client/src/
                        before it, key guard, reporting, the key walk (walk-keys.ts, with the
                        focused element from focused-element.ts)
     out/fs-config/     client.json in %APPDATA% / ~/.config, atomic writes
+    out/fs-dossier/    a dossier folder: its files and their front matter (YAML + valibot)
     out/http/          BridgeApi on fetch: FetchBridgeApi (a method per use of an endpoint) on
                        bridge-transport (one request: time limit, cancelling, the API version
                        header check, errors), http-error (what an error answer means),
@@ -630,7 +633,7 @@ One path from the bridge's domain to the agent's exit code:
 | Bridge HTTP adapter (`adapters/in/http/errors.ts`) | `sendError` maps an `AppError` through `KIND_CODE` (an exhaustive `Record<ErrorKind, …>`) to a code of the API contract, or takes the code of the adapter's own `AccessDeniedError` (`403 FORBIDDEN`) and `BodyRefusedError`, then `ERROR_STATUS[code]` (`shared/src/errors.ts`) and the [error body](../usage/http-api.md#errors). Anything else is `500 INTERNAL` with a generic message; the stack goes only to the bridge log. A stream that already sent its headers is destroyed instead. |
 | Driven adapters | Report facts; only the disabled fallbacks (`out/input`) throw an `AppError`: kind `input-disabled` (`INPUT_DISABLED`) with the load error as the reason. `WindowSystem.bringToFront` returns `false` when Windows refused, and `WindowFocusService` turns that into `focus-failed` (`FOCUS_FAILED`; no such window: `not-found`). The proxy answers `unavailable` (`SERVICE_UNAVAILABLE`) for a service that isn't running. Any other thrown error stays plain and becomes `INTERNAL`. |
 | Client (`domain/errors.ts`, `adapters/out/http`) | `BridgeTransport` turns an error body into `BridgeHttpError` (`status`, `code`, `details`, and a `kind`, read off both in `http-error.ts`; services decide on the `kind` only), a failed `fetch` into `BridgeUnreachableError`, another major API version into `IncompatibleBridgeError`, a connection lost while a body arrives into `BridgeUnreachableError`, and an answer that isn't JSON or doesn't match its schema into `BridgeHttpError` `INVALID_RESPONSE`. Waits throw `SpeechTimeoutError` / `SpeechTruncatedError` with the entries seen, or the error of the [read before a "no"](../usage/client-api.md#before-a-wait-says-no). |
-| CLI (`adapters/in/cli/errors.ts`) | A table maps each error class to its JSON `type` and exit code (`UsageError`, `ClientConfigError` → 3; `BridgeUnreachableError`, `BridgeHttpError`, `IncompatibleBridgeError` → 2; anything else `InternalError` → 4). Timeouts are not errors there: commands catch them and print a result with `status` and exit 1 ([usage](../usage/client-cli.md#results-and-errors)). |
+| CLI (`adapters/in/cli/errors.ts`) | A table maps each error class to its JSON `type` and exit code (`UsageError`, `ClientConfigError`, `DossierReadError` → 3; `BridgeUnreachableError`, `BridgeHttpError`, `IncompatibleBridgeError` → 2; anything else `InternalError` → 4). Timeouts are not errors there: commands catch them and print a result with `status` and exit 1 ([usage](../usage/client-cli.md#results-and-errors)). |
 
 As text, an expected failure is its message (`errorMessage`), and one nobody expected is logged
 with its stack (`errorDetail`); both, with `toError`, are in `shared/rules` (`rules/error-text.ts`),

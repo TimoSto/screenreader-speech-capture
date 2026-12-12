@@ -36,7 +36,8 @@
     "@valibot/to-json-schema": "1.8.0",
     "publint": "0.3.25",
     "tsdown": "0.23.7",
-    "valibot": "1.5.0"
+    "valibot": "1.5.0",
+    "yaml": "2.9.1"
   },
   "homepage": "https://github.com/TimoSto/screenreader-speech-capture/tree/main/packages/client#readme",
   "bugs": {

@@ -23,6 +23,7 @@ that order; the [Glossary](usage/glossary.md) explains the terms.
 | [Native input](usage/native-input.md) | Real clicks and key presses: when Playwright input isn't enough |
 | [Remote Playwright & MCP](usage/playwright-mcp.md) | The Playwright server and Playwright MCP run by the bridge |
 | [Agents](usage/agents.md) | Agent loop with the CLI, agent skill (partly planned) |
+| [App dossiers](usage/dossiers.md) | What the skills know about an app: the shared folder, the format, the validator (skills that use it planned) |
 | [Web UI](usage/web-ui.md) | Sessions, live log, settings (partly planned), setup page, actions (planned) |
 | [Configuration](usage/configuration.md) | CLI flags, environment variables, config file |
 | [Operations](usage/operations.md) | Startup, shutdown, crash recovery, logging |

@@ -377,6 +377,24 @@ export const CLI_OUTPUT = {
   'config unset': v.object({ key: configKey, file }),
   'config list': v.object({ file, settings: v.array(ConfigValueOutput) }),
   'config path': v.object({ file }),
+  'dossier validate': v.pipe(
+    v.object({
+      status: v.picklist(['valid', 'invalid']),
+      root: v.pipe(v.string(), v.description('The absolute path of the dossier folder.')),
+      apps: integer(0),
+      notes: v.pipe(integer(0), v.description('Shared notes.')),
+      problems: v.array(
+        v.object({
+          file: v.pipe(
+            v.string(),
+            v.description('Relative to the folder; `.` is the folder itself.'),
+          ),
+          message: v.string(),
+        }),
+      ),
+    }),
+    v.description('Every problem of a dossier folder. `invalid` is exit code 1.'),
+  ),
 } as const;
 
 /**
@@ -391,6 +409,7 @@ export const CliErrorOutput = v.pipe(
         v.picklist([
           'UsageError',
           'ClientConfigError',
+          'DossierReadError',
           'BridgeUnreachableError',
           'BridgeHttpError',
           'IncompatibleBridgeError',

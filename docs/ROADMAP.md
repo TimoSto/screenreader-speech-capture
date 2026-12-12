@@ -112,6 +112,8 @@ GitHub issues. This file only tracks milestones.
       NVDA)
 - [x] Claude Code plugin for the skill (`.claude-plugin/` marketplace in the repo)
 - [ ] Add Skill to write Playwright tests for Screenreader support
+- [x] App dossier format and `dossier validate` ([App dossiers](usage/dossiers.md))
+- [ ] Skills that read and write dossiers, keep the local data and enforce a run mode
 - [ ] `install-skill` command (ship the skill in the npm package and copy it into `.claude/skills`)
 - [ ] Subagent definitions (for example `a11y-screenreader-tester`)
 
