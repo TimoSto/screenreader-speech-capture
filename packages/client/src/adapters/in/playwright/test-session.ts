@@ -4,7 +4,7 @@ import type { SpeechCapture } from '../../../application/ports/in/speech-capture
 import { BridgeHttpError, SpeechTruncatedError, TRUNCATED_HINT } from '../../../domain/errors.js';
 import { sessionOwnership, type SessionOwnership } from '../../../domain/session-ownership.js';
 import type { Session, SessionList } from '../../../domain/session.js';
-import { isSpeech, markerTag, type SpeechEntry } from '../../../domain/speech-entry.js';
+import { isSpeech, taggedText, type SpeechEntry } from '../../../domain/speech-entry.js';
 
 /** When the fixture attaches the speech transcript of a test to the Playwright report. */
 export type AttachMode = 'always' | 'on-failure' | 'off';
@@ -26,19 +26,40 @@ export function sessionName(titlePath: readonly string[]): string {
 
 /**
  * The marker a failed test leaves in its session (docs/usage/client.md#sessions-and-the-transcript):
- * how it ended and the first line of its first error, without terminal colours.
+ * how it ended and its first error, without terminal colours, blank lines and the lists that repeat
+ * the speech log or Playwright's steps. Cut to the marker limit.
  */
 export function failureLabel(testInfo: Pick<TestInfoLike, 'status' | 'errors'>): string {
   const outcome = OUTCOMES[testInfo.status ?? ''] ?? 'failed';
-  const message = testInfo.errors.find((error) => error.message !== undefined)?.message ?? '';
-  const firstLine = stripVTControlCharacters(message)
-    .split('\n')
-    .map((line) => line.trim())
-    .find((line) => line !== '');
-  const label = firstLine === undefined ? `Test ${outcome}` : `Test ${outcome}: ${firstLine}`;
+  const [first = [], second = []] = testInfo.errors
+    .map((error) => errorLines(error.message ?? ''))
+    .filter((lines) => lines.length > 0);
+  // A test timeout says little by itself: the error of what it interrupted comes next.
+  const onlyTimeout = testInfo.status === 'timedOut' && first[0]?.startsWith('Test timeout of');
+  const [headline, ...details] = onlyTimeout ? [...first, ...second] : first;
+  const label = [
+    headline === undefined ? `Test ${outcome}` : `Test ${outcome}: ${headline.trim()}`,
+    ...details,
+  ].join('\n');
   return label.length <= API_LIMITS.markerLength
     ? label
     : `${label.slice(0, API_LIMITS.markerLength - 1)}…`;
+}
+
+/** Where a list starts that the marker leaves out: Playwright's steps, or what was said. */
+const LEFT_OUT = /^(call log:|said( after .*| in \d+ steps)?( \(.*\))?:$)/i;
+/** `SpeechTimeoutError` appends the speech it saw, on the line of its message. */
+const SPEECH_SEEN = /\s*Speech seen \(\d+\):$/;
+
+function errorLines(message: string): string[] {
+  const lines: string[] = [];
+  for (const line of stripVTControlCharacters(message).split(/\r?\n/)) {
+    if (LEFT_OUT.test(line.trim())) break;
+    const kept = line.trimEnd().replace(SPEECH_SEEN, '');
+    if (kept !== '') lines.push(kept);
+    if (SPEECH_SEEN.test(line.trimEnd())) break;
+  }
+  return lines;
 }
 
 const OUTCOMES: Partial<Record<string, string>> = {
@@ -195,10 +216,7 @@ async function transcriptOf(
       entries = error.entries;
       note = `[incomplete: ${TRUNCATED_HINT}]\n`;
     }
-    const lines = entries.map((e) => {
-      const tag = markerTag(e);
-      return tag === undefined ? e.text : `${tag} ${e.text}`;
-    });
+    const lines = entries.map(taggedText);
     if (!entries.some(isSpeech)) lines.push('(no speech)');
     return `${note}${lines.join('\n')}`;
   } catch (error) {

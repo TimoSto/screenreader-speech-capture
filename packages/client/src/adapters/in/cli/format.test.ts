@@ -93,6 +93,12 @@ describe('formatEntry', () => {
       '#5 [error marker] Test failed',
     );
   });
+
+  it('indents the further lines of a marker', () => {
+    expect(formatEntry(entry(6, 'Test failed\r\nExpected: x\nReceived: y', 'marker'))).toBe(
+      '#6 [marker] Test failed\n    Expected: x\n    Received: y',
+    );
+  });
 });
 
 describe('formatSession', () => {

@@ -42,6 +42,20 @@ export function markerTag(entry: {
 }
 
 /**
+ * An entry's text as a line of a list shows it, after its `markerTag`. The further lines of a
+ * marker are indented, so they don't read as entries of their own.
+ */
+export function taggedText(entry: {
+  readonly kind?: string | undefined;
+  readonly level?: string | undefined;
+  readonly text: string;
+}): string {
+  const tag = markerTag(entry);
+  const text = entry.text.replace(/\r\n?|\n/g, '\n    ');
+  return tag === undefined ? text : `${tag} ${text}`;
+}
+
+/**
  * The texts of a recording's entries joined with a space, so an assertion's pattern can span
  * entries (`.` doesn't match the `\n` that `getText` joins with). Empty: nothing was said.
  */

@@ -1,7 +1,7 @@
 <script lang="ts">
   import '@material/web/icon/icon.js';
   import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
-  import { formatReceivedTime, isErrorMarker } from '#lib/core/speech.js';
+  import { formatReceivedTime, isErrorMarker, markerParts } from '#lib/core/speech.js';
 
   type Props = {
     /** Oldest first. */
@@ -63,15 +63,19 @@
         <td class="time mono">{formatReceivedTime(entry.receivedAt)}</td>
         <td class="text">
           {#if entry.kind === 'marker'}
+            {@const { headline, details } = markerParts(entry.text)}
             <!-- An error marker (a failed test) differs in more than colour: its icon, and what a
                  screen reader hears. -->
-            <span class="pill" class:error title={entry.text}>
+            <span class="pill" class:error>
               <md-icon aria-hidden="true">{error ? 'error' : 'bookmark'}</md-icon>
               <!-- One text with the label: a hidden "Marker: " of its own loses its space at the
                    end of the flex item, and the screen reader reads "Marker:step 2". -->
-              <span class="visually-hidden">{error ? 'Error marker' : 'Marker'}: {entry.text}</span>
-              <span class="label mono" aria-hidden="true">{entry.text}</span>
+              <span class="visually-hidden">{error ? 'Error marker' : 'Marker'}: {headline}</span>
+              <span class="label mono" aria-hidden="true">{headline}</span>
             </span>
+            {#if details}
+              <div class="details mono">{details}</div>
+            {/if}
           {:else}
             {entry.text}
           {/if}
@@ -247,9 +251,10 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    max-width: 70%;
-    height: 24px;
-    padding: 0 8px 0 4px;
+    max-width: 100%;
+    min-height: 24px;
+    box-sizing: border-box;
+    padding: 3px 8px 3px 4px;
     border-radius: 6px;
     background: var(--md-sys-color-tertiary-container);
     color: var(--md-sys-color-on-tertiary-container);
@@ -269,9 +274,21 @@
     font-size: var(--md-sys-typescale-body-large-size);
   }
 
+  .pill md-icon {
+    flex: none;
+  }
+
   .label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+  }
+
+  /* Under the pill's text, with the line breaks and indentation of the marker. */
+  .details {
+    margin-top: 4px;
+    padding-left: 24px;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: var(--app-mono-size);
+    line-height: var(--app-mono-line-height);
+    white-space: pre-wrap;
   }
 </style>

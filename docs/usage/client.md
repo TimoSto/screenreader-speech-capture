@@ -720,9 +720,14 @@ A transcript cut off by the bridge's full buffer starts with
 `[incomplete: …]` and holds what is left.
 
 When a test fails, times out or is interrupted, the fixture puts an **error marker** (`level:
-'error'`) into its session after the test, before it reads the transcript: `Test failed: ` (or
-`Test timed out: `, …) and the first line of the test's first error, such as
-`Test failed: Error: expect(locator).toBeFocused() failed`. The transcript tags it
+When a test fails, times out or is interrupted, the fixture puts an **error marker** (`level:
+'error'`) into its session after the test, before it reads the transcript. Its first line is
+`Test failed: ` (or `Test timed out: `, …) and the first line of the test's first error, such as
+`Test failed: Error: expect(locator).toBeFocused() failed`. The rest of that error follows on
+further lines (locator, expected and received value), without blank lines and without what
+Playwright logs as `Call log:` or a speech error lists as said: that speech is above the marker. A
+test timeout without more to say also takes the second error, of what it interrupted. The marker is
+cut to 1000 characters; the whole error is in the Playwright report. The transcript tags it
 `[error marker]`, the [web UI](web-ui.md#live-log) shows it in red with an error icon, and the
 session counts it (`errorMarkers`), so its row in the [sessions pane](web-ui.md#context-pane) says
 "failed". A bridge before API 1.37 doesn't know the level: it gets a plain marker.

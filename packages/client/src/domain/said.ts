@@ -1,6 +1,6 @@
 // The checks behind the speech matchers `toSay` and `toSayInOrder`
 // (docs/usage/client.md#asserting-what-was-said): synchronous, on speech already recorded.
-import { markerTag } from './speech-entry.js';
+import { taggedText } from './speech-entry.js';
 import { describeFocused, type FocusedElement } from './key-walk.js';
 import {
   describePattern,
@@ -213,7 +213,7 @@ function silence(subject: readonly SaidText[], options: SayCheckOptions): string
 }
 
 /**
- * The message: the gist on the first line (it becomes the failed test's marker), then the details
+ * The message: the gist on the first line (it heads the failed test's marker), then the details
  * and what was said, utterance by utterance.
  */
 function message(
@@ -265,12 +265,7 @@ function aboutStep({ status, focused }: SaidText): string {
 function utterancesOf({ text, entries }: SaidText): string[] {
   if (entries === undefined) return text === '' ? ['(nothing)'] : [JSON.stringify(text)];
   if (entries.length === 0) return ['(nothing)'];
-  return entries.map((entry) => {
-    const tag = markerTag(entry);
-    return [
-      ...(entry.seq === undefined ? [] : [`#${entry.seq}`]),
-      ...(tag === undefined ? [] : [tag]),
-      entry.text,
-    ].join(' ');
-  });
+  return entries.map((entry) =>
+    [...(entry.seq === undefined ? [] : [`#${entry.seq}`]), taggedText(entry)].join(' '),
+  );
 }

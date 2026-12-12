@@ -31,7 +31,7 @@ function testInfo(status: string, titlePath = ['a.spec.ts', 'suite', 'works']) {
     status,
     expectedStatus: 'passed',
     annotations: [],
-    errors: status === 'passed' ? [] : [{ message: 'Error: boom\n\n  at a.spec.ts:3' }],
+    errors: status === 'passed' ? [] : [{ message: 'Error: boom\n\nCall log:\n  - waiting' }],
     attach: (name, o) => {
       attachments.push({ name, body: o.body });
       return Promise.resolve();

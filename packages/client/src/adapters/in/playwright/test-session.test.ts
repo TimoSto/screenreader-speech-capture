@@ -41,10 +41,10 @@ describe('failureLabel', () => {
   const label = (status: string, ...messages: (string | undefined)[]) =>
     failureLabel({ status, errors: messages.map((message) => ({ message })) });
 
-  it('names the outcome and the first line of the first error, without colours', () => {
+  it('names the outcome and gives the first error, without colours and blank lines', () => {
     expect(
-      label('failed', '\u001b[2mexpect(\u001b[22mlocator\n\n  Expected: x', 'second error'),
-    ).toBe('Test failed: expect(locator');
+      label('failed', '\u001b[2mexpect(\u001b[22mlocator\n\n  Expected: x\r\n', 'second error'),
+    ).toBe('Test failed: expect(locator\n  Expected: x');
     expect(label('timedOut', '\n  Test timeout of 30000ms exceeded.')).toBe(
       'Test timed out: Test timeout of 30000ms exceeded.',
     );
@@ -53,6 +53,29 @@ describe('failureLabel', () => {
     );
     expect(label('passed')).toBe('Test passed, but was expected to fail');
     expect(label('failed', '   ')).toBe('Test failed');
+  });
+
+  it('leaves out the lists of steps and of what was said', () => {
+    expect(label('failed', 'Error: not focused\nExpected: focused\n\nCall log:\n  - waiting')).toBe(
+      'Test failed: Error: not focused\nExpected: focused',
+    );
+    expect(
+      label('failed', 'SpeechTimeoutError: no match. Speech seen (2):\n  #1 one\n  #2 two'),
+    ).toBe('Test failed: SpeechTimeoutError: no match.');
+    expect(
+      label('failed', 'Error: toSay: missing\nExpected: /x/\nSaid after pressed Tab:\n  #1 one'),
+    ).toBe('Test failed: Error: toSay: missing\nExpected: /x/');
+    expect(label('failed', 'Error: toSay: missing\nSaid in 2 steps:\n  1 press Tab')).toBe(
+      'Test failed: Error: toSay: missing',
+    );
+  });
+
+  it('adds the second error to a test timeout that says nothing else', () => {
+    const timeout = 'Test timeout of 30000ms exceeded.';
+    expect(label('timedOut', timeout, 'Error: click\nCall log:\n  - waiting')).toBe(
+      `Test timed out: ${timeout}\nError: click`,
+    );
+    expect(label('failed', 'Error: one', 'Error: two')).toBe('Test failed: Error: one');
   });
 
   it('fits the marker limit', () => {

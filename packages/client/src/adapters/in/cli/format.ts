@@ -7,7 +7,7 @@ import type {
 } from '../../../domain/bridge-status.js';
 import type { Session } from '../../../domain/session.js';
 import type { ForegroundWindow } from '../../../domain/native-input.js';
-import { markerTag, type SpeechEntry } from '../../../domain/speech-entry.js';
+import { taggedText, type SpeechEntry } from '../../../domain/speech-entry.js';
 
 /** On stderr when a read or capture lost speech to the bridge's full buffer (`truncated`). */
 export const TRUNCATED_WARNING =
@@ -39,8 +39,7 @@ export function sourceLabel(key: ConfigKey, source: ValueSource): string {
 }
 
 export function formatEntry(entry: SpeechEntry): string {
-  const tag = markerTag(entry);
-  return tag === undefined ? `#${entry.seq} ${entry.text}` : `#${entry.seq} ${tag} ${entry.text}`;
+  return `#${entry.seq} ${taggedText(entry)}`;
 }
 
 export function formatSession(session: Session, current: boolean): string {
