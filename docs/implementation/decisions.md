@@ -84,6 +84,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 
 - [The agent skill is a Claude Code plugin from this repo](#the-agent-skill-is-a-claude-code-plugin-from-this-repo) ([#191](https://github.com/TimoSto/screenreader-speech-capture/pull/191))
 - [Skills share references at the plugin root](#skills-share-references-at-the-plugin-root) ([#666](https://github.com/TimoSto/screenreader-speech-capture/issues/666))
+- [The skills notify through hooks in their frontmatter](#the-skills-notify-through-hooks-in-their-frontmatter)
 - [One folder holds all app dossiers](#one-folder-holds-all-app-dossiers) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [A dossier restricts a run, only the user loosens it](#a-dossier-restricts-a-run-only-the-user-loosens-it) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
@@ -979,6 +980,20 @@ Skills link them by relative path (`../references/x.md`), not through `${CLAUDE_
 Code documents that variable for `SKILL.md`, not for the files it reads later, which link each other.
 Relative links also work on GitHub and in a copy made without the plugin. Copies per skill made at build
 time and a skill that only loads text were the other options; both add a step for the same result.
+
+## The skills notify through hooks in their frontmatter
+
+A [desktop notification](../usage/agents.md#notifications) tells the user that Claude waits for them. Claude
+Code's hooks trigger it, not an instruction in the skill: Claude can forget an instruction, and can't follow
+one while a permission prompt is open. The hooks are in each `SKILL.md`, not in a `hooks/hooks.json`, which
+would notify in every session of everyone who has the plugin.
+
+- `Stop` covers the questions the skills ask as plain messages, `PermissionRequest` the permissions and the
+  question dialog. Claude Code 2.1.346 didn't run a `Notification` hook that a skill declares.
+- All run one Node script ([`notify.mjs`](../../packages/client/skills/scripts/notify.mjs)) without a shell, so
+  quoting is the same on every system. The client needs Node anyway.
+- The question can quote the tested page, so its text reaches the system's notification command only as
+  arguments or environment variables, never inside a script.
 
 ## The bridge refuses what it would ignore
 

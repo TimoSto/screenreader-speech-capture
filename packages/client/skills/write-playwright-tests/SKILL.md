@@ -5,6 +5,21 @@ description: |-
 
   Skip for running an audit or asking what is announced now (screenreader-audit), describing a page (dossier-author), Playwright tests without a screen reader, and axe or Lighthouse checks.
 argument-hint: '[audit-report…] [test-project-folder]'
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
+          async: true
+          timeout: 15
+  PermissionRequest:
+    - hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
+          async: true
+          timeout: 15
 ---
 
 # Writing screen reader tests from an audit

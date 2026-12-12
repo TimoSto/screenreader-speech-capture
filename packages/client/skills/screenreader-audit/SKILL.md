@@ -7,6 +7,21 @@ description: |-
 
   Skip for VoiceOver, TalkBack, Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), accessibility code reviews, ARIA theory, form filling without a screen reader, writing Playwright tests from an audit (write-playwright-tests), other test code or docs, and build errors.
 argument-hint: '[page-url] [dossier-folder app workflow] [context files…]'
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
+          async: true
+          timeout: 15
+  PermissionRequest:
+    - hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
+          async: true
+          timeout: 15
 ---
 
 # Screen reader testing with the speech-capture bridge
