@@ -10,6 +10,7 @@ import { inOtherMode, tabIn, type Keys } from '../harness/keys.js';
 import { linesArrive, sayLine, sessionsList } from '../harness/monitor.js';
 import { STATE } from '../harness/page-structure.js';
 import { pageKeys } from '../harness/page-keys.js';
+import { expectChosen } from '../harness/chosen.js';
 
 /** An option of the list as the screen reader has to say it. */
 interface ExpectedOption {
@@ -53,10 +54,6 @@ function selectedIndex(list: SessionListDto): number {
 // NVDA says an option's position in the list, "2 of 4" (default settings, recorded on the VM).
 const position = (index: number, count: number): RegExp =>
   new RegExp(`\\b${index + 1} of ${count}\\b`);
-
-// NVDA's word for an option's selection, recorded on the VM: "selected" when an option becomes the
-// selected one, "not selected" on the others.
-const SELECTED = /(?<!\bnot )\bselected\b/i;
 
 /**
  * Three sessions and speech outside them: "checkout test" (run "nightly-42") and "login test" ended,
@@ -238,7 +235,7 @@ test('Enter and Space select an option: it is said, the focus stays, and the log
     const index = start + 1 + step;
     await recordKeys(pageKeys.down);
     const chosen = await recordKeys(key);
-    expect(chosen, `${key} on "${options[index]!.name}"`).toSay(SELECTED);
+    expectChosen(chosen, keys, `${key} on "${options[index]!.name}"`);
     await expect(items.nth(index)).toBeFocused();
     await expect(items.nth(index)).toHaveAttribute('aria-selected', 'true');
   }

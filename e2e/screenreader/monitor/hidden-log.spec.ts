@@ -23,6 +23,7 @@ import {
 } from '../harness/page-structure.js';
 import { pageKeys } from '../harness/page-keys.js';
 import { dialog } from '../harness/ui.js';
+import { expectChosen } from '../harness/chosen.js';
 
 const WARNING = 'The speech log is hidden from the screen reader.';
 /** A line of the log that the screen reader must never say. */
@@ -170,7 +171,7 @@ localTest(
     await recordKeys(pageKeys.down);
     await expect(outside).toBeFocused();
     const chosen = await recordKeys(pageKeys.enter);
-    expect(chosen).toSay(/(?<!\bnot )\bselected\b/i);
+    expectChosen(chosen, keys);
     await expect(outside).toHaveAttribute('aria-selected', 'true');
     await expect(
       page.getByRole('heading', { level: 2, name: 'Records outside sessions' }),

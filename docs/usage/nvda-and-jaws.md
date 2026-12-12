@@ -64,10 +64,18 @@ leave the states unasserted under JAWS.
 
 ## Dialogs
 
-A dialog with a text field was announced by JAWS ("Add a marker Modal dialog", then the field). One
-with only buttons and `role="dialog"` was not: after `Enter` JAWS said only "Enter", with the focus
-on "Cancel". The web UI's questions are alert dialogs now; what JAWS says for those is *not
+JAWS does not always announce a dialog that opens. "Add a marker" (a dialog with a text field) was
+announced in one run ("Add a marker Modal dialog", then the field) and silent in the next: only
+"Enter". "Clear speech" (only buttons, `role="dialog"`) was silent with the focus on "Cancel". The
+cause is unknown. The web UI's questions are alert dialogs now; whether JAWS announces those is *not
 verified*.
+
+## Choosing an option
+
+After `Enter` on an option of a list box, NVDA says "selected". JAWS says only the key ("Enter"),
+although it said "Not Selected" when the arrow reached the option, so a JAWS user hears no
+confirmation. The project's tests assert the word for NVDA only (`e2e/screenreader/harness/chosen.ts`)
+and the state in the page for both.
 
 ## Tables
 
