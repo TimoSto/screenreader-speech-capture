@@ -107,7 +107,7 @@ The bridge is written in **TypeScript on Node.js**:
 
 1. **Playwright server and Playwright MCP are Node programs.** Whatever language the bridge is in,
    Node has to be on the VM. The bridge runs them as supervised child processes and can install
-   and start exactly the Playwright version a client needs (`npx playwright@<version> run-server`).
+   exactly the Playwright version a client needs and start its `run-server`.
 2. **One language end to end.** The bridge, the shared API contract, the client and the SvelteKit
    UI are all TypeScript in one pnpm monorepo.
 3. **Simple distribution.** `npm i -g @screenreader-speech-capture/bridge` works on any machine that
@@ -218,24 +218,20 @@ silence, also finds speech a stalled feed held back, and raises no error after a
 that healed. A restart that is over before it shows as `truncated`
 ([`seq` keeps rising](#seq-keeps-rising-across-restarts)).
 
-**`no-speech` needs the whole window.** With `since` or `firstWithin`, `waitForSilence` waits for
-the first speech, so an action in another process isn't judged before the screen reader starts. It
-reports `no-speech` only after all of `firstWithin` without a gap in what it saw; a shorter
-`timeout` or dropped speech is a timeout, since a verdict of "nothing was said" is what ends up in
-a defect report. The CLI exits `0` for it, like a capture.
+**`no-speech` needs the whole window.** A verdict of "nothing was said" is what ends up in a defect
+report, so `waitForSilence` reports `no-speech` only after all of `firstWithin` without a gap in what it saw
+([behaviour](../usage/client-api.md#waiting-for-speech-that-comes-late)). The CLI exits `0` for it,
+like a capture.
 
 `GET /speech/wait` stays as a convenience for `curl` and agents without the client; it is not the
 reference behaviour for the client.
 
-The CLI's `wait` uses the same path, although it only sends a string or a regex the bridge's wait
-could take. The bridge's wait would save no request: a wait asks `GET /status` once to fix its
-session (`active` and `current` are resolved when the wait starts, so a session started meanwhile
-doesn't take over), and the stream is open long before the
-screen reader speaks, so a match isn't reported any sooner. And it would be worse: one long request
-of up to 300 s (`timeoutMs` is capped) fails when the link drops, where the feed reconnects with
-`Last-Event-ID`; a `since` from an earlier bridge run waits until the timeout without saying
-`truncated`; and its `omitted` would have to be mapped onto the CLI's
-`truncated`, which means something else.
+The CLI's `wait` uses the same path, although the bridge's wait could take what it sends. That
+would save no request (a wait asks `GET /status` once to fix its session, and the stream is open
+long before the screen reader speaks) and be worse: one long request of up to 300 s fails when the
+link drops, where the feed reconnects with `Last-Event-ID`; a `since` from an earlier bridge run
+waits until the timeout without saying `truncated`; and its `omitted` would have to be mapped onto
+the CLI's `truncated`, which means something else.
 
 ## The client's port knows no HTTP
 
@@ -308,9 +304,6 @@ back when that failed, undoing the steps already applied, and ending only the ol
 streams. That is a lot of code for something that happens about once when a VM is set up, where
 restarting the bridge is just as easy. One rule for every setting is also simpler to explain than
 a list of exceptions.
-
-The API version went from 1.12 to 1.13 although `restartRequired` was removed, against the rule
-that minor versions only add: no client existed yet, so it didn't need `/api/v2`.
 
 ## A save starts from the file as it is now
 
@@ -553,10 +546,10 @@ Two limits:
   ([#533](https://github.com/TimoSto/screenreader-speech-capture/issues/533)). The UI's pages
   accept a cross-site page navigation (a link) and nothing else.
 
-The regex itself gets no time limit: a limit would need a worker or `vm` and a different failure
-mode for callers who write their own patterns. Whoever can still send one holds the input
-endpoints, which run programs on the VM. A token would make the regex a matter for authenticated
-callers only.
+The regex itself gets [no time limit](#a-waits-regex-is-not-sandboxed): that would need a worker
+or `vm` and a different failure mode for callers who write their own patterns. Whoever can still
+send one holds the input endpoints, which run programs on the VM. A token would make the regex a
+matter for authenticated callers only.
 
 ## The API contract is valibot schemas
 
@@ -600,10 +593,8 @@ the core from using any DTO, so an API change could reach the model. So the rule
 entry without dependencies (`shared/rules`, the folder `shared/src/rules`), the schemas build on
 it, and lint lets both cores import nothing else.
 
-There is no exception. Until [#589](https://github.com/TimoSto/screenreader-speech-capture/issues/589)
-the bridge's `domain/config/merge.ts` checked the settings with `ConfigPatchSchema`, the one file
-lint let import a schema; the config rules now have their own table in `shared/rules`
-([The config rules are one table, read twice](#the-config-rules-are-one-table-read-twice)).
+There is no exception: the config check, which once imported a schema, has
+[its own table](#the-config-rules-are-one-table-read-twice) in `shared/rules`.
 
 ## The config rules are one table, read twice
 
@@ -621,26 +612,18 @@ body can't become a `Config` without the compiler noticing. Lint lets only `doma
 either type. The brand guards against slips, not intent: it survives an object spread
 (`{ ...config, tcp: … }`), and lint goes by the name, so an alias or `ReturnType<…>` passes it.
 
-This is not the setup [#138](https://github.com/TimoSto/screenreader-speech-capture/pull/138)
-removed. There the domain had its own `checks.ts` and `schema.ts`, two definitions of every setting
-kept in step by an equivalence test, so a limit could change in one and not the other. Then
-[#351](https://github.com/TimoSto/screenreader-speech-capture/pull/351) let the domain validate with
-`ConfigPatchSchema` itself: one definition, but the domain imported the wire format, the only
-exception to the rule above. With the table every limit, pattern and value list has one home, and
-the domain imports only `shared/rules`. Where the readers can still differ is in what a kind means
-(the integer check, a blank string), and that is about seven kinds, not seventeen settings:
+Rejected: a definition of the rules in the domain next to the schemas, kept in step by an
+equivalence test, so a limit could change in one and not the other
+([#138](https://github.com/TimoSto/screenreader-speech-capture/pull/138) removed that), and the
+domain validating with `ConfigPatchSchema`, which is one definition but imports the wire format
+([#351](https://github.com/TimoSto/screenreader-speech-capture/pull/351)). With the table every
+limit, pattern and value list has one home.
 
-- `validate.agree.test.ts` runs every setting with the values near its kind's edges and the wrong
-  types through both readers and requires the same verdict and field. Where the domain is stricter
-  on purpose is listed there: valibot's `v.strictObject` takes an empty array as an empty section.
-  `PUT /config` and flags now refuse that; the config file may still hold one, since earlier
-  releases accepted it ([The config file tolerates unknown settings](#the-config-file-tolerates-unknown-settings)),
-  so `splitUnknownSettings` leaves such a section out.
-- A type test requires a rule for every setting of `Config` and nothing else, with its type.
-- A type test (`shared/src/config-kinds.test.ts`) requires the schema valibot builds for each kind
-  to output what `ConfigRuleValue` says, since the DTO types are built from `ConfigRuleValue`.
-- Both readers switch over the kinds exhaustively: a new kind without a check doesn't compile.
-- `pnpm openapi` and the freeze test catch a schema that changes.
+The readers can still differ in what a kind means (the integer check, a blank string), so
+`validate.agree.test.ts` requires the same verdict and field from both, and lists where the domain
+is stricter on purpose: valibot's `v.strictObject` takes an empty array as an empty section.
+`PUT /config` and flags refuse that; the config file may still hold one, since earlier releases
+accepted it ([The config file tolerates unknown settings](#the-config-file-tolerates-unknown-settings)).
 
 The domain words its messages (`tcp.port: must be a whole number from 0 to 65535`), like
 `typedBody` does for the other requests; the `field` is the setting's dotted path, as before. For an
@@ -728,8 +711,10 @@ abstraction with one implementation. If a second source ever comes, that change 
 
 On Windows, the children of a killed process live on, so the browsers of a crashed Playwright
 server would stay behind. A Job Object (`KILL_ON_JOB_CLOSE`) would make the OS end the whole tree
-even if the bridge dies, but Node can't create one without a native addon, which the bridge
-doesn't ship (it installs nothing native, and the VM has no compiler).
+even if the bridge dies, but Node can't create one without a native addon, and the bridge
+shipped none when this was decided (the VM has no compiler). It now has `koffi` as an optional
+dependency ([window focus](#the-bridge-focuses-browser-windows-it-started)), so a Job Object is
+worth another look.
 
 Instead the bridge does it itself: `taskkill /T /F` raced against a 5 s limit, and a synchronous
 kill of every tracked tree right before a forced exit (watchdog, second Ctrl+C).
@@ -768,9 +753,9 @@ A service that only forwards calls has no reason to exist: `CaptureService` just
 to `CaptureState` and added the time, so `CaptureState` now takes a `() => Date` and is the
 `TrackCapture` implementation itself. The other services were reviewed and stay, because each holds
 a rule the composition root must not hold: `BridgeLifecycleService` (startup and shutdown order,
-idempotent stop, error aggregation), `ChildServicesService` (what a config change does to each child
-service), `StatusService`, `SpeechService` (`RecordSpeech`) and the client's `ClientConfigService`
-(source precedence). The layer rules in `eslint.config.js` stay as they are.
+idempotent stop, error aggregation), `ChildServicesService` (which services the configuration
+starts, and whether one can be reached), `StatusService`, `SpeechService` (`RecordSpeech`) and the
+client's `ClientConfigService` (source precedence). The layer rules in `eslint.config.js` stay as they are.
 
 ## The web UI is a SvelteKit BFF inside the bridge process
 
@@ -817,14 +802,11 @@ and JAWS read the label, and JAWS the supporting text, twice in browse mode; in 
 `role="combobox"` is on the whole field, so the label and the supporting text are also its value
 and are said again on focus
 ([#684](https://github.com/TimoSto/screenreader-speech-capture/issues/684)).
-`lib/components/material-field.ts` wraps `Field`'s `updated()` and sets `aria-hidden` on the drawn
-label's containers and on the supporting text, except while that is the error alert. NVDA doesn't
-read a description in browse mode, so the help is then put back as text of the page: a visually
-hidden copy after the field (outside a select's combobox), which the control's `aria-describedby`
-points to, as a native field's help; JAWS reads such a description once. The character counter of
-a field with a `maxlength` is hidden too and left out of the copy: Material draws it in the
-supporting text and puts it in its own description, which the control therefore never points to,
-and a native field says nothing of its limit either. It patches the class once
+`lib/components/material-field.ts` sets `aria-hidden` on the drawn label and supporting text
+(except while that is the error alert). NVDA doesn't read a description in browse mode, so the help
+is put back as a visually hidden copy after the field, which the control's `aria-describedby`
+points to, as a native field's help. The character counter is hidden and left out: a native field
+says nothing of its limit either. It patches the class once
 rather than each element, with no observer: Lit calls `updated()` after every render, and only the
 help's text and the alert's role change. It uses Material's internals, so
 `material-field.svelte.test.ts` pins them and fails when an update of `@material/web` changes them.
@@ -848,16 +830,13 @@ a standalone UI server takes `SR_UI_ORIGIN`, `SR_UI_HOST`, `SR_UI_PORT`, …).
 
 ## The speech table follows live scopes over SSE and reads ended sessions once
 
-The bridge's stream (`GET /speech/stream`) only sends *new* entries unless the client reconnects with
-`Last-Event-ID`. So a live scope opens the stream through the UI's relay with `since=0`, which the relay
-sends upstream as `Last-Event-ID: 0`: the bridge replays the buffer (filtered by `session`) and then
-follows, with no race between a history fetch and the stream, and the store's `seq` check absorbs
-overlaps. An ended session never gets entries, so it is read once with `GET /speech?session=<id>` in
-pages and no connection is held open. The page decides "live" once, when a scope opens: a session that
-ends while it is shown keeps its rows and is read as an ended one the next time it is selected.
+A live scope opens the bridge's stream through the UI's relay with `since=0`, which replays the
+buffer and then follows, so there is no race between a history fetch and the stream. An ended
+session never gets entries, so it is read once and no connection is held open
+([data path](architecture.md#the-speech-tables-data-path)).
 
 The relay passes the bridge's response body through untouched instead of parsing and re-framing events,
-so the UI can't drift from the bridge's SSE format (`docs/usage/flows/sse.md`).
+so the UI can't drift from the bridge's SSE format ([flow](../usage/flows/sse.md)).
 
 ## The header's status speaks only after Refresh
 
@@ -938,8 +917,9 @@ so the browser's first call needs no request. In this Kit version they are behin
 to exact versions, so a change only arrives with a deliberate upgrade. They are adopted one resource at a
 time, starting with the sessions list (`lib/remote/sessions.remote.ts`). Two rules keep the layers:
 
-- Only adapters (behind the `lib/core` ports) and server code call a remote function (`uiRemote` in
-  `eslint.config.js`); stores and components still get the stores, so their tests are unchanged.
+- Only adapters (behind the `lib/core` ports) and server code call a remote function
+  (`uiServerFiles` in `eslint.config.js`); stores and components still get the stores, so their
+  tests are unchanged.
 - Svelte's experimental async mode (`await` in components) stays off. On the server a query's `current`
   is always `undefined`, so the page's load awaits the query and the page seeds the store with the result
   while it renders.
@@ -1091,8 +1071,6 @@ service's process tree.
 - **Off by default in the API, the library and the CLI**, since screen reader dialogs are other
   processes. The Playwright fixture turns it on where the bridge can check: a test's keys are meant
   for its browser.
-- **The client checks the API version first.** Bridges before 1.25 ignore unknown fields, and an
-  answer's version header would arrive after the keys.
 
 ## The packages and their commands name what they are
 
@@ -1333,16 +1311,9 @@ server's questions about their own paths (`PassThrough.match`, `UiHandler.isData
 server never knows a service's or SvelteKit's path names. A `PassThroughRoute`
 carries its own `forward` and `upgrade`, so the server can only send a request to the route it
 matched, and hands failures to a callback of the server's, so only the server writes the error
-format. Lint keeps the direction: a driving adapter imports its own folder and, of the others, only
-those two interface files (`sharedDrivingAdapters` in `eslint.config.js`). Neither needs a port:
-the proxy asks the application only whether a service can be reached (`ServiceReachability`), and the
-UI's BFF calls the API over loopback. The names the bridge hands the UI (`UI_ENV_NAMES`, the protocol
-header) and the UI's data paths (`UI_DATA_PATHS`) are part of the bridge–UI contract, so they live in
-`shared/src/ui-host.ts`; the web-ui adapter answers `isDataPath` from them, and the server's access
-rules (`surfaceOf`) only ask. A UI test checks every endpoint is under one, and a bridge test that
-`mount` sets exactly `UI_ENV_NAMES`. The services' paths on the port
-(`SERVICE_ROUTES`) are in `adapters/common/net`, since the ready summary, a driven adapter, names them
-too.
+format. Neither needs a port: the proxy asks the application only whether a service can be reached
+(`ServiceReachability`), and the UI's BFF calls the API over loopback. What bridge and UI have to
+agree on is in `shared/src/ui-host.ts` ([Serving the UI](architecture.md#serving-the-ui)).
 
 Not a generic list of mounts: the two differ (exact paths with WebSocket tunnels, a catch-all
 without), and a registry would hide the order that the access rules depend on.
