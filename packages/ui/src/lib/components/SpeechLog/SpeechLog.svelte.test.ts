@@ -70,6 +70,21 @@ describe('SpeechLog', () => {
     );
   });
 
+  it("shows a marker's further lines below it, as they are", async () => {
+    const text = 'Test failed: boom\nExpected: focused\n  Received: inactive';
+    await render(
+      SpeechLog,
+      props({ entries: [entry(1, { kind: 'marker', source: 'api', level: 'error', text })] }),
+    );
+    expect(document.querySelector('.pill .visually-hidden')?.textContent).toBe(
+      'Error marker: Test failed: boom',
+    );
+    const details = document.querySelector('.details')!;
+    expect(details.textContent).toBe('Expected: focused\n  Received: inactive');
+    expect(getComputedStyle(details).whiteSpace).toBe('pre-wrap');
+    await expect.element(page.getByText(/Received: inactive/)).toBeVisible();
+  });
+
   it('exposes the log to a screen reader unless it is opened on its machine', async () => {
     await render(SpeechLog, props());
     expect(page.getByRole('region', { name: 'Speech log' }).elements()).toHaveLength(1);

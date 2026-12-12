@@ -81,6 +81,12 @@ export function isErrorMarker(entry: Pick<SpeechEntryDto, 'kind' | 'level'>): bo
   return entry.kind === 'marker' && entry.level === 'error';
 }
 
+/** A marker's first line, and the lines below it (`''` when it has only one). */
+export function markerParts(text: string): { headline: string; details: string } {
+  const [headline = '', ...rest] = text.split(/\r\n?|\n/);
+  return { headline, details: rest.join('\n') };
+}
+
 /** `14:03:07.042` in the browser's time zone. */
 export function formatReceivedTime(iso: string): string {
   const date = new Date(iso);
