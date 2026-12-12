@@ -26,6 +26,29 @@ test pass or fail from one run to the next. The project's `PAGE_LOAD` waits 4.5 
 (`pageLoadQuietMs` in `e2e/screenreader/harness/environment.ts`). Press `Control+Home` and `Tab`
 to reach the first control instead of focusing it from a script.
 
+## A link to the current page that a script focuses
+
+NVDA says it like a link reached by `Tab`. JAWS doesn't: it says the title and then not the link,
+also well after the second page summary. Recorded on the web UI, 4.6 to 4.8 s after the last
+summary:
+
+| Focused | JAWS said after the title |
+|---|---|
+| "Monitor" in the rail, on the Monitor | Nothing (the title twice) |
+| "Settings" in the rail, on Settings | "Link Setup", the next link |
+| The "Check" tab, on Setup | "heading level 1 Setup" |
+| "Settings" in the rail, on the Monitor (not current) | "Link Settings" |
+
+The cause is unknown. A name check can still pass, as the title holds the page's name. Reach such a
+link with keys: `Control+Home`, then `Tab`.
+
+## Asking for the focused link (`Insert+Tab`)
+
+On a link to the current page, JAWS says only its name and role ("Instructions Link"), not "current
+page"; recorded right after `Enter` on the link had made it the current one. `Tab` onto a current
+link does say it ("Check Current Page Link"). To hear the state, leave the link and come back:
+`Shift+Tab`, then `Tab`.
+
 ## Reading the page (say all)
 
 | | NVDA | JAWS |
