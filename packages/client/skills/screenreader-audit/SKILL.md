@@ -72,12 +72,13 @@ and say in the report that only these were tested.
   saved, sent or deleted.
   1. Step 0 in full.
   2. From Step 1, ask only for what you don't know: the page URL, the login if it needs one, and
-     NVDA or JAWS.
+     NVDA or JAWS, with its speech language and verbosity.
   3. Skip Steps 2 and 3. Say in a sentence or two what you will press and what you expect to hear
      (from the visible UI, the specs or the user, never from the DOM), then go on without waiting.
   4. Run Steps 4 and 5, then end the session as in Step 6.
-  5. Answer in the chat instead of Step 6's report: the quoted speech with `seq` numbers and the
-     session id, your verdict, and what you didn't verify.
+  5. Answer in the chat instead of Step 6's report: the screen reader with its speech language
+     and verbosity, the quoted speech with `seq` numbers and the session id, your verdict, and what you
+     didn't verify.
 
   If the question turns out to need more, say so and switch to the full audit, before you activate
   or type anything.
@@ -114,10 +115,11 @@ result**. Skip or shorten it if the user declines it or a step can't be repeated
 
 Show the user what the rehearsal found, then interview them by
 [the interview guide](references/interview.md) (read it first). Always settle whether it is **NVDA
-or JAWS**: the bridge doesn't say. The interview is done only when every step has a start state, an
-action, an expected announcement with its source (visible UI, spec or user) and a pass criterion,
-and no decision is left open. Don't fill a gap with your own
-assumption unless the user accepts it.
+or JAWS**, and its version, **speech language** and **verbosity** (the guide's "Screen reader"
+topic): the bridge doesn't say, and the wording of every expected announcement depends on them.
+The interview is done only when every step has a start state, an action, an expected announcement
+with its source (visible UI, spec or user) and a pass criterion, and no decision is left open. Don't
+fill a gap with your own assumption unless the user accepts it.
 
 Finish by writing the plan back as a numbered list of those steps, and get a yes before
 executing. The plan is the contract. Take
