@@ -88,6 +88,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A dossier restricts a run, only the user loosens it](#a-dossier-restricts-a-run-only-the-user-loosens-it) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
 - [A dossier says what happens, not how it sounds](#a-dossier-says-what-happens-not-how-it-sounds) ([#767](https://github.com/TimoSto/screenreader-speech-capture/pull/767))
+- [The audit asks what only the user can decide](#the-audit-asks-what-only-the-user-can-decide) ([#667](https://github.com/TimoSto/screenreader-speech-capture/issues/667))
 
 **Web UI**
 
@@ -1543,3 +1544,21 @@ The wording also depends on the screen reader, its language and verbosity, which
 The outcome isn't taken from the DOM or the speech, so a bug still can't become the expectation. What no
 rule can supply stays in the dossier: the name of an icon, what nobody must miss, where to continue, and
 announcements a spec demands.
+
+## The audit asks what only the user can decide
+
+With a dossier, `screenreader-audit` asks nothing the files or the judging table answer. It doesn't aim
+for a run without questions, because a shared dossier deliberately lacks some things and can't settle
+others:
+
+- the address, the screen reader and approvals are [local](../usage/dossiers.md#what-stays-local);
+- where the page and the dossier differ, one of them is wrong. Guessing either hides a bug or reports one
+  that isn't there;
+- a finding is a judgement. Whether the team accepts it is recorded, so evals can use it later.
+
+The questions come in up to three messages, not as they arise, so the run itself isn't interrupted. Gaps
+are asked with the plan and not after the run: once the speech is heard, it tends to be accepted as
+expected. Only an unanswered gap holds up the steps that depend on it.
+
+The skills write the local settings and reports themselves, in a folder next to the client's state, until
+the client stores them.

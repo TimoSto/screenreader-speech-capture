@@ -29,7 +29,7 @@ out.
 | List, table | caption or heading, columns, what identifies a row, sorting, paging, the empty state |
 | Dialog | its title, where focus should start, how it closes, where focus goes then |
 | Change without a page load | what appears, where, and whether focus moves |
-| Icon without text | what it seems to mean: ask for the name it should have; its test id, if it has one ([locators](dossier-format.md#page)) |
+| Icon without text | what it seems to mean: ask for the name it should have; its test id, if it has one ([locators](../../references/dossier-format.md#page)) |
 | Outer layout, shared widget | whether a shared note covers it |
 
 ## Try it rather than read the code

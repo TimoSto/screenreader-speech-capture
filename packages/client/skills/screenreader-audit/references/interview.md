@@ -1,6 +1,7 @@
 # Interview guide
 
-`SKILL.md` says when the interview is done. Until then, keep asking.
+`SKILL.md` says when the interview is done. Until then, keep asking. This is for a run without an app
+dossier.
 
 ## How to ask
 

@@ -6,8 +6,7 @@ folder**: a plain directory is enough, and [there are several ways to share it](
 ([why](../implementation/decisions.md#one-folder-holds-all-app-dossiers)).
 
 The skill [`dossier-author`](agents.md#writing-dossiers-dossier-author) writes one with you, and the
-[validator](#validate) checks it. `screenreader-audit` doesn't read dossiers by itself yet
-*(planned, [M6](../ROADMAP.md#m6-agents-))*: until then, pass it the files.
+[validator](#validate) checks it. `screenreader-audit` [runs its workflows](agents.md#testing-from-a-dossier).
 
 [`examples/dossier/`](../../examples/dossier) is a folder with three apps and three shared notes.
 
@@ -128,15 +127,20 @@ can't find a secret written in the prose**: review what you merge.
 
 ## What stays local
 
-*(planned, [M6](../ROADMAP.md#m6-agents-))* Each person keeps these outside the dossier folder:
+The skills keep these outside the dossier folder, in `screenreader-speech-capture/skills/` in the user's
+state folder (`~/.local/state`, on Windows `%LOCALAPPDATA%`):
 
 | What | How |
 |---|---|
-| Path of the dossier folder | In the client's [config file](client.md#bridge-url); a path given in a request wins. Without one, a skill asks once. Having no dossier folder is a valid setup. |
-| Base URLs | Per app and environment, asked once. The user confirms the environment an address belongs to. An address that isn't assigned counts as production. |
-| Screen reader | NVDA or JAWS, its language and verbosity. Each run records them. |
-| Approvals | What the user allows beyond the dossier, asked again when the dossier's restrictions change. |
-| Runs | Reports and findings, per app and workflow. Kept: the last 5 per workflow (configurable), the latest accepted one and pinned ones. A small log says which findings were accepted, rejected or edited. |
+| Path of the dossier folder | A path given in a request wins. Without one, a skill asks once. Having no dossier folder is a valid setup. |
+| Base URLs | Per app and environment, asked once. The user confirms the environment an address belongs to. An address that isn't stored counts as production. |
+| Screen reader | NVDA or JAWS, its language and verbosity, per bridge. Each report records them. |
+| Runs | One report per run, per app and workflow, and a log of which findings were accepted, rejected or edited. |
+
+*(planned, [M6](../ROADMAP.md#m6-agents-))* Approvals: what the user allows beyond the dossier, asked
+again when the dossier's restrictions change. Until then, every run asks before it changes data. Also
+planned: the client's [config file](client.md#bridge-url) holds these settings, and old reports are
+pruned (the last 5 per workflow, the latest accepted one and pinned ones are kept).
 
 If the folder is a git clone, skills don't pull, but say when it is behind its remote.
 

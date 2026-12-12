@@ -1,12 +1,12 @@
 ---
 name: screenreader-audit
 description: |-
-  Live NVDA or JAWS testing of web pages and apps on a Windows VM through the screenreader-speech-capture bridge: walks workflows by keyboard, captures the actual speech and reports on it. Use to check, test, audit or "a11y-test" screen reader compatibility, accessibility or announcements, in any language: what is spoken when tabbing through a form or widget, whether errors or required fields (Pflichtfelder) are read out (vorgelesen), how headings sound in browse mode, speech vs. DOM. Also to fix the bridge, client or MCP connection for such a test.
+  Live NVDA or JAWS testing of web pages and apps on a Windows VM through the screenreader-speech-capture bridge: walks workflows by keyboard, captures the actual speech and reports on it. Use to check, test, audit or "a11y-test" screen reader compatibility, accessibility or announcements, in any language: what is spoken when tabbing through a form or widget, whether errors or required fields (Pflichtfelder) are read out (vorgelesen), how headings sound in browse mode, speech vs. DOM. Also to run the workflows of an app dossier, and to fix the bridge, client or MCP connection for such a test.
 
   Use it before browser tools or curl: a DOM snapshot can't tell what is spoken.
 
   Skip for VoiceOver, TalkBack, Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), accessibility code reviews, ARIA theory, form filling without a screen reader, writing Playwright or other test code or docs, and build errors.
-argument-hint: '[page-url] [context files…]'
+argument-hint: '[page-url] [dossier-folder app workflow] [context files…]'
 ---
 
 # Screen reader testing with the speech-capture bridge
@@ -91,9 +91,15 @@ you ask about the page.
 
 ## Step 1: Gather context
 
-Ask whether the user has markdown files (specs, user stories, component docs, a11y requirements,
+Read the [local settings](../references/local-data.md): they may answer what you would ask below.
+
+**With an app dossier** (the request names one, its app or a workflow, or the settings name a folder that
+has the app), read [running from a dossier](references/dossier-run.md) before you ask anything. It says
+what you no longer ask, and what you still do in Steps 1 to 3 and 6.
+
+Otherwise ask whether the user has markdown files (specs, user stories, component docs, a11y requirements,
 an app dossier) describing what the page does, and read any they give (paths may be passed as
-arguments). A dossier's workflow already has steps and outcomes: don't ask for them again. Also get the
+arguments). Also get the
 **page URL** and whether it needs a login. If it does, tell the user now that they will sign in by
 hand on the VM; the MCP browser starts with a fresh profile every session, so there are no cookies.
 
@@ -110,11 +116,13 @@ Before you open the page, settle with the user, asking follow-ups until each is 
 Walk the described flow once with Playwright MCP before you plan the test, by
 [the rehearsal steps](references/rehearsal.md) (read them first). Stop before any side effect the
 user hasn't allowed; on production, submit nothing without a yes. The rehearsal is **not a test
-result**. Skip or shorten it if the user declines it or a step can't be repeated.
+result**. Skip or shorten it if the user declines it or a step can't be repeated. With a dossier, note
+where the page differs from it.
 
 ## Step 3: Interview and agree the plan
 
-Show the user what the rehearsal found, then interview them by
+With a dossier, send its [plan message](references/dossier-run.md#the-plan-message) instead of an
+interview. Without one, show the user what the rehearsal found, then interview them by
 [the interview guide](references/interview.md) (read it first). Always settle whether it is **NVDA
 or JAWS**, and its version, **speech language** and **verbosity** (the guide's "Screen reader"
 topic): the bridge doesn't say, and the wording of every expected announcement depends on them.
@@ -181,5 +189,8 @@ Run `client session end <your id> --json`. It ends only your session: on `"ended
 else's is running or yours is already over, so leave it. Then follow
 [the report template](references/report-template.md) (read it first), keeping **page findings**
 apart from **environment doubts**. Say plainly what you could not verify, including rehearsal
-suspicions the run didn't confirm. Give the report in the chat; write a file only if the user asks
-for one, at a path they name.
+suspicions the run didn't confirm. Give the report in the chat.
+
+- **With a dossier:** also save it and follow [after the report](references/dossier-run.md#after-the-report).
+- **Without one:** write a file only if the user asks for one, at a path they name. Offer once to keep
+  what you learned as a dossier with the `dossier-author` skill, so the next run needn't ask.
