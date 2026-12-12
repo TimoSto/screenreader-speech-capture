@@ -4,6 +4,7 @@ Chords as `press` takes them, for the **desktop** keyboard layout with `Insert` 
 reader key. A laptop layout or changed key settings differ: ask the user. Taken from the
 [NVDA user guide](https://download.nvaccess.org/documentation/userGuide.html) and the
 [JAWS keystroke list](https://support.freedomscientific.com/Content/Documents/Manuals/JAWS/Keystrokes.txt).
+`CapsLock` as a held modifier is not yet tried on a real VM.
 
 | Command | NVDA | JAWS |
 |---|---|---|

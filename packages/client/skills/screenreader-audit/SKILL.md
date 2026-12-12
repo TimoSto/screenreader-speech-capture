@@ -278,8 +278,8 @@ On a failed or silent call, or keys that behave oddly (`Tab` going the wrong way
 [when a step fails](references/when-a-step-fails.md) before you react. Never press `Enter` or
 `Space` again blindly: the first press may have worked.
 
-Not yet tried on a real VM: `CapsLock` as a held modifier. If screen reader
-key commands do nothing while plain keys work, say so rather than concluding the page is broken.
+If screen reader key commands do nothing while plain keys work, say so in the report instead of
+concluding the page is broken.
 
 ## Step 6: Report
 
