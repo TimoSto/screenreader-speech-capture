@@ -87,6 +87,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 **Web UI**
 
 - [The web UI is a SvelteKit BFF inside the bridge process](#the-web-ui-is-a-sveltekit-bff-inside-the-bridge-process) ([#145](https://github.com/TimoSto/screenreader-speech-capture/pull/145))
+- [A refused field that gets the focus has no alert](#a-refused-field-that-gets-the-focus-has-no-alert)
 - [The UI's server build is self-contained](#the-uis-server-build-is-self-contained) ([#168](https://github.com/TimoSto/screenreader-speech-capture/pull/168))
 - [The Settings page saves by section and leaves access settings out](#the-settings-page-saves-by-section-and-leaves-access-settings-out) ([#246](https://github.com/TimoSto/screenreader-speech-capture/pull/246))
 - [The UI uses SvelteKit's experimental remote functions](#the-ui-uses-sveltekits-experimental-remote-functions) ([#203](https://github.com/TimoSto/screenreader-speech-capture/pull/203))
@@ -830,6 +831,17 @@ help's text and the alert's role change. It uses Material's internals, so
 `material-field.svelte.test.ts` pins them and fails when an update of `@material/web` changes them.
 Native fields styled like Material would avoid the internals, but have to rebuild the outlined
 field's look and states.
+
+## A refused field that gets the focus has no alert
+
+Material's error text is a `role="alert"`. When the settings form moves the focus to the refused
+field, the field's description already holds the error, so the alert said it a second time, and in
+one run JAWS said only the alert, not which field or that it is invalid. `SettingsForm` therefore
+marks such a field (`ERROR_READ_ON_FOCUS`) and `material-field.ts` leaves the role out. With the
+focus already on the field (Enter in it) nothing else says the error, so it stays an alert. Fields
+refused in the same save that don't get the focus keep theirs. The drop didn't happen again in 10
+runs with the alert either, so that the alert caused it is not shown; the second reading is (10 of
+10 with JAWS, none without the role).
 
 ## The UI's server build is self-contained
 

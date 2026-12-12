@@ -185,7 +185,8 @@ saved on the bridge and applies when the bridge is restarted.
 
 Each section is a form of its own: **Save** (or Enter in a field) saves what changed in that
 section with one `PUT /api/v1/config`, **Revert** puts the saved values back. Nothing is saved by
-itself. If one value is refused in the browser, nothing is saved and the focus moves to its field.
+itself. If one value is refused in the browser, nothing is saved and the focus moves to its field,
+which a screen reader reads with the error.
 An error from the bridge is shown under the form, and what was typed stays.
 
 - After a save the form says "Saved." and, if something waits, to restart the bridge.

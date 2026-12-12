@@ -3,6 +3,7 @@
   import '@material/web/button/text-button.js';
   import { tick } from 'svelte';
   import type { ConfigDto, ConfigPatchDto } from '@screenreader-speech-capture/shared';
+  import { ERROR_READ_ON_FOCUS } from '#lib/components/material-field.js';
   import SettingField from '#lib/components/SettingField/SettingField.svelte';
   import {
     buildPatch,
@@ -70,9 +71,17 @@
     justSaved = null;
   }
 
-  async function focusField(path: SettingPath): Promise<void> {
+  /** Shows `refused` at their fields and moves the focus to the one at `path`. */
+  async function showErrors(
+    refused: Partial<Record<SettingPath, string>>,
+    path: SettingPath,
+  ): Promise<void> {
+    const field = form.querySelector<HTMLElement>(`[data-setting="${path}"]`);
+    // With the focus there already (Enter in the field), only the alert says the error.
+    field?.toggleAttribute(ERROR_READ_ON_FOCUS, !field.matches(':focus-within'));
+    errors = refused;
     await tick();
-    form.querySelector<HTMLElement>(`[data-setting="${path}"]`)?.focus();
+    field?.focus();
   }
 
   async function save(): Promise<void> {
@@ -81,9 +90,8 @@
     failure = '';
     justSaved = null;
     if (!result.ok) {
-      errors = result.errors;
       const first = editable.find((setting) => result.errors[setting.path] !== undefined)!;
-      await focusField(first.path);
+      await showErrors(result.errors, first.path);
       return;
     }
     errors = {};
@@ -97,8 +105,7 @@
       if (rejection.field === null) {
         failure = rejection.message;
       } else {
-        errors = { [rejection.field]: rejection.message };
-        await focusField(rejection.field);
+        await showErrors({ [rejection.field]: rejection.message }, rejection.field);
       }
     } finally {
       busy = false;
