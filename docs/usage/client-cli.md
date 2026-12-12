@@ -74,6 +74,7 @@ npx @screenreader-speech-capture/client click --x 640 --y 12  # native click (ne
 npx @screenreader-speech-capture/client press "Insert+T"      # native keys, several args = sequence (--delay <time>)
 npx @screenreader-speech-capture/client press h --capture [--first-within 2s] [--quiet-for 500ms] [--timeout 10s] [--settle 0]   # … and print the speech it caused (also click)
 npx @screenreader-speech-capture/client tail [--since <seq>]  # live feed until Ctrl+C (NDJSON with --json)
+npx @screenreader-speech-capture/client dossier validate <path>   # check a dossier repo; no bridge needed
 ```
 
 Exit codes, so agents can branch on them without parsing output:
@@ -81,9 +82,9 @@ Exit codes, so agents can branch on them without parsing output:
 | Code | Meaning |
 |---|---|
 | `0` | Success (for `wait`: match found) |
-| `1` | Timeout / no match (also `status --wait-ready`, `wait-silence`, and `--capture` when the speech didn't pause): a [result with a `status`](#results-and-errors), not an error |
+| `1` | Timeout / no match (also `status --wait-ready`, `wait-silence`, and `--capture` when the speech didn't pause), or an invalid [dossier repo](dossiers.md#validate): a [result with a `status`](#results-and-errors), not an error |
 | `2` | Bridge not reachable, HTTP error, or incompatible bridge version |
-| `3` | Invalid usage or client config |
+| `3` | Invalid usage or client config, or a dossier repo that can't be read |
 | `4` | Internal error: a bug in the client (the stack goes to stderr; please report it) |
 
 A reader that closes stdout or stderr early (`speech --json | head -c 100`) is no error: the command
@@ -121,7 +122,7 @@ One rule tells what a command's exit code comes with:
 | Exit code | Meaning | With `--json` |
 |---|---|---|
 | `0` | Success. | The command's result. |
-| `1` | An expected outcome that isn't success: a wait timed out, the bridge wasn't ready in time. | The command's result, with a `status` that says what happened, and the data seen. |
+| `1` | An expected outcome that isn't success: a wait timed out, the bridge wasn't ready in time, a dossier repo is invalid. | The command's result, with a `status` that says what happened, and the data seen. |
 | `2`–`4` | Something went wrong. | An [error object](#errors-with---json). |
 
 The commands that wait put a `status` in their result:
@@ -133,8 +134,10 @@ The commands that wait put a `status` in their result:
 | `press` / `click` / `focus --geometry` with `--capture` | `silent`, or `no-speech` when nothing was said | `timeout` (with what was said until then) |
 | `status --wait-ready` | `ready` (with the bridge status) | `not-ready` (with the `reason`) |
 
+`dossier validate` has a `status` too: `valid` (exit `0`) or `invalid` (exit `1`).
+
 Without `--json`, an exit `1` prints nothing on stdout (except `--capture`, which prints what was
-said) and the message on stderr.
+said, and `dossier validate`, which prints the problems) and the message on stderr.
 
 ## Errors with `--json`
 
@@ -150,6 +153,7 @@ its output (and `tail` ends with it as its last line). The message also goes to 
 |---|---|---|
 | `UsageError` | `3` | Wrong command, arguments or options (also an unknown [key name](native-input.md#key-names) for `press`); the message names the problem or prints the usage. |
 | `ClientConfigError` | `3` | Invalid bridge URL or client config file, or a config file that can't be read or written. |
+| `DossierReadError` | `3` | The folder given to `dossier validate` isn't there or can't be read. |
 | `BridgeUnreachableError` | `2` | No connection or no answer: wrong URL, bridge not running, network. Retrying (or `status --wait-ready`) may help, but not blindly for `press` and `click` with `"inputMayHaveBeenSent": true`: check what happened first ([Input requests](client-api.md#input-requests)). From `wait` or `wait-silence` it says nothing about what was said, so it is neither a timeout nor silence ([Before a wait says no](client-api.md#before-a-wait-says-no)). |
 | `BridgeHttpError` | `2` | The bridge refused the request. Also has `status`, `code` (for example `INPUT_DISABLED`, `NOT_FOUND`, `INVALID_REQUEST`) and, if sent, `details` (for example `field`) from the [error](http-api.md#errors). Retrying the same call won't help (an `INVALID_REQUEST` for an option the docs list may need a [newer bridge](http-api.md#versioning)); for a `5xx` on `press` or `click`, part of the input may have been sent. |
 | `IncompatibleBridgeError` | `2` | Another major API version: update the older of bridge and client. |
@@ -237,3 +241,7 @@ bridge) ends it with exit code `2`, and with `--json` with the
 [error object](#errors-with---json) as the last line.
 
 For the typical agent loop, see [Agents](agents.md#agent-loop).
+
+`dossier validate` prints one line per problem (`<file>: <what is wrong>`) and a count, or that the
+repo is valid. With `--json` it prints `{ status, root, apps, notes, problems: [{ file, message }] }`;
+`file` is relative to `root` ([what it checks](dossiers.md#validate)).

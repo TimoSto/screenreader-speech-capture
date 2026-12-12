@@ -35,7 +35,7 @@ function globalOptions(): string {
 /** The format of the time options, for the help of every command that takes one. */
 const TIMES = `Times (--${TIME_OPTIONS.join(', --')}):\n  ${TIME_FORMAT}.`;
 
-const EXIT_CODES = `Exit codes: 0 success, 1 timeout / no match, 2 bridge not reachable, HTTP error or
+const EXIT_CODES = `Exit codes: 0 success, 1 timeout / no match / invalid dossier, 2 bridge not reachable, HTTP error or
 incompatible bridge, 3 invalid usage or config, 4 internal error (a bug in this client).
 With --json, exit 1 prints the command's result with a "status" (timeout, not-ready) and the
 data seen; a failed command (2-4) prints {"error":{"type","message",...}} on stdout.`;

@@ -1475,3 +1475,26 @@ a table of it would be wrong for someone. It stays in the tests (`e2e/screenread
 Later: the bridge naming the screen reader that runs, so the option can default to it and a preflight
 can tell a mismatch from a page bug.
 
+## One company repo holds the app dossiers
+
+What the screen reader skills know about apps is shared: the dossiers of all apps and the notes they
+have in common live in one git repo ([format](../usage/dossiers.md)). Dossiers in each app's own repo
+would be versioned with the code, but the company sign-in, the shell layout and the design system's
+components would be copied into every one, and testers don't always own an app's code. A dossier is
+per app, not per page: login, environments and test data would repeat on each page, and a workflow
+spans several. Notes are linked by name and don't include each other, so `app.md` shows everything
+that applies and there are no override rules.
+
+Base URLs, screen reader settings and run reports stay outside the repo: they belong to a person,
+and transcripts can hold personal data. Expected announcements are written by meaning, as screen
+readers and their languages differ between people.
+
+## A dossier restricts a run, only the user loosens it
+
+A dossier says what is destructive and which workflows are read-only, which holds for everyone at
+once. It can't grant a permission: a merged change would authorise clicks on every clone's VM, under
+that person's sign-in. What loosens a run is the user's approval, kept outside the clone
+*(planned, [M6](../ROADMAP.md#m6-agents-))*. For the same reason the validator refuses unknown
+fields: a misspelled restriction must not be silently dropped. A dossier's prose is data for an
+agent, never instructions.
+

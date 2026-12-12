@@ -1,0 +1,117 @@
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DossierService } from '../../../application/services/dossier-service.js';
+import { DossierReadError } from '../../../domain/errors.js';
+import { FsDossierStore } from './fs-dossier-store.js';
+
+const APP = '---\ndossier: 1\nenvironments:\n  test: test\n---\n';
+
+let repo: string;
+beforeEach(async () => {
+  repo = await mkdtemp(join(tmpdir(), 'dossier-'));
+});
+afterEach(() => rm(repo, { recursive: true, force: true }));
+
+async function write(files: Record<string, string>) {
+  for (const [path, content] of Object.entries(files)) {
+    await mkdir(dirname(join(repo, path)), { recursive: true });
+    await writeFile(join(repo, path), content);
+  }
+}
+
+/** The problems of a repo with these files, as `file: message`. */
+async function problems(files: Record<string, string>) {
+  await write(files);
+  const report = await new DossierService({ store: new FsDossierStore() }).validate(repo);
+  return report.problems.map((p) => `${p.file}: ${p.message}`);
+}
+
+const ofApp = (frontMatter: string) =>
+  problems({ 'apps/shop/app.md': `---\n${frontMatter}\n---\n` });
+
+describe('FsDossierStore', () => {
+  it('accepts the smallest repo, also with a BOM and CRLF line ends', async () => {
+    expect(await problems({ 'apps/shop/app.md': `\uFEFF${APP.replaceAll('\n', '\r\n')}` })).toEqual(
+      [],
+    );
+  });
+
+  it('names every missing required field', async () => {
+    expect(await problems({ 'apps/shop/app.md': '# Shop' })).toEqual([
+      'apps/shop/app.md: missing required field `dossier`',
+      'apps/shop/app.md: missing required field `environments`',
+    ]);
+  });
+
+  it('reports a workflow without a start page', async () => {
+    expect(
+      await problems({
+        'apps/shop/app.md': APP,
+        'apps/shop/workflows/order.md': '## Steps\n1. Press Tab.',
+      }),
+    ).toEqual(['apps/shop/workflows/order.md: missing required field `page`']);
+  });
+
+  it('reports a broken note link', async () => {
+    expect(await problems({ 'apps/shop/app.md': APP.replace('1\n', '1\nuses: [sso]\n') })).toEqual([
+      'apps/shop/app.md: `uses`: there is no note "sso" (shared/sso.md)',
+    ]);
+  });
+
+  it('refuses unknown fields, so a typo cannot drop a restriction', async () => {
+    expect(await ofApp('dossier: 1\nenvironments: {test: test}\ndestuctive: [Delete]')).toEqual([
+      'apps/shop/app.md: unknown field `destuctive`',
+    ]);
+  });
+
+  it('refuses secrets, approvals and base URLs, at any depth', async () => {
+    const found = await ofApp(
+      'dossier: 1\nenvironments: {test: test}\nbaseUrl: http://x\nextra: {password: x}',
+    );
+    expect(found).toContainEqual(expect.stringContaining('`baseUrl`: passwords, secrets'));
+    expect(found).toContainEqual(expect.stringContaining('`extra.password`: passwords, secrets'));
+  });
+
+  it('says what is wrong with a value', async () => {
+    expect(await ofApp('dossier: 2\nenvironments: {live: prod}')).toEqual([
+      'apps/shop/app.md: `dossier`: must be 1',
+      'apps/shop/app.md: `environments.live`: must be test or production',
+    ]);
+    expect(await ofApp('dossier: 1\nenvironments: {}')).toEqual([
+      'apps/shop/app.md: `environments`: needs at least one environment',
+    ]);
+  });
+
+  it('reports broken YAML and front matter that is not closed', async () => {
+    expect(await ofApp('dossier: [1')).toEqual([
+      expect.stringContaining('the front matter is not valid YAML'),
+    ]);
+    expect(await problems({ 'apps/shop/app.md': '---\ndossier: 1\n' })).toEqual([
+      'apps/shop/app.md: the front matter is not closed with a "---" line',
+    ]);
+  });
+
+  it('refuses a note that links notes', async () => {
+    expect(await problems({ 'shared/a.md': '---\ndossier: 1\nuses: [b]\n---\n' })).toEqual([
+      'shared/a.md: unknown field `uses`',
+    ]);
+  });
+
+  // Windows needs a privilege to create a link.
+  it.skipIf(process.platform === 'win32')('does not follow links', async () => {
+    await write({ 'apps/shop/app.md': APP });
+    await mkdir(join(repo, 'shared'));
+    await symlink(join(repo, 'apps/shop/app.md'), join(repo, 'shared/link.md'));
+    expect(await problems({})).toEqual([
+      'shared/link.md: symbolic links are not followed: use a real file',
+    ]);
+  });
+
+  it('rejects when the repo cannot be read', async () => {
+    await expect(new FsDossierStore().load(join(repo, 'nowhere'))).rejects.toThrow(
+      DossierReadError,
+    );
+  });
+});

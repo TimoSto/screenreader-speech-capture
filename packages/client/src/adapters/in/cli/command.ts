@@ -1,6 +1,7 @@
 import type { ManageClientConfig } from '../../../application/ports/in/manage-client-config.js';
 import type { NativeInput } from '../../../application/ports/in/native-input.js';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
+import type { ValidateDossier } from '../../../application/ports/in/validate-dossier.js';
 import type { Option, Values } from './options.js';
 import type { CliCommand, CliOutput } from './output.js';
 
@@ -14,6 +15,8 @@ export interface CliIo {
   speech: (url: string | undefined) => SpeechCapture;
   /** The same for native input (`click`, `press`). */
   input: (url: string | undefined) => NativeInput;
+  /** Checks a dossier repo (`dossier validate`). */
+  dossiers: () => ValidateDossier;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
   version: string;

@@ -6,8 +6,10 @@ import { SystemClock } from './adapters/out/clock/system-clock.js';
 import { FsClientConfigStore } from './adapters/out/fs-config/fs-client-config-store.js';
 import { clientConfigFile } from './adapters/out/fs-config/paths.js';
 import { FetchBridgeApi } from './adapters/out/http/fetch-bridge-api.js';
+import { FsDossierStore } from './adapters/out/fs-dossier/fs-dossier-store.js';
 import type { ManageClientConfig } from './application/ports/in/manage-client-config.js';
 import type { PlaywrightServer } from './application/ports/in/playwright-server.js';
+import type { ValidateDossier } from './application/ports/in/validate-dossier.js';
 import type {
   ClearOptions,
   EndSessionOptions,
@@ -35,6 +37,7 @@ import type {
   SetFocusOptions,
 } from './application/ports/in/native-input.js';
 import { ClientConfigService } from './application/services/client-config-service.js';
+import { DossierService } from './application/services/dossier-service.js';
 import { NativeInputService } from './application/services/native-input-service.js';
 import { SpeechCaptureService } from './application/services/speech-capture-service.js';
 import { playwrightEndpoint } from './domain/playwright-endpoint.js';
@@ -75,6 +78,11 @@ export function createClientConfig(env: NodeJS.ProcessEnv = process.env): Manage
     env: { url: env[URL_ENV], output: env[OUTPUT_ENV] },
     warn: warnOnce,
   });
+}
+
+/** Checks a company dossier repo (docs/usage/dossiers.md#validate). Only the CLI uses it. */
+export function createDossierValidator(): ValidateDossier {
+  return new DossierService({ store: new FsDossierStore() });
 }
 
 export interface SpeechCaptureClientOptions {
