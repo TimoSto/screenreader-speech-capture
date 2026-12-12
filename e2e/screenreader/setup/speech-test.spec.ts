@@ -16,7 +16,7 @@ import {
 import type { Keys } from '../harness/keys.js';
 import { STATE } from '../harness/page-structure.js';
 import { tabToListen } from '../harness/setup.js';
-import { button, status } from '../harness/ui.js';
+import { button, status, dialog } from '../harness/ui.js';
 import { pageKeys } from '../harness/page-keys.js';
 
 const PATH = './setup';
@@ -263,7 +263,7 @@ stubbedTest(
     await recordKeys(pageKeys.tab);
 
     const asked = await recordKeys(pageKeys.enter);
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(dialog(page)).toBeVisible();
     expect(asked).toSay([
       /\bSend Insert\s*(?:\+|plus)\s*T during a session\b/i,
       { words: 'A session is running.' },
@@ -275,7 +275,7 @@ stubbedTest(
     await recordKeys(pageKeys.tab);
     await recordKeys(pageKeys.shiftTab);
     const cancelled = await recordKeys(pageKeys.enter);
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(dialog(page)).toBeHidden();
     expect(cancelled).toSay(SEND);
     await expect(sendButton(page)).toBeFocused();
     expect(posts(stub)).toEqual([]);

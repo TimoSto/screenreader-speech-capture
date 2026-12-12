@@ -15,6 +15,7 @@
 
 <ActionDialog
   {open}
+  question
   headline="Delete session?"
   confirmLabel="Delete"
   failureMessage="The session could not be deleted."

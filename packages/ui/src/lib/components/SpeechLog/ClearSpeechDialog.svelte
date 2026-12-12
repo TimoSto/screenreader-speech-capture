@@ -15,6 +15,7 @@
 
 <ActionDialog
   {open}
+  question
   headline="Clear speech?"
   confirmLabel="Clear"
   failureMessage="The speech could not be cleared."

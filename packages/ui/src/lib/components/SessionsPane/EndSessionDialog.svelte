@@ -18,6 +18,7 @@
 
 <ActionDialog
   {open}
+  question
   headline="{empty ? 'Drop' : 'End'} session {sessionId === null ? '' : `#${sessionId}`}?"
   confirmLabel="End session"
   failureMessage="The session could not be ended."
