@@ -89,6 +89,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
 - [A dossier says what happens, not how it sounds](#a-dossier-says-what-happens-not-how-it-sounds) ([#767](https://github.com/TimoSto/screenreader-speech-capture/pull/767))
 - [The audit asks what only the user can decide](#the-audit-asks-what-only-the-user-can-decide) ([#667](https://github.com/TimoSto/screenreader-speech-capture/issues/667))
+- [Tests from an audit assert the outcome, not the transcript](#tests-from-an-audit-assert-the-outcome-not-the-transcript) ([#349](https://github.com/TimoSto/screenreader-speech-capture/issues/349))
 
 **Web UI**
 
@@ -1562,3 +1563,17 @@ expected. Only an unanswered gap holds up the steps that depend on it.
 
 The skills write the local settings and reports themselves, in a folder next to the client's state, until
 the client stores them.
+
+## Tests from an audit assert the outcome, not the transcript
+
+`write-playwright-tests` needs a finished audit: only a run shows which keys reach a step and that the
+step works. Its transcript could be pasted into assertions, and those tests would pass at once. They would
+also break with the next date, count or screen reader update, and keep a wrong name as the expectation.
+So the patterns come from the outcome, as in the audit, and the transcript only checks them: each must
+match its own step and not the one before.
+
+An accepted finding becomes a test with `test.fail()`, called right before the assertion that fails. On the
+whole test, the mark would also hide a broken step before it. Left out, nobody would notice the fix.
+
+The skill doesn't create a Playwright project or sign in: both belong to the suite, which knows its
+accounts and data.

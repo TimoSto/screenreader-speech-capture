@@ -3,7 +3,7 @@ name: dossier-author
 description: |-
   Writes or extends an app dossier (page, workflow, shared note and questions files) for screen reader testing: explores the page with Playwright MCP, interviews the user about what it is for, what people do there and what must not be missed, then writes and validates the files. Use when someone wants to describe, document or capture a page, app or workflow for later screen reader or accessibility tests, set up or fill a dossier folder, turn specs into test workflows for screenreader-audit, or update a dossier after the page changed.
 
-  Skip for running a screen reader test or asking what is announced now (screenreader-audit), writing Playwright tests, and documentation for end users or developers.
+  Skip for running a screen reader test or asking what is announced now (screenreader-audit), writing Playwright tests (write-playwright-tests), and documentation for end users or developers.
 argument-hint: '[dossier-folder] [page-url] [spec files…]'
 ---
 
