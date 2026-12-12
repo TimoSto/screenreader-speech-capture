@@ -212,6 +212,23 @@ claude plugin marketplace update screenreader-testing
 claude plugin update screenreader-speech-capture@screenreader-testing
 ```
 
+### Testing from a dossier
+
+Point `screenreader-audit` at a [dossier folder](dossiers.md) and name the app or workflow. It takes the
+steps, outcomes and pass criteria from the files and [asks only what you alone can
+decide](../implementation/decisions.md#the-audit-asks-what-only-the-user-can-decide):
+
+| When | What |
+|---|---|
+| Before it opens the page, only if missing | the address and whether it is test or production, permission for steps that change data |
+| With the plan, one reply | your yes, the screen reader setup, whether a difference to the dossier is a bug or the file is outdated, open questions the run depends on |
+| After the report | each finding: accept, reject or edit; whether to write answers into the dossier |
+
+A step that depends on an unanswered question is marked in the report, the others run, and the question
+goes to the app's `questions.md`. Reports are [kept locally](dossiers.md#what-stays-local). Permissions
+are still only as strong as the skill's text: nothing enforces them yet *(planned,
+[#664](https://github.com/TimoSto/screenreader-speech-capture/issues/664))*.
+
 ### Writing dossiers: `dossier-author`
 
 The plugin's second skill writes the [dossier](dossiers.md) of a page with you. It opens the page

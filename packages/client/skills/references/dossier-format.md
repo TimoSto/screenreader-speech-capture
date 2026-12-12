@@ -1,7 +1,6 @@
 # The dossier format
 
-`../assets/dossier/` is a small complete example: read it before you write. The validator has the
-last word. Full description:
+The validator has the last word. Full description:
 <https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/dossiers.md>.
 
 ```

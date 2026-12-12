@@ -42,13 +42,15 @@ report. Judging today's page would pull the user away from saying what it should
 1. Run `screenreader-speech-capture-client dossier validate --help`. The skill needs this command.
    If it or the CLI is missing, offer to install or update
    `@screenreader-speech-capture/client`, and stop until the command works.
-2. Settle, from the arguments or by asking: the **dossier folder**, the **app**, the **page** and
-   its **URL**, and any specs or user stories that describe it.
+2. Settle, from the arguments, the [local settings](../references/local-data.md) (read that first) or
+   by asking: the **dossier folder**, the **app**, the **page** and its **URL**, and any specs or user
+   stories that describe it.
    - No folder yet: suggest a path and create it once the user agrees.
    - Split a full URL into the base URL, which you only use now, and the `path` for the page file.
      Drop query strings and fragments that only carry state. If the path contains a record id, leave
      `path` out and describe how to reach the page.
-3. Read the [dossier format](references/dossier-format.md). If the folder has files, run
+3. Read the [dossier format](../references/dossier-format.md) and the small complete example in
+   `assets/dossier/`. If the folder has files, run
    `dossier validate` on it, then read the app's `app.md`, the shared notes, the page, its workflows
    and `questions.md`. What is answered there you don't ask again; what is open there you do.
 
@@ -107,7 +109,7 @@ the open questions. Write only after the user agrees.
 
 ## Step 5: Write and validate
 
-1. Write by the [dossier format](references/dossier-format.md): the page, its workflows,
+1. Write by the [dossier format](../references/dossier-format.md): the page, its workflows,
    `questions.md`, and `app.md` if it is new or incomplete.
 2. Something several apps share (a component, the sign-in, the outer layout) belongs in a shared
    note. Use an existing note, or propose a new one.

@@ -4,13 +4,14 @@
 # Screen reader test: <task name>
 Page: <url> | Screen reader: <NVDA/JAWS, version, speech language, verbosity; "unknown" for what the user can't say> | Bridge: <url> | Session id: <id>
 WCAG: <version the references use, 2.2 unless the user named another>
+Dossier: <app/workflow, the folder's git commit if it has one; or none> | Environment: <name, test or production>
 
 ## Summary
-<2-3 sentences: did the workflow work for a screen reader user? count of steps pass / fail / unclear,
+<2-3 sentences: did the workflow work for a screen reader user? count of steps pass / fail / unclear / open / not run,
 count of findings per severity>
 
 ## Steps
-### 1. <action> — PASS | FAIL | UNCLEAR
+### 1. <action> — PASS | FAIL | UNCLEAR | OPEN | NOT RUN
 - Input: <`press <keys>`, or the MCP tool for typing; note a `browser_click` used to get past a keyboard failure>
 - Expected: <the announcement from the agreed plan> (<outcome it follows from, and the outcome's source>)
 - Heard (seq 41-44; capture status, if captured: silent | no-speech | timeout): "<exact text from the bridge>"
@@ -25,10 +26,19 @@ count of findings per severity>
 - WCAG: <number, name, level, e.g. 4.1.2 Name, Role, Value (A); or "no criterion identified">
 - Impact: <what this means for the user>
 - Fix: <likely cause and suggested fix>
+- Decision: <saved runs only: open | accepted | rejected: why | edited: what>
+
+## Open questions
+<gaps still unanswered, and the steps each one holds up; leave out if none>
+
+## Dossier differences
+<where the page and the dossier disagree, and what the user said; leave out if none>
 
 ## Environment doubts / not verified
 <focus uncertainty, wording that depends on verbosity, noise ignored, anything unverified>
 ```
+
+`OPEN`: the step ran, but its verdict waits for an answer. `NOT RUN`: say why.
 
 ## Severity
 
