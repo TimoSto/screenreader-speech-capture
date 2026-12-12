@@ -8,8 +8,8 @@ import { addMarker, endSession, listSessions, startSession } from '../../ui/api.
 import { expect, openAndListen, test } from '../harness/fixtures.js';
 import { inOtherMode, tabIn, type Keys } from '../harness/keys.js';
 import { linesArrive, sayLine, sessionsList } from '../harness/monitor.js';
-import { nvda } from '../harness/nvda.js';
 import { STATE } from '../harness/page-structure.js';
+import { pageKeys } from '../harness/page-keys.js';
 
 /** An option of the list as the screen reader has to say it. */
 interface ExpectedOption {
@@ -92,6 +92,7 @@ test('the list is reached with Tab after the landmark key, and the arrows read e
   recordKeys,
   walkTo,
   expectWalk,
+  keys,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
@@ -103,7 +104,7 @@ test('the list is reached with Tab after the landmark key, and the arrows read e
   await expect(items, 'the options the bridge has').toHaveCount(count);
 
   // One tab stop, on the selected option, which says the list's name and its own.
-  const arrived = await tabToList({ recordKeys, walkTo });
+  const arrived = await tabToList({ recordKeys, walkTo, keys });
   expect(arrived).toSay({ words: 'Session to show' });
   expect(arrived, `the selected option, "${options[start]!.name}"`).toSay([
     ...options[start]!.say,
@@ -117,7 +118,7 @@ test('the list is reached with Tab after the landmark key, and the arrows read e
   // screen reader says about it ("not selected" from NVDA on the others) is in state words of its
   // own and of its language (e2e/README.md#rules), so the state it reads is checked in the page.
   await expectWalk(
-    nvda.down,
+    pageKeys.down,
     options.map((_, step) => {
       const index = (start + 1 + step) % count;
       const option = options[index]!;
@@ -138,24 +139,25 @@ test('without sessions, the empty text is read and "Records outside sessions" ca
   speech,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await openAndListen(page, speech);
   const options = sessionsList(page).getByRole('option');
   await expect(options).toHaveCount(1);
 
   // Reading on from the landmark, the text comes after the pane's buttons.
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextLandmark, /^Sessions\b/, { max: 4 });
-  await walkTo(nvda.down, /No sessions in the buffer\.\s+Start one with the play button\./);
+  await recordKeys(keys.top);
+  await walkTo(keys.nextLandmark, /^Sessions\b/, { max: 4 });
+  await walkTo(pageKeys.down, /No sessions in the buffer\.\s+Start one with the play button\./);
 
   // The list still holds the speech outside sessions, which is selected.
-  const arrived = await tabToList({ recordKeys, walkTo });
+  const arrived = await tabToList({ recordKeys, walkTo, keys });
   expect(arrived).toSay([{ words: 'Records outside sessions' }, position(0, 1)]);
   await expect(options).toBeFocused();
   await expect(options).toHaveAttribute('aria-selected', 'true');
 
   // Chosen with Enter, it is named in the address and stays selected and focused.
-  await recordKeys(nvda.enter);
+  await recordKeys(pageKeys.enter);
   await expect(page).toHaveURL(/\?session=none$/);
   await expect(options).toBeFocused();
   await expect(options).toHaveAttribute('aria-selected', 'true');
@@ -167,23 +169,24 @@ test('the list is one tab stop: Tab and Shift+Tab from an option leave it', asyn
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
-  await tabToList({ recordKeys, walkTo });
+  await tabToList({ recordKeys, walkTo, keys });
   const selected = sessionsList(page).getByRole('option', { selected: true });
   await expect(selected).toBeFocused();
 
   // Forward: past the other options, to the log's first control.
-  const forward = await recordKeys(nvda.tab);
+  const forward = await recordKeys(pageKeys.tab);
   expect(forward).not.toSay({ words: 'Session to show' });
   await expect(page.getByRole('button', { name: 'Add marker' })).toBeFocused();
 
   // Back to the selected option, and on to the button before the list.
-  const back = await recordKeys(nvda.shiftTab);
+  const back = await recordKeys(pageKeys.shiftTab);
   expect(back).toSay({ words: 'Session to show' });
   await expect(selected).toBeFocused();
-  const before = await recordKeys(nvda.shiftTab);
+  const before = await recordKeys(pageKeys.shiftTab);
   expect(before).toSay({ words: 'End session' });
   expect(before).not.toSay({ words: 'Session to show' });
   await expect(page.getByRole('button', { name: /^End session #\d+$/ })).toBeFocused();
@@ -195,6 +198,7 @@ test('in browse mode the list reads its selected option', async ({
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
@@ -203,9 +207,9 @@ test('in browse mode the list reads its selected option', async ({
   const start = selectedIndex(list);
 
   // Reading on from the landmark with the arrow keys: the list is one line, its selected option.
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextLandmark, /^Sessions\b/, { max: 4 });
-  const line = await walkTo(nvda.down, /Session to show/);
+  await recordKeys(keys.top);
+  await walkTo(keys.nextLandmark, /^Sessions\b/, { max: 4 });
+  const line = await walkTo(pageKeys.down, /Session to show/);
   expect(line, options[start]!.name).toSay(options[start]!.say);
   const others = options.filter((_, index) => index !== start);
   expect(line).not.toSay(others.map((other) => ({ words: other.name })));
@@ -217,21 +221,22 @@ test('Enter and Space select an option: it is said, the focus stays, and the log
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
   const list = await listSessions(bridge);
   const options = expectedOptions(list);
   const items = sessionsList(page).getByRole('option');
-  await tabToList({ recordKeys, walkTo });
+  await tabToList({ recordKeys, walkTo, keys });
 
   // `Tab` into the list switches NVDA to focus mode, so the arrows reach the page. They only move
   // the focus (the first test), so each key moves on and then selects. The first navigation of a
   // page also announces its title again (SvelteKit's announcer), which isn't asserted.
   const start = selectedIndex(list);
-  for (const [step, key] of [nvda.enter, nvda.space].entries()) {
+  for (const [step, key] of [pageKeys.enter, pageKeys.space].entries()) {
     const index = start + 1 + step;
-    await recordKeys(nvda.down);
+    await recordKeys(pageKeys.down);
     const chosen = await recordKeys(key);
     expect(chosen, `${key} on "${options[index]!.name}"`).toSay(SELECTED);
     await expect(items.nth(index)).toBeFocused();
@@ -241,7 +246,7 @@ test('Enter and Space select an option: it is said, the focus stays, and the log
   // The heading of the log names the session last chosen, found with the heading key in browse
   // mode: the next heading after the list. NVDA says "#" as "number".
   const session = list.sessions[start + 2]!;
-  const heading = await inOtherMode(recordKeys, () => recordKeys(nvda.nextHeading));
+  const heading = await inOtherMode(recordKeys, keys, () => recordKeys(keys.nextHeading));
   expect(heading).toSay([{ words: session.name }, { words: String(session.id) }]);
   await expect(
     page.getByRole('heading', { level: 2, name: `${session.name} #${session.id}` }),
@@ -257,11 +262,12 @@ test('with the focus on the live session the screen reader falls silent as entri
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
   const list = await listSessions(bridge);
-  const arrived = await tabToList({ recordKeys, walkTo });
+  const arrived = await tabToList({ recordKeys, walkTo, keys });
   expect(arrived).toSay({ words: 'search test' });
   await expect(sessionsList(page).getByRole('option').nth(selectedIndex(list))).toBeFocused();
 
@@ -276,10 +282,11 @@ test('with the focus on "Records outside sessions" and no session running, it fa
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await sayLine(bridge, 'a line outside sessions');
   await openAndListen(page, speech);
-  const arrived = await tabToList({ recordKeys, walkTo });
+  const arrived = await tabToList({ recordKeys, walkTo, keys });
   expect(arrived).toSay({ words: 'Records outside sessions' });
 
   expect(await linesArrive(page, bridge, speech, 'another line outside', { count: 4 })).toBe('');
@@ -291,12 +298,13 @@ test('a session another client starts or ends moves no focus and says nothing', 
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
-  await tabToList({ recordKeys, walkTo });
+  await tabToList({ recordKeys, walkTo, keys });
   // An ended session's option: one that stays in the list, whatever starts or ends.
-  await recordKeys(nvda.down);
+  await recordKeys(pageKeys.down);
   const focused = sessionsList(page).getByRole('option', { name: /^login test\b/ });
   await expect(focused).toBeFocused();
 
@@ -324,29 +332,30 @@ test('the collapse button of the sessions pane', async ({
   recordKeys,
   walkKeys,
   walkTo,
+  keys,
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
-  await tabToList({ recordKeys, walkTo });
+  await tabToList({ recordKeys, walkTo, keys });
 
   // Back from the list past the header's buttons to the first. Its states are NVDA's words.
-  const back = await walkTo(nvda.shiftTab, /Collapse sessions/, { max: 4 });
+  const back = await walkTo(pageKeys.shiftTab, /Collapse sessions/, { max: 4 });
   expect(back).toSay(STATE.expanded);
   const collapse = page.getByRole('button', { name: 'Collapse sessions' });
   await expect(collapse).toBeFocused();
 
   // Collapsed: the button keeps the focus under its new name, and Tab passes no option.
-  const collapsed = await recordKeys(nvda.enter);
+  const collapsed = await recordKeys(pageKeys.enter);
   expect(collapsed).toSay([{ words: 'Expand sessions' }, STATE.collapsed]);
   const expand = page.getByRole('button', { name: 'Expand sessions' });
   await expect(expand).toBeFocused();
   await expect(sessionsList(page)).toHaveCount(0);
-  const tabs = await walkKeys(nvda.tab, { until: { words: 'Add marker' }, max: 3 });
+  const tabs = await walkKeys(pageKeys.tab, { until: { words: 'Add marker' }, max: 3 });
   expect(tabs).not.toSay({ words: 'Session to show' });
 
   // Expanded again with Space, from the button.
   await speech.record(() => expand.focus());
-  const expanded = await recordKeys(nvda.space);
+  const expanded = await recordKeys(pageKeys.space);
   expect(expanded).toSay([{ words: 'Collapse sessions' }, STATE.expanded]);
   await expect(collapse).toBeFocused();
   await expect(sessionsList(page).getByRole('option')).toHaveCount(4);

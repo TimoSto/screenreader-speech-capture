@@ -5,8 +5,8 @@ import type { Page } from '@playwright/test';
 import type { RecordKeys, SpeechRecorder } from '@screenreader-speech-capture/client/playwright';
 import type { StubBridge } from '../../support/stub-bridge.js';
 import { expect, openAndListen, PAGE_LOAD, stubbedTest as test } from '../harness/fixtures.js';
-import { nvda } from '../harness/nvda.js';
 import { railLink } from '../harness/shell.js';
+import { pageKeys } from '../harness/page-keys.js';
 
 type State = ServiceStatusDto['state'];
 
@@ -34,7 +34,7 @@ async function changePage(
   name: string,
 ) {
   await speech.record(() => railLink(page, name).focus());
-  const changed = await recordKeys(nvda.enter);
+  const changed = await recordKeys(pageKeys.enter);
   await expect(page).toHaveTitle(`${name} · Speech Capture`);
   return changed;
 }
@@ -44,11 +44,12 @@ test('each chip is read once, with name, version and state', async ({
   speech,
   recordKeys,
   stub,
+  keys,
 }) => {
   const chips = services(stub, 'running', 'failed');
   await openAndListen(page, speech, './');
-  await recordKeys(nvda.top);
-  const read = await recordKeys(nvda.sayAll, { ...PAGE_LOAD, timeout: 60_000 });
+  await recordKeys(keys.top);
+  const read = await recordKeys(keys.sayAll, { ...PAGE_LOAD, timeout: 60_000 });
 
   for (const chip of Object.values(chips)) expect(read).toSay({ words: chip }, { times: 1 });
 });
@@ -123,7 +124,7 @@ test('Refresh status says its name; a retry that fails is announced', async ({
 
   // Every time: a second failure in a row is said again.
   for (const attempt of ['first', 'second']) {
-    const retried = await recordKeys(nvda.enter);
+    const retried = await recordKeys(pageKeys.enter);
     expect(retried, `the ${attempt} retry`).toSay({ words: 'Bridge still unreachable' });
     await expect(refresh(page)).toBeFocused();
   }
@@ -140,12 +141,12 @@ test("a retry that succeeds is announced, and the focus isn't lost", async ({
   await speech.record(() => refresh(page).focus());
 
   stub.up();
-  const retried = await recordKeys(nvda.enter);
+  const retried = await recordKeys(pageKeys.enter);
   expect(retried).toSay({ words: 'Bridge connected' });
   await expect(refresh(page)).toHaveCount(0);
 
   // The focus stayed in the header: the next Tab goes on to the rail, not to the page's start.
-  const next = await recordKeys(nvda.tab);
+  const next = await recordKeys(pageKeys.tab);
   await expect(railLink(page, 'Monitor')).toBeFocused();
   expect(next).toSay({ words: 'Monitor' });
 });

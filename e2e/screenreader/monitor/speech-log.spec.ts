@@ -8,7 +8,7 @@ import { addMarker, waitForSpeech } from '../../ui/api.js';
 import { ANNOUNCEMENT, expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
 import { inOtherMode } from '../harness/keys.js';
 import { linesArrive, logRegion, readLogUntil, sayLines } from '../harness/monitor.js';
-import { nvda } from '../harness/nvda.js';
+import { pageKeys } from '../harness/page-keys.js';
 
 const SEQ_HELP =
   "Seq is the entry's number in the API (since, --since). It is large because it starts at the " +
@@ -16,31 +16,38 @@ const SEQ_HELP =
 
 // The table says its name and the seq explanation; table keys read rows and columns by their
 // headers.
-test('the log table and its headers', async ({ page, speech, bridge, recordKeys, walkKeys }) => {
+test('the log table and its headers', async ({
+  page,
+  speech,
+  bridge,
+  recordKeys,
+  walkKeys,
+  keys,
+}) => {
   await sayLines(bridge, ['first line', 'second line']);
   await openAndListen(page, speech);
 
   // The table key reaches the table by its name and description. NVDA reads the description
   // on, as lines of its own, before the first cell.
-  await recordKeys(nvda.top);
-  const table = await recordKeys(nvda.nextTable);
+  await recordKeys(keys.top);
+  const table = await recordKeys(keys.nextTable);
   expect(table).toSay(/^.*\bSpeech\s+table\b/i);
-  const head = await walkKeys(nvda.down, { until: { words: 'Received' }, max: 4 });
+  const head = await walkKeys(pageKeys.down, { until: { words: 'Received' }, max: 4 });
   expect([table, ...head]).toSay({ words: SEQ_HELP });
 
   // From the header row. A move to another column says its header, "Seq" once; a move to another
   // row says its number and the cell (NVDA, recorded on the VM).
-  const row = await recordKeys(nvda.nextRow);
+  const row = await recordKeys(keys.nextRow);
   expect(row).toSay(/\b\d{2}:\d{2}:\d{2}\.\d{3}\b/);
-  const text = await recordKeys(nvda.nextColumn);
+  const text = await recordKeys(keys.nextColumn);
   expect(text).toSay([{ words: 'Spoken text' }, { words: 'first line' }]);
-  const seq = await recordKeys(nvda.nextColumn);
+  const seq = await recordKeys(keys.nextColumn);
   expect(seq).toSay({ words: 'Seq' }, { times: 1 });
   expect(seq).toSay(/\d{5,}/);
-  const next = await recordKeys(nvda.nextRow);
+  const next = await recordKeys(keys.nextRow);
   // At most once: not twice in a row.
   expect(next).not.toSayInOrder([{ words: 'Seq' }, { words: 'Seq' }]);
-  const back = await recordKeys(nvda.previousColumn);
+  const back = await recordKeys(keys.previousColumn);
   expect(back).toSay([{ words: 'Spoken text' }, { words: 'second line' }]);
 });
 
@@ -50,15 +57,16 @@ test('a marker row is read as "Marker:" and its label', async ({
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await sayLines(bridge, ['before the marker']);
   await addMarker(bridge, 'step 2');
   await openAndListen(page, speech);
-  await readLogUntil({ recordKeys, walkTo }, { words: 'Received' });
+  await readLogUntil({ recordKeys, walkTo, keys }, { words: 'Received' });
 
-  await recordKeys(nvda.nextColumn);
-  await recordKeys(nvda.nextRow);
-  const marker = await recordKeys(nvda.nextRow);
+  await recordKeys(keys.nextColumn);
+  await recordKeys(keys.nextRow);
+  const marker = await recordKeys(keys.nextRow);
   expect(marker).toSay({ words: 'Marker: step 2' });
 });
 
@@ -68,28 +76,36 @@ test('an error marker row is read as "Error marker:" and its label', async ({
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await sayLines(bridge, ['before the marker']);
   await addMarker(bridge, 'Test failed: boom', 'error');
   await openAndListen(page, speech);
-  await readLogUntil({ recordKeys, walkTo }, { words: 'Received' });
+  await readLogUntil({ recordKeys, walkTo, keys }, { words: 'Received' });
 
-  await recordKeys(nvda.nextColumn);
-  await recordKeys(nvda.nextRow);
-  const marker = await recordKeys(nvda.nextRow);
+  await recordKeys(keys.nextColumn);
+  await recordKeys(keys.nextRow);
+  const marker = await recordKeys(keys.nextRow);
   expect(marker).toSay({ words: 'Error marker: Test failed: boom' });
 });
 
 // New entries are not announced, with the reading position in the log or the focus on it, and the
 // position stays.
-test('new log entries are not announced', async ({ page, speech, bridge, recordKeys, walkTo }) => {
+test('new log entries are not announced', async ({
+  page,
+  speech,
+  bridge,
+  recordKeys,
+  walkTo,
+  keys,
+}) => {
   await sayLines(bridge, ['first line', 'second line']);
   await openAndListen(page, speech);
 
   // The browse mode cursor on a row of the table.
-  await readLogUntil({ recordKeys, walkTo }, { words: 'Received' });
-  await recordKeys(nvda.nextColumn);
-  const before = await recordKeys(nvda.nextRow);
+  await readLogUntil({ recordKeys, walkTo, keys }, { words: 'Received' });
+  await recordKeys(keys.nextColumn);
+  const before = await recordKeys(keys.nextRow);
   expect(before).toSay({ words: 'first line' });
   expect(
     await linesArrive(page, bridge, speech, 'a line while reading', {
@@ -119,6 +135,7 @@ test('scrolling the log and Jump to latest', async ({
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   const lines = Array.from({ length: 60 }, (_, index) => `line ${index + 1}`);
   await speak(bridge.tcpPort, lines);
@@ -128,8 +145,8 @@ test('scrolling the log and Jump to latest', async ({
   // e2e has no DOM types: the element as far as it is read.
   const scrollTop = () => scroller.evaluate((element: { scrollTop: number }) => element.scrollTop);
 
-  await recordKeys(nvda.top);
-  await walkTo(nvda.tab, { words: 'Speech log' });
+  await recordKeys(keys.top);
+  await walkTo(pageKeys.tab, { words: 'Speech log' });
   await expect(scroller).toBeFocused();
   // At its end: the log follows the newest row.
   await expect(logRegion(page).getByText('line 60', { exact: true })).toBeInViewport();
@@ -137,17 +154,17 @@ test('scrolling the log and Jump to latest', async ({
   expect(bottom).toBeGreaterThan(0);
 
   // The page's keys scroll it in focus mode, which the region doesn't switch to by itself.
-  await inOtherMode(recordKeys, async () => {
+  await inOtherMode(recordKeys, keys, async () => {
     await recordKeys('PageUp');
     await recordKeys('PageUp');
     expect(await scrollTop()).toBeLessThan(bottom);
     const jump = page.getByRole('button', { name: 'Jump to latest' });
     await expect(jump).toBeVisible();
 
-    const found = await recordKeys(nvda.tab);
+    const found = await recordKeys(pageKeys.tab);
     expect(found).toSay({ words: 'Jump to latest' });
     await expect(jump).toBeFocused();
-    const jumped = await recordKeys(nvda.enter);
+    const jumped = await recordKeys(pageKeys.enter);
     await expect(jump).toBeHidden();
     expect(jumped).toSay({ words: 'Speech log' });
     await expect(scroller).toBeFocused();
@@ -155,10 +172,16 @@ test('scrolling the log and Jump to latest', async ({
   });
 });
 
-test('"No speech yet" is read in an empty log', async ({ page, speech, recordKeys, walkTo }) => {
+test('"No speech yet" is read in an empty log', async ({
+  page,
+  speech,
+  recordKeys,
+  walkTo,
+  keys,
+}) => {
   await openAndListen(page, speech);
-  const read = await readLogUntil({ recordKeys, walkTo }, { words: 'No speech yet' });
-  const after = await recordKeys(nvda.down);
+  const read = await readLogUntil({ recordKeys, walkTo, keys }, { words: 'No speech yet' });
+  const after = await recordKeys(pageKeys.down);
   expect([...read, after]).toSay({ words: 'Make the screen reader speak.' });
 });
 
@@ -177,12 +200,12 @@ const ENDED: SessionDto = {
 
 stubbedTest(
   '"No entries left" is read for a session whose entries left the buffer',
-  async ({ page, speech, stub, recordKeys, walkTo }) => {
+  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
     // The list still has the session, the buffer none of its entries.
     stub.sessions = { sessions: [ENDED], currentId: null, outsideEntries: 0 };
     await openAndListen(page, speech, `./?session=${ENDED.id}`);
-    const read = await readLogUntil({ recordKeys, walkTo }, { words: 'No entries left' });
-    const after = await recordKeys(nvda.down);
+    const read = await readLogUntil({ recordKeys, walkTo, keys }, { words: 'No entries left' });
+    const after = await recordKeys(pageKeys.down);
     expect([...read, after]).toSay({
       words: "This session's entries are no longer in the buffer.",
     });

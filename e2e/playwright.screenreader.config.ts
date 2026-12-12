@@ -5,6 +5,20 @@ import type {
 } from '@screenreader-speech-capture/client/playwright';
 import { browserChannel } from './screenreader/harness/environment.js';
 
+const SCREEN_READERS = ['nvda', 'jaws'] as const;
+
+/** The screen reader on the VM: `SR_SPEECH_SCREEN_READER`, NVDA if unset. A typo is an error. */
+function screenReader(): (typeof SCREEN_READERS)[number] {
+  const name = process.env['SR_SPEECH_SCREEN_READER']?.trim() || 'nvda';
+  const known = SCREEN_READERS.find((reader) => reader === name);
+  if (known === undefined) {
+    throw new Error(
+      `SR_SPEECH_SCREEN_READER must be ${SCREEN_READERS.join(' or ')}, got "${name}"`,
+    );
+  }
+  return known;
+}
+
 // The screen reader tests of the web UI (README.md#screen-reader): run by hand against a VM, after
 // `pnpm build`. screenreader/harness/preflight.ts says what is missing.
 export default defineConfig<SpeechCaptureOptions & SpeechCaptureWorkerOptions>({
@@ -22,6 +36,8 @@ export default defineConfig<SpeechCaptureOptions & SpeechCaptureWorkerOptions>({
   use: {
     // The bridge on the VM; the preflight insists on it.
     speechCaptureUrl: process.env['SR_SPEECH_URL'],
+    // The keys of the client's `keys` fixture: one VM runs one screen reader, so not a project each.
+    speechCaptureScreenReader: screenReader(),
     // A live session's duration changes the Monitor every second, and NVDA can then take more than
     // the bridge's 2 seconds to answer a key (docs/usage/writing-tests.md#avoid-flaky-runs). After
     // a key that changes the page, NVDA pauses before the rest of the announcement.

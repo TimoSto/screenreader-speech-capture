@@ -7,8 +7,8 @@ import { speak } from '../../support/voice.js';
 import { startSession, waitForSpeech } from '../../ui/api.js';
 import { ANNOUNCEMENT, expect } from './fixtures.js';
 import type { Keys } from './keys.js';
-import { nvda } from './nvda.js';
 import { dialog } from './ui.js';
+import { pageKeys } from './page-keys.js';
 
 export const logRegion = (page: Page) => page.getByRole('region', { name: 'Speech log' });
 /** The log's heading `name`: the session it shows, or "Records outside sessions". */
@@ -65,10 +65,10 @@ export async function linesArrive(
 }
 
 /** To the "Speech log" landmark, then on with the arrow keys until `until`; returns every step. */
-export async function readLogUntil({ recordKeys, walkTo }: Keys, until: SayPattern) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextLandmark, { words: 'Speech log' });
-  return (await walkTo(nvda.down, until)).steps;
+export async function readLogUntil({ recordKeys, walkTo, keys }: Keys, until: SayPattern) {
+  await recordKeys(keys.top);
+  await walkTo(keys.nextLandmark, { words: 'Speech log' });
+  return (await walkTo(pageKeys.down, until)).steps;
 }
 
 /**
@@ -76,23 +76,23 @@ export async function readLogUntil({ recordKeys, walkTo }: Keys, until: SayPatte
  * log's `heading`, then `Tab`, which goes on from there and says the toolbar's name. Returns what
  * that `Tab` said.
  */
-export async function tabToToolbar({ recordKeys, walkTo }: Keys, heading: SayPattern) {
-  await recordKeys(nvda.top);
-  await walkTo(nvda.nextHeadingAt(2), heading, { max: 2 });
-  const tab = await recordKeys(nvda.tab);
+export async function tabToToolbar({ recordKeys, walkTo, keys }: Keys, heading: SayPattern) {
+  await recordKeys(keys.top);
+  await walkTo(keys.nextHeadingAt(2), heading, { max: 2 });
+  const tab = await recordKeys(pageKeys.tab);
   expect(tab).toSay({ words: 'Log actions' });
   return tab;
 }
 
 /** Opens the dialog of the focused button with `Enter`, and returns what that says. */
 export async function openDialog({ recordKeys }: Keys, page: Page) {
-  const opened = await recordKeys(nvda.enter);
+  const opened = await recordKeys(pageKeys.enter);
   await expect(dialog(page)).toBeVisible();
   return opened;
 }
 
 /** From Cancel, which has the focus when a dialog opens, to its confirm button, and `Enter`. */
 export async function confirm({ recordKeys, walkTo }: Keys, label: string) {
-  await walkTo(nvda.tab, new RegExp(`^\\s*${label}\\b`), { max: 2 });
-  return recordKeys(nvda.enter, { quietFor: 2000 });
+  await walkTo(pageKeys.tab, new RegExp(`^\\s*${label}\\b`), { max: 2 });
+  return recordKeys(pageKeys.enter, { quietFor: 2000 });
 }

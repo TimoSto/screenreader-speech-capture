@@ -16,10 +16,10 @@ import {
   sayLine,
   tabToToolbar,
 } from '../harness/monitor.js';
-import { nvda } from '../harness/nvda.js';
 import { STATE } from '../harness/page-structure.js';
 import { numbered } from '../harness/patterns.js';
 import { button, dialog } from '../harness/ui.js';
+import { pageKeys } from '../harness/page-keys.js';
 
 // Without its quotes around "step 3", which depend on NVDA's punctuation level.
 const LABEL_HELP = 'Shows in the log as a row of its own, for example';
@@ -33,7 +33,7 @@ const OUTSIDE: SayPattern = { words: 'Records outside sessions' };
 /** From the toolbar's first button, every `Tab` up to the log: what the toolbar's stops say. */
 async function toolbarStops(keys: Keys, heading: SayPattern) {
   const first = await tabToToolbar(keys, heading);
-  const log = await keys.walkTo(nvda.tab, { words: 'Speech log' }, { max: 4 });
+  const log = await keys.walkTo(pageKeys.tab, { words: 'Speech log' }, { max: 4 });
   return [first, ...log.steps];
 }
 
@@ -56,25 +56,26 @@ test('the log toolbar and its buttons are named', async ({
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await openAndListen(page, speech);
 
   // Browse mode lists the button, unavailable.
-  await recordKeys(nvda.top);
-  const listed = await walkTo(nvda.nextButton, { words: 'Clear speech' });
+  await recordKeys(keys.top);
+  const listed = await walkTo(keys.nextButton, { words: 'Clear speech' });
   expect(listed).toSay(STATE.unavailable);
 
   // Tab passes it.
-  const first = await tabToToolbar({ recordKeys, walkTo }, OUTSIDE);
+  const first = await tabToToolbar({ recordKeys, walkTo, keys }, OUTSIDE);
   expect(first).toSay({ words: 'Add marker' });
-  const past = await recordKeys(nvda.tab);
+  const past = await recordKeys(pageKeys.tab);
   expect(past).toSay({ words: 'Speech log' });
   expect(past).not.toSay({ words: 'Clear speech' });
 
   // With speech in the log, it is there, and available.
   await sayLine(bridge, 'something to clear');
   await expect(button(page, 'Clear speech')).not.toHaveAttribute('disabled');
-  const back = await recordKeys(nvda.shiftTab);
+  const back = await recordKeys(pageKeys.shiftTab);
   expect(back).toSay({ words: 'Clear speech' });
   expect(back).not.toSay(STATE.unavailable);
   await expect(button(page, 'Clear speech')).toBeFocused();
@@ -86,6 +87,7 @@ test("actions a scope doesn't have aren't there", async ({
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   await sayLine(bridge, 'a line outside');
   const ended = await sessionWithEntry(bridge, 'older test', { ended: true });
@@ -93,21 +95,21 @@ test("actions a scope doesn't have aren't there", async ({
 
   // The live session: a marker and clearing, no delete.
   await openAndListen(page, speech);
-  const shown = await toolbarStops({ recordKeys, walkTo }, numbered('live test', live.id));
+  const shown = await toolbarStops({ recordKeys, walkTo, keys }, numbered('live test', live.id));
   expect(shown).toSay([{ words: 'Add marker' }, { words: 'Clear speech' }]);
   expect(shown).not.toSay({ words: 'Delete session' });
   await expect(logToolbar(page).getByRole('button')).toHaveCount(2);
 
   // An ended session: only delete.
   await openAndListen(page, speech, `./?session=${ended.id}`);
-  const old = await toolbarStops({ recordKeys, walkTo }, numbered('older test', ended.id));
+  const old = await toolbarStops({ recordKeys, walkTo, keys }, numbered('older test', ended.id));
   expect(old).toSay({ words: 'Delete session' });
   expect(old).not.toSay([{ words: 'Add marker' }, { words: 'Clear speech' }]);
   await expect(logToolbar(page).getByRole('button')).toHaveCount(1);
 
   // The speech outside while a session runs: a marker would land in the session, so only clearing.
   await openAndListen(page, speech, './?session=none');
-  const outside = await toolbarStops({ recordKeys, walkTo }, OUTSIDE);
+  const outside = await toolbarStops({ recordKeys, walkTo, keys }, OUTSIDE);
   expect(outside).toSay({ words: 'Clear speech' });
   expect(outside).not.toSay([{ words: 'Add marker' }, { words: 'Delete session' }]);
   await expect(logToolbar(page).getByRole('button')).toHaveCount(1);
@@ -115,25 +117,25 @@ test("actions a scope doesn't have aren't there", async ({
 
 // Add marker opens a dialog with its title and the help of its required label; an empty label is
 // heard; the focus returns.
-test('the Add marker dialog', async ({ page, speech, bridge, recordKeys, walkTo }) => {
+test('the Add marker dialog', async ({ page, speech, bridge, recordKeys, walkTo, keys }) => {
   await openAndListen(page, speech);
-  await tabToToolbar({ recordKeys, walkTo }, OUTSIDE);
+  await tabToToolbar({ recordKeys, walkTo, keys }, OUTSIDE);
 
-  const opened = await openDialog({ recordKeys, walkTo }, page);
+  const opened = await openDialog({ recordKeys, walkTo, keys }, page);
   expect(opened).toSay([{ words: 'Add a marker' }, { words: 'Label' }, { words: LABEL_HELP }]);
   await expect(labelField(page)).toBeFocused();
   // Required is a state; NVDA's word for it is its own, so it is checked in the page.
   await expect(labelField(page)).toHaveAttribute('required');
 
   // Enter in the empty field confirms the dialog, which refuses it.
-  const refused = await recordKeys(nvda.enter);
+  const refused = await recordKeys(pageKeys.enter);
   expect(refused).toSay({ words: 'Enter a label.' });
   await expect(labelField(page)).toBeFocused();
   await expect(dialog(page)).toBeVisible();
 
   // Typing isn't what is tested: filled through the browser, then confirmed with Enter.
   await speech.record(() => labelField(page).fill('step 3'));
-  const added = await recordKeys(nvda.enter);
+  const added = await recordKeys(pageKeys.enter);
   await expect(dialog(page)).toBeHidden();
   expect(added).toSay({ words: 'Add marker' });
   await expect(button(page, 'Add marker')).toBeFocused();
@@ -142,14 +144,14 @@ test('the Add marker dialog', async ({ page, speech, bridge, recordKeys, walkTo 
 
 stubbedTest(
   'a refused marker is heard, and the dialog keeps the label',
-  async ({ page, speech, stub, recordKeys, walkTo }) => {
+  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
     stub.refuse('POST /markers', 'SERVICE_UNAVAILABLE', REFUSAL);
     await openAndListen(page, speech, './');
-    await tabToToolbar({ recordKeys, walkTo }, OUTSIDE);
-    await openDialog({ recordKeys, walkTo }, page);
+    await tabToToolbar({ recordKeys, walkTo, keys }, OUTSIDE);
+    await openDialog({ recordKeys, walkTo, keys }, page);
     await speech.record(() => labelField(page).fill('step 3'));
 
-    const refused = await recordKeys(nvda.enter);
+    const refused = await recordKeys(pageKeys.enter);
     expect(refused).toSay({ words: REFUSAL });
     await expect(dialog(page)).toBeVisible();
     await expect(labelField(page)).toHaveValue('step 3');
@@ -158,13 +160,13 @@ stubbedTest(
 
 // Clear speech says which session and that it can't be undone; the focus isn't lost when the button
 // becomes unavailable.
-test('the Clear speech dialog', async ({ page, speech, bridge, recordKeys, walkTo }) => {
+test('the Clear speech dialog', async ({ page, speech, bridge, recordKeys, walkTo, keys }) => {
   const session = await sessionWithEntry(bridge, 'checkout test');
   await openAndListen(page, speech);
-  await tabToToolbar({ recordKeys, walkTo }, numbered('checkout test', session.id));
-  await walkTo(nvda.tab, { words: 'Clear speech' }, { max: 1 });
+  await tabToToolbar({ recordKeys, walkTo, keys }, numbered('checkout test', session.id));
+  await walkTo(pageKeys.tab, { words: 'Clear speech' }, { max: 1 });
 
-  const asked = await openDialog({ recordKeys, walkTo }, page);
+  const asked = await openDialog({ recordKeys, walkTo, keys }, page);
   expect(asked).toSay([
     { words: 'Clear speech?' },
     numbered('checkout test', session.id),
@@ -172,7 +174,7 @@ test('the Clear speech dialog', async ({ page, speech, bridge, recordKeys, walkT
   ]);
 
   // The log's heading takes the focus, and says which log was cleared.
-  const cleared = await confirm({ recordKeys, walkTo }, 'Clear');
+  const cleared = await confirm({ recordKeys, walkTo, keys }, 'Clear');
   await expect(dialog(page)).toBeHidden();
   await expect(button(page, 'Clear speech')).toHaveAttribute('disabled');
   expect(await getEntries(bridge)).toEqual([]);
@@ -182,13 +184,13 @@ test('the Clear speech dialog', async ({ page, speech, bridge, recordKeys, walkT
 
 // Delete session says which session and that it can't be undone; afterwards the log shown is heard
 // and the focus isn't lost.
-test('the Delete session dialog', async ({ page, speech, bridge, recordKeys, walkTo }) => {
+test('the Delete session dialog', async ({ page, speech, bridge, recordKeys, walkTo, keys }) => {
   const older = await sessionWithEntry(bridge, 'older test', { ended: true });
   const live = await sessionWithEntry(bridge, 'live test');
   await openAndListen(page, speech, `./?session=${older.id}`);
-  await tabToToolbar({ recordKeys, walkTo }, numbered('older test', older.id));
+  await tabToToolbar({ recordKeys, walkTo, keys }, numbered('older test', older.id));
 
-  const asked = await openDialog({ recordKeys, walkTo }, page);
+  const asked = await openDialog({ recordKeys, walkTo, keys }, page);
   expect(asked).toSay([
     { words: 'Delete session?' },
     numbered('older test', older.id),
@@ -196,7 +198,7 @@ test('the Delete session dialog', async ({ page, speech, bridge, recordKeys, wal
   ]);
 
   // The log goes on to the live session, which can't be deleted: the button goes away.
-  const deleted = await confirm({ recordKeys, walkTo }, 'Delete');
+  const deleted = await confirm({ recordKeys, walkTo, keys }, 'Delete');
   await expect(dialog(page)).toBeHidden();
   await expect(logHeading(page, `live test #${live.id}`)).toBeVisible();
   await expect(button(page, 'Delete session')).toHaveCount(0);
@@ -208,15 +210,15 @@ test('the Delete session dialog', async ({ page, speech, bridge, recordKeys, wal
 
 stubbedTest(
   'a refused clear is heard in its dialog',
-  async ({ page, speech, stub, recordKeys, walkTo }) => {
+  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
     stub.say('something to clear');
     stub.refuse('DELETE /speech', 'SERVICE_UNAVAILABLE', REFUSAL);
     await openAndListen(page, speech, './');
-    await tabToToolbar({ recordKeys, walkTo }, OUTSIDE);
-    await walkTo(nvda.tab, { words: 'Clear speech' }, { max: 1 });
-    await openDialog({ recordKeys, walkTo }, page);
+    await tabToToolbar({ recordKeys, walkTo, keys }, OUTSIDE);
+    await walkTo(pageKeys.tab, { words: 'Clear speech' }, { max: 1 });
+    await openDialog({ recordKeys, walkTo, keys }, page);
 
-    const refused = await confirm({ recordKeys, walkTo }, 'Clear');
+    const refused = await confirm({ recordKeys, walkTo, keys }, 'Clear');
     expect(refused).toSay({ words: REFUSAL });
     await expect(dialog(page)).toBeVisible();
   },
@@ -238,14 +240,14 @@ const ENDED: SessionDto = {
 
 stubbedTest(
   'a refused delete is heard in its dialog',
-  async ({ page, speech, stub, recordKeys, walkTo }) => {
+  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
     stub.sessions = { sessions: [ENDED], currentId: null, outsideEntries: 0 };
     stub.refuse('DELETE /sessions', 'SERVICE_UNAVAILABLE', REFUSAL);
     await openAndListen(page, speech, `./?session=${ENDED.id}`);
-    await tabToToolbar({ recordKeys, walkTo }, numbered('checkout', ENDED.id));
-    await openDialog({ recordKeys, walkTo }, page);
+    await tabToToolbar({ recordKeys, walkTo, keys }, numbered('checkout', ENDED.id));
+    await openDialog({ recordKeys, walkTo, keys }, page);
 
-    const refused = await confirm({ recordKeys, walkTo }, 'Delete');
+    const refused = await confirm({ recordKeys, walkTo, keys }, 'Delete');
     expect(refused).toSay({ words: REFUSAL });
     await expect(dialog(page)).toBeVisible();
   },
@@ -257,6 +259,7 @@ test('Cancel in the clear and the delete dialog changes nothing and returns the 
   bridge,
   recordKeys,
   walkTo,
+  keys,
 }) => {
   const older = await sessionWithEntry(bridge, 'older test', { ended: true });
   const live = await sessionWithEntry(bridge, 'live test');
@@ -265,23 +268,23 @@ test('Cancel in the clear and the delete dialog changes nothing and returns the 
   /** Cancel has the focus when the dialog opens; NVDA's cursor may be past it (#708). */
   const cancel = async () => {
     await expect(button(page, 'Cancel')).toBeFocused();
-    await recordKeys(nvda.tab);
-    await recordKeys(nvda.shiftTab);
-    const cancelled = await recordKeys(nvda.enter);
+    await recordKeys(pageKeys.tab);
+    await recordKeys(pageKeys.shiftTab);
+    const cancelled = await recordKeys(pageKeys.enter);
     await expect(dialog(page)).toBeHidden();
     return cancelled;
   };
 
   await openAndListen(page, speech);
-  await tabToToolbar({ recordKeys, walkTo }, numbered('live test', live.id));
-  await walkTo(nvda.tab, { words: 'Clear speech' }, { max: 1 });
-  await openDialog({ recordKeys, walkTo }, page);
+  await tabToToolbar({ recordKeys, walkTo, keys }, numbered('live test', live.id));
+  await walkTo(pageKeys.tab, { words: 'Clear speech' }, { max: 1 });
+  await openDialog({ recordKeys, walkTo, keys }, page);
   expect(await cancel()).toSay({ words: 'Clear speech' });
   await expect(button(page, 'Clear speech')).toBeFocused();
 
   await openAndListen(page, speech, `./?session=${older.id}`);
-  await tabToToolbar({ recordKeys, walkTo }, numbered('older test', older.id));
-  await openDialog({ recordKeys, walkTo }, page);
+  await tabToToolbar({ recordKeys, walkTo, keys }, numbered('older test', older.id));
+  await openDialog({ recordKeys, walkTo, keys }, page);
   expect(await cancel()).toSay({ words: 'Delete session' });
   await expect(button(page, 'Delete session')).toBeFocused();
 

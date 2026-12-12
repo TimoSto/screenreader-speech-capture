@@ -3,8 +3,9 @@
 import type { Locator, Page } from '@playwright/test';
 import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
 import { expect, openAndListen, PAGE_LOAD, type test } from './fixtures.js';
-import { nvda, type HeadingLevel } from './nvda.js';
+import type { HeadingLevel } from '@screenreader-speech-capture/client/playwright';
 import { reviewReading } from './reading.js';
+import { pageKeys } from './page-keys.js';
 
 /** A page of the UI as the screen reader has to present it. */
 export interface PageStructure {
@@ -106,7 +107,7 @@ const mentions = (name: string): SayPattern => ({ words: name });
 
 /** The title is announced on load and read with Insert+T. */
 export function announcesTitle({ path, name }: PageStructure): TestBody {
-  return async ({ page, speech, recordKeys }) => {
+  return async ({ page, speech, recordKeys, keys }) => {
     // The title as one utterance, so that a heading or a link of the page doesn't count. Between
     // its parts is the "·", which the screen reader may leave out or name.
     const title = expect.stringMatching(new RegExp(`^${name}\\W+Speech Capture`));
@@ -115,14 +116,14 @@ export function announcesTitle({ path, name }: PageStructure): TestBody {
     await expect(page).toHaveTitle(`${name} · Speech Capture`);
     expect(texts(loaded), 'said on load').toContainEqual(title);
 
-    const read = await recordKeys(nvda.readTitle);
+    const read = await recordKeys(keys.readTitle);
     expect(texts(read), 'said for Insert+T').toContainEqual(title);
   };
 }
 
 /** The landmark keys reach each landmark, which says its name, and nothing more. */
 export function walksLandmarks({ path, heading, landmarks }: PageStructure): TestBody {
-  return async ({ page, speech, recordKeys, expectWalk }) => {
+  return async ({ page, speech, recordKeys, expectWalk, keys }) => {
     // The banner and the main area have no name of their own. By position, not by name: on the
     // Setup pages the main area and a landmark in it are both "Setup".
     const all = [
@@ -136,9 +137,9 @@ export function walksLandmarks({ path, heading, landmarks }: PageStructure): Tes
     // Reading the page after loading has left the screen reader at its end, in browse mode: no
     // page puts the focus in a field when it loads, or `d` would be typed there. At the top it is
     // in the banner, so the first jump goes to the second landmark.
-    await recordKeys(nvda.top);
+    await recordKeys(keys.top);
 
-    await expectWalk(nvda.nextLandmark, [
+    await expectWalk(keys.nextLandmark, [
       ...all
         .slice(1)
         .map((landmark) => ({ say: landmark.said, label: `forward to ${landmark.name}` })),
@@ -154,7 +155,7 @@ export function walksLandmarks({ path, heading, landmarks }: PageStructure): Tes
     // The way back to the banner passes the same ones: a landmark too many would put it out of
     // step.
     await expectWalk(
-      nvda.previousLandmark,
+      keys.previousLandmark,
       all
         .slice(0, -1)
         .reverse()
@@ -168,7 +169,7 @@ export function walksLandmarks({ path, heading, landmarks }: PageStructure): Tes
  * level, and nothing more.
  */
 export function walksHeadings({ path, heading, sections }: PageStructure): TestBody {
-  return async ({ page, speech, recordKeys, expectWalk }) => {
+  return async ({ page, speech, recordKeys, expectWalk, keys }) => {
     const outline = [{ name: heading, level: 1 as HeadingLevel }, ...sections];
     // The written outline first: the walks below hear what it says, so a skipped level in it would
     // pass them.
@@ -195,8 +196,8 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
     await openAndListen(page, speech, path);
     // As for the landmarks: browse mode at the end of the page, and no heading in the banner, so
     // the first jump from the top goes to the level 1 heading.
-    await recordKeys(nvda.top);
-    await expectWalk(nvda.nextHeading, [
+    await recordKeys(keys.top);
+    await expectWalk(keys.nextHeading, [
       ...outline.map((section) => ({
         say: mentions(section.name),
         label: `forward to ${section.name}`,
@@ -207,7 +208,7 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
     // only its level 1 heading has no way back (a walk needs a stop).
     if (outline.length > 1)
       await expectWalk(
-        nvda.previousHeading,
+        keys.previousHeading,
         outline
           .slice(0, -1)
           .reverse()
@@ -218,8 +219,8 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
     // this pins the level of every one.
     const levels = [...new Set(outline.map((section) => section.level))];
     for (const level of levels) {
-      await recordKeys(nvda.top);
-      await expectWalk(nvda.nextHeadingAt(level), [
+      await recordKeys(keys.top);
+      await expectWalk(keys.nextHeadingAt(level), [
         ...outline
           .filter((section) => section.level === level)
           .map((section) => ({
@@ -272,7 +273,7 @@ const VAGUE = /^(click here|here|more|read more|learn more|link|button|this|deta
  * with its name and states, in the page's order, no two the same, none vague, and nothing more.
  */
 export function namesElements({ path, elements }: PageStructure): TestBody {
-  return async ({ page, speech, recordKeys, expectWalk }) => {
+  return async ({ page, speech, recordKeys, expectWalk, keys }) => {
     // The written lists first: the walks below hear what they say, so two links of the same name
     // in them would pass.
     const names = [...elements.links, ...elements.buttons].map((element) => asListed(element.name));
@@ -286,15 +287,15 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
     ).toEqual([]);
 
     await openAndListen(page, speech, path);
-    await recordKeys(nvda.top);
+    await recordKeys(keys.top);
     // NVDA's own dialog is in front, not the browser.
     const dialog = { expectedTarget: 'any' } as const;
-    const opened = await recordKeys(nvda.elementsList, dialog);
+    const opened = await recordKeys(keys.elementsList, dialog);
     try {
       expect(opened, 'the dialog opens').toSay(mentions('Elements List'));
       for (const [kind, type, listed] of [
-        ['links', nvda.listLinks, elements.links],
-        ['buttons', nvda.listButtons, elements.buttons],
+        ['links', keys.listLinks, elements.links],
+        ['buttons', keys.listButtons, elements.buttons],
       ] as const) {
         const expectItem = (index: number, step: { entries: readonly { text: string }[] }) => {
           const item = listItem(step);
@@ -308,7 +309,7 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
 
         // The type's radio button, then the tree, which says its first item.
         await recordKeys(type, dialog);
-        const entered = await recordKeys(nvda.tab, dialog);
+        const entered = await recordKeys(pageKeys.tab, dialog);
         if (listed.length === 0) {
           expect(
             entered.entries.map((entry) => entry.text).filter((text) => LIST_ITEM.test(text)),
@@ -318,7 +319,7 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
         // A walk needs a stop: with one item there is nothing further to reach.
         if (listed.length > 1)
           await expectWalk(
-            nvda.down,
+            pageKeys.down,
             listed.slice(1).map((element, index) => ({
               say: null,
               label: `${kind}: ${element.name}`,
@@ -327,11 +328,11 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
             dialog,
           );
         // Back to the type's radio buttons for the next type.
-        await recordKeys(nvda.shiftTab, dialog);
+        await recordKeys(pageKeys.shiftTab, dialog);
       }
     } finally {
       // Closed also after a failure, or the next test types into it.
-      await recordKeys(nvda.escape, dialog);
+      await recordKeys(pageKeys.escape, dialog);
     }
   };
 }
@@ -340,13 +341,13 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
 const SHELL = ['Speech Capture', 'Pages', 'Monitor', 'Settings', 'Setup'];
 
 /** The fixtures a test body needs that works in front of the bridge under test and the stub. */
-type Reader = Pick<Parameters<TestBody>[0], 'page' | 'speech' | 'recordKeys'>;
+type Reader = Pick<Parameters<TestBody>[0], 'page' | 'speech' | 'recordKeys' | 'keys'>;
 
 /** What say all reads of the page from its top. */
-async function sayAll(recordKeys: Reader['recordKeys']): Promise<string[]> {
-  await recordKeys(nvda.top);
+async function sayAll(recordKeys: Reader['recordKeys'], keys: Reader['keys']): Promise<string[]> {
+  await recordKeys(keys.top);
   // Like the reading after loading: it pauses between elements and takes long on a long page.
-  const read = await recordKeys(nvda.sayAll, { ...PAGE_LOAD, timeout: 60_000 });
+  const read = await recordKeys(keys.sayAll, { ...PAGE_LOAD, timeout: 60_000 });
   expect(read.truncated, 'speech is missing from the recording').toBe(false);
   return texts(read);
 }
@@ -356,10 +357,10 @@ async function sayAll(recordKeys: Reader['recordKeys']): Promise<string[]> {
  * icon names and no empty items (`reviewReading` in harness/reading.ts).
  */
 export function readsWholePage({ path, reading }: PageStructure): TestBody {
-  return async ({ page, speech, recordKeys }) => {
+  return async ({ page, speech, recordKeys, keys }) => {
     await openAndListen(page, speech, path);
     // Read from the top with say all, not the reading after loading: that depends on a setting.
-    const said = await sayAll(recordKeys);
+    const said = await sayAll(recordKeys, keys);
     expect(
       reviewReading(said, [...SHELL, ...reading]),
       `what say all read:\n${said.join('\n')}`,
@@ -389,7 +390,7 @@ export function readsSameWhenNarrow(
   { path }: Pick<PageStructure, 'path'>,
   shrunk?: (page: Page) => Locator,
 ) {
-  return async ({ page, speech, recordKeys }: Reader) => {
+  return async ({ page, speech, recordKeys, keys }: Reader) => {
     /** That the page is laid out narrow: its width, and `shrunk` out of sight. */
     const isNarrow = async (how: string) => {
       const width = await page.evaluate(
@@ -402,7 +403,8 @@ export function readsSameWhenNarrow(
     // NVDA splits the page into lines by where they are on screen (its default "Use screen
     // layout", recorded on the VM): a narrow page reads the same words with other breaks. Its
     // utterances are compared as one text, one line per word.
-    const words = async () => (await sayAll(recordKeys)).join(' ').trim().split(/\s+/).join('\n');
+    const words = async () =>
+      (await sayAll(recordKeys, keys)).join(' ').trim().split(/\s+/).join('\n');
 
     await openAndListen(page, speech, path);
     if (shrunk !== undefined) await expect(shrunk(page), 'shown in a wide window').toBeVisible();
@@ -415,12 +417,12 @@ export function readsSameWhenNarrow(
     if (size !== null) await page.setViewportSize(size);
 
     try {
-      for (let step = 0; step < ZOOM_TO_200; step++) await recordKeys(nvda.zoomIn);
+      for (let step = 0; step < ZOOM_TO_200; step++) await recordKeys(pageKeys.zoomIn);
       await isNarrow('zoomed to 200%');
       expect(await words(), 'zoomed to 200%').toBe(wide);
     } finally {
       // The browser keeps a zoom per site.
-      await recordKeys(nvda.zoomReset);
+      await recordKeys(pageKeys.zoomReset);
     }
   };
 }
@@ -500,14 +502,14 @@ export function walksTabStops({ path, heading, tabStops }: PageStructure): TestB
     expect(first, `focus on ${name(0)}`).toSay(sayOf(stops[0]!));
     await reached(0, first);
 
-    await expectWalk(nvda.tab, [
+    await expectWalk(pageKeys.tab, [
       ...stops.slice(1).map((_, index) => stop(index + 1, 'Tab to')),
       leaves('Tab after the last control leaves the page'),
     ]);
     // From the browser's toolbar, where the last Tab went, Shift+Tab comes back to the last
     // control. NVDA then announces the document first, and may not get to the control's name (the
     // speech log's region): that press only checks the focus.
-    await expectWalk(nvda.shiftTab, [
+    await expectWalk(pageKeys.shiftTab, [
       {
         say: null,
         label: `Shift+Tab back into the page at ${name(last)}`,

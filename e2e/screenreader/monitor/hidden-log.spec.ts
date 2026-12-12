@@ -12,7 +12,6 @@ import {
   openAndListen,
 } from '../harness/fixtures.js';
 import { logRows, sayLines } from '../harness/monitor.js';
-import { nvda } from '../harness/nvda.js';
 import {
   namesElements,
   railLinks,
@@ -21,6 +20,7 @@ import {
   walksTabStops,
   type PageStructure,
 } from '../harness/page-structure.js';
+import { pageKeys } from '../harness/page-keys.js';
 
 const WARNING = 'The speech log is hidden from the screen reader.';
 /** A line of the log that the screen reader must never say. */
@@ -113,11 +113,11 @@ withRow('the elements list has no row of the log', namesElements(hiddenMonitor))
 
 withRow(
   'the table keys find no table, and a click on a row says nothing of it',
-  async ({ page, speech, recordKeys }) => {
+  async ({ page, speech, recordKeys, keys }) => {
     await openAndListen(page, speech);
 
-    await recordKeys(nvda.top);
-    const table = await recordKeys(nvda.nextTable);
+    await recordKeys(keys.top);
+    const table = await recordKeys(keys.nextTable);
     expect(table).not.toSay([{ words: ROW }, { words: 'Spoken text' }]);
 
     const row = logRows(page).filter({ hasText: ROW });
@@ -130,23 +130,23 @@ withRow(
 
 localTest(
   'the toolbar adds a marker, and the sessions list shows another log',
-  async ({ page, speech, bridge, recordKeys, walkTo }) => {
+  async ({ page, speech, bridge, recordKeys, walkTo, keys }) => {
     await sayLines(bridge, ['a line outside']);
     const session = await startSession(bridge, 'checkout test');
     await sayLines(bridge, ['a line of the checkout test']);
     await openAndListen(page, speech);
 
     // The marker, from the toolbar: the log's heading, then Tab.
-    await recordKeys(nvda.top);
-    await walkTo(nvda.nextHeadingAt(2), { words: 'checkout test' }, { max: 2 });
-    const toolbar = await recordKeys(nvda.tab);
+    await recordKeys(keys.top);
+    await walkTo(keys.nextHeadingAt(2), { words: 'checkout test' }, { max: 2 });
+    const toolbar = await recordKeys(pageKeys.tab);
     expect(toolbar).toSay({ words: 'Add marker' });
-    await recordKeys(nvda.enter);
+    await recordKeys(pageKeys.enter);
     const label = page.getByRole('textbox', { name: 'Label' });
     await expect(label).toBeFocused();
     await speech.record(() => label.fill('step 3'));
     // What the returning focus says is log-actions.spec.ts's; here only that it returns.
-    await recordKeys(nvda.enter);
+    await recordKeys(pageKeys.enter);
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Add marker', exact: true })).toBeFocused();
     expect(await getEntries(bridge)).toContainEqual(
@@ -155,15 +155,15 @@ localTest(
 
     // The speech outside sessions, from the list: back with Shift+Tab to its selected option, the
     // live session (focus mode), then the arrows and Enter.
-    const back = await recordKeys(nvda.shiftTab);
+    const back = await recordKeys(pageKeys.shiftTab);
     expect(back).toSay({ words: 'checkout test' });
     // The live session first, then the pinned "Records outside sessions".
     const outside = page
       .getByRole('listbox', { name: 'Session to show' })
       .getByRole('option', { name: /^Records outside sessions/ });
-    await recordKeys(nvda.down);
+    await recordKeys(pageKeys.down);
     await expect(outside).toBeFocused();
-    const chosen = await recordKeys(nvda.enter);
+    const chosen = await recordKeys(pageKeys.enter);
     expect(chosen).toSay(/(?<!\bnot )\bselected\b/i);
     await expect(outside).toHaveAttribute('aria-selected', 'true');
     await expect(
