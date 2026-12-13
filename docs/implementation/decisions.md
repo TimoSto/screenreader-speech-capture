@@ -1581,6 +1581,18 @@ expected. Only an unanswered gap holds up the steps that depend on it.
 The skills write the local settings and reports themselves, in a folder next to the client's state, until
 the client stores them.
 
+## A saved run keeps its raw transcript
+
+A report quotes the speech the auditor picked, next to the auditor's verdicts, and the bridge keeps a
+session only in memory, until a restart or a full buffer. A judge in a fresh context
+([#669](https://github.com/TimoSto/screenreader-speech-capture/issues/669)) and a regression diff
+([#670](https://github.com/TimoSto/screenreader-speech-capture/issues/670)) need the speech itself,
+not that reading. So a run that saves its report also saves the session as `speech --json` prints it,
+noise included: cleaning it would take the same judgement the reader must not inherit, and the step
+markers already structure it. It is never redacted, as it stays local like the report. Only saved
+runs keep one, so no new place holds speech
+([where](../../packages/client/skills/references/local-data.md#the-transcript)).
+
 ## Tests from an audit assert the outcome, not the transcript
 
 `write-playwright-tests` needs a finished audit: only a run shows which keys reach a step and that the

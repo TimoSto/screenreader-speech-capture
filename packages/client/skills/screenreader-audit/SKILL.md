@@ -205,13 +205,15 @@ concluding the page is broken.
 ## Step 6: Report
 
 Run `client session end <your id> --json`. It ends only your session: on `"ended": false` someone
-else's is running or yours is already over, so leave it. Then follow
+else's is running or yours is already over, so leave it. If the report will be saved (a dossier run, or
+a file the user asked for), save [the transcript](../references/local-data.md#the-transcript) now. Then follow
 [the report template](references/report-template.md) (read it first), keeping **page findings**
 apart from **environment doubts**. Say plainly what you could not verify, including rehearsal
 suspicions the run didn't confirm. Give the report in the chat.
 
 - **With a dossier:** also save it and follow [after the report](references/dossier-run.md#after-the-report).
-- **Without one:** write a file only if the user asks for one, at a path they name. Offer once to keep
+- **Without one:** write a file only if the user asks for one, at a path they name, and the transcript
+  next to it. Offer once to keep
   what you learned as a dossier with the `dossier-author` skill, so the next run needn't ask.
 
 If the workflow will be checked again, say once that the `write-playwright-tests` skill can turn this run

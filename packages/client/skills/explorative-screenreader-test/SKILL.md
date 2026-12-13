@@ -122,7 +122,7 @@ the depth didn't allow it, and the reason is noted.
 
 ## Step 6: Write it down
 
-1. `client session end <id> --json`.
+1. `client session end <id> --json`, then save [the transcript](../references/local-data.md#the-transcript).
 2. Write the report by [the report template](references/report-template.md) (read it first) and save it
    as [local data](../references/local-data.md) says, under `explore` in place of a workflow.
 3. **With a dossier:** write each proposal as a new workflow file, as
