@@ -90,6 +90,8 @@ It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor
 - **Test client**: a TypeScript library with a Playwright fixture (`waitForOutput('Submit, button')`) and a CLI for scripts and AI agents.
 - **Remote browser** on the screen reader's machine through a Playwright server and Playwright MCP.
 - **Native input** for screen reader commands (`Insert+T`, browse mode `H`) that Playwright can't send.
+- **Agent skills** for Claude Code (a plugin): audit a page with NVDA or JAWS, explore it by ear, write
+  app dossiers, and turn an audit into Playwright tests ([Agent skills](docs/usage/agents.md#agent-skill)).
 
 ## Requirements
 
@@ -247,7 +249,8 @@ Next: [Setting up a test project](docs/usage/client.md#setting-up-a-test-project
 
 For an **AI agent**: point its MCP client at `http://<vm>:5151/playwright-mcp` to drive the browser,
 and give it the CLI to send screen reader commands and read what was said:
-[Agent setup](docs/usage/agents.md#setup).
+[Agent setup](docs/usage/agents.md#setup). Or install the [skills](docs/usage/agents.md#agent-skill),
+which do this loop for it.
 
 ## Documentation
 
