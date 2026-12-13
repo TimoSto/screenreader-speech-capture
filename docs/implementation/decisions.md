@@ -92,6 +92,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The audit asks what only the user can decide](#the-audit-asks-what-only-the-user-can-decide) ([#667](https://github.com/TimoSto/screenreader-speech-capture/issues/667))
 - [Tests from an audit assert the outcome, not the transcript](#tests-from-an-audit-assert-the-outcome-not-the-transcript) ([#349](https://github.com/TimoSto/screenreader-speech-capture/issues/349))
 - [Exploring proposes drafts, it doesn't judge](#exploring-proposes-drafts-it-doesnt-judge) ([#668](https://github.com/TimoSto/screenreader-speech-capture/issues/668))
+- [The transcript judge listens in a fresh context and claims no sound](#the-transcript-judge-listens-in-a-fresh-context-and-claims-no-sound) ([#669](https://github.com/TimoSto/screenreader-speech-capture/issues/669))
 
 **Web UI**
 
@@ -1648,3 +1649,19 @@ in the skill's text.
 The user picks the tasks after hearing the outline. A budget of presses or time would stop at an
 arbitrary point, and a fixed number of tasks would choose for them.
 
+## The transcript judge listens in a fresh context and claims no sound
+
+The auditor judges speech it heard against a plan it agreed, so a second reading in the same context
+tends to agree with the first. `evaluate-as-blind-user` therefore always runs in its own subagent
+(`context: fork` with the plugin's `blind-listener` agent): it doesn't see the conversation, and it
+reads the transcript, the header lines of the reports and the dossier's workflow, never the report's
+steps, findings or decisions. The workflow is the intended flow, not anyone's reading of the run, and
+without it the judge couldn't say that an order is wrong or that something nobody must miss never
+came. The agent's tools leave out Edit and MCP, so Claude Code, not the text, keeps it away from the
+browser and from other files; it writes only its `.judge.md` next to the transcript.
+
+A model reading text knows nothing about timing, pauses or pitch. So every report has a section that
+says what it can't judge, and findings are "likely issue" or "worth a listen", never "fails": the
+judge didn't hear the run, and the page may be fine. It has no run guard, as it touches neither the VM
+nor the browser; a test pins that its tools stay that way. Whether a model keeps to these limits is a
+case for the evals ([#673](https://github.com/TimoSto/screenreader-speech-capture/issues/673)).

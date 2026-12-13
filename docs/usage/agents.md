@@ -202,8 +202,9 @@ claude plugin install screenreader-speech-capture@screenreader-testing
 
 The skills are then `/screenreader-speech-capture:screenreader-audit`,
 `/screenreader-speech-capture:dossier-author`,
-`/screenreader-speech-capture:write-playwright-tests` and
-`/screenreader-speech-capture:explorative-screenreader-test`. The plugin installs
+`/screenreader-speech-capture:write-playwright-tests`,
+`/screenreader-speech-capture:explorative-screenreader-test` and
+`/screenreader-speech-capture:evaluate-as-blind-user`. The plugin installs
 neither the CLI nor the [MCP registration](#setup).
 
 The plugin has no version of its own: it is versioned by commit. Claude Code doesn't update a
@@ -255,7 +256,7 @@ Claude Code hook (`guard pre-tool-use` / `post-tool-use` of the [client CLI](cli
 sees tool calls, not their effect, so it blocks only what it can tell for certain
 ([why](../implementation/decisions.md#the-run-guard-blocks-what-it-can-see-for-certain)). The skills
 install it in their frontmatter (`skills/scripts/guard.mjs` starts the globally installed client) and
-declare each run. So the skills need the [global install](#setup): without the client, or with one
+declare each run; `evaluate-as-blind-user` touches neither the VM nor the browser and has none. So the skills need the [global install](#setup): without the client, or with one
 that predates `guard`, the hook denies Playwright MCP's browser tools, `press`, `click` and `approve`,
 and lets everything else through, so the client can still be installed.
 
@@ -364,6 +365,26 @@ tasks it can name from them. You pick the ones to explore, and it does them by k
   ([why](../implementation/decisions.md#exploring-proposes-drafts-it-doesnt-judge)). What it heard that a
   person relying on speech would miss goes into the report, and into the draft as something nobody must
   miss, so that a later audit judges it.
+
+### Judging a transcript: `evaluate-as-blind-user`
+
+The fifth skill reads the speech of a saved run, as someone who only hears it, and reports what a
+listener would likely miss or stumble over. It needs no VM.
+
+- **Input:** a saved run (`app/workflow`, the newest or a named date, also explorative runs), a
+  `.speech.json` or a Playwright `speech-transcript` attachment, or a session id the bridge still has.
+  Without one, it lists the newest runs and asks.
+- **Independent:** it always runs in its own subagent, without the conversation. It reads the
+  transcript, the header lines of the run's report and the dossier's workflow, never the report's steps
+  or findings ([why](../implementation/decisions.md#the-transcript-judge-listens-in-a-fresh-context-and-claims-no-sound)).
+- **Limits:** it judges text, not sound: missing names, roles and states, repetitions and very long
+  announcements, an order that doesn't match the workflow, and what nobody must miss but never came.
+  Timing, pauses, pitch and the voice need a person, and the report says so. Findings are "likely
+  issue" or "worth a listen".
+- **Comparison** with an earlier run only when you name one.
+- **Output:** a saved run gets `<date-time>.judge.md` next to its transcript, in the
+  [local folder](dossiers.md#what-stays-local); for a file elsewhere or a session id, it answers in the
+  chat.
 
 ### Without the plugin
 

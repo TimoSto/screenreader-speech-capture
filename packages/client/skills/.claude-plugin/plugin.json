@@ -5,7 +5,8 @@
     "./screenreader-audit",
     "./dossier-author",
     "./write-playwright-tests",
-    "./explorative-screenreader-test"
+    "./explorative-screenreader-test",
+    "./evaluate-as-blind-user"
   ],
   "author": { "name": "TimoSto" },
   "license": "MIT",
