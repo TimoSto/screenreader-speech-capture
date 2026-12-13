@@ -118,7 +118,8 @@ GitHub issues. This file only tracks milestones.
 - [x] Skill that explores a page by ear and proposes draft workflows: `explorative-screenreader-test`
       ([Agents](usage/agents.md#exploring-by-ear-explorative-screenreader-test))
 - [x] Desktop notification when a skill waits for the user ([Agents](usage/agents.md#notifications))
-- [ ] Skills that test from dossiers, keep the local data and enforce a run mode
+- [x] Skills that test from dossiers, keep the local data and enforce a run mode
+      ([Run modes](usage/agents.md#run-modes))
 - [ ] `install-skill` command (ship the skill in the npm package and copy it into `.claude/skills`)
 - [ ] Subagent definitions (for example `a11y-screenreader-tester`)
 

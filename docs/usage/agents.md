@@ -10,7 +10,8 @@ Flows: [Agents](flows/agents.md).
 
 On the agent's machine, with the [VM set up](vm-setup.md#checklist):
 
-1. Install the CLI, pinned, and store the bridge's URL ([Running the CLI](client.md#running-the-cli),
+1. Install the CLI globally, pinned (the agent skills need the global install), and store the
+   bridge's URL ([Running the CLI](client.md#running-the-cli),
    [Bridge URL](client.md#bridge-url)):
 
    ```bash
@@ -253,8 +254,10 @@ A rule in a skill's text is a request; the run guard enforces the few that matte
 Claude Code hook (`guard pre-tool-use` / `post-tool-use` of the [client CLI](client-cli.md#commands)) and
 sees tool calls, not their effect, so it blocks only what it can tell for certain
 ([why](../implementation/decisions.md#the-run-guard-blocks-what-it-can-see-for-certain)). The skills
-install it in their frontmatter and declare each run *(planned,
-[M6](../ROADMAP.md#m6-agents-))*.
+install it in their frontmatter (`skills/scripts/guard.mjs` starts the globally installed client) and
+declare each run. So the skills need the [global install](#setup): without the client, or with one
+that predates `guard`, the hook denies Playwright MCP's browser tools, `press`, `click` and `approve`,
+and lets everything else through, so the client can still be installed.
 
 | Mode | Allows |
 |---|---|
@@ -313,8 +316,8 @@ and questions files and [validates](dossiers.md#validate) them, so the client mu
 - It needs no bridge, VM or screen reader, as it
   [doesn't listen](../implementation/decisions.md#writing-a-dossier-doesnt-listen-to-the-screen-reader):
   any Playwright MCP works. To sign in, you need to see its browser.
-- It only looks, and asks before anything that submits, saves, sends or deletes. These are rules in
-  the skill's text, nothing enforces them yet *(planned, [M6](../ROADMAP.md#m6-agents-))*.
+- It only looks, and asks before anything that submits, saves, sends or deletes. Its run is
+  `read-only` unless you allow test data on a test system, enforced by the [run guard](#run-modes).
 - What you don't know goes to `questions.md`.
 - It offers the page's subpages once and describes the ones you pick, each in its own file. It doesn't
   crawl the app.
@@ -350,8 +353,8 @@ tasks it can name from them. You pick the ones to explore, and it does them by k
   `test`, and after one yes per run, it also types made-up test data and submits forms, also invalid ones
   on purpose. On production, or an address whose kind you haven't stated, it only looks. An action in
   the app's `destructive` list, or one that deletes, sends, pays or orders, needs your yes each time.
-  These are rules in the skill's text; nothing enforces them yet *(planned,
-  [#664](https://github.com/TimoSto/screenreader-speech-capture/issues/664))*.
+  The [run guard](#run-modes) enforces the depth: **fill** needs your [approval](#approvals) of the
+  address; the yes per run and the `destructive` actions stay rules in the skill's text.
 - **With a dossier:** it adds each explored task as a new workflow with
   [`draft: true`](dossiers.md#workflows), and open points to `questions.md`. It changes no other file.
   You accept a draft by deleting that line; until then the audit runs it only when you name it.

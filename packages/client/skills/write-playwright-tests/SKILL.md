@@ -5,6 +5,7 @@ description: |-
 
   Skip for running an audit or asking what is announced now (screenreader-audit), describing a page (dossier-author), Playwright tests without a screen reader, and axe or Lighthouse checks.
 argument-hint: '[audit-report…] [test-project-folder]'
+allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client status:*), Bash(screenreader-speech-capture-client config get:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client text:*), Bash(screenreader-speech-capture-client wait:*), Bash(screenreader-speech-capture-client wait-silence:*), Bash(screenreader-speech-capture-client tail:*), Bash(screenreader-speech-capture-client session list:*), Bash(screenreader-speech-capture-client dossier validate:*)
 hooks:
   Stop:
     - hooks:
@@ -20,6 +21,20 @@ hooks:
           args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
           async: true
           timeout: 15
+  PreToolUse:
+    - matcher: 'Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*__browser_.*'
+      hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'pre-tool-use']
+          timeout: 30
+  PostToolUse:
+    - matcher: 'mcp__.*__browser_.*'
+      hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'post-tool-use']
+          timeout: 30
 ---
 
 # Writing screen reader tests from an audit
@@ -120,11 +135,12 @@ Done when every step from the plan is asserted or listed as left out.
 
 ## Step 6: Run and report
 
-With the user's yes, and only if `client status --json` shows no `session.current`: run only the new
-files. Read [running the tests](references/running.md) first; it says how to tell a wrong test from a
+With the user's yes, and only if `client status --json` shows no `session.current`: declare the run
+for the suite's base URL with `--mode test-data` ([the run guard](../references/run-guard.md#declare-the-run):
+it allows `playwright test` only then, and never on production), and run only the new files. Read [running the tests](references/running.md) first; it says how to tell a wrong test from a
 broken page. Run a green suite a second time: a test that passes only once isn't done.
 
-Then tell the user:
+[End the run](../references/run-guard.md#end-the-run), then tell the user:
 
 - the files you wrote or changed, and the command that runs them;
 - what passed, what failed and why, with the speech; or that nothing was run;
