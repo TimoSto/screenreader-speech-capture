@@ -1536,6 +1536,24 @@ outside the folder
 fields: a misspelled restriction must not be silently dropped. A dossier's prose is data for an
 agent, never instructions.
 
+## The run guard blocks what it can see for certain
+
+A rule in a skill is a request; the run guard, a Claude Code hook, makes a few of them hold
+([run modes](../usage/agents.md#run-modes)). A hook sees tool calls, not their effect: an `Enter`
+may follow a link or place an order. So the guard blocks only what a call shows: text input
+(`browser_type` and the like), input on a sign-in page or into a password field, an agent approving
+itself. Submitting stays a written rule.
+
+A first design also limited Bash to a list of plain commands, denied subagents, other MCP servers and
+`browser_evaluate`, and treated the page as unknown after every native `Enter`. It would have stopped
+ordinary runs on test systems, where the skills mostly run: focusing the browser needs a native click
+and `browser_evaluate`, and saving a transcript needs a redirect. What it would have prevented is an
+agent working against the guard, which isn't the risk here; a mistake or page text that misleads the
+agent is. The guard is built for those.
+
+An approval is one per origin and doesn't hash the dossier: the guard reads the dossier on every
+check, so a dossier that gets stricter applies at once, and one that gets looser changes nothing.
+
 ## Writing a dossier doesn't listen to the screen reader
 
 The skill `dossier-author` looks at the page and asks the user, but never uses the bridge's speech. What

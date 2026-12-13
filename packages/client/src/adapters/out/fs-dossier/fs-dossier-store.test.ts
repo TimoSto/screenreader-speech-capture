@@ -54,6 +54,20 @@ describe('FsDossierStore', () => {
     ).toEqual(['apps/shop/workflows/order.md: missing required field `page`']);
   });
 
+  it('checks loginPaths in app.md and loginHosts in a shared note', async () => {
+    expect(
+      await problems({
+        'apps/shop/app.md': `${APP.slice(0, -4)}loginPaths: [/login, login, //x]\n---\n`,
+        'shared/sso.md':
+          '---\ndossier: 1\nloginHosts:\n  sso.example: sign-in\n  https://x.example: bad\n---\n',
+      }),
+    ).toEqual([
+      'apps/shop/app.md: `loginPaths.1`: must start with one "/", relative to the base URL',
+      'apps/shop/app.md: `loginPaths.2`: must start with one "/", relative to the base URL',
+      'shared/sso.md: `loginHosts.https://x.example`: must be a host name, without a scheme or path',
+    ]);
+  });
+
   it('accepts a draft workflow, and only `draft: true`', async () => {
     const files = (draft: string) => ({
       'apps/shop/app.md': APP,

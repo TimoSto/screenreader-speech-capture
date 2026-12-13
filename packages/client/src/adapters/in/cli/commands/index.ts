@@ -1,6 +1,7 @@
 import type { Command } from '../command.js';
 import { config } from './config.js';
 import { dossier } from './dossier.js';
+import { approve, guard } from './guard.js';
 import { click, focus, press } from './input.js';
 import { session } from './session.js';
 import { clear, mark, speech, status, tail, text, wait, waitSilence } from './speech.js';
@@ -11,6 +12,7 @@ export const COMMAND_GROUPS: readonly Readonly<Record<string, Command>>[] = [
   { focus, click, press },
   { config },
   { dossier },
+  { guard, approve },
 ];
 
 export const COMMANDS: Readonly<Record<string, Command>> = Object.fromEntries(

@@ -20,10 +20,10 @@ Unknown fields are errors. Leave out what you don't know.
 
 | File | Required | Optional |
 |---|---|---|
-| `app.md` | `dossier: 1`, `environments:` (name → `test` or `production`) | `uiLanguage`, `uses: [note]`, `productionHosts: [host]`, `destructive: [action]` |
+| `app.md` | `dossier: 1`, `environments:` (name → `test` or `production`) | `uiLanguage`, `uses: [note]`, `productionHosts: [host]`, `destructive: [action]`, `loginPaths: [/login]` (where the user signs in, relative to the base URL) |
 | page | – (no front matter needed) | `path: /cart`, relative to the base URL |
 | workflow | `page:` (a file name in `pages/`, without `.md`) | `read-only: true` if it changes no data, `notes: [note]`, `draft: true` ([drafts](#drafts)) |
-| shared note | `dossier: 1` | – |
+| shared note | `dossier: 1` | `loginHosts:` (host → what it is, `sso.example: company sign-in`) for a sign-in |
 
 `destructive` lists the actions no test may trigger without approval, in the words of the UI. A
 missing one can cost real data, so ask for it rather than guess. Only list an environment or a

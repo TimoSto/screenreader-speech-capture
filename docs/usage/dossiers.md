@@ -42,6 +42,7 @@ uiLanguage: en
 uses: [company-sso, shell]
 productionHosts: [shop.example.com]
 destructive: [Place order]
+loginPaths: [/login]
 ---
 ```
 
@@ -53,6 +54,7 @@ destructive: [Place order]
 | `uses` | no | The [shared notes](#shared-notes) that apply to the app. |
 | `productionHosts` | no | Hosts (`shop.example.com`, with a port if needed) that are never a test system. |
 | `destructive` | no | Actions a run must not trigger without the user's approval, in the words of the UI. |
+| `loginPaths` | no | Paths under the base URL where the user signs in (`/login`). The [run guard](agents.md#run-modes) blocks every input there. |
 
 ### Pages
 
@@ -99,7 +101,20 @@ rule can supply:
 ### Shared notes
 
 One kind of file for what several apps have in common: a component of the design system, the
-company sign-in, the shell layout most apps sit in. Its front matter is `dossier: 1`. A note can't
+company sign-in, the shell layout most apps sit in. Its front matter is `dossier: 1`, and a note
+about a sign-in lists its hosts, with what each one is:
+
+```yaml
+---
+dossier: 1
+loginHosts:
+  login.company.example: cloud sign-in
+  sso.company.local: on-premises sign-in
+---
+```
+
+The [run guard](agents.md#run-modes) blocks input on the `loginHosts` of every note an app `uses`,
+which host a deployment signs in on doesn't matter. A note can't
 list other notes, and an app doesn't inherit anything from another app. Test the shell's own
 workflows in a folder of its own under `apps/`.
 
@@ -137,11 +152,10 @@ state folder (`~/.local/state`, on Windows `%LOCALAPPDATA%`):
 | Base URLs | Per app and environment, asked once. The user confirms the environment an address belongs to. An address that isn't stored counts as production. |
 | Screen reader | NVDA or JAWS, its language and verbosity, per bridge. Each report records them. |
 | Runs | One report per run, per app and workflow (an explorative run's under `explore`), its transcript next to it (the session's speech and markers, unedited, as `<date-time>.speech.json`), and a log of which findings were accepted, rejected or edited. |
+| Approvals | The origins a person allowed `test-data` on, with [`approve`](agents.md#approvals); the [run guard](agents.md#run-modes) reads them. |
 
-*(planned, [M6](../ROADMAP.md#m6-agents-))* Approvals: what the user allows beyond the dossier, asked
-again when the dossier's restrictions change. Until then, every run asks before it changes data. Also
-planned: the client's [config file](client.md#bridge-url) holds these settings, and old reports are
-pruned with their transcripts (the last 5 per workflow, the latest accepted one and pinned ones are kept).
+*(planned, [M6](../ROADMAP.md#m6-agents-))* The client's [config file](client.md#bridge-url) holds
+these settings, and old reports are pruned with their transcripts (the last 5 per workflow, the latest accepted one and pinned ones are kept).
 
 If the folder is a git clone, skills don't pull, but say when it is behind its remote.
 

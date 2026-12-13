@@ -386,3 +386,8 @@ export class ClientConfigError extends Error {
 export class DossierReadError extends Error {
   override name = 'DossierReadError';
 }
+
+/** A run can't be declared or approved as asked, or the guard's files can't be read. */
+export class GuardError extends Error {
+  override name = 'GuardError';
+}

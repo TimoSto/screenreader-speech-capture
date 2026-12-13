@@ -2,7 +2,13 @@
 import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import { hostname } from 'node:os';
 import packageJson from '../../package.json' with { type: 'json' };
-import { createClientConfig, createDossierValidator, SpeechCaptureClient } from '../main.js';
+import { text } from 'node:stream/consumers';
+import {
+  createClientConfig,
+  createDossierValidator,
+  createRunGuard,
+  SpeechCaptureClient,
+} from '../main.js';
 import { closedPipe } from '../adapters/in/cli/closed-pipe.js';
 import { SESSION_ENV } from '../adapters/in/cli/options.js';
 import { EXIT, runCli } from '../adapters/in/cli/run.js';
@@ -44,6 +50,9 @@ process.exitCode = await runCli(process.argv.slice(2), {
   speech: client,
   input: client,
   dossiers: createDossierValidator,
+  guard: () => createRunGuard(process.env),
+  readStdin: () => text(process.stdin),
+  stdinIsTty: process.stdin.isTTY === true,
   stdout: (text) => process.stdout.write(text),
   stderr: (text) => process.stderr.write(text),
   version: packageJson.version,

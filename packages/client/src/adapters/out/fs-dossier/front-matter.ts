@@ -9,6 +9,10 @@ const name = v.pipe(v.string(), v.check(isDossierName, 'must be a lowercase keba
 const names = v.array(name);
 const text = v.pipe(v.string(), v.trim(), v.minLength(1, 'must not be empty'));
 const version = v.literal(DOSSIER_VERSION, `must be ${DOSSIER_VERSION}`);
+const host = v.pipe(
+  v.string(),
+  v.regex(/^[a-z0-9.-]+(:\d+)?$/i, 'must be a host name, without a scheme or path'),
+);
 
 const SCHEMAS = {
   app: v.strictObject({
@@ -19,15 +23,16 @@ const SCHEMAS = {
     ),
     uiLanguage: v.optional(text),
     uses: v.optional(names),
-    productionHosts: v.optional(
+    productionHosts: v.optional(v.array(host)),
+    destructive: v.optional(v.array(text)),
+    loginPaths: v.optional(
       v.array(
         v.pipe(
           v.string(),
-          v.regex(/^[a-z0-9.-]+(:\d+)?$/i, 'must be a host name, without a scheme or path'),
+          v.regex(/^\/(?!\/)[^?#\s]*$/, 'must start with one "/", relative to the base URL'),
         ),
       ),
     ),
-    destructive: v.optional(v.array(text)),
   }),
   page: v.strictObject({
     dossier: v.optional(version),
@@ -42,7 +47,7 @@ const SCHEMAS = {
     notes: v.optional(names),
     draft: v.optional(v.literal(true, 'must be true: to accept the workflow, delete the line')),
   }),
-  note: v.strictObject({ dossier: version }),
+  note: v.strictObject({ dossier: version, loginHosts: v.optional(v.record(host, text)) }),
 };
 
 /** Keys that stand for something a dossier must never hold. */
@@ -103,11 +108,36 @@ export function readDocument(
   switch (kind) {
     case 'app': {
       const app = checked.output as v.InferOutput<typeof SCHEMAS.app>;
-      return { document: { kind, path, uses: app.uses ?? [] } };
+      return {
+        document: {
+          kind,
+          path,
+          uses: app.uses ?? [],
+          environments: app.environments,
+          productionHosts: (app.productionHosts ?? []).map((h) => h.toLowerCase()),
+          loginPaths: app.loginPaths ?? [],
+        },
+      };
     }
     case 'workflow': {
-      const { page, notes } = checked.output as v.InferOutput<typeof SCHEMAS.workflow>;
-      return { document: { kind, path, page, notes: notes ?? [], body: parts.body } };
+      const workflow = checked.output as v.InferOutput<typeof SCHEMAS.workflow>;
+      return {
+        document: {
+          kind,
+          path,
+          page: workflow.page,
+          notes: workflow.notes ?? [],
+          body: parts.body,
+          readOnly: workflow['read-only'] === true,
+        },
+      };
+    }
+    case 'note': {
+      const note = checked.output as v.InferOutput<typeof SCHEMAS.note>;
+      const loginHosts = Object.fromEntries(
+        Object.entries(note.loginHosts ?? {}).map(([h, label]) => [h.toLowerCase(), label]),
+      );
+      return { document: { kind, path, loginHosts } };
     }
     default:
       return { document: { kind, path } };
