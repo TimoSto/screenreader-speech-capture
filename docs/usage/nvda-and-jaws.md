@@ -4,15 +4,24 @@ Where JAWS speaks, moves or waits differently from NVDA, as the bridge recorded 
 why a test that passes with one fails with the other, and what the project's own
 [screen reader tests](../../e2e/README.md) do about it. The keys are in
 [Screen reader keys](client.md#screen-reader-keys); what a test may assert is in
-[Writing robust tests](writing-tests.md). Their words for roles, states and containers, in English
-and German, are in the agent skill's
-[screen reader phrasing](../../packages/client/skills/references/screen-reader-phrasing.md).
+[Writing robust tests](writing-tests.md); their words are in [What they say](#what-they-say).
 
 **Recorded with:** JAWS 2027 (`2027.2610.428`) and NVDA with their default settings, the desktop
 layout, in Chrome. The NVDA column is what the project's tests have relied on since they were
 written with NVDA; "Not seen" is something no NVDA recording of the project showed. Rows marked *not verified* are expectations from the documentation, not
 recordings: record the speech before you rely on them. Other versions, languages and verbosity
 settings can differ.
+
+## What they say
+
+The words each one adds to a page's text (roles, states, containers, positions, help texts), recorded
+in Chrome with default verbosity in December 2026. The program language picks them, not the voice or
+the page's `lang`. The agent skills read the same files:
+
+| | English | German |
+|---|---|---|
+| NVDA | [nvda-en.md](../../packages/client/skills/references/phrasing/nvda-en.md) | [nvda-de.md](../../packages/client/skills/references/phrasing/nvda-de.md) |
+| JAWS | [jaws-en.md](../../packages/client/skills/references/phrasing/jaws-en.md) | [jaws-de.md](../../packages/client/skills/references/phrasing/jaws-de.md) |
 
 ## After a page loads
 

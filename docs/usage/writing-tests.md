@@ -74,7 +74,8 @@ The wording around a name depends on the screen reader, its version, its languag
 verbosity: NVDA and JAWS say a role differently, and for an empty text field a German NVDA says
 `Name Eingabefeld Leer` where these docs show `Name, edit, blank`
 ([Limitations](limitations.md#screen-readers-and-platforms)). The phrases like
-`"Submit, button"` in these docs are examples, not verified output.
+`"Submit, button"` in these docs are examples, not verified output; the recorded words of NVDA and
+JAWS in English and German are in [NVDA and JAWS](nvda-and-jaws.md#what-they-say).
 
 - **Assert on the accessible names, states and texts your page sets**, such as `/Send order/` or
   `/required/` in the right language, not on role words or punctuation. The same assertion then

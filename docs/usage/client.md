@@ -301,9 +301,8 @@ projects: [
 **JAWS is experimental:** its keys come from its documentation and haven't all been tried on a VM
 (a wrong one is fixed in a release). What the screen reader *says* (its words for the end of a list,
 a role or a landmark) isn't part of this: it depends on the version, the verbosity and the language
-([Assert on what the page controls](writing-tests.md#assert-on-what-the-page-controls)). The agent
-skill's [screen reader phrasing](../../packages/client/skills/references/screen-reader-phrasing.md)
-lists the words of NVDA and JAWS in English and German.
+([Assert on what the page controls](writing-tests.md#assert-on-what-the-page-controls)). The recorded
+words of NVDA and JAWS in English and German are in [NVDA and JAWS](nvda-and-jaws.md#what-they-say).
 
 ### Adding it to an existing suite
 
