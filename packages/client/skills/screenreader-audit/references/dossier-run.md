@@ -45,8 +45,8 @@ on its own.
 
 One message, one reply:
 
-1. the address, environment and screen reader you use: its version, speech language, verbosity and
-   keyboard layout, with your best guess for what nobody has said;
+1. the address, environment and screen reader you use: its version, program language, voice
+   language, verbosity and keyboard layout, with your best guess for what nobody has said;
 2. the plan: each step with its outcome and the announcement you derived;
 3. the differences, each with "is this a bug, or is the dossier out of date?";
 4. the [gaps](#gaps) this plan depends on, each with your suggestion.

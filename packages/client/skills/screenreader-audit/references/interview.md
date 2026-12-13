@@ -24,9 +24,9 @@ dossier.
 
 - **Workflow**: the exact start state and end goal ("add item to cart, reach confirmation").
   Which steps, in which order? Happy path only, or also errors (empty required field, invalid input)?
-- **Screen reader**: NVDA or JAWS (the bridge doesn't say, so ask), version, its program language
-  (which decides its words, not the voice: [phrasing](../../references/screen-reader-phrasing.md)), speech language,
-  verbosity, desktop or laptop keyboard layout. Wording depends on these, so assertions should match
+- **Screen reader**: NVDA or JAWS (the bridge doesn't say, so ask), version, program language
+  (which decides its words), voice language, verbosity, desktop or laptop keyboard layout
+  ([the screen reader's setup](../../references/screen-reader-phrasing.md#the-screen-readers-setup)). Wording depends on these, so assertions should match
   meaning (`--regex` or `--normalize`), not exact strings.
 - **Navigation style**: sequential Tab/keyboard flow, screen reader browse mode (headings/landmarks/
   forms), or both?

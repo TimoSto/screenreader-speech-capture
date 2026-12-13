@@ -12,6 +12,22 @@ announcements or judge a transcript:
 
 Another program language: take the English file for the meaning and expect other words.
 
+## The screen reader's setup
+
+The bridge reports none of this, so ask the user, keep it in `settings.md`
+([local data](local-data.md#settingsmd)) and name it in every report header, in this order:
+
+- **NVDA or JAWS** and its **version**. The user finds it in the screen reader's menu (NVDA: Help →
+  About; JAWS: Help → About JAWS); otherwise write "version unknown". Don't open the menu yourself.
+- **Program language:** the language of its menus and messages. It picks the words for roles and
+  states, so it picks the file above.
+- **Voice language:** the language the voice reads in. It can differ from the program language (an
+  English voice with a German NVDA says "Überschrift, Ebene 1").
+- **Verbosity** and the **keyboard layout** (desktop or laptop).
+
+When nobody knows the program language, the first role word in the captured speech shows it
+("Fenster", "Überschrift": German). Use it as a guess, say so, and ask the user to confirm it.
+
 ## Using the words
 
 - **An expected announcement** is the page's text as written plus the screen reader's words from

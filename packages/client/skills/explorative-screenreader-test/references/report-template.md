@@ -5,7 +5,7 @@ a dossier from it later, so keep the section names.
 
 ```
 # Explorative screen reader test: <page>
-Page: <url> | Screen reader: <NVDA/JAWS, version, speech language, verbosity> | Bridge: <url> | Session id: <id>
+Page: <url> | Screen reader: <NVDA/JAWS, version, program language, voice language, verbosity> | Bridge: <url> | Session id: <id>
 Dossier: <folder, app/page, the folder's git commit if it has one; or "none (URL-only run)"> | Environment: <name, test or production, or "unknown">
 Depth: <look | fill, and who allowed it>
 

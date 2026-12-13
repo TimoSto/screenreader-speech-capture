@@ -105,11 +105,11 @@ and say in the report that only these were tested.
   saved, sent or deleted.
   1. Step 0 in full.
   2. From Step 1, ask only for what you don't know: the page URL, the login if it needs one, and
-     NVDA or JAWS, with its speech language and verbosity.
+     NVDA or JAWS, with its program language and verbosity.
   3. Skip Steps 2 and 3. Say in a sentence or two what you will press and what you expect to hear
      (from the visible UI, the specs or the user, never from the DOM), then go on without waiting.
   4. Run Steps 4 and 5, then end the session as in Step 6.
-  5. Answer in the chat instead of Step 6's report: the screen reader with its speech language
+  5. Answer in the chat instead of Step 6's report: the screen reader with its program language
      and verbosity, the quoted speech with `seq` numbers and the session id, your verdict, and what you
      didn't verify.
 
@@ -163,8 +163,9 @@ where the page differs from it.
 With a dossier, send its [plan message](references/dossier-run.md#the-plan-message) instead of an
 interview. Without one, show the user what the rehearsal found, then interview them by
 [the interview guide](references/interview.md) (read it first). Always settle whether it is **NVDA
-or JAWS**, and its version, **speech language** and **verbosity** (the guide's "Screen reader"
-topic): the bridge doesn't say, and the wording of every expected announcement depends on them.
+or JAWS**, and its version, **program language**, voice language and **verbosity**
+([the screen reader's setup](../references/screen-reader-phrasing.md#the-screen-readers-setup)):
+the bridge doesn't say, and the wording of every expected announcement depends on them.
 The interview is done only when every step has a start state, an action, an **outcome** with its source
 (visible UI, spec, dossier or user) and a pass criterion, and no decision is left open. Don't fill a gap
 with your own assumption unless the user accepts it.

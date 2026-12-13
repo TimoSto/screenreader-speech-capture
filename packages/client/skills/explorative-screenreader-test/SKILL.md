@@ -89,7 +89,8 @@ settings or by asking:
     explore now, run without a dossier: this run writes a report only, and `dossier-author` can start
     from it later.
 - **Without a dossier**, the run is a *URL-only run*: nothing is written into any dossier folder.
-- **NVDA or JAWS**, with its version, speech language and verbosity.
+- **NVDA or JAWS**, with its version, program language, voice language and verbosity
+  ([the screen reader's setup](../references/screen-reader-phrasing.md#the-screen-readers-setup)).
 
 Done when you know the page, its address, whether a dossier backs the run, and the screen reader.
 

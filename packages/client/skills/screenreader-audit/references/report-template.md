@@ -2,7 +2,7 @@
 
 ```
 # Screen reader test: <task name>
-Page: <url> | Screen reader: <NVDA/JAWS, version, speech language, verbosity; "unknown" for what the user can't say> | Bridge: <url> | Session id: <id>
+Page: <url> | Screen reader: <NVDA/JAWS, version, program language, voice language, verbosity; "unknown" for what the user can't say> | Bridge: <url> | Session id: <id>
 WCAG: <version the references use, 2.2 unless the user named another>
 Dossier: <app/workflow, the folder's git commit if it has one; or none> | Environment: <name, test or production>
 
