@@ -1,6 +1,7 @@
 // Shows a desktop notification when Claude waits for the user. The skills' frontmatter runs it as a
 // Claude Code hook, with the hook's input as JSON on stdin. It must never disturb the run: whatever
 // fails here, it prints nothing and exits 0. SR_SPEECH_NOTIFY=off turns it off.
+// Usage and limits: docs/usage/agents.md#notifications
 import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { text } from 'node:stream/consumers';
@@ -12,27 +13,30 @@ import { pathToFileURL } from 'node:url';
 const MAX_BODY = 200;
 const TIMEOUT_MS = 10_000;
 
+/** The start of every title; skills/references/speech.md tells the agent not to judge it. */
+export const TITLE = 'Claude needs you';
+
+/** The values of an `SR_SPEECH_*` switch that turn it off (docs/usage/configuration.md). */
+const OFF = ['0', 'false', 'no', 'off'];
+
 /** A question mark that ends a sentence, not one inside a URL. */
 const QUESTION_END = /[?？؟](?=["'”’»)*_`\]]*(?:\s|$))/g;
-
-/** Background work after which Claude goes on by itself. A shell isn't: it can be a dev server. */
-const RESUMING_TASKS = ['subagent', 'workflow'];
 
 /**
  * @param {unknown} value
  * @returns {Record<string, unknown>}
  */
-const record = (value) =>
+const asRecord = (value) =>
   typeof value === 'object' && value !== null ? /** @type {Record<string, unknown>} */ (value) : {};
 
 /** @param {unknown} value */
-const string = (value) => (typeof value === 'string' ? value : '');
+const asString = (value) => (typeof value === 'string' ? value : '');
 
 /**
  * @param {unknown} value
  * @returns {unknown[]}
  */
-const list = (value) => (Array.isArray(value) ? value : []);
+const asList = (value) => (Array.isArray(value) ? value : []);
 
 /**
  * One line without markdown marks and control characters.
@@ -47,6 +51,19 @@ const plain = (markdown) =>
     .trim();
 
 /**
+ * At most MAX_BODY characters, with an ellipsis where it was cut.
+ * @param {string} text
+ * @param {'start' | 'end'} keep
+ */
+function truncate(text, keep) {
+  const chars = [...text];
+  if (chars.length <= MAX_BODY) return text;
+  return keep === 'end'
+    ? `…${chars.slice(1 - MAX_BODY).join('')}`
+    : `${chars.slice(0, MAX_BODY - 1).join('')}…`;
+}
+
+/**
  * The last paragraph that asks something, up to its last question. Too long, it loses its start:
  * the question is at the end.
  * @param {string} message
@@ -56,16 +73,14 @@ function lastQuestion(message) {
   for (const paragraph of paragraphs.reverse()) {
     const end = [...paragraph.matchAll(QUESTION_END)].at(-1);
     if (!end) continue;
-    const chars = [...plain(paragraph.slice(0, end.index + 1))];
-    return chars.length > MAX_BODY ? `…${chars.slice(1 - MAX_BODY).join('')}` : chars.join('');
+    return truncate(plain(paragraph.slice(0, end.index + 1)), 'end');
   }
   return undefined;
 }
 
 /** @param {string} message */
 function shorten(message) {
-  const chars = [...plain(message)];
-  return chars.length > MAX_BODY ? `${chars.slice(0, MAX_BODY - 1).join('')}…` : chars.join('');
+  return truncate(plain(message), 'start');
 }
 
 /**
@@ -74,25 +89,20 @@ function shorten(message) {
  */
 function bodyFor(input) {
   switch (input.hook_event_name) {
-    case 'Stop': {
-      const question = lastQuestion(string(input.last_assistant_message));
-      if (question) return question;
-      const resumes = list(input.background_tasks)
-        .map(record)
-        .some((task) => task.status === 'running' && RESUMING_TASKS.includes(string(task.type)));
-      return resumes ? undefined : 'Claude stopped and waits for you.';
-    }
+    // Only a turn that ends with a question: a finished report or a pause needs no alarm.
+    case 'Stop':
+      return lastQuestion(asString(input.last_assistant_message));
     // Before the question dialog too, not only before a tool that needs permission.
     case 'PermissionRequest': {
-      const toolInput = record(input.tool_input);
-      const tool = string(input.tool_name);
+      const toolInput = asRecord(input.tool_input);
+      const tool = asString(input.tool_name);
       if (tool === 'AskUserQuestion') {
-        const [first] = list(toolInput.questions);
-        return shorten(string(record(first).question)) || 'Claude has a question.';
+        const [first] = asList(toolInput.questions);
+        return shorten(asString(asRecord(first).question)) || 'Claude has a question.';
       }
       // An MCP tool is called mcp__<server>__<tool>.
       const name = tool.split('__').at(-1) || 'a tool';
-      const what = shorten(string(toolInput.description));
+      const what = shorten(asString(toolInput.description));
       return shorten(`Claude asks for permission to use ${name}${what && `: ${what}`}`);
     }
     default:
@@ -107,16 +117,16 @@ function bodyFor(input) {
  * @returns {Notification | undefined}
  */
 export function notificationFor(input, env) {
-  if (env.SR_SPEECH_NOTIFY?.toLowerCase() === 'off') return undefined;
-  const fields = record(input);
+  if (OFF.includes(env.SR_SPEECH_NOTIFY?.trim().toLowerCase() ?? '')) return undefined;
+  const fields = asRecord(input);
   const body = bodyFor(fields);
   if (!body) return undefined;
   const folder = plain(
-    string(fields.cwd)
+    asString(fields.cwd)
       .split(/[\\/]/)
       .findLast((part) => part !== '') ?? '',
   );
-  return { title: folder ? `Claude needs you (${folder})` : 'Claude needs you', body };
+  return { title: folder ? `${TITLE} (${folder})` : TITLE, body };
 }
 
 const APPLE_SCRIPT = [

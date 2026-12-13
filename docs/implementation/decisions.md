@@ -84,7 +84,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 
 - [The agent skill is a Claude Code plugin from this repo](#the-agent-skill-is-a-claude-code-plugin-from-this-repo) ([#191](https://github.com/TimoSto/screenreader-speech-capture/pull/191))
 - [Skills share references at the plugin root](#skills-share-references-at-the-plugin-root) ([#666](https://github.com/TimoSto/screenreader-speech-capture/issues/666))
-- [The skills notify through hooks in their frontmatter](#the-skills-notify-through-hooks-in-their-frontmatter)
+- [The skills notify through hooks in their frontmatter](#the-skills-notify-through-hooks-in-their-frontmatter) ([#771](https://github.com/TimoSto/screenreader-speech-capture/pull/771))
 - [One folder holds all app dossiers](#one-folder-holds-all-app-dossiers) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [A dossier restricts a run, only the user loosens it](#a-dossier-restricts-a-run-only-the-user-loosens-it) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
@@ -989,7 +989,8 @@ one while a permission prompt is open. The hooks are in each `SKILL.md`, not in 
 would notify in every session of everyone who has the plugin.
 
 - `Stop` covers the questions the skills ask as plain messages, `PermissionRequest` the permissions and the
-  question dialog. Claude Code 2.1.346 didn't run a `Notification` hook that a skill declares.
+  question dialog. A turn that ends without a question notifies nobody: a finished report or a pause
+  isn't urgent, and a notification at every turn's end would teach the user to ignore them. Claude Code 2.1.346 didn't run a `Notification` hook that a skill declares.
 - All run one Node script ([`notify.mjs`](../../packages/client/skills/scripts/notify.mjs)) without a shell, so
   quoting is the same on every system. The client needs Node anyway.
 - The question can quote the tested page, so its text reaches the system's notification command only as

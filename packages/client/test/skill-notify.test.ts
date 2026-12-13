@@ -4,25 +4,26 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { commandFor, notificationFor } from '../skills/scripts/notify.mjs';
+import { commandFor, notificationFor, TITLE } from '../skills/scripts/notify.mjs';
 
 const root = fileURLToPath(new URL('../skills', import.meta.url));
 
-const stop = (message: string, tasks: unknown[] = []) => ({
+const stop = (message: string) => ({
   hook_event_name: 'Stop',
   cwd: '/home/me/shop',
   last_assistant_message: message,
-  background_tasks: tasks,
 });
 const bodyOf = (input: unknown) => notificationFor(input, {})?.body;
 
 describe('notificationFor', () => {
   it('names the project folder, also of a Windows path', () => {
-    expect(notificationFor(stop('Done.'), {})?.title).toBe('Claude needs you (shop)');
-    expect(notificationFor({ ...stop(''), cwd: 'C:\\work\\shop\\' }, {})?.title).toBe(
+    expect(notificationFor(stop('Save?'), {})?.title).toBe('Claude needs you (shop)');
+    expect(notificationFor({ ...stop('Save?'), cwd: 'C:\\work\\shop\\' }, {})?.title).toBe(
       'Claude needs you (shop)',
     );
-    expect(notificationFor({ hook_event_name: 'Stop' }, {})?.title).toBe('Claude needs you');
+    expect(notificationFor({ ...stop('Save?'), cwd: undefined }, {})?.title).toBe(
+      'Claude needs you',
+    );
   });
 
   it('shows the last question of a message, as plain text', () => {
@@ -33,21 +34,18 @@ describe('notificationFor', () => {
 
   it('does not take a URL or code for a question', () => {
     const message = 'See https://shop.example/?page=2 for it.\n\n```\nreally?\n```';
-    expect(bodyOf(stop(message))).toBe('Claude stopped and waits for you.');
+    expect(bodyOf(stop(message))).toBeUndefined();
+  });
+
+  it('stays quiet when a turn ends without a question', () => {
+    expect(bodyOf(stop('Done. The report is in report.md.'))).toBeUndefined();
+    expect(bodyOf(stop(''))).toBeUndefined();
   });
 
   it('keeps the end of a long question', () => {
     const body = bodyOf(stop(`${'word '.repeat(100)}and may I save?`))!;
     expect([...body]).toHaveLength(200);
     expect(body).toMatch(/^….*and may I save\?$/);
-  });
-
-  it('stays quiet while background work will resume Claude, unless it asks', () => {
-    const subagent = [{ type: 'subagent', status: 'running' }];
-    expect(bodyOf(stop('Waiting for the agent.', subagent))).toBeUndefined();
-    expect(bodyOf(stop('May I save?', subagent))).toBe('May I save?');
-    expect(bodyOf(stop('Done.', [{ type: 'subagent', status: 'completed' }]))).toBeDefined();
-    expect(bodyOf(stop('Sign in, please.', [{ type: 'shell', status: 'running' }]))).toBeDefined();
   });
 
   it('shows the question of the question dialog', () => {
@@ -72,10 +70,13 @@ describe('notificationFor', () => {
     expect([...permission('Bash', { description: '😀'.repeat(300) })!]).toHaveLength(200);
   });
 
-  it('can be turned off', () => {
-    expect(notificationFor(stop('May I?'), { SR_SPEECH_NOTIFY: 'off' })).toBeUndefined();
-    expect(notificationFor(stop('May I?'), { SR_SPEECH_NOTIFY: 'OFF' })).toBeUndefined();
-    expect(notificationFor(stop('May I?'), { SR_SPEECH_NOTIFY: 'on' })).toBeDefined();
+  it('can be turned off like every SR_SPEECH_ switch', () => {
+    for (const value of ['off', 'OFF', '0', 'false', 'No ']) {
+      expect(notificationFor(stop('May I?'), { SR_SPEECH_NOTIFY: value }), value).toBeUndefined();
+    }
+    for (const value of ['on', '1', '']) {
+      expect(notificationFor(stop('May I?'), { SR_SPEECH_NOTIFY: value }), value).toBeDefined();
+    }
   });
 
   it('ignores input it does not know, and control characters', () => {
@@ -145,5 +146,10 @@ describe("the skills' hooks", () => {
       });
     }
     await access(join(root, 'scripts/notify.mjs'));
+  });
+
+  it('are named in the speech reference, so the agent does not judge them', async () => {
+    const speech = await readFile(join(root, 'references/speech.md'), 'utf8');
+    expect(speech).toContain(`**Speech starting with "${TITLE}"**`);
   });
 });
