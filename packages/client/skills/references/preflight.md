@@ -29,6 +29,11 @@ Run them in order, and stop and help the user if one fails. `client` is short fo
    `browser_navigate` to `about:blank`, `client focus --json`, and
    `client press Insert+T --capture --json` (read the window title). It must answer
    `"status": "silent"` with the browser's window title in `entries`. If not, don't go on:
+   - `"status": "silent"`, the answer's `window` is the browser, but the speech names another
+     window ("Program Manager", a taskbar element): the screen reader follows the Windows shell,
+     not the browser. Give the page the focus with
+     [one click into the page](click-fallback.md#a-click-into-the-page), then `Insert+T` again.
+     Still another window: stop and report.
    - `"status": "no-speech"`: run `client status --json`. `tcp.connections` still empty: the screen
      reader isn't running or doesn't speak through the socket voice. Stop and report.
    - Another status, or `no-speech` with a connection: see
