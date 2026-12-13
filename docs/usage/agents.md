@@ -200,8 +200,9 @@ claude plugin install screenreader-speech-capture@screenreader-testing
 ```
 
 The skills are then `/screenreader-speech-capture:screenreader-audit`,
-`/screenreader-speech-capture:dossier-author` and
-`/screenreader-speech-capture:write-playwright-tests`. The plugin installs
+`/screenreader-speech-capture:dossier-author`,
+`/screenreader-speech-capture:write-playwright-tests` and
+`/screenreader-speech-capture:explorative-screenreader-test`. The plugin installs
 neither the CLI nor the [MCP registration](#setup).
 
 The plugin has no version of its own: it is versioned by commit. Claude Code doesn't update a
@@ -284,6 +285,28 @@ or from the [local reports](dossiers.md#what-stays-local).
 
 Read the tests before you rely on them. Timings, test data and the words for states may need adjusting to
 your VM and language; the skill lists what it couldn't check.
+
+### Exploring by ear: `explorative-screenreader-test`
+
+The plugin's fourth skill explores a page with the screen reader when there is no plan yet. It walks the
+page's landmarks, headings, form fields and Tab stops, recording the speech of each press, and lists the
+tasks it can name from them. You pick the ones to explore, and it does them by keyboard.
+
+- **Depth:** it opens and closes menus, tabs and dialogs everywhere. On an environment the dossier marks
+  `test`, and after one yes per run, it also types made-up test data and submits forms, also invalid ones
+  on purpose. On production, or an address whose kind you haven't stated, it only looks. An action in
+  the app's `destructive` list, or one that deletes, sends, pays or orders, needs your yes each time.
+  These are rules in the skill's text; nothing enforces them yet *(planned,
+  [#664](https://github.com/TimoSto/screenreader-speech-capture/issues/664))*.
+- **With a dossier:** it adds each explored task as a new workflow with
+  [`draft: true`](dossiers.md#workflows), and open points to `questions.md`. It changes no other file.
+  You accept a draft by deleting that line; until then the audit runs it only when you name it.
+- **Without a dossier** it writes nothing shared: the proposals stay in its
+  [local report](dossiers.md#what-stays-local), which `dossier-author` offers as a starting point.
+- The steps of a draft come from what the screen showed, never from the speech
+  ([why](../implementation/decisions.md#exploring-proposes-drafts-it-doesnt-judge)). What it heard that a
+  person relying on speech would miss goes into the report, and into the draft as something nobody must
+  miss, so that a later audit judges it.
 
 ### Without the plugin
 

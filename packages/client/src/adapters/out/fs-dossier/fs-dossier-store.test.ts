@@ -54,6 +54,18 @@ describe('FsDossierStore', () => {
     ).toEqual(['apps/shop/workflows/order.md: missing required field `page`']);
   });
 
+  it('accepts a draft workflow, and only `draft: true`', async () => {
+    const files = (draft: string) => ({
+      'apps/shop/app.md': APP,
+      'apps/shop/pages/cart.md': '# Cart',
+      'apps/shop/workflows/order.md': `---\npage: cart\n${draft}\n---\n## Steps\n1. Press Tab.`,
+    });
+    expect(await problems(files('draft: true'))).toEqual([]);
+    expect(await problems(files('draft: false'))).toEqual([
+      'apps/shop/workflows/order.md: `draft`: must be true: to accept the workflow, delete the line',
+    ]);
+  });
+
   it('reports a broken note link', async () => {
     expect(await problems({ 'apps/shop/app.md': APP.replace('1\n', '1\nuses: [sso]\n') })).toEqual([
       'apps/shop/app.md: `uses`: there is no note "sso" (shared/sso.md)',

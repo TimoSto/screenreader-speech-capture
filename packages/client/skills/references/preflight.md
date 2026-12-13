@@ -51,7 +51,8 @@ command and the stored settings stay the same.
 This skill can be newer than the CLI. On `"wait-silence" does not take --since` (exit 3), offer to
 update the CLI; until then, `wait` for the expected text, or `wait-silence --quiet-for 3000`. If
 `session end <id>` is a usage error (exit 3), check that `session.current.id` is yours before a bare
-`session end`.
+`session end`. If `dossier validate` reports `unknown field \`draft\`` for a workflow, the CLI predates
+draft workflows: offer to update it, and don't remove the line to make the folder valid.
 
 The client's version doesn't have to match the bridge's, but the API major does: on
 `IncompatibleBridgeError` (exit 2) show the user the message and agree on a matching version. An

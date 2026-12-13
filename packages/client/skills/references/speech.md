@@ -32,7 +32,10 @@ screenreader-speech-capture-client speech --since mark:step-4 --json       # eve
 ```
 
 Before `Enter` or `Space`, make sure the last capture or `document.activeElement` shows the
-control you mean, above all near an action that must never be triggered.
+control you mean, above all near an action that must never be triggered. In browse mode they can
+disagree: quick keys move the screen reader's reading position, which `Enter` acts on, but not always
+the page's focus, which `Tab` goes on from. Near such an action, reach the control with `Tab` so both
+name it.
 
 **Type text** (Playwright MCP; also for setting up a state). Reach the field with `press Tab`, then
 `browser_type` into that same field, with `submit` off: `Enter` is a step of its own.

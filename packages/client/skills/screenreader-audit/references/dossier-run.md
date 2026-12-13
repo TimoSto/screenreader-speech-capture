@@ -12,7 +12,8 @@ the plan, and one after the report.
    If the client lacks the command, offer to update it.
 2. Read `apps/<app>/app.md`, the shared notes in its `uses` and in the workflow's `notes`, the
    workflow, its page and `questions.md`. Which workflows: those the request names, otherwise list them
-   and ask.
+   and ask. A workflow with `draft: true` is an unchecked proposal: run it only if the user names it,
+   and say in the plan message that it is a draft.
 
 The files give you the steps, outcomes, pass criteria, start state, test data, names and what is known
 and accepted. Unless they say otherwise, reach controls with `Tab` and read or find text with browse

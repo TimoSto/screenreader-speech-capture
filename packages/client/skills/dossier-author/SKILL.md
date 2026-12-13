@@ -68,6 +68,11 @@ report. Judging today's page would pull the user away from saying what it should
    `assets/dossier/`. If the folder has files, run
    `dossier validate` on it, then read the app's `app.md`, the shared notes, the page, its workflows
    and `questions.md`. What is answered there you don't ask again; what is open there you do.
+4. Look in the [local folder](../references/local-data.md) for explorative reports of this app, or of
+   the page's host (`runs/<app or host>/explore/`). Offer the newest one as a starting point. If the
+   user takes it, read its outline, tasks and proposed workflows before Step 3: they tell you where to
+   look and what to ask, never what the page should do. Its speech and its *Observed* stay out of the
+   dossier.
 
 Done when you know the folder, the app, the page's name and URL, and what is already written.
 

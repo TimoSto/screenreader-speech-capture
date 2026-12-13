@@ -80,6 +80,7 @@ is called. No XPaths and no generated ids: they break with the next layout chang
 | `page` | yes | The page the workflow starts on: the name of a file in `pages/`. |
 | `read-only` | no | `true` if the workflow changes no data. Default `false`. |
 | `notes` | no | Shared notes it needs besides those the app uses. |
+| `draft` | no | `true` for a workflow a skill [proposed](agents.md#exploring-by-ear-explorative-screenreader-test) and nobody has checked yet. The audit runs a draft only when you name it. Delete the line to accept it; `false` is an error. |
 
 The body needs a `## Steps` section with a numbered list.
 
@@ -135,7 +136,7 @@ state folder (`~/.local/state`, on Windows `%LOCALAPPDATA%`):
 | Path of the dossier folder | A path given in a request wins. Without one, a skill asks once. Having no dossier folder is a valid setup. |
 | Base URLs | Per app and environment, asked once. The user confirms the environment an address belongs to. An address that isn't stored counts as production. |
 | Screen reader | NVDA or JAWS, its language and verbosity, per bridge. Each report records them. |
-| Runs | One report per run, per app and workflow, and a log of which findings were accepted, rejected or edited. |
+| Runs | One report per run, per app and workflow (an explorative run's under `explore`), and a log of which findings were accepted, rejected or edited. |
 
 *(planned, [M6](../ROADMAP.md#m6-agents-))* Approvals: what the user allows beyond the dossier, asked
 again when the dossier's restrictions change. Until then, every run asks before it changes data. Also

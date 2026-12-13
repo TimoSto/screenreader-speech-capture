@@ -17,6 +17,7 @@ Run as `screenreader-speech-capture-client <cmd>` (global install, pinned) or
 | `wait`, `wait-silence` | wait for an announcement, or for a pause; `wait-silence --since` first waits for speech (`no-speech` exits `0`) |
 | `focus` | bring Playwright MCP's browser to the front; `--script` / `--geometry` is the click fallback |
 | `press`, `click` | native keys and mouse; `--capture` returns the speech they caused; `window` names the window that was in front; `press --expect mcp` sends only while that browser is in front; the bridge marks each in the log (`keys: Tab`, shown with `speech --include-markers`) |
+| `dossier validate` | check an app dossier folder against the format |
 | `clear` | delete recorded speech; agents use sessions instead |
 | `tail` | live feed for people; agents use waits or `--capture` |
 

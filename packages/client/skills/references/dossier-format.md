@@ -22,7 +22,7 @@ Unknown fields are errors. Leave out what you don't know.
 |---|---|---|
 | `app.md` | `dossier: 1`, `environments:` (name → `test` or `production`) | `uiLanguage`, `uses: [note]`, `productionHosts: [host]`, `destructive: [action]` |
 | page | – (no front matter needed) | `path: /cart`, relative to the base URL |
-| workflow | `page:` (a file name in `pages/`, without `.md`) | `read-only: true` if it changes no data, `notes: [note]` |
+| workflow | `page:` (a file name in `pages/`, without `.md`) | `read-only: true` if it changes no data, `notes: [note]`, `draft: true` ([drafts](#drafts)) |
 | shared note | `dossier: 1` | – |
 
 `destructive` lists the actions no test may trigger without approval, in the words of the UI. A
@@ -74,8 +74,13 @@ there or what has changed afterwards, with the source.
 Then `## Pass criteria`: what must be true for the whole workflow, as what the person can do or learns
 ("learns why nothing was sent"), not as what is heard or announced.
 
+### Drafts
+
+`draft: true` marks a workflow a skill proposed and nobody has checked yet. `screenreader-audit` runs a
+draft only when the user names it. A person accepts it by deleting the line; `draft: false` is an error.
+
 ## Questions
 
 One list item per open question, concrete enough to answer without you: which page or workflow,
-what you saw, what depends on it, and who could know. Remove an entry once it is answered and its
+what you saw, what depends on it, and who could know ("nobody named yet" if you don't know). Remove an entry once it is answered and its
 answer is in the files.
