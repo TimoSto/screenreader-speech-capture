@@ -182,6 +182,10 @@ letters (`h`, `d`, `r`, …) are commands only in **browse mode** (JAWS: virtual
 letter, check with `document.activeElement` that focus isn't on a field or a widget that handles
 keys; if it is, leave the mode as the reference says.
 
+Read [screen reader phrasing](../references/screen-reader-phrasing.md) before you write the expected
+announcements: NVDA and JAWS name roles, states and containers differently, and so do their English
+and German versions.
+
 Read [pressing keys and reading speech](../references/speech.md) before the first step: how to move,
 activate and type so that each step's speech is caught, late speech included.
 

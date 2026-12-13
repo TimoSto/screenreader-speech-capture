@@ -4,7 +4,9 @@ Where JAWS speaks, moves or waits differently from NVDA, as the bridge recorded 
 why a test that passes with one fails with the other, and what the project's own
 [screen reader tests](../../e2e/README.md) do about it. The keys are in
 [Screen reader keys](client.md#screen-reader-keys); what a test may assert is in
-[Writing robust tests](writing-tests.md).
+[Writing robust tests](writing-tests.md). Their words for roles, states and containers, in English
+and German, are in the agent skill's
+[screen reader phrasing](../../packages/client/skills/references/screen-reader-phrasing.md).
 
 **Recorded with:** JAWS 2027 (`2027.2610.428`) and NVDA with their default settings, the desktop
 layout, in Chrome. The NVDA column is what the project's tests have relied on since they were
@@ -75,7 +77,7 @@ client's `{ words }` needs them as written.
 | The first landmark from the top | The second one: at the top NVDA is already in the banner | The banner |
 | The main area, reached by the landmark key | With its heading | "main region" alone |
 | A key for the next link | `k` | None: `u` for an unvisited, `v` for a visited one |
-| Switching modes | `Insert+Space` | `Insert+Space` starts a layered command, so never send it; `Insert+Z` is *not verified* |
+| Switching modes | `Insert+Space` toggles; `Escape` leaves focus mode | No toggle: `Insert+Space` starts a layered command, so never send it. `Insert+Z` turns the virtual cursor off altogether in English JAWS ("use virtual PC cursor off": letters still reach the page) and typed a "z" in German JAWS. `Escape` leaves forms mode ("virtual PC Cursor"), so does `Tab` to a control that isn't a field. The client's `keys` has no `toggleMode` for JAWS |
 | `Tab` into a group | Says the group's name first | Says it when focus comes **from a control of the page** ("Log actions Tool bar" from the sessions list). From a heading the virtual cursor is on, where nothing has the focus, only the title and the button ("Add marker Button") |
 
 ## The lists of elements

@@ -284,7 +284,8 @@ the desktop layout with `Insert` as the screen reader key; the table is `SCREEN_
 has the sources and more keys.
 
 A screen reader without a key for a command (JAWS: `nextLink`, which only has unvisited and visited
-links, and NVDA's elements list) throws `ScreenReaderKeyError` when the test reads it, instead of
+links, `toggleMode`, as JAWS has no toggle between the virtual cursor and forms mode, and NVDA's
+elements list) throws `ScreenReaderKeyError` when the test reads it, instead of
 pressing another screen reader's key. `keys.supports('nextLink')` asks first, to skip the test:
 `test.skip(!keys.supports('elementsList'), 'JAWS has no elements list')`.
 
@@ -300,7 +301,9 @@ projects: [
 **JAWS is experimental:** its keys come from its documentation and haven't all been tried on a VM
 (a wrong one is fixed in a release). What the screen reader *says* (its words for the end of a list,
 a role or a landmark) isn't part of this: it depends on the version, the verbosity and the language
-([Assert on what the page controls](writing-tests.md#assert-on-what-the-page-controls)).
+([Assert on what the page controls](writing-tests.md#assert-on-what-the-page-controls)). The agent
+skill's [screen reader phrasing](../../packages/client/skills/references/screen-reader-phrasing.md)
+lists the words of NVDA and JAWS in English and German.
 
 ### Adding it to an existing suite
 

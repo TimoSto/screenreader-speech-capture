@@ -13,7 +13,7 @@ import {
 /** The commands a screen reader has no key for, so a gap is a choice written down here. */
 const UNSUPPORTED = {
   nvda: [],
-  jaws: ['nextLink', 'elementsList', 'listLinks', 'listButtons'],
+  jaws: ['toggleMode', 'nextLink', 'elementsList', 'listLinks', 'listButtons'],
 } as const;
 
 describe('SCREEN_READER_KEYS', () => {
@@ -36,8 +36,10 @@ describe('SCREEN_READER_KEYS', () => {
     });
   });
 
-  it('never sends Insert+Space to JAWS, where it starts a layered command', () => {
-    expect(SCREEN_READER_KEYS.jaws.toggleMode).not.toBe('Insert+Space');
+  it('has no mode toggle for JAWS: Insert+Space starts a layered command, Insert+Z is no toggle', () => {
+    expect(SCREEN_READER_KEYS.jaws.toggleMode).toBeUndefined();
+    expect(keysFor('jaws').supports('toggleMode')).toBe(false);
+    expect(() => keysFor('jaws').toggleMode).toThrow(ScreenReaderKeyError);
   });
 });
 

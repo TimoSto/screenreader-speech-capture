@@ -4,8 +4,8 @@
 
 Do this for the plan, before you listen: what you hear first tends to look right. Take each step's
 outcome (what happens, from the visible UI, a spec, a dossier or the user) and derive what must be
-announced. Put it in the words of the screen reader's language where you know them, otherwise by
-meaning.
+announced. Put it in the words of the screen reader and its program language from
+[screen reader phrasing](screen-reader-phrasing.md), otherwise by meaning.
 
 | Outcome | Must be announced |
 |---|---|
@@ -29,6 +29,8 @@ A control whose visible label is missing (an icon) gets its name from the dossie
 Judge each step immediately against the agreed plan:
 
 - **Name, role, state/value** are all announced (e.g. "Email, edit, required"), not just one of them.
+  JAWS's help texts ("To activate press Enter.") and key echoes ("Enter") are the screen reader's,
+  not the page's ([phrasing](screen-reader-phrasing.md#speech-that-is-not-the-page)).
 - **Order** follows the visual/logical order, with no skipped or trapped elements.
 - **Changes** (errors, status, dialog open/close, live regions) are announced without needing focus.
 - **Noise**: duplicate, missing or misleading speech, unlabeled controls ("button", "link" only), raw
