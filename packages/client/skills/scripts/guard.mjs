@@ -15,6 +15,9 @@ export const CLIENT = 'screenreader-speech-capture-client';
 
 const TIMEOUT_MS = 20_000;
 
+/** cmd.exe's exit code for a command it can't find; its message depends on the language. */
+const CMD_NOT_FOUND = 9009;
+
 /** @typedef {{ code: number | null, stdout: string, stderr: string, error?: Error }} Result */
 
 /**
@@ -72,7 +75,9 @@ export function failClosed(input, why) {
  * @param {Result} result
  */
 export function failure({ code, stderr, error }) {
-  if (error && /** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') {
+  // ENOENT without a shell; through cmd.exe (Windows), its "not recognized" exit code 9009.
+  const missing = /** @type {NodeJS.ErrnoException | undefined} */ (error)?.code === 'ENOENT';
+  if (missing || code === CMD_NOT_FOUND) {
     return `the client (${CLIENT}) is not installed globally.`;
   }
   if (error) return `the client couldn't run: ${error.message}.`;

@@ -49,6 +49,9 @@ describe('failure and failClosed', () => {
     expect(
       failure({ code: 3, stdout: '', stderr: 'x: Unknown command "guard".\nRun with --help' }),
     ).toMatch(/too old/);
+    expect(failure({ code: 9009, stdout: '', stderr: "'x' is not recognized" })).toMatch(
+      /not installed globally/,
+    );
     expect(failure({ code: 4, stdout: '', stderr: '\nboom\n' })).toBe('the client failed: boom');
     expect(failure({ code: 0, stdout: '', stderr: '' })).toBeUndefined();
   });
@@ -100,14 +103,23 @@ describe('the script', () => {
   });
   afterAll(() => rm(bin, { recursive: true, force: true }));
 
+  // On Windows the script starts the client through cmd.exe, which needs its own folder on PATH.
+  const system =
+    process.platform === 'win32' ? [join(process.env.SystemRoot ?? 'C:\\Windows', 'System32')] : [];
+  const windowsEnv =
+    process.platform === 'win32'
+      ? { SystemRoot: process.env.SystemRoot ?? '', ComSpec: process.env.ComSpec ?? '' }
+      : {};
   const run = (event: string, input: unknown, env: Record<string, string>) =>
     spawnSync(process.execPath, [script, event], {
       input: JSON.stringify(input),
       encoding: 'utf8',
-      env: { SystemRoot: process.env.SystemRoot ?? '', ...env },
+      env: { ...windowsEnv, ...env },
     });
+  /** No client: only the system's own commands. */
+  const noClient = { PATH: system.join(delimiter) };
   const withClient = (extra: Record<string, string> = {}) => ({
-    PATH: [bin, dirname(process.execPath)].join(delimiter),
+    PATH: [bin, dirname(process.execPath), ...system].join(delimiter),
     ...extra,
   });
 
@@ -119,12 +131,14 @@ describe('the script', () => {
   });
 
   it('fails closed without a client, but lets the repair through', () => {
-    const missing = run('pre-tool-use', call('mcp__p__browser_snapshot'), { PATH: '' });
+    const missing = run('pre-tool-use', call('mcp__p__browser_snapshot'), noClient);
     expect(missing.status).toBe(0);
     expect(missing.stdout).toMatch(/"permissionDecision":"deny".*not installed globally/);
-    const repair = run('pre-tool-use', bash('npm i -g @screenreader-speech-capture/client@1.2.0'), {
-      PATH: '',
-    });
+    const repair = run(
+      'pre-tool-use',
+      bash('npm i -g @screenreader-speech-capture/client@1.2.0'),
+      noClient,
+    );
     expect(repair).toMatchObject({ status: 0, stdout: '' });
   });
 
@@ -136,7 +150,7 @@ describe('the script', () => {
   });
 
   it('never blocks after a call: post-tool-use only warns', () => {
-    const post = run('post-tool-use', call('mcp__p__browser_click'), { PATH: '' });
+    const post = run('post-tool-use', call('mcp__p__browser_click'), noClient);
     expect(post).toMatchObject({ status: 0, stdout: '' });
     expect(post.stderr).toMatch(/not installed globally/);
   });
