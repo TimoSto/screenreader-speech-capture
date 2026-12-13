@@ -91,6 +91,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A dossier says what happens, not how it sounds](#a-dossier-says-what-happens-not-how-it-sounds) ([#767](https://github.com/TimoSto/screenreader-speech-capture/pull/767))
 - [The audit asks what only the user can decide](#the-audit-asks-what-only-the-user-can-decide) ([#667](https://github.com/TimoSto/screenreader-speech-capture/issues/667))
 - [Tests from an audit assert the outcome, not the transcript](#tests-from-an-audit-assert-the-outcome-not-the-transcript) ([#349](https://github.com/TimoSto/screenreader-speech-capture/issues/349))
+- [Exploring proposes drafts, it doesn't judge](#exploring-proposes-drafts-it-doesnt-judge) ([#668](https://github.com/TimoSto/screenreader-speech-capture/issues/668))
 
 **Web UI**
 
@@ -1593,3 +1594,27 @@ whole test, the mark would also hide a broken step before it. Left out, nobody w
 
 The skill doesn't create a Playwright project or sign in: both belong to the suite, which knows its
 accounts and data.
+
+## Exploring proposes drafts, it doesn't judge
+
+`explorative-screenreader-test` has no plan, so it can't tell a bug from the intended behaviour. What it
+writes into a dossier is a proposal: a new workflow with `draft: true`, which a person accepts by deleting
+the line. A field of its own, rather than a file name prefix or a list in `questions.md`, keeps the file
+name stable when the draft is accepted, lets the validator check it, and makes accepting a one-line
+diff. The audit skips drafts unless the user names one.
+
+The steps of a draft come from what the screen shows after each action, as in `dossier-author`: what is
+spoken today may be the bug. What the run heard that a person relying on speech would miss stays in the
+local report, and enters the draft only as an outcome nobody must miss, so the audit judges it later
+against a plan.
+
+Exploring a business application only by looking reaches its surface: validation errors, saved states
+and the next step of a wizard appear only after a submit. So on a test environment, after one yes per
+run, the skill also fills in and submits forms. Production and unknown addresses stay look-only, and
+an action in `destructive`, or one that deletes, sends, pays or orders, is asked for each time. Until
+[#664](https://github.com/TimoSto/screenreader-speech-capture/issues/664) adds the guard, these are rules
+in the skill's text.
+
+The user picks the tasks after hearing the outline. A budget of presses or time would stop at an
+arbitrary point, and a fixed number of tasks would choose for them.
+

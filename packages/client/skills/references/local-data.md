@@ -13,6 +13,7 @@ Ask the shell where it is, as the variable can point elsewhere:
 ```
 settings.md                             what was asked once
 runs/<app>/<workflow>/<date-time>.md    one report per run, as 2026-05-04-1412.md
+runs/<app>/explore/<date-time>.md       an explorative run; without a dossier, the host for <app>
 runs/log.md                             one line per decision on a finding
 ```
 

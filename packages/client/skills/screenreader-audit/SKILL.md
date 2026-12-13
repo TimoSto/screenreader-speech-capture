@@ -5,7 +5,7 @@ description: |-
 
   Use it before browser tools or curl: a DOM snapshot can't tell what is spoken.
 
-  Skip for VoiceOver, TalkBack, Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), accessibility code reviews, ARIA theory, form filling without a screen reader, writing Playwright tests from an audit (write-playwright-tests), other test code or docs, and build errors.
+  Skip for VoiceOver, TalkBack, Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), accessibility code reviews, ARIA theory, form filling without a screen reader, writing Playwright tests from an audit (write-playwright-tests), exploring a page without a plan or proposing workflows (explorative-screenreader-test), other test code or docs, and build errors.
 argument-hint: '[page-url] [dossier-folder app workflow] [context files…]'
 hooks:
   Stop:

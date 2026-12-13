@@ -15,6 +15,7 @@ reader says is in [screen reader phrasing](screen-reader-phrasing.md).
 | Report the focused element | `Insert+Tab` | `Insert+Tab` |
 | Read on from here (say all) | `Insert+Down` | `Insert+Down` |
 | Next heading | `h` | `h` |
+| Previous heading (likewise for the other letters) | `Shift+h` | `Shift+h` |
 | Next landmark | `d` | `r` (next region) |
 | Next link | `k` | No key: `u` unvisited, `v` visited, or `Tab` |
 | Next form field | `f` | `f` |
@@ -25,6 +26,9 @@ reader says is in [screen reader phrasing](screen-reader-phrasing.md).
 | Next radio button | `r` | `a` |
 | Next heading of a level | `1` to `6` | `1` to `6` |
 | Lists of elements | `Insert+F7` (one dialog for all kinds) | `Insert+F7` links, `Insert+F6` headings, `Insert+F5` form fields |
+| Top / end of the page | `Control+Home` / `Control+End` | `Control+Home` / `Control+End` |
+| Stop speaking | `Control` | `Control` |
+| Back to the previous page (the browser's) | `Alt+Left` | `Alt+Left` |
 
 `Insert+Tab` reports the focused element in both: name, role, state and description.
 

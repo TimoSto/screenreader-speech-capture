@@ -40,6 +40,7 @@ const SCHEMAS = {
     page: name,
     'read-only': v.optional(v.boolean('must be true or false')),
     notes: v.optional(names),
+    draft: v.optional(v.literal(true, 'must be true: to accept the workflow, delete the line')),
   }),
   note: v.strictObject({ dossier: version }),
 };
