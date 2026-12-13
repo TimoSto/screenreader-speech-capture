@@ -38,7 +38,9 @@ next letter.
 
 **Keys** come from the `keys` fixture, so the test doesn't hard-code one screen reader. Only write for
 the screen reader of the audit. JAWS moves and speaks differently, so a test written from an NVDA run is
-untested there: say so.
+untested there: say so. A word of the screen reader's own (a role, a state, the end of a list) comes
+from [screen reader phrasing](../../references/screen-reader-phrasing.md) for that screen reader and
+program language; a pattern that must hold for both lists both words (`/half checked|partially checked/`).
 
 ## What to assert
 

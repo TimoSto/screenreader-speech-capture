@@ -1489,7 +1489,7 @@ before that was released: one option for every time instead of one option per ti
 ## The screen reader's keys live in the client, its words in the tests
 
 Every project that tests with NVDA or JAWS needs the same keys (`d` or `r` for the next landmark,
-`Insert+Space` or `Insert+Z` to switch mode), and a hand-copied table rots when a default changes. So
+`Insert+Space` to switch mode in NVDA, which JAWS has no key for), and a hand-copied table rots when a default changes. So
 the table is `client/src/adapters/in/playwright/screen-reader-keys.ts`, next to the Playwright fixture that
 offers it as `keys`. It is not `shared` (nothing else uses it) and not the domain: a key is a fact about a
 screen reader, and no rule of the model depends on it, so it is presentation for the test's author, like

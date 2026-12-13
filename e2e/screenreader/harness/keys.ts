@@ -55,7 +55,8 @@ export async function follow({ recordKeys }: Keys, page: Page, url: RegExp) {
  * reach the page. From focus mode, which NVDA switches to by itself in a dialog or a list, `fn` runs
  * in browse mode, where quick navigation keys such as `h` work. The switch is only a sound, so
  * neither the fixture nor this helper can tell which mode NVDA is in: say at the call site which
- * mode `fn` needs.
+ * mode `fn` needs. NVDA only: JAWS has no such toggle, so under JAWS `keys.toggleMode` throws
+ * `ScreenReaderKeyError` (docs/usage/nvda-and-jaws.md#keys-and-moving).
  */
 export async function inOtherMode<T>(
   recordKeys: RecordKeys,

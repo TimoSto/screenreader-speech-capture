@@ -27,7 +27,7 @@ export const SCREEN_READER_COMMANDS = [
   'readFocus',
   /** Reads the page from the cursor on. */
   'sayAll',
-  /** Between browse mode (JAWS: virtual cursor) and focus mode (JAWS: forms mode). */
+  /** Between browse mode and focus mode, both ways (NVDA only: JAWS has no such toggle). */
   'toggleMode',
   /** Moves the cursor to the top of the page. */
   'top',
@@ -85,7 +85,7 @@ const NVDA: ScreenReaderKeyTable = {
 };
 
 /**
- * Experimental: from JAWS's documentation and a first reading of the tests, not yet tried on a VM
+ * Experimental: from JAWS's documentation, partly tried on a VM
  * (docs/usage/client.md#screen-reader-keys). Where JAWS differs from NVDA the key says why.
  */
 const JAWS: ScreenReaderKeyTable = {
@@ -93,8 +93,9 @@ const JAWS: ScreenReaderKeyTable = {
   stopSpeech: 'Control',
   readFocus: 'Insert+Tab',
   sayAll: 'Insert+Down',
-  // Not `Insert+Space`: in JAWS it starts a layered command and takes the next key as part of it.
-  toggleMode: 'Insert+Z',
+  // No `toggleMode`: `Insert+Space` starts a layered command, and `Insert+Z` turns the virtual
+  // cursor off altogether in English JAWS and typed a "z" in German JAWS (recorded, see
+  // docs/usage/nvda-and-jaws.md#keys-and-moving). `Escape` leaves forms mode.
   top: 'Control+Home',
   nextHeading: 'h',
   previousHeading: 'Shift+h',
