@@ -14,6 +14,7 @@ Ask the shell where it is, as the variable can point elsewhere:
 settings.md                             what was asked once
 runs/<app>/<workflow>/<date-time>.md    one report per run, as 2026-05-04-1412.md
 runs/<app>/<workflow>/<date-time>.speech.json   its transcript, as 2026-05-04-1412.speech.json
+runs/<app>/<workflow>/<date-time>.judge.md      evaluate-as-blind-user's reading of it
 runs/<app>/explore/<date-time>.md       an explorative run; without a dossier, the host for <app>
 runs/log.md                             one line per decision on a finding
 runs/active/<session>.json              the run guard's declared run, one per Claude Code session
@@ -56,4 +57,5 @@ client speech --session <id> --include-markers --json > '<run>.speech.json' || r
   explorative report: *Not verified*) that the transcript has a gap.
 - **The command failed** (exit `2`–`4`, for example a session of an earlier bridge run): no file. Say
   why in the same section. A missing transcript doesn't stop the run.
-- Both files stay and go together. Never delete a run.
+- Both files stay and go together, with a `.judge.md` if
+  [evaluate-as-blind-user](../evaluate-as-blind-user/SKILL.md) read the transcript. Never delete a run.

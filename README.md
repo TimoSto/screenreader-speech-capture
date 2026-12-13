@@ -91,7 +91,7 @@ It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor
 - **Remote browser** on the screen reader's machine through a Playwright server and Playwright MCP.
 - **Native input** for screen reader commands (`Insert+T`, browse mode `H`) that Playwright can't send.
 - **Agent skills** for Claude Code (a plugin): audit a page with NVDA or JAWS, explore it by ear, write
-  app dossiers, and turn an audit into Playwright tests ([Agent skills](docs/usage/agents.md#agent-skill)).
+  app dossiers, turn an audit into Playwright tests, and judge a run's transcript as a listener ([Agent skills](docs/usage/agents.md#agent-skill)).
 
 ## Requirements
 

@@ -120,6 +120,8 @@ GitHub issues. This file only tracks milestones.
 - [x] Desktop notification when a skill waits for the user ([Agents](usage/agents.md#notifications))
 - [x] Skills that test from dossiers, keep the local data and enforce a run mode
       ([Run modes](usage/agents.md#run-modes))
+- [x] Skill that judges a saved transcript as a listener, in a fresh context: `evaluate-as-blind-user`
+      ([Agents](usage/agents.md#judging-a-transcript-evaluate-as-blind-user))
 - [ ] `install-skill` command (ship the skill in the npm package and copy it into `.claude/skills`)
 - [ ] Subagent definitions (for example `a11y-screenreader-tester`)
 

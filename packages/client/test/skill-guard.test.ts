@@ -160,6 +160,9 @@ describe('the script', () => {
   });
 });
 
+/** Skills without the run guard: they never touch the VM or the browser (the test pins that). */
+const OFF_THE_VM = ['./evaluate-as-blind-user'];
+
 describe('the guarded skills', () => {
   const pre = {
     matcher: 'Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*__browser_.*',
@@ -188,7 +191,7 @@ describe('the guarded skills', () => {
     const plugin = JSON.parse(await readFile(join(root, '.claude-plugin/plugin.json'), 'utf8')) as {
       skills: string[];
     };
-    for (const skill of plugin.skills) {
+    for (const skill of plugin.skills.filter((name) => !OFF_THE_VM.includes(name))) {
       const markdown = await readFile(join(root, skill, 'SKILL.md'), 'utf8');
       const front = parse(markdown.split(/^---$/m)[1]!) as {
         hooks: Record<string, unknown>;
@@ -199,6 +202,21 @@ describe('the guarded skills', () => {
       expect(front['allowed-tools'] ?? '', skill).not.toMatch(/\b(approve|guard)\b/);
       expect(markdown, skill).toContain('../references/run-guard.md#declare-the-run');
       expect(markdown, skill).toContain('../references/run-guard.md#end-the-run');
+    }
+  });
+
+  it('leave the guard out only for skills that never touch the VM or the browser', async () => {
+    for (const skill of OFF_THE_VM) {
+      const markdown = await readFile(join(root, skill, 'SKILL.md'), 'utf8');
+      const front = parse(markdown.split(/^---$/m)[1]!) as {
+        hooks: Record<string, unknown>;
+        'allowed-tools'?: string;
+      };
+      expect(front.hooks.PreToolUse, skill).toBeUndefined();
+      expect(front.hooks.PostToolUse, skill).toBeUndefined();
+      expect(front['allowed-tools'] ?? '', skill).not.toMatch(
+        /mcp__|\b(press|click|focus|approve|guard|session start)\b/,
+      );
     }
   });
 
