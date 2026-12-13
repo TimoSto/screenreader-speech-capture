@@ -1,0 +1,165 @@
+{
+  "test": "modes",
+  "steps": [
+    {
+      "label": "tab into field: top",
+      "action": "Control+Home",
+      "status": "silent",
+      "said": ["banner landmark  Site header text.  "],
+      "note": "body"
+    },
+    {
+      "label": "tab into field: tab 1",
+      "action": "Tab",
+      "status": "silent",
+      "said": [
+        "Main  navigation landmark  list  with 3 items  Current page link  link  current page  "
+      ],
+      "note": "a#"
+    },
+    {
+      "label": "tab into field: tab 2",
+      "action": "Tab",
+      "status": "silent",
+      "said": ["Same page link  same page  link  "],
+      "note": "a#"
+    },
+    {
+      "label": "tab into field: tab 3",
+      "action": "Tab",
+      "status": "silent",
+      "said": ["New window link  link  "],
+      "note": "a#"
+    },
+    {
+      "label": "tab into field: tab 4",
+      "action": "Tab",
+      "status": "silent",
+      "said": ["main landmark  Image link alt text  graphic  same page  link  "],
+      "note": "a#"
+    },
+    {
+      "label": "tab into field: tab 5",
+      "action": "Tab",
+      "status": "silent",
+      "said": ["Test form  form landmark  ", "Name field  edit  blank  "],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "tab into field: h",
+      "action": "h",
+      "status": "no-speech",
+      "said": [],
+      "note": "input#name value=\"h\""
+    },
+    {
+      "label": "tab into field: field value",
+      "action": "-",
+      "status": "note",
+      "said": [],
+      "note": "h"
+    },
+    {
+      "label": "toggle: focus field",
+      "action": "focus #name",
+      "status": "silent",
+      "said": ["main landmark  ", "Test form  form landmark  ", "Name field  edit  blank  "],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "toggle: toggleMode",
+      "action": "Insert+Space",
+      "status": "no-speech",
+      "said": [],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "toggle: h",
+      "action": "h",
+      "status": "silent",
+      "said": ["Widgets  heading  level 2  "],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "toggle: field value",
+      "action": "-",
+      "status": "note",
+      "said": [],
+      "note": ""
+    },
+    {
+      "label": "toggle: toggleMode again",
+      "action": "Insert+Space",
+      "status": "no-speech",
+      "said": [],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "toggle: h again",
+      "action": "h",
+      "status": "no-speech",
+      "said": [],
+      "note": "input#name value=\"h\""
+    },
+    {
+      "label": "toggle: field value",
+      "action": "-",
+      "status": "note",
+      "said": [],
+      "note": "h"
+    },
+    {
+      "label": "escape: focus field",
+      "action": "focus #name",
+      "status": "silent",
+      "said": ["main landmark  ", "Test form  form landmark  ", "Name field  edit  blank  "],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "escape: Escape",
+      "action": "Escape",
+      "status": "no-speech",
+      "said": [],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "escape: h",
+      "action": "h",
+      "status": "silent",
+      "said": ["Widgets  heading  level 2  "],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "escape: field value",
+      "action": "-",
+      "status": "note",
+      "said": [],
+      "note": ""
+    },
+    {
+      "label": "tab off: focus textarea",
+      "action": "focus #textarea",
+      "status": "silent",
+      "said": [
+        "main landmark  ",
+        "Test form  form landmark  ",
+        "Comment area  edit  multi line  blank  "
+      ],
+      "note": "textarea#textarea value=\"\""
+    },
+    {
+      "label": "tab off: Tab",
+      "action": "Tab",
+      "status": "silent",
+      "said": ["Unchecked checkbox  check box  not checked  "],
+      "note": "input#checkbox value=\"on\""
+    },
+    {
+      "label": "tab off: h",
+      "action": "h",
+      "status": "silent",
+      "said": ["Widgets  heading  level 2  "],
+      "note": "input#checkbox value=\"on\""
+    }
+  ]
+}

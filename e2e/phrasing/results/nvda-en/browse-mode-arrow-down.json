@@ -1,0 +1,458 @@
+{
+  "test": "browse mode, arrow down",
+  "steps": [
+    {
+      "label": "top",
+      "action": "Control+Home",
+      "status": "silent",
+      "said": ["banner landmark  Site header text.  "],
+      "note": "body"
+    },
+    {
+      "label": "down 1",
+      "action": "Down",
+      "status": "silent",
+      "said": [
+        "Main  navigation landmark  list  with 3 items   bullet  link  current page  Current page link  "
+      ],
+      "note": "body"
+    },
+    {
+      "label": "down 2",
+      "action": "Down",
+      "status": "silent",
+      "said": ["bullet  same page  link  Same page link  "],
+      "note": "body"
+    },
+    {
+      "label": "down 3",
+      "action": "Down",
+      "status": "silent",
+      "said": ["bullet  link  New window link  "],
+      "note": "body"
+    },
+    {
+      "label": "down 4",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of list  main landmark  heading  level 1  Heading level one  "],
+      "note": "body"
+    },
+    {
+      "label": "down 5",
+      "action": "Down",
+      "status": "silent",
+      "said": ["A plain paragraph of text.  "],
+      "note": "body"
+    },
+    {
+      "label": "down 6",
+      "action": "Down",
+      "status": "silent",
+      "said": ["heading  level 2  Heading level two  "],
+      "note": "body"
+    },
+    {
+      "label": "down 7",
+      "action": "Down",
+      "status": "silent",
+      "said": ["heading  level 3  Heading level three  "],
+      "note": "body"
+    },
+    {
+      "label": "down 8",
+      "action": "Down",
+      "status": "silent",
+      "said": ["heading  level 4  Heading level four  "],
+      "note": "body"
+    },
+    {
+      "label": "down 9",
+      "action": "Down",
+      "status": "silent",
+      "said": ["heading  level 5  Heading level five  "],
+      "note": "body"
+    },
+    {
+      "label": "down 10",
+      "action": "Down",
+      "status": "silent",
+      "said": ["heading  level 6  Heading level six  "],
+      "note": "body"
+    },
+    {
+      "label": "down 11",
+      "action": "Down",
+      "status": "silent",
+      "said": ["Lists region  region  heading  level 2  Lists  "],
+      "note": "body"
+    },
+    {
+      "label": "down 12",
+      "action": "Down",
+      "status": "silent",
+      "said": ["list  with 3 items   bullet  Bullet one  "],
+      "note": "body"
+    },
+    {
+      "label": "down 13",
+      "action": "Down",
+      "status": "silent",
+      "said": ["bullet  Bullet two  "],
+      "note": "body"
+    },
+    {
+      "label": "down 14",
+      "action": "Down",
+      "status": "silent",
+      "said": ["list  with 1 item   white bullet  Nested bullet  "],
+      "note": "body"
+    },
+    {
+      "label": "down 15",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of list   bullet  Bullet three  "],
+      "note": "body"
+    },
+    {
+      "label": "down 16",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of list  list  with 2 items  1. Numbered one  "],
+      "note": "body"
+    },
+    {
+      "label": "down 17",
+      "action": "Down",
+      "status": "silent",
+      "said": ["2. Numbered two  "],
+      "note": "body"
+    },
+    {
+      "label": "down 18",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of list  list  with 2 items  Term  "],
+      "note": "body"
+    },
+    {
+      "label": "down 19",
+      "action": "Down",
+      "status": "silent",
+      "said": ["Definition  "],
+      "note": "body"
+    },
+    {
+      "label": "down 20",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of list  out of region  region  heading  level 2  Tables  "],
+      "note": "body"
+    },
+    {
+      "label": "down 21",
+      "action": "Down",
+      "status": "silent",
+      "said": ["table  with 3 rows and 2 columns  caption  Table caption  "],
+      "note": "body"
+    },
+    {
+      "label": "down 22",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of caption  row 1  column 1  Name  "],
+      "note": "body"
+    },
+    {
+      "label": "down 23",
+      "action": "Down",
+      "status": "silent",
+      "said": ["column 2  Amount  "],
+      "note": "body"
+    },
+    {
+      "label": "down 24",
+      "action": "Down",
+      "status": "silent",
+      "said": ["row 2  Name  column 1  Apples  "],
+      "note": "body"
+    },
+    {
+      "label": "down 25",
+      "action": "Down",
+      "status": "silent",
+      "said": ["Amount  column 2  3  "],
+      "note": "body"
+    },
+    {
+      "label": "down 26",
+      "action": "Down",
+      "status": "silent",
+      "said": ["row 3  Name  column 1  Pears  "],
+      "note": "body"
+    },
+    {
+      "label": "down 27",
+      "action": "Down",
+      "status": "silent",
+      "said": ["Amount  column 2  5  "],
+      "note": "body"
+    },
+    {
+      "label": "down 28",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of table  out of region  heading  level 2  Images  "],
+      "note": "body"
+    },
+    {
+      "label": "down 29",
+      "action": "Down",
+      "status": "silent",
+      "said": ["graphic  Image alt text    same page  link  graphic  Image link alt text  "],
+      "note": "body"
+    },
+    {
+      "label": "down 30",
+      "action": "Down",
+      "status": "silent",
+      "said": ["figure  graphic  Figure image  "],
+      "note": "body"
+    },
+    {
+      "label": "down 31",
+      "action": "Down",
+      "status": "silent",
+      "said": ["caption  Figure caption  "],
+      "note": "body"
+    },
+    {
+      "label": "down 32",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of caption  out of figure  Test form  form  heading  level 2  Form fields  "],
+      "note": "body"
+    },
+    {
+      "label": "down 33",
+      "action": "Down",
+      "status": "silent",
+      "said": [
+        "Name field  edit    Email field  edit  required    Email hint text  Password field  edit  protected    Number field  spin button  editable  4  Search field  edit    Read-only field  edit  read only  Fixed  "
+      ],
+      "note": "body"
+    },
+    {
+      "label": "down 34",
+      "action": "Down",
+      "status": "silent",
+      "said": ["edit  read only  value  Placeholder only  edit    Comment area  "],
+      "note": "body"
+    },
+    {
+      "label": "down 35",
+      "action": "Down",
+      "status": "silent",
+      "said": ["edit  multi line  "],
+      "note": "body"
+    },
+    {
+      "label": "down 36",
+      "action": "Down",
+      "status": "silent",
+      "said": [
+        "out of edit  check box  not checked  Unchecked checkbox  check box  checked  Checked checkbox  check box  half checked  Mixed checkbox  "
+      ],
+      "note": "body"
+    },
+    {
+      "label": "down 37",
+      "action": "Down",
+      "status": "silent",
+      "said": ["grouping  Radio group legend  "],
+      "note": "body"
+    },
+    {
+      "label": "down 38",
+      "action": "Down",
+      "status": "silent",
+      "said": ["radio button  checked  Radio A  radio button  not checked  Radio B  "],
+      "note": "body"
+    },
+    {
+      "label": "down 39",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of grouping  Select box  combo box  collapsed  Option one  List box  "],
+      "note": "body"
+    },
+    {
+      "label": "down 40",
+      "action": "Down",
+      "status": "silent",
+      "said": ["list  clickable  Item one  "],
+      "note": "body"
+    },
+    {
+      "label": "down 41",
+      "action": "Down",
+      "status": "silent",
+      "said": [
+        "Volume slider  slider  5  switch  off  Dark mode switch  button  Submit button  button  unavailable  Disabled button  "
+      ],
+      "note": "body"
+    },
+    {
+      "label": "down 42",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of form  heading  level 2  Widgets  "],
+      "note": "body"
+    },
+    {
+      "label": "down 43",
+      "action": "Down",
+      "status": "silent",
+      "said": [
+        "toggle button  not pressed  Toggle button  button  collapsed  Disclosure button  menu button  collapsed  sub Menu  Menu button  "
+      ],
+      "note": "body"
+    },
+    {
+      "label": "down 44",
+      "action": "Down",
+      "status": "silent",
+      "said": ["button  collapsed  Details summary  "],
+      "note": "body"
+    },
+    {
+      "label": "down 45",
+      "action": "Down",
+      "status": "silent",
+      "said": ["tab  selected  First tab  tab  Second tab  "],
+      "note": "body"
+    },
+    {
+      "label": "down 46",
+      "action": "Down",
+      "status": "silent",
+      "said": ["First panel.  "],
+      "note": "body"
+    },
+    {
+      "label": "down 47",
+      "action": "Down",
+      "status": "silent",
+      "said": ["Upload progress  progress bar  40  "],
+      "note": "body"
+    },
+    {
+      "label": "down 48",
+      "action": "Down",
+      "status": "silent",
+      "said": ["Disk usage  progress bar  7  "],
+      "note": "body"
+    },
+    {
+      "label": "down 49",
+      "action": "Down",
+      "status": "silent",
+      "said": ["block quote  Quoted text.  "],
+      "note": "body"
+    },
+    {
+      "label": "down 50",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of block quote  separator  "],
+      "note": "body"
+    },
+    {
+      "label": "down 51",
+      "action": "Down",
+      "status": "silent",
+      "said": ["Ein deutscher Satz.  "],
+      "note": "body"
+    },
+    {
+      "label": "down 52",
+      "action": "Down",
+      "status": "silent",
+      "said": [
+        "Text with  highlighted  marked words  out of highlighted   and  deleted  deleted words   and  inserted  inserted words   dot  "
+      ],
+      "note": "body"
+    },
+    {
+      "label": "down 53",
+      "action": "Down",
+      "status": "silent",
+      "said": ["heading  level 2  Announcements  "],
+      "note": "body"
+    },
+    {
+      "label": "down 54",
+      "action": "Down",
+      "status": "silent",
+      "said": ["button  Status button  button  Alert button  "],
+      "note": "body"
+    },
+    {
+      "label": "down 55",
+      "action": "Down",
+      "status": "silent",
+      "said": ["button  Open dialog  "],
+      "note": "body"
+    },
+    {
+      "label": "down 56",
+      "action": "Down",
+      "status": "silent",
+      "said": ["Frame title  frame  Frame content.  "],
+      "note": "body"
+    },
+    {
+      "label": "down 57",
+      "action": "Down",
+      "status": "silent",
+      "said": ["blank  "],
+      "note": "body"
+    },
+    {
+      "label": "down 58",
+      "action": "Down",
+      "status": "silent",
+      "said": ["out of frame  Sidebar  complementary landmark  Complementary text.  "],
+      "note": "body"
+    },
+    {
+      "label": "down 59",
+      "action": "Down",
+      "status": "silent",
+      "said": ["search landmark  Site search  edit    "],
+      "note": "body"
+    },
+    {
+      "label": "down 60",
+      "action": "Down",
+      "status": "silent",
+      "said": ["content info landmark  End of test page.  "],
+      "note": "body"
+    },
+    {
+      "label": "down past the end",
+      "action": "Down",
+      "status": "silent",
+      "said": ["same page  link  End of focus order  "],
+      "note": "body"
+    },
+    {
+      "label": "down past the end",
+      "action": "Down",
+      "status": "silent",
+      "said": ["same page  link  End of focus order  "],
+      "note": "body"
+    }
+  ]
+}

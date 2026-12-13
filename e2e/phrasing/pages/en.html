@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Phrasing test page</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        max-width: 50rem;
+        margin: 1rem auto;
+      }
+      [aria-invalid='true'] {
+        outline: 2px solid red;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p>Site header text.</p>
+      <nav aria-label="Main">
+        <ul>
+          <li><a href="en.html" aria-current="page">Current page link</a></li>
+          <li><a href="#tables">Same page link</a></li>
+          <li><a href="https://example.com/" target="_blank">New window link</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Heading level one</h1>
+      <p>A plain paragraph of text.</p>
+      <h2>Heading level two</h2>
+      <h3>Heading level three</h3>
+      <h4>Heading level four</h4>
+      <h5>Heading level five</h5>
+      <h6>Heading level six</h6>
+
+      <section aria-label="Lists region">
+        <h2>Lists</h2>
+        <ul>
+          <li>Bullet one</li>
+          <li>
+            Bullet two
+            <ul>
+              <li>Nested bullet</li>
+            </ul>
+          </li>
+          <li>Bullet three</li>
+        </ul>
+        <ol>
+          <li>Numbered one</li>
+          <li>Numbered two</li>
+        </ol>
+        <dl>
+          <dt>Term</dt>
+          <dd>Definition</dd>
+        </dl>
+      </section>
+
+      <section aria-labelledby="tables">
+        <h2 id="tables">Tables</h2>
+        <table>
+          <caption>
+            Table caption
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Apples</th>
+              <td>3</td>
+            </tr>
+            <tr>
+              <th scope="row">Pears</th>
+              <td>5</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <h2>Images</h2>
+      <img src="image.svg" alt="Image alt text" width="40" height="40" />
+      <img src="image.svg" alt="" width="40" height="40" />
+      <a href="#tables"><img src="image.svg" alt="Image link alt text" width="40" height="40" /></a>
+      <figure>
+        <img src="image.svg" alt="Figure image" width="40" height="40" />
+        <figcaption>Figure caption</figcaption>
+      </figure>
+
+      <form aria-label="Test form" novalidate>
+        <h2>Form fields</h2>
+        <label for="name">Name field</label>
+        <input id="name" type="text" />
+        <label for="email">Email field</label>
+        <input id="email" type="email" required aria-describedby="email-hint email-error" />
+        <span id="email-hint">Email hint text</span>
+        <span id="email-error"></span>
+        <label for="password">Password field</label>
+        <input id="password" type="password" />
+        <label for="number">Number field</label>
+        <input id="number" type="number" value="4" />
+        <label for="search">Search field</label>
+        <input id="search" type="search" />
+        <label for="readonly">Read-only field</label>
+        <input id="readonly" type="text" value="Fixed value" readonly />
+        <input id="placeholder" type="text" placeholder="Placeholder only" />
+        <label for="textarea">Comment area</label>
+        <textarea id="textarea"></textarea>
+
+        <input id="checkbox" type="checkbox" />
+        <label for="checkbox">Unchecked checkbox</label>
+        <input id="checked" type="checkbox" checked />
+        <label for="checked">Checked checkbox</label>
+        <input id="mixed" type="checkbox" />
+        <label for="mixed">Mixed checkbox</label>
+
+        <fieldset>
+          <legend>Radio group legend</legend>
+          <input id="radio-a" type="radio" name="radio" checked />
+          <label for="radio-a">Radio A</label>
+          <input id="radio-b" type="radio" name="radio" />
+          <label for="radio-b">Radio B</label>
+        </fieldset>
+
+        <label for="select">Select box</label>
+        <select id="select">
+          <option>Option one</option>
+          <option>Option two</option>
+        </select>
+        <label for="listbox">List box</label>
+        <select id="listbox" size="3">
+          <option selected>Item one</option>
+          <option>Item two</option>
+        </select>
+        <label for="slider">Volume slider</label>
+        <input id="slider" type="range" min="0" max="10" value="5" />
+        <button id="switch" type="button" role="switch" aria-checked="false">
+          Dark mode switch
+        </button>
+
+        <button id="submit" type="submit" data-message="Error: enter an email address">
+          Submit button
+        </button>
+        <button type="button" disabled>Disabled button</button>
+      </form>
+
+      <h2>Widgets</h2>
+      <button id="toggle" type="button" aria-pressed="false">Toggle button</button>
+      <button id="disclosure" type="button" aria-expanded="false" aria-controls="disclosure-panel">
+        Disclosure button
+      </button>
+      <div id="disclosure-panel" hidden><p>Disclosure content.</p></div>
+      <button
+        id="menu-button"
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        aria-controls="menu"
+      >
+        Menu button
+      </button>
+      <ul id="menu" role="menu" hidden>
+        <li role="menuitem" tabindex="-1">Menu item</li>
+      </ul>
+      <details>
+        <summary id="summary">Details summary</summary>
+        <p>Details content.</p>
+      </details>
+
+      <div role="tablist" aria-label="Test tabs">
+        <button id="tab-1" role="tab" aria-selected="true" aria-controls="panel-1" type="button">
+          First tab
+        </button>
+        <button
+          id="tab-2"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-2"
+          tabindex="-1"
+          type="button"
+        >
+          Second tab
+        </button>
+      </div>
+      <div id="panel-1" role="tabpanel" aria-labelledby="tab-1"><p>First panel.</p></div>
+      <div id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden><p>Second panel.</p></div>
+
+      <div
+        role="progressbar"
+        aria-label="Upload progress"
+        aria-valuenow="40"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        40%
+      </div>
+      <meter id="meter" min="0" max="10" value="7" aria-label="Disk usage"></meter>
+
+      <blockquote><p>Quoted text.</p></blockquote>
+      <hr />
+      <p lang="de">Ein deutscher Satz.</p>
+      <p>
+        Text with <mark>marked words</mark> and <del>deleted words</del> and
+        <ins>inserted words</ins>.
+      </p>
+
+      <h2>Announcements</h2>
+      <button id="status-button" type="button" data-message="Saved successfully">
+        Status button
+      </button>
+      <button id="alert-button" type="button" data-message="Connection lost">Alert button</button>
+      <div id="status" role="status"></div>
+      <div id="alert" role="alert"></div>
+
+      <button id="dialog-button" type="button">Open dialog</button>
+      <dialog id="dialog" aria-labelledby="dialog-title">
+        <h2 id="dialog-title">Dialog title</h2>
+        <p>Dialog text.</p>
+        <button id="dialog-close" type="button">Close dialog</button>
+      </dialog>
+
+      <iframe title="Frame title" srcdoc="<p>Frame content.</p>" height="60"></iframe>
+    </main>
+
+    <aside aria-label="Sidebar">
+      <p>Complementary text.</p>
+    </aside>
+
+    <search>
+      <label for="site-search">Site search</label>
+      <input id="site-search" type="search" />
+    </search>
+
+    <footer>
+      <p>End of test page.</p>
+      <a id="end-link" href="#end-link">End of focus order</a>
+    </footer>
+
+    <script src="page.js"></script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "test": "page load",
+  "steps": [
+    {
+      "label": "load, first 12 s",
+      "action": "goto",
+      "status": "silent",
+      "said": [
+        "Phrasing test page  document  ",
+        "Page has 1 frame, 9  Regions, 12 headings and 5 links There are 6 Smart Glance Highlights on this page. "
+      ]
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "test": "announcements",
+  "steps": [
+    {
+      "label": "status: focus",
+      "action": "focus #status-button",
+      "status": "silent",
+      "said": ["Haupt Sprungmarke  ", "Schaltfläche Status  ", "Schalter  "],
+      "note": "button#status-button value=\"\""
+    },
+    {
+      "label": "status: Enter",
+      "action": "Enter",
+      "status": "silent",
+      "said": ["Erfolgreich gespeichert  "],
+      "note": "button#status-button value=\"\""
+    },
+    {
+      "label": "alert: focus",
+      "action": "focus #alert-button",
+      "status": "silent",
+      "said": ["Haupt Sprungmarke  ", "Schaltfläche Warnung  ", "Schalter  "],
+      "note": "button#alert-button value=\"\""
+    },
+    {
+      "label": "alert: Enter",
+      "action": "Enter",
+      "status": "silent",
+      "said": ["Verbindung verloren  "],
+      "note": "button#alert-button value=\"\""
+    },
+    {
+      "label": "error: focus submit",
+      "action": "focus #submit",
+      "status": "silent",
+      "said": [
+        "Haupt Sprungmarke  Testformular  Formular  ",
+        "Schaltfläche Absenden  ",
+        "Schalter  "
+      ],
+      "note": "button#submit value=\"\""
+    },
+    {
+      "label": "error: Enter",
+      "action": "Enter",
+      "status": "silent",
+      "said": [
+        "Feld E-Mail  Eingabefeld  erforderlich  ungültiger Eintrag  Hinweistext E-Mail Fehler: Geben Sie eine E-Mail-Adresse ein  Leer  "
+      ],
+      "note": "input#email value=\"\""
+    },
+    {
+      "label": "error: report focus",
+      "action": "Insert+Tab",
+      "status": "silent",
+      "said": [
+        "Feld E-Mail  Eingabefeld  hervorgehoben  erforderlich  ungültiger Eintrag  Hinweistext E-Mail Fehler: Geben Sie eine E-Mail-Adresse ein  Leer  "
+      ],
+      "note": "input#email value=\"\""
+    },
+    {
+      "label": "dialog: focus",
+      "action": "focus #dialog-button",
+      "status": "silent",
+      "said": ["Haupt Sprungmarke  ", "Dialog öffnen  ", "Schalter  "],
+      "note": "button#dialog-button value=\"\""
+    },
+    {
+      "label": "dialog: Enter",
+      "action": "Enter",
+      "status": "silent",
+      "said": [
+        "Dialogtitel  Dialogfeld  Dialogtext.  ",
+        "Dialog schließen  ",
+        "Schalter  ",
+        "Dialogtitel  ",
+        "Schalter  ",
+        "Dialog schließen  "
+      ],
+      "note": "button#dialog-close value=\"\""
+    },
+    {
+      "label": "dialog: Tab",
+      "action": "Tab",
+      "status": "silent",
+      "said": [
+        "Testseite Sprachausgabe - Google Chrome  Region  ",
+        "Tab search  Schalter  eingeklappt  "
+      ],
+      "note": "body"
+    },
+    {
+      "label": "dialog: Escape",
+      "action": "Escape",
+      "status": "no-speech",
+      "said": [],
+      "note": "body"
+    }
+  ]
+}

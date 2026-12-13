@@ -1,0 +1,318 @@
+{
+  "test": "states and changes",
+  "steps": [
+    {
+      "label": "checkbox: focus",
+      "action": "focus #checkbox",
+      "status": "silent",
+      "said": [
+        "Phrasing test page",
+        "Unchecked checkbox check box   not checked ",
+        "To check press Space Bar. "
+      ],
+      "note": "input#checkbox value=\"on\""
+    },
+    {
+      "label": "checkbox: Space",
+      "action": "Space",
+      "status": "silent",
+      "said": ["Space", "checked "],
+      "note": "input#checkbox value=\"on\""
+    },
+    {
+      "label": "checkbox: Space",
+      "action": "Space",
+      "status": "silent",
+      "said": ["Space", "not checked "],
+      "note": "input#checkbox value=\"on\""
+    },
+    {
+      "label": "mixed checkbox: focus",
+      "action": "focus #mixed",
+      "status": "silent",
+      "said": [
+        "Phrasing test page",
+        "Mixed checkbox check box   partially checked ",
+        "To check press Space Bar. "
+      ],
+      "note": "input#mixed value=\"on\""
+    },
+    {
+      "label": "switch: focus",
+      "action": "focus #switch",
+      "status": "silent",
+      "said": ["Phrasing test page", "Dark mode switch Switch   Off "],
+      "note": "button#switch value=\"\""
+    },
+    {
+      "label": "switch: Space",
+      "action": "Space",
+      "status": "silent",
+      "said": ["Space", "On "],
+      "note": "button#switch value=\"\""
+    },
+    {
+      "label": "toggle button: focus",
+      "action": "focus #toggle",
+      "status": "silent",
+      "said": [
+        "Phrasing test page",
+        "Toggle button Toggle button    Not pressed ",
+        "To toggle the state press space Bar. "
+      ],
+      "note": "button#toggle value=\"\""
+    },
+    {
+      "label": "toggle button: Space",
+      "action": "Space",
+      "status": "silent",
+      "said": ["Space", "Toggle button  ", "Pressed ", "Toggle button"],
+      "note": "button#toggle value=\"\""
+    },
+    {
+      "label": "toggle button: Space",
+      "action": "Space",
+      "status": "silent",
+      "said": ["Space", "Toggle button  ", "Not pressed", "Toggle button"],
+      "note": "button#toggle value=\"\""
+    },
+    {
+      "label": "disclosure: focus",
+      "action": "focus #disclosure",
+      "status": "silent",
+      "said": [
+        "Phrasing test page",
+        "Disclosure button Button   collapsed ",
+        "To activate press Enter. "
+      ],
+      "note": "button#disclosure value=\"\""
+    },
+    {
+      "label": "disclosure: Enter",
+      "action": "Enter",
+      "status": "silent",
+      "said": ["Enter", "expanded "],
+      "note": "button#disclosure value=\"\""
+    },
+    {
+      "label": "disclosure: Enter",
+      "action": "Enter",
+      "status": "silent",
+      "said": ["Enter", "collapsed "],
+      "note": "button#disclosure value=\"\""
+    },
+    {
+      "label": "menu button: focus",
+      "action": "focus #menu-button",
+      "status": "silent",
+      "said": [
+        "Phrasing test page Google Chrome",
+        "Menu button button menu  ",
+        "Press space to activate the menu, then navigate with arrow keys"
+      ],
+      "note": "button#menu-button value=\"\""
+    },
+    {
+      "label": "menu button: Enter",
+      "action": "Enter",
+      "status": "silent",
+      "said": ["Enter", "expanded "],
+      "note": "button#menu-button value=\"\""
+    },
+    {
+      "label": "details summary: focus",
+      "action": "focus #summary",
+      "status": "silent",
+      "said": [
+        "Phrasing test page",
+        "Main Region  ",
+        "Details summary Button   collapsed ",
+        "To activate press Enter. "
+      ],
+      "note": "summary#summary"
+    },
+    {
+      "label": "details summary: Enter",
+      "action": "Enter",
+      "status": "silent",
+      "said": ["Enter", "expanded "],
+      "note": "summary#summary"
+    },
+    {
+      "label": "radio: focus",
+      "action": "focus #radio-a",
+      "status": "silent",
+      "said": [
+        "Phrasing test page Google Chrome",
+        "Radio group legend",
+        "Radio A radio button   checked ",
+        "To change the selection press Up or Down Arrow. "
+      ],
+      "note": "input#radio-a value=\"on\""
+    },
+    {
+      "label": "radio: Down",
+      "action": "Down",
+      "status": "silent",
+      "said": [
+        "Radio B radio button   checked ",
+        "2 of 2",
+        "To change the selection press Up or Down Arrow. "
+      ],
+      "note": "input#radio-b value=\"on\""
+    },
+    {
+      "label": "select: focus",
+      "action": "focus #select",
+      "status": "silent",
+      "said": [
+        "Phrasing test page Google Chrome",
+        "Option one",
+        "To change the selection use the Arrow keys. "
+      ],
+      "note": "select#select value=\"Option one\""
+    },
+    {
+      "label": "select: Down",
+      "action": "Down",
+      "status": "silent",
+      "said": ["Option two"],
+      "note": "select#select value=\"Option two\""
+    },
+    {
+      "label": "list box: focus",
+      "action": "focus #listbox",
+      "status": "silent",
+      "said": [
+        "Phrasing test page Google Chrome",
+        "Item one",
+        "To move to an item press the Arrow keys. "
+      ],
+      "note": "select#listbox value=\"Item one\""
+    },
+    {
+      "label": "list box: Down",
+      "action": "Down",
+      "status": "silent",
+      "said": ["Item two", "2 of 2"],
+      "note": "select#listbox value=\"Item two\""
+    },
+    {
+      "label": "slider: focus",
+      "action": "focus #slider",
+      "status": "silent",
+      "said": [
+        "Phrasing test page Google Chrome",
+        "5",
+        "To increase or decrease use the Arrow keys. "
+      ],
+      "note": "input#slider value=\"5\""
+    },
+    {
+      "label": "slider: Right",
+      "action": "Right",
+      "status": "silent",
+      "said": ["6"],
+      "note": "input#slider value=\"6\""
+    },
+    {
+      "label": "number: focus",
+      "action": "focus #number",
+      "status": "silent",
+      "said": [
+        "Phrasing test page Google Chrome",
+        "4",
+        "To set the value use the Arrow keys or type the value. "
+      ],
+      "note": "input#number value=\"4\""
+    },
+    {
+      "label": "number: Up",
+      "action": "Up",
+      "status": "silent",
+      "said": ["5"],
+      "note": "input#number value=\"5\""
+    },
+    {
+      "label": "tabs: focus",
+      "action": "focus #tab-1",
+      "status": "silent",
+      "said": ["Phrasing test page Google Chrome", "First tab Tab   selected "],
+      "note": "button#tab-1 value=\"\""
+    },
+    {
+      "label": "tabs: Right",
+      "action": "Right",
+      "status": "silent",
+      "said": ["Second tab Tab   selected ", "2 of 2"],
+      "note": "button#tab-2 value=\"\""
+    },
+    {
+      "label": "read-only: focus",
+      "action": "focus #readonly",
+      "status": "silent",
+      "said": [
+        "Phrasing test page Google Chrome",
+        "Read only field reed only edit   Fixed value",
+        "Use your reading keys to read the text. "
+      ],
+      "note": "input#readonly value=\"Fixed value\""
+    },
+    {
+      "label": "placeholder: focus",
+      "action": "focus #placeholder",
+      "status": "silent",
+      "said": ["Phrasing test page Google Chrome", "Placeholder only Edit  ", "Type in text. "],
+      "note": "input#placeholder value=\"\""
+    },
+    {
+      "label": "password: focus",
+      "action": "focus #password",
+      "status": "silent",
+      "said": [
+        "Phrasing test page Google Chrome",
+        "Password field password edit  ",
+        "Type in text. "
+      ],
+      "note": "input#password value=\"\""
+    },
+    {
+      "label": "search: focus",
+      "action": "focus #search",
+      "status": "silent",
+      "said": ["Phrasing test page Google Chrome", "Search field Edit  ", "Type in text. "],
+      "note": "input#search value=\"\""
+    },
+    {
+      "label": "textarea: focus",
+      "action": "focus #textarea",
+      "status": "silent",
+      "said": ["Phrasing test page Google Chrome", "blank", "Type in text. "],
+      "note": "textarea#textarea value=\"\""
+    },
+    {
+      "label": "disabled button by Tab: focus",
+      "action": "focus #switch",
+      "status": "silent",
+      "said": ["Phrasing test page", "Dark mode switch Switch   Off "],
+      "note": "button#switch value=\"\""
+    },
+    {
+      "label": "disabled button by Tab: Tab",
+      "action": "Tab",
+      "status": "silent",
+      "said": ["Submit button Button  ", "To activate press Enter. "],
+      "note": "button#submit value=\"\""
+    },
+    {
+      "label": "disabled button by Tab: Tab",
+      "action": "Tab",
+      "status": "silent",
+      "said": [
+        "Toggle button Toggle button   Not pressed ",
+        "To toggle the state press space Bar. "
+      ],
+      "note": "button#toggle value=\"\""
+    }
+  ]
+}

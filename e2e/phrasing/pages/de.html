@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Testseite Sprachausgabe</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        max-width: 50rem;
+        margin: 1rem auto;
+      }
+      [aria-invalid='true'] {
+        outline: 2px solid red;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p>Text im Seitenkopf.</p>
+      <nav aria-label="Haupt">
+        <ul>
+          <li><a href="de.html" aria-current="page">Link aktuelle Seite</a></li>
+          <li><a href="#tables">Link auf derselben Seite</a></li>
+          <li><a href="https://example.com/" target="_blank">Link neues Fenster</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Überschrift Ebene eins</h1>
+      <p>Ein einfacher Textabsatz.</p>
+      <h2>Überschrift Ebene zwei</h2>
+      <h3>Überschrift Ebene drei</h3>
+      <h4>Überschrift Ebene vier</h4>
+      <h5>Überschrift Ebene fünf</h5>
+      <h6>Überschrift Ebene sechs</h6>
+
+      <section aria-label="Bereich Listen">
+        <h2>Listen</h2>
+        <ul>
+          <li>Aufzählung eins</li>
+          <li>
+            Aufzählung zwei
+            <ul>
+              <li>Verschachtelte Aufzählung</li>
+            </ul>
+          </li>
+          <li>Aufzählung drei</li>
+        </ul>
+        <ol>
+          <li>Nummer eins</li>
+          <li>Nummer zwei</li>
+        </ol>
+        <dl>
+          <dt>Begriff</dt>
+          <dd>Erklärung</dd>
+        </dl>
+      </section>
+
+      <section aria-labelledby="tables">
+        <h2 id="tables">Tabellen</h2>
+        <table>
+          <caption>
+            Tabellenbeschriftung
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Sorte</th>
+              <th scope="col">Anzahl</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Äpfel</th>
+              <td>3</td>
+            </tr>
+            <tr>
+              <th scope="row">Birnen</th>
+              <td>5</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <h2>Bilder</h2>
+      <img src="image.svg" alt="Alternativtext Bild" width="40" height="40" />
+      <img src="image.svg" alt="" width="40" height="40" />
+      <a href="#tables"
+        ><img src="image.svg" alt="Alternativtext Bildlink" width="40" height="40"
+      /></a>
+      <figure>
+        <img src="image.svg" alt="Abbildung Bild" width="40" height="40" />
+        <figcaption>Bildunterschrift</figcaption>
+      </figure>
+
+      <form aria-label="Testformular" novalidate>
+        <h2>Formularfelder</h2>
+        <label for="name">Feld Name</label>
+        <input id="name" type="text" />
+        <label for="email">Feld E-Mail</label>
+        <input id="email" type="email" required aria-describedby="email-hint email-error" />
+        <span id="email-hint">Hinweistext E-Mail</span>
+        <span id="email-error"></span>
+        <label for="password">Feld Passwort</label>
+        <input id="password" type="password" />
+        <label for="number">Feld Zahl</label>
+        <input id="number" type="number" value="4" />
+        <label for="search">Feld Suche</label>
+        <input id="search" type="search" />
+        <label for="readonly">Schreibgeschütztes Feld</label>
+        <input id="readonly" type="text" value="Fester Wert" readonly />
+        <input id="placeholder" type="text" placeholder="Nur Platzhalter" />
+        <label for="textarea">Kommentarbereich</label>
+        <textarea id="textarea"></textarea>
+
+        <input id="checkbox" type="checkbox" />
+        <label for="checkbox">Kontrollkästchen leer</label>
+        <input id="checked" type="checkbox" checked />
+        <label for="checked">Kontrollkästchen markiert</label>
+        <input id="mixed" type="checkbox" />
+        <label for="mixed">Kontrollkästchen gemischt</label>
+
+        <fieldset>
+          <legend>Legende Optionsgruppe</legend>
+          <input id="radio-a" type="radio" name="radio" checked />
+          <label for="radio-a">Option A</label>
+          <input id="radio-b" type="radio" name="radio" />
+          <label for="radio-b">Option B</label>
+        </fieldset>
+
+        <label for="select">Auswahlfeld</label>
+        <select id="select">
+          <option>Auswahl eins</option>
+          <option>Auswahl zwei</option>
+        </select>
+        <label for="listbox">Listenfeld</label>
+        <select id="listbox" size="3">
+          <option selected>Eintrag eins</option>
+          <option>Eintrag zwei</option>
+        </select>
+        <label for="slider">Schieberegler Lautstärke</label>
+        <input id="slider" type="range" min="0" max="10" value="5" />
+        <button id="switch" type="button" role="switch" aria-checked="false">
+          Schalter Dunkelmodus
+        </button>
+
+        <button id="submit" type="submit" data-message="Fehler: Geben Sie eine E-Mail-Adresse ein">
+          Schaltfläche Absenden
+        </button>
+        <button type="button" disabled>Deaktivierte Schaltfläche</button>
+      </form>
+
+      <h2>Bedienelemente</h2>
+      <button id="toggle" type="button" aria-pressed="false">Umschaltfläche</button>
+      <button id="disclosure" type="button" aria-expanded="false" aria-controls="disclosure-panel">
+        Aufklappschaltfläche
+      </button>
+      <div id="disclosure-panel" hidden><p>Aufklappinhalt.</p></div>
+      <button
+        id="menu-button"
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        aria-controls="menu"
+      >
+        Menüschaltfläche
+      </button>
+      <ul id="menu" role="menu" hidden>
+        <li role="menuitem" tabindex="-1">Menüeintrag</li>
+      </ul>
+      <details>
+        <summary id="summary">Details Zusammenfassung</summary>
+        <p>Detailinhalt.</p>
+      </details>
+
+      <div role="tablist" aria-label="Testregisterkarten">
+        <button id="tab-1" role="tab" aria-selected="true" aria-controls="panel-1" type="button">
+          Erste Registerkarte
+        </button>
+        <button
+          id="tab-2"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-2"
+          tabindex="-1"
+          type="button"
+        >
+          Zweite Registerkarte
+        </button>
+      </div>
+      <div id="panel-1" role="tabpanel" aria-labelledby="tab-1"><p>Erstes Feld.</p></div>
+      <div id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden><p>Zweites Feld.</p></div>
+
+      <div
+        role="progressbar"
+        aria-label="Fortschritt Hochladen"
+        aria-valuenow="40"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        40%
+      </div>
+      <meter id="meter" min="0" max="10" value="7" aria-label="Speicherbelegung"></meter>
+
+      <blockquote><p>Zitierter Text.</p></blockquote>
+      <hr />
+      <p lang="en">An English sentence.</p>
+      <p>
+        Text mit <mark>markierten Wörtern</mark> und <del>gelöschten Wörtern</del> und
+        <ins>eingefügten Wörtern</ins>.
+      </p>
+
+      <h2>Meldungen</h2>
+      <button id="status-button" type="button" data-message="Erfolgreich gespeichert">
+        Schaltfläche Status
+      </button>
+      <button id="alert-button" type="button" data-message="Verbindung verloren">
+        Schaltfläche Warnung
+      </button>
+      <div id="status" role="status"></div>
+      <div id="alert" role="alert"></div>
+
+      <button id="dialog-button" type="button">Dialog öffnen</button>
+      <dialog id="dialog" aria-labelledby="dialog-title">
+        <h2 id="dialog-title">Dialogtitel</h2>
+        <p>Dialogtext.</p>
+        <button id="dialog-close" type="button">Dialog schließen</button>
+      </dialog>
+
+      <iframe title="Rahmentitel" srcdoc="<p>Rahmeninhalt.</p>" height="60"></iframe>
+    </main>
+
+    <aside aria-label="Seitenleiste">
+      <p>Ergänzender Text.</p>
+    </aside>
+
+    <search>
+      <label for="site-search">Seitensuche</label>
+      <input id="site-search" type="search" />
+    </search>
+
+    <footer>
+      <p>Ende der Testseite.</p>
+      <a id="end-link" href="#end-link">Ende der Fokusreihenfolge</a>
+    </footer>
+
+    <script src="page.js"></script>
+  </body>
+</html>

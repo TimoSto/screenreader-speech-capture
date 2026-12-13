@@ -6,5 +6,5 @@
       "@screenreader-speech-capture/client/playwright": ["../packages/client/src/playwright.ts"]
     }
   },
-  "include": ["api", "support", "ui", "screenreader", "*.ts"]
+  "include": ["api", "support", "ui", "screenreader", "phrasing", "*.ts"]
 }

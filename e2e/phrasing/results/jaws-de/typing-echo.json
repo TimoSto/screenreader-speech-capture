@@ -1,0 +1,37 @@
+{
+  "test": "typing echo",
+  "steps": [
+    {
+      "label": "focus name",
+      "action": "focus #name",
+      "status": "silent",
+      "said": [
+        "Testseite Sprachausgabe Gugel Chrome",
+        "Feld Name Eingabefeld  ",
+        "Geben Sie Text ein. "
+      ],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "type a",
+      "action": "a",
+      "status": "silent",
+      "said": ["a"],
+      "note": "input#name value=\"a\""
+    },
+    {
+      "label": "type space",
+      "action": "Space",
+      "status": "silent",
+      "said": ["Leertaste"],
+      "note": "input#name value=\"a \""
+    },
+    {
+      "label": "backspace",
+      "action": "Backspace",
+      "status": "silent",
+      "said": ["leerzeichen"],
+      "note": "input#name value=\"a\""
+    }
+  ]
+}

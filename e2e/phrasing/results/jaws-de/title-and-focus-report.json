@@ -1,0 +1,30 @@
+{
+  "test": "title and focus report",
+  "steps": [
+    {
+      "label": "read title",
+      "action": "Insert+T",
+      "status": "silent",
+      "said": ["Titel ist", "Testseite Sprachausgabe Gugel Chrome"],
+      "note": "body"
+    },
+    {
+      "label": "focus email",
+      "action": "focus #email",
+      "status": "silent",
+      "said": [
+        "Testseite Sprachausgabe Gugel Chrome",
+        "Feld E  Mail Eingabefeld   erforderlich ",
+        "Geben Sie Text ein. "
+      ],
+      "note": "input#email value=\"\""
+    },
+    {
+      "label": "report focus",
+      "action": "Insert+Tab",
+      "status": "silent",
+      "said": ["Feld E  Mail   Eingabefeld  ", "erforderlich ", "leer", "Hinweistext E  Mail"],
+      "note": "input#email value=\"\""
+    }
+  ]
+}

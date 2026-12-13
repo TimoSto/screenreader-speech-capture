@@ -629,6 +629,8 @@ export default tseslint.config(
       'docs/implementation/web-ui-design/**',
       // Files the import-cycle rule's test reads; some import each other on purpose.
       'tools/architecture/test/fixtures/**',
+      // The browser script of the phrasing pages, which a screen reader on a VM reads.
+      'e2e/phrasing/pages/**',
     ],
   },
   js.configs.recommended,

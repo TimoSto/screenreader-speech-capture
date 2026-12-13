@@ -1,0 +1,225 @@
+{
+  "test": "modes",
+  "steps": [
+    {
+      "label": "tab into field: top",
+      "action": "Control+Home",
+      "status": "silent",
+      "said": ["Testseite Sprachausgabe"],
+      "note": "body"
+    },
+    {
+      "label": "tab into field: tab 1",
+      "action": "Tab",
+      "status": "silent",
+      "said": [
+        "Testseite Sprachausgabe",
+        "aufzählungszeichen  Link   Aktuelle  Seite  Link aktuelle Seite",
+        "Drücken Sie EINGABE zum Aktivieren. "
+      ],
+      "note": "a#"
+    },
+    {
+      "label": "tab into field: tab 2",
+      "action": "Tab",
+      "status": "silent",
+      "said": [
+        "Link auf derselben Seite Link dieser  Seite  ",
+        "Drücken Sie EINGABE zum Aktivieren. "
+      ],
+      "note": "a#"
+    },
+    {
+      "label": "tab into field: tab 3",
+      "action": "Tab",
+      "status": "silent",
+      "said": ["Link neues Fenster Link  ", "Drücken Sie EINGABE zum Aktivieren. "],
+      "note": "a#"
+    },
+    {
+      "label": "tab into field: tab 4",
+      "action": "Tab",
+      "status": "silent",
+      "said": [
+        "Haupt  Region  ",
+        "Alternativtext Bildlink Link dieser  Seite   Grafik  ",
+        "Drücken Sie EINGABE zum Aktivieren. "
+      ],
+      "note": "a#"
+    },
+    {
+      "label": "tab into field: tab 5",
+      "action": "Tab",
+      "status": "silent",
+      "said": [
+        "Testformular   Formular  Region  ",
+        "Feld Name   Eingabefeld  ",
+        "leer",
+        "Geben Sie Text ein. "
+      ],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "tab into field: h",
+      "action": "h",
+      "status": "silent",
+      "said": ["h"],
+      "note": "input#name value=\"h\""
+    },
+    {
+      "label": "tab into field: field value",
+      "action": "-",
+      "status": "note",
+      "said": [],
+      "note": "h"
+    },
+    {
+      "label": "toggle: focus field",
+      "action": "focus #name",
+      "status": "silent",
+      "said": [
+        "Testseite Sprachausgabe Gugel Chrome",
+        "Feld Name Eingabefeld  ",
+        "Geben Sie Text ein. "
+      ],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "toggle: toggleMode",
+      "action": "Insert+Z",
+      "status": "silent",
+      "said": ["z"],
+      "note": "input#name value=\"z\""
+    },
+    {
+      "label": "toggle: h",
+      "action": "h",
+      "status": "silent",
+      "said": ["h"],
+      "note": "input#name value=\"zh\""
+    },
+    {
+      "label": "toggle: field value",
+      "action": "-",
+      "status": "note",
+      "said": [],
+      "note": "zh"
+    },
+    {
+      "label": "toggle: toggleMode again",
+      "action": "Insert+Z",
+      "status": "silent",
+      "said": ["z"],
+      "note": "input#name value=\"zhz\""
+    },
+    {
+      "label": "toggle: h again",
+      "action": "h",
+      "status": "silent",
+      "said": ["h"],
+      "note": "input#name value=\"zhzh\""
+    },
+    {
+      "label": "toggle: field value",
+      "action": "-",
+      "status": "note",
+      "said": [],
+      "note": "zhzh"
+    },
+    {
+      "label": "escape: focus field",
+      "action": "focus #name",
+      "status": "silent",
+      "said": [
+        "Testseite Sprachausgabe Gugel Chrome",
+        "Feld Name Eingabefeld  ",
+        "Geben Sie Text ein. "
+      ],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "escape: Escape",
+      "action": "Escape",
+      "status": "silent",
+      "said": ["Escape", "Virtueller PC Cursor"],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "escape: h",
+      "action": "h",
+      "status": "silent",
+      "said": ["Bedienelemente Überschrift Ebene  2   "],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "escape: field value",
+      "action": "-",
+      "status": "note",
+      "said": [],
+      "note": ""
+    },
+    {
+      "label": "tab off: focus textarea",
+      "action": "focus #textarea",
+      "status": "silent",
+      "said": ["Testseite Sprachausgabe Gugel Chrome", "leer", "Geben Sie Text ein. "],
+      "note": "textarea#textarea value=\"\""
+    },
+    {
+      "label": "tab off: Tab",
+      "action": "Tab",
+      "status": "silent",
+      "said": [
+        "Kontrollkästchen leer Kontrollfeld   nicht aktiviert ",
+        "Sie Aktivieren mit der Leertaste. "
+      ],
+      "note": "input#checkbox value=\"on\""
+    },
+    {
+      "label": "tab off: h",
+      "action": "h",
+      "status": "silent",
+      "said": ["Bedienelemente Überschrift Ebene  2   "],
+      "note": "input#checkbox value=\"on\""
+    },
+    {
+      "label": "insert z: focus field",
+      "action": "focus #name",
+      "status": "silent",
+      "said": [
+        "Testseite Sprachausgabe Gugel Chrome",
+        "Feld Name Eingabefeld  ",
+        "Geben Sie Text ein. "
+      ],
+      "note": "input#name value=\"\""
+    },
+    {
+      "label": "insert z",
+      "action": "Insert+Z",
+      "status": "silent",
+      "said": ["z"],
+      "note": "input#name value=\"z\""
+    },
+    {
+      "label": "insert z: h",
+      "action": "h",
+      "status": "silent",
+      "said": ["h"],
+      "note": "input#name value=\"zh\""
+    },
+    {
+      "label": "insert z: field value",
+      "action": "-",
+      "status": "note",
+      "said": [],
+      "note": "zh"
+    },
+    {
+      "label": "insert z again",
+      "action": "Insert+Z",
+      "status": "silent",
+      "said": ["z"],
+      "note": "input#name value=\"zhz\""
+    }
+  ]
+}
