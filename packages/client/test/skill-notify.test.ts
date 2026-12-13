@@ -140,7 +140,8 @@ describe("the skills' hooks", () => {
     for (const skill of plugin.skills) {
       const markdown = await readFile(join(root, skill, 'SKILL.md'), 'utf8');
       const { hooks } = parse(markdown.split(/^---$/m)[1]!) as { hooks: unknown };
-      expect(hooks, skill).toEqual({
+      // The run guard's hooks are checked in skill-guard.test.ts.
+      expect(hooks, skill).toMatchObject({
         Stop: [{ hooks: [handler] }],
         PermissionRequest: [{ hooks: [handler] }],
       });

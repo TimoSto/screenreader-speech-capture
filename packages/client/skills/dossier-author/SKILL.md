@@ -5,6 +5,7 @@ description: |-
 
   Skip for running a screen reader test or asking what is announced now (screenreader-audit), writing Playwright tests (write-playwright-tests), and documentation for end users or developers.
 argument-hint: '[dossier-folder] [page-url] [spec files…]'
+allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client dossier validate:*), mcp__playwright-vm__browser_snapshot, mcp__playwright-vm__browser_navigate, mcp__playwright-vm__browser_evaluate, mcp__playwright-vm__browser_tabs, mcp__playwright-vm__browser_take_screenshot, mcp__playwright-vm__browser_wait_for
 hooks:
   Stop:
     - hooks:
@@ -20,6 +21,20 @@ hooks:
           args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
           async: true
           timeout: 15
+  PreToolUse:
+    - matcher: 'Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*__browser_.*'
+      hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'pre-tool-use']
+          timeout: 30
+  PostToolUse:
+    - matcher: 'mcp__.*__browser_.*'
+      hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'post-tool-use']
+          timeout: 30
 ---
 
 # Writing an app dossier
@@ -84,7 +99,10 @@ Done when you know the folder, the app, the page's name and URL, and what is alr
    ends in `/playwright-mcp`), others may be using that browser: run
    `screenreader-speech-capture-client status --json` and ask before you touch it if
    `session.current` is set.
-3. `browser_navigate` to the page. If a sign-in shows up, follow
+3. Declare the run, as [the run guard](../references/run-guard.md#declare-the-run) says (read it
+   first): `--mode read-only` with the page's address, or `--mode test-data` only if the user allowed
+   you to type test data on a test system.
+4. `browser_navigate` to the page. If a sign-in shows up, follow
    [logins](../references/logins.md) (read it first).
 
 Done when the page is open and you know what you may do on it.
@@ -144,5 +162,5 @@ the open questions. Write only after the user agrees.
    secrets in the prose, and names that came from the tree. Every name, also in `destructive`, must be
    the visible label or one the user gave.
 
-Report the files you wrote, the open questions, anything you changed on the system, and that
+[End the run](../references/run-guard.md#end-the-run). Report the files you wrote, the open questions, anything you changed on the system, and that
 `screenreader-audit` can test the workflows. Leave committing and sharing to the user.

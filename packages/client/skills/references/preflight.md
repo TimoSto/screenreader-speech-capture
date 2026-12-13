@@ -36,13 +36,13 @@ Run them in order, and stop and help the user if one fails. `client` is short fo
 
 ## The CLI (check 1)
 
-If it is installed, use that one. If not, choose a version: the one the user or their project already
-pins, otherwise the newest release (`npm view @screenreader-speech-capture/client version`). Tell the
-user the number and offer the global install
-(`npm i -g @screenreader-speech-capture/client@<version>`) or `npx`; don't download or run it without
-a yes. With `npx`, run `npx -y @screenreader-speech-capture/client@<version>` in every call (an alias
-may not survive to the next one), always with that exact number: an unpinned one runs whatever is
-newest, which may change the CLI. If you can't find a version, ask.
+The skills need the **global install**: the [run guard](run-guard.md) runs it on every tool call,
+and without it denies Playwright MCP and native input. If it is installed, use that one. If not, choose
+a version: the one the user or their project already pins, otherwise the newest release
+(`npm view @screenreader-speech-capture/client version`). Tell the user the number and offer
+`npm i -g @screenreader-speech-capture/client@<version>`; don't install without a yes. If you can't
+find a version, ask. If `guard` is an unknown command (exit 3), the CLI predates the run guard: offer
+the same command to update it.
 
 An install or update that fails with `EEXIST` means the old package is still installed: it is no
 longer released, so offer to remove it first (`npm rm -g screenreader-speech-capture-client`). The

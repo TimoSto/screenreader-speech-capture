@@ -7,6 +7,7 @@ description: |-
 
   Skip for VoiceOver, TalkBack, Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), accessibility code reviews, ARIA theory, form filling without a screen reader, writing Playwright tests from an audit (write-playwright-tests), exploring a page without a plan or proposing workflows (explorative-screenreader-test), other test code or docs, and build errors.
 argument-hint: '[page-url] [dossier-folder app workflow] [context files…]'
+allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client status:*), Bash(screenreader-speech-capture-client config get:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client text:*), Bash(screenreader-speech-capture-client wait:*), Bash(screenreader-speech-capture-client wait-silence:*), Bash(screenreader-speech-capture-client tail:*), Bash(screenreader-speech-capture-client session list:*), Bash(screenreader-speech-capture-client dossier validate:*), Bash(screenreader-speech-capture-client session start:*), Bash(screenreader-speech-capture-client session end:*), Bash(screenreader-speech-capture-client mark:*), Bash(screenreader-speech-capture-client press:*), Bash(screenreader-speech-capture-client click:*), Bash(screenreader-speech-capture-client focus:*), mcp__playwright-vm__browser_snapshot, mcp__playwright-vm__browser_navigate, mcp__playwright-vm__browser_evaluate, mcp__playwright-vm__browser_tabs, mcp__playwright-vm__browser_take_screenshot, mcp__playwright-vm__browser_wait_for, mcp__playwright-vm__browser_click, mcp__playwright-vm__browser_press_key, mcp__playwright-vm__browser_handle_dialog
 hooks:
   Stop:
     - hooks:
@@ -22,6 +23,20 @@ hooks:
           args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
           async: true
           timeout: 15
+  PreToolUse:
+    - matcher: 'Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*__browser_.*'
+      hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'pre-tool-use']
+          timeout: 30
+  PostToolUse:
+    - matcher: 'mcp__.*__browser_.*'
+      hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'post-tool-use']
+          timeout: 30
 ---
 
 # Screen reader testing with the speech-capture bridge
@@ -69,6 +84,9 @@ before you rely on it.
   input, take no snapshot and read no speech.
 - Never trigger a side effect (purchase, email, deletion, submit on production) the user hasn't
   allowed.
+- **The run guard** caps what the run may do: declare the run before you touch the page and end it
+  when you are done, as [the run guard](../references/run-guard.md) says (read it first). Never work
+  around a denial.
 - Only one thing drives the screen reader at a time: one session, one browser in front. A browser
   started by Playwright tests and the MCP browser are separate windows.
 - Don't change the bridge config, install packages, or touch the user's MCP/CLI settings without
@@ -127,6 +145,12 @@ Before you open the page, settle with the user, asking follow-ups until each is 
 - **Test data**: can it be used more than once, or reset?
 
 ## Step 2: Rehearse the flow (no speech judging yet)
+
+First declare the run, also if you skip the rehearsal
+([the run guard](../references/run-guard.md#declare-the-run)): `--mode test-data` if the flow types,
+picks or submits, else `read-only`; with a dossier, its folder, app, environment and workflow. If the
+answer's `mode` is lower than the flow needs, sort that out with the user now: the steps that type
+can't run until then.
 
 Walk the described flow once with Playwright MCP before you plan the test, by
 [the rehearsal steps](references/rehearsal.md) (read them first). Stop before any side effect the
@@ -206,7 +230,8 @@ concluding the page is broken.
 
 Run `client session end <your id> --json`. It ends only your session: on `"ended": false` someone
 else's is running or yours is already over, so leave it. If the report will be saved (a dossier run, or
-a file the user asked for), save [the transcript](../references/local-data.md#the-transcript) now. Then follow
+a file the user asked for), save [the transcript](../references/local-data.md#the-transcript) now, and
+[end the run](../references/run-guard.md#end-the-run). Then follow
 [the report template](references/report-template.md) (read it first), keeping **page findings**
 apart from **environment doubts**. Say plainly what you could not verify, including rehearsal
 suspicions the run didn't confirm. Give the report in the chat.

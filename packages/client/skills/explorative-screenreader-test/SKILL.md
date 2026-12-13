@@ -5,6 +5,7 @@ description: |-
 
   Skip for checking a page or running workflows against a plan (screenreader-audit), writing a dossier with the user (dossier-author), writing Playwright tests (write-playwright-tests), and VoiceOver, TalkBack or Orca.
 argument-hint: '[page-url] [dossier-folder app page]'
+allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client status:*), Bash(screenreader-speech-capture-client config get:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client text:*), Bash(screenreader-speech-capture-client wait:*), Bash(screenreader-speech-capture-client wait-silence:*), Bash(screenreader-speech-capture-client tail:*), Bash(screenreader-speech-capture-client session list:*), Bash(screenreader-speech-capture-client dossier validate:*), Bash(screenreader-speech-capture-client session start:*), Bash(screenreader-speech-capture-client session end:*), Bash(screenreader-speech-capture-client mark:*), Bash(screenreader-speech-capture-client press:*), Bash(screenreader-speech-capture-client click:*), Bash(screenreader-speech-capture-client focus:*), mcp__playwright-vm__browser_snapshot, mcp__playwright-vm__browser_navigate, mcp__playwright-vm__browser_evaluate, mcp__playwright-vm__browser_tabs, mcp__playwright-vm__browser_take_screenshot, mcp__playwright-vm__browser_wait_for, mcp__playwright-vm__browser_click, mcp__playwright-vm__browser_press_key, mcp__playwright-vm__browser_handle_dialog
 hooks:
   Stop:
     - hooks:
@@ -20,6 +21,20 @@ hooks:
           args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
           async: true
           timeout: 15
+  PreToolUse:
+    - matcher: 'Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*__browser_.*'
+      hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'pre-tool-use']
+          timeout: 30
+  PostToolUse:
+    - matcher: 'mcp__.*__browser_.*'
+      hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'post-tool-use']
+          timeout: 30
 ---
 
 # Exploring a page by ear
@@ -88,13 +103,17 @@ Done when the depth is settled and, for **fill**, the user said yes.
 
 ## Step 3: Open the page and start the session
 
-1. `client status --json`: if `session.current` is set, ask before you touch the browser.
-2. `client session start 'explore <page>' --json` and keep its `id`, so the page load is in it. If it
+1. Declare the run, as [the run guard](../references/run-guard.md#declare-the-run) says (read it
+   first): `--mode test-data` for **fill**, `read-only` for **look**; with a dossier, its folder, app
+   and environment (no workflow). If **fill** comes back `read-only`, the run only looks until the
+   user approved the address.
+2. `client status --json`: if `session.current` is set, ask before you touch the browser.
+3. `client session start 'explore <page>' --json` and keep its `id`, so the page load is in it. If it
    warns that it ended another client's session, stop and tell the user.
-3. Read [focusing the page](../references/focus.md) before the first key. Open the page as its
+4. Read [focusing the page](../references/focus.md) before the first key. Open the page as its
    [page load](../references/focus.md#focus-the-page) pattern says, also if preflight opened it
    already, so the load is heard. If a sign-in shows up, follow [logins](../references/logins.md).
-4. When the page is in, run the full [focus the page](../references/focus.md#focus-the-page) check. It
+5. When the page is in, run the full [focus the page](../references/focus.md#focus-the-page) check. It
    must pass.
 
 ## Step 4: Outline by ear
@@ -122,7 +141,8 @@ the depth didn't allow it, and the reason is noted.
 
 ## Step 6: Write it down
 
-1. `client session end <id> --json`, then save [the transcript](../references/local-data.md#the-transcript).
+1. `client session end <id> --json`, then save [the transcript](../references/local-data.md#the-transcript)
+   and [end the run](../references/run-guard.md#end-the-run).
 2. Write the report by [the report template](references/report-template.md) (read it first) and save it
    as [local data](../references/local-data.md) says, under `explore` in place of a workflow.
 3. **With a dossier:** write each proposal as a new workflow file, as

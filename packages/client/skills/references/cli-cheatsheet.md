@@ -4,8 +4,8 @@ Which command does what. Options, defaults and output shapes come from the CLI i
 matches the installed version: `--help --json` describes every command and the JSON Schema of its
 `--json` output, `<command> --help --json` only that command, and `--help` lists the key names.
 
-Run as `screenreader-speech-capture-client <cmd>` (global install, pinned) or
-`npx -y @screenreader-speech-capture/client@<version> <cmd>`.
+Run as `screenreader-speech-capture-client <cmd>`: the global install, which the
+[run guard](run-guard.md) needs.
 
 | Command | Does |
 |---|---|
@@ -18,6 +18,7 @@ Run as `screenreader-speech-capture-client <cmd>` (global install, pinned) or
 | `focus` | bring Playwright MCP's browser to the front; `--script` / `--geometry` is the click fallback |
 | `press`, `click` | native keys and mouse; `--capture` returns the speech they caused; `window` names the window that was in front; `press --expect mcp` sends only while that browser is in front; the bridge marks each in the log (`keys: Tab`, shown with `speech --include-markers`) |
 | `dossier validate` | check an app dossier folder against the format |
+| `guard declare`, `guard end` | declare and end a run for the [run guard](run-guard.md); never `approve`: only a person runs it |
 | `clear` | delete recorded speech; agents use sessions instead |
 | `tail` | live feed for people; agents use waits or `--capture` |
 
