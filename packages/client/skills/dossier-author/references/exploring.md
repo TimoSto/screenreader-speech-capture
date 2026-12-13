@@ -7,15 +7,21 @@ crawl the app. The ground rules in `SKILL.md` say what counts as a change.
 
 1. **Screenshot** (`browser_take_screenshot`, full page). Write down what a sighted person sees:
    title, regions, headings, controls with their visible labels, messages. This list is where names and
-   outcomes come from, so make it before the tree colours it.
+   outcomes come from, so make it before the tree colours it. If the page scrolls inside a region or a
+   frame, the full-page shot shows only its first screen: take one shot per region (`target`).
 2. **Tree** (`browser_snapshot`). Use it to complete the list: parts the screenshot cuts off or hides,
-   closed menus, table columns, the kind of a control. Don't grade it.
+   closed menus, table columns, the kind of a control. Don't grade it. Inside an iframe, a selector
+   enters the frame with `iframe-selector >> internal:control=enter-frame >> …`.
 3. **Open what is closed**: menus, tabs, disclosures, dialogs, date pickers, "more" buttons. Look
-   at each, then close it. A dialog has its own controls.
+   at each, then close it. A dialog has its own controls. A feature with a flow of its own (a tour,
+   an edit mode, a wizard) gets its first screen only: ask whether it is in scope before you walk
+   through it.
 4. **Scroll and resize** if content loads late or the layout has a narrow form the user cares about.
 5. **Reload after changing the view** (a folded section, a sort order, a filter, a closed notice). If
    the page remembers it, put it back, and write the start state into the page file: a test that
    begins in the last one's leftovers fails for no reason.
+
+After each region or feature, tell the user in one line what you looked at and what comes next.
 
 Screenshots stay on your side: none goes into the dossier folder. If a tool saved one there, move it
 out.
@@ -29,7 +35,8 @@ out.
 | List, table | caption or heading, columns, what identifies a row, sorting, paging, the empty state |
 | Dialog | its title, where focus should start, how it closes, where focus goes then |
 | Change without a page load | what appears, where, and whether focus moves |
-| Icon without text | what it seems to mean: ask for the name it should have; its test id, if it has one ([locators](../../references/dossier-format.md#page)) |
+| Icon without text | what it seems to mean: ask for the name it should have; its test id, if it has one ([locators](../../references/dossier-format.md#page)). A tooltip is its visible name only if a screenshot shows it |
+| Back button of the page or app | before you first go back, ask whether people and tests use it instead of the browser's Back; write the answer and what follows from it (where it leads, what the browser's Back does instead) into the page file |
 | Outer layout, shared widget | whether a shared note covers it |
 
 ## Try it rather than read the code

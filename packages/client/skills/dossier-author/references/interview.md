@@ -37,7 +37,8 @@ ask for that action.
 - **What matters:** which changes must nobody miss: an error, a total that changes, a message that fades?
   What is an icon or a repeated button called, so it can be told apart?
 - **Where to continue:** only where several answers make sense: after a row is removed, after a step
-  that closes a part of the page. Shortcuts the page offers.
+  that closes a part of the page. Shortcuts the page offers. The way back, if the page or app has a
+  back button of its own.
 - **Requirements:** does a spec demand a wording, or something to be announced?
 - **Restrictions:** what must a test never trigger? Who would get an email, what costs money, what
   can't be undone?
