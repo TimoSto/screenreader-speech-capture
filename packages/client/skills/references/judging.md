@@ -30,7 +30,7 @@ Judge each step immediately against the agreed plan:
 
 - **Name, role, state/value** are all announced (e.g. "Email, edit, required"), not just one of them.
   JAWS's help texts ("To activate press Enter.") and key echoes ("Enter") are the screen reader's,
-  not the page's ([phrasing](screen-reader-phrasing.md#speech-that-is-not-the-page)).
+  not the page's ([phrasing](screen-reader-phrasing.md)).
 - **Order** follows the visual/logical order, with no skipped or trapped elements.
 - **Changes** (errors, status, dialog open/close, live regions) are announced without needing focus.
 - **Noise**: duplicate, missing or misleading speech, unlabeled controls ("button", "link" only), raw
