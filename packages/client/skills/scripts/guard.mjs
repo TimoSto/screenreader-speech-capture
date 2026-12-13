@@ -6,7 +6,8 @@
 // but lets the commands through that install or repair the client.
 // Usage and limits: docs/usage/agents.md#run-modes
 import { spawn } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { realpathSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { text } from 'node:stream/consumers';
 import { pathToFileURL } from 'node:url';
 
@@ -15,8 +16,8 @@ export const CLIENT = 'screenreader-speech-capture-client';
 
 const TIMEOUT_MS = 20_000;
 
-/** cmd.exe's exit code for a command it can't find; its message depends on the language. */
-const CMD_NOT_FOUND = 9009;
+/** The hook events, the only arguments the client gets from here. */
+const EVENTS = ['pre-tool-use', 'post-tool-use'];
 
 /** @typedef {{ code: number | null, stdout: string, stderr: string, error?: Error }} Result */
 
@@ -75,9 +76,7 @@ export function failClosed(input, why) {
  * @param {Result} result
  */
 export function failure({ code, stderr, error }) {
-  // ENOENT without a shell; through cmd.exe (Windows), its "not recognized" exit code 9009.
-  const missing = /** @type {NodeJS.ErrnoException | undefined} */ (error)?.code === 'ENOENT';
-  if (missing || code === CMD_NOT_FOUND) {
+  if (/** @type {NodeJS.ErrnoException | undefined} */ (error)?.code === 'ENOENT') {
     return `the client (${CLIENT}) is not installed globally.`;
   }
   if (error) return `the client couldn't run: ${error.message}.`;
@@ -89,20 +88,53 @@ export function failure({ code, stderr, error }) {
 }
 
 /**
+ * The client's file on `PATH`, or `undefined`. Looked up here, not left to the shell: cmd.exe
+ * answers a missing command in the user's language, with the exit code of any failure.
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string} platform
+ */
+export function findClient(env, platform) {
+  const windows = platform === 'win32';
+  const paths = (env.PATH ?? env.Path ?? '').split(windows ? ';' : ':').filter(Boolean);
+  const extensions = windows ? (env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';') : [''];
+  for (const folder of paths) {
+    for (const extension of extensions) {
+      const file = (windows ? path.win32 : path.posix).join(folder, `${CLIENT}${extension}`);
+      try {
+        if (statSync(file).isFile()) return file;
+      } catch {
+        // Not in this folder.
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
  * Runs `guard <event>` of the client with `stdin`.
  * @param {string} event
  * @param {string} stdin
  * @returns {Promise<Result>}
  */
 function runClient(event, stdin) {
+  const missing = Object.assign(new Error(`${CLIENT} not found`), { code: 'ENOENT' });
+  const file = findClient(process.env, process.platform);
+  if (file === undefined || !EVENTS.includes(event)) {
+    return Promise.resolve({ code: null, stdout: '', stderr: '', error: missing });
+  }
+  const windows = process.platform === 'win32';
   return new Promise((resolve) => {
-    // On Windows the global command is a .cmd file, which needs a shell; the arguments are fixed.
-    const child = spawn(CLIENT, ['guard', event], {
-      shell: process.platform === 'win32',
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true,
-      timeout: TIMEOUT_MS,
-    });
+    // On Windows the global command is a .cmd file, which only runs in a shell: one fixed string.
+    const child = spawn(
+      windows ? `"${file}" guard ${event}` : file,
+      windows ? [] : ['guard', event],
+      {
+        shell: windows,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        windowsHide: true,
+        timeout: TIMEOUT_MS,
+      },
+    );
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));

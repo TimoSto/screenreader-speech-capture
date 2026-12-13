@@ -5,7 +5,7 @@ import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { deniedWithoutGuard, failClosed, failure } from '../skills/scripts/guard.mjs';
+import { deniedWithoutGuard, failClosed, failure, findClient } from '../skills/scripts/guard.mjs';
 
 const root = fileURLToPath(new URL('../skills', import.meta.url));
 const script = join(root, 'scripts/guard.mjs');
@@ -49,9 +49,6 @@ describe('failure and failClosed', () => {
     expect(
       failure({ code: 3, stdout: '', stderr: 'x: Unknown command "guard".\nRun with --help' }),
     ).toMatch(/too old/);
-    expect(failure({ code: 9009, stdout: '', stderr: "'x' is not recognized" })).toMatch(
-      /not installed globally/,
-    );
     expect(failure({ code: 4, stdout: '', stderr: '\nboom\n' })).toBe('the client failed: boom');
     expect(failure({ code: 0, stdout: '', stderr: '' })).toBeUndefined();
   });
@@ -68,6 +65,13 @@ describe('failure and failClosed', () => {
       /^Run guard: it is missing\. .*npm i -g/,
     );
     expect(failClosed(bash('ls'), 'it is missing.')).toBe('');
+  });
+});
+
+describe('findClient', () => {
+  it('finds nothing on an empty PATH, on any platform', () => {
+    expect(findClient({ PATH: '' }, 'linux')).toBeUndefined();
+    expect(findClient({ Path: '' }, 'win32')).toBeUndefined();
   });
 });
 
