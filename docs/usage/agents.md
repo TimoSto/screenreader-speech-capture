@@ -213,6 +213,23 @@ claude plugin marketplace update screenreader-testing
 claude plugin update screenreader-speech-capture@screenreader-testing
 ```
 
+### Notifications
+
+Once one of the skills is used, a desktop notification appears each time Claude waits for you: it ended
+its turn with a question, opened a question dialog, or needs a permission. A turn that ends without a
+question doesn't notify. It shows the question, or the tool
+that needs the permission. It is made for Linux, macOS and Windows, but so far tried on Linux only.
+
+To turn it off, set `SR_SPEECH_NOTIFY` to `off` (or `0`, `false`, `no`) in the environment Claude Code starts in, or under `env` in its
+`settings.json`.
+
+- It stays on until the session ends or you run `/clear`, so also for questions that have nothing to do
+  with the skill.
+- It appears on the machine Claude Code runs on, so not on yours if you work over SSH. If that machine also
+  runs the screen reader, the notification is spoken and recorded too.
+- Linux needs `notify-send` (Debian, Ubuntu: `libnotify-bin`). On macOS, allow notifications for Script
+  Editor if none appear. Do Not Disturb hides them.
+
 ### Testing from a dossier
 
 Point `screenreader-audit` at a [dossier folder](dossiers.md) and name the app or workflow. It takes the

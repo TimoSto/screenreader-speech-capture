@@ -5,6 +5,21 @@ description: |-
 
   Skip for running a screen reader test or asking what is announced now (screenreader-audit), writing Playwright tests (write-playwright-tests), and documentation for end users or developers.
 argument-hint: '[dossier-folder] [page-url] [spec files…]'
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
+          async: true
+          timeout: 15
+  PermissionRequest:
+    - hooks:
+        - type: command
+          command: node
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
+          async: true
+          timeout: 15
 ---
 
 # Writing an app dossier
