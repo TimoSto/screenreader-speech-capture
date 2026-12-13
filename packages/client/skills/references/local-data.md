@@ -13,6 +13,7 @@ Ask the shell where it is, as the variable can point elsewhere:
 ```
 settings.md                             what was asked once
 runs/<app>/<workflow>/<date-time>.md    one report per run, as 2026-05-04-1412.md
+runs/<app>/<workflow>/<date-time>.speech.json   its transcript, as 2026-05-04-1412.speech.json
 runs/<app>/explore/<date-time>.md       an explorative run; without a dossier, the host for <app>
 runs/log.md                             one line per decision on a finding
 ```
@@ -33,3 +34,21 @@ runs/log.md                             one line per decision on a finding
   isn't stored counts as production until they say, and a host in the app's `productionHosts` is
   production whatever is stored.
 - Never store approvals, passwords, or anything in a URL that signs someone in.
+
+## The transcript
+
+A run that saves its report also saves its session's speech next to it, under the report's name with
+`.speech.json` in place of `.md`. Write it right after `session end`, before the report, as long as
+the bridge still has it:
+
+```bash
+client speech --session <id> --include-markers --json > '<run>.speech.json' || rm -f '<run>.speech.json'
+```
+
+- **Unchanged:** the command's output, every entry and marker, noise included. Don't edit, shorten or
+  clean it: someone who judges or diffs it later must not get your reading of it.
+- **`"truncated": true`:** keep it, and say in the report's *Environment doubts / not verified* (the
+  explorative report: *Not verified*) that the transcript has a gap.
+- **The command failed** (exit `2`–`4`, for example a session of an earlier bridge run): no file. Say
+  why in the same section. A missing transcript doesn't stop the run.
+- Both files stay and go together. Never delete a run.

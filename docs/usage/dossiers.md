@@ -136,12 +136,12 @@ state folder (`~/.local/state`, on Windows `%LOCALAPPDATA%`):
 | Path of the dossier folder | A path given in a request wins. Without one, a skill asks once. Having no dossier folder is a valid setup. |
 | Base URLs | Per app and environment, asked once. The user confirms the environment an address belongs to. An address that isn't stored counts as production. |
 | Screen reader | NVDA or JAWS, its language and verbosity, per bridge. Each report records them. |
-| Runs | One report per run, per app and workflow (an explorative run's under `explore`), and a log of which findings were accepted, rejected or edited. |
+| Runs | One report per run, per app and workflow (an explorative run's under `explore`), its transcript next to it (the session's speech and markers, unedited, as `<date-time>.speech.json`), and a log of which findings were accepted, rejected or edited. |
 
 *(planned, [M6](../ROADMAP.md#m6-agents-))* Approvals: what the user allows beyond the dossier, asked
 again when the dossier's restrictions change. Until then, every run asks before it changes data. Also
 planned: the client's [config file](client.md#bridge-url) holds these settings, and old reports are
-pruned (the last 5 per workflow, the latest accepted one and pinned ones are kept).
+pruned with their transcripts (the last 5 per workflow, the latest accepted one and pinned ones are kept).
 
 If the folder is a git clone, skills don't pull, but say when it is behind its remote.
 
