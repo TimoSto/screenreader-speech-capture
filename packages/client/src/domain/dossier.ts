@@ -18,10 +18,33 @@ export interface DossierEntry {
 
 /** What a markdown file of the folder holds that the rules across files need. */
 export type DossierDocument =
-  | { kind: 'app'; path: string; uses: readonly string[] }
+  | {
+      kind: 'app';
+      path: string;
+      uses: readonly string[];
+      environments: Readonly<Record<string, EnvironmentKind>>;
+      productionHosts: readonly string[];
+      /** Paths under the base URL where nobody but the user types (the run guard). */
+      loginPaths: readonly string[];
+    }
   | { kind: 'page'; path: string }
-  | { kind: 'workflow'; path: string; page: string; notes: readonly string[]; body: string }
-  | { kind: 'note'; path: string };
+  | {
+      kind: 'workflow';
+      path: string;
+      page: string;
+      notes: readonly string[];
+      body: string;
+      readOnly: boolean;
+    }
+  | {
+      kind: 'note';
+      path: string;
+      /** Sign-in hosts, as host names, with what they are. */
+      loginHosts: Readonly<Record<string, string>>;
+    };
+
+/** What an environment of an app is: only `test` ever lets a run change data. */
+export type EnvironmentKind = 'test' | 'production';
 
 export interface DossierFolder {
   /** The absolute path of the folder. */

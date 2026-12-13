@@ -7,6 +7,11 @@ import { FsClientConfigStore } from './adapters/out/fs-config/fs-client-config-s
 import { clientConfigFile } from './adapters/out/fs-config/paths.js';
 import { FetchBridgeApi } from './adapters/out/http/fetch-bridge-api.js';
 import { FsDossierStore } from './adapters/out/fs-dossier/fs-dossier-store.js';
+import { FsApprovalStore } from './adapters/out/fs-guard/fs-approval-store.js';
+import { FsRunStore } from './adapters/out/fs-guard/fs-run-store.js';
+import { skillsDir } from './adapters/out/fs-guard/paths.js';
+import type { GuardRuns } from './application/ports/in/guard-runs.js';
+import { RunGuardService } from './application/services/run-guard-service.js';
 import type { ManageClientConfig } from './application/ports/in/manage-client-config.js';
 import type { PlaywrightServer } from './application/ports/in/playwright-server.js';
 import type { ValidateDossier } from './application/ports/in/validate-dossier.js';
@@ -83,6 +88,21 @@ export function createClientConfig(env: NodeJS.ProcessEnv = process.env): Manage
 /** Checks a dossier folder (docs/usage/dossiers.md#validate). Only the CLI uses it. */
 export function createDossierValidator(): ValidateDossier {
   return new DossierService({ store: new FsDossierStore() });
+}
+
+/**
+ * The skills' run guard (docs/usage/agents.md#run-modes), on the files in the skills' folder
+ * (`skills`, default from `env`). Only the CLI uses it.
+ */
+export function createRunGuard(
+  env: NodeJS.ProcessEnv = process.env,
+  skills: string = skillsDir(undefined, env),
+): GuardRuns {
+  return new RunGuardService({
+    runs: new FsRunStore(skills),
+    approvals: new FsApprovalStore(skills),
+    dossiers: new FsDossierStore(),
+  });
 }
 
 export interface SpeechCaptureClientOptions {

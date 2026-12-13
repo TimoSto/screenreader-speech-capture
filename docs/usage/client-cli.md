@@ -75,7 +75,16 @@ npx @screenreader-speech-capture/client press "Insert+T"      # native keys, sev
 npx @screenreader-speech-capture/client press h --capture [--first-within 2s] [--quiet-for 500ms] [--timeout 10s] [--settle 0]   # … and print the speech it caused (also click)
 npx @screenreader-speech-capture/client tail [--since <seq>]  # live feed until Ctrl+C (NDJSON with --json)
 npx @screenreader-speech-capture/client dossier validate <path>   # check a dossier folder; no bridge needed
+npx @screenreader-speech-capture/client guard declare <url> --mode read-only|test-data [--dossier <dir> --app <app> --environment <env> [--workflow <name>]]   # a skill's run
+npx @screenreader-speech-capture/client guard end                  # end this Claude Code session's run
+npx @screenreader-speech-capture/client guard pre-tool-use         # Claude Code hook (also post-tool-use): the hook's JSON on stdin
+npx @screenreader-speech-capture/client approve <url>              # a person, in a terminal: allow test-data on the URL's origin
+npx @screenreader-speech-capture/client approve --revoke <url>     # take it back; approve --list shows the approved origins
 ```
+
+`guard` and `approve` are the [run guard](agents.md#run-modes) of the agent skills; they need no
+bridge. `guard pre-tool-use` prints the hook's answer (a `hookSpecificOutput` object, or nothing to
+let the call pass) instead of a `--json` result, and always exits `0`.
 
 Exit codes, so agents can branch on them without parsing output:
 
@@ -84,7 +93,7 @@ Exit codes, so agents can branch on them without parsing output:
 | `0` | Success (for `wait`: match found) |
 | `1` | Timeout / no match (also `status --wait-ready`, `wait-silence`, and `--capture` when the speech didn't pause), or an invalid [dossier folder](dossiers.md#validate): a [result with a `status`](#results-and-errors), not an error |
 | `2` | Bridge not reachable, HTTP error, or incompatible bridge version |
-| `3` | Invalid usage or client config, or a dossier folder that can't be read |
+| `3` | Invalid usage or client config, a dossier folder that can't be read, or a run guard error (`approve` without a terminal, a URL that isn't http or https) |
 | `4` | Internal error: a bug in the client (the stack goes to stderr; please report it) |
 
 A reader that closes stdout or stderr early (`speech --json | head -c 100`) is no error: the command
@@ -154,6 +163,7 @@ its output (and `tail` ends with it as its last line). The message also goes to 
 | `UsageError` | `3` | Wrong command, arguments or options (also an unknown [key name](native-input.md#key-names) for `press`); the message names the problem or prints the usage. |
 | `ClientConfigError` | `3` | Invalid bridge URL or client config file, or a config file that can't be read or written. |
 | `DossierReadError` | `3` | The folder given to `dossier validate` isn't there or can't be read. |
+| `GuardError` | `3` | `guard` or `approve` can't do what was asked: a URL that isn't http or https, `approve` without a terminal, an invalid session id, or an unreadable run or approvals file. |
 | `BridgeUnreachableError` | `2` | No connection or no answer: wrong URL, bridge not running, network. Retrying (or `status --wait-ready`) may help, but not blindly for `press` and `click` with `"inputMayHaveBeenSent": true`: check what happened first ([Input requests](client-api.md#input-requests)). From `wait` or `wait-silence` it says nothing about what was said, so it is neither a timeout nor silence ([Before a wait says no](client-api.md#before-a-wait-says-no)). |
 | `BridgeHttpError` | `2` | The bridge refused the request. Also has `status`, `code` (for example `INPUT_DISABLED`, `NOT_FOUND`, `INVALID_REQUEST`) and, if sent, `details` (for example `field`) from the [error](http-api.md#errors). Retrying the same call won't help (an `INVALID_REQUEST` for an option the docs list may need a [newer bridge](http-api.md#versioning)); for a `5xx` on `press` or `click`, part of the input may have been sent. |
 | `IncompatibleBridgeError` | `2` | Another major API version: update the older of bridge and client. |

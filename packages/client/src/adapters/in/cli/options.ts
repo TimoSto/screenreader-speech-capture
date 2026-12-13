@@ -5,6 +5,9 @@ import type { SessionRef } from '../../../domain/session.js';
 
 export const NAME = 'screenreader-speech-capture-client';
 
+/** The option the Claude Code hook adds to `guard declare` and `guard end`, never the agent. */
+export const SESSION_OPTION = '--claude-session';
+
 /** Invalid usage: printed with a hint to `--help`, exit code 3. */
 export class UsageError extends Error {}
 
@@ -39,6 +42,14 @@ export const OPTIONS = {
   capture: { type: 'boolean' },
   script: { type: 'boolean' },
   geometry: { type: 'string' },
+  mode: { type: 'string' },
+  dossier: { type: 'string' },
+  app: { type: 'string' },
+  environment: { type: 'string' },
+  workflow: { type: 'string' },
+  'claude-session': { type: 'string' },
+  list: { type: 'boolean' },
+  revoke: { type: 'boolean' },
 } as const;
 
 export type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>['values'];

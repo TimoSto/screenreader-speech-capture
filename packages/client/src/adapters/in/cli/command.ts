@@ -1,6 +1,7 @@
 import type { ManageClientConfig } from '../../../application/ports/in/manage-client-config.js';
 import type { NativeInput } from '../../../application/ports/in/native-input.js';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
+import type { GuardRuns } from '../../../application/ports/in/guard-runs.js';
 import type { ValidateDossier } from '../../../application/ports/in/validate-dossier.js';
 import type { Option, Values } from './options.js';
 import type { CliCommand, CliOutput } from './output.js';
@@ -17,6 +18,12 @@ export interface CliIo {
   input: (url: string | undefined) => NativeInput;
   /** Checks a dossier folder (`dossier validate`). */
   dossiers: () => ValidateDossier;
+  /** The run guard (`guard`, `approve`). */
+  guard: () => GuardRuns;
+  /** All of stdin, for the hook commands. */
+  readStdin: () => Promise<string>;
+  /** Whether stdin is a terminal: only a person at one may run `approve`. */
+  stdinIsTty: boolean;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
   version: string;

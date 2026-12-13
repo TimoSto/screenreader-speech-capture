@@ -244,9 +244,63 @@ decide](../implementation/decisions.md#the-audit-asks-what-only-the-user-can-dec
 | After the report | each finding: accept, reject or edit; whether to write answers into the dossier |
 
 A step that depends on an unanswered question is marked in the report, the others run, and the question
-goes to the app's `questions.md`. Reports are [kept locally](dossiers.md#what-stays-local). Permissions
-are still only as strong as the skill's text: nothing enforces them yet *(planned,
-[#664](https://github.com/TimoSto/screenreader-speech-capture/issues/664))*.
+goes to the app's `questions.md`. Reports are [kept locally](dossiers.md#what-stays-local). What a
+run may change is capped by the [run guard](#run-modes).
+
+### Run modes
+
+A rule in a skill's text is a request; the run guard enforces the few that matter most. It is a
+Claude Code hook (`guard pre-tool-use` / `post-tool-use` of the [client CLI](client-cli.md#commands)) and
+sees tool calls, not their effect, so it blocks only what it can tell for certain
+([why](../implementation/decisions.md#the-run-guard-blocks-what-it-can-see-for-certain)). The skills
+install it in their frontmatter and declare each run *(planned,
+[M6](../ROADMAP.md#m6-agents-))*.
+
+| Mode | Allows |
+|---|---|
+| `read-only` | Everything but text input: reading speech, `press` (single keys and chords), `click`, `focus`, and Playwright MCP's snapshot, navigate, click, evaluate and the like. Blocked: `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_file_upload`, `browser_drag`, `browser_drop`, `browser_run_code`, and `press` of Backspace, Delete, Ctrl+V, Ctrl+X or Shift+Insert. |
+| `test-data` | Input too. |
+
+A skill declares its run before the first step, with the mode it wants:
+`guard declare <url> --mode test-data --dossier <folder> --app <app> --environment <env> --workflow <name>`
+(without a dossier, the URL alone). The hook adds the Claude Code session, so each session has its
+own run; `guard end` ends it. The run gets the **lower** of the declared mode and what the guard
+allows:
+
+- `read-only` on production (the environment's kind, or a host in `productionHosts`), for a
+  workflow marked `read-only: true`, and on any origin nobody [approved](#approvals);
+- input only while the page is on the run's origin: the guard takes the page from the last Playwright
+  MCP response that names one;
+- without a declared run, `read-only`.
+
+The guard reads the dossier on every check, so a dossier that gets stricter applies at once. If it
+can't read the dossier, the run is `read-only`.
+
+**In every mode** the guard denies input on a sign-in host (the `loginHosts` of the notes an app
+uses) or under a `loginPaths` path, typing into a field whose name says password, several letters or
+digits in one native `press` (text goes through `browser_type`, where the guard sees the field),
+`approve`, and any Write, Edit or Bash call that names the approvals file.
+
+**What it doesn't guard** stays a written rule: submitting a form or triggering an action of the
+dossier's `destructive` list (an `Enter` looks the same either way), what `browser_evaluate` runs,
+what a Playwright spec does, typing letter by letter, and everything in agents without Claude Code
+hooks. There, `guard declare` answers `"guarded": false`, and the skill says that the rules are
+requests.
+
+#### Approvals
+
+`test-data` on an origin needs a person's approval, given once in a terminal:
+
+```bash
+npx @screenreader-speech-capture/client approve https://test.shop.example   # refused without a terminal
+npx @screenreader-speech-capture/client approve --list
+npx @screenreader-speech-capture/client approve --revoke https://test.shop.example
+```
+
+An approval has no expiry and doesn't depend on the dossier: a dossier can make a run stricter, never
+looser ([why](../implementation/decisions.md#a-dossier-restricts-a-run-only-the-user-loosens-it)).
+Approvals live in `approvals.json` in the skills' [local folder](dossiers.md#what-stays-local), the
+runs in `runs/active/<session>.json` next to it.
 
 ### Writing dossiers: `dossier-author`
 

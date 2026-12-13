@@ -1,3 +1,4 @@
+import type { GuardRuns } from '../src/application/ports/in/guard-runs.js';
 import { httpError } from '../src/adapters/out/http/http-error.js';
 import type {
   BridgeApi,
@@ -675,3 +676,8 @@ export class FakePage {
     return Promise.resolve();
   }
 }
+
+/** For CLI tests that never reach `guard` or `approve`. */
+export const unusedGuard = (): GuardRuns => {
+  throw new Error('this test does not use the run guard');
+};

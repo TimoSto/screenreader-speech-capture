@@ -10,13 +10,21 @@ import {
 const file = (path: string): DossierEntry => ({ path, type: 'file' });
 const folder = (path: string): DossierEntry => ({ path, type: 'directory' });
 
-const app: DossierDocument = { kind: 'app', path: 'apps/shop/app.md', uses: ['shell'] };
+const app: DossierDocument = {
+  kind: 'app',
+  path: 'apps/shop/app.md',
+  uses: ['shell'],
+  environments: { test: 'test' },
+  productionHosts: [],
+  loginPaths: [],
+};
 const workflow: DossierDocument = {
   kind: 'workflow',
   path: 'apps/shop/workflows/order.md',
   page: 'cart',
   notes: ['shell'],
   body: '## Steps\n\n1. Press Tab.',
+  readOnly: false,
 };
 const entries = [
   folder('apps'),
