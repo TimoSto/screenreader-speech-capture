@@ -1721,7 +1721,7 @@ components:
           type: string
           description: The version that runs (configured or bundled).
           examples:
-            - 1.65.2
+            - 1.66.0
         port:
           type: integer
           minimum: 0
@@ -1763,7 +1763,7 @@ components:
             - type: string
               pattern: ^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$
             - type: 'null'
-          description: '`null` = bundled version. Otherwise an exact version like `1.65.2`.'
+          description: '`null` = bundled version. Otherwise an exact version like `1.66.0`.'
       required: []
       additionalProperties: false
     ServiceConfig:
@@ -1780,7 +1780,7 @@ components:
             - type: string
               pattern: ^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$
             - type: 'null'
-          description: '`null` = bundled version. Otherwise an exact version like `1.65.2`.'
+          description: '`null` = bundled version. Otherwise an exact version like `1.66.0`.'
       required:
         - enabled
         - port
