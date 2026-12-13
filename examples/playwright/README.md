@@ -41,6 +41,7 @@ with another `--playwright-version` needs the same major and minor here
 | `tests/native-input.spec.ts` | Screen reader commands as native keys with `recordKeys`, which returns what they caused: `h` (next heading) and `Insert+T` (page title). `expectWalk('h', …)` through the headings, checking only the speech ([Asserting a walk](../../docs/usage/client.md#asserting-a-walk)). |
 | `tests/existing-fixture.spec.ts` | A suite's own fixture, which signs in, merged with the speech fixture ([Adding it to an existing suite](../../docs/usage/client.md#adding-it-to-an-existing-suite)). |
 | `tests/tab-walk.spec.ts` | `expectWalk('Tab', …)` through a sign-in form, against stops written by hand, with the focus checked per stop ([Asserting a walk](../../docs/usage/client.md#asserting-a-walk)). |
+| `tests/wcag/wcag-overview.spec.ts` | Tests written from an audit of a dossier ([`w3c-wai`](../dossier/apps/w3c-wai/)) against the live W3C page: a jump through "Page Contents", a language switch and back, a button that hides links, and a known bug marked with `test.fail`. Shared helpers in `tests/wcag/screen-reader-fixtures.ts`. NVDA only: they skip under JAWS. Only these: `pnpm --filter @screenreader-speech-capture/example-playwright test:wcag`. |
 | `tests/stale-speech.spec.ts` | Speech of an earlier step doesn't satisfy a later wait: neither what focusing the window said nor what `recordKeys` returned ([The cursor](../../docs/usage/client.md#the-cursor)). |
 
 - `workers: 1` and `channel: 'chrome'` in `playwright.config.ts`: one screen reader, one foreground

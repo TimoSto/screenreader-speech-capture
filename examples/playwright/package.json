@@ -6,6 +6,7 @@
   "description": "Example Playwright tests that use the screen reader speech fixture.",
   "scripts": {
     "test": "playwright test",
+    "test:wcag": "playwright test tests/wcag",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
