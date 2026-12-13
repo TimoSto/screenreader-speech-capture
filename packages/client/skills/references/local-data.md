@@ -28,7 +28,7 @@ writes them, and only a person runs `approve`.
 ```markdown
 - Dossier folder: /home/me/dossiers
 - Address shop/test: https://test.shop.example.com
-- Screen reader at http://vm:5151: NVDA 2026.1, German speech, default verbosity, desktop layout
+- Screen reader at http://vm:5151: NVDA 2026.1, German program, English voice, default verbosity, desktop layout
 ```
 
 - Read it before you ask for one of these. What the request says wins.
