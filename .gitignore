@@ -23,3 +23,6 @@ playwright-report/
 /examples/playwright/.env.local
 /e2e/.env.local
 docs/implementation/agent-cli-review.md
+
+# Dossiers of third-party apps, kept local
+/examples/dossier-external/
