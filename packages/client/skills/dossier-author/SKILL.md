@@ -125,7 +125,10 @@ the open questions. Write only after the user agrees.
 ## Step 5: Write and validate
 
 1. Write by the [dossier format](../references/dossier-format.md): the page, its workflows,
-   `questions.md`, and `app.md` if it is new or incomplete.
+   `questions.md`, and `app.md` if it is new or incomplete. Take each name from your screenshot notes
+   as you write it. A control you know only from the tree is described by what it looks like, and
+   its name goes into `questions.md`. Each "known and accepted" entry, scope line and restriction
+   records something the user decided; the example in `assets/dossier/` shows the form, not content.
 2. Something several apps share (a component, the sign-in, the outer layout) belongs in a shared
    note. Use an existing note, or propose a new one.
 3. Change an existing file only where you learned something new, keep the rest, and tell the user
