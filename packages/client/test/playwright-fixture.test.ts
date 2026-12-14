@@ -7,11 +7,11 @@ import { checkServerVersion } from '../src/adapters/in/playwright/check-version.
 import {
   sessionName,
   withTestSession,
-  type AttachMode,
   type TestInfoLike,
 } from '../src/adapters/in/playwright/test-session.js';
 import { KeyWalkError, PlaywrightVersionError, TRUNCATED_HINT } from '../src/domain/errors.js';
-import { createKeyWalks, SpeechCaptureClient } from '../src/main.js';
+import type { AttachMode } from '../src/application/ports/in/test-sessions.js';
+import { createKeyWalks, createTestSessions, SpeechCaptureClient } from '../src/main.js';
 
 const env = { SR_SPEECH_CLIENT_CONFIG: '/nonexistent/client.json' };
 
@@ -21,6 +21,8 @@ async function setup() {
   const client = new SpeechCaptureClient({ baseUrl: `http://127.0.0.1:${b.httpPort}`, env });
   return { say, client };
 }
+
+const sessionsOf = (client: SpeechCaptureClient) => createTestSessions(client, () => {});
 
 function testInfo(status: string, titlePath = ['a.spec.ts', 'suite', 'works']) {
   const attachments: { name: string; body: string }[] = [];
@@ -50,9 +52,9 @@ describe('withTestSession', () => {
     const { info, attachments } = testInfo(status);
     await say('before');
     await withTestSession(
-      client,
+      sessionsOf(client),
       info,
-      { run: 'run 1', attach, markFailures: true, warn: () => {} },
+      { run: 'run 1', attach, markFailures: true },
       async () => {
         await say('Submit, button');
       },
@@ -86,9 +88,9 @@ describe('withTestSession', () => {
     const { info, attachments } = testInfo('passed');
     const lines = Array.from({ length: 12 }, (_, i) => `line ${i + 1}`);
     await withTestSession(
-      client,
+      sessionsOf(client),
       info,
-      { run: 'r', attach: 'always', markFailures: true, warn: () => {} },
+      { run: 'r', attach: 'always', markFailures: true },
       async () => {
         await send(b.tcpPort, lines.map((line) => `${line}\r\n`).join(''));
         await client.waitForOutput('line 12');
@@ -108,9 +110,9 @@ describe('withTestSession', () => {
     );
     const { info, attachments } = testInfo('passed');
     await withTestSession(
-      mine!,
+      sessionsOf(mine!),
       info,
-      { run: 'r', attach: 'always', markFailures: true, warn: () => {} },
+      { run: 'r', attach: 'always', markFailures: true },
       async () => {
         await send(b.tcpPort, 'mine\r\n');
         await mine!.waitForOutput('mine');
@@ -132,9 +134,9 @@ describe('withTestSession', () => {
     const { info, attachments } = testInfo('failed');
     await expect(
       withTestSession(
-        client,
+        sessionsOf(client),
         info,
-        { run: 'r', attach: 'on-failure', markFailures: true, warn: () => {} },
+        { run: 'r', attach: 'on-failure', markFailures: true },
         async () => {
           await say('oops');
           throw new Error('boom');

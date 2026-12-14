@@ -5,10 +5,15 @@ import { hostname } from 'node:os';
 import { expect as baseExpect } from '@playwright/test';
 import { speechCaptureTest } from './adapters/in/playwright/fixture.js';
 import { speechMatchers } from './adapters/in/playwright/matchers.js';
-import type { AttachMode } from './adapters/in/playwright/test-session.js';
 import type { NativeInput } from './application/ports/in/native-input.js';
 import type { SpeechCapture } from './application/ports/in/speech-capture.js';
-import { createClientConfig, createKeyWalks, SpeechCaptureClient } from './main.js';
+import type { AttachMode } from './application/ports/in/test-sessions.js';
+import {
+  createClientConfig,
+  createKeyWalks,
+  createTestSessions,
+  SpeechCaptureClient,
+} from './main.js';
 
 export const test = speechCaptureTest({
   env: process.env,
@@ -18,6 +23,7 @@ export const test = speechCaptureTest({
   clientConfig: () => createClientConfig(),
   createClient: (options) => new SpeechCaptureClient(options),
   createWalks: createKeyWalks,
+  createTestSessions,
   warn: (message) => console.warn(message),
 });
 
