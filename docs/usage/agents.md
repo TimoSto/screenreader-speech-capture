@@ -241,7 +241,7 @@ decide](../implementation/decisions.md#the-audit-asks-what-only-the-user-can-dec
 
 | When | What |
 |---|---|
-| Before it opens the page, only if missing | the address and whether it is test or production, permission for steps that change data |
+| Before it opens the page, only if missing | the address and whether it is test or production, the UI language if the app has [glossaries](dossiers.md#glossaries), permission for steps that change data |
 | With the plan, one reply | your yes, the screen reader setup, whether a difference to the dossier is a bug or the file is outdated, open questions the run depends on |
 | After the report | each finding: accept, reject or edit; whether to write answers into the dossier |
 
@@ -320,6 +320,8 @@ and questions files and [validates](dossiers.md#validate) them, so the client mu
 - It only looks, and asks before anything that submits, saves, sends or deletes. Its run is
   `read-only` unless you allow test data on a test system, enforced by the [run guard](#run-modes).
 - What you don't know goes to `questions.md`.
+- It adds a UI language to an app's dossier: a [glossary](dossiers.md#glossaries) filled from the page
+  in that language.
 - It offers the page's subpages once and describes the ones you pick, each in its own file. It doesn't
   crawl the app.
 - It describes what happens on the page. What must be announced and what is wrong is the

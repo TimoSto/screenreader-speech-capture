@@ -51,6 +51,9 @@ const FOLDER: DossierFolder = {
       environments: { test: 'test' },
       productionHosts: [],
       loginPaths: [],
+      uiLanguage: undefined,
+      destructive: [],
+      body: '',
     },
   ],
 };

@@ -84,7 +84,8 @@ settings or by asking:
   `client dossier validate '<folder>' --json`; on `invalid`, show the problems and change nothing in
   the folder until the user decides. Read the [dossier format](../references/dossier-format.md),
   `app.md`, the shared notes it uses, the page, every workflow on that page (drafts too) and
-  `questions.md`.
+  `questions.md`. If the app has glossaries, pick the UI language and switch the app into it, as
+  [the UI language of a run](../references/ui-language.md) says.
   - The app or the page has no file yet: offer `dossier-author` first. If the user would rather
     explore now, run without a dossier: this run writes a report only, and `dossier-author` can start
     from it later.

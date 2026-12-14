@@ -1582,6 +1582,20 @@ The outcome isn't taken from the DOM or the speech, so a bug still can't become 
 rule can supply stays in the dossier: the name of an icon, what nobody must miss, where to continue, and
 announcements a spec demands.
 
+## One dossier for every UI language
+
+An app with several UI languages has one dossier, written in its `uiLanguage`, plus a glossary per
+other language that maps each quoted text (`labels/<lang>.md`, #791). One folder per language drifts:
+every fix is made several times. Symbolic keys in the prose (`Activate {save}`) read badly and must
+be learned.
+
+The skills never translate on their own. Error texts, configured names and abbreviations are often not
+what a translation gives, and a guess would go into a report as fact. A missing row makes the label
+unknown, and the run says so. Rows are keyed by the primary text, so existing files stay as they are;
+the validator warns about rows whose text is gone, which is how a rename shows up. The language list is
+the files themselves, with no extra field to keep in step. Every `destructive` action must be
+translated, as the approval and the "never trigger" rule match actions by their words.
+
 ## The audit asks what only the user can decide
 
 With a dossier, `screenreader-audit` asks nothing the files or the judging table answer. It doesn't aim

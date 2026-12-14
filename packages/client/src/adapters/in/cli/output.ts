@@ -253,6 +253,11 @@ export const ConfigValueOutput = v.object({
   ),
 });
 
+const dossierProblem = v.object({
+  file: v.pipe(v.string(), v.description('Relative to the folder; `.` is the folder itself.')),
+  message: v.string(),
+});
+
 const setResult = {
   key: configKey,
   value: v.pipe(v.string(), v.description('The value as saved, normalised.')),
@@ -384,17 +389,13 @@ export const CLI_OUTPUT = {
       root: v.pipe(v.string(), v.description('The absolute path of the dossier folder.')),
       apps: integer(0),
       notes: v.pipe(integer(0), v.description('Shared notes.')),
-      problems: v.array(
-        v.object({
-          file: v.pipe(
-            v.string(),
-            v.description('Relative to the folder; `.` is the folder itself.'),
-          ),
-          message: v.string(),
-        }),
+      problems: v.array(dossierProblem),
+      warnings: v.pipe(
+        v.array(dossierProblem),
+        v.description('What may be a mistake; the folder is valid with them.'),
       ),
     }),
-    v.description('Every problem of a dossier folder. `invalid` is exit code 1.'),
+    v.description('Every problem and warning of a dossier folder. `invalid` is exit code 1.'),
   ),
   'guard declare': v.pipe(
     v.object({

@@ -28,6 +28,8 @@ dossier.
   (which decides its words), voice language, verbosity, desktop or laptop keyboard layout
   ([the screen reader's setup](../../references/screen-reader-phrasing.md#the-screen-readers-setup)). Wording depends on these, so assertions should match
   meaning (`--regex` or `--normalize`), not exact strings.
+- **UI language**: the language the page shows, if it can switch. It is not the screen reader's
+  program language, and the report records both.
 - **Navigation style**: sequential Tab/keyboard flow, screen reader browse mode (headings/landmarks/
   forms), or both?
 - **Outcomes**: what happens at each important step, and which change must nobody miss? Where does someone

@@ -78,6 +78,10 @@ what is there and say so.
   ([dossier format](../references/dossier-format.md)). Its steps, what happens, and what nobody must
   miss are the intended flow. Without one, judge the order only by the transcript and say that it
   wasn't checked against a flow.
+- **The glossary**, when the header's UI language is not the app's `uiLanguage`:
+  `apps/<app>/labels/<lang>.md`. The workflow quotes the primary language; the transcript speaks the
+  run's. Match the two only through its rows. A text without a row is unknown: say so, and don't
+  translate it yourself.
 - **The screen reader's words:** the file for its program language from
   [screen reader phrasing](../references/screen-reader-phrasing.md).
 - **An earlier run**, only when the user names one ("compare to …"): its `.speech.json` and the first

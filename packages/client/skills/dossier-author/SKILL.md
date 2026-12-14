@@ -1,7 +1,7 @@
 ---
 name: dossier-author
 description: |-
-  Writes or extends an app dossier (page, workflow, shared note and questions files) for screen reader testing: explores the page with Playwright MCP, interviews the user about what it is for, what people do there and what must not be missed, then writes and validates the files. Use when someone wants to describe, document or capture a page, app or workflow for later screen reader or accessibility tests, set up or fill a dossier folder, turn specs into test workflows for screenreader-audit, or update a dossier after the page changed.
+  Writes or extends an app dossier (page, workflow, shared note, glossary and questions files) for screen reader testing: explores the page with Playwright MCP, interviews the user about what it is for, what people do there and what must not be missed, then writes and validates the files. Use when someone wants to describe, document or capture a page, app or workflow for later screen reader or accessibility tests, set up or fill a dossier folder, turn specs into test workflows for screenreader-audit, add a UI language to a dossier, or update a dossier after the page changed.
 
   Skip for running a screen reader test or asking what is announced now (screenreader-audit), writing Playwright tests (write-playwright-tests), and documentation for end users or developers.
 argument-hint: '[dossier-folder] [page-url] [spec files…]'
@@ -83,13 +83,20 @@ report. Judging today's page would pull the user away from saying what it should
    `assets/dossier/`. If the folder has files, run
    `dossier validate` on it, then read the app's `app.md`, the shared notes, the page, its workflows
    and `questions.md`. What is answered there you don't ask again; what is open there you do.
+   If the UI can switch languages, ask which ones the tests need. The files stay in one, `uiLanguage`.
+   Every other language gets a glossary (`labels/<lang>.md`), read the ones that exist.
 4. Look in the [local folder](../references/local-data.md) for explorative reports of this app, or of
    the page's host (`runs/<app or host>/explore/`). Offer the newest one as a starting point. If the
    user takes it, read its outline, tasks and proposed workflows before Step 3: they tell you where to
    look and what to ask, never what the page should do. Its speech and its *Observed* stay out of the
    dossier.
 
-Done when you know the folder, the app, the page's name and URL, and what is already written.
+Done when you know the folder, the app, the page's name and URL, the languages, and what is already
+written.
+
+**Adding a language** to an app whose files are written: do Step 2, then follow
+[adding a UI language](references/adding-a-language.md) in place of Steps 3 to 5, and end as Step 5
+ends.
 
 ## Step 2: Make it safe, then open the page
 
@@ -157,6 +164,8 @@ the open questions. Write only after the user agrees.
 3. Change an existing file only where you learned something new, keep the rest, and tell the user
    what you changed. Where the file contradicts the page, ask which one is right.
    Keep the file names, also when a button got a new label: results of later runs are filed by them.
+   When a quoted text changes, change its rows in every glossary too. A new text gets a row in each,
+   from the page in that language, or an empty cell and an entry in `questions.md`.
 4. Run `screenreader-speech-capture-client dossier validate <folder> --json` until it says `valid`.
 5. Read your files once more for what the validator can't see: base URLs, personal data and
    secrets in the prose, and names that came from the tree. Every name, also in `destructive`, must be

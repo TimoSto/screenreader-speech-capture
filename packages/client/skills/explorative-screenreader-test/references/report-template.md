@@ -6,7 +6,7 @@ a dossier from it later, so keep the section names.
 ```
 # Explorative screen reader test: <page>
 Page: <url> | Screen reader: <NVDA/JAWS, version, program language, voice language, verbosity> | Bridge: <url> | Session id: <id>
-Dossier: <folder, app/page, the folder's git commit if it has one; or "none (URL-only run)"> | Environment: <name, test or production, or "unknown">
+Dossier: <folder, app/page, the folder's git commit if it has one; or "none (URL-only run)"> | Environment: <name, test or production, or "unknown"> | UI language: <tag, e.g. de>
 Depth: <look | fill, and who allowed it>
 
 ## Outline
@@ -77,6 +77,10 @@ criteria, then delete `draft: true`.
   happens: "Nobody must miss this message", not "the message isn't announced".
 - **Names** are the visible labels. Where only the tree gave a name, describe the control by its look
   and put the name into `questions.md`.
+- **In the dossier's `uiLanguage`.** A run in another UI language writes the primary text of each
+  label from the glossary of its language (the row whose translation is what you saw). A label without
+  a row is quoted as you saw it, and `questions.md` gets an entry asking for its primary text and its
+  glossary row. Never translate it yourself.
 - **The file name** is the task in kebab-case, and it must be new: never overwrite or change an
   existing workflow, draft or not.
 - **No data, no addresses:** say "an open order", not its number; leave the test data you typed out,

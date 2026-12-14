@@ -191,6 +191,9 @@ describe('dossierFacts', () => {
       environments: { test: 'test', live: 'production' },
       productionHosts: ['shop.example'],
       loginPaths: ['/login'],
+      uiLanguage: undefined,
+      destructive: [],
+      body: '',
     },
     {
       kind: 'workflow',
@@ -200,8 +203,18 @@ describe('dossierFacts', () => {
       body: '',
       readOnly: true,
     },
-    { kind: 'note', path: 'shared/company-login.md', loginHosts: { 'sso.example': 'sign-in' } },
-    { kind: 'note', path: 'shared/other.md', loginHosts: { 'other.example': 'not used' } },
+    {
+      kind: 'note',
+      path: 'shared/company-login.md',
+      loginHosts: { 'sso.example': 'sign-in' },
+      body: '',
+    },
+    {
+      kind: 'note',
+      path: 'shared/other.md',
+      loginHosts: { 'other.example': 'not used' },
+      body: '',
+    },
   ];
   const folder: DossierFolder = { root: '/d', entries: [], documents, problems: [] };
   const ref = { folder: '/d', app: 'shop', environment: 'test' };
