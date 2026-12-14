@@ -10,13 +10,14 @@ with the options shown.
 
 ## Steps
 
-1. Go to the button "Hide Options". The options are shown (source: visible UI).
+1. Go to the button "Hide Options" (route: next button; Tab route: next control from the top). The options are
+   shown (source: visible UI).
 2. Activate it. The language links, "Change Text Size or Colors" and "All Translations" disappear, and
    the same button now offers to show them (source: visible UI).
-3. Go one control back with Shift+Tab. It is "Skip to Content", as the links between are hidden
+3. Go one control back (route: previous control). It is "Skip to Content", as the links between are hidden
    (source: visible UI).
 4. Return to the button and activate it. The options are back (source: visible UI).
-5. Go one control back with Shift+Tab. It is "All Translations" (source: visible UI).
+5. Go one control back (route: previous control). It is "All Translations" (source: visible UI).
 
 If a step fails, still show the options again: the page remembers the choice.
 

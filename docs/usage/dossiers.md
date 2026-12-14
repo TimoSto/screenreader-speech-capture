@@ -62,9 +62,14 @@ loginPaths: [/login]
 The prose says what is on the page. `path` (`/cart`) is optional and relative to the environment's
 base URL, so the same files work on every system.
 
-For a page with more than a few controls, these headings help. Nothing checks them:
+Every page gets a **`## Structure`** section: the map a screen reader user finds the way by. It lists
+the page title, the heading outline with its levels, the regions and what they hold, skip links, each
+table's column headers and the column that names a row, and where each workflow starts. It comes from
+what a sighted person sees, a spec or the team, never from the accessibility tree, so a wrong outline
+on the page shows up as a finding instead of becoming the expectation.
 
-- the page title and landmarks, and the heading outline;
+For a page with more than a few controls, these headings help too. Nothing checks them:
+
 - each control with its name, what it does and its start state;
 - what changes on the page, and what nobody must miss;
 - the start state and test data, and how to get back to it;
@@ -93,9 +98,16 @@ disappear.` The audit [derives](../implementation/decisions.md#a-dossier-says-wh
 from it what must be announced, for the screen reader and language of the run. Say in the dossier what no
 rule can supply:
 
-- what an icon or a repeated button is called;
+- **how a person gets there**, for a step that moves to something: `(route: …)`, the move an
+  experienced screen reader user makes (a heading or its level, a landmark, the table and table
+  navigation, a list, finding a text, an element list, a skip link, a first letter in a list), not
+  keys: the run maps moves to the keys of NVDA or JAWS. `Tab route: …` adds the way by `Tab` where
+  that matters too. Without a route, the run reads and finds with browse mode keys and reaches
+  controls with `Tab`;
+- where the person continues after a step that ends elsewhere (a row is gone, a dialog closed, a form
+  was rejected), and how they find each error when focus doesn't go there;
+- what a repeated button must make clear (which row it belongs to), and what an icon is called;
 - which changes nobody must miss;
-- where someone continues when several places make sense, for example after removing a row;
 - an announcement or wording that a spec or the team demands, marked as required. It wins over the
   rules.
 

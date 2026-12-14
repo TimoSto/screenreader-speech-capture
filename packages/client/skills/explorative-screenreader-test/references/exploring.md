@@ -47,10 +47,13 @@ Start from the top of the page in browse mode (JAWS: virtual cursor), `Control+H
 loaded. Walk with one key at a time, one `client press <key> --expect mcp --capture --json` per press,
 and keep each press's `seq` and text:
 
-1. **Landmarks**, the landmark key.
-2. **Headings**, `h`.
-3. **Form fields**, the form field key.
-4. **Tab**, through the focusable elements. `Control+Home` moves the reading position, not the page's
+1. **Title**, `Insert+T`: the first thing someone checks on a new page.
+2. **Landmarks**, the landmark key.
+3. **Headings**, `h`.
+4. **Tables and lists**, `t` and `l`, if the screenshot shows any; in a table, one row and one column
+   with table navigation, to hear the headers.
+5. **Form fields**, the form field key.
+6. **Tab**, through the focusable elements. `Control+Home` moves the reading position, not the page's
    focus, and the first `Tab` can skip the first control. So start on a freshly loaded page (`browser_navigate` to the same address, wait for silence, `Control`),
 and check
    that the first stop is the first control the screenshot shows; if not, `Shift+Tab` back to it and
@@ -82,7 +85,11 @@ A task is something a person comes to this page to do, named from the outline: "
 
 ## Exploring a task
 
-Do the task by keyboard, as a screen reader user would:
+Do the task by keyboard, as an experienced screen reader user would: jump to the part of the page the
+task needs by heading, landmark, table or find, as the outline showed it
+([moves](../../references/screen-reader-keys.md#moves)), and use `Tab` within a form or a group of
+controls. Where you jumped, also note whether `Tab` gets there, without walking the whole page. For
+each step:
 
 1. Set a marker named after the task and step (`client mark t2-s3`).
 2. **Move and read** with `press … --capture`; **activate** and **type** as
@@ -92,7 +99,8 @@ Do the task by keyboard, as a screen reader user would:
    without a `filename`: the bridge's browser saves on the VM, and a path on your side is refused):
    **what happened** comes from what is visible, never from the speech or the tree. That includes where
    focus is after a `Tab`: the focus outline in the screenshot. Note the step for the report's *Task
-   logs*: the key or action, what is visible afterwards, the speech heard (with `seq`).
+   logs*: the move with its keys and number of presses, what is visible afterwards, the speech heard
+   (with `seq`).
    `browser_type` fills a field at once, so no typing echo is heard: `no-speech` after it is expected,
    not a finding.
 4. Keep going until the task's goal is reached or the depth stops you. Note where it stopped you.

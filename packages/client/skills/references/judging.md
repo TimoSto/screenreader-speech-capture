@@ -11,12 +11,13 @@ announced. Put it in the words of the screen reader and its program language fro
 |---|---|
 | Arriving at a control | its visible label, its role, its state or value; for a field also that it is required, and its hint or error |
 | A jump within the page | the target, usually a heading with its level; reading continues there |
+| A move by the route (a heading, region, table, list, find) | the target, with what the move gives: a heading's level, a region's name, a table's caption and size, a list's length |
+| A cell reached by table navigation | its content, and its column header when the column changes, its row header (the column that names a row) when the row changes |
 | A new page | its title |
 | A part of the page opens or closes | the new state (expanded, collapsed), also if the label changes too, with focus still on the control |
 | A dialog opens | its title and that it is a dialog, with focus in it; after closing, the control that opened it |
 | A message appears, a number or a list changes | the message or the new number, without moving focus |
-| A form is rejected | the error, and which field it belongs to |
-| Moving through a table | the cell with its column header and, across rows, its row header |
+| A form is rejected | the error, and which field it belongs to; where focus doesn't go to it, the person finds each error by the way the dossier names (a summary, the field) |
 | The focused element disappears | the place where focus lands, which is a sensible one, never the top of the page |
 | Text in another language | the text; that the voice switches language can only be checked by a person listening |
 
@@ -32,6 +33,11 @@ Judge each step immediately against the agreed plan:
   JAWS's help texts ("To activate press Enter.") and key echoes ("Enter") are the screen reader's,
   not the page's ([phrasing](screen-reader-phrasing.md)).
 - **Order** follows the visual/logical order, with no skipped or trapped elements.
+- **The route works**: the move reaches the target. A target the move can't reach (a heading that
+  isn't one, a table without headers, a region without a name) is a finding even if `Tab` gets there.
+  A control that the route reaches but `Tab` doesn't is a finding too; text and headings needn't be
+  reachable by `Tab`. Count the presses against the outline in the page's `## Structure`: more than it
+  promises is evidence to look at (extra headings may be the site's), not a finding by itself.
 - **Changes** (errors, status, dialog open/close, live regions) are announced without needing focus.
 - **Noise**: duplicate, missing or misleading speech, unlabeled controls ("button", "link" only), raw
   file names or ids. Window and tab titles (also `sr-focus-…` titles from the Playwright fixture) and

@@ -90,6 +90,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
 - [A dossier says what happens, not how it sounds](#a-dossier-says-what-happens-not-how-it-sounds) ([#767](https://github.com/TimoSto/screenreader-speech-capture/pull/767))
 - [The audit asks what only the user can decide](#the-audit-asks-what-only-the-user-can-decide) ([#667](https://github.com/TimoSto/screenreader-speech-capture/issues/667))
+- [A dossier names the route as moves, not keys](#a-dossier-names-the-route-as-moves-not-keys)
 - [Tests from an audit assert the outcome, not the transcript](#tests-from-an-audit-assert-the-outcome-not-the-transcript) ([#349](https://github.com/TimoSto/screenreader-speech-capture/issues/349))
 - [Exploring proposes drafts, it doesn't judge](#exploring-proposes-drafts-it-doesnt-judge) ([#668](https://github.com/TimoSto/screenreader-speech-capture/issues/668))
 - [The transcript judge listens in a fresh context and claims no sound](#the-transcript-judge-listens-in-a-fresh-context-and-claims-no-sound) ([#669](https://github.com/TimoSto/screenreader-speech-capture/issues/669))
@@ -1581,6 +1582,21 @@ The wording also depends on the screen reader, its language and verbosity, which
 The outcome isn't taken from the DOM or the speech, so a bug still can't become the expectation. What no
 rule can supply stays in the dossier: the name of an icon, what nobody must miss, where to continue, and
 announcements a spec demands.
+
+## A dossier names the route as moves, not keys
+
+A workflow step that moves to something says how a person gets there (`route: next table`), and every
+page has a `## Structure` section: its heading outline, regions, skip links and table headers. A
+reviewer playing a blind tester with years of NVDA and JAWS rated the skills 5 of 10 for matching how
+blind users work: the audit reached everything with `Tab`, which can't even reach a table, while
+experienced users read the title, jump by heading, landmark or table and use find. A test that only
+tabs passes pages they can't use the way they do.
+
+The route is a move ("heading level 2", "table navigation down the column"), not keys: NVDA and JAWS
+use different keys for the same move (`d` and `r` for landmarks, `Insert+F3` and `F3` for the next
+match), and the person who knows the page needn't know them. The skills' key table maps moves to keys.
+A `Tab route` is optional, for steps where the way by `Tab` matters too. Routes and structure are prose,
+so older dossiers stay valid and the run falls back to browse mode keys and `Tab`.
 
 ## One dossier for every UI language
 

@@ -36,9 +36,18 @@ ask for that action.
   nothing found, server error).
 - **What matters:** which changes must nobody miss: an error, a total that changes, a message that fades?
   What is an icon or a repeated button called, so it can be told apart?
-- **Where to continue:** only where several answers make sense: after a row is removed, after a step
-  that closes a part of the page. Shortcuts the page offers. The way back, if the page or app has a
-  back button of its own.
+- **Getting around:** how a person finds each place a workflow needs. Screen reader users rarely tab
+  through a page: they jump by heading, landmark or table, find a text, or pick from a list of links
+  or headings. Propose the move from the structure you saw ("the table is under the heading 'Current
+  loans': people would jump there, then go down the 'Title' column?") and let the user confirm; most
+  users are sighted and won't know the moves. Ask whether a person new to screen readers would `Tab`
+  there instead, and whether that matters. Shortcuts the page offers. The way back, if the page or app
+  has a back button of its own.
+- **Where to continue:** after every step that ends away from where it started: a row is removed, a
+  part of the page closes, a dialog closes, the page updates, a form is rejected. Where does the person
+  go on, and which known place (a heading, a region) would they jump back to?
+- **Errors:** after a rejected form, where does focus go? If not to the error, how does someone find
+  each one: an error summary, links from it to the fields, the field with its message?
 - **Requirements:** does a spec demand a wording, or something to be announced?
 - **Restrictions:** what must a test never trigger? Who would get an email, what costs money, what
   can't be undone?

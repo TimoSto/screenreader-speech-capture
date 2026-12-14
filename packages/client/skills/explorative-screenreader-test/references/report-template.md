@@ -18,7 +18,7 @@ then what the screenshot shows that wasn't heard>
 
 ## Task logs
 ### <n>. <task>
-<numbered steps: the key or action, what was visible afterwards, the speech heard (quoted, seq);
+<numbered steps: the move with its keys and number of presses, or the action, what was visible afterwards, the speech heard (quoted, seq);
 where the task stopped and why>
 
 ## Proposed workflows
@@ -61,7 +61,8 @@ criteria, then delete `draft: true`.
 
 ## Steps
 
-1. Move to "Name" with Tab. The field is empty and required (source: visible UI).
+1. Jump to the heading "New member" (route: next heading) and on to "Name" (route: Tab). The field is
+   empty and required (source: visible UI).
 2. Activate "Save" with the name empty. The message "Enter a name" appears under the field, nothing
    is saved (source: visible UI). Nobody must miss this message.
 
@@ -75,6 +76,10 @@ criteria, then delete `draft: true`.
   `document.activeElement`: those only tell you where to look.
 - **What you observed** becomes a "Nobody must miss …" on the step it belongs to, in terms of what
   happens: "Nobody must miss this message", not "the message isn't announced".
+- **Routes** are the moves that got you there, as moves, not keys (`route: heading level 2`). Where
+  `Tab` got there too, and the step is in a form, add `Tab route: Tab`.
+- **Structure:** if the page file has no `## Structure`, put the outline you heard, where the screenshot
+  confirms it, into `questions.md` as a proposal for it: the page file is not yours to change.
 - **Names** are the visible labels. Where only the tree gave a name, describe the control by its look
   and put the name into `questions.md`.
 - **In the dossier's `uiLanguage`.** A run in another UI language writes the primary text of each

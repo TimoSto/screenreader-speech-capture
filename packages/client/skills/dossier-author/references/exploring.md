@@ -10,7 +10,10 @@ crawl the app. The ground rules in `SKILL.md` say what counts as a change.
    outcomes come from, so make it before the tree colours it. If the page scrolls inside a region or a
    frame, the full-page shot shows only its first screen: take one shot per region (`target`).
 2. **Tree** (`browser_snapshot`). Use it to complete the list: parts the screenshot cuts off or hides,
-   closed menus, table columns, the kind of a control. Don't grade it. Inside an iframe, a selector
+   closed menus, table columns, the kind of a control. Don't grade it. The structure is the exception:
+   which headings there are, their levels, the regions and the table headers never come from the tree,
+   because a wrong one there would become the expectation. Take them from the screenshot, a spec or
+   the user. Inside an iframe, a selector
    enters the frame with `iframe-selector >> internal:control=enter-frame >> …`.
 3. **Open what is closed**: menus, tabs, disclosures, dialogs, date pickers, "more" buttons. Look
    at each, then close it. A dialog has its own controls. A feature with a flow of its own (a tour,
@@ -30,9 +33,13 @@ out.
 
 | Part | Note |
 |---|---|
+| Page title, heading | the title; each heading's text, the level its size and place suggest, what it introduces |
+| Region | a bar, box or column that holds one kind of content (top bar, search, navigation, main content, sidebar, footer): what it holds |
+| Skip link | its label and where it leads. It often shows only when focused, so ask the user whether there is one |
 | Control | visible label, kind, start state, what it does |
 | Field | label, required or not, hint, format, what a wrong value should say |
-| List, table | caption or heading, columns, what identifies a row, sorting, paging, the empty state |
+| List, table | caption or heading, columns, the column that names a row, sorting, paging, the empty state |
+| Long list box, select, combobox | whether typing a first letter jumps to an entry |
 | Dialog | its title, where focus should start, how it closes, where focus goes then |
 | Change without a page load | what appears, where, and whether focus moves |
 | Icon without text | what it seems to mean: ask for the name it should have; its test id, if it has one ([locators](../../references/dossier-format.md#page)). A tooltip is its visible name only if a screenshot shows it |

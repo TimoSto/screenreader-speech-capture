@@ -12,7 +12,7 @@ count of findings per severity>
 
 ## Steps
 ### 1. <action> — PASS | FAIL | UNCLEAR | OPEN | NOT RUN
-- Input: <`press <keys>`, or the MCP tool for typing; note a `browser_click` used to get past a keyboard failure>
+- Input: <the move (route, or Tab route) and its `press <keys>` with the number of presses, or the MCP tool for typing; note a `browser_click` used to get past a keyboard failure>
 - Expected: <the announcement from the agreed plan> (<outcome it follows from, and the outcome's source>)
 - Heard (seq 41-44; capture status, if captured: silent | no-speech | timeout): "<exact text from the bridge>"
 - Evidence: <DOM/snapshot detail from MCP, e.g. button has no accessible name>
@@ -65,7 +65,7 @@ Common matches for what a screen reader run shows. Numbers and levels are the sa
 | Reading order changes the meaning | 1.3.2 Meaningful Sequence (A) |
 | A control can't be reached or activated by keyboard | 2.1.1 Keyboard (A) |
 | Focus can't leave a component | 2.1.2 No Keyboard Trap (A) |
-| No way past repeated blocks | 2.4.1 Bypass Blocks (A) |
+| No way past repeated blocks: no skip link, no headings or landmarks to jump by | 2.4.1 Bypass Blocks (A) |
 | Missing or misleading page title | 2.4.2 Page Titled (A) |
 | Focus order breaks meaning or operation, focus lost after a dialog closes | 2.4.3 Focus Order (A) |
 | A link's purpose isn't clear, even with its context | 2.4.4 Link Purpose (In Context) (A) |
