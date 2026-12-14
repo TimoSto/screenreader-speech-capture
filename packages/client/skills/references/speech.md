@@ -20,6 +20,29 @@ One call presses the keys and returns the speech they caused, without earlier sp
 sequence (`press h h Insert+Down`), one argument with `+` a chord.
 [Check the window](focus.md#check-the-window) before you judge the speech.
 
+**Walk** (one movement key again and again: to a heading, through the landmarks, `Tab` to a
+control). One call instead of a `press` per key:
+
+```bash
+screenreader-speech-capture-client walk h --until 'Payment' --words --max 15 --expect mcp --json
+# → {"walked": true, "steps": [{"text": "Delivery, heading, level 2", "startSeq": 4730, …},
+#    {"text": "Payment, heading, level 2", "startSeq": 4733, …}]}
+```
+
+Each step is one press with its speech: judge and cite it like a `press` capture. The walk ends at
+the first step that says `--until` (case ignored; `--words` for whole words, `--regex`), or after
+`--max` presses. `"walked": false` with exit `1` means it stopped before that: `failure` is `silent`,
+`timeout` or `end-not-reached`, and `steps` holds what was heard until then
+([when a step fails](when-a-step-fails.md)).
+
+- **Movement keys only.** Never walk `Enter`, `Space`, `Escape`, a key that deletes or pastes, or
+  anything else that acts: those are one `press` each, with a marker.
+- **Letter keys only in browse mode** (JAWS: virtual cursor). In focus mode a walk types its letter
+  again and again: [browse mode and focus mode](screen-reader-keys.md#browse-mode-and-focus-mode).
+- **Always `--expect mcp`**: it checks the window before every key.
+- A walk can't tell that it wrapped around or left the page for the browser's own controls: read the
+  steps before you go on, and keep `--max` small near a control that must not be reached.
+
 **Activate** (`Enter`, `Space`, `Escape`), or any key whose announcement may come late (a server
 error, a toast, a page load). Mark first, so you can read again without pressing again:
 

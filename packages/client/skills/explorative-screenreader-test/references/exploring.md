@@ -44,8 +44,8 @@ for good is not yours to check; leave it to whoever cleans up.
 ## The outline
 
 Start from the top of the page in browse mode (JAWS: virtual cursor), `Control+Home` after the page has
-loaded. Walk with one key at a time, one `client press <key> --expect mcp --capture --json` per press,
-and keep each press's `seq` and text:
+loaded. Walk one key at a time with [`client walk`](../../references/speech.md), and keep each step's
+`seq` and text (the title is one `press`):
 
 1. **Title**, `Insert+T`: the first thing someone checks on a new page.
 2. **Landmarks**, the landmark key.
@@ -61,9 +61,18 @@ and check
 
 A walk ends when the speech repeats its first stop, after 40 presses, when the screen reader says
 there is no next one (NVDA "no next …"; JAWS wraps to the top), or when `Tab` leaves the page for the
-browser's own controls (a tab strip, a toolbar button: the window stays the same). Then
+browser's own controls (a tab strip, a toolbar button: the window stays the same).
+
+- **A letter key, NVDA:** `walk h --until 'no next heading' --max 40 --expect mcp --json`, with the words of
+  [its program language](../../references/screen-reader-phrasing.md). `end-not-reached` then means
+  the page has more than 40.
+- **A letter key, JAWS**, which says no end: `walk h --max 40 --expect mcp --json`, and cut the steps where they repeat.
+- **`Tab`:** `walk Tab --max 10 --expect mcp --json`, again only while the last steps are still on the page and new. A
+  walk doesn't stop by itself at the browser's controls.
+
+After `Tab` left the page,
 [focus the page](../../references/focus.md#focus-the-page) again before the next walk. On a long page, stop each walk at 40 and
-say so. Check the window after each press ([focus](../../references/focus.md#check-the-window)).
+say so.
 
 **Long speech.** After a page load or a jump within the page (a skip link, a link to a heading), the
 screen reader may read on through the whole content, and a capture times out with hundreds of entries.
@@ -88,7 +97,7 @@ A task is something a person comes to this page to do, named from the outline: "
 Do the task by keyboard, as an experienced screen reader user would: jump to the part of the page the
 task needs by heading, landmark, table or find, as the outline showed it
 ([moves](../../references/screen-reader-keys.md#moves)), and use `Tab` within a form or a group of
-controls. Where you jumped, also note whether `Tab` gets there, without walking the whole page. For
+controls. A jump of several presses is one [`walk … --until`](../../references/speech.md). Where you jumped, also note whether `Tab` gets there, without walking the whole page. For
 each step:
 
 1. Set a marker named after the task and step (`client mark t2-s3`).

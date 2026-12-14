@@ -21,7 +21,9 @@ The files give you the steps, outcomes, routes, pass criteria, start state, test
 page's structure and what is known and accepted.
 
 **Move as the step's route says**, with the keys [screen reader keys](../../references/screen-reader-keys.md#moves)
-gives for that move and screen reader. A step with a `Tab route` takes both ways to its target, each with its own marker: the route, then
+gives for that move and screen reader. A move of several presses of one key is one
+[`walk`](../../references/speech.md) to its target (`--until '<name>' --words --max <n>`), and what
+its steps said on the way is judged as before. A step with a `Tab route` takes both ways to its target, each with its own marker: the route, then
 back to where the step started and the `Tab` route. Only the move is repeated: what the step
 activates or types happens once, after the last move. A step without a route
 gets the move an experienced user would make from the page's `## Structure`: headings, regions, tables

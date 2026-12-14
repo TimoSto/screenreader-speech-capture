@@ -1,6 +1,6 @@
 # Screen reader keys
 
-Chords as `press` takes them, for the **desktop** keyboard layout with `Insert` as the screen
+Chords as `press` (and `walk`) takes them, for the **desktop** keyboard layout with `Insert` as the screen
 reader key. A laptop layout or changed key settings differ: ask the user. Taken from the
 [NVDA user guide](https://download.nvaccess.org/documentation/userGuide.html) and the
 [JAWS keystroke list](https://support.freedomscientific.com/Content/Documents/Manuals/JAWS/Keystrokes.txt).
@@ -71,7 +71,8 @@ into the keys above:
 | next / previous control (Tab) | `Tab` / `Shift+Tab` |
 
 A move "to the heading 'X'" is done with the next-heading or level key until X is read, counting the
-presses; the report gives the count.
+presses; the report gives the count. That is one [`walk`](speech.md) with `--until 'X'`: its `steps`
+are the count.
 
 ### Typing into the find dialog
 
