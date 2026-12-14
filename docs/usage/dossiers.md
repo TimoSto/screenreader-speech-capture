@@ -18,6 +18,7 @@ apps/<app>/app.md                 environments, restrictions, the notes the app 
 apps/<app>/pages/<page>.md        a page of the app
 apps/<app>/workflows/<name>.md    a workflow to test
 apps/<app>/questions.md           what is still open (no front matter)
+apps/<app>/labels/<lang>.md       the texts of one more UI language (a glossary)
 ```
 
 Apps, pages, workflows, notes and environments have lowercase kebab-case names (`date-picker`).
@@ -50,11 +51,11 @@ loginPaths: [/login]
 |---|---|---|
 | `dossier` | yes | The version of the format, `1`. |
 | `environments` | yes | At least one name, each `test` or `production`. The addresses are [local](#what-stays-local). |
-| `uiLanguage` | no | The language of the app's user interface. |
+| `uiLanguage` | no | The language the files quote the UI in, as a language tag (`en`). Required for [glossaries](#glossaries). |
 | `uses` | no | The [shared notes](#shared-notes) that apply to the app. |
 | `productionHosts` | no | Hosts (`shop.example.com`, with a port if needed) that are never a test system. |
 | `destructive` | no | Actions a run must not trigger without the user's approval, in the words of the UI. |
-| `loginPaths` | no | Paths under the base URL where the user signs in (`/login`). The [run guard](agents.md#run-modes) blocks every input there. |
+| `loginPaths` | no | Paths under the base URL where the user signs in (`/login`). The [run guard](agents.md#run-modes) blocks every input there. If the path differs per UI language, list each (`[/login, /de/login]`). |
 
 ### Pages
 
@@ -118,6 +119,37 @@ which host a deployment signs in on doesn't matter. A note can't
 list other notes, and an app doesn't inherit anything from another app. Test the shell's own
 workflows in a folder of its own under `apps/`.
 
+### Glossaries
+
+An app whose UI can switch languages keeps one dossier
+([why](../implementation/decisions.md#one-dossier-for-every-ui-language)). The files quote the
+`uiLanguage`; each other language gets a glossary, `labels/<lang>.md`, named by its language tag
+(`de`, `pt-BR`). Its front matter is `dossier: 1`, and its first table maps each quoted text:
+
+```markdown
+| en | de | where |
+|---|---|---|
+| Save | Speichern | |
+| Save | Übernehmen | edit-member |
+| Standard | same | |
+| Delete all | | |
+
+## Switching
+
+The path starts with `/de`.
+```
+
+- `where` is empty (the whole app) or names a page, a workflow or `shared/<note>`, so two identical
+  primary texts can differ. The texts of the shared notes the app uses go into the app's glossary.
+- `same`: the text is the same in this language (a configured name, test data). An empty cell: not
+  known yet, with an entry in `questions.md`. Nothing is translated at run time.
+- `## Switching` (required) says how a run gets the app into the language; `## Formats` (optional)
+  holds number and date rules.
+
+A run names its UI language, or the skill asks for it, and records it in the report. A language with
+no glossary stops the run before the first step. [`w3c-wai`](../../examples/dossier/apps/w3c-wai) has a
+French glossary.
+
 ## Sharing the folder
 
 Nothing depends on how the folder gets to people. Skills write drafts and open questions straight
@@ -173,3 +205,9 @@ It checks the required fields and their values, that there are no unknown fields
 `destructive` would silently drop a restriction), that `uses`, `notes` and `page` name files that
 exist, and that the folders hold only what the [layout](#layout) names. Symbolic links are refused.
 Markdown links in the prose are not checked.
+
+For [glossaries](#glossaries) it checks that `uiLanguage` is set and a language tag, the table's header,
+that no text is listed twice for the same place, that `where` names something, that `## Switching`
+is there, and that every `destructive` action has a translation. It **warns**, without making the
+folder invalid, about a quoted text in a workflow's `## Steps` with no row (quotes in
+`(source: …)` don't count) and about a row whose text no file of the app uses any more.

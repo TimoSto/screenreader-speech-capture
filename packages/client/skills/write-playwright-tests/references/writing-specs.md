@@ -49,7 +49,7 @@ an answer to the first and none to the second.
 
 | What was heard | Assert |
 |---|---|
-| A name or text the page sets | `{ words: 'Extend' }`, in the UI's language. If the suite reads its texts from a message catalog, use that |
+| A name or text the page sets | `{ words: 'Extend' }`, in the UI language the report was run in (its header): from the dossier's [glossary](../../references/dossier-format.md#glossaries) of that language, never your own translation. If the suite reads its texts from a message catalog, use that |
 | A role ("button", "heading level 2") | never the word. Reaching it with the key for its kind proves the role: `walkTo(keys.nextHeadingAt(2), …)` |
 | A state ("expanded", "unavailable") | its word from one `STATE` table in the fixtures file, with a comment saying which screen reader and language it was recorded with; and the state in the page (`toHaveAttribute('aria-expanded', 'true')`) |
 | A date, price, count, user name or id | the fixed words around it, and the value from where the test knows it: its own test data, or the response (`page.waitForResponse`). If neither is known, its shape: `/Extended until \d{1,2} \w+ \d{4}/` |

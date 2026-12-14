@@ -48,6 +48,7 @@ const SCHEMAS = {
     draft: v.optional(v.literal(true, 'must be true: to accept the workflow, delete the line')),
   }),
   note: v.strictObject({ dossier: version, loginHosts: v.optional(v.record(host, text)) }),
+  labels: v.strictObject({ dossier: version }),
 };
 
 /** Keys that stand for something a dossier must never hold. */
@@ -64,12 +65,18 @@ function takeForbidden(value: unknown, at: string[] = []): string[] {
 }
 
 /** The YAML between the `---` lines at the start, and the markdown after it. */
-function split(content: string): { yaml: string; body: string } | { error: string } {
+function split(
+  content: string,
+): { yaml: string; body: string; bodyLine: number } | { error: string } {
   const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/);
-  if (lines[0]?.trimEnd() !== '---') return { yaml: '', body: lines.join('\n') };
+  if (lines[0]?.trimEnd() !== '---') return { yaml: '', body: lines.join('\n'), bodyLine: 1 };
   const end = lines.findIndex((line, i) => i > 0 && line.trimEnd() === '---');
   if (end === -1) return { error: 'the front matter is not closed with a "---" line' };
-  return { yaml: lines.slice(1, end).join('\n'), body: lines.slice(end + 1).join('\n') };
+  return {
+    yaml: lines.slice(1, end).join('\n'),
+    body: lines.slice(end + 1).join('\n'),
+    bodyLine: end + 2,
+  };
 }
 
 function describe(issue: v.BaseIssue<unknown>): string {
@@ -116,6 +123,9 @@ export function readDocument(
           environments: app.environments,
           productionHosts: (app.productionHosts ?? []).map((h) => h.toLowerCase()),
           loginPaths: app.loginPaths ?? [],
+          uiLanguage: app.uiLanguage,
+          destructive: app.destructive ?? [],
+          body: parts.body,
         },
       };
     }
@@ -137,9 +147,11 @@ export function readDocument(
       const loginHosts = Object.fromEntries(
         Object.entries(note.loginHosts ?? {}).map(([h, label]) => [h.toLowerCase(), label]),
       );
-      return { document: { kind, path, loginHosts } };
+      return { document: { kind, path, loginHosts, body: parts.body } };
     }
+    case 'labels':
+      return { document: { kind, path, body: parts.body, bodyLine: parts.bodyLine } };
     default:
-      return { document: { kind, path } };
+      return { document: { kind, path, body: parts.body } };
   }
 }

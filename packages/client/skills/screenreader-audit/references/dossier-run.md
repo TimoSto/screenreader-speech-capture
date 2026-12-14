@@ -14,6 +14,8 @@ the plan, and one after the report.
    workflow, its page and `questions.md`. Which workflows: those the request names, otherwise list them
    and ask. A workflow with `draft: true` is an unchecked proposal: run it only if the user names it,
    and say in the plan message that it is a draft.
+3. If the app has glossaries (`labels/`), pick the run's UI language and read its glossary, as
+   [the UI language of a run](../../references/ui-language.md) says.
 
 The files give you the steps, outcomes, pass criteria, start state, test data, names and what is known
 and accepted. Unless they say otherwise, reach controls with `Tab` and read or find text with browse
@@ -29,14 +31,18 @@ none. The screen reader details wait for the [plan message](#the-plan-message): 
 use them.
 
 - the address and whether it is test or production ([local settings](../../references/local-data.md));
+- the UI language, if the app has glossaries and the request names none;
 - **approval for changes:** for a workflow without `read-only: true`, name the steps that change data
   and any `destructive` action among them, and say that the rehearsal and the run each trigger them, so
   it happens twice. A yes covers these steps in this run only. A step that would change data in a
-  `read-only` workflow means the file is wrong: ask;
+  `read-only` workflow means the file is wrong: ask. In another UI language, name each action in
+  both languages ("Pay fees", here "Gebühren bezahlen"). If switching the language saves a setting,
+  that is a change too;
 - that they sign in by hand, if a note or the page says the flow needs a login.
 
 ## Rehearse against the files
 
+Switch the app into the run's UI language first, then compare the page with the translated texts.
 Note every difference: a control renamed or missing, another result, an extra step. It can be a bug or
 an outdated file, and only the user knows which. What the page does today never replaces an outcome
 on its own.
@@ -45,9 +51,10 @@ on its own.
 
 One message, one reply:
 
-1. the address, environment and screen reader you use: its version, program language, voice
-   language, verbosity and keyboard layout, with your best guess for what nobody has said;
-2. the plan: each step with its outcome and the announcement you derived;
+1. the address, environment, UI language and screen reader you use: its version, program language,
+   voice language, verbosity and keyboard layout, with your best guess for what nobody has said;
+2. the plan: each step with its outcome and the announcement you derived, in the UI language (with
+   the primary text in brackets where it differs);
 3. the differences, each with "is this a bug, or is the dossier out of date?";
 4. the [gaps](#gaps) this plan depends on, each with your suggestion.
 
@@ -58,7 +65,8 @@ plan and go on.
 
 A gap is something this run needs that neither the files, the request, the visible page nor the judging
 table gives: an outcome nobody wrote down, where to continue after a row is gone, the name of an icon,
-which test data to use. Entries in `questions.md` count only if a planned step depends on them.
+which test data to use, a label the glossary of the run's language lacks. Entries in `questions.md`
+count only if a planned step depends on them.
 
 A step **depends** on a gap if its input or its verdict needs the answer, or it starts from a state that
 only a depending step creates. Ask in the plan message, before you have heard anything. Without an
@@ -78,7 +86,8 @@ Save the report as [local data](../../references/local-data.md) says. Then, in o
 - **Each finding:** accept, reject (why) or edit? Write the decision into the saved report and one line
   into `runs/log.md`: date, app/workflow, finding, decision. Without an answer it stays `open`.
 - **The dossier:** propose the exact text for what you learned: an answered gap, an outdated name or
-  outcome, a rejected finding the team lives with (the page file's "known and accepted"). Write it only
+  outcome, a rejected finding the team lives with (the page file's "known and accepted"), a glossary
+  row for a label that was unknown. Write it only
   with a yes, by [the format](../../references/dossier-format.md) (`source: user`), remove the answered
   question, and validate again. Leave committing and sharing to the user.
 

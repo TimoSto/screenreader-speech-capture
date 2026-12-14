@@ -9,6 +9,7 @@ apps/<app>/app.md                 required
 apps/<app>/pages/<page>.md
 apps/<app>/workflows/<name>.md
 apps/<app>/questions.md           no front matter
+apps/<app>/labels/<lang>.md       glossary of one more UI language
 ```
 
 Names of apps, pages, workflows, notes and environments are lowercase kebab-case. Nothing else goes
@@ -20,14 +21,16 @@ Unknown fields are errors. Leave out what you don't know.
 
 | File | Required | Optional |
 |---|---|---|
-| `app.md` | `dossier: 1`, `environments:` (name → `test` or `production`) | `uiLanguage`, `uses: [note]`, `productionHosts: [host]`, `destructive: [action]`, `loginPaths: [/login]` (where the user signs in, relative to the base URL) |
+| `app.md` | `dossier: 1`, `environments:` (name → `test` or `production`) | `uiLanguage` (a language tag, `en`: the language the files quote; required for glossaries), `uses: [note]`, `productionHosts: [host]`, `destructive: [action]`, `loginPaths: [/login]` (where the user signs in, relative to the base URL) |
 | page | – (no front matter needed) | `path: /cart`, relative to the base URL |
 | workflow | `page:` (a file name in `pages/`, without `.md`) | `read-only: true` if it changes no data, `notes: [note]`, `draft: true` ([drafts](#drafts)) |
 | shared note | `dossier: 1` | `loginHosts:` (host → what it is, `sso.example: company sign-in`) for a sign-in |
+| glossary | `dossier: 1` | – |
 
 `destructive` lists the actions no test may trigger without approval, in the words of the UI. A
 missing one can cost real data, so ask for it rather than guess. Only list an environment or a
-production host the user named.
+production host the user named. If the sign-in path differs per language, list each one
+(`[/login, /de/login]`): the run guard matches them as written.
 
 ## Page
 
@@ -78,6 +81,47 @@ Then `## Pass criteria`: what must be true for the whole workflow, as what the p
 
 `draft: true` marks a workflow a skill proposed and nobody has checked yet. `screenreader-audit` runs a
 draft only when the user names it. A person accepts it by deleting the line; `draft: false` is an error.
+
+## Glossaries
+
+An app whose UI can switch languages keeps one dossier. The files quote the `uiLanguage`, and each
+other language gets a glossary, `labels/<lang>.md`, named by its language tag (`de`, `pt-BR`):
+
+```markdown
+---
+dossier: 1
+---
+
+| en | de | where |
+|---|---|---|
+| Save | Speichern | |
+| Save | Übernehmen | edit-member |
+| Missing value for "year" [0010019] | Für "Jahr" fehlt ein Wert [0010019] | |
+| Standard | same | |
+| Delete all | | |
+
+## Switching
+
+The path starts with `/de` (`/de/cart`).
+
+## Formats
+
+Dates as 14.12.2026, decimal comma.
+```
+
+- The columns are `uiLanguage`, this language and `where`. `where` is empty (the whole app) or a page,
+  a workflow or `shared/<note>`: it tells two identical primary texts apart.
+- One row per quoted text, also those of the shared notes the app uses. A message with a value in it
+  is one row, written with the value from the steps.
+- `same`: the text is the same in this language (a name from the app's configuration, test data).
+  An empty cell: nobody knows it yet. Ask about it in `questions.md`; never translate from memory.
+- `## Switching` is required: how a run gets the app into this language. `## Formats` is for number and
+  date rules.
+- Every `destructive` action needs a row with a translation, or the folder is invalid.
+- The validator warns about a quoted text in `## Steps` without a row and about a row whose text no file
+  of the app uses any more. When you rename a primary text, change its rows in every glossary too.
+
+How a run applies them: [the UI language of a run](ui-language.md).
 
 ## Questions
 

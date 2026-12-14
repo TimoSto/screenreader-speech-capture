@@ -1,5 +1,12 @@
 // The dossier folder: its layout and the rules across files (docs/usage/dossiers.md). The
 // front matter of a single file is checked by the adapter that reads it.
+import {
+  hasSection,
+  isLanguageTag,
+  quotedInSteps,
+  readGlossary,
+  type GlossaryRow,
+} from './dossier-glossary.js';
 
 /** The version of the format, `dossier:` in the front matter. */
 export const DOSSIER_VERSION = 1;
@@ -26,8 +33,12 @@ export type DossierDocument =
       productionHosts: readonly string[];
       /** Paths under the base URL where nobody but the user types (the run guard). */
       loginPaths: readonly string[];
+      /** The language the files quote the UI in. */
+      uiLanguage: string | undefined;
+      destructive: readonly string[];
+      body: string;
     }
-  | { kind: 'page'; path: string }
+  | { kind: 'page'; path: string; body: string }
   | {
       kind: 'workflow';
       path: string;
@@ -41,6 +52,14 @@ export type DossierDocument =
       path: string;
       /** Sign-in hosts, as host names, with what they are. */
       loginHosts: Readonly<Record<string, string>>;
+      body: string;
+    }
+  /** The glossary of one more UI language, `apps/<app>/labels/<language>.md`. */
+  | {
+      kind: 'labels';
+      path: string;
+      body: string;
+      /** The body's first line in the file. */ bodyLine: number;
     };
 
 /** What an environment of an app is: only `test` ever lets a run change data. */
@@ -62,6 +81,8 @@ export interface DossierReport {
   notes: number;
   /** Sorted by file; valid without any. */
   problems: DossierProblem[];
+  /** What may be a mistake, sorted by file; the folder is valid with them. */
+  warnings: DossierProblem[];
 }
 
 /** What a path stands for in the layout. */
@@ -89,6 +110,16 @@ function markdown(file: string, role: DossierDocument['kind']): DossierRole {
   return isDossierName(name) ? { role } : badName(name);
 }
 
+const EXPECTED_IN_APP = 'expected app.md, questions.md, pages/, workflows/ or labels/';
+
+function glossaryFile(file: string): DossierRole {
+  if (!file.endsWith('.md')) return { role: 'ignored' };
+  const tag = file.slice(0, -'.md'.length);
+  return isLanguageTag(tag)
+    ? { role: 'labels' }
+    : unexpected(`"${tag}" is not a language tag: name a glossary after its language, "de.md"`);
+}
+
 export function dossierRole({ path, type }: DossierEntry): DossierRole {
   if (type === 'symlink') return unexpected('symbolic links are not followed: use a real file');
   const [top, ...rest] = path.split('/');
@@ -111,21 +142,20 @@ export function dossierRole({ path, type }: DossierEntry): DossierRole {
     }
     return isDossierName(app) ? { role: 'folder' } : badName(app);
   }
-  const sub = second === 'pages' || second === 'workflows';
+  const sub = second === 'pages' || second === 'workflows' || second === 'labels';
   if (third === undefined) {
     if (isFile) {
       if (second === 'app.md') return { role: 'app' };
       if (second === 'questions.md' || !second.endsWith('.md')) return { role: 'ignored' };
-      return unexpected('expected app.md, questions.md, pages/ or workflows/');
+      return unexpected(EXPECTED_IN_APP);
     }
     if (second === 'runs') return unexpected('runs are kept locally, never in the dossier folder');
-    return sub
-      ? { role: 'folder' }
-      : unexpected('expected app.md, questions.md, pages/ or workflows/');
+    return sub ? { role: 'folder' } : unexpected(EXPECTED_IN_APP);
   }
   // Whatever is below an unexpected folder is already reported with it.
   if (!sub || deeper.length > 0) return { role: 'ignored' };
   if (!isFile) return unexpected(`"${second}/" holds only markdown files`);
+  if (second === 'labels') return glossaryFile(third);
   return markdown(third, second === 'pages' ? 'page' : 'workflow');
 }
 
@@ -189,6 +219,126 @@ export function checkDossier(dossiers: DossierFolder): DossierReport {
     }
   }
 
-  problems.sort((a, b) => a.file.localeCompare(b.file, 'en'));
-  return { root: dossiers.root, apps: apps.length, notes, problems };
+  const warnings: DossierProblem[] = [];
+  checkGlossaries(dossiers.documents, files, report, (file, message) =>
+    warnings.push({ file, message }),
+  );
+
+  const byFile = (a: DossierProblem, b: DossierProblem) => a.file.localeCompare(b.file, 'en');
+  problems.sort(byFile);
+  warnings.sort(byFile);
+  return { root: dossiers.root, apps: apps.length, notes, problems, warnings };
+}
+
+type Report = (file: string, message: string) => void;
+
+const appOf = (path: string) => path.split('/')[1] ?? '';
+const oneLine = (text: string) => text.replace(/\s+/g, ' ');
+
+/** The glossaries' rules: their table, their language, and what they must and should cover. */
+function checkGlossaries(
+  documents: readonly DossierDocument[],
+  files: ReadonlySet<string>,
+  report: Report,
+  warn: Report,
+): void {
+  const badTags = new Set<string>();
+  for (const glossary of documents) {
+    if (glossary.kind !== 'labels') continue;
+    const name = appOf(glossary.path);
+    const app = documents.find((d) => d.kind === 'app' && d.path === `apps/${name}/app.md`);
+    // An invalid app.md is reported already.
+    if (app?.kind !== 'app') continue;
+    const language = glossary.path.slice(glossary.path.lastIndexOf('/') + 1, -'.md'.length);
+    if (app.uiLanguage === undefined) {
+      report(glossary.path, "app.md has no `uiLanguage`: the table's first column needs one");
+      continue;
+    }
+    if (!isLanguageTag(app.uiLanguage)) {
+      if (!badTags.has(app.path)) {
+        report(app.path, `\`uiLanguage\`: "${app.uiLanguage}" is not a language tag, like "en"`);
+      }
+      badTags.add(app.path);
+      continue;
+    }
+    if (language.toLowerCase() === app.uiLanguage.toLowerCase()) {
+      report(
+        glossary.path,
+        `${language} is the app's \`uiLanguage\`: the files themselves are in it`,
+      );
+      continue;
+    }
+    const at = (problem: string) => report(glossary.path, problem);
+    const { rows, problems } = readGlossary(
+      glossary.body,
+      [app.uiLanguage, language, 'where'],
+      glossary.bodyLine,
+    );
+    problems.forEach(at);
+    if (!hasSection(glossary.body, 'Switching')) {
+      at('needs a "## Switching" section: how a run gets the app into this language');
+    }
+    checkRows(rows, name, app, documents, files, at, (m) => warn(glossary.path, m));
+    for (const workflow of documents) {
+      if (workflow.kind !== 'workflow' || appOf(workflow.path) !== name) continue;
+      for (const quote of quotedInSteps(workflow.body)) {
+        if (!rows.some((row) => row.text === quote)) {
+          warn(workflow.path, `"${quote}" has no row in labels/${language}.md`);
+        }
+      }
+    }
+  }
+}
+
+function checkRows(
+  rows: readonly GlossaryRow[],
+  name: string,
+  app: Extract<DossierDocument, { kind: 'app' }>,
+  documents: readonly DossierDocument[],
+  files: ReadonlySet<string>,
+  report: (message: string) => void,
+  warn: (message: string) => void,
+): void {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const key = `${row.text}\n${row.where}`;
+    if (seen.has(key))
+      report(`line ${row.line}: "${row.text}" is in the table twice for the same place`);
+    seen.add(key);
+    if (row.where !== '' && !placeExists(row.where, name, files)) {
+      report(
+        `line ${row.line}: "${row.where}" is no page or workflow of the app, nor shared/<note>`,
+      );
+    }
+  }
+  for (const action of app.destructive) {
+    if (!rows.some((row) => row.text === action && row.translation !== '')) {
+      report(`the destructive action "${action}" needs a row with its text in this language`);
+    }
+  }
+
+  const notes = new Set(app.uses);
+  for (const d of documents) {
+    if (d.kind === 'workflow' && appOf(d.path) === name) d.notes.forEach((n) => notes.add(n));
+  }
+  const quoted = documents
+    .filter((d) =>
+      d.kind === 'note'
+        ? notes.has(d.path.slice('shared/'.length, -'.md'.length))
+        : d.kind !== 'labels' && appOf(d.path) === name,
+    )
+    .map((d) => oneLine(d.body));
+  quoted.push(...app.destructive);
+  for (const row of rows) {
+    if (!quoted.some((text) => text.includes(oneLine(row.text)))) {
+      warn(`line ${row.line}: "${row.text}" appears in no file of the app: renamed or gone?`);
+    }
+  }
+}
+
+function placeExists(where: string, app: string, files: ReadonlySet<string>): boolean {
+  if (where.startsWith('shared/')) return files.has(`${where}.md`);
+  return (
+    files.has(`apps/${app}/pages/${where}.md`) || files.has(`apps/${app}/workflows/${where}.md`)
+  );
 }

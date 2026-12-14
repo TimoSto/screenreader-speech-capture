@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1534,6 +1534,7 @@ describe('dossier validate', () => {
       apps: 3,
       notes: 3,
       problems: [],
+      warnings: [],
     });
     expect(result.code).toBe(EXIT.ok);
   });
@@ -1543,7 +1544,32 @@ describe('dossier validate', () => {
       new URL('../../../../skills/dossier-author/assets/dossier', import.meta.url),
     );
     const result = await run(['dossier', 'validate', template, '--json']);
-    expect(JSON.parse(result.stdout)).toMatchObject({ status: 'valid', apps: 1, notes: 1 });
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      status: 'valid',
+      apps: 1,
+      notes: 1,
+      warnings: [],
+    });
+  });
+
+  it('prints warnings, and stays valid with them', async () => {
+    const repo = await mkdtemp(join(tmpdir(), 'dossier-'));
+    await mkdir(join(repo, 'apps/shop/labels'), { recursive: true });
+    await writeFile(
+      join(repo, 'apps/shop/app.md'),
+      '---\ndossier: 1\nenvironments: {test: test}\nuiLanguage: en\n---\n',
+    );
+    await writeFile(
+      join(repo, 'apps/shop/labels/de.md'),
+      '---\ndossier: 1\n---\n| en | de | where |\n|---|---|---|\n| Gone | Weg | |\n\n## Switching\n\nURL /de.\n',
+    );
+    const result = await run(['dossier', 'validate', repo]);
+    expect(result.stdout).toBe(
+      'warning: apps/shop/labels/de.md: line 6: "Gone" appears in no file of the app: renamed or gone?\n' +
+        `${repo} is valid: 1 app(s), 0 shared note(s), 1 warning(s)\n`,
+    );
+    expect(result.code).toBe(EXIT.ok);
+    await rm(repo, { recursive: true });
   });
 
   it('lists the problems of an invalid folder and exits with 1', async () => {

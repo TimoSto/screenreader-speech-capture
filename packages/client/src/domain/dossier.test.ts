@@ -17,6 +17,9 @@ const app: DossierDocument = {
   environments: { test: 'test' },
   productionHosts: [],
   loginPaths: [],
+  uiLanguage: undefined,
+  destructive: [],
+  body: '',
 };
 const workflow: DossierDocument = {
   kind: 'workflow',
@@ -43,7 +46,13 @@ const check = (more: DossierEntry[] = [], documents: DossierDocument[] = [app, w
 
 describe('checkDossier', () => {
   it('accepts dossiers whose links resolve, and counts apps and notes', () => {
-    expect(check()).toEqual({ root: '/dossiers', apps: 1, notes: 1, problems: [] });
+    expect(check()).toEqual({
+      root: '/dossiers',
+      apps: 1,
+      notes: 1,
+      problems: [],
+      warnings: [],
+    });
   });
 
   it('reports a note or page that a link names but that is not there', () => {
@@ -82,6 +91,86 @@ describe('checkDossier', () => {
   });
 });
 
+describe('checkDossier with glossaries', () => {
+  const shop: DossierDocument = {
+    ...app,
+    uses: [],
+    uiLanguage: 'en',
+    destructive: ['Place order'],
+    body: 'Orders are placed here.',
+  };
+  const order: DossierDocument = {
+    ...workflow,
+    notes: [],
+    body: '## Steps\n\n1. Activate "Place\n   order". Type "2026" into "Year" (source: spec "Orders").',
+  };
+  const glossary = (table: string, more = '\n\n## Switching\n\nThe path starts with /de.') => ({
+    kind: 'labels' as const,
+    path: 'apps/shop/labels/de.md',
+    bodyLine: 1,
+    body: `| en | de | where |\n|---|---|---|\n${table}${more}`,
+  });
+  const full = '| Place order | Bestellen | |\n| Year | Jahr | cart |';
+  const run = (labels: DossierDocument, documents: DossierDocument[] = [shop, order]) =>
+    checkDossier({
+      root: '/d',
+      entries: [...entries, folder('apps/shop/labels'), file('apps/shop/labels/de.md')],
+      documents: [...documents, labels],
+      problems: [],
+    });
+  const messages = (list: { file: string; message: string }[]) =>
+    list.map((p) => `${p.file}: ${p.message}`);
+
+  it('accepts a glossary that covers the steps and the destructive actions', () => {
+    const report = run(glossary(full));
+    expect(report.problems).toEqual([]);
+    expect(report.warnings).toEqual([]);
+  });
+
+  it("needs the app's uiLanguage as a language tag, and not as a glossary", () => {
+    expect(messages(run(glossary(full), [{ ...shop, uiLanguage: undefined }]).problems)).toEqual([
+      "apps/shop/labels/de.md: app.md has no `uiLanguage`: the table's first column needs one",
+    ]);
+    expect(messages(run(glossary(full), [{ ...shop, uiLanguage: 'English' }]).problems)).toEqual([
+      'apps/shop/app.md: `uiLanguage`: "English" is not a language tag, like "en"',
+    ]);
+    expect(messages(run(glossary(full), [{ ...shop, uiLanguage: 'DE' }]).problems)).toEqual([
+      "apps/shop/labels/de.md: de is the app's `uiLanguage`: the files themselves are in it",
+    ]);
+  });
+
+  it('reports the table, the switching section and what a run would need', () => {
+    expect(
+      messages(
+        run(glossary('| Year | Jahr | cart |\n| Year | Jahr | cart |\n| Save | | basket |', ''))
+          .problems,
+      ),
+    ).toEqual([
+      'apps/shop/labels/de.md: needs a "## Switching" section: how a run gets the app into this language',
+      'apps/shop/labels/de.md: line 4: "Year" is in the table twice for the same place',
+      'apps/shop/labels/de.md: line 5: "basket" is no page or workflow of the app, nor shared/<note>',
+      'apps/shop/labels/de.md: the destructive action "Place order" needs a row with its text in this language',
+    ]);
+  });
+
+  it('wants the header in the languages of the app and the file', () => {
+    const wrong = { ...glossary(full), body: '| en | fr | where |\n|---|---|---|\n## Switching' };
+    expect(messages(run(wrong).problems)).toEqual([
+      "apps/shop/labels/de.md: line 1: the table's header must be | en | de | where |",
+      'apps/shop/labels/de.md: the destructive action "Place order" needs a row with its text in this language',
+    ]);
+  });
+
+  it('warns about a quote in the steps without a row, and a row no file uses', () => {
+    const report = run(glossary('| Place order | Bestellen | |\n| Cancel | Abbrechen | |'));
+    expect(report.problems).toEqual([]);
+    expect(messages(report.warnings)).toEqual([
+      'apps/shop/labels/de.md: line 4: "Cancel" appears in no file of the app: renamed or gone?',
+      'apps/shop/workflows/order.md: "Year" has no row in labels/de.md',
+    ]);
+  });
+});
+
 describe('dossierRole', () => {
   it.each([
     ['apps/shop/runs', 'directory', /kept locally/],
@@ -92,9 +181,14 @@ describe('dossierRole', () => {
     ['shared/Date Picker.md', 'file', /kebab-case/],
     ['shared/forms', 'directory', /can't be in folders/],
     ['shared/shell.md', 'symlink', /symbolic links/],
+    ['apps/shop/labels/german.md', 'file', /not a language tag/],
   ] as const)('refuses %s (%s)', (path, type, message) => {
     const role = dossierRole({ path, type });
     expect(role.role === 'unexpected' ? role.message : role.role).toMatch(message);
+  });
+
+  it('takes a glossary named after its language', () => {
+    expect(dossierRole(file('apps/shop/labels/pt-BR.md'))).toEqual({ role: 'labels' });
   });
 
   it('ignores files that are not markdown', () => {

@@ -252,6 +252,7 @@ bridge) ends it with exit code `2`, and with `--json` with the
 
 For the typical agent loop, see [Agents](agents.md#agent-loop).
 
-`dossier validate` prints one line per problem (`<file>: <what is wrong>`) and a count, or that the
-folder is valid. With `--json` it prints `{ status, root, apps, notes, problems: [{ file, message }] }`;
-`file` is relative to `root` ([what it checks](dossiers.md#validate)).
+`dossier validate` prints one line per problem (`<file>: <what is wrong>`), one per warning
+(`warning: <file>: …`) and a count, or that the folder is valid. With `--json` it prints
+`{ status, root, apps, notes, problems: [{ file, message }], warnings: [{ file, message }] }`; `file`
+is relative to `root` ([what it checks](dossiers.md#validate)). Warnings don't make a folder invalid.

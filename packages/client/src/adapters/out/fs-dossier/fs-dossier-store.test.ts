@@ -80,6 +80,26 @@ describe('FsDossierStore', () => {
     ]);
   });
 
+  it('reads a glossary: `dossier: 1` and the table of its language', async () => {
+    const app = APP.replace('1\n', '1\nuiLanguage: en\n');
+    const glossary = '| en | de | where |\n|---|---|---|\n\n## Switching\n\nIn the menu.\n';
+    expect(
+      await problems({
+        'apps/shop/app.md': app,
+        'apps/shop/labels/de.md': `---\ndossier: 1\n---\n${glossary}`,
+      }),
+    ).toEqual([]);
+    expect(
+      await problems({
+        'apps/shop/app.md': app,
+        'apps/shop/labels/de.md': `---\nlanguage: de\n---\n${glossary}`,
+      }),
+    ).toEqual([
+      'apps/shop/labels/de.md: missing required field `dossier`',
+      'apps/shop/labels/de.md: unknown field `language`',
+    ]);
+  });
+
   it('reports a broken note link', async () => {
     expect(await problems({ 'apps/shop/app.md': APP.replace('1\n', '1\nuses: [sso]\n') })).toEqual([
       'apps/shop/app.md: `uses`: there is no note "sso" (shared/sso.md)',

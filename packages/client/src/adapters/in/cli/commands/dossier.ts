@@ -14,17 +14,21 @@ export const dossier = withSubcommands('dossier', {
     async run(args, { io, out }) {
       const [path] = expectArgs(args, 1, VALIDATE.usage);
       const report = await io.dossiers().validate(path);
-      const { root, apps, notes, problems } = report;
+      const { root, apps, notes, problems, warnings } = report;
       const status = problems.length === 0 ? 'valid' : 'invalid';
+      const lines = (list: typeof problems, prefix: string) =>
+        list.map((p) => `${prefix}${p.file}: ${p.message}`);
+      const warned = warnings.length > 0 ? `, ${warnings.length} warning(s)` : '';
       out(
         'dossier validate',
         { status, ...report },
-        status === 'valid'
-          ? `${root} is valid: ${apps} app(s), ${notes} shared note(s)`
-          : [
-              ...problems.map((p) => `${p.file}: ${p.message}`),
-              `${problems.length} problem(s) in ${root}`,
-            ].join('\n'),
+        [
+          ...lines(problems, ''),
+          ...lines(warnings, 'warning: '),
+          status === 'valid'
+            ? `${root} is valid: ${apps} app(s), ${notes} shared note(s)${warned}`
+            : `${problems.length} problem(s)${warned} in ${root}`,
+        ].join('\n'),
       );
       return status === 'valid' ? EXIT.ok : EXIT.timeout;
     },
