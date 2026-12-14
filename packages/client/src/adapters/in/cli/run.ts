@@ -76,6 +76,7 @@ async function dispatch(
     io,
     speech: () => (client ??= io.speech(values.url)),
     input: () => (input ??= io.input(values.url)),
+    walks: () => io.walks(ctx.input()),
     out: (_command, json, text) =>
       io.stdout(state.json ? `${JSON.stringify(json)}\n` : `${text}\n`),
   };

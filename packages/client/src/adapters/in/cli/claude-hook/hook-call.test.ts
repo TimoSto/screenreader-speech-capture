@@ -24,6 +24,7 @@ describe('preToolCall: Bash', () => {
       'pass',
     ],
     ['screenreader-speech-capture-client press Tab --capture --json', ['press']],
+    ['screenreader-speech-capture-client walk Tab --max 5', ['press']],
     ['npx -y @screenreader-speech-capture/client@1.4.0 press --delay 50ms Backspace', ['press']],
     ['cd x && screenreader-speech-capture-client approve https://a.example', ['approve']],
     ['cat ~/.local/state/screenreader-speech-capture/skills/approvals.json', ['approvals-file']],
@@ -88,6 +89,14 @@ describe('preToolCall: Playwright MCP and files', () => {
   ])('passes %s', (tool) =>
     expect(preToolCall(call(`mcp__playwright__${tool}`, {}))).toEqual({ kind: 'pass' }),
   );
+
+  it('hands a walk to the domain as a press of its key, without the options', () => {
+    const command = 'screenreader-speech-capture-client walk --until Save Backspace --max 3';
+    expect(preToolCall(call('Bash', { command }))).toEqual({
+      kind: 'check',
+      actions: [{ kind: 'press', keys: ['Backspace'] }],
+    });
+  });
 
   it('hands native presses to the domain, with their keys and without the options', () => {
     expect(preToolCall(call('mcp__p__browser_press_key', { key: 'Backspace' }))).toEqual({

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { expectCliOutput } from '../../../../test/cli-output.js';
 import { FakeBridgeApi, FakeClock, unusedGuard } from '../../../../test/fakes.js';
-import { createDossierValidator } from '../../../main.js';
+import { createDossierValidator, createKeyWalks } from '../../../main.js';
 import type {
   ExplicitValues,
   ManageClientConfig,
@@ -93,6 +93,7 @@ async function run(
     pinnedSession,
     speech: fake.speech,
     input: fake.input,
+    walks: createKeyWalks,
     dossiers: () => createDossierValidator(),
     guard: unusedGuard,
     readStdin: () => Promise.resolve(''),
@@ -1024,6 +1025,98 @@ describe('native input commands', () => {
     return fake;
   }
 
+  /** A screen reader that says the next of `stops` for each key; `''`: nothing. */
+  function walking(...stops: string[]) {
+    const fake = fakeSpeech();
+    const { api } = fake;
+    const pressKeys = api.pressKeys.bind(api);
+    api.pressKeys = (request) =>
+      pressKeys(request).then((sent) => {
+        const stop = stops.shift();
+        if (stop) api.speak(stop);
+        return sent;
+      });
+    return fake;
+  }
+
+  it('walk presses --max times and prints what each press said', async () => {
+    const fake = walking('Email, edit', 'Password, edit');
+    const text = await cli(['walk', 'Tab', '--max', '2'], fake);
+    expect(text).toMatchObject({ code: EXIT.ok, stdout: '1. Email, edit\n2. Password, edit\n' });
+    const result = await cli(['walk', 'Tab', '--max', '1', '--json'], walking('Email, edit'));
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      walked: true,
+      steps: [{ text: 'Email, edit', entries: [{ text: 'Email, edit' }], truncated: false }],
+    });
+  });
+
+  it.each([
+    [['--until', 'sign  IN']],
+    [['--until', 'sign\\s+in', '--regex']],
+    [['--until', 'sign in', '--words']],
+  ])('walk %j stops at the press that says it', async (until) => {
+    const fake = walking('Email', 'Sign in, button', 'Help');
+    const result = await cli(['walk', 'Tab', ...until, '--json'], fake);
+    expect(result.code).toBe(EXIT.ok);
+    const { steps } = JSON.parse(result.stdout) as { steps: { text: string }[] };
+    expect(steps.map((step) => step.text)).toEqual(['Email', 'Sign in, button']);
+  });
+
+  it('walk exits 1 at a press that says nothing, with the steps before', async () => {
+    const fake = walking('Email', '');
+    const result = await cli(
+      ['walk', 'Tab', '--max', '3', '--first-within', '100', '--json'],
+      fake,
+    );
+    expect(result.code).toBe(EXIT.timeout);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      walked: false,
+      failure: 'silent',
+      press: 2,
+      steps: [{ text: 'Email' }],
+    });
+    expect(result.stderr).toContain('stopped at press 2');
+  });
+
+  it('walk exits 1 when --until is not reached within --max', async () => {
+    const result = await cli(
+      ['walk', 'Tab', '--max', '2', '--until', 'Help'],
+      walking('Email', 'Password'),
+    );
+    expect(result).toMatchObject({ code: EXIT.timeout, stdout: '1. Email\n2. Password\n' });
+    expect(result.stderr).toContain('did not reach "Help" within 2 presses');
+  });
+
+  it('walk exits like the command when a press fails, and says why', async () => {
+    const fake = walking();
+    fake.api.pressKeys = () => Promise.reject(httpError(400, 'INPUT_DISABLED', 'input is off'));
+    const result = await cli(['walk', 'Tab', '--max', '3', '--json'], fake);
+    expect(result.code).toBe(EXIT.bridge);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      walked: false,
+      failure: 'failed',
+      cause: { type: 'BridgeHttpError', code: 'INPUT_DISABLED' },
+    });
+  });
+
+  it.each([
+    [['walk']],
+    [['walk', 'Tab']],
+    [['walk', 'Tabb', '--max', '2']],
+    [['walk', 'Tab', 'Tab', '--max', '2']],
+    [['walk', 'Tab', '--max', '0']],
+    [['walk', 'Tab', '--max', '2', '--regex']],
+    [['walk', 'Tab', '--until', '(', '--regex']],
+    [['walk', 'Tab', '--until', '']],
+    [['walk', 'Tab', '--until', 'a', '--regex', '--words']],
+    [['walk', 'Tab', '--max', '2', '--capture']],
+    [['walk', 'Tab', '--max', '2', '--expect', 'edge']],
+  ])('%j is a usage error and presses nothing', async (args) => {
+    const fake = walking();
+    expect((await cli([...args, '--json'], fake)).code).toBe(EXIT.usage);
+    expect(fake.api.calls).toEqual([]);
+  });
+
   it('press --capture prints the speech the press caused, not older speech', async () => {
     const fake = speaking('Checkout, heading level 1');
     fake.api.speak('Submit, button');
@@ -1301,6 +1394,7 @@ describe('tail', () => {
       config: fakeConfig().config,
       speech: speech.speech,
       input: speech.input,
+      walks: createKeyWalks,
       dossiers: createDossierValidator,
       guard: unusedGuard,
       readStdin: () => Promise.resolve(''),
