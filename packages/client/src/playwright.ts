@@ -18,6 +18,7 @@ export const test = speechCaptureTest({
   clientConfig: () => createClientConfig(),
   createClient: (options) => new SpeechCaptureClient(options),
   createWalks: createKeyWalks,
+  warn: (message) => console.warn(message),
 });
 
 /**

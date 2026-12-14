@@ -76,6 +76,8 @@ export interface FixtureDeps {
   }): SpeechCapture & NativeInput & PlaywrightServer;
   /** The key walks, on the presses of `input` (the test's client). */
   createWalks(input: Pick<NativeInput, 'recordKeys'>): KeyWalks;
+  /** Where the fixture's warnings go (the test runner's output). */
+  warn(message: string): void;
 }
 
 export interface SpeechCaptureWorkerOptions {
@@ -259,7 +261,7 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
       async ({ speechCaptureUrl }, use, workerInfo) => {
         // Once per worker: this fixture is the first one every test needs.
         const warning = workersWarning(workerInfo.config.workers);
-        if (warning !== undefined) console.warn(warning);
+        if (warning !== undefined) deps.warn(warning);
         const { value } = await deps.clientConfig().get('url', { url: speechCaptureUrl });
         await use(value);
       },
@@ -296,7 +298,12 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
         await withTestSession(
           speechClient,
           testInfo,
-          { run, attach: speechCaptureAttach, markFailures: speechCaptureMarkFailures },
+          {
+            run,
+            attach: speechCaptureAttach,
+            markFailures: speechCaptureMarkFailures,
+            warn: (message) => deps.warn(message),
+          },
           () => use(speechClient),
         );
       },
@@ -459,7 +466,11 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
     // `speechCaptureFocus: false`.
     page: async ({ page, speech, speechClient, speechCaptureFocus }, use) => {
       if (speechCaptureFocus) {
-        await focusAndDrain(speech, () => speechClient.setFocus(page, { reload: true }));
+        await focusAndDrain(
+          speech,
+          () => speechClient.setFocus(page, { reload: true }),
+          (message) => deps.warn(message),
+        );
       }
       await use(page);
     },

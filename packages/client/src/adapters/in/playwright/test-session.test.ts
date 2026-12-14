@@ -1,5 +1,5 @@
 import { httpError } from '../../out/http/http-error.js';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
 import { SpeechCaptureService } from '../../../application/services/speech-capture-service.js';
 import { BridgeUnreachableError, TRUNCATED_HINT } from '../../../domain/errors.js';
@@ -25,14 +25,19 @@ function setup(status = 'passed', markFailures = true) {
       return Promise.resolve();
     },
   };
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  onTestFinished(() => warn.mockRestore());
-  const warnings = () => warn.mock.calls.map((call) => call.join(' '));
+  const messages: string[] = [];
+  const warn = (message: string) => void messages.push(message);
+  const warnings = () => messages;
   /** Runs one test through the fixture's session handling. */
   const run = (use: () => void | Promise<void> = () => api.speak('Submit, button')) =>
-    withTestSession(speech, testInfo, { run: 'r', attach: 'always', markFailures }, async () => {
-      await use();
-    });
+    withTestSession(
+      speech,
+      testInfo,
+      { run: 'r', attach: 'always', markFailures, warn },
+      async () => {
+        await use();
+      },
+    );
   const current = async () => (await api.listSessions()).currentId;
   return { api, testInfo, attachments, warnings, run, current };
 }

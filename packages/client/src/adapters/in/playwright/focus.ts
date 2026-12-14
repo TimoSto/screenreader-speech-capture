@@ -9,6 +9,7 @@ import { SpeechTimeoutError } from '../../../domain/errors.js';
 export async function focusAndDrain(
   speech: Pick<SpeechCapture, 'record' | 'setCursor'>,
   focus: () => Promise<void>,
+  warn: (message: string) => void,
 ): Promise<void> {
   try {
     await speech.record(focus);
@@ -16,7 +17,7 @@ export async function focusAndDrain(
     if (!(error instanceof SpeechTimeoutError)) throw error;
     const last = error.entries.at(-1);
     if (last !== undefined) speech.setCursor(last.seq);
-    console.warn(
+    warn(
       `screenreader-speech-capture: speech went on after focusing the browser, so the test's ` +
         `first waits may match it. ${error.reason}`,
     );
