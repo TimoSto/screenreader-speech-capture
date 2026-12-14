@@ -8,6 +8,15 @@ import {
   type PlaywrightWorkerOptions,
   type TestType,
 } from '@playwright/test';
+import type {
+  ExpectWalkOptions,
+  KeyWalks,
+  WalkHooks,
+  WalkKeysOptions,
+  WalkStop,
+  WalkToOptions,
+  WalkToStep,
+} from '../../../application/ports/in/key-walks.js';
 import type { ManageClientConfig } from '../../../application/ports/in/manage-client-config.js';
 import type {
   ClickOptions,
@@ -32,7 +41,6 @@ import {
 import { playwrightConnectOptions } from '../../../domain/playwright-endpoint.js';
 import { RUN_ENV, runLabel } from '../../../domain/run-label.js';
 import { checkServerVersion } from './check-version.js';
-import { expectWalk, type ExpectWalkOptions, type WalkStop } from './expect-walk.js';
 import { focusAndDrain } from './focus.js';
 import { readFocused } from './focused-element.js';
 import { keyGuard } from './key-guard.js';
@@ -49,14 +57,6 @@ import {
   stepAt,
 } from './steps.js';
 import { withTestSession, type AttachMode } from './test-session.js';
-import {
-  walkKeys,
-  walkTo,
-  type WalkDeps,
-  type WalkKeysOptions,
-  type WalkToOptions,
-  type WalkToStep,
-} from './walk-keys.js';
 import { workersWarning } from './workers-warning.js';
 
 /** What the fixture takes from the composition root. */
@@ -74,6 +74,8 @@ export interface FixtureDeps {
     baseUrl: string;
     clientName?: string;
   }): SpeechCapture & NativeInput & PlaywrightServer;
+  /** The key walks, on the presses of `input` (the test's client). */
+  createWalks(input: Pick<NativeInput, 'recordKeys'>): KeyWalks;
 }
 
 export interface SpeechCaptureWorkerOptions {
@@ -219,8 +221,12 @@ export interface Fixtures extends NativeInputFixtures, SpeechCaptureOptions {
   speech: SpeechCapture;
   speechClient: SpeechCapture & NativeInput;
   speechKeyOptions: ReturnType<typeof keyGuard>;
-  /** `recordKeys` without its step: the walks make their own steps around each press. */
+  /** `recordKeys` without its step. */
   speechRecordKeys: NativeInputFixtures['recordKeys'];
+  /** The key walks on `speechClient`'s presses. */
+  speechWalks: KeyWalks;
+  /** A walk's options with the key guard and the default timings, as each press gets them. */
+  speechWalkOptions: <O extends PressKeysOptions & InputRecordOptions>(options: O) => Promise<O>;
 }
 
 export type SpeechCaptureTest = TestType<
@@ -309,6 +315,15 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
         speechClient.pressKeys(keys, await speechKeyOptions(options)),
       );
     },
+    speechWalks: async ({ speechClient }, use) => {
+      await use(deps.createWalks(speechClient));
+    },
+    // The options of every press of a walk: its key guard and the default timings.
+    speechWalkOptions: async ({ speechKeyOptions, speechCaptureRecordDefaults }, use) => {
+      await use(async (options) =>
+        withRecordDefaults(await speechKeyOptions(options), speechCaptureRecordDefaults),
+      );
+    },
     // Without steps: the press, its key guard and the default timings.
     speechRecordKeys: async (
       { speechClient, speechKeyOptions, speechCaptureRecordDefaults },
@@ -341,87 +356,71 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
         );
       });
     },
-    walkKeys: async (
-      { speechRecordKeys, page, speechCaptureRecordDefaults, speechCaptureSteps },
-      use,
-    ) => {
-      const walk = async (record: WalkDeps['recordKeys'], key: string, options: WalkKeysOptions) =>
-        rememberSteps(
-          await walkKeys(
-            { recordKeys: record, readFocused: () => readFocused(page) },
-            key,
-            options,
-          ),
+    walkKeys: async ({ speechWalkOptions, speechWalks, page, speechCaptureSteps }, use) => {
+      const walk = async (key: string, options: WalkKeysOptions, aroundPress?: AroundPress) => {
+        const walkOptions = await speechWalkOptions(options);
+        const hooks = { readFocused: () => readFocused(page), aroundPress };
+        return rememberSteps(
+          await speechWalks.walkKeys(key, walkOptions, hooks),
           key,
-          options.firstWithin ?? speechCaptureRecordDefaults.firstWithin,
+          walkOptions.firstWithin,
         );
+      };
       await use(async (key, options) => {
-        if (!speechCaptureSteps) return walk(speechRecordKeys, key, options);
+        if (!speechCaptureSteps) return walk(key, options);
         const at = stepAt(new Error());
-        return await base.step(
-          walkTitle(key, options),
-          () => walk(pressSteps(speechRecordKeys, at), key, options),
-          { box: true, ...at },
-        );
+        return await base.step(walkTitle(key, options), () => walk(key, options, pressSteps(at)), {
+          box: true,
+          ...at,
+        });
       });
     },
-    walkTo: async (
-      { speechRecordKeys, page, speechCaptureRecordDefaults, speechCaptureSteps },
-      use,
-    ) => {
+    walkTo: async ({ speechWalkOptions, speechWalks, page, speechCaptureSteps }, use) => {
       const walk = async (
-        record: WalkDeps['recordKeys'],
         key: string,
         until: SayPattern,
         options: WalkToOptions | undefined,
+        aroundPress?: AroundPress,
       ) => {
-        const reached = await walkTo(
-          { recordKeys: record, readFocused: () => readFocused(page) },
-          key,
-          until,
-          options,
-        );
-        const firstWithin = options?.firstWithin ?? speechCaptureRecordDefaults.firstWithin;
+        const walkOptions = await speechWalkOptions(options ?? {});
+        const hooks = { readFocused: () => readFocused(page), aroundPress };
+        const reached = await speechWalks.walkTo(key, until, walkOptions, hooks);
+        const { firstWithin } = walkOptions;
         rememberSteps(reached.steps, key, firstWithin);
         rememberSaid(reached, `press ${reached.steps.length} of ${describeKeys(key)}`, firstWithin);
         return reached;
       };
       await use(async (key, until, options) => {
-        if (!speechCaptureSteps) return walk(speechRecordKeys, key, until, options);
+        if (!speechCaptureSteps) return walk(key, until, options);
         const at = stepAt(new Error());
         return await base.step(
           walkToTitle(key, until),
-          () => walk(pressSteps(speechRecordKeys, at), key, until, options),
+          () => walk(key, until, options, pressSteps(at)),
           { box: true, ...at },
         );
       });
     },
-    expectWalk: async (
-      { speechRecordKeys, page, speechCaptureRecordDefaults, speechCaptureSteps },
-      use,
-    ) => {
+    expectWalk: async ({ speechWalkOptions, speechWalks, page, speechCaptureSteps }, use) => {
       const walk = async (
-        record: WalkDeps['recordKeys'],
         key: string,
         stops: readonly WalkStop[],
         options: ExpectWalkOptions | undefined,
-      ) =>
-        rememberSteps(
-          await expectWalk(
-            { recordKeys: record, readFocused: () => readFocused(page) },
-            key,
-            stops,
-            options,
-          ),
+        aroundPress?: AroundPress,
+      ) => {
+        const walkOptions = await speechWalkOptions(options ?? {});
+        const hooks = { readFocused: () => readFocused(page), aroundPress };
+        return rememberSteps(
+          await speechWalks.expectWalk(key, stops, walkOptions, hooks),
           key,
-          options?.firstWithin ?? speechCaptureRecordDefaults.firstWithin,
+          walkOptions.firstWithin,
         );
+      };
       await use(async (key, stops, options) => {
-        if (!speechCaptureSteps) return walk(speechRecordKeys, key, stops, options);
+        if (!speechCaptureSteps) return walk(key, stops, options);
         const at = stepAt(new Error());
         return await base.step(
           expectWalkTitle(key, stops.length),
-          () => walk(pressSteps(speechRecordKeys, at), key, stops, options),
+          () => walk(key, stops, options, pressSteps(at)),
           { box: true, ...at },
         );
       });
@@ -470,13 +469,16 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
 /** Where the steps inside a fixture's step are shown: the test's line. */
 type StepAt = ReturnType<typeof stepAt>;
 
+/** How a walk runs each press: {@link WalkHooks.aroundPress}. */
+type AroundPress = NonNullable<WalkHooks['aroundPress']>;
+
 /**
- * A walk's `recordKeys` with each press a step inside the walk's, at the test's line: the walk's
- * box already holds the stack its errors get.
+ * Each press of a walk as a step inside the walk's, at the test's line: the walk's box already
+ * holds the stack its errors get.
  */
-function pressSteps(record: WalkDeps['recordKeys'], at: StepAt): WalkDeps['recordKeys'] {
-  return (keys, options) =>
-    base.step(pressTitle(keys), () => withSaid(record(keys, options), at), { box: true, ...at });
+function pressSteps(at: StepAt): AroundPress {
+  return (keys, press) =>
+    base.step(pressTitle(keys), () => withSaid(press(), at), { box: true, ...at });
 }
 
 /** Waits for a recording and adds what it said as an empty step, so the report shows it. */
