@@ -2,6 +2,7 @@ import { httpError } from '../../out/http/http-error.js';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
 import { SpeechCaptureService } from '../../../application/services/speech-capture-service.js';
+import { TestSessionService } from '../../../application/services/test-session-service.js';
 import { BridgeUnreachableError, TRUNCATED_HINT } from '../../../domain/errors.js';
 import { SpeechCursor } from '../../../domain/speech-cursor.js';
 import { failureLabel, withTestSession, type TestInfoLike } from './test-session.js';
@@ -28,16 +29,12 @@ function setup(status = 'passed', markFailures = true) {
   const messages: string[] = [];
   const warn = (message: string) => void messages.push(message);
   const warnings = () => messages;
+  const sessions = new TestSessionService({ speech, warn });
   /** Runs one test through the fixture's session handling. */
   const run = (use: () => void | Promise<void> = () => api.speak('Submit, button')) =>
-    withTestSession(
-      speech,
-      testInfo,
-      { run: 'r', attach: 'always', markFailures, warn },
-      async () => {
-        await use();
-      },
-    );
+    withTestSession(sessions, testInfo, { run: 'r', attach: 'always', markFailures }, async () => {
+      await use();
+    });
   const current = async () => (await api.listSessions()).currentId;
   return { api, testInfo, attachments, warnings, run, current };
 }

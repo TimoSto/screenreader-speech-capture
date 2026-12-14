@@ -4,7 +4,7 @@
 // the browser. A line marked `// step:<name>` is where the test expects a step's location.
 import { expect } from '@playwright/test';
 import { speechCaptureTest } from '../../src/adapters/in/playwright/fixture.js';
-import { createKeyWalks } from '../../src/main.js';
+import { createKeyWalks, createTestSessions } from '../../src/main.js';
 
 /** The options each recording call got, in order. */
 const calls: { call: string; options: Record<string, unknown> }[] = [];
@@ -54,6 +54,7 @@ const speech = speechCaptureTest({
   clientConfig: () => ({ get: () => Promise.resolve({ value: 'http://bridge' }) }) as never,
   createClient: () => client as never,
   createWalks: createKeyWalks,
+  createTestSessions,
   warn: () => {},
 });
 

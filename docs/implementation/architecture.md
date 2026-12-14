@@ -373,8 +373,8 @@ packages/client/src/
                        (run modes, what each tool call needs), errors
   application/
     ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput,
-                       ValidateDossier, GuardRuns, KeyWalks (not the library's: main.ts hands
-                       it to the fixture)
+                       ValidateDossier, GuardRuns, KeyWalks and
+                       TestSessions (not the library's: main.ts hands them to the fixture)
     ports/out/         ClientConfigStore, DossierStore, RunStore, ApprovalStore, BridgeApi (with its request and answer
                        types), Clock
     services/          ClientConfigService, DossierService, RunGuardService (fails closed),
@@ -382,14 +382,15 @@ packages/client/src/
                        cursor, readiness; forwards the waits), SpeechWaitService (waits and
                        recordings), NativeInputService (keys, clicks, captures, focus),
                        KeyWalkService (key walks: walkKeys, walkTo, expectWalk),
+                       TestSessionService (a test's session and the focus before it),
                        SpeechReader (reads of the buffer), follow-speech (the live feed with
                        a timer, for the waits), live feed (onSpeech)
   adapters/
     in/cli/            argv → in-ports → stdout + exit code; parsing and output only
     in/cli/claude-hook/ the run guard's Claude Code hooks: hook JSON (tool calls, shell commands,
                        Playwright MCP tools) → the domain's guarded actions → the hook's answer
-    in/playwright/     the fixture (`./playwright` subpath; fixture.ts): session per test, focus
-                       before it, key guard, reporting; the walks run on KeyWalks, with the
+    in/playwright/     the fixture (`./playwright` subpath; fixture.ts): what TestSessions takes
+                       from TestInfo, key guard, reporting; the walks run on KeyWalks, with the
                        focused element from focused-element.ts and a report step per press
     out/fs-config/     client.json in %APPDATA% / ~/.config, atomic writes
     out/fs-dossier/    a dossier folder: its files and their front matter (YAML + valibot)
