@@ -49,6 +49,8 @@ export async function* streamSpeech(
   options: ConnectionOptions,
 ): AsyncGenerator<StreamEvent> {
   const { lastEventId, session, signal } = options;
+  // An 'abort' listener never fires for a signal that has already aborted: closed before it opened.
+  if (signal.aborted) return;
   // Aborted by the caller, or by the watchdog when the bridge stays silent.
   const controller = new AbortController();
   const close = () => controller.abort(signal.reason);

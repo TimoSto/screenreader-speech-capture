@@ -218,7 +218,9 @@ A driven adapter imports its own folder, the out-ports (never the in-ports: a ty
 the domain) and, of the other driven adapters, only `process`, `npm` and `input`; `platform` is for
 the composition root. A driving adapter imports its own folder and, of the other driving adapters,
 only the HTTP server's interfaces for what it hosts (`http/pass-through.ts`, `http/ui-handler.ts`):
-the proxy and the web UI depend on their host, never the reverse.
+the proxy and the web UI depend on their host, never the reverse. In the client, a driving adapter imports
+the in-ports only, never an out-port, so no command or fixture can reach the bridge past the
+services; the bridge's driving adapters also use out-ports (logger, clock).
 
 ESLint enforces all of this, in `eslint.config.js`, with three rules:
 

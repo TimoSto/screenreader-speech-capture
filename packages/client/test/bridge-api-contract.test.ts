@@ -3,7 +3,6 @@ import { FakeWindowSystem, RecordingInputInjector } from '../../bridge/test/fake
 import { eventually, send, start } from '../../bridge/test/helpers.js';
 import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { FetchBridgeApi } from '../src/adapters/out/http/fetch-bridge-api.js';
-import { either } from '../src/adapters/out/http/signals.js';
 import { bridgeApiContract, type Subject, type SubjectOptions } from './bridge-api-contract.js';
 import { FakeBridgeApi, FakeClock, readAll } from './fakes.js';
 
@@ -20,7 +19,7 @@ async function realBridge({ maxEntries }: SubjectOptions = {}): Promise<Subject>
     fetch(
       url,
       typeof url === 'string' && url.includes('/speech/stream') && init?.signal
-        ? { ...init, signal: either(init.signal, network.signal) }
+        ? { ...init, signal: AbortSignal.any([init.signal, network.signal]) }
         : init,
     );
   const api = (clientName = 'tester') =>

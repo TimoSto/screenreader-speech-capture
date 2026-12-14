@@ -226,6 +226,27 @@ const cases: Record<string, Case[]> = {
     },
     { file: bridge('adapters/in/tcp/x.ts'), code: "import '../http/y.js';", rules: [LAYERS] },
     { file: client('adapters/in/playwright/x.ts'), code: "import '../cli/y.js';", rules: [LAYERS] },
+    // The client's driving adapters get in-ports only; the bridge's also need out-ports.
+    {
+      file: client('adapters/in/cli/x.ts'),
+      code: "import '../../../application/ports/in/x.js';",
+      rules: [],
+    },
+    {
+      file: client('adapters/in/cli/x.ts'),
+      code: "import '../../../application/ports/out/x.js';",
+      rules: [LAYERS],
+    },
+    {
+      file: client('adapters/in/cli/x.ts'),
+      code: "import '../../common/guard-files.js';",
+      rules: [],
+    },
+    {
+      file: bridge('adapters/in/http/x.ts'),
+      code: "import '../../../application/ports/out/x.js';",
+      rules: [],
+    },
     // Driven adapters: their own folder and the shared ones, no other.
     { file: bridge('adapters/out/clock/x.ts'), code: "import './y.js';", rules: [] },
     { file: bridge('adapters/out/clock/sub/x.ts'), code: "import '../y.js';", rules: [] },

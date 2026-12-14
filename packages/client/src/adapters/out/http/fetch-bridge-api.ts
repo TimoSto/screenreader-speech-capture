@@ -97,7 +97,7 @@ export class FetchBridgeApi implements BridgeApi {
   clear(session?: SessionRef | 'none', call?: CallOptions): Promise<void> {
     return cancellable(call, async (cancel) => {
       const query = session === undefined ? '' : `?session=${encodeURIComponent(String(session))}`;
-      await this.#http.request('DELETE', `/speech${query}`, { cancel });
+      await this.#http.send('DELETE', `/speech${query}`, { cancel });
     });
   }
 
@@ -165,13 +165,13 @@ export class FetchBridgeApi implements BridgeApi {
   }
 
   async #endCurrentSession(cancel: AbortSignal | undefined): Promise<true> {
-    await this.#http.request('POST', '/sessions/end', { cancel });
+    await this.#http.send('POST', '/sessions/end', { cancel });
     return true;
   }
 
   deleteSession(id: number, call?: CallOptions): Promise<void> {
     return cancellable(call, async (cancel) => {
-      await this.#http.request('DELETE', `/sessions?session=${String(id)}`, { cancel });
+      await this.#http.send('DELETE', `/sessions?session=${String(id)}`, { cancel });
     });
   }
 
