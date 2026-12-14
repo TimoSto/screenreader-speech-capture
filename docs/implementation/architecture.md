@@ -327,13 +327,13 @@ can't drift from it (see [Test client](../usage/client.md)).
 ```mermaid
 flowchart LR
     subgraph IN["Driving adapters"]
-        CLI["in/cli<br/>argv → stdout + exit code<br/>(claude-hook: the run guard's hooks)"]
+        CLI["in/cli<br/>argv → stdout + exit code"]
         PW["in/playwright<br/>test fixture"]
     end
 
     subgraph CORE["Application core"]
         APP["application<br/>use cases + ports"]
-        DOM["domain<br/>speech entries, sessions, SpeechCursor, text matching, config, dossier, run guard rules, errors"]
+        DOM["domain<br/>speech entries, sessions, SpeechCursor, text matching, config, dossier, errors"]
         APP --> DOM
     end
 
@@ -342,11 +342,9 @@ flowchart LR
         CFG["out/fs-config<br/>client.json"]
         CLK["out/clock<br/>system clock"]
         DOS["out/fs-dossier<br/>dossier folder"]
-        GRD["out/fs-guard<br/>run files + approvals.json"]
     end
 
     Shell["shell / agent"] --> CLI
-    Hook["Claude Code hooks"] --> CLI
     Tests["Playwright tests"] --> PW
     Lib["library users"] --> APP
 
@@ -357,7 +355,6 @@ flowchart LR
     CFG -. implements port .-> APP
     CLK -. implements port .-> APP
     DOS -. implements port .-> APP
-    GRD -. implements port .-> APP
 
     HTTP --> Bridge["bridge HTTP API"]
 ```
@@ -369,15 +366,14 @@ packages/client/src/
                        session ownership, bridge status, feed events, text matching +
                        normalize, API version compatibility, capture defaults, the silence
                        window and verdict (waitForSilence, record), window geometry → click
-                       point, the dossier folder's layout and links, the run guard's rules
-                       (run modes, what each tool call needs), errors
+                       point, the dossier folder's layout and links, errors
   application/
     ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput,
-                       ValidateDossier, GuardRuns, KeyWalks and
+                       ValidateDossier, KeyWalks and
                        TestSessions (not the library's: main.ts hands them to the fixture)
-    ports/out/         ClientConfigStore, DossierStore, RunStore, ApprovalStore, BridgeApi (with its request and answer
+    ports/out/         ClientConfigStore, DossierStore, BridgeApi (with its request and answer
                        types), Clock
-    services/          ClientConfigService, DossierService, RunGuardService (fails closed),
+    services/          ClientConfigService, DossierService,
                        SpeechCaptureService (transcript, sessions, markers,
                        cursor, readiness; forwards the waits), SpeechWaitService (waits and
                        recordings), NativeInputService (keys, clicks, captures, focus),
@@ -387,15 +383,11 @@ packages/client/src/
                        a timer, for the waits), live feed (onSpeech)
   adapters/
     in/cli/            argv → in-ports → stdout + exit code; parsing and output only
-    in/cli/claude-hook/ the run guard's Claude Code hooks: hook JSON (tool calls, shell commands,
-                       Playwright MCP tools) → the domain's guarded actions → the hook's answer
     in/playwright/     the fixture (`./playwright` subpath; fixture.ts): what TestSessions takes
                        from TestInfo, key guard, reporting; the walks run on KeyWalks, with the
                        focused element from focused-element.ts and a report step per press
     out/fs-config/     client.json in %APPDATA% / ~/.config, atomic writes
     out/fs-dossier/    a dossier folder: its files and their front matter (YAML + valibot)
-    out/fs-guard/      the skills' run files and approvals.json in the state folder
-    common/            names both sides use (the approvals file's name)
     out/http/          BridgeApi on fetch: FetchBridgeApi (a method per use of an endpoint) on
                        bridge-transport (one request: time limit, cancelling, the API version
                        header check, errors), http-error (what an error answer means),

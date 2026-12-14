@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { expectCliOutput } from '../../../../test/cli-output.js';
-import { FakeBridgeApi, FakeClock, unusedGuard } from '../../../../test/fakes.js';
+import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
 import { createDossierValidator, createKeyWalks } from '../../../main.js';
 import type {
   ExplicitValues,
@@ -95,9 +95,6 @@ async function run(
     input: fake.input,
     walks: createKeyWalks,
     dossiers: () => createDossierValidator(),
-    guard: unusedGuard,
-    readStdin: () => Promise.resolve(''),
-    stdinIsTty: false,
     stdout: (t) => (stdout += t),
     stderr: (t) => (stderr += t),
     version: '1.2.3',
@@ -1396,9 +1393,6 @@ describe('tail', () => {
       input: speech.input,
       walks: createKeyWalks,
       dossiers: createDossierValidator,
-      guard: unusedGuard,
-      readStdin: () => Promise.resolve(''),
-      stdinIsTty: false,
       stdout: (t) => (output.stdout += t),
       stderr: (t) => (output.stderr += t),
       version: '1.2.3',

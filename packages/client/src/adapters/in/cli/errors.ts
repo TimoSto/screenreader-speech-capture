@@ -4,7 +4,6 @@ import {
   BridgeUnreachableError,
   ClientConfigError,
   DossierReadError,
-  GuardError,
   IncompatibleBridgeError,
 } from '../../../domain/errors.js';
 import { EXIT, type CliIo } from './command.js';
@@ -21,7 +20,6 @@ const EXPECTED: readonly [new (...args: never[]) => Error, ErrorType, number][] 
   [UsageError, 'UsageError', EXIT.usage],
   [ClientConfigError, 'ClientConfigError', EXIT.usage],
   [DossierReadError, 'DossierReadError', EXIT.usage],
-  [GuardError, 'GuardError', EXIT.usage],
   [BridgeUnreachableError, 'BridgeUnreachableError', EXIT.bridge],
   [BridgeHttpError, 'BridgeHttpError', EXIT.bridge],
   [IncompatibleBridgeError, 'IncompatibleBridgeError', EXIT.bridge],

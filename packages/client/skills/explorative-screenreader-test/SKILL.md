@@ -22,19 +22,12 @@ hooks:
           async: true
           timeout: 15
   PreToolUse:
-    - matcher: 'Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*__browser_.*'
+    - matcher: 'mcp__.*__browser_(type|fill_form)'
       hooks:
         - type: command
           command: node
-          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'pre-tool-use']
-          timeout: 30
-  PostToolUse:
-    - matcher: 'mcp__.*__browser_.*'
-      hooks:
-        - type: command
-          command: node
-          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'post-tool-use']
-          timeout: 30
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/password-guard.mjs']
+          timeout: 10
 ---
 
 # Exploring a page by ear
@@ -105,10 +98,8 @@ Done when the depth is settled and, for **fill**, the user said yes.
 
 ## Step 3: Open the page and start the session
 
-1. Declare the run, as [the run guard](../references/run-guard.md#declare-the-run) says (read it
-   first): `--mode test-data` for **fill**, `read-only` for **look**; with a dossier, its folder, app
-   and environment (no workflow). If **fill** comes back `read-only`, the run only looks until the
-   user approved the address.
+1. Read [safety](../references/safety.md). **Fill** types test data, so it needs a test system;
+   **look** is read-only. If the dossier marks the address as production, **fill** only looks.
 2. `client status --json`: if `session.current` is set, ask before you touch the browser.
 3. `client session start 'explore <page>' --json` and keep its `id`, so the page load is in it. If it
    warns that it ended another client's session, stop and tell the user.
@@ -144,8 +135,7 @@ the depth didn't allow it, and the reason is noted.
 
 ## Step 6: Write it down
 
-1. `client session end <id> --json`, then save [the transcript](../references/local-data.md#the-transcript)
-   and [end the run](../references/run-guard.md#end-the-run).
+1. `client session end <id> --json`, then save [the transcript](../references/local-data.md#the-transcript).
 2. Write the report by [the report template](references/report-template.md) (read it first) and save it
    as [local data](../references/local-data.md) says, under `explore` in place of a workflow.
 3. **With a dossier:** write each proposal as a new workflow file, as

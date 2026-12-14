@@ -239,7 +239,7 @@ const cases: Record<string, Case[]> = {
     },
     {
       file: client('adapters/in/cli/x.ts'),
-      code: "import '../../common/guard-files.js';",
+      code: "import '../../common/x.js';",
       rules: [],
     },
     {

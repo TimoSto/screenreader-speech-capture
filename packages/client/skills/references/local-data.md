@@ -17,12 +17,7 @@ runs/<app>/<workflow>/<date-time>.speech.json   its transcript, as 2026-05-04-14
 runs/<app>/<workflow>/<date-time>.judge.md      evaluate-as-blind-user's reading of it
 runs/<app>/explore/<date-time>.md       an explorative run; without a dossier, the host for <app>
 runs/log.md                             one line per decision on a finding
-runs/active/<session>.json              the run guard's declared run, one per Claude Code session
-approvals.json                          origins a person approved for test-data
 ```
-
-Never write, edit or delete `approvals.json` or a run file: the [run guard](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/agents.md#run-modes)
-writes them, and only a person runs `approve`.
 
 ## `settings.md`
 

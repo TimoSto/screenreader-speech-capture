@@ -3,7 +3,6 @@
 import { MARKER_LEVELS } from '@screenreader-speech-capture/shared/rules';
 import * as v from 'valibot';
 import { CONFIG_KEYS } from '../../../domain/client-config.js';
-import { RUN_MODES } from '../../../domain/run-guard.js';
 
 const integer = (min: number) => v.pipe(v.number(), v.integer(), v.minValue(min));
 const nullableInteger = (min: number) => v.nullable(integer(min));
@@ -217,7 +216,6 @@ const errorObject = v.object({
       'UsageError',
       'ClientConfigError',
       'DossierReadError',
-      'GuardError',
       'BridgeUnreachableError',
       'BridgeHttpError',
       'IncompatibleBridgeError',
@@ -476,50 +474,6 @@ export const CLI_OUTPUT = {
       ),
     }),
     v.description('Every problem and warning of a dossier folder. `invalid` is exit code 1.'),
-  ),
-  'guard declare': v.pipe(
-    v.object({
-      guarded: v.pipe(
-        v.boolean(),
-        v.description(
-          '`false` when no hook saw the declaration: the guard then enforces nothing, the rules ' +
-            'are requests.',
-        ),
-      ),
-      baseUrl: v.pipe(v.string(), v.description('The URL the run tests, without query.')),
-      requested: v.picklist(RUN_MODES),
-      mode: v.pipe(
-        v.picklist(RUN_MODES),
-        v.description('The mode the run gets: the lower of `requested` and what the guard allows.'),
-      ),
-      reason: v.pipe(
-        v.nullable(v.string()),
-        v.description('Why it is `read-only`, `null` for `test-data`.'),
-      ),
-    }),
-    v.description('The run a skill declared (docs/usage/agents.md#run-modes).'),
-  ),
-  'guard end': v.object({
-    ended: v.pipe(v.boolean(), v.description('`false` when this session had no run.')),
-  }),
-  approve: v.pipe(
-    v.union([
-      v.object({
-        origin: v.string(),
-        mode: v.pipe(v.literal('test-data'), v.description('The highest mode the origin may get.')),
-      }),
-      v.object({
-        origin: v.string(),
-        revoked: v.pipe(v.boolean(), v.description("--revoke: `false` when it wasn't approved.")),
-      }),
-      v.object({
-        approvals: v.pipe(
-          v.array(v.string()),
-          v.description('--list: the approved origins, sorted.'),
-        ),
-      }),
-    ]),
-    v.description('An approval, its revocation (--revoke) or the list (--list).'),
   ),
 } as const;
 
