@@ -35,6 +35,7 @@ client guard declare '<base URL>' --mode <…> --dossier '<folder>' --app <app> 
 
 - The guard knows the page from Playwright MCP's answers. After a native key or click that may have
   opened another page, take a snapshot before you type.
+- To the guard, `walk <key>` is `press <key>`.
 - Text goes through `browser_type`, never through `press` with several letters: the guard denies
   that, and on a sign-in page or in a password field it denies typing altogether. The one exception
   is a search in the screen reader's own find dialog, one key per call, as

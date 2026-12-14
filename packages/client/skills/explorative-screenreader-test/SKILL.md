@@ -134,7 +134,8 @@ Done when the user picked the tasks.
 ## Step 5: Explore each task
 
 Take the picked tasks one at a time, by [exploring a task](references/exploring.md#exploring-a-task).
-Every press goes through `client press --capture`, and every result is noted with its `seq`. When a
+Every press goes through `client press --capture` or `client walk`, and every result is noted with its
+`seq`. When a
 step fails or behaves oddly, look it up in [when a step fails](../references/when-a-step-fails.md)
 before you react.
 
