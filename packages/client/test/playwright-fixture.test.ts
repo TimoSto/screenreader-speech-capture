@@ -10,10 +10,8 @@ import {
   type AttachMode,
   type TestInfoLike,
 } from '../src/adapters/in/playwright/test-session.js';
-import { expectWalk } from '../src/adapters/in/playwright/expect-walk.js';
-import { walkKeys } from '../src/adapters/in/playwright/walk-keys.js';
 import { KeyWalkError, PlaywrightVersionError, TRUNCATED_HINT } from '../src/domain/errors.js';
-import { SpeechCaptureClient } from '../src/main.js';
+import { createKeyWalks, SpeechCaptureClient } from '../src/main.js';
 
 const env = { SR_SPEECH_CLIENT_CONFIG: '/nonexistent/client.json' };
 
@@ -212,17 +210,21 @@ describe('walkKeys against a real bridge', () => {
     };
     const client = new SpeechCaptureClient({ baseUrl: `http://127.0.0.1:${b.httpPort}`, env });
     let reads = 0;
-    const deps = {
-      recordKeys: client.recordKeys.bind(client),
+    const hooks = {
       readFocused: () => Promise.resolve({ role: 'textbox', name: `field ${++reads}` }),
     };
-    return { deps, client, inputInjector };
+    return { walks: createKeyWalks(client), hooks, client, inputInjector };
   }
   const timing = { quietFor: 100, firstWithin: 300 };
 
   it('records each press after its own marker, up to until', async () => {
-    const { deps, client, inputInjector } = await walkOn(['Email', 'Password', 'Sign in', 'Help']);
-    const steps = await walkKeys(deps, 'Tab', { max: 5, until: /Sign in/, ...timing });
+    const { walks, hooks, client, inputInjector } = await walkOn([
+      'Email',
+      'Password',
+      'Sign in',
+      'Help',
+    ]);
+    const steps = await walks.walkKeys('Tab', { max: 5, until: /Sign in/, ...timing }, hooks);
     expect(steps.map((s) => s.text)).toEqual(['Email', 'Password', 'Sign in']);
     expect(steps.map((s) => s.focused?.name)).toEqual(['field 1', 'field 2', 'field 3']);
     expect(inputInjector.calls).toEqual(['tap tab', 'tap tab', 'tap tab']);
@@ -237,8 +239,10 @@ describe('walkKeys against a real bridge', () => {
   });
 
   it('ends with KeyWalkError at a press that says nothing, holding the steps before', async () => {
-    const { deps } = await walkOn(['Email', '']);
-    const error = await walkKeys(deps, 'Tab', { max: 5, ...timing }).catch((e: unknown) => e);
+    const { walks, hooks } = await walkOn(['Email', '']);
+    const error = await walks
+      .walkKeys('Tab', { max: 5, ...timing }, hooks)
+      .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(KeyWalkError);
     expect(error).toMatchObject({ failure: 'silent', press: 2 });
     expect((error as KeyWalkError).message).toBe(
@@ -252,19 +256,26 @@ describe('walkKeys against a real bridge', () => {
   });
 
   it('expectWalk checks each press against its stop and stops at the first one not met', async () => {
-    const { deps, inputInjector } = await walkOn(['Email, edit', 'Password', 'Help', 'Sign in']);
+    const { walks, hooks, inputInjector } = await walkOn([
+      'Email, edit',
+      'Password',
+      'Help',
+      'Sign in',
+    ]);
     const focusChecks: (string | undefined)[] = [];
-    const error = await expectWalk(
-      deps,
-      'Tab',
-      [
-        { say: 'email', check: (step) => void focusChecks.push(step.focused?.name) },
-        { say: [/password/] },
-        { say: /Sign in/, label: 'Sign in button' },
-        { say: /Sign in/ },
-      ],
-      timing,
-    ).catch((e: unknown) => e);
+    const error = await walks
+      .expectWalk(
+        'Tab',
+        [
+          { say: 'email', check: (step) => void focusChecks.push(step.focused?.name) },
+          { say: [/password/] },
+          { say: /Sign in/, label: 'Sign in button' },
+          { say: /Sign in/ },
+        ],
+        timing,
+        hooks,
+      )
+      .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(KeyWalkError);
     expect(focusChecks).toEqual(['field 1']);
     expect(inputInjector.calls).toEqual(['tap tab', 'tap tab', 'tap tab']);

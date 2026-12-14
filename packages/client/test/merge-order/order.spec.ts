@@ -4,6 +4,7 @@
 import { appendFileSync } from 'node:fs';
 import { mergeTests, test as base } from '@playwright/test';
 import { speechCaptureTest } from '../../src/adapters/in/playwright/fixture.js';
+import { createKeyWalks } from '../../src/main.js';
 
 const log = (line: string): void => appendFileSync(process.env.ORDER_LOG ?? '', `${line}\n`);
 
@@ -30,6 +31,7 @@ const speech = speechCaptureTest({
   ppid: 1,
   clientConfig: () => ({ get: () => Promise.resolve({ value: 'http://bridge' }) }) as never,
   createClient: () => client as never,
+  createWalks: createKeyWalks,
 });
 
 // The innermost `page`: no browser.

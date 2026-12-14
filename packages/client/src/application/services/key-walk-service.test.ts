@@ -3,11 +3,26 @@ import type {
   InputRecording,
   InputRecordOptions,
   PressKeysOptions,
-} from '../../../application/ports/in/native-input.js';
-import { BridgeHttpError, KeyWalkError, SpeechTimeoutError } from '../../../domain/errors.js';
-import type { FocusedElement } from '../../../domain/key-walk.js';
-import type { SpeechEntry } from '../../../domain/speech-entry.js';
-import { walkKeys, walkTo, type WalkDeps } from './walk-keys.js';
+} from '../ports/in/native-input.js';
+import { BridgeHttpError, KeyWalkError, SpeechTimeoutError } from '../../domain/errors.js';
+import type { FocusedElement } from '../../domain/key-walk.js';
+import type { SpeechEntry } from '../../domain/speech-entry.js';
+import type { SayPattern } from '../../domain/say-pattern.js';
+import type { WalkKeysOptions, WalkToOptions } from '../ports/in/key-walks.js';
+import { KeyWalkService } from './key-walk-service.js';
+
+/** The presses the service makes and the focus reads its hooks give, scripted together. */
+interface WalkDeps {
+  recordKeys(key: string, options: PressKeysOptions & InputRecordOptions): Promise<InputRecording>;
+  readFocused(): Promise<FocusedElement | undefined>;
+}
+
+const service = (deps: WalkDeps) =>
+  new KeyWalkService({ input: { recordKeys: (keys, o = {}) => deps.recordKeys(String(keys), o) } });
+const walkKeys = (deps: WalkDeps, key: string, options: WalkKeysOptions) =>
+  service(deps).walkKeys(key, options, deps);
+const walkTo = (deps: WalkDeps, key: string, until: SayPattern, options?: WalkToOptions) =>
+  service(deps).walkTo(key, until, options, deps);
 
 let seq = 0;
 const entry = (text: string): SpeechEntry => ({
@@ -257,5 +272,35 @@ describe('walkTo', () => {
     const error = await walkError(walkTo(deps, 'Tab', 'Sign in'));
     expect(error).toMatchObject({ failure: 'silent', press: 2 });
     expect(error.message).toMatch(/^Walk with Tab stopped at press 2 of at most 20: /);
+  });
+});
+
+describe('the walk hooks', () => {
+  it('run each press through aroundPress, in order, and give it the press', async () => {
+    const { deps, calls } = fake([said('Email'), said('Password')]);
+    const around: string[] = [];
+    const steps = await service(deps).walkKeys(
+      'Tab',
+      { max: 2 },
+      {
+        readFocused: () => deps.readFocused(),
+        aroundPress: async (keys, press) => {
+          around.push(`before ${keys}`);
+          const recording = await press();
+          around.push(`after ${recording.text}`);
+          return recording;
+        },
+      },
+    );
+    expect(around).toEqual(['before Tab', 'after Email', 'before Tab', 'after Password']);
+    expect(calls).toEqual(['press Tab', 'focus', 'press Tab', 'focus']);
+    expect(steps.map((s) => s.text)).toEqual(['Email', 'Password']);
+  });
+
+  it('read no focus without readFocused, and press directly without aroundPress', async () => {
+    const { deps, calls } = fake([said('Email')]);
+    const [step] = await service(deps).walkKeys('Tab', { max: 1 });
+    expect(calls).toEqual(['press Tab']);
+    expect(step).not.toHaveProperty('focused');
   });
 });

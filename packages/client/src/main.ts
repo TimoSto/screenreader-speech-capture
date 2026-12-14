@@ -11,6 +11,7 @@ import { FsApprovalStore } from './adapters/out/fs-guard/fs-approval-store.js';
 import { FsRunStore } from './adapters/out/fs-guard/fs-run-store.js';
 import { skillsDir } from './adapters/out/fs-guard/paths.js';
 import type { GuardRuns } from './application/ports/in/guard-runs.js';
+import type { KeyWalks } from './application/ports/in/key-walks.js';
 import { RunGuardService } from './application/services/run-guard-service.js';
 import type { ManageClientConfig } from './application/ports/in/manage-client-config.js';
 import type { PlaywrightServer } from './application/ports/in/playwright-server.js';
@@ -45,6 +46,7 @@ import type {
 } from './application/ports/in/native-input.js';
 import { ClientConfigService } from './application/services/client-config-service.js';
 import { DossierService } from './application/services/dossier-service.js';
+import { KeyWalkService } from './application/services/key-walk-service.js';
 import { NativeInputService } from './application/services/native-input-service.js';
 import { SpeechCaptureService } from './application/services/speech-capture-service.js';
 import { playwrightEndpoint } from './domain/playwright-endpoint.js';
@@ -90,6 +92,14 @@ export function createClientConfig(env: NodeJS.ProcessEnv = process.env): Manage
 /** Checks a dossier folder (docs/usage/dossiers.md#validate). Only the CLI uses it. */
 export function createDossierValidator(): ValidateDossier {
   return new DossierService({ store: new FsDossierStore() });
+}
+
+/**
+ * Key walks on `input`'s presses (docs/usage/client.md#walking-with-a-key). Only the Playwright
+ * fixture uses it; not part of the library's API.
+ */
+export function createKeyWalks(input: Pick<NativeInput, 'recordKeys'>): KeyWalks {
+  return new KeyWalkService({ input });
 }
 
 /**

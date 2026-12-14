@@ -8,7 +8,7 @@ import { speechMatchers } from './adapters/in/playwright/matchers.js';
 import type { AttachMode } from './adapters/in/playwright/test-session.js';
 import type { NativeInput } from './application/ports/in/native-input.js';
 import type { SpeechCapture } from './application/ports/in/speech-capture.js';
-import { createClientConfig, SpeechCaptureClient } from './main.js';
+import { createClientConfig, createKeyWalks, SpeechCaptureClient } from './main.js';
 
 export const test = speechCaptureTest({
   env: process.env,
@@ -17,6 +17,7 @@ export const test = speechCaptureTest({
   ppid: process.ppid,
   clientConfig: () => createClientConfig(),
   createClient: (options) => new SpeechCaptureClient(options),
+  createWalks: createKeyWalks,
 });
 
 /**
@@ -36,15 +37,16 @@ export type { FocusedElement, WalkStep } from './domain/key-walk.js';
 export type { SayPattern, WordsPattern } from './domain/say-pattern.js';
 export type { Said, SaidText } from './domain/said.js';
 export type { SayOptions } from './adapters/in/playwright/matchers.js';
-export type { ExpectWalkOptions, WalkStop } from './adapters/in/playwright/expect-walk.js';
 export type {
+  ExpectWalkOptions,
   WalkCount,
   WalkKeysOptions,
   WalkPressOptions,
+  WalkStop,
   WalkToOptions,
   WalkToStep,
   WalkUntil,
-} from './adapters/in/playwright/walk-keys.js';
+} from './application/ports/in/key-walks.js';
 export type { RecordDefaults } from './adapters/in/playwright/record-defaults.js';
 export type {
   Click,

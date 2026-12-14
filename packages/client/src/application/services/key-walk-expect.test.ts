@@ -3,12 +3,27 @@ import type {
   InputRecording,
   InputRecordOptions,
   PressKeysOptions,
-} from '../../../application/ports/in/native-input.js';
-import { KeyWalkError, SpeechTimeoutError } from '../../../domain/errors.js';
-import type { FocusedElement, WalkStep } from '../../../domain/key-walk.js';
-import type { SpeechEntry } from '../../../domain/speech-entry.js';
-import { expectWalk } from './expect-walk.js';
-import type { WalkDeps } from './walk-keys.js';
+} from '../ports/in/native-input.js';
+import { KeyWalkError, SpeechTimeoutError } from '../../domain/errors.js';
+import type { FocusedElement, WalkStep } from '../../domain/key-walk.js';
+import type { SpeechEntry } from '../../domain/speech-entry.js';
+import type { ExpectWalkOptions, WalkStop } from '../ports/in/key-walks.js';
+import { KeyWalkService } from './key-walk-service.js';
+
+/** The presses the service makes and the focus reads its hooks give, scripted together. */
+interface WalkDeps {
+  recordKeys(key: string, options: PressKeysOptions & InputRecordOptions): Promise<InputRecording>;
+  readFocused(): Promise<FocusedElement | undefined>;
+}
+
+const service = (deps: WalkDeps) =>
+  new KeyWalkService({ input: { recordKeys: (keys, o = {}) => deps.recordKeys(String(keys), o) } });
+const expectWalk = (
+  deps: WalkDeps,
+  key: string,
+  stops: readonly WalkStop[],
+  options?: ExpectWalkOptions,
+) => service(deps).expectWalk(key, stops, options, deps);
 
 let seq = 0;
 const entry = (text: string): SpeechEntry => ({
