@@ -263,7 +263,7 @@ export class FetchBridgeApi implements BridgeApi {
 
   speechFeed(options: SpeechFeedOptions): AsyncGenerator<SpeechFeedEvent> {
     return resilientFeed(
-      (connection) => streamSpeech(this.#http, connection),
+      (connection) => streamSpeech(this.#http, this.#clock, connection),
       this.#clock,
       options,
     );
