@@ -16,7 +16,6 @@ import {
 } from '../../../domain/errors.js';
 import { parseBody } from './check-body.js';
 import { httpError } from './http-error.js';
-import { either } from './signals.js';
 
 /** A request that gets no answer in this time fails as unreachable (the bridge answers at once). */
 export const REQUEST_TIMEOUT_MS = 10_000;
@@ -118,7 +117,7 @@ export class BridgeTransport {
     try {
       response = await (this.#options.fetch ?? fetch)(`${base}${API_PREFIX}${path}`, {
         method,
-        signal: cancel === undefined ? timeout : either(timeout, cancel),
+        signal: cancel === undefined ? timeout : AbortSignal.any([timeout, cancel]),
         headers,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
@@ -132,13 +131,28 @@ export class BridgeTransport {
     // Every answer carries the bridge's API version: checked before the body, which another major
     // version may shape differently (docs/usage/http-api.md#versioning).
     const version = response.headers.get(API_VERSION_HEADER);
-    if (version !== null) checkApiVersion(version, API_VERSION);
+    if (version !== null) {
+      try {
+        checkApiVersion(version, API_VERSION);
+      } catch (error) {
+        await discard(response);
+        throw error;
+      }
+    }
     if (!response.ok) {
       const error = await toHttpError(response);
       cancel?.throwIfAborted();
       throw error;
     }
     return response;
+  }
+
+  /**
+   * A request whose answer has no body the caller needs: the body is cancelled, so the connection
+   * goes back to the pool at once instead of when the answer is garbage-collected.
+   */
+  async send(method: string, path: string, options?: RequestOptions): Promise<void> {
+    await discard(await this.request(method, path, options));
   }
 
   base(): Promise<string> {
@@ -174,6 +188,11 @@ function isConnectFailure(cause: unknown): boolean {
     message === 'bad port' ||
     message === 'unknown scheme'
   );
+}
+
+/** Frees the connection of an answer whose body nobody reads. */
+async function discard(response: Response): Promise<void> {
+  await response.body?.cancel().catch(() => undefined);
 }
 
 async function toHttpError(response: Response): Promise<BridgeHttpError> {

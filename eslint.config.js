@@ -277,6 +277,14 @@ const hexagonLayers = [
     "Driving adapters talk to the application through ports (not services, not the contracts between services) and never import driven adapters. Of the other driving adapters they import only the HTTP server's interfaces for what it hosts (sharedDrivingAdapters). Wire the rest in the composition root.",
     { ownFolderIn: 'src/adapters/in' },
   ),
+  // The client's driving adapters call use cases only: no driven port, so none can skip the
+  // services. The bridge's need out-ports (logger, clock), so this is the client's alone.
+  layer(
+    [`packages/client/src/adapters/in/**/*.${TS}`],
+    ['src/domain', 'src/application/ports/in', 'src/adapters/common'],
+    "The client's driving adapters talk to the application through its in-ports only (not out-ports, not services) and never import driven adapters. Wire the rest in main.ts.",
+    { ownFolderIn: 'src/adapters/in' },
+  ),
   hexagonLayer(
     `adapters/out/**/*.${TS}`,
     ['domain', 'application/ports/out', 'adapters/common', ...sharedDrivenAdapters],

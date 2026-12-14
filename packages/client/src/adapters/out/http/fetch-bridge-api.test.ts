@@ -409,6 +409,26 @@ describe('FetchBridgeApi requests', () => {
     expect((await api(fakeFetch(() => v1).fetch).status()).bridge.apiVersion).toBe('1.0');
   });
 
+  it('cancels the bodies it does not read, so the connection is free again', async () => {
+    const answers: Response[] = [];
+    const { fetch } = fakeFetch(() => {
+      answers.push(json({ ended: null }));
+      return answers.at(-1)!;
+    });
+    const bridge = api(fetch);
+    await bridge.clear();
+    await bridge.endSession();
+    await bridge.deleteSession(3);
+    expect(answers.map((answer) => answer.bodyUsed)).toEqual([true, true, true]);
+
+    const v2 = json({});
+    v2.headers.set(API_VERSION_HEADER, '2.0');
+    await expect(api(fakeFetch(() => v2).fetch).status()).rejects.toBeInstanceOf(
+      IncompatibleBridgeError,
+    );
+    expect(v2.bodyUsed).toBe(true);
+  });
+
   it('accepts an answer without the version header (a proxy may drop it)', async () => {
     const { fetch } = fakeFetch(() => json(statusDto('1.0')));
     await expect(api(fetch).status()).resolves.toBeTruthy();

@@ -101,7 +101,7 @@ export interface BridgeApi {
    * id or `current`) or of `none`; the session keeps running.
    */
   clear(session?: SessionRef | 'none', call?: CallOptions): Promise<void>;
-  /** `POST /markers`. The level is sent only when it is `error`, so any bridge takes the rest. */
+  /** Puts a marker with `label` and `level` into the speech log and returns it. */
   mark(label: string, level: MarkerLevel, call?: CallOptions): Promise<SpeechEntry>;
   /**
    * The newest marker with this label, in `session`'s scope (all entries without it), `null` if

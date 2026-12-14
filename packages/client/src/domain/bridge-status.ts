@@ -26,7 +26,7 @@ export interface InputAvailability {
   reason: string | null;
 }
 
-/** Bridge health, as `GET /api/v1/status` reports it (docs/usage/http-api.md). */
+/** Bridge health: its version, the capture, the services and native input. */
 export interface BridgeStatus {
   bridge: {
     version: string;

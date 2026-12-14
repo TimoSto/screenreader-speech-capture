@@ -1,15 +1,5 @@
 import type { CallOptions } from '../../../domain/call-options.js';
 
-/** A signal that aborts with whichever aborts first. */
-export function either(a: AbortSignal, b: AbortSignal): AbortSignal {
-  const first = new AbortController();
-  for (const signal of [a, b]) {
-    if (signal.aborted) first.abort(signal.reason);
-    else signal.addEventListener('abort', () => first.abort(signal.reason), { once: true });
-  }
-  return first.signal;
-}
-
 /**
  * Runs one call under the caller's signal. Its requests get a signal of this call, so nothing of
  * them stays on the caller's, which may outlive many calls.
