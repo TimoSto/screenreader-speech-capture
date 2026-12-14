@@ -83,13 +83,20 @@ const OUTCOMES: Partial<Record<string, string>> = {
 export async function withTestSession(
   speech: Pick<SpeechCapture, 'startSession' | 'getSpeech' | 'endSession' | 'sessions' | 'mark'>,
   testInfo: TestInfoLike,
-  options: { run: string; attach: AttachMode; markFailures: boolean },
+  options: {
+    run: string;
+    attach: AttachMode;
+    markFailures: boolean;
+    warn: (message: string) => void;
+  },
   use: () => Promise<void>,
 ): Promise<void> {
+  const { warn } = options;
   const session = await speech.startSession(sessionName(testInfo.titlePath), { run: options.run });
   if (session.replaced) {
     report(
       testInfo,
+      warn,
       'speech-session-replaced',
       `This test's session replaced ${describe(session.replaced)}. Two clients share one screen ` +
         'reader, or an earlier run left it open.',
@@ -101,10 +108,10 @@ export async function withTestSession(
     const failed = testInfo.status !== undefined && testInfo.status !== testInfo.expectedStatus;
     const wantsTranscript =
       options.attach === 'always' || (options.attach === 'on-failure' && failed);
-    const ownership = await ownershipOf(speech, session);
+    const ownership = await ownershipOf(speech, session, warn);
     // Only into its own session, and before the read, so the transcript shows it too.
     if (failed && options.markFailures && ownership.state === 'own') {
-      await attempt('mark the failure in the speech log', () =>
+      await attempt(warn, 'mark the failure in the speech log', () =>
         markFailure(speech, failureLabel(testInfo)),
       );
     }
@@ -112,20 +119,20 @@ export async function withTestSession(
     let transcript: string | undefined;
     if (wantsTranscript) {
       transcript =
-        ownership.state === 'restarted' ? RESTARTED : await transcriptOf(speech, session);
+        ownership.state === 'restarted' ? RESTARTED : await transcriptOf(speech, session, warn);
     }
     let lost = whyLost(session, ownership);
     if (ownership.state === 'own') {
       const { end } = ownership;
-      await attempt('end the speech session', async () => {
+      await attempt(warn, 'end the speech session', async () => {
         if (!(await speech.endSession({ session: end }))) {
           lost ??= `Session ${end} stopped being current while the test ended.`;
         }
       });
     }
-    if (lost !== undefined) report(testInfo, 'speech-session-lost', lost);
+    if (lost !== undefined) report(testInfo, warn, 'speech-session-lost', lost);
     if (transcript !== undefined) {
-      await attempt('attach the speech transcript', () =>
+      await attempt(warn, 'attach the speech transcript', () =>
         testInfo.attach('speech-transcript', { body: transcript, contentType: 'text/plain' }),
       );
     }
@@ -151,12 +158,13 @@ const RESTARTED = '(speech transcript not available: the bridge restarted during
 async function ownershipOf(
   speech: Pick<SpeechCapture, 'sessions'>,
   session: Session,
+  warn: (message: string) => void,
 ): Promise<SessionOwnership> {
   let list: SessionList;
   try {
     list = await speech.sessions();
   } catch (error) {
-    warn('check whose session is current', error);
+    couldNot(warn, 'check whose session is current', error);
     // Ending by id is safe either way.
     return { state: 'own', end: session.id };
   }
@@ -187,9 +195,14 @@ const describe = ({ id, name, client }: Session) =>
   `session ${id} "${name}" of ${client ?? 'an unknown client'}`;
 
 /** Shows a problem with the session in the test's report and output. */
-function report(testInfo: TestInfoLike, type: string, description: string): void {
+function report(
+  testInfo: TestInfoLike,
+  warn: (message: string) => void,
+  type: string,
+  description: string,
+): void {
   testInfo.annotations.push({ type, description });
-  console.warn(`screenreader-speech-capture: ${description}`);
+  warn(`screenreader-speech-capture: ${description}`);
 }
 
 /**
@@ -200,6 +213,7 @@ function report(testInfo: TestInfoLike, type: string, description: string): void
 async function transcriptOf(
   speech: Pick<SpeechCapture, 'getSpeech'>,
   session: Session,
+  warn: (message: string) => void,
 ): Promise<string> {
   try {
     let entries: SpeechEntry[];
@@ -220,7 +234,7 @@ async function transcriptOf(
     if (!entries.some(isSpeech)) lines.push('(no speech)');
     return `${note}${lines.join('\n')}`;
   } catch (error) {
-    warn('read the speech transcript', error);
+    couldNot(warn, 'read the speech transcript', error);
     // The bridge knows every id of its own run: one it doesn't know is from before a restart.
     if (error instanceof BridgeHttpError && error.kind === 'not-found') return RESTARTED;
     return `(speech transcript not available: ${errorMessage(error)})`;
@@ -228,14 +242,18 @@ async function transcriptOf(
 }
 
 /** Runs a step of the teardown; a failure is only warned about. */
-async function attempt(what: string, step: () => Promise<unknown>): Promise<void> {
+async function attempt(
+  warn: (message: string) => void,
+  what: string,
+  step: () => Promise<unknown>,
+): Promise<void> {
   try {
     await step();
   } catch (error) {
-    warn(what, error);
+    couldNot(warn, what, error);
   }
 }
 
-function warn(what: string, error: unknown): void {
-  console.warn(`screenreader-speech-capture: could not ${what}: ${errorMessage(error)}`);
+function couldNot(warn: (message: string) => void, what: string, error: unknown): void {
+  warn(`screenreader-speech-capture: could not ${what}: ${errorMessage(error)}`);
 }

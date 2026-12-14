@@ -1,5 +1,5 @@
 // The fixture's per-test session handling against a real bridge (no browser needed).
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { RecordingInputInjector } from '../../bridge/test/fakes.js';
 import { freePort, send, start } from '../../bridge/test/helpers.js';
 import { FAKE_SERVICE } from '../../bridge/test/processes.js';
@@ -49,9 +49,14 @@ describe('withTestSession', () => {
     const { say, client } = await setup();
     const { info, attachments } = testInfo(status);
     await say('before');
-    await withTestSession(client, info, { run: 'run 1', attach, markFailures: true }, async () => {
-      await say('Submit, button');
-    });
+    await withTestSession(
+      client,
+      info,
+      { run: 'run 1', attach, markFailures: true, warn: () => {} },
+      async () => {
+        await say('Submit, button');
+      },
+    );
     return { client, attachments };
   }
 
@@ -83,7 +88,7 @@ describe('withTestSession', () => {
     await withTestSession(
       client,
       info,
-      { run: 'r', attach: 'always', markFailures: true },
+      { run: 'r', attach: 'always', markFailures: true, warn: () => {} },
       async () => {
         await send(b.tcpPort, lines.map((line) => `${line}\r\n`).join(''));
         await client.waitForOutput('line 12');
@@ -102,12 +107,10 @@ describe('withTestSession', () => {
       (clientName) => new SpeechCaptureClient({ baseUrl: url, env, clientName }),
     );
     const { info, attachments } = testInfo('passed');
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    onTestFinished(() => warn.mockRestore());
     await withTestSession(
       mine!,
       info,
-      { run: 'r', attach: 'always', markFailures: true },
+      { run: 'r', attach: 'always', markFailures: true, warn: () => {} },
       async () => {
         await send(b.tcpPort, 'mine\r\n');
         await mine!.waitForOutput('mine');
@@ -131,7 +134,7 @@ describe('withTestSession', () => {
       withTestSession(
         client,
         info,
-        { run: 'r', attach: 'on-failure', markFailures: true },
+        { run: 'r', attach: 'on-failure', markFailures: true, warn: () => {} },
         async () => {
           await say('oops');
           throw new Error('boom');

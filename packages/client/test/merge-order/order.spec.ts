@@ -32,6 +32,7 @@ const speech = speechCaptureTest({
   clientConfig: () => ({ get: () => Promise.resolve({ value: 'http://bridge' }) }) as never,
   createClient: () => client as never,
   createWalks: createKeyWalks,
+  warn: () => {},
 });
 
 // The innermost `page`: no browser.
