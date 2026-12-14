@@ -9,6 +9,7 @@ import {
   INVALID_RESPONSE,
 } from '../../../domain/errors.js';
 import type { SpeechFeedEvent } from '../../../application/ports/out/bridge-api.js';
+import type { Clock } from '../../../application/ports/out/clock.js';
 import { REQUEST_TIMEOUT_MS, type BridgeTransport } from './bridge-transport.js';
 import { parseBody } from './check-body.js';
 import { httpError } from './http-error.js';
@@ -19,7 +20,7 @@ import { parseSse, type SseMessage } from './sse-parser.js';
  * The live feed counts as dead after this long without a byte: the bridge sends a `: ping`
  * every 15 s, so this is three missed pings (a half-open connection never reports an error).
  */
-const STREAM_IDLE_MS = 45_000;
+export const STREAM_IDLE_MS = 45_000;
 
 /**
  * What one connection to the live feed delivers: the feed events, plus `position` first on a
@@ -42,10 +43,11 @@ export type Connect = (options: ConnectionOptions) => AsyncIterable<StreamEvent>
  * first replays the buffered entries with `seq > lastEventId`, after a `truncated` if some are
  * missing (all of them if `lastEventId` is above every `seq` the bridge handed out). With
  * `session`, only that session's entries. `resilient-feed.ts` makes the port's feed of
- * these.
+ * these. The watchdogs run on `clock`, so tests can let the bridge stay silent without waiting.
  */
 export async function* streamSpeech(
   transport: BridgeTransport,
+  clock: Clock,
   options: ConnectionOptions,
 ): AsyncGenerator<StreamEvent> {
   const { lastEventId, session, signal } = options;
@@ -55,10 +57,18 @@ export async function* streamSpeech(
   const controller = new AbortController();
   const close = () => controller.abort(signal.reason);
   signal.addEventListener('abort', close, { once: true });
-  let watchdog: ReturnType<typeof setTimeout> | undefined;
+  // One sleep at a time; setting the watchdog again ends the previous one.
+  let watchdog: AbortController | undefined;
   const watch = (ms: number, reason: string) => {
-    clearTimeout(watchdog);
-    watchdog = setTimeout(() => controller.abort(new Error(reason)), ms);
+    watchdog?.abort();
+    const timer = new AbortController();
+    watchdog = timer;
+    clock.sleep(ms, timer.signal).then(
+      () => controller.abort(new Error(reason)),
+      () => {
+        // set again, or the stream ended
+      },
+    );
   };
   try {
     watch(REQUEST_TIMEOUT_MS, `no answer within ${REQUEST_TIMEOUT_MS} ms`);
@@ -89,7 +99,7 @@ export async function* streamSpeech(
     const cause: unknown = controller.signal.aborted ? controller.signal.reason : error;
     throw new BridgeUnreachableError(await transport.base(), { cause });
   } finally {
-    clearTimeout(watchdog);
+    watchdog?.abort();
     signal.removeEventListener('abort', close);
     // Closes the connection when the consumer stops early.
     controller.abort();

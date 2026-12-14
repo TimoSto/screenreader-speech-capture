@@ -12,9 +12,16 @@ import { NativeInputService } from '../../../application/services/native-input-s
 import { SystemClock } from '../clock/system-clock.js';
 import { BridgeTransport } from './bridge-transport.js';
 import { FetchBridgeApi } from './fetch-bridge-api.js';
-import { streamSpeech, type ConnectionOptions, type StreamEvent } from './speech-stream.js';
+import {
+  STREAM_IDLE_MS,
+  streamSpeech,
+  type ConnectionOptions,
+  type StreamEvent,
+} from './speech-stream.js';
 import { SpeechCursor } from '../../../domain/speech-cursor.js';
-import { readAll } from '../../../../test/fakes.js';
+import { ManualClock, readAll } from '../../../../test/fakes.js';
+import type { Clock } from '../../../application/ports/out/clock.js';
+import { REQUEST_TIMEOUT_MS } from './bridge-transport.js';
 
 interface Call {
   url: string;
@@ -46,9 +53,14 @@ const api = (fetch: typeof globalThis.fetch, baseUrl = () => Promise.resolve('ht
   new FetchBridgeApi({ baseUrl, fetch, clock: new SystemClock() });
 
 /** One connection to the live feed. */
-const connect = (fetch: typeof globalThis.fetch, options: ConnectionOptions) =>
+const connect = (
+  fetch: typeof globalThis.fetch,
+  options: ConnectionOptions,
+  clock: Clock = new SystemClock(),
+) =>
   streamSpeech(
     new BridgeTransport({ baseUrl: () => Promise.resolve('http://vm:5151'), fetch }),
+    clock,
     options,
   );
 
@@ -449,6 +461,28 @@ describe('FetchBridgeApi requests', () => {
     expect((await api(fetch).status()).bridge.apiVersion).toBe('1.0');
   });
 
+  it('reconnects with Last-Event-ID when the live feed goes silent', async () => {
+    const clock = new ManualClock();
+    const { fetch, lastEventIds, push } = openFeed();
+    const bridge = new FetchBridgeApi({
+      baseUrl: () => Promise.resolve('http://vm:5151'),
+      fetch,
+      clock,
+    });
+    const controller = new AbortController();
+    const feed = bridge.speechFeed({ after: 0, signal: controller.signal });
+    const first = feed.next();
+    await clock.advance(0);
+    push(`id: 5\nevent: entry\ndata: ${JSON.stringify({ ...entryDto, seq: 5 })}\n\n`);
+    expect((await first).value).toMatchObject({ type: 'entry', entry: { seq: 5 } });
+    const second = feed.next();
+    // Silence, then the first reconnect delay.
+    await clock.advance(STREAM_IDLE_MS + 5_000);
+    expect(lastEventIds).toEqual(['0', '5']);
+    controller.abort();
+    await second;
+  });
+
   it('resolves the base URL once, and again after it failed', async () => {
     const { fetch } = fakeFetch(() => new Response(null, { status: 204 }));
     let calls = 0;
@@ -830,7 +864,91 @@ function sse(frames: string[], signal: AbortSignal | null | undefined) {
   return Promise.resolve(new Response(body, { headers: { 'content-type': 'text/event-stream' } }));
 }
 
+/**
+ * A live feed that stays open until the request's signal aborts; `push` sends a frame on the
+ * newest connection. Records each request's `Last-Event-ID`.
+ */
+function openFeed() {
+  const lastEventIds: (string | undefined)[] = [];
+  let push: ((frame: string) => void) | undefined;
+  const fetch = ((_url: string, init: RequestInit) => {
+    lastEventIds.push((init.headers as Record<string, string>)['last-event-id']);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        push = (frame) => controller.enqueue(new TextEncoder().encode(frame));
+        init.signal?.addEventListener('abort', () => controller.error(init.signal?.reason));
+      },
+    });
+    return Promise.resolve(
+      new Response(body, { headers: { 'content-type': 'text/event-stream' } }),
+    );
+  }) as unknown as typeof globalThis.fetch;
+  return { fetch, lastEventIds, push: (frame: string) => push?.(frame) };
+}
+
+/** Whether `promise` has settled, and how. */
+function track<T>(promise: Promise<T>) {
+  const state: { settled: boolean; error?: unknown } = { settled: false };
+  promise.then(
+    () => (state.settled = true),
+    (error: unknown) => Object.assign(state, { settled: true, error }),
+  );
+  return state;
+}
+
 describe('streamSpeech', () => {
+  it('ends a silent stream as unreachable, and each byte, a ping too, puts that off', async () => {
+    const clock = new ManualClock();
+    const { fetch, push } = openFeed();
+    const stream = connect(
+      fetch,
+      { lastEventId: null, signal: new AbortController().signal },
+      clock,
+    );
+    const next = track(stream.next());
+    await clock.advance(STREAM_IDLE_MS - 15_000);
+    push(': ping\n\n');
+    await clock.advance(STREAM_IDLE_MS - 1);
+    expect(next.settled).toBe(false);
+    await clock.advance(1);
+    expect(next.error).toBeInstanceOf(BridgeUnreachableError);
+    expect(next.error).toMatchObject({
+      cause: { message: `no data for ${STREAM_IDLE_MS} ms` },
+    });
+    expect(clock.pending).toBe(0);
+  });
+
+  it('ends a request the bridge does not answer as unreachable', async () => {
+    const clock = new ManualClock();
+    const fetch = ((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) =>
+        init.signal?.addEventListener('abort', () => reject(init.signal?.reason as Error)),
+      )) as unknown as typeof globalThis.fetch;
+    const stream = connect(
+      fetch,
+      { lastEventId: null, signal: new AbortController().signal },
+      clock,
+    );
+    const next = track(stream.next());
+    await clock.advance(REQUEST_TIMEOUT_MS - 1);
+    expect(next.settled).toBe(false);
+    await clock.advance(1);
+    expect(next.error).toBeInstanceOf(BridgeUnreachableError);
+  });
+
+  it('stops its watchdog when the caller aborts', async () => {
+    const clock = new ManualClock();
+    const { fetch } = openFeed();
+    const controller = new AbortController();
+    const stream = connect(fetch, { lastEventId: null, signal: controller.signal }, clock);
+    const next = stream.next();
+    await clock.advance(0);
+    expect(clock.pending).toBe(1);
+    controller.abort();
+    expect(await next).toEqual({ done: true, value: undefined });
+    expect(clock.pending).toBe(0);
+  });
+
   it('yields the known events, skips unknown ones, and sends Last-Event-ID', async () => {
     let request: RequestInit | undefined;
     const fetch = ((_url: string, init: RequestInit) => {

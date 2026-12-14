@@ -80,6 +80,61 @@ export class FakeClock implements Clock {
   }
 }
 
+/**
+ * Virtual time that moves only when the test calls {@link advance}: for code whose timers must not
+ * fire on their own, like the live feed's watchdog, while it waits for real I/O.
+ * ({@link FakeClock} lets the time jump to the end of every sleep at once.)
+ */
+export class ManualClock implements Clock {
+  #now = 0;
+  readonly #timers = new Set<{ at: number; fire: () => void }>();
+
+  now(): number {
+    return this.#now;
+  }
+
+  sleep(ms: number, signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(signal.reason as Error);
+        return;
+      }
+      const onAbort = () => {
+        this.#timers.delete(timer);
+        reject(signal!.reason as Error);
+      };
+      const timer = {
+        at: this.#now + ms,
+        fire: () => {
+          signal?.removeEventListener('abort', onAbort);
+          resolve();
+        },
+      };
+      this.#timers.add(timer);
+      signal?.addEventListener('abort', onAbort, { once: true });
+    });
+  }
+
+  /** The sleeps not yet over. */
+  get pending(): number {
+    return this.#timers.size;
+  }
+
+  /** Moves the time on by `ms`, ending the sleeps due by then in order, each after what is due. */
+  async advance(ms: number): Promise<void> {
+    const target = this.#now + ms;
+    for (;;) {
+      await new Promise((resolve) => setImmediate(resolve));
+      const [due] = [...this.#timers].filter((t) => t.at <= target).sort((a, b) => a.at - b.at);
+      if (!due) break;
+      this.#timers.delete(due);
+      this.#now = Math.max(this.#now, due.at);
+      due.fire();
+    }
+    this.#now = target;
+  }
+}
+
 /** One open live feed of {@link FakeBridgeApi}. */
 class FakeStream {
   readonly queue: StreamEvent[] = [];
