@@ -30,7 +30,7 @@ Unknown fields are errors. Leave out what you don't know.
 `destructive` lists the actions no test may trigger without approval, in the words of the UI. A
 missing one can cost real data, so ask for it rather than guess. Only list an environment or a
 production host the user named. If the sign-in path differs per language, list each one
-(`[/login, /de/login]`): the run guard matches them as written.
+(`[/login, /de/login]`): they are matched as written.
 
 ## Page
 

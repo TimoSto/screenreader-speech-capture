@@ -24,19 +24,12 @@ hooks:
           async: true
           timeout: 15
   PreToolUse:
-    - matcher: 'Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*__browser_.*'
+    - matcher: 'mcp__.*__browser_(type|fill_form)'
       hooks:
         - type: command
           command: node
-          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'pre-tool-use']
-          timeout: 30
-  PostToolUse:
-    - matcher: 'mcp__.*__browser_.*'
-      hooks:
-        - type: command
-          command: node
-          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'post-tool-use']
-          timeout: 30
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/password-guard.mjs']
+          timeout: 10
 ---
 
 # Screen reader testing with the speech-capture bridge
@@ -84,9 +77,8 @@ before you rely on it.
   input, take no snapshot and read no speech.
 - Never trigger a side effect (purchase, email, deletion, submit on production) the user hasn't
   allowed.
-- **The run guard** caps what the run may do: declare the run before you touch the page and end it
-  when you are done, as [the run guard](../references/run-guard.md) says (read it first). Never work
-  around a denial.
+- **[Safety](../references/safety.md)** (read it first): ask once whether the address may get test
+  data, and keep its rules for the whole run.
 - Only one thing drives the screen reader at a time: one session, one browser in front. A browser
   started by Playwright tests and the MCP browser are separate windows.
 - Don't change the bridge config, install packages, or touch the user's MCP/CLI settings without
@@ -146,11 +138,9 @@ Before you open the page, settle with the user, asking follow-ups until each is 
 
 ## Step 2: Rehearse the flow (no speech judging yet)
 
-First declare the run, also if you skip the rehearsal
-([the run guard](../references/run-guard.md#declare-the-run)): `--mode test-data` if the flow types,
-picks or submits, else `read-only`; with a dossier, its folder, app, environment and workflow. If the
-answer's `mode` is lower than the flow needs, sort that out with the user now: the steps that type
-can't run until then.
+First settle whether the run may type test data, also if you skip the rehearsal
+([ask once](../references/safety.md#ask-once-before-the-first-step-that-touches-the-page)), if the
+flow types, picks or submits. If the run is read-only, the steps that type stay `NOT RUN`.
 
 Walk the described flow once with Playwright MCP before you plan the test, by
 [the rehearsal steps](references/rehearsal.md) (read them first). Stop before any side effect the
@@ -231,8 +221,7 @@ concluding the page is broken.
 
 Run `client session end <your id> --json`. It ends only your session: on `"ended": false` someone
 else's is running or yours is already over, so leave it. If the report will be saved (a dossier run, or
-a file the user asked for), save [the transcript](../references/local-data.md#the-transcript) now, and
-[end the run](../references/run-guard.md#end-the-run). Then follow
+a file the user asked for), save [the transcript](../references/local-data.md#the-transcript) now. Then follow
 [the report template](references/report-template.md) (read it first), keeping **page findings**
 apart from **environment doubts**. Say plainly what you could not verify, including rehearsal
 suspicions the run didn't confirm. Give the report in the chat.

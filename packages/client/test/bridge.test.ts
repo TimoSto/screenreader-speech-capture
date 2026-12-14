@@ -21,7 +21,6 @@ import { FAKE_SERVICE } from '../../bridge/test/processes.js';
 import { SystemClock } from '../../bridge/src/adapters/out/clock/system-clock.js';
 import { EXIT, runCli } from '../src/adapters/in/cli/run.js';
 import { expectCliOutput } from './cli-output.js';
-import { unusedGuard } from './fakes.js';
 import {
   BridgeHttpError,
   BridgeUnreachableError,
@@ -67,9 +66,6 @@ async function cli(args: string[]) {
     input: (url) => new SpeechCaptureClient({ baseUrl: url, env }),
     walks: createKeyWalks,
     dossiers: createDossierValidator,
-    guard: unusedGuard,
-    readStdin: () => Promise.resolve(''),
-    stdinIsTty: false,
     stdout: (t) => (stdout += t),
     stderr: (t) => (stderr += t),
     version: '0.0.0',
@@ -589,9 +585,6 @@ describe('CLI', () => {
       input: (u) => new SpeechCaptureClient({ baseUrl: u, env }),
       walks: createKeyWalks,
       dossiers: createDossierValidator,
-      guard: unusedGuard,
-      readStdin: () => Promise.resolve(''),
-      stdinIsTty: false,
       stdout: (t) => (stdout += t),
       stderr: () => undefined,
       version: '0.0.0',

@@ -55,7 +55,7 @@ loginPaths: [/login]
 | `uses` | no | The [shared notes](#shared-notes) that apply to the app. |
 | `productionHosts` | no | Hosts (`shop.example.com`, with a port if needed) that are never a test system. |
 | `destructive` | no | Actions a run must not trigger without the user's approval, in the words of the UI. |
-| `loginPaths` | no | Paths under the base URL where the user signs in (`/login`). The [run guard](agents.md#run-modes) blocks every input there. If the path differs per UI language, list each (`[/login, /de/login]`). |
+| `loginPaths` | no | Paths under the base URL where the user signs in (`/login`). A skill stops there and the user signs in ([safety](agents.md#safety)). If the path differs per UI language, list each (`[/login, /de/login]`). |
 
 ### Pages
 
@@ -126,8 +126,8 @@ loginHosts:
 ---
 ```
 
-The [run guard](agents.md#run-modes) blocks input on the `loginHosts` of every note an app `uses`,
-which host a deployment signs in on doesn't matter. A note can't
+A skill stops on the `loginHosts` of every note an app `uses` and the user signs in
+([safety](agents.md#safety)), whichever host a deployment signs in on. A note can't
 list other notes, and an app doesn't inherit anything from another app. Test the shell's own
 workflows in a folder of its own under `apps/`.
 
@@ -178,7 +178,7 @@ into it.
 
 - **Passwords, one-time codes and other secrets.** Signing in is the user's job.
 - **Base URLs.** They differ between people.
-- **Approvals.** A dossier can restrict a run, never loosen it: a permission in a file others can
+- **Permissions.** A dossier can restrict a run, never loosen it: a permission in a file others can
   change would act on everyone who uses it ([why](../implementation/decisions.md#a-dossier-restricts-a-run-only-the-user-loosens-it)).
 - **Reports and transcripts.** They can hold names and account data.
 
@@ -196,7 +196,6 @@ state folder (`~/.local/state`, on Windows `%LOCALAPPDATA%`):
 | Base URLs | Per app and environment, asked once. The user confirms the environment an address belongs to. An address that isn't stored counts as production. |
 | Screen reader | NVDA or JAWS, its language and verbosity, per bridge. Each report records them. |
 | Runs | One report per run, per app and workflow (an explorative run's under `explore`), its transcript next to it (the session's speech and markers, unedited, as `<date-time>.speech.json`), and a log of which findings were accepted, rejected or edited. |
-| Approvals | The origins a person allowed `test-data` on, with [`approve`](agents.md#approvals); the [run guard](agents.md#run-modes) reads them. |
 
 *(planned, [M6](../ROADMAP.md#m6-agents-))* The client's [config file](client.md#bridge-url) holds
 these settings, and old reports are pruned with their transcripts (the last 5 per workflow, the latest accepted one and pinned ones are kept).

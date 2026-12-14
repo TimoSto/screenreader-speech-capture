@@ -31,7 +31,7 @@ export type DossierDocument =
       uses: readonly string[];
       environments: Readonly<Record<string, EnvironmentKind>>;
       productionHosts: readonly string[];
-      /** Paths under the base URL where nobody but the user types (the run guard). */
+      /** Paths under the base URL where nobody but the user types (the skills stop and ask). */
       loginPaths: readonly string[];
       /** The language the files quote the UI in. */
       uiLanguage: string | undefined;

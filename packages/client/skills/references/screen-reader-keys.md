@@ -87,8 +87,7 @@ yes for this move, given with the plan:
    stop: the letters would go to the page as quick keys or text.
 3. `press Enter`, then check that the next answer's `window` is the browser again.
 
-It is the one place where a skill types with `press`: it searches, it doesn't enter data, and the run
-guard allows one key per call.
+It is the one place where a skill types with `press`: it searches, it doesn't enter data.
 
 ## Browse mode and focus mode
 

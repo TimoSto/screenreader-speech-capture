@@ -247,64 +247,26 @@ decide](../implementation/decisions.md#the-audit-asks-what-only-the-user-can-dec
 
 A step that depends on an unanswered question is marked in the report, the others run, and the question
 goes to the app's `questions.md`. Reports are [kept locally](dossiers.md#what-stays-local). What a
-run may change is capped by the [run guard](#run-modes).
+run may change follows the [safety rules](#safety).
 
-### Run modes
+### Safety
 
-A rule in a skill's text is a request; the run guard enforces the few that matter most. It is a
-Claude Code hook (`guard pre-tool-use` / `post-tool-use` of the [client CLI](client-cli.md#commands)) and
-sees tool calls, not their effect, so it blocks only what it can tell for certain
-([why](../implementation/decisions.md#the-run-guard-blocks-what-it-can-see-for-certain)). The skills
-install it in their frontmatter (`skills/scripts/guard.mjs` starts the globally installed client) and
-declare each run; `evaluate-as-blind-user` touches neither the VM nor the browser and has none. So the skills need the [global install](#setup): without the client, or with one
-that predates `guard`, the hook denies Playwright MCP's browser tools, `press`, `click` and `approve`,
-and lets everything else through, so the client can still be installed.
+**Run the skills against test systems.** They send real keys and clicks to the VM, and with your yes
+they type and submit test data. Point them at production only for read-only checks, and leave Claude
+Code's permission prompts (or auto mode) on when the target matters: they are what enforces anything
+there ([why](../implementation/decisions.md#the-skills-trust-test-systems-and-guard-only-passwords)).
 
-| Mode | Allows |
-|---|---|
-| `read-only` | Everything but text input: reading speech, `press` (single keys and chords), `click`, `focus`, and Playwright MCP's snapshot, navigate, click, evaluate and the like. Blocked: `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_file_upload`, `browser_drag`, `browser_drop`, `browser_run_code`, and `press` of Backspace, Delete, Ctrl+V, Ctrl+X or Shift+Insert. |
-| `test-data` | Input too. |
+Before the first step that touches the page, a skill asks once whether the address may get test data,
+unless your request already says so. A run is read-only, whatever the answer, on production (the
+dossier environment's kind, or a host in `productionHosts`) and for a workflow marked
+`read-only: true`. An action in the dossier's `destructive` list needs your yes each time. On a
+sign-in page (a note's `loginHosts`, an app's `loginPaths`) the skill stops and you sign in. These
+are rules in the skills' text.
 
-A skill declares its run before the first step, with the mode it wants:
-`guard declare <url> --mode test-data --dossier <folder> --app <app> --environment <env> --workflow <name>`
-(without a dossier, the URL alone). The hook adds the Claude Code session, so each session has its
-own run; `guard end` ends it. The run gets the **lower** of the declared mode and what the guard
-allows:
-
-- `read-only` on production (the environment's kind, or a host in `productionHosts`), for a
-  workflow marked `read-only: true`, and on any origin nobody [approved](#approvals);
-- input only while the page is on the run's origin: the guard takes the page from the last Playwright
-  MCP response that names one;
-- without a declared run, `read-only`.
-
-The guard reads the dossier on every check, so a dossier that gets stricter applies at once. If it
-can't read the dossier, the run is `read-only`.
-
-**In every mode** the guard denies input on a sign-in host (the `loginHosts` of the notes an app
-uses) or under a `loginPaths` path, typing into a field whose name says password, several letters or
-digits in one native `press` (text goes through `browser_type`, where the guard sees the field),
-`approve`, and any Write, Edit or Bash call that names the approvals file.
-
-**What it doesn't guard** stays a written rule: submitting a form or triggering an action of the
-dossier's `destructive` list (an `Enter` looks the same either way), what `browser_evaluate` runs,
-what a Playwright spec does, typing letter by letter, and everything in agents without Claude Code
-hooks. There, `guard declare` answers `"guarded": false`, and the skill says that the rules are
-requests.
-
-#### Approvals
-
-`test-data` on an origin needs a person's approval, given once in a terminal:
-
-```bash
-npx @screenreader-speech-capture/client approve https://test.shop.example   # refused without a terminal
-npx @screenreader-speech-capture/client approve --list
-npx @screenreader-speech-capture/client approve --revoke https://test.shop.example
-```
-
-An approval has no expiry and doesn't depend on the dossier: a dossier can make a run stricter, never
-looser ([why](../implementation/decisions.md#a-dossier-restricts-a-run-only-the-user-loosens-it)).
-Approvals live in `approvals.json` in the skills' [local folder](dossiers.md#what-stays-local), the
-runs in `runs/active/<session>.json` next to it.
+One rule is enforced: a Claude Code hook in the skills' frontmatter (`skills/scripts/password-guard.mjs`,
+no state, nothing to install) denies Playwright MCP's `browser_type` and `browser_fill_form` into a
+field whose name says password, in the languages the skills meet. `evaluate-as-blind-user` touches
+neither the VM nor the browser and has no hook.
 
 ### Writing dossiers: `dossier-author`
 
@@ -318,7 +280,7 @@ and questions files and [validates](dossiers.md#validate) them, so the client mu
   [doesn't listen](../implementation/decisions.md#writing-a-dossier-doesnt-listen-to-the-screen-reader):
   any Playwright MCP works. To sign in, you need to see its browser.
 - It only looks, and asks before anything that submits, saves, sends or deletes. Its run is
-  `read-only` unless you allow test data on a test system, enforced by the [run guard](#run-modes).
+  `read-only` unless you allow test data on a test system ([safety](#safety)).
 - What you don't know goes to `questions.md`.
 - It adds a UI language to an app's dossier: a [glossary](dossiers.md#glossaries) filled from the page
   in that language.
@@ -355,9 +317,8 @@ tasks it can name from them. You pick the ones to explore, and it does them by k
 - **Depth:** it opens and closes menus, tabs and dialogs everywhere. On an environment the dossier marks
   `test`, and after one yes per run, it also types made-up test data and submits forms, also invalid ones
   on purpose. On production, or an address whose kind you haven't stated, it only looks. An action in
-  the app's `destructive` list, or one that deletes, sends, pays or orders, needs your yes each time.
-  The [run guard](#run-modes) enforces the depth: **fill** needs your [approval](#approvals) of the
-  address; the yes per run and the `destructive` actions stay rules in the skill's text.
+  the app's `destructive` list, or one that deletes, sends, pays or orders, needs your yes each time. These
+  are rules in the skill's text ([safety](#safety)).
 - **With a dossier:** it adds each explored task as a new workflow with
   [`draft: true`](dossiers.md#workflows), and open points to `questions.md`. It changes no other file.
   You accept a draft by deleting that line; until then the audit runs it only when you name it.

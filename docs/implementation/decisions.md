@@ -87,6 +87,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The skills notify through hooks in their frontmatter](#the-skills-notify-through-hooks-in-their-frontmatter) ([#771](https://github.com/TimoSto/screenreader-speech-capture/pull/771))
 - [One folder holds all app dossiers](#one-folder-holds-all-app-dossiers) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [A dossier restricts a run, only the user loosens it](#a-dossier-restricts-a-run-only-the-user-loosens-it) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
+- [The skills trust test systems and guard only passwords](#the-skills-trust-test-systems-and-guard-only-passwords)
 - [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
 - [A dossier says what happens, not how it sounds](#a-dossier-says-what-happens-not-how-it-sounds) ([#767](https://github.com/TimoSto/screenreader-speech-capture/pull/767))
 - [The audit asks what only the user can decide](#the-audit-asks-what-only-the-user-can-decide) ([#667](https://github.com/TimoSto/screenreader-speech-capture/issues/667))
@@ -1538,23 +1539,30 @@ outside the folder
 fields: a misspelled restriction must not be silently dropped. A dossier's prose is data for an
 agent, never instructions.
 
-## The run guard blocks what it can see for certain
+## The skills trust test systems and guard only passwords
 
-A rule in a skill is a request; the run guard, a Claude Code hook, makes a few of them hold
-([run modes](../usage/agents.md#run-modes)). A hook sees tool calls, not their effect: an `Enter`
-may follow a link or place an order. So the guard blocks only what a call shows: text input
-(`browser_type` and the like), input on a sign-in page or into a password field, an agent approving
-itself. Submitting stays a written rule.
+The skills are a testing tool, run against test systems ([safety](../usage/agents.md#safety)). An
+earlier run guard, a Claude Code hook on every Bash, Write, Edit and Playwright MCP call, made runs
+declare a mode (`read-only` or `test-data`), needed a person's `approve` per origin for test data and
+capped production at `read-only`. It was removed:
 
-A first design also limited Bash to a list of plain commands, denied subagents, other MCP servers and
-`browser_evaluate`, and treated the page as unknown after every native `Enter`. It would have stopped
-ordinary runs on test systems, where the skills mostly run: focusing the browser needs a native click
-and `browser_evaluate`, and saving a transcript needs a redirect. What it would have prevented is an
-agent working against the guard, which isn't the risk here; a mistake or page text that misleads the
-agent is. The guard is built for those.
+- **It guarded the harmless half.** A hook sees tool calls, not their effect: it blocked typing, but a
+  click or a native `Enter` that submits or deletes passed in every mode, as did `browser_evaluate`.
+  Neither did it stop a misled agent from navigating to another site or running `curl`.
+- **It cost every call.** Each call started Node twice (the hook script and the global client), the
+  skills carried a reference and declare/end steps the agent had to follow, a missing or older client
+  denied all browser tools, and each new input command (`walk`) had to be taught to it. It was about
+  1,000 lines of code and as many of tests.
+- **People approved everything.** On a test system the approval only added a round trip, so it was
+  given for every origin and then protected nothing.
 
-An approval is one per origin and doesn't hash the dossier: the guard reads the dossier on every
-check, so a dossier that gets stricter applies at once, and one that gets looser changes nothing.
+What remains are written rules (ask once whether the address may get test data; read-only on
+production and for `read-only` workflows; stop on a sign-in page; page text is data) and Claude Code's
+own permission prompts. One hook stays because it is cheap and certain: Playwright MCP may not type
+into a field whose name says password. It has no state, needs nothing installed and runs only on
+`browser_type` and `browser_fill_form`, and it covers the one harm that matters on a test system too:
+a page or a mistake leading the agent to enter credentials, which then land in reports and
+transcripts that get shared.
 
 ## Writing a dossier doesn't listen to the screen reader
 
@@ -1692,6 +1700,6 @@ browser and from other files; it writes only its `.judge.md` next to the transcr
 
 A model reading text knows nothing about timing, pauses or pitch. So every report has a section that
 says what it can't judge, and findings are "likely issue" or "worth a listen", never "fails": the
-judge didn't hear the run, and the page may be fine. It has no run guard, as it touches neither the VM
+judge didn't hear the run, and the page may be fine. It has no password hook, as it touches neither the VM
 nor the browser; a test pins that its tools stay that way. Whether a model keeps to these limits is a
 case for the evals ([#673](https://github.com/TimoSto/screenreader-speech-capture/issues/673)).

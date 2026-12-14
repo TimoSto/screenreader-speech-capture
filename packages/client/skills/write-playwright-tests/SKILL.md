@@ -22,19 +22,12 @@ hooks:
           async: true
           timeout: 15
   PreToolUse:
-    - matcher: 'Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*__browser_.*'
+    - matcher: 'mcp__.*__browser_(type|fill_form)'
       hooks:
         - type: command
           command: node
-          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'pre-tool-use']
-          timeout: 30
-  PostToolUse:
-    - matcher: 'mcp__.*__browser_.*'
-      hooks:
-        - type: command
-          command: node
-          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs', 'post-tool-use']
-          timeout: 30
+          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/password-guard.mjs']
+          timeout: 10
 ---
 
 # Writing screen reader tests from an audit
@@ -135,12 +128,12 @@ Done when every step from the plan is asserted or listed as left out.
 
 ## Step 6: Run and report
 
-With the user's yes, and only if `client status --json` shows no `session.current`: declare the run
-for the suite's base URL with `--mode test-data` ([the run guard](../references/run-guard.md#declare-the-run):
-it allows `playwright test` only then, and never on production), and run only the new files. Read [running the tests](references/running.md) first; it says how to tell a wrong test from a
+With the user's yes, and only if `client status --json` shows no `session.current`: run only the new
+files, and only against a test system: specs type and submit ([safety](../references/safety.md)),
+never on production. Read [running the tests](references/running.md) first; it says how to tell a wrong test from a
 broken page. Run a green suite a second time: a test that passes only once isn't done.
 
-[End the run](../references/run-guard.md#end-the-run), then tell the user:
+Then tell the user:
 
 - the files you wrote or changed, and the command that runs them;
 - what passed, what failed and why, with the speech; or that nothing was run;

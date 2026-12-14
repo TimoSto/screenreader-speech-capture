@@ -118,8 +118,7 @@ GitHub issues. This file only tracks milestones.
 - [x] Skill that explores a page by ear and proposes draft workflows: `explorative-screenreader-test`
       ([Agents](usage/agents.md#exploring-by-ear-explorative-screenreader-test))
 - [x] Desktop notification when a skill waits for the user ([Agents](usage/agents.md#notifications))
-- [x] Skills that test from dossiers, keep the local data and enforce a run mode
-      ([Run modes](usage/agents.md#run-modes))
+- [x] Skills that test from dossiers and keep the local data ([Safety](usage/agents.md#safety))
 - [x] Skill that judges a saved transcript as a listener, in a fresh context: `evaluate-as-blind-user`
       ([Agents](usage/agents.md#judging-a-transcript-evaluate-as-blind-user))
 - [x] One dossier for several UI languages: glossaries ([App dossiers](usage/dossiers.md#glossaries))
