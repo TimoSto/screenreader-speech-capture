@@ -33,7 +33,7 @@ const asString = (value) => (typeof value === 'string' ? value : '');
 
 /** Native input, approving and the approvals file: what must not run while the guard can't. */
 const GUARDED_COMMAND =
-  /(?:screenreader-speech-capture-client|@screenreader-speech-capture\/client(?:@\S+)?)\s+(?:\S+\s+)*?(?:press|click|approve)\b|approvals\.json/;
+  /(?:screenreader-speech-capture-client|@screenreader-speech-capture\/client(?:@\S+)?)\s+(?:\S+\s+)*?(?:press|walk|click|approve)\b|approvals\.json/;
 
 /**
  * Whether a call must be denied while the client can't decide: Playwright MCP's browser tools,
