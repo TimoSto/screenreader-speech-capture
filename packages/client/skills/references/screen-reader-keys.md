@@ -38,7 +38,9 @@ reader says is in [screen reader phrasing](screen-reader-phrasing.md).
 | Stop speaking | `Control` | `Control` |
 | Back to the previous page (the browser's) | `Alt+Left` | `Alt+Left` |
 
-The table, list, find and main region keys come from the guides above and aren't tried on a VM yet.
+Tried with NVDA (German program) in December 2026: `Insert+Control+F`, `l`, `i`, `k`, `2`. The table
+keys, `,`, the next-match keys and all of these with JAWS come from the guides above and aren't tried
+on a VM yet.
 
 `Insert+Tab` reports the focused element in both: name, role, state and description.
 
@@ -60,16 +62,32 @@ into the keys above:
 | landmark, region (by name) | next landmark (NVDA `d`, JAWS `r`) until its name; `main` also JAWS `q` |
 | table | next table, then table navigation |
 | table navigation down a column / along a row | next cell in the column / the row |
-| list, list item | next list, next list item |
-| find "text" | find text on the page, type the text, `Enter`; next match as needed |
+| list, list item | next list, next list item. An item that is a link: in NVDA the item key stops on the bullet before it, where `Enter` does nothing; next link (`k`) reaches the link |
+| find "text" | find text on the page; in its dialog, type the text one key per `press` call, then `Enter`; next match as needed. See [typing into the find dialog](#typing-into-the-find-dialog) |
 | element list (headings, links, form fields) | the list of elements, type the first letters, `Enter` |
-| skip link | `Tab` from the top of a freshly loaded page, `Enter` |
+| skip link | after the load, `Control` and `Control+Home`, then `Tab`. The reading position may already be on the skip link, so `Tab` can skip it: if it names another link, `Shift+Tab`. Then `Enter` |
 | first letter (in a list box, select or combobox) | type the letter with focus in it |
 | read on (line by line, or say all) | `Down`, or say all |
 | next / previous control (Tab) | `Tab` / `Shift+Tab` |
 
 A move "to the heading 'X'" is done with the next-heading or level key until X is read, counting the
 presses; the report gives the count.
+
+### Typing into the find dialog
+
+The find dialog is the screen reader's own window ("Find", NVDA German "Suchen"), so `browser_type`
+can't reach it, and `press --expect mcp` refuses to send keys to it. Type there only with the user's
+yes for this move, given with the plan:
+
+1. Open it with `press … --capture` (no `--expect`) and check that the speech and `window` name the
+   find dialog, with its field empty.
+2. Type the search text with one `press` call per key (`press p`, `press a`, …; `Space` for a space),
+   each without `--expect`, and check after each that `window` is still the find dialog. If it isn't,
+   stop: the letters would go to the page as quick keys or text.
+3. `press Enter`, then check that the next answer's `window` is the browser again.
+
+It is the one place where a skill types with `press`: it searches, it doesn't enter data, and the run
+guard allows one key per call.
 
 ## Browse mode and focus mode
 

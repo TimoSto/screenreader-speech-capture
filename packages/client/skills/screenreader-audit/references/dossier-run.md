@@ -61,7 +61,8 @@ One message, one reply:
 1. the address, environment, UI language and screen reader you use: its version, program language,
    voice language, verbosity and keyboard layout, with your best guess for what nobody has said;
 2. the plan: each step with its move and its keys (say which keys aren't tried on a VM yet, as
-   the key table marks them), its outcome and the announcement you derived, in
+   the key table marks them; a find move asks for the yes to
+   [type into the find dialog](../../references/screen-reader-keys.md#typing-into-the-find-dialog)), its outcome and the announcement you derived, in
    the UI language (with the primary text in brackets where it differs);
 3. the differences, each with "is this a bug, or is the dossier out of date?";
 4. the [gaps](#gaps) this plan depends on, each with your suggestion.
