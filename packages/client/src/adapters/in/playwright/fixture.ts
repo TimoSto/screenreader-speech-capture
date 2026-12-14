@@ -26,6 +26,7 @@ import type {
   PressKeysOptions,
 } from '../../../application/ports/in/native-input.js';
 import type { PlaywrightServer } from '../../../application/ports/in/playwright-server.js';
+import type { AttachMode, TestSessions } from '../../../application/ports/in/test-sessions.js';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import { CLIENT_NAME_ENV, fixtureClientName } from '../../../domain/client-name.js';
 import type { WalkStep } from '../../../domain/key-walk.js';
@@ -41,7 +42,6 @@ import {
 import { playwrightConnectOptions } from '../../../domain/playwright-endpoint.js';
 import { RUN_ENV, runLabel } from '../../../domain/run-label.js';
 import { checkServerVersion } from './check-version.js';
-import { focusAndDrain } from './focus.js';
 import { readFocused } from './focused-element.js';
 import { keyGuard } from './key-guard.js';
 import { describeKeys, rememberSaid } from './matchers.js';
@@ -56,7 +56,7 @@ import {
   walkToTitle,
   stepAt,
 } from './steps.js';
-import { withTestSession, type AttachMode } from './test-session.js';
+import { withTestSession } from './test-session.js';
 import { workersWarning } from './workers-warning.js';
 
 /** What the fixture takes from the composition root. */
@@ -76,6 +76,8 @@ export interface FixtureDeps {
   }): SpeechCapture & NativeInput & PlaywrightServer;
   /** The key walks, on the presses of `input` (the test's client). */
   createWalks(input: Pick<NativeInput, 'recordKeys'>): KeyWalks;
+  /** A test's session and the focus before it, on `speech`. */
+  createTestSessions(speech: SpeechCapture, warn: (message: string) => void): TestSessions;
   /** Where the fixture's warnings go (the test runner's output). */
   warn(message: string): void;
 }
@@ -222,6 +224,8 @@ export interface Fixtures extends NativeInputFixtures, SpeechCaptureOptions {
   keys: ScreenReaderKeys;
   speech: SpeechCapture;
   speechClient: SpeechCapture & NativeInput;
+  /** The session of the test and the focus before it, on `speechClient`. */
+  speechSessions: TestSessions;
   speechKeyOptions: ReturnType<typeof keyGuard>;
   /** `recordKeys` without its step. */
   speechRecordKeys: NativeInputFixtures['recordKeys'];
@@ -292,18 +296,21 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
       await use(deps.createClient({ baseUrl: speechBridgeUrl, clientName }));
     },
 
+    speechSessions: async ({ speechClient }, use) => {
+      await use(deps.createTestSessions(speechClient, (message) => deps.warn(message)));
+    },
+
     speech: [
-      async ({ speechClient, speechCaptureAttach, speechCaptureMarkFailures }, use, testInfo) => {
+      async (
+        { speechClient, speechSessions, speechCaptureAttach, speechCaptureMarkFailures },
+        use,
+        testInfo,
+      ) => {
         const run = runLabel(deps.env[RUN_ENV], deps.ppid);
         await withTestSession(
-          speechClient,
+          speechSessions,
           testInfo,
-          {
-            run,
-            attach: speechCaptureAttach,
-            markFailures: speechCaptureMarkFailures,
-            warn: (message) => deps.warn(message),
-          },
+          { run, attach: speechCaptureAttach, markFailures: speechCaptureMarkFailures },
           () => use(speechClient),
         );
       },
@@ -464,13 +471,13 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
     // is behind the cursor when the test starts. Overriding `page` (instead of an auto fixture that
     // needs it) opens no browser page for a test that never asks for one and has
     // `speechCaptureFocus: false`.
-    page: async ({ page, speech, speechClient, speechCaptureFocus }, use) => {
+    page: async (
+      // `speech` is not used here: it starts the session before the focus.
+      { page, speech: _session, speechSessions, speechClient, speechCaptureFocus },
+      use,
+    ) => {
       if (speechCaptureFocus) {
-        await focusAndDrain(
-          speech,
-          () => speechClient.setFocus(page, { reload: true }),
-          (message) => deps.warn(message),
-        );
+        await speechSessions.drainFocus(() => speechClient.setFocus(page, { reload: true }));
       }
       await use(page);
     },

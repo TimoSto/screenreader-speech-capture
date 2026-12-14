@@ -12,6 +12,7 @@ import { FsRunStore } from './adapters/out/fs-guard/fs-run-store.js';
 import { skillsDir } from './adapters/out/fs-guard/paths.js';
 import type { GuardRuns } from './application/ports/in/guard-runs.js';
 import type { KeyWalks } from './application/ports/in/key-walks.js';
+import type { TestSessions } from './application/ports/in/test-sessions.js';
 import { RunGuardService } from './application/services/run-guard-service.js';
 import type { ManageClientConfig } from './application/ports/in/manage-client-config.js';
 import type { PlaywrightServer } from './application/ports/in/playwright-server.js';
@@ -47,6 +48,10 @@ import type {
 import { ClientConfigService } from './application/services/client-config-service.js';
 import { DossierService } from './application/services/dossier-service.js';
 import { KeyWalkService } from './application/services/key-walk-service.js';
+import {
+  TestSessionService,
+  type TestSessionServiceDeps,
+} from './application/services/test-session-service.js';
 import { NativeInputService } from './application/services/native-input-service.js';
 import { SpeechCaptureService } from './application/services/speech-capture-service.js';
 import { playwrightEndpoint } from './domain/playwright-endpoint.js';
@@ -100,6 +105,18 @@ export function createDossierValidator(): ValidateDossier {
  */
 export function createKeyWalks(input: Pick<NativeInput, 'recordKeys'>): KeyWalks {
   return new KeyWalkService({ input });
+}
+
+/**
+ * A test's speech session and the focus before it, on `speech`
+ * (docs/usage/client.md#playwright-fixture). Only the Playwright fixture uses it; not part of the
+ * library's API.
+ */
+export function createTestSessions(
+  speech: TestSessionServiceDeps['speech'],
+  warn: (message: string) => void,
+): TestSessions {
+  return new TestSessionService({ speech, warn });
 }
 
 /**
