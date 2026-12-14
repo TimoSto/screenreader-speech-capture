@@ -29,7 +29,12 @@ import {
   SpeechTimeoutError,
   SpeechTruncatedError,
 } from '../src/domain/errors.js';
-import { createDossierValidator, createClientConfig, SpeechCaptureClient } from '../src/main.js';
+import {
+  createDossierValidator,
+  createClientConfig,
+  SpeechCaptureClient,
+  createKeyWalks,
+} from '../src/main.js';
 
 /** No config file and no SR_SPEECH_URL from the developer's machine. */
 const env = { SR_SPEECH_CLIENT_CONFIG: '/nonexistent/client.json' };
@@ -60,6 +65,7 @@ async function cli(args: string[]) {
     config: createClientConfig(env),
     speech: (url) => new SpeechCaptureClient({ baseUrl: url, env }),
     input: (url) => new SpeechCaptureClient({ baseUrl: url, env }),
+    walks: createKeyWalks,
     dossiers: createDossierValidator,
     guard: unusedGuard,
     readStdin: () => Promise.resolve(''),
@@ -581,6 +587,7 @@ describe('CLI', () => {
       config: createClientConfig(env),
       speech: (u) => new SpeechCaptureClient({ baseUrl: u, env }),
       input: (u) => new SpeechCaptureClient({ baseUrl: u, env }),
+      walks: createKeyWalks,
       dossiers: createDossierValidator,
       guard: unusedGuard,
       readStdin: () => Promise.resolve(''),

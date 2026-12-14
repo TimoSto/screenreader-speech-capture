@@ -21,6 +21,7 @@ describe('deniedWithoutGuard', () => {
   it.each([
     call('mcp__playwright-vm__browser_snapshot'),
     bash('screenreader-speech-capture-client press Tab --capture --json'),
+    bash('screenreader-speech-capture-client walk Tab --max 5 --expect mcp --json'),
     bash('npx -y @screenreader-speech-capture/client@1.2.0 click --x 1 --y 2'),
     bash('screenreader-speech-capture-client approve https://a.example'),
     bash('cat ~/.local/state/screenreader-speech-capture/skills/approvals.json'),

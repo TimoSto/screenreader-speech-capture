@@ -51,7 +51,7 @@ export function commandHelp(name: string, command: Command): string {
     ...(own.length > 0 ? [`Options:\n  ${own.join('\n  ')}`] : []),
     ...(command.options.some(isTime) ? [TIMES] : []),
     `Global options:\n${globalOptions()}`,
-    ...(name === 'press' ? [keyNames()] : []),
+    ...(name === 'press' || name === 'walk' ? [keyNames()] : []),
     `${EXIT_CODES}\n${name} --help --json describes this command and its --json output.`,
   ];
   return `${sections.join('\n\n')}\n`;
@@ -75,6 +75,7 @@ Typical use (one session per task, then per step):
   focus                            once, and again when focus moved: brings the MCP browser
                                    to the front (fallback: focus --script / --geometry)
   press h --capture --json         a screen reader command and the speech it caused
+  walk Tab --until Submit --json   Tab until a control says Submit, with what each said
   mark step-2                      before an action in another tool (Playwright MCP)
   wait-silence --since mark:step-2 after that action: its speech, then quiet
   text --since mark:step-2 --json  what was said after the marker

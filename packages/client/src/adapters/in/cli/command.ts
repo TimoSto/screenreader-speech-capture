@@ -2,6 +2,7 @@ import type { ManageClientConfig } from '../../../application/ports/in/manage-cl
 import type { NativeInput } from '../../../application/ports/in/native-input.js';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import type { GuardRuns } from '../../../application/ports/in/guard-runs.js';
+import type { KeyWalks } from '../../../application/ports/in/key-walks.js';
 import type { ValidateDossier } from '../../../application/ports/in/validate-dossier.js';
 import type { Option, Values } from './options.js';
 import type { CliCommand, CliOutput } from './output.js';
@@ -16,6 +17,8 @@ export interface CliIo {
   speech: (url: string | undefined) => SpeechCapture;
   /** The same for native input (`click`, `press`). */
   input: (url: string | undefined) => NativeInput;
+  /** Key walks on `input`'s presses (`walk`). */
+  walks: (input: Pick<NativeInput, 'recordKeys'>) => KeyWalks;
   /** Checks a dossier folder (`dossier validate`). */
   dossiers: () => ValidateDossier;
   /** The run guard (`guard`, `approve`). */
@@ -61,6 +64,8 @@ export interface Context {
   speech: () => SpeechCapture;
   /** The native input client, created on first use. */
   input: () => NativeInput;
+  /** The key walks on {@link Context.input}. */
+  walks: () => KeyWalks;
   /**
    * Prints `json` with --json, `text` otherwise. `json` must be what `command`'s schema
    * (`CLI_OUTPUT` in output.ts) describes: the shapes scripts and agents rely on.

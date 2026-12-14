@@ -73,6 +73,7 @@ npx @screenreader-speech-capture/client focus --geometry '<its JSON result>' [--
 npx @screenreader-speech-capture/client click --x 640 --y 12  # native click (negative: --x=-5)
 npx @screenreader-speech-capture/client press "Insert+T"      # native keys, several args = sequence (--delay <time>)
 npx @screenreader-speech-capture/client press h --capture [--first-within 2s] [--quiet-for 500ms] [--timeout 10s] [--settle 0]   # … and print the speech it caused (also click)
+npx @screenreader-speech-capture/client walk Tab --max 10       # press one key again and again, print what each press said (--until <text>)
 npx @screenreader-speech-capture/client tail [--since <seq>]  # live feed until Ctrl+C (NDJSON with --json)
 npx @screenreader-speech-capture/client dossier validate <path>   # check a dossier folder; no bridge needed
 npx @screenreader-speech-capture/client guard declare <url> --mode read-only|test-data [--dossier <dir> --app <app> --environment <env> [--workflow <name>]]   # a skill's run
@@ -118,7 +119,7 @@ your own session, pass its id, or set `SR_SPEECH_SESSION=<id>` where your shell 
 - `speech`, `text` and `wait` read that session unless `--session` or `--all` says otherwise, and
   `wait-silence` looks up its `--since mark:` there,
 - `session end` without an id ends only that session,
-- `clear`, `session delete`, `mark`, `press`, `click` and `tail` ignore it.
+- `clear`, `session delete`, `mark`, `press`, `click`, `walk` and `tail` ignore it.
 
 An empty value is unset, which makes a bare `session end` end whatever session is current again.
 `session end <id>` for a session that isn't current ends nothing: a warning on stderr,
@@ -132,7 +133,7 @@ One rule tells what a command's exit code comes with:
 |---|---|---|
 | `0` | Success. | The command's result. |
 | `1` | An expected outcome that isn't success: a wait timed out, the bridge wasn't ready in time, a dossier folder is invalid. | The command's result, with a `status` that says what happened, and the data seen. |
-| `2`–`4` | Something went wrong. | An [error object](#errors-with---json). |
+| `2`–`4` | Something went wrong. | An [error object](#errors-with---json) (`walk` keeps its [result](#walking-with-a-key), with the error in `cause`). |
 
 The commands that wait put a `status` in their result:
 
@@ -143,10 +144,14 @@ The commands that wait put a `status` in their result:
 | `press` / `click` / `focus --geometry` with `--capture` | `silent`, or `no-speech` when nothing was said | `timeout` (with what was said until then) |
 | `status --wait-ready` | `ready` (with the bridge status) | `not-ready` (with the `reason`) |
 
+`walk` has `walked` instead: `true` with its `steps`, or `false` with exit `1` (or the press's own
+code, [below](#walking-with-a-key)).
+
 `dossier validate` has a `status` too: `valid` (exit `0`) or `invalid` (exit `1`).
 
 Without `--json`, an exit `1` prints nothing on stdout (except `--capture`, which prints what was
-said, and `dossier validate`, which prints the problems) and the message on stderr.
+said, `walk`, which prints the steps, and `dossier validate`, which prints the problems) and the
+message on stderr.
 
 ## Errors with `--json`
 
@@ -236,6 +241,23 @@ to announce (a page load, a dialog). When nothing was said, stdout stays empty (
 and `"entries": []` with `--json`) and stderr says `no speech after the action`. If the speech doesn't pause in time,
 the action has still happened: the command prints what was said until then with
 `"status": "timeout"`, the timeout on stderr, and exits with `1`.
+
+#### Walking with a key
+
+`walk <key>` presses one chord again and again, one recording per press, like the
+[fixture's walk](client.md#walking-with-a-key) without its focus reading. It ends after `--max`
+presses, or with `--until <text>` at the first press that says it (by the rules of `say`: case and
+extra spaces ignored; `--regex`, or `--words` for whole words; `--max` then defaults to 20). One of
+`--max` and `--until` is required. `--expect`, `--no-mark`, `--first-within`, `--quiet-for`,
+`--timeout` and `--settle` apply to every press as for `press --capture`.
+
+It prints one line per step (`1. Email, edit`), or
+`{ "walked": true, "steps": [{ "text", "entries", "truncated", "startSeq", "window" }] }` with
+`--json`. A press that says nothing (`silent`), whose speech doesn't pause (`timeout`) or that
+fails (`failed`), and `--max` presses without the `--until` (`end-not-reached`), end the walk:
+`{ "walked": false, "failure", "press", "message", "steps", "entries" }`, with the steps before.
+It exits with `1`; a failed press exits like a `press` that failed the same way and puts its error
+object into `cause`. The run guard treats `walk <key>` as `press <key>`.
 
 `tail` is for people watching (agents use `wait`, `wait-silence` or `--capture`), not in a console on
 the VM's desktop ([feedback loop](operations.md#speech-text-stays-off-the-console)). It prints each entry as it arrives (`#12 Submit, button`, markers included) until Ctrl+C or

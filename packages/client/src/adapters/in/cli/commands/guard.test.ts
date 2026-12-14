@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { expectCliOutput } from '../../../../../test/cli-output.js';
-import { createDossierValidator, createRunGuard } from '../../../../main.js';
+import { createDossierValidator, createRunGuard, createKeyWalks } from '../../../../main.js';
 import { EXIT, runCli } from '../run.js';
 
 const CLIENT = 'screenreader-speech-capture-client';
@@ -56,6 +56,7 @@ async function cli(args: string[], { stdin = '', tty = false } = {}) {
     input: () => {
       throw new Error('unused');
     },
+    walks: createKeyWalks,
     dossiers: createDossierValidator,
     guard: () => createRunGuard({}, state),
     readStdin: () => Promise.resolve(stdin),
