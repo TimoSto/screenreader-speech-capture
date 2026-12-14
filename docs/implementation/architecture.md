@@ -425,7 +425,8 @@ of extending it, so the service's internals never become public types.
 ### Native input in the client
 
 Native input gets its own in-port, `NativeInput` (`click(point)`, `pressKeys(keys)`,
-`setFocus(page)`), instead of growing `SpeechCapture`: it has a different availability (Windows
+`setFocus(page)`, `focusWindow(geometry)` for a browser without a page, the CLI's
+`focus --geometry`), instead of growing `SpeechCapture`: it has a different availability (Windows
 only, `INPUT_DISABLED`), and users' fakes of `SpeechCapture` shouldn't grow with it. `click` and `pressKeys` work
 in **screen coordinates**. `setFocus` takes a structural `FocusablePage` (`evaluate(expression)`,
 which a Playwright `Page` satisfies) and an optional `FocusTarget` (`boundingBox()`, a `Locator`), so

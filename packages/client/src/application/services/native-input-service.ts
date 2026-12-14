@@ -28,6 +28,8 @@ import type {
   NativeInput,
   PressKeysOptions,
   SetFocusOptions,
+  WindowFocusClick,
+  WindowFocusRecording,
 } from '../ports/in/native-input.js';
 import type { BridgeApi, CaptureRequest, InputCapture, KeyPress } from '../ports/out/bridge-api.js';
 
@@ -70,11 +72,14 @@ export class NativeInputService implements NativeInput {
     options: ClickOptions & InputRecordOptions = {},
   ): Promise<InputRecording> {
     const { button, mark, signal } = options;
-    return this.#record(options, () =>
-      this.#deps.api.captureClick(
-        { x: point.x, y: point.y, button, mark, capture: captureRequest(options) },
-        { signal },
-      ),
+    return this.#record(
+      options,
+      () =>
+        this.#deps.api.captureClick(
+          { x: point.x, y: point.y, button, mark, capture: captureRequest(options) },
+          { signal },
+        ),
+      point,
     );
   }
 
@@ -97,12 +102,26 @@ export class NativeInputService implements NativeInput {
   async #record(
     options: InputRecordOptions,
     capture: () => Promise<InputCapture>,
+    point?: ScreenPoint,
   ): Promise<InputRecording> {
     // Taken before the request: an explicit move made while it runs wins.
     const advance = this.#deps.cursor.track();
-    const result = recording(await capture(), options);
+    const result = recording(await capture(), options, point);
     advance(result.entries.at(-1)?.seq ?? result.startSeq);
     return result;
+  }
+
+  async focusWindow(geometry: unknown, options?: ClickOptions): Promise<WindowFocusClick> {
+    const point = titleBarPoint(geometry);
+    return { ...(await this.click(point, options)), point };
+  }
+
+  async recordFocusWindow(
+    geometry: unknown,
+    options?: ClickOptions & InputRecordOptions,
+  ): Promise<WindowFocusRecording> {
+    const point = titleBarPoint(geometry);
+    return { ...(await this.recordClick(point, options)), point };
   }
 
   async focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow> {
@@ -153,6 +172,11 @@ export class NativeInputService implements NativeInput {
   }
 }
 
+/** Where to click a window, from the geometry its page reported, to bring it to the front. */
+function titleBarPoint(geometry: unknown): ScreenPoint {
+  return clickPoint(parseWindowGeometry(geometry));
+}
+
 function keyPress(
   keys: string | readonly string[],
   { delay, expectedTarget, mark }: PressKeysOptions,
@@ -183,7 +207,12 @@ function inputTime(name: string, ms: number | undefined): number | undefined {
  * The bridge's answer as a recording. A `timeout` answer throws `SpeechTimeoutError`, as `record()`
  * does.
  */
-function recording(capture: InputCapture, options: InputRecordOptions): InputRecording {
+/** The recording of a capture; a timeout rejects, with the click's `point` if there was one. */
+function recording(
+  capture: InputCapture,
+  options: InputRecordOptions,
+  point?: ScreenPoint,
+): InputRecording {
   const truncated = capture.truncated || capture.omitted > 0;
   if (capture.status === 'timeout') {
     throw new SpeechTimeoutError(
@@ -192,7 +221,7 @@ function recording(capture: InputCapture, options: InputRecordOptions): InputRec
         options.timeout ?? CAPTURE_DEFAULTS.timeout,
       ),
       capture.entries,
-      { truncated, startSeq: capture.startSeq, window: capture.window },
+      { truncated, startSeq: capture.startSeq, window: capture.window, point },
     );
   }
   const { status, entries, startSeq, window } = capture;
