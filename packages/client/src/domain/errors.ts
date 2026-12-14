@@ -1,6 +1,6 @@
 import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { describeFocused, type FocusedElement, type WalkStep } from './key-walk.js';
-import type { ForegroundWindow } from './native-input.js';
+import type { ForegroundWindow, ScreenPoint } from './native-input.js';
 import { describePattern, type SayPattern } from './say-pattern.js';
 import { speechText, taggedText, type SpeechEntry } from './speech-entry.js';
 
@@ -22,11 +22,19 @@ export class SpeechTimeoutError extends Error {
   readonly startSeq?: number;
   /** From `recordKeys` / `recordClick`: the window the input went to (`InputResult.window`). */
   readonly window?: ForegroundWindow | null;
+  /** From `recordClick` / `recordFocusWindow`: where the click landed. */
+  readonly point?: ScreenPoint;
 
   constructor(
     message: string,
     readonly entries: SpeechEntry[],
-    { truncated = false, startSeq, hint = TRUNCATED_HINT, window }: SpeechTimeoutDetails = {},
+    {
+      truncated = false,
+      startSeq,
+      hint = TRUNCATED_HINT,
+      window,
+      point,
+    }: SpeechTimeoutDetails = {},
   ) {
     const reason = truncated && hint !== null ? `${message}; ${hint}` : message;
     super(`${reason}. ${seenSpeech(entries)}`);
@@ -34,6 +42,7 @@ export class SpeechTimeoutError extends Error {
     this.truncated = truncated;
     if (startSeq !== undefined) this.startSeq = startSeq;
     if (window !== undefined) this.window = window;
+    if (point !== undefined) this.point = point;
   }
 }
 
@@ -50,6 +59,8 @@ export interface SpeechTimeoutDetails {
   hint?: string | null | undefined;
   /** From `recordKeys` / `recordClick`: the window the input went to (`InputResult.window`). */
   window?: ForegroundWindow | null | undefined;
+  /** From `recordClick` / `recordFocusWindow`: where the click landed. */
+  point?: ScreenPoint | undefined;
 }
 
 function seenSpeech(entries: SpeechEntry[]): string {

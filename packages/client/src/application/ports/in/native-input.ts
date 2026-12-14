@@ -73,6 +73,17 @@ export interface InputRecording extends InputResult {
   startSeq: number;
 }
 
+/** The click of `focusWindow`: where it landed, and the window that was in front before it. */
+export interface WindowFocusClick extends InputResult {
+  /** The middle of the window's title bar, in physical pixels. */
+  point: ScreenPoint;
+}
+
+/** `focusWindow` with the speech the click caused, as `recordClick` records it. */
+export interface WindowFocusRecording extends InputRecording {
+  point: ScreenPoint;
+}
+
 /** The element `setFocus` clicks in the middle of, for example a Playwright `Locator`. */
 export interface FocusTarget {
   boundingBox(): Promise<ElementBox | null>;
@@ -148,6 +159,18 @@ export interface NativeInput {
    * With `reload`, the click goes to the corner of the page content and the page is reloaded.
    */
   setFocus(page: FocusablePage, options?: SetFocusOptions): Promise<void>;
+  /**
+   * `setFocus` for a browser the client has no page of, for example Playwright MCP's: clicks the
+   * middle of the title bar of the window whose geometry the page reported, the result of
+   * evaluating `READ_GEOMETRY_SCRIPT` in it (`focus --script` prints it as a function). Rejects
+   * with `FocusError` when `geometry` isn't such a result, before anything is sent.
+   */
+  focusWindow(geometry: unknown, options?: ClickOptions): Promise<WindowFocusClick>;
+  /** `focusWindow` that records the speech the click causes, like `recordClick`. */
+  recordFocusWindow(
+    geometry: unknown,
+    options?: ClickOptions & InputRecordOptions,
+  ): Promise<WindowFocusRecording>;
   /**
    * Asks the bridge to bring the page's window to the front
    * (docs/usage/native-input.md#bringing-the-browser-to-the-front): puts a marker into

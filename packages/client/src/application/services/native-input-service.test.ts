@@ -328,6 +328,39 @@ describe('cancelling setFocus', () => {
   });
 });
 
+describe('focusWindow', () => {
+  // The middle of the top edge, 12 CSS pixels down: inside the title bar.
+  const titleBar = { x: 600, y: 62 };
+
+  it('clicks the middle of the title bar and says where', async () => {
+    const { api, service } = setup();
+    expect(await service.focusWindow(geometry)).toMatchObject({ point: titleBar });
+    expect(api.calls).toEqual(['click left 600,62']);
+  });
+
+  it('refuses what is not a window geometry before sending anything', async () => {
+    const { api, service } = setup();
+    await expect(service.focusWindow({ screenX: 0 })).rejects.toBeInstanceOf(FocusError);
+    await expect(service.recordFocusWindow('nope')).rejects.toBeInstanceOf(FocusError);
+    expect(api.calls).toEqual([]);
+  });
+
+  it('records the speech of the click, with the point', async () => {
+    const { api, clock, service } = setup();
+    clock.at(10, () => api.speak('Chromium'));
+    const recording = await service.recordFocusWindow(geometry);
+    expect(recording).toMatchObject({ point: titleBar, status: 'silent', text: 'Chromium' });
+  });
+
+  it('puts the point on the timeout error, since the click has happened', async () => {
+    const { api, clock, service } = setup();
+    for (let t = 10; t <= 500; t += 10) clock.at(t, () => api.speak('busy'));
+    await expect(
+      service.recordFocusWindow(geometry, { quietFor: 100, timeout: 300 }),
+    ).rejects.toMatchObject({ name: 'SpeechTimeoutError', point: titleBar });
+  });
+});
+
 describe('setFocus with reload', () => {
   it('lets the bridge bring the window to the front: no click, no reload', async () => {
     const { api, service } = setup('1.21');

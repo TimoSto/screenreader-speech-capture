@@ -1123,6 +1123,19 @@ describe('native input commands', () => {
     });
   });
 
+  it('focus --geometry --capture still says where it clicked when the speech does not pause', async () => {
+    const fake = fakeSpeech();
+    for (let t = 10; t <= 2000; t += 10) fake.clock.at(t, () => fake.api.speak('busy'));
+    const args = ['focus', '--geometry', JSON.stringify(GEOMETRY), '--capture'];
+    const result = await cli([...args, '--quiet-for', '100', '--timeout', '300', '--json'], fake);
+    expect(result.code).toBe(EXIT.timeout);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      focused: true,
+      point: clickPoint(GEOMETRY),
+      status: 'timeout',
+    });
+  });
+
   it.each([
     [['focus', '--capture']],
     [['focus', '--quiet-for', '100']],

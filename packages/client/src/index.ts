@@ -45,6 +45,8 @@ export type {
   NativeInput,
   PressKeysOptions,
   SetFocusOptions,
+  WindowFocusClick,
+  WindowFocusRecording,
 } from './application/ports/in/native-input.js';
 export {
   type ElementBox,
@@ -53,6 +55,7 @@ export {
   type ForegroundWindow,
   type InputResult,
   type MouseButton,
+  READ_GEOMETRY_SCRIPT,
   type ScreenPoint,
 } from './domain/native-input.js';
 export { DEFAULT_BRIDGE_URL, normalizeBridgeUrl, URL_ENV } from './domain/bridge-url.js';
