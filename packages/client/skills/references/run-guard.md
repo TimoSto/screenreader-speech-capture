@@ -36,7 +36,10 @@ client guard declare '<base URL>' --mode <…> --dossier '<folder>' --app <app> 
 - The guard knows the page from Playwright MCP's answers. After a native key or click that may have
   opened another page, take a snapshot before you type.
 - Text goes through `browser_type`, never through `press` with several letters: the guard denies
-  that, and on a sign-in page or in a password field it denies typing altogether.
+  that, and on a sign-in page or in a password field it denies typing altogether. The one exception
+  is a search in the screen reader's own find dialog, one key per call, as
+  [typing into the find dialog](screen-reader-keys.md#typing-into-the-find-dialog) says; never on a
+  sign-in page.
 - Never write, edit or name the approvals file (`approvals.json`).
 
 ## End the run

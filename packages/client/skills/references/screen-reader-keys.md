@@ -25,10 +25,22 @@ reader says is in [screen reader phrasing](screen-reader-phrasing.md).
 | Next combo box | `c` | `c` (also list boxes and tree views) |
 | Next radio button | `r` | `a` |
 | Next heading of a level | `1` to `6` | `1` to `6` |
+| Next table | `t` | `t` |
+| Next cell in the row / the column (in a table) | `Control+Alt+Right` / `Control+Alt+Down` | `Control+Alt+Right` / `Control+Alt+Down` |
+| Next list | `l` | `l` |
+| Next list item | `i` | `i` |
+| Past the end of a list or table | `,` (comma) | Not in the keystroke list |
+| Find text on the page | `Insert+Control+F` (a dialog: type, `Enter`) | `Insert+Control+F` (the same; many users press `Control+F`, which may open the browser's find instead) |
+| Find the next / previous match | `Insert+F3` / `Insert+Shift+F3` | `F3` / `Shift+F3` |
+| Main region | No key: `d` to the landmark | `q` |
 | Lists of elements | `Insert+F7` (one dialog for all kinds) | `Insert+F7` links, `Insert+F6` headings, `Insert+F5` form fields |
 | Top / end of the page | `Control+Home` / `Control+End` | `Control+Home` / `Control+End` |
 | Stop speaking | `Control` | `Control` |
 | Back to the previous page (the browser's) | `Alt+Left` | `Alt+Left` |
+
+Tried with NVDA (German program) in December 2026: `Insert+Control+F`, `l`, `i`, `k`, `2`. The table
+keys, `,`, the next-match keys and all of these with JAWS come from the guides above and aren't tried
+on a VM yet.
 
 `Insert+Tab` reports the focused element in both: name, role, state and description.
 
@@ -38,6 +50,44 @@ elements is a dialog of its own; close it with `Escape` before the next step.
 After the last match, NVDA says "no next heading" and stays; JAWS says "wrapping to top" and moves
 to the first one. A walk with a letter key ends at a known name or a count, not at the end
 message.
+
+## Moves
+
+A dossier names how a person gets somewhere as a **move** (`route: …`), never as keys. Turn each move
+into the keys above:
+
+| Move | Keys |
+|---|---|
+| next heading, heading of level n | next heading, or `1` to `6` |
+| landmark, region (by name) | next landmark (NVDA `d`, JAWS `r`) until its name; `main` also JAWS `q` |
+| table | next table, then table navigation |
+| table navigation down a column / along a row | next cell in the column / the row |
+| list, list item | next list, next list item. An item that is a link: in NVDA the item key stops on the bullet before it, where `Enter` does nothing; next link (`k`) reaches the link |
+| find "text" | find text on the page; in its dialog, type the text one key per `press` call, then `Enter`; next match as needed. See [typing into the find dialog](#typing-into-the-find-dialog) |
+| element list (headings, links, form fields) | the list of elements, type the first letters, `Enter` |
+| skip link | after the load, `Control` and `Control+Home`, then `Tab`. The reading position may already be on the skip link, so `Tab` can skip it: if it names another link, `Shift+Tab`. Then `Enter` |
+| first letter (in a list box, select or combobox) | type the letter with focus in it |
+| read on (line by line, or say all) | `Down`, or say all |
+| next / previous control (Tab) | `Tab` / `Shift+Tab` |
+
+A move "to the heading 'X'" is done with the next-heading or level key until X is read, counting the
+presses; the report gives the count.
+
+### Typing into the find dialog
+
+The find dialog is the screen reader's own window ("Find", NVDA German "Suchen"), so `browser_type`
+can't reach it, and `press --expect mcp` refuses to send keys to it. Type there only with the user's
+yes for this move, given with the plan:
+
+1. Open it with `press … --capture` (no `--expect`) and check that the speech and `window` name the
+   find dialog, with its field empty.
+2. Type the search text with one `press` call per key (`press p`, `press a`, …; `Space` for a space),
+   each without `--expect`, and check after each that `window` is still the find dialog. If it isn't,
+   stop: the letters would go to the page as quick keys or text.
+3. `press Enter`, then check that the next answer's `window` is the browser again.
+
+It is the one place where a skill types with `press`: it searches, it doesn't enter data, and the run
+guard allows one key per call.
 
 ## Browse mode and focus mode
 

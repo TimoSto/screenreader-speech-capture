@@ -5,17 +5,25 @@ page: loans
 # Extend a loan
 
 A member wants to keep a book longer. Start signed in as the test member, with a loan that was not
-extended yet.
+extended yet, on the freshly loaded page.
 
 ## Steps
 
 1. Load the page. It is called "My loans" (source: visible UI).
-2. Find the table "Current loans". It has 3 columns (source: visible UI).
-3. Find the overdue loan. Its row shows the title, the date and that it is overdue (source: user).
-4. Activate "Extend" in that row. "Extended until" with the new date appears, and the person can go on
-   with the next row (source: spec "Loans", section 2).
+2. Jump to the heading "Current loans" (route: heading level 2). The table "Current loans" follows, with
+   3 columns (source: visible UI).
+3. Move into the table and down the "Due" column to the overdue loan (route: table navigation down
+   the column). On each row the person learns the due date, whether the loan is overdue and, from the
+   row's title, which book it is (source: user).
+4. Move along the row to "Extend" and activate it (route: table navigation along the row; Tab route:
+   next control from the field "Search my loans"). "Extended until" with the new date appears in the row, and the person can tell
+   which book it belongs to (source: spec "Loans", section 2). Nobody must miss it: it is the only
+   confirmation.
+5. Go on to the next loan. The person is still in the table at the same row, not back at the top of the
+   page (route: table navigation down the column) (source: user).
 
 ## Pass criteria
 
-The member can tell which loan is overdue, extend it with the keyboard alone, and learns the new date
-without searching for it.
+From the top of the page, the member reaches the loans table in a few moves, can tell which loan is
+overdue while moving through the rows, extends it with the keyboard alone, learns the new date without
+searching for it, and stays in the table.

@@ -7,7 +7,32 @@ path: /WAI/standards-guidelines/wcag/
 An information page for people who want the technical standard, such as web developers and makers of
 authoring or testing tools. They get an overview and go on to the right document.
 
-**Page title:** starts with "WCAG 2 Overview", then the names of the site.
+## Structure
+
+- **Page title:** starts with "WCAG 2 Overview", then the names of the site.
+- **Regions**, top to bottom: the top bar with the options below; the site's header with the search
+  and the main navigation; the breadcrumb; the article; the sidebar beside it; the footer.
+- **Skip link:** "Skip to Content", the first link of the page, leads to the article.
+- **Headings of the article**, with their levels:
+
+  1. WCAG 2 Overview
+     2. Summary
+     2. Introduction
+     2. Who WCAG is for
+     2. What is in WCAG 2
+        3. Supporting material and supplemental guidance
+     2. WCAG 2.0, 2.1, 2.2
+     2. Translations
+     2. ISO/IEC 40500, EAA, EN 301 549
+     2. Who develops WCAG
+     2. More about WCAG
+        3. Frequently asked questions (FAQ)
+        3. JSON machine-readable files
+        3. WCAG 3
+     2. Help improve this page
+
+- **Where workflows start:** finding a section starts at "Page Contents" in the article's summary;
+  the options start at the top of the page.
 
 ## Top bar
 
@@ -22,24 +47,6 @@ authoring or testing tools. They get an overview and go on to the right document
   Locator: `#showoptions`.
 
 ## Article
-
-Headings, in order:
-
-1. WCAG 2 Overview
-   2. Summary
-   2. Introduction
-   2. Who WCAG is for
-   2. What is in WCAG 2
-      3. Supporting material and supplemental guidance
-   2. WCAG 2.0, 2.1, 2.2
-   2. Translations
-   2. ISO/IEC 40500, EAA, EN 301 549
-   2. Who develops WCAG
-   2. More about WCAG
-      3. Frequently asked questions (FAQ)
-      3. JSON machine-readable files
-      3. WCAG 3
-   2. Help improve this page
 
 - **Summary:** what the page is about, and quick links to the most used documents.
 - **"Page Contents":** 8 links, one for each section from "Introduction" to "More about WCAG".

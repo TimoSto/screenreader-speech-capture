@@ -35,8 +35,23 @@ production host the user named. If the sign-in path differs per language, list e
 ## Page
 
 Describe what a user should get, not the markup. Useful headings for a page with more than a few
-controls: page title and landmarks, heading outline, controls, what changes and who must not miss it,
-start state and test data, known and accepted. Leave out what a shared note says.
+controls: structure, controls, what changes and who must not miss it, start state and test data, known
+and accepted. Leave out what a shared note says.
+
+**`## Structure`** is the map a screen reader user finds the way by, so every page has one. Take it
+from what the screenshot shows (sizes, boxes, bars), a spec or the user, never from the tree:
+
+- the page title;
+- the heading outline with the levels it should have, as an indented list;
+- the regions (a top bar, a search, a navigation, the main content, a sidebar) and what each holds;
+- skip links and where they lead;
+- for each table its caption or heading, its column headers and the column that names a row;
+- where each workflow starts ("Extending starts at the heading 'Current loans'").
+
+Where the screenshot leaves it open (bold text above a group: a heading or not, and which level? a box:
+a region?), propose an answer from how the page looks and let the user decide. They may also want a
+heading or region the page doesn't show today: write it as their requirement (source: user). The
+structure says what should be there; whether a screen reader can jump to it is the audit's to find.
 
 Name a control by its visible label and where it is. Where that doesn't settle which element is meant
 (an icon without text, two "Save" buttons, a label that differs from the name in the tree), add a
@@ -52,6 +67,10 @@ generated id (`:r3:`, `mui-1042`), a class or a position: an XPath breaks with t
 and then points at the wrong control. Say where the control is instead. Workflows use the control's
 name from the page file and don't repeat the locator.
 
+What a repeated control must make clear, write as an outcome: "the person can tell which book each
+'Extend' belongs to, by `Tab` and by table navigation", not the name it should have, unless a spec or
+the user demands one.
+
 ## Workflow
 
 Needs a `## Steps` section with a numbered list. Each step is one action and its **outcome**: what is
@@ -60,8 +79,21 @@ there or what has changed afterwards, with the source.
 ```markdown
 3. Activate "Save" with the name empty. The message "Enter a name" appears under the field, nothing is
    saved, and the person goes on in the field (source: visible UI, user).
+4. Jump to the table "Members" (route: next table) and down its "Name" column to the new member
+   (route: table navigation). Its row shows the role (source: visible UI).
 ```
 
+- **Say how a person gets there** when a step moves to something: `(route: …)`, the move an
+  experienced screen reader user makes, never keys. Moves: next heading or a heading level, a
+  landmark or region, the table and table navigation (down a column, along a row), a list, find a
+  text, an element list, a skip link, a first letter in a list, reading on, the next or previous
+  control (`Tab`). "Jump to the heading "Current
+  loans" (route: heading level 2)." Where reaching it by `Tab` matters too (a form, a person new to
+  screen readers), add `Tab route: …`. The run maps moves to keys.
+- **Say where the person continues** after a step that ends away from where it started (a row is gone,
+  a dialog closed, the page updated, a form was rejected), and the known place they would jump back to.
+  After a rejected form: where focus goes, and how each error is found if it doesn't (an error
+  summary with links to the fields, the field with its message).
 - **Say what happens, not how it sounds.** "The language links disappear", not "collapsed is announced".
   The audit knows that names, roles, states and changes must be announced, and derives it.
 - **Mark what matters** where the outcome doesn't show it: "Nobody must miss this message: it is gone

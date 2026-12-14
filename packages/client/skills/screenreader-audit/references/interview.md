@@ -30,8 +30,13 @@ dossier.
   meaning (`--regex` or `--normalize`), not exact strings.
 - **UI language**: the language the page shows, if it can switch. It is not the screen reader's
   program language, and the report records both.
-- **Navigation style**: sequential Tab/keyboard flow, screen reader browse mode (headings/landmarks/
-  forms), or both?
+- **Getting around**: for each step that moves to something, the route an experienced user would
+  take: a heading or its level, a landmark, the table and table navigation, find, an element list
+  ([moves](../../references/screen-reader-keys.md#moves)). Propose it from the visible page and let the
+  user confirm. Ask whether the way by `Tab` matters too, for people new to screen readers or a form,
+  and plan both where it does.
+- **Errors**: after a rejected form, where does focus go, and how should someone find each error if it
+  doesn't?
 - **Outcomes**: what happens at each important step, and which change must nobody miss? Where does someone
   continue when several places make sense? Don't ask what should be announced: derive it
   ([judging](../../references/judging.md#from-outcome-to-announcement)). Is a wording or an announcement mandatory, for
