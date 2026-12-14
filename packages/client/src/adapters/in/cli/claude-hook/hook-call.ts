@@ -185,6 +185,8 @@ function bashCall(command: string): PreToolCall {
     if (name === 'press') {
       actions.push({ kind: 'press', keys: [sub ?? '', ...rest].filter((key) => key !== '') });
     }
+    // A walk presses its one key again and again; to the guard it is that press.
+    if (name === 'walk') actions.push({ kind: 'press', keys: sub === undefined ? [] : [sub] });
     if (name === 'guard' && (sub === 'declare' || sub === 'end')) {
       const plain = all.length === 1 && tokens.every((t) => 'word' in t) && !command.includes('$(');
       if (!plain)

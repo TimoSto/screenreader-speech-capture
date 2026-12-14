@@ -210,6 +210,61 @@ const sentTo = {
   ),
 };
 
+/** What a failed command, or a walk's failed press, says about its error. */
+const errorObject = v.object({
+  type: v.pipe(
+    v.picklist([
+      'UsageError',
+      'ClientConfigError',
+      'DossierReadError',
+      'GuardError',
+      'BridgeUnreachableError',
+      'BridgeHttpError',
+      'IncompatibleBridgeError',
+      'InternalError',
+    ]),
+    v.description(
+      'What went wrong; the exit code follows from it. `InternalError` is a bug in the client.',
+    ),
+  ),
+  message: v.string(),
+  status: v.pipe(
+    v.optional(integer(100)),
+    v.description('`BridgeHttpError` only: the HTTP status.'),
+  ),
+  code: v.pipe(
+    v.optional(v.string()),
+    v.description(
+      '`BridgeHttpError` only: the error code, for example `INPUT_DISABLED`. New codes may appear.',
+    ),
+  ),
+  details: v.pipe(
+    v.optional(v.record(v.string(), v.unknown())),
+    v.description('`BridgeHttpError` only, if the bridge sent them, for example `field`.'),
+  ),
+  inputMayHaveBeenSent: v.pipe(
+    v.optional(v.boolean()),
+    v.description(
+      '`BridgeUnreachableError` of `press` or `click` only: the keys or the click may have ' +
+        'reached the bridge. Check what happened before sending them again. A ' +
+        '`BridgeUnreachableError` without it: nothing was sent.',
+    ),
+  ),
+});
+
+const walkSteps = v.pipe(
+  v.array(
+    v.object({
+      text: v.pipe(v.string(), v.description('What the press said.')),
+      entries: v.array(SpeechEntryOutput),
+      truncated: v.pipe(v.boolean(), v.description(TRUNCATED_READ)),
+      startSeq: v.pipe(integer(0), v.description('The last `seq` before the press.')),
+      ...sentTo,
+    }),
+  ),
+  v.description('The presses that said something, oldest first.'),
+);
+
 /** What `press` / `click --capture` add: the speech the action caused. */
 const captured = {
   entries: v.pipe(
@@ -365,6 +420,31 @@ export const CLI_OUTPUT = {
     v.object({ focused: v.literal(true), point: focusPoint }),
     v.object({ focused: v.literal(true), point: focusPoint, ...captured }),
   ]),
+  walk: v.union([
+    v.object({ walked: v.literal(true), steps: walkSteps }),
+    v.object({
+      walked: v.literal(false),
+      failure: v.pipe(
+        v.picklist(['silent', 'timeout', 'failed', 'end-not-reached', 'mismatch']),
+        v.description(
+          'Why the walk stopped: a press said nothing (`silent`), its speech went on until ' +
+            '--timeout (`timeout`), it failed (`failed`, see `cause`), or `max` presses passed ' +
+            'without --until (`end-not-reached`). `mismatch` is only the library’s `expectWalk`.',
+        ),
+      ),
+      press: v.pipe(integer(1), v.description('The press that stopped the walk, from 1.')),
+      message: v.string(),
+      steps: walkSteps,
+      entries: v.pipe(
+        v.array(SpeechEntryOutput),
+        v.description('With `timeout`: what the last press said until then.'),
+      ),
+      cause: v.pipe(
+        v.optional(errorObject),
+        v.description('With `failed`: the error of the press.'),
+      ),
+    }),
+  ]),
   press: v.union([
     v.object({ pressed: v.literal(true), ...sentTo }),
     v.object({ pressed: v.literal(true), ...captured, ...sentTo }),
@@ -450,46 +530,7 @@ export const CLI_OUTPUT = {
  */
 export const CliErrorOutput = v.pipe(
   v.object({
-    error: v.object({
-      type: v.pipe(
-        v.picklist([
-          'UsageError',
-          'ClientConfigError',
-          'DossierReadError',
-          'GuardError',
-          'BridgeUnreachableError',
-          'BridgeHttpError',
-          'IncompatibleBridgeError',
-          'InternalError',
-        ]),
-        v.description(
-          'What went wrong; the exit code follows from it. `InternalError` is a bug in the client.',
-        ),
-      ),
-      message: v.string(),
-      status: v.pipe(
-        v.optional(integer(100)),
-        v.description('`BridgeHttpError` only: the HTTP status.'),
-      ),
-      code: v.pipe(
-        v.optional(v.string()),
-        v.description(
-          '`BridgeHttpError` only: the error code, for example `INPUT_DISABLED`. New codes may appear.',
-        ),
-      ),
-      details: v.pipe(
-        v.optional(v.record(v.string(), v.unknown())),
-        v.description('`BridgeHttpError` only, if the bridge sent them, for example `field`.'),
-      ),
-      inputMayHaveBeenSent: v.pipe(
-        v.optional(v.boolean()),
-        v.description(
-          '`BridgeUnreachableError` of `press` or `click` only: the keys or the click may have ' +
-            'reached the bridge. Check what happened before sending them again. A ' +
-            '`BridgeUnreachableError` without it: nothing was sent.',
-        ),
-      ),
-    }),
+    error: errorObject,
   }),
   v.description('A failed command (exit code 2 to 4).'),
 );
