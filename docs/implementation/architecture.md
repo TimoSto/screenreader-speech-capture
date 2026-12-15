@@ -535,6 +535,8 @@ the speech store, which the monitor page re-opens whenever the selected scope ch
   sessions store with it while rendering, so the server's HTML has the list. `HttpSessionsApi.list`
   re-reads it through `GET /ui/api/sessions` (every 3 s, and after a start, end or delete). The load
   also reads the cookie that says whether the pane is collapsed, so the HTML has the pane as it stays.
+  Both answers carry the time on the bridge's machine (`readSessionsState`): durations and the tint of
+  new rows follow that clock (`bridgeNow`), as the browser's can differ from it.
 - **Failures**: a load goes without what the bridge didn't give it (`orNull`), and the page says so; a
   bug in the UI fails the page and is logged. `BridgeApi` warns in the bridge log when the bridge is not
   reachable or an answer doesn't match its schema (the endpoint and the field, never the value),

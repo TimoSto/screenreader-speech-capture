@@ -1,5 +1,5 @@
-import type { SessionsApi } from '#lib/core/sessions.js';
-import type { SessionDto, SessionListDto } from '@screenreader-speech-capture/shared';
+import type { SessionsApi, SessionsState } from '#lib/core/sessions.js';
+import type { SessionDto } from '@screenreader-speech-capture/shared';
 
 /** How often the list is read again, so entry counts and sessions of other clients show up. */
 const REFRESH_MS = 3000;
@@ -13,14 +13,19 @@ export function createSessionsStore(api: SessionsApi) {
   let loaded = $state(false);
   let now = $state(Date.now());
   let inFlight: Promise<void> | null = null;
+  /** How far the bridge's clock is ahead of this one. Every list corrects it. */
+  let ahead = 0;
 
-  function apply(list: SessionListDto, at = Date.now()): void {
+  function apply(list: SessionsState): void {
     sessions = list.sessions;
     currentId = list.currentId;
     outsideEntries = list.outsideEntries;
-    now = at;
+    now = list.now;
+    ahead = list.now - Date.now();
     loaded = true;
   }
+
+  const bridgeNow = (): number => Date.now() + ahead;
 
   function read(): Promise<void> {
     if (inFlight) return inFlight;
@@ -63,17 +68,22 @@ export function createSessionsStore(api: SessionsApi) {
     get reachable() {
       return reachable;
     },
-    /** Epoch ms, ticking once a second while a session is live (for its duration). */
+    /** The bridge's clock (epoch ms), not reactive: for judging something as it arrives. */
+    bridgeNow,
+    /** The bridge's clock (epoch ms), ticking once a second while a session is live (for its duration). */
     get now() {
       return now;
     },
     /**
-     * Shows the list the page's load read (`now`: when it was read), before any request of its
-     * own. Call it while the page renders, on the server too: the stores are per request, so the
-     * server's HTML and the first browser render agree. Does nothing once a list is shown.
+     * Shows the list the page's load read, before any request of its own. Call it while the page
+     * renders, on the server too: the stores are per request, so the server's HTML and the first
+     * browser render agree. It replaces a list from an earlier visit, or the page would first open
+     * the session that was current then; `null` (the load failed) changes nothing.
      */
-    seed(list: SessionListDto | null, at: number): void {
-      if (list !== null && !loaded) apply(list, at);
+    seed(list: SessionsState | null): void {
+      if (list === null) return;
+      apply(list);
+      reachable = true;
     },
     /**
      * Reads the list and keeps it fresh. Call it in the browser only. Returns the function that
@@ -82,7 +92,7 @@ export function createSessionsStore(api: SessionsApi) {
     init(): () => void {
       void read();
       const tick = setInterval(() => {
-        if (currentId !== null) now = Date.now();
+        if (currentId !== null) now = bridgeNow();
       }, 1000);
       const refresh = setInterval(() => void read(), REFRESH_MS);
       return () => {

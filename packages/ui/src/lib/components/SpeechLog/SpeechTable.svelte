@@ -10,9 +10,11 @@
     gaps?: readonly number[];
     /** A gap row after the last entry. */
     gapPending?: boolean;
+    /** The bridge's clock (epoch ms), which `receivedAt` is from. */
+    bridgeNow?: () => number;
   };
 
-  let { entries, gaps = [], gapPending = false }: Props = $props();
+  let { entries, gaps = [], gapPending = false, bridgeNow = Date.now }: Props = $props();
 
   const helpId = $props.id();
 
@@ -24,7 +26,7 @@
   /** A row that arrived this recently gets the tint that fades out (see `--app-new-row-ms`). */
   const FRESH_MS = 2000;
   const fresh = (entry: SpeechEntryDto): boolean =>
-    Date.now() - Date.parse(entry.receivedAt) < FRESH_MS;
+    bridgeNow() - Date.parse(entry.receivedAt) < FRESH_MS;
 </script>
 
 <!-- Hidden: only read as the table's description, not as text of its own. -->

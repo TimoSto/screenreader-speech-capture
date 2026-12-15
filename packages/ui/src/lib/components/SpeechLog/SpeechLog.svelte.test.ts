@@ -192,6 +192,14 @@ describe('SpeechLog', () => {
     target.remove();
   });
 
+  it("tints the rows that just arrived by the bridge's clock", async () => {
+    const at = Date.parse('2026-11-12T09:00:10.000Z');
+    const entries = [entry(1), entry(2, { receivedAt: new Date(at - 1000).toISOString() })];
+    await render(SpeechLog, props({ entries, bridgeNow: () => at }));
+    const rows = [...document.querySelectorAll('tbody tr')];
+    expect(rows.map((row) => row.classList.contains('fresh'))).toEqual([false, true]);
+  });
+
   it('shows an empty state without entries', async () => {
     await render(SpeechLog, props({ entries: [] }));
     await expect.element(page.getByText('No speech yet')).toBeVisible();
