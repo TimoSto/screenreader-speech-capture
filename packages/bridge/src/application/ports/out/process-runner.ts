@@ -8,13 +8,25 @@ export interface ProcessExit {
   failure?: string;
 }
 
+/**
+ * What `kill` achieved: `ended`, the process has exited, and its tree was ended as far as the
+ * platform allows. On Windows that is the tree under a process that is still running: the children
+ * of one that ended on its own can't be found any more
+ * (docs/implementation/decisions.md#child-process-trees-are-killed-by-the-bridge-not-the-os).
+ * `gave-up`, the process still runs after the time `kill` gets.
+ */
+export type KillOutcome = 'ended' | 'gave-up';
+
 export interface RunningProcess {
   /** `null` if it never started. */
   readonly pid: number | null;
   /** Resolves once it has ended. Never rejects. */
   readonly exited: Promise<ProcessExit>;
-  /** Ends it and every process it started, also after it ended itself. Never rejects. */
-  kill(): Promise<void>;
+  /**
+   * Ends it and the processes it started, also after it ended itself (see {@link KillOutcome}).
+   * Never rejects. A process that could not be ended stays one the bridge ends on a forced exit.
+   */
+  kill(): Promise<KillOutcome>;
 }
 
 /** The program of one child service, as processes of the operating system. */

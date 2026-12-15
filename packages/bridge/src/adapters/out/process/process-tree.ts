@@ -2,6 +2,7 @@ import { execFile, spawnSync, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import readline from 'node:readline';
 import type { Logger } from '../../../application/ports/out/logger.js';
+import type { KillOutcome } from '../../../application/ports/out/process-runner.js';
 
 /** How long the process group gets after `SIGTERM` before `SIGKILL` (not on Windows). */
 const TERM_GRACE_MS = 3000;
@@ -127,15 +128,20 @@ export class ProcessTrees {
  * the orphans of a child that already died are not hunted down, see
  * docs/implementation/decisions.md#child-process-trees-are-killed-by-the-bridge-not-the-os).
  * Elsewhere `SIGTERM` to the process group, then `SIGKILL` to whatever is left. Resolves
- * once `child` has exited, or after a deadline if it can't be killed. Never rejects.
+ * once `child` has exited (`ended`), or after a deadline if it can't be killed (`gave-up`: it stays
+ * tracked in `trees`, so a forced exit tries again). Never rejects.
  * `child` must have been spawned with `treeSpawnOptions`.
  */
-export async function killTree(child: ChildProcess, options: KillTreeOptions = {}): Promise<void> {
+export async function killTree(
+  child: ChildProcess,
+  options: KillTreeOptions = {},
+): Promise<KillOutcome> {
   const { platform = process.platform, toolTimeoutMs = TOOL_TIMEOUT_MS } = options;
   const { exitTimeoutMs = TOOL_TIMEOUT_MS, exec: run = exec, trees } = options;
   const { pid } = child;
+  let outcome: KillOutcome = 'ended';
   try {
-    if (pid === undefined) return;
+    if (pid === undefined) return outcome;
     const exited = hasExited(child) ? Promise.resolve() : once(child, 'exit');
 
     if (platform === 'win32') {
@@ -143,16 +149,17 @@ export async function killTree(child: ChildProcess, options: KillTreeOptions = {
         await run('taskkill', ['/T', '/F', '/PID', String(pid)], toolTimeoutMs);
       }
       await within(exited, exitTimeoutMs);
-      return;
+    } else {
+      killGroup(pid, 'SIGTERM');
+      await within(exited, TERM_GRACE_MS);
+      // Children that outlived their parent, or the parent itself after the grace period.
+      killGroup(pid, 'SIGKILL');
+      await within(exited, exitTimeoutMs);
     }
-
-    killGroup(pid, 'SIGTERM');
-    await within(exited, TERM_GRACE_MS);
-    // Children that outlived their parent, or the parent itself after the grace period.
-    killGroup(pid, 'SIGKILL');
-    await within(exited, exitTimeoutMs);
+    outcome = hasExited(child) ? 'ended' : 'gave-up';
+    return outcome;
   } finally {
-    trees?.release(child);
+    if (outcome === 'ended') trees?.release(child);
   }
 }
 

@@ -150,6 +150,43 @@ describe('SupervisedService', () => {
     });
   });
 
+  it('counts a process it cannot kill after the readiness timeout as a crash', async () => {
+    const { service, runner, clock, logger, start } = setup((runner) => {
+      runner.opensPort = false;
+      runner.onSpawn = (process) => (process.stuck = true);
+    });
+    await start();
+    await clock.advance(READY_TIMEOUT_MS + 200);
+    expect(service.status()).toMatchObject({
+      state: 'crashed',
+      lastError: 'did not open port 3000 in time',
+    });
+    expect(logger.lines).toContain(
+      'error playwright: could not end the process (pid 100), it may still be running',
+    );
+    // Its exit, if it ever comes, is not a second crash.
+    runner.processes[0]!.end({ code: 1 });
+    await clock.advance(0);
+    expect(service.status().restarts).toBe(0);
+    expect(logger.lines.filter((line) => line.includes('crashes in a row'))).toEqual([]);
+  });
+
+  it('says on stop that a process could not be ended', async () => {
+    const { service, runner, clock, logger, start } = setup((runner) => {
+      runner.onSpawn = (process) => (process.stuck = true);
+    });
+    await start();
+    await clock.advance(200);
+    await service.stop();
+    expect(service.status().state).toBe('stopped');
+    expect(logger.lines).toEqual(
+      expect.arrayContaining([
+        'info playwright stopped',
+        'error playwright: could not end the process (pid 100), it may still be running',
+      ]),
+    );
+  });
+
   it('spawns nothing when stopped during the preparation', async () => {
     let done!: () => void;
     const { service, runner, clock, start } = setup((runner) => {

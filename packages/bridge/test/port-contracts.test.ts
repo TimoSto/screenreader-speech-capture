@@ -342,7 +342,7 @@ describe.each<[string, RunnerSubject]>([
   async function spawnOn(runner: ProcessRunner, port: number) {
     const spawn = await runner.prepare({ port, version: '1' }, new AbortController().signal);
     const child = spawn();
-    onTestFinished(() => child.kill());
+    onTestFinished(async () => void (await child.kill()));
     return child;
   }
 
@@ -350,11 +350,11 @@ describe.each<[string, RunnerSubject]>([
     const child = await spawnOn(subject.listening(), await freePort());
     expect(child.pid).toEqual(expect.any(Number));
 
-    await child.kill();
+    await expect(child.kill()).resolves.toBe('ended');
 
     const exit = await child.exited;
     expect(exit.failure).toBeUndefined();
-    await expect(child.kill()).resolves.toBeUndefined();
+    await expect(child.kill()).resolves.toBe('ended');
     await expect(child.exited).resolves.toBe(exit);
   });
 
@@ -377,7 +377,7 @@ describe.each<[string, RunnerSubject]>([
     const child = await spawnOn(runner, port);
     await expect(child.exited).resolves.toEqual({ code: 3, signal: null });
     await expect(runner.portOpen(port)).resolves.toBe(false);
-    await expect(child.kill()).resolves.toBeUndefined();
+    await expect(child.kill()).resolves.toBe('ended');
   });
 
   it('reports why a process never started, and has no pid for it', async () => {
@@ -388,7 +388,7 @@ describe.each<[string, RunnerSubject]>([
       failure: expect.stringContaining('ENOENT') as string,
     });
     expect(child.pid).toBeNull();
-    await expect(child.kill()).resolves.toBeUndefined();
+    await expect(child.kill()).resolves.toBe('ended');
   });
 
   it('settles a preparation that is aborted', async () => {

@@ -26,10 +26,10 @@ describe('pipeLines', () => {
 
 describe('killTree', () => {
   it('resolves at once for a child without pid or one that has exited', async () => {
-    await killTree({ pid: undefined } as ChildProcess);
+    await expect(killTree({ pid: undefined } as ChildProcess)).resolves.toBe('ended');
     const child = spawn(process.execPath, ['-e', ''], treeSpawnOptions);
     await once(child, 'exit');
-    await killTree(child);
+    await expect(killTree(child)).resolves.toBe('ended');
   });
 
   it('kills the child and the processes it started', async () => {
@@ -48,7 +48,7 @@ describe('killTree', () => {
     const grandchild = Number(chunk.toString().trim());
     expect(alive(grandchild)).toBe(true);
 
-    await killTree(child);
+    await expect(killTree(child)).resolves.toBe('ended');
 
     expect(child.exitCode !== null || child.signalCode !== null).toBe(true);
     expect(
@@ -73,14 +73,28 @@ describe('killTree on Windows', () => {
     expect(calls).toEqual([['taskkill', '/T', '/F', '/PID', String(child.pid)]]);
   });
 
-  it('does not hang when taskkill fails', async () => {
+  it('gives up without hanging when taskkill fails, and keeps the child tracked', async () => {
     const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], treeSpawnOptions);
     const exec: Exec = () => Promise.resolve({ ok: false, stdout: '' });
+    const trees = new ProcessTrees();
+    trees.track(child);
     const started = Date.now();
-    await killTree(child, { platform: 'win32', exec, exitTimeoutMs: 100 });
+    await expect(
+      killTree(child, { platform: 'win32', exec, exitTimeoutMs: 100, trees }),
+    ).resolves.toBe('gave-up');
     expect(Date.now() - started).toBeLessThan(2000);
-    child.kill('SIGKILL');
+    // A forced exit still ends it.
+    trees.killAllNow();
     await once(child, 'exit');
+  });
+
+  it('forgets a child it ended', async () => {
+    const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], treeSpawnOptions);
+    const trees = new ProcessTrees();
+    trees.track(child);
+    await expect(killTree(child, { trees })).resolves.toBe('ended');
+    // Nothing left to end: no signal for a process that is gone.
+    expect(() => trees.killAllNow()).not.toThrow();
   });
 });
 
