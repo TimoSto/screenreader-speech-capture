@@ -4,6 +4,7 @@ import {
   mergeConfig,
   sameSetting,
   showSetting,
+  validatePatch,
   type CheckedConfigPatch,
   type Config,
   type ConfigField,
@@ -12,10 +13,10 @@ import { AppError } from '../../domain/errors.js';
 import type { LoadedConfig } from '../ports/in/load-config.js';
 import type { ManageConfig } from '../ports/in/manage-config.js';
 import { ConfigError } from '../ports/in/prepare-config.js';
-import type { ConfigStore } from '../ports/out/config-store.js';
+import { ConfigStoreError, type ConfigStore } from '../ports/out/config-store.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import type { Logger } from '../ports/out/logger.js';
-import { readConfigFile, type ConfigFile } from '../support/read-config-file.js';
+import { readConfigFile } from '../support/read-config-file.js';
 import { saveConfigPatch, warnPinned } from '../support/save-config.js';
 import type { StartupConfig } from '../contracts/startup-config.js';
 
@@ -39,7 +40,7 @@ interface ConfigServiceDeps {
  * The configuration (`GET` / `PUT /api/v1/config`). The configuration in use never changes while
  * the bridge runs: an update is saved to the config file and takes effect on the next start
  * (docs/usage/configuration.md#changing-settings). The one exception is a TCP port chosen at
- * startup (`adopt`), before the API answers.
+ * startup (`use`), before the API answers.
  */
 export class ConfigService implements ManageConfig, StartupConfig {
   #active: Config;
@@ -80,19 +81,8 @@ export class ConfigService implements ManageConfig, StartupConfig {
     applyPatch(this.#saved, patch);
   }
 
-  adopt(patch: unknown): Promise<Config> {
-    return this.#enqueue(async () => {
-      const changes = await this.#save(patch);
-      const before = configFields(this.#active);
-      this.#active = mergeConfig(this.#active, changes);
-      for (const [field, value] of configFields(changes)) {
-        if (sameSetting(value, before.get(field))) continue;
-        this.#deps.logger.info(
-          `${field}: ${showSetting(before.get(field))} → ${showSetting(value)}, saved to ${this.#deps.store.location}`,
-        );
-      }
-      return this.#active;
-    });
+  use(patch: unknown): void {
+    this.#active = mergeConfig(this.#active, validatePatch(patch));
   }
 
   /** One at a time: a second update starts from the result of the first. */
@@ -102,28 +92,28 @@ export class ConfigService implements ManageConfig, StartupConfig {
     return result;
   }
 
-  /** Saves `patch` (see {@link saveConfigPatch}) and remembers what the next start will use. */
+  /**
+   * Saves `patch` (see {@link saveConfigPatch}) and remembers what the next start will use. A file
+   * the bridge can't read or write is something the caller can correct, so the error says why.
+   */
   async #save(patch: unknown): Promise<CheckedConfigPatch> {
     const { store, logger, hostCheck, loaded } = this.#deps;
     const onWarning = (message: string) => logger.warn(message);
-    const file = await this.#readFile();
-    for (const warning of file.warnings) onWarning(warning);
-    const { changes, merged } = await saveConfigPatch(
-      { store, onWarning, hostCheck },
-      file,
-      loaded.overrides,
-      patch,
-    );
-    this.#saved = merged;
-    return changes;
-  }
-
-  /** A file the bridge can't use is something the caller can correct, so the error says why. */
-  async #readFile(): Promise<ConfigFile> {
     try {
-      return await readConfigFile(this.#deps.store);
+      const file = await readConfigFile(store);
+      for (const warning of file.warnings) onWarning(warning);
+      const { changes, merged } = await saveConfigPatch(
+        { store, onWarning, hostCheck },
+        file,
+        loaded.overrides,
+        patch,
+      );
+      this.#saved = merged;
+      return changes;
     } catch (error) {
-      if (error instanceof ConfigError) throw new AppError('unavailable', error.message);
+      if (error instanceof ConfigError || error instanceof ConfigStoreError) {
+        throw new AppError('unavailable', error.message);
+      }
       throw error;
     }
   }

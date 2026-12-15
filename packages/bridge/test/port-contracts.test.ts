@@ -22,7 +22,7 @@ import { TerminalPrompt } from '../src/adapters/out/terminal/terminal-prompt.js'
 import { Win32ProcessTree } from '../src/adapters/out/win32/win32-process-tree.js';
 import { Win32WindowSystem } from '../src/adapters/out/win32/win32-window-system.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
-import type { ConfigStore } from '../src/application/ports/out/config-store.js';
+import { ConfigStoreError, type ConfigStore } from '../src/application/ports/out/config-store.js';
 import type { HostCheck } from '../src/application/ports/out/host-check.js';
 import type { InputInjector } from '../src/application/ports/out/input-injector.js';
 import { PortUnavailableError, type PortListener } from '../src/application/ports/out/listener.js';
@@ -205,6 +205,35 @@ describe.each<[string, () => Promise<ConfigStore>]>([
     expect(loaded.tcp.port).toBe(1);
     loaded.tcp.port = 3;
     await expect(store.load()).resolves.toStrictEqual({ tcp: { port: 1 } });
+  });
+});
+
+describe.each<[string, () => Promise<ConfigStore>]>([
+  [
+    'FsConfigStore',
+    async () => {
+      const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sr-store-contract-'));
+      onTestFinished(() => fs.rm(dir, { recursive: true, force: true }));
+      const location = path.join(dir, 'config.json');
+      // A folder in the file's place can be neither read nor replaced, whoever runs the test.
+      await fs.mkdir(location);
+      return new FsConfigStore(location);
+    },
+  ],
+  [
+    'MemoryConfigStore',
+    () =>
+      Promise.resolve(Object.assign(new MemoryConfigStore(), { failLoad: true, failSave: true })),
+  ],
+])('ConfigStore contract, file out of reach: %s', (_name, setup) => {
+  it.each<[string, (store: ConfigStore) => Promise<unknown>]>([
+    ['read', (store) => store.load()],
+    ['write', (store) => store.save({ tcp: { port: 1 } })],
+  ])('rejects a %s with a ConfigStoreError that names the file', async (_call, run) => {
+    const store = await setup();
+    const error = await run(store).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ConfigStoreError);
+    expect((error as Error).message).toContain(store.location);
   });
 });
 

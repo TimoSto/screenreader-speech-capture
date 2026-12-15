@@ -99,6 +99,18 @@ describe('PUT /api/v1/config', () => {
     expect((await put(next, '/config', after)).status).toBe(200);
   });
 
+  it('PUT answers 503 with the reason when the file cannot be written', async () => {
+    const store = new MemoryConfigStore();
+    const bridge = await start({}, { store });
+    store.failSave = true;
+    const response = await put(bridge, '/config', { buffer: { maxEntries: 5 } });
+    expect(response.status).toBe(503);
+    expect((await json<ErrorBodyDto>(response)).error).toEqual({
+      code: 'SERVICE_UNAVAILABLE',
+      message: 'Cannot write the config file memory:config.json: disk full',
+    });
+  });
+
   it('GET ?view=saved shows what the next start will use, GET alone what runs', async () => {
     const bridge = await start({}, { store: new MemoryConfigStore() });
     const before = await json<ConfigDto>(await fetch(api(bridge, '/config?view=saved')));

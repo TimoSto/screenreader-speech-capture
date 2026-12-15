@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryConfigStore } from '../../../test/fakes.js';
-import type { ConfigStore } from '../ports/out/config-store.js';
+import { ConfigStoreError, type ConfigStore } from '../ports/out/config-store.js';
 import { DEFAULT_CONFIG, type ConfigField } from '../../domain/config/index.js';
 import { ConfigError } from '../ports/in/prepare-config.js';
 import { loadConfig } from './config-loader.js';
@@ -97,11 +97,21 @@ describe('loadConfig', () => {
   it('wraps a store that cannot be read', async () => {
     const store: ConfigStore = {
       location: 'x',
-      load: () => Promise.reject(new Error('not JSON')),
+      load: () => Promise.reject(new ConfigStoreError('not JSON')),
       save: () => Promise.resolve(),
     };
     const error = await loadConfig(store, {}, sources).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ConfigError);
     expect((error as Error).message).toBe('not JSON');
+  });
+
+  it('passes on a failure of the store that is not about the file', async () => {
+    const bug = new TypeError('a bug');
+    const store: ConfigStore = {
+      location: 'x',
+      load: () => Promise.reject(bug),
+      save: () => Promise.resolve(),
+    };
+    await expect(loadConfig(store, {}, sources)).rejects.toBe(bug);
   });
 });

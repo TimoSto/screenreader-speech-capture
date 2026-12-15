@@ -1,7 +1,7 @@
 import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import fs from 'node:fs/promises';
 import { parseJson, replaceFile } from '@screenreader-speech-capture/shared/config-file';
-import type { ConfigStore } from '../../../application/ports/out/config-store.js';
+import { ConfigStoreError, type ConfigStore } from '../../../application/ports/out/config-store.js';
 import type { ConfigPatch } from '../../../domain/config/index.js';
 
 /**
@@ -30,7 +30,7 @@ export class FsConfigStore implements ConfigStore {
         backup === undefined
           ? ''
           : `. Fix it, or copy the previous version, ${this.location}.bak, over it`;
-      throw new Error(
+      throw new ConfigStoreError(
         `The config file ${this.location} is not valid JSON: ${errorMessage(error)}${hint}`,
         { cause: error },
       );
@@ -42,9 +42,17 @@ export class FsConfigStore implements ConfigStore {
    * file. The previous file is kept (`keepPrevious`).
    */
   async save(file: ConfigPatch, onWarning?: (message: string) => void): Promise<void> {
-    await replaceFile(this.location, `${JSON.stringify(file, null, 2)}\n`, {
-      beforeRename: () => this.#keepPrevious(onWarning),
-    });
+    try {
+      await replaceFile(this.location, `${JSON.stringify(file, null, 2)}\n`, {
+        beforeRename: () => this.#keepPrevious(onWarning),
+      });
+    } catch (error) {
+      if (error instanceof ConfigStoreError) throw error;
+      throw new ConfigStoreError(
+        `Cannot write the config file ${this.location}: ${errorMessage(error)}`,
+        { cause: error },
+      );
+    }
   }
 
   /**
@@ -72,7 +80,7 @@ export class FsConfigStore implements ConfigStore {
       return await fs.readFile(file, 'utf8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-      throw new Error(`Cannot read the config file ${file}: ${errorMessage(error)}`, {
+      throw new ConfigStoreError(`Cannot read the config file ${file}: ${errorMessage(error)}`, {
         cause: error,
       });
     }

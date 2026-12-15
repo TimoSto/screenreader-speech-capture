@@ -907,8 +907,8 @@ environment variables). The running bridge keeps its settings: they take effect 
 start. A flag or environment variable still wins then (the bridge log warns about it).
 
 The patch is applied to the config file as it is now, so changes made to the file since the start
-stay. A file that can't be read or is invalid refuses the save (\`503\` with the reason since 1.38, before
-\`500\` without one). A changed \`tcp.host\` or
+stay. A file that can't be read or is invalid (since 1.38), or can't be written (since 1.39), refuses the save:
+\`503\` with the reason, before \`500\` without one. A changed \`tcp.host\` or
 \`http.host\` must be an address this machine can listen on (\`400\` naming the field otherwise).
 
 The body must be \`application/json\` (\`400\` with \`field: content-type\` otherwise).
@@ -963,7 +963,7 @@ The body must be \`application/json\` (\`400\` with \`field: content-type\` othe
           },
         },
         '503': {
-          description: `The config file can't be read or has an invalid setting. The message says why (since 1.38).`,
+          description: `The config file can't be read or has an invalid setting (since 1.38), or can't be written (since 1.39). The message says why.`,
           content: {
             'application/json': {
               schema: {

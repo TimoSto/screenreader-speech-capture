@@ -139,7 +139,10 @@ describe('ConfigService', () => {
     const { config, store, logger } = setup();
     store.failSave = true;
 
-    await expect(config.update({ buffer: { maxEntries: 5 } })).rejects.toThrow('disk full');
+    await expect(config.update({ buffer: { maxEntries: 5 } })).rejects.toMatchObject({
+      kind: 'unavailable',
+      message: 'Cannot write the config file memory:config.json: disk full',
+    });
     store.failSave = false;
     // The failed update is not part of the next one.
     expect((await config.update({ mcp: { port: 1 } })).buffer.maxEntries).toBe(10000);
@@ -236,6 +239,22 @@ describe('ConfigService', () => {
     expect(config.getSaved().mcp.port).toBe(8931);
   });
 
+  it('says why when the file cannot be read', async () => {
+    const { config, store } = setup();
+    store.failLoad = true;
+    await expect(config.update({ mcp: { port: 9000 } })).rejects.toMatchObject({
+      kind: 'unavailable',
+      message: 'Cannot read the config file memory:config.json: locked',
+    });
+  });
+
+  it('passes on a failure that is not about the file as it is', async () => {
+    const { config, store } = setup();
+    const bug = new TypeError('a bug');
+    store.load = () => Promise.reject(bug);
+    await expect(config.update({ mcp: { port: 9000 } })).rejects.toBe(bug);
+  });
+
   it('rejects a changed host this machine cannot listen on, naming the field', async () => {
     const hostCheck = new FakeHostCheck(['203.0.113.9']);
     const { config, store } = setup({ hostCheck });
@@ -273,31 +292,19 @@ describe('ConfigService', () => {
     expect(config.getSaved().http.host).toBe('203.0.113.9');
   });
 
-  it('adopts a patch: saves it and uses it now', async () => {
-    const store = new MemoryConfigStore({ log: { level: 'debug' }, tcp: { keepAlive: true } });
-    const logger = new MemoryLogger();
-    const config = new ConfigService({
-      store,
-      logger,
-      loaded: loadedDefaults,
-      active: DEFAULT_CONFIG,
-      hostCheck: new FakeHostCheck(),
-    });
-
-    const next = await config.adopt({ tcp: { port: 4450 } });
-
-    expect(next.tcp.port).toBe(4450);
+  it('uses a patch now without saving it', () => {
+    const { config, store } = setup();
+    config.use({ tcp: { port: 4450 } });
     expect(config.get().tcp.port).toBe(4450);
-    expect(config.getSaved().tcp.port).toBe(4450);
-    expect(store.saved).toEqual({ log: { level: 'debug' }, tcp: { port: 4450, keepAlive: true } });
-    expect(logger.lines).toEqual(['info tcp.port: 4449 → 4450, saved to memory:config.json']);
+    expect(config.getSaved().tcp.port).toBe(4449);
+    expect(store.saved).toBeUndefined();
   });
 
-  it('uses nothing of a patch it cannot save', async () => {
-    const { config, store } = setup();
-    store.failSave = true;
-    await expect(config.adopt({ tcp: { port: 4450 } })).rejects.toThrow('disk full');
-    expect(config.get().tcp.port).toBe(4449);
-    expect(config.getSaved().tcp.port).toBe(4449);
+  it('does not log a saved setting that is in use already', async () => {
+    const { config, logger } = setup();
+    config.use({ tcp: { port: 4450 } });
+    await config.update({ tcp: { port: 4450 } });
+    expect(config.getSaved().tcp.port).toBe(4450);
+    expect(logger.lines).toEqual([]);
   });
 });

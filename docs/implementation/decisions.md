@@ -362,7 +362,7 @@ was `--tcp-port` on every start.
 - **Used at once, unlike every other setting** ([Settings apply on the next
   start](#settings-apply-on-the-next-start)): TCP starts before HTTP, so nobody has read the
   configuration yet, and `GET /config` shows the port really in use. Only `TcpStartupService` can do
-  this (`StartupConfig.adopt`); the HTTP API only gets `ManageConfig`.
+  this (`StartupConfig.use`, also when the port can't be saved); the HTTP API only gets `ManageConfig`.
 - **No question without someone to answer it.** A service, a scheduled task or CI would wait
   forever, so without a terminal on stdin and stdout the start fails as before, with a hint. Nor
   when `--tcp-port` or `SR_SPEECH_TCP_PORT` sets the port: the file couldn't change it.

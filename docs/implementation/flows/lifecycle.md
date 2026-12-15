@@ -49,7 +49,7 @@ sequenceDiagram
                 TS->>TS: check the value (ConfigService.check)
                 TS->>TCP: start (new port)
             end
-            TS->>TS: ConfigService.adopt: save tcp.port, use it now
+            TS->>TS: ConfigService.use: tcp.port in use now<br/>ConfigService.update: save it (a failure is only logged)
         end
     end
     LC->>HTTP: start (config.http)

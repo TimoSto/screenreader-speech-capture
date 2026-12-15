@@ -70,7 +70,8 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
 - The patch is saved to the config file and takes effect on the **next start** of the bridge: the
   running bridge keeps its settings, so `GET` shows the ones in use. The answer of `PUT` shows
   what the next start will use. The file keeps its own settings plus the patch, never values from
-  flags or environment variables. If the file can't be written, nothing changes.
+  flags or environment variables. If the file can't be written, nothing changes, and the answer
+  is `503` with the reason.
 - A save starts from the file as it is **now**, so changes made to it since the start (by hand,
   `--save-config`, a setup script) stay. If the file can't be read or has an invalid setting, the
   save is refused with `503` and says why, and nothing is written.

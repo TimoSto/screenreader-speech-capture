@@ -13,9 +13,10 @@ export interface StartupConfig {
    */
   check(patch: ConfigPatch): void;
   /**
-   * Saves `patch` like `ManageConfig.update` and makes it part of the configuration in use. Only
-   * before the HTTP API listens: nobody has read the configuration yet. Rejects like `update`;
-   * then the configuration in use is unchanged.
+   * Makes `patch` part of the configuration in use, without saving it. Only before the HTTP API
+   * listens: nobody has read the configuration yet. Throws like `check` for an invalid field.
    */
-  adopt(patch: ConfigPatch): Promise<Config>;
+  use(patch: ConfigPatch): void;
+  /** Saves `patch` for the next start (`ManageConfig.update`). */
+  update(patch: ConfigPatch): Promise<Config>;
 }

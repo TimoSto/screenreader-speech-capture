@@ -139,11 +139,13 @@ describe('TcpStartupService', () => {
   });
 
   it('keeps the chosen port when it cannot be saved, and says how to use it next time', async () => {
-    const { service, store, logger } = setup({ busy: [4449], answers: [6002] });
+    const { service, store, config, logger } = setup({ busy: [4449], answers: [6002] });
     store.failSave = true;
     await expect(service.start()).resolves.toBe(6002);
+    expect(config.get().tcp.port).toBe(6002);
+    expect(config.getSaved().tcp.port).toBe(4449);
     expect(logger.lines).toContain(
-      'warn tcp.port 6002 could not be saved to memory:config.json (disk full): start with --tcp-port 6002 next time',
+      'warn tcp.port 6002 could not be saved (Cannot write the config file memory:config.json: disk full): start with --tcp-port 6002 next time',
     );
   });
 
