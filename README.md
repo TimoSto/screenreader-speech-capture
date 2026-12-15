@@ -1,6 +1,6 @@
 # screenreader-speech-capture: Automated NVDA & JAWS Testing for Playwright & AI Agents
 
-Capture what a screen reader **says**, and make it available to automated tests and AI agents.
+Capture what a screen reader says, and make it available to automated tests and AI agents. Implementing accessible UIs and testing them becomes much more comfortable.
 
 `screenreader-speech-capture` is a bridge that runs on a Windows machine (usually a VM) next to **JAWS** or **NVDA**.
 A third-party voice for SAPI 5, the Windows speech interface that screen readers can speak through, [`text-to-socket-engine`](https://github.com/AmadeusITGroup/Assistive-Webdriver/tree/master/components/text-to-socket-engine)
