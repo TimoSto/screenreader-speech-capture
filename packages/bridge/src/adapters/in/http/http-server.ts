@@ -66,6 +66,15 @@ const CLOSE_GRACE_MS = 1000;
 const SSE_MAX_BUFFERED_BYTES = 1024 * 1024;
 
 /**
+ * Only a WebSocket handshake is an upgrade for the bridge. A client may ask for any other protocol
+ * (`h2c`) and gets the normal answer (RFC 9110 §7.8: a server may ignore the header). Node knows
+ * the option since 22.21 and 24.9, an older one ignores it; `@types/node` doesn't have it yet.
+ */
+const SERVER_OPTIONS: http.ServerOptions & {
+  shouldUpgradeCallback: (req: http.IncomingMessage) => boolean;
+} = { shouldUpgradeCallback: isWebSocketUpgrade };
+
+/**
  * Driving adapter for the REST + SSE API (docs/usage/http-api.md), on plain `node:http`. It also
  * hosts the bridge's other driving adapters on its port: the child services' proxy and the web UI.
  * It owns what they share: the socket, the access rules and the error format. Its address is set
@@ -101,19 +110,23 @@ export class HttpServer {
   /** Starts listening. Resolves with the bound port (useful with port 0). */
   async start(settings: HttpSettings): Promise<number> {
     if (this.#server) throw new Error('HTTP server is already running');
-    const server = http.createServer((req, res) => this.#dispatch(server, req, res));
+    const server = http.createServer(SERVER_OPTIONS, (req, res) =>
+      this.#dispatch(server, req, res),
+    );
     server.on('upgrade', (req: http.IncomingMessage, socket: Duplex, head: Buffer) => {
-      // Node hands every request with an `Upgrade` header to this listener, and a socket that
-      // went through it is no longer one of the server's HTTP connections (`closeAllConnections`
-      // skips it). Track it so `stop()` can destroy it.
+      // Node takes its own `error` listener off the socket before this event. Without one, a
+      // client that resets the connection would be an uncaught exception and end the bridge.
+      socket.on('error', (error) => this.#deps.logger.debug(`upgrade: ${error.message}`));
+      // A socket that went through this listener is no longer one of the server's HTTP
+      // connections (`closeAllConnections` skips it). Track it so `stop()` can destroy it.
       this.#upgradeSockets.add(socket);
       socket.once('close', () => this.#upgradeSockets.delete(socket));
       if (isWebSocketUpgrade(req)) {
         this.#upgrade(req, socket, head);
         return;
       }
-      // Only a WebSocket handshake is ours; a client may ask for any other protocol (`h2c`) and
-      // must get the normal answer (RFC 9110 §7.8: a server may ignore the header).
+      // Only a Node without `shouldUpgradeCallback` gets here: it hands over every request with an
+      // `Upgrade` header. The client gets the normal answer, but a body it sent is lost.
       const res = new http.ServerResponse(req);
       res.assignSocket(socket as net.Socket);
       res.setHeader('connection', 'close');
@@ -201,7 +214,6 @@ export class HttpServer {
    * refusal is answered on the socket in the API's error format.
    */
   #upgrade(req: http.IncomingMessage, socket: Duplex, head: Buffer): void {
-    socket.on('error', (error) => this.#deps.logger.debug(`upgrade: ${error.message}`));
     try {
       if (this.#server === null) {
         throw new AppError('unavailable', 'The bridge is shutting down');

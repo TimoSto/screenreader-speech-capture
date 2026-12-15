@@ -1212,9 +1212,11 @@ most of the adapter would stay custom with any framework:
 - the [access checks](#cross-site-reads-are-refused-user-regexes-are-not-limited), which run before
   any body is read.
 - one error body for every refusal, also on a raw upgrade socket.
-- only a `websocket` handshake is an upgrade. Node hands every request with an `Upgrade` header to
-  the `upgrade` listener (`h2c` too), so the listener serves any other protocol as a plain request
-  (RFC 9110 §7.8: a server may ignore the header). A socket that went through the listener is no
+- only a `websocket` handshake is an upgrade. By default Node hands every request with an `Upgrade`
+  header to the `upgrade` listener (`h2c` too), without its body. `shouldUpgradeCallback` keeps any
+  other protocol a plain request (RFC 9110 §7.8: a server may ignore the header). Node has that
+  option since 22.21 and 24.9; before that the listener still answers such a request, but a body is
+  lost. That isn't worth raising `engines`. A socket that went through the listener is no
   longer one of the server's HTTP connections, so `closeAllConnections` can't reach it: the HTTP
   server tracks them and destroys them on stop, and a refused handshake is closed once its error
   body is written. Otherwise a client that keeps its side open would hold shutdown until the
