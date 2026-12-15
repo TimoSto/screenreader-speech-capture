@@ -243,12 +243,15 @@
   >
     <!-- Always there, so its header row doesn't come and go while another scope loads. -->
     <SpeechTable {entries} {gaps} {gapPending} />
-    {#if entries.length === 0}
+    <!-- After a failed read the footer says so: what the scope holds isn't known. -->
+    {#if entries.length === 0 && connection !== 'failed'}
       <div class="empty">
         <md-icon aria-hidden="true">mic</md-icon>
         {#if connection === 'ended'}
           <p class="title">No entries left</p>
           <p>This session's entries are no longer in the buffer.</p>
+        {:else if connection === 'connecting'}
+          <p class="title">Loading the speech…</p>
         {:else}
           <p class="title">No speech yet</p>
           <p>Make the screen reader speak.</p>

@@ -11,6 +11,7 @@ import {
   QUIET_MS,
   type SpeechProbeHandlers,
 } from '#lib/core/setup.js';
+import { sessionWith } from '../../test/session.js';
 import { statusWith } from '../../test/status.js';
 import { createVoiceCheckStore } from './voice-check.svelte.js';
 
@@ -69,6 +70,16 @@ describe('voice check store', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('says whether a session is running, and when the bridge does not tell', async () => {
+    const { store, statusApi } = setup();
+    expect(await store.checkSession()).toBe('none');
+    const current = sessionWith();
+    statusApi.fetch.mockResolvedValueOnce(statusWith({ session: { current, count: 1 } }));
+    expect(await store.checkSession()).toBe('running');
+    statusApi.fetch.mockRejectedValueOnce(new Error('down'));
+    expect(await store.checkSession()).toBe('unknown');
   });
 
   it('listens from the newest entry on, without a marker or keys', async () => {

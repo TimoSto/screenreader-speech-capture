@@ -39,6 +39,19 @@ test('a dropped stream says that it reconnects, and resumes without a gap or a r
   expect(reconnect?.lastEventId).toBe('1');
 });
 
+test('a stream that is back says so, also without new speech', async ({ page, stub }) => {
+  stub.say('before');
+  await open(page);
+  await expect(rows(page)).toHaveText([/Spoken text/, /before/]);
+
+  stub.dropStreams();
+  await expect(page.getByText('Connection lost, reconnecting…')).toBeVisible();
+  stub.resumeStreams();
+
+  // The browser tries again after a few seconds.
+  await expect(page.getByText('Connected again.')).toBeVisible({ timeout: 10_000 });
+});
+
 test('a live stream that is refused is reported in the log', async ({ page, stub }) => {
   stub.refuse('GET /speech/stream', 'SERVICE_UNAVAILABLE', 'The bridge is shutting down');
 

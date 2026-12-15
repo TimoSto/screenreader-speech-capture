@@ -25,13 +25,31 @@ describe('GET /api/speech/stream', () => {
       bridge: streamingBridge(opened, 'id: 7\nevent: clear\n\n'),
       url: '/ui/api/speech/stream?session=none',
     });
-    expect(await response.text()).toBe('id: 7\nevent: clear\n\n');
+    expect(await response.text()).toBe(': open\n\nid: 7\nevent: clear\n\n');
     expect(Object.fromEntries(response.headers)).toEqual({
       'content-type': 'text/event-stream',
       'cache-control': 'no-cache, no-transform',
       'x-accel-buffering': 'no',
     });
     expect(opened).toMatchObject([{ scope: 'none', lastEventId: null }]);
+  });
+
+  it('sends something before the bridge does, so that the browser sees the stream open', async () => {
+    let cancelled = false;
+    const silent = new ReadableStream({
+      cancel: () => {
+        cancelled = true;
+      },
+    });
+    const response = await callRoute(GET, {
+      bridge: bridgeWith({ openSpeechStream: () => Promise.resolve(new Response(silent)) }),
+      url: '/ui/api/speech/stream',
+    });
+    const reader = response.body!.getReader();
+    const { value } = await reader.read();
+    expect(new TextDecoder().decode(value)).toBe(': open\n\n');
+    await reader.cancel();
+    expect(cancelled).toBe(true);
   });
 
   it('resumes from ?since= on the first request, and from Last-Event-ID when the browser sends it', async () => {

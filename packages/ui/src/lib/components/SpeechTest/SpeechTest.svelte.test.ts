@@ -33,7 +33,7 @@ const props = (
   onListen: vi.fn(),
   onSendKeys: vi.fn(),
   onStop: vi.fn(),
-  isSessionRunning: () => Promise.resolve(false),
+  checkSession: () => Promise.resolve('none' as const),
   ...patch,
 });
 
@@ -73,12 +73,22 @@ describe('SpeechTest', () => {
   });
 
   it('asks before it sends keys during a session', async () => {
-    const given = props({ isSessionRunning: () => Promise.resolve(true) });
+    const given = props({ checkSession: () => Promise.resolve('running') });
     await render(SpeechTest, given);
     await button('Send Insert+T').click();
     await button('Cancel').click();
     expect(given.onSendKeys).not.toHaveBeenCalled();
     await button('Send Insert+T').click();
+    await button('Send').click();
+    expect(given.onSendKeys).toHaveBeenCalledOnce();
+  });
+
+  it('asks before it sends keys when the bridge does not say whether a session is running', async () => {
+    const given = props({ checkSession: () => Promise.resolve('unknown') });
+    await render(SpeechTest, given);
+    await button('Send Insert+T').click();
+    await expect.element(page.getByText(/answer whether a session is running/)).toBeVisible();
+    expect(given.onSendKeys).not.toHaveBeenCalled();
     await button('Send').click();
     expect(given.onSendKeys).toHaveBeenCalledOnce();
   });

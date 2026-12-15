@@ -29,6 +29,9 @@ export const CHECK_CAPTURE = {
 /** `manual`: someone makes the screen reader speak. `keys`: the check sends {@link CHECK_CHORD}. */
 export type CheckVia = 'manual' | 'keys';
 
+/** Whether a session would record the speech of the keys. `unknown`: the bridge didn't answer. */
+export type SessionCheck = 'running' | 'none' | 'unknown';
+
 export type SpeechProbeHandlers = {
   /** Speech entries and markers, in `seq` order. */
   onEntry(entry: SpeechEntryDto): void;

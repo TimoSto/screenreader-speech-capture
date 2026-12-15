@@ -66,9 +66,11 @@ export function createConfigStore(api: ConfigApi) {
     },
     /** Saves a partial config for the next start. Rejects with the bridge's message. */
     async save(patch: ConfigPatchDto): Promise<void> {
-      await api.update(patch);
+      const saved = await api.update(patch);
       // A read that started before the save would show the old values: wait for it, read again.
       await inFlight;
+      // Shown already, in case that read fails.
+      if (state !== null) state = { ...state, saved };
       await read();
     },
   };

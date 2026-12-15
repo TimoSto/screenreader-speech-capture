@@ -6,7 +6,7 @@
   import type { InputAvailabilityDto, SpeechEntryDto } from '@screenreader-speech-capture/shared';
   import ExternalLink from '#lib/components/ExternalLink/ExternalLink.svelte';
   import ScreenReaderLink from '#lib/components/ScreenReaderLink/ScreenReaderLink.svelte';
-  import { CHECK_CHORD, docsUrl, type CheckVia } from '#lib/core/setup.js';
+  import { CHECK_CHORD, docsUrl, type CheckVia, type SessionCheck } from '#lib/core/setup.js';
   import type { CheckPhase } from '#lib/stores/voice-check.svelte.js';
   import SendKeysDialog from './SendKeysDialog.svelte';
 
@@ -30,8 +30,8 @@
     onListen: () => void;
     onSendKeys: () => void;
     onStop: () => void;
-    /** Read right before the keys are sent: they need a confirmation while a session runs. */
-    isSessionRunning: () => Promise<boolean>;
+    /** Asked right before the keys are sent: only without a session they need no confirmation. */
+    checkSession: () => Promise<SessionCheck>;
   };
 
   let {
@@ -47,10 +47,12 @@
     onListen,
     onSendKeys,
     onStop,
-    isSessionRunning,
+    checkSession,
   }: Props = $props();
 
   let confirmOpen = $state(false);
+  /** What the open question is about. */
+  let sessionKnown = $state(true);
   let asking = $state(false);
 
   const busy = $derived(phase === 'starting' || phase === 'listening');
@@ -81,8 +83,13 @@
     if (cannotSend || asking) return;
     asking = true;
     try {
-      if (await isSessionRunning()) confirmOpen = true;
-      else onSendKeys();
+      const session = await checkSession();
+      if (session === 'none') {
+        onSendKeys();
+      } else {
+        sessionKnown = session === 'running';
+        confirmOpen = true;
+      }
     } finally {
       asking = false;
     }
@@ -180,7 +187,12 @@
   </p>
 {/if}
 
-<SendKeysDialog open={confirmOpen} onSend={onSendKeys} onClose={() => (confirmOpen = false)} />
+<SendKeysDialog
+  open={confirmOpen}
+  {sessionKnown}
+  onSend={onSendKeys}
+  onClose={() => (confirmOpen = false)}
+/>
 
 <style>
   /* A paragraph about the page or a section. */
