@@ -1,6 +1,6 @@
 # screenreader-speech-capture: Automated NVDA & JAWS Testing for Playwright & AI Agents
 
-Capture what a screen reader **says**, and make it available to automated tests.
+Capture what a screen reader **says**, and make it available to automated tests and AI agents.
 
 No Windows at hand? [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).
 
