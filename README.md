@@ -66,9 +66,6 @@ flowchart LR
 
 </details>
 
-> **Status: work in progress.** The [Roadmap](docs/ROADMAP.md) shows what works today and what is
-> still design. The example tests run with NVDA and JAWS; the screen reader tests are for NVDA.
-
 ## Why
 
 Use it when a test has to know what **NVDA or JAWS really say**:
