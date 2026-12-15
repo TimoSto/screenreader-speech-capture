@@ -152,7 +152,7 @@ export class FakeProcessTree implements ProcessTree {
 /**
  * A window system with scripted windows (front to back). `bringToFront` moves the
  * window to the front and reports success unless `refuse` is set. The first window is the
- * foreground window.
+ * foreground window. With an `availability` that is off, it answers like `DisabledWindowSystem`.
  */
 export class FakeWindowSystem implements WindowSystem {
   availability: Availability = { available: true, backend: 'fake' };
@@ -161,15 +161,18 @@ export class FakeWindowSystem implements WindowSystem {
   readonly focused: AppWindow[] = [];
 
   foregroundWindow(): Promise<ForegroundWindow | null | undefined> {
+    if (!this.availability.available) return Promise.resolve(undefined);
     const [front] = this.windows;
     return Promise.resolve(front ? { pid: front.pid, title: front.title } : null);
   }
 
   topLevelWindows(): Promise<AppWindow[]> {
+    if (!this.availability.available) return Promise.reject(new Error(this.availability.reason));
     return Promise.resolve([...this.windows]);
   }
 
   bringToFront(window: AppWindow): Promise<boolean> {
+    if (!this.availability.available) return Promise.reject(new Error(this.availability.reason));
     if (this.refuse) return Promise.resolve(false);
     this.focused.push(window);
     this.windows = [window, ...this.windows.filter((w) => w !== window)];
@@ -306,6 +309,9 @@ export class FakeHostCheck implements HostCheck {
   }
 }
 
+/** What {@link FakePortListener} listens on for port 0 (any free port). */
+const ANY_FREE_PORT = 50_000;
+
 /** Listens on any port but the busy and the denied ones. `failure` makes the next starts fail. */
 export class FakePortListener implements PortListener {
   readonly tried: number[] = [];
@@ -337,8 +343,8 @@ export class FakePortListener implements PortListener {
         ),
       );
     }
-    this.listening = port;
-    return Promise.resolve(port);
+    this.listening = port === 0 ? ANY_FREE_PORT : port;
+    return Promise.resolve(this.listening);
   }
 
   stop(): Promise<void> {
@@ -369,14 +375,20 @@ export class FakeProcess {
   kills = 0;
   /** `kill` resolves only once this does, if set. */
   holdKill: Promise<void> | undefined;
+  ended = false;
+  pid: number | null;
   readonly exited: Promise<ProcessExit>;
   #exit!: (exit: ProcessExit) => void;
 
-  constructor(readonly pid: number | null) {
+  constructor(pid: number | null) {
+    this.pid = pid;
     this.exited = new Promise((resolve) => (this.#exit = resolve));
   }
 
+  /** With a `failure`, it never started: it has no pid then. */
   end(exit: Partial<ProcessExit> = {}): void {
+    this.ended = true;
+    if (exit.failure !== undefined) this.pid = null;
     this.#exit({ code: null, signal: null, ...exit });
   }
 
@@ -423,7 +435,7 @@ export class FakeProcessRunner implements ProcessRunner {
   portOpen(): Promise<boolean> {
     const running = this.processes.at(-1);
     return Promise.resolve(
-      this.portHeld || (this.opensPort && running !== undefined && running.kills === 0),
+      this.portHeld || (this.opensPort && running !== undefined && !running.ended),
     );
   }
 }
