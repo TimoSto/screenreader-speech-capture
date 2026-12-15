@@ -36,7 +36,7 @@ function killGroup(pid: number, signal: NodeJS.Signals): void {
 }
 
 /** Resolves after `ms`, or when `promise` settles, whichever comes first. */
-async function within(promise: Promise<unknown>, ms: number): Promise<void> {
+export async function within(promise: Promise<unknown>, ms: number): Promise<void> {
   let timer: NodeJS.Timeout | undefined;
   await Promise.race([
     promise.catch(() => undefined),

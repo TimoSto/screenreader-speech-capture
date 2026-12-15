@@ -57,7 +57,7 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
     logger,
   });
   const marked = () => log.page(0).entries.map((e) => e.text);
-  return { windows, service, input, injector, logger, marked };
+  return { windows, service, input, injector, logger, marked, pids };
 }
 
 beforeEach(() => (clock = new FakeClock()));
@@ -77,6 +77,33 @@ describe('WindowFocusService', () => {
     await clock.advance(0);
     expect(result.error).toMatchObject({ message: 'the client hung up' });
     expect(windows.focused).toEqual([]);
+  });
+
+  it('looks in the process the service has when its turn comes, after a restart', async () => {
+    const { windows, service, input, pids } = setup();
+    let open!: () => void;
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    const earlier = input.pressKeys({ keys: 'a' }, { beforeInject: () => opened });
+    const queued = service.focus({ target: 'mcp' });
+    // The fake's other tree stands in for the one of the restarted service.
+    pids.mcp = SERVER;
+    windows.addWindow(201, 'After the restart - Chromium');
+    open();
+    await earlier;
+    await expect(queued).resolves.toMatchObject({ pid: 201 });
+  });
+
+  it('says so when the service stopped while the request was queued', async () => {
+    const { service, input, pids } = setup();
+    let open!: () => void;
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    const earlier = input.pressKeys({ keys: 'a' }, { beforeInject: () => opened });
+    const queued = settle(service.focus({ target: 'mcp' }));
+    pids.mcp = null;
+    open();
+    await earlier;
+    await clock.advance(0);
+    expect(queued.error).toMatchObject({ message: 'Playwright MCP is not running' });
   });
 
   it('stops looking for the title when the client leaves, and focuses nothing', async () => {
