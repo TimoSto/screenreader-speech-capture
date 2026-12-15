@@ -1,5 +1,6 @@
 import nodeHttp from 'node:http';
 import net from 'node:net';
+import type { Duplex } from 'node:stream';
 import { API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
@@ -96,7 +97,7 @@ describe('HttpServer', () => {
     async function rawRequest(port: number, upgrade: string): Promise<string> {
       const socket = net.connect(port, '127.0.0.1');
       socket.write(
-        `GET /page HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade, HTTP2-Settings\r\n` +
+        `GET /page HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade, HTTP2-Settings, close\r\n` +
           `Upgrade: ${upgrade}\r\nHTTP2-Settings: AAMAAABkAAQAAP__\r\n\r\n`,
       );
       let raw = '';
@@ -113,6 +114,88 @@ describe('HttpServer', () => {
         expect(raw).toContain('ui /page');
       }
     });
+
+    // Node 22.21 and 24.9 brought `shouldUpgradeCallback`; before that, the body is lost.
+    const [major = 0, minor = 0] = process.versions.node.split('.').map(Number);
+    const keepsBody = major > 24 || (major === 24 && minor >= 9) || (major === 22 && minor >= 21);
+
+    it.runIf(keepsBody)('keeps the body of a request that asks for h2c', async () => {
+      const echo: UiHandler = {
+        ...ui,
+        handle: async (req, res) => {
+          let body = '';
+          for await (const chunk of req) body += String(chunk);
+          res.end(`got ${body}`);
+        },
+      };
+      const { http } = server(echo);
+      const port = await http.start(settings);
+      const socket = net.connect(port, '127.0.0.1');
+      socket.write(
+        'POST /page HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade, close\r\nUpgrade: h2c\r\n' +
+          'Content-Length: 5\r\n\r\nhello',
+      );
+      let raw = '';
+      for await (const chunk of socket) raw += String(chunk);
+      expect(raw).toContain('got hello');
+    });
+
+    it.each(['h2c', 'websocket'])(
+      'survives a client that resets the connection of a pending %s upgrade',
+      async (upgrade) => {
+        let pending: () => void = () => undefined;
+        const arrived = new Promise<void>((resolve) => (pending = resolve));
+        let gone: () => void = () => undefined;
+        const closed = new Promise<void>((resolve) => (gone = resolve));
+        const hold = (socket: Duplex) => {
+          socket.once('close', gone);
+          pending();
+        };
+        const waiting: UiHandler = {
+          ...ui,
+          handle: (req) => {
+            hold(req.socket);
+            return new Promise(() => undefined);
+          },
+        };
+        const route: PassThroughRoute = {
+          name: 'test',
+          path: '/ws',
+          scheme: 'ws',
+          forward: () => undefined,
+          upgrade: (_req, socket) => hold(socket),
+        };
+        const passThrough: PassThrough = {
+          routes: [route],
+          match: (pathname) => (pathname === '/ws' ? route : undefined),
+          closeTunnels: () => undefined,
+        };
+        const { http } = server(waiting, passThrough);
+        const port = await http.start(settings);
+        const uncaught: unknown[] = [];
+        const onUncaught = (error: unknown) => uncaught.push(error);
+        const others = process.listeners('uncaughtException');
+        process.removeAllListeners('uncaughtException');
+        process.on('uncaughtException', onUncaught);
+        try {
+          const socket = net.connect(port, '127.0.0.1');
+          socket.on('error', () => undefined);
+          const path = upgrade === 'websocket' ? '/ws' : '/page';
+          socket.write(
+            `GET ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\nUpgrade: ${upgrade}\r\n\r\n`,
+          );
+          await arrived;
+          socket.resetAndDestroy();
+          await closed;
+          await new Promise((resolve) => setImmediate(resolve));
+        } finally {
+          process.off('uncaughtException', onUncaught);
+          for (const listener of others) process.on('uncaughtException', listener);
+        }
+        expect(uncaught).toEqual([]);
+        expect((await fetch(`http://127.0.0.1:${port}/api/v1/nope`)).status).toBe(404);
+      },
+    );
 
     it('closes the socket of a refused WebSocket upgrade, so stop() does not wait for it', async () => {
       const { http } = server();
