@@ -28,6 +28,8 @@
     /** A gap came after the last entry; its row shows at the end. */
     gapPending?: boolean;
     connection: FeedState;
+    /** The bridge's clock (epoch ms), to tell which rows just arrived. */
+    bridgeNow?: () => number;
     /** Whether a marker added now shows up in this log (see `canAddMarker`). */
     canMark: boolean;
     /** Rejects with a message to show; resolves when the marker is in. */
@@ -50,6 +52,7 @@
     gaps = [],
     gapPending = false,
     connection,
+    bridgeNow,
     canMark,
     onAddMarker,
     canDelete,
@@ -242,7 +245,7 @@
     tabindex={local ? -1 : 0}
   >
     <!-- Always there, so its header row doesn't come and go while another scope loads. -->
-    <SpeechTable {entries} {gaps} {gapPending} />
+    <SpeechTable {entries} {gaps} {gapPending} {bridgeNow} />
     <!-- After a failed read the footer says so: what the scope holds isn't known. -->
     {#if entries.length === 0 && connection !== 'failed'}
       <div class="empty">

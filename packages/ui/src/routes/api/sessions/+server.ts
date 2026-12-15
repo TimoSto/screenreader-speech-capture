@@ -1,12 +1,13 @@
 import { error, json } from '@sveltejs/kit';
 import { checkDto, StartSessionRequestSchema } from '@screenreader-speech-capture/shared';
 import type { RouteAnswers } from '#lib/core/routes.js';
+import { readSessionsState } from '#lib/server/sessions-state.js';
 import type { RequestHandler } from './$types';
 
 /** The sessions list, which the Monitor reads again every few seconds. */
 export const GET: RequestHandler = async ({ locals }) => {
-  const list = await locals.bridge.sessions();
-  return json(list satisfies RouteAnswers['GET /api/sessions']);
+  const state = await readSessionsState(locals.bridge);
+  return json(state satisfies RouteAnswers['GET /api/sessions']);
 };
 
 /** Starts a session (`{ name, run? }`); the bridge ends the previous one. */

@@ -1,6 +1,6 @@
-import type { SessionListDto, StartSessionResponseDto } from '@screenreader-speech-capture/shared';
+import type { StartSessionResponseDto } from '@screenreader-speech-capture/shared';
 import type { RouteAnswers } from '#lib/core/routes.js';
-import type { SessionsApi } from '#lib/core/sessions.js';
+import type { SessionsApi, SessionsState } from '#lib/core/sessions.js';
 import { routeJson, routeRequest } from './route-request.js';
 
 /** Reads and changes the sessions through the UI's own sessions routes (`url` includes the base path). */
@@ -11,7 +11,7 @@ export class HttpSessionsApi implements SessionsApi {
     this.#url = url;
   }
 
-  list(): Promise<SessionListDto> {
+  list(): Promise<SessionsState> {
     return routeJson<RouteAnswers['GET /api/sessions']>(this.#url);
   }
 

@@ -4,9 +4,18 @@ import type {
   StartSessionResponseDto,
 } from '@screenreader-speech-capture/shared';
 
+/** The sessions list, with the bridge's clock when it was read. */
+export interface SessionsState extends SessionListDto {
+  /**
+   * Epoch ms on the bridge's machine. `startedAt` and `receivedAt` are from that clock, and the
+   * browser's can differ from it.
+   */
+  now: number;
+}
+
 /** Where the sessions come from and go to (the HTTP adapter asks the BFF, which asks the bridge). */
 export interface SessionsApi {
-  list(): Promise<SessionListDto>;
+  list(): Promise<SessionsState>;
   start(name: string, run: string | null): Promise<StartSessionResponseDto>;
   /** Ends the session `id`; does nothing if it is not the current one. */
   end(id: number): Promise<void>;

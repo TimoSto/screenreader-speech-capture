@@ -29,7 +29,7 @@
   // The list the load read (`+page.server.ts`), already while rendering: the stores are per
   // request, so the server's HTML has the sessions and the first browser render matches it.
   untrack(() => {
-    sessionsStore.seed(data.sessions, data.now);
+    sessionsStore.seed(data.sessions);
     sessionsPaneStore.seed(data.paneCollapsed);
   });
   const list = $derived({
@@ -112,6 +112,7 @@
         gaps={speechStore.gaps}
         gapPending={speechStore.gapPending}
         connection={speechStore.connection}
+        bridgeNow={() => sessionsStore.bridgeNow()}
         {canMark}
         onAddMarker={(label: string) => speechStore.addMarker(label)}
         {canClear}

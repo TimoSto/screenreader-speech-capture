@@ -1,15 +1,14 @@
 /* eslint-disable @typescript-eslint/unbound-method -- `vi.fn` spies on the fake API are asserted on directly */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SessionListDto } from '@screenreader-speech-capture/shared';
-import type { SessionsApi } from '#lib/core/sessions.js';
+import type { SessionsApi, SessionsState } from '#lib/core/sessions.js';
 import { createSessionsStore } from './sessions.svelte.js';
 import { sessionWith } from '../../test/session.js';
 
 const session = (id: number, endedAt: string | null = null) =>
   sessionWith({ id, name: `session ${id}`, endedAt });
 
-function fakeApi(initial: Omit<SessionListDto, 'outsideEntries'> & { outsideEntries?: number }) {
-  let state: SessionListDto = { outsideEntries: 0, ...initial };
+function fakeApi(initial: Pick<SessionsState, 'sessions' | 'currentId'> & Partial<SessionsState>) {
+  let state: SessionsState = { outsideEntries: 0, now: Date.now(), ...initial };
   const api: SessionsApi = {
     list: vi.fn(() => Promise.resolve(state)),
     start: vi.fn((name: string) => {
@@ -45,11 +44,36 @@ describe('createSessionsStore', () => {
   it('shows the seed at once and then reads the list', async () => {
     const api = fakeApi({ sessions: [session(2), session(1)], currentId: 2 });
     const store = createSessionsStore(api);
-    store.seed({ sessions: [session(1)], currentId: 1, outsideEntries: 0 }, Date.now());
+    store.seed({ sessions: [session(1)], currentId: 1, outsideEntries: 0, now: Date.now() });
     const stop = store.init();
     expect(store.currentId).toBe(1);
     await vi.waitFor(() => expect(store.currentId).toBe(2));
     expect(store.sessions.map((s) => s.id)).toEqual([2, 1]);
+    stop();
+  });
+
+  it('shows the list of a later visit, and keeps the last one when its load failed', () => {
+    const store = createSessionsStore(fakeApi({ sessions: [], currentId: null }));
+    store.seed({ sessions: [session(1)], currentId: 1, outsideEntries: 0, now: 1 });
+    store.seed({ sessions: [session(2)], currentId: 2, outsideEntries: 0, now: 2 });
+    expect(store.currentId).toBe(2);
+    store.seed(null);
+    expect(store.currentId).toBe(2);
+  });
+
+  it("keeps the bridge's time, however far the browser's clock is off", async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const behind = 1_000_000 - 60_000;
+    const api = fakeApi({ sessions: [session(1)], currentId: 1, now: behind + 500 });
+    const store = createSessionsStore(api);
+    store.seed({ sessions: [session(1)], currentId: 1, outsideEntries: 0, now: behind });
+    expect(store.now).toBe(behind);
+    const stop = store.init();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.now).toBe(behind + 500);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(store.now).toBe(behind + 1500);
+    expect(store.bridgeNow()).toBe(behind + 1500);
     stop();
   });
 
@@ -74,7 +98,7 @@ describe('createSessionsStore', () => {
     const api = fakeApi({ sessions: [session(1)], currentId: 1 });
     vi.mocked(api.list).mockRejectedValue(new Error('down'));
     const store = createSessionsStore(api);
-    store.seed({ sessions: [session(1)], currentId: 1, outsideEntries: 0 }, Date.now());
+    store.seed({ sessions: [session(1)], currentId: 1, outsideEntries: 0, now: Date.now() });
     const stop = store.init();
     await vi.waitFor(() => expect(store.reachable).toBe(false));
     expect(store.sessions).toHaveLength(1);
@@ -127,7 +151,7 @@ describe('createSessionsStore', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     const api = fakeApi({ sessions: [session(1)], currentId: 1 });
     const store = createSessionsStore(api);
-    store.seed({ sessions: [session(1)], currentId: 1, outsideEntries: 0 }, Date.now());
+    store.seed({ sessions: [session(1)], currentId: 1, outsideEntries: 0, now: Date.now() });
     const stop = store.init();
     const before = store.now;
     vi.advanceTimersByTime(1000);

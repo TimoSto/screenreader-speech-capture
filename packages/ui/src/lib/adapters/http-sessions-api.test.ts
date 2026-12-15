@@ -11,7 +11,7 @@ const api = new HttpSessionsApi('/ui/api/sessions');
 
 describe('HttpSessionsApi', () => {
   it('reads the list', async () => {
-    const list = { sessions: [sessionWith({ id: 1 })], currentId: 1, outsideEntries: 2 };
+    const list = { sessions: [sessionWith({ id: 1 })], currentId: 1, outsideEntries: 2, now: 5 };
     const calls = recordFetch(() => jsonResponse(list));
     await expect(api.list()).resolves.toEqual(list);
     expect(calls).toMatchObject([{ url: '/ui/api/sessions', method: 'GET' }]);

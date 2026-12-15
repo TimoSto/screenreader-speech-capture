@@ -5,12 +5,12 @@ import { bridgeWith, callRoute, refusalOf } from '../../../test/route.js';
 import { GET, POST } from './+server.js';
 
 describe('GET /api/sessions', () => {
-  it("answers the bridge's list", async () => {
+  it("answers the bridge's list with the time it was read", async () => {
     const list = { sessions: [sessionWith({ id: 3 })], currentId: 3, outsideEntries: 1 };
     const response = await callRoute(GET, {
       bridge: bridgeWith({ sessions: () => Promise.resolve(list) }),
     });
-    expect(await response.json()).toEqual(list);
+    expect(await response.json()).toEqual({ ...list, now: expect.any(Number) as number });
   });
 });
 
