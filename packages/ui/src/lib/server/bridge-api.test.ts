@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UI_LOGGER_KEY } from '@screenreader-speech-capture/shared';
 import { createBridgeApi } from './bridge-api.js';
 import { configWith } from '../../test/config.js';
 import { sessionWith } from '../../test/session.js';
@@ -15,6 +16,52 @@ const urlOf = (input: Parameters<typeof fetch>[0]): string =>
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+describe('createBridgeApi in the log', () => {
+  const global = globalThis as Record<symbol, unknown>;
+
+  /** Each test fails on another endpoint: the same warning is not repeated within a minute. */
+  function capture(): string[] {
+    const lines: string[] = [];
+    global[UI_LOGGER_KEY] = { error: vi.fn(), warn: (line: string) => lines.push(line) };
+    return lines;
+  }
+  afterEach(() => {
+    delete global[UI_LOGGER_KEY];
+  });
+
+  it('names the field of an unexpected answer, never its value', async () => {
+    const lines = capture();
+    const answer = { entries: 'secret speech', hasMore: false };
+    const api = createBridgeApi(
+      'http://bridge',
+      fakeFetch(() => json(answer)),
+    );
+    await expect(api.speech(7, { since: '0', limit: null })).rejects.toMatchObject({ status: 502 });
+    expect(lines).toEqual(['GET /speech: unexpected answer at entries']);
+  });
+
+  it('says why the bridge is not reachable', async () => {
+    const lines = capture();
+    const api = createBridgeApi('http://bridge', () => Promise.reject(new Error('ECONNREFUSED')));
+    await expect(api.config('saved')).rejects.toMatchObject({ status: 502 });
+    expect(lines).toEqual(['GET /config: not reachable: ECONNREFUSED']);
+  });
+
+  it('is silent when the browser gave up', async () => {
+    const lines = capture();
+    const request = new AbortController();
+    request.abort();
+    const api = createBridgeApi('http://bridge', () => Promise.reject(new Error('aborted')));
+    const capturing = api.captureKeys(
+      'Insert+T',
+      { firstWithinMs: 1, quietForMs: 1, timeoutMs: 1 },
+      request.signal,
+    );
+    await expect(capturing).rejects.toMatchObject({ status: 502 });
+    expect(lines).toEqual([]);
+  });
+});
 
 describe('createBridgeApi', () => {
   it('reads the status from the API under the base URL', async () => {

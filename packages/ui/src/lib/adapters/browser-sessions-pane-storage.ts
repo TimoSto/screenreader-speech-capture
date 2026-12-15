@@ -1,26 +1,21 @@
 import {
-  parseCollapsed,
   serializeCollapsed,
+  SESSIONS_PANE_COOKIE,
   type SessionsPaneStorage,
 } from '#lib/core/sessions-pane.js';
 
-export const SESSIONS_PANE_STORAGE_KEY = 'sr-sessions-collapsed';
+const YEAR_S = 365 * 24 * 60 * 60;
 
-/** Keeps the sessions pane's collapsed choice in `localStorage`. */
+/** Keeps the sessions pane's collapsed choice in a cookie for the UI's pages (`path`: the base path). */
 export class BrowserSessionsPaneStorage implements SessionsPaneStorage {
-  read(): boolean | null {
-    try {
-      return parseCollapsed(localStorage.getItem(SESSIONS_PANE_STORAGE_KEY));
-    } catch {
-      return null; // blocked storage, or running on the server
-    }
+  readonly #path: string;
+
+  constructor(path: string) {
+    this.#path = path;
   }
 
+  /** Where cookies are blocked this does nothing, and the choice still applies until a reload. */
   write(collapsed: boolean): void {
-    try {
-      localStorage.setItem(SESSIONS_PANE_STORAGE_KEY, serializeCollapsed(collapsed));
-    } catch {
-      // the choice still applies for this page view
-    }
+    document.cookie = `${SESSIONS_PANE_COOKIE}=${serializeCollapsed(collapsed)}; path=${this.#path}; max-age=${YEAR_S}; samesite=lax`;
   }
 }

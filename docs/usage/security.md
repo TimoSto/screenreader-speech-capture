@@ -78,8 +78,8 @@ bridge, or send a form to it. The bridge refuses both with `403 FORBIDDEN`:
 - **Fetch site:** a page can also make the browser send a read without any `Origin`, for example
   `<img src="http://127.0.0.1:5151/api/v1/speech/wait?regex=…">`. The page never sees the answer,
   but the bridge would still do the work: a regular expression such as `(.*)*!` blocks it for
-  minutes. So the API, `/playwright`, `/playwright-mcp` and the web UI's data routes (`/ui/api/…`
-  and the remote functions) refuse every request whose `Sec-Fetch-Site` header is `cross-site` or
+  minutes. So the API, `/playwright`, `/playwright-mcp` and the web UI's data routes (`/ui/api/…`)
+  refuse every request whose `Sec-Fetch-Site` header is `cross-site` or
   `same-site`. The UI's data routes need their own rule: its server calls the API itself, so the
   API never sees the browser's headers. `same-site` counts too, because ports don't: a page on
   `localhost:8080` is on the bridge's site. The web UI's own requests are `same-origin`, an address

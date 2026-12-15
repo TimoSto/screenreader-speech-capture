@@ -101,7 +101,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The web UI is a SvelteKit BFF inside the bridge process](#the-web-ui-is-a-sveltekit-bff-inside-the-bridge-process) ([#145](https://github.com/TimoSto/screenreader-speech-capture/pull/145))
 - [The UI's server build is self-contained](#the-uis-server-build-is-self-contained) ([#168](https://github.com/TimoSto/screenreader-speech-capture/pull/168))
 - [The Settings page saves by section and leaves access settings out](#the-settings-page-saves-by-section-and-leaves-access-settings-out) ([#246](https://github.com/TimoSto/screenreader-speech-capture/pull/246))
-- [The UI uses SvelteKit's experimental remote functions](#the-ui-uses-sveltekits-experimental-remote-functions) ([#203](https://github.com/TimoSto/screenreader-speech-capture/pull/203))
+- [The UI reads through its own routes, not SvelteKit's remote functions](#the-ui-reads-through-its-own-routes-not-sveltekits-remote-functions)
 - [The speech table follows live scopes over SSE and reads ended sessions once](#the-speech-table-follows-live-scopes-over-sse-and-reads-ended-sessions-once) ([#172](https://github.com/TimoSto/screenreader-speech-capture/pull/172))
 - [The speech table is a real `<table>`](#the-speech-table-is-a-real-table) ([#172](https://github.com/TimoSto/screenreader-speech-capture/pull/172))
 - [The header's status speaks only after Refresh](#the-headers-status-speaks-only-after-refresh)
@@ -927,21 +927,20 @@ reachable from the UI any more. `log.consoleSpeech` can start a speech feedback 
 the child services, the log file and the line limit are rarely needed. All stay flags and config
 file settings.
 
-## The UI uses SvelteKit's experimental remote functions
+## The UI reads through its own routes, not SvelteKit's remote functions
 
-Remote functions (`query`, `command` in `*.remote.ts`) replace a hand-written `+server.ts` route and a
-`fetch` adapter with one typed function, and a query awaited during the server render goes into the page,
-so the browser's first call needs no request. In this Kit version they are behind
-`experimental.remoteFunctions`, and their API may change in a minor release. The dependencies are pinned
-to exact versions, so a change only arrives with a deliberate upgrade. They are adopted one resource at a
-time, starting with the sessions list (`lib/remote/sessions.remote.ts`). Two rules keep the layers:
+A remote function (`query` in a `*.remote.ts`) replaces a `+server.ts` route and its `fetch` adapter
+with one typed function. The sessions list was one for a while, to see whether it pays off. It didn't:
 
-- Only adapters (behind the `lib/core` ports) and server code call a remote function
-  (`uiServerFiles` in `eslint.config.js`); stores and components still get the stores, so their
-  tests are unchanged.
-- Svelte's experimental async mode (`await` in components) stays off. On the server a query's `current`
-  is always `undefined`, so the page's load awaits the query and the page seeds the store with the result
-  while it renders.
+- Its answer never saved a request. Kit leaves a query awaited in a server `load` out of the page, and
+  the list is read again every few seconds anyway. The page seeds the store with the load's data, as
+  for every other resource.
+- Route and adapter already share the answer's type through `RouteAnswers`.
+- It is behind an experimental flag, and its path (`/ui/_app/remote`) needed its own place in the
+  bridge's [check of cross-site reads](../usage/security.md#host-and-origin), the lint rules and the test stubs.
+
+So every read goes through `/ui/api/*`. Svelte's experimental async mode (`await` in components) stays
+off too.
 
 ## The Setup page repeats the short setup steps
 

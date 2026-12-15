@@ -3,6 +3,12 @@ import { checkDto, StartSessionRequestSchema } from '@screenreader-speech-captur
 import type { RouteAnswers } from '#lib/core/routes.js';
 import type { RequestHandler } from './$types';
 
+/** The sessions list, which the Monitor reads again every few seconds. */
+export const GET: RequestHandler = async ({ locals }) => {
+  const list = await locals.bridge.sessions();
+  return json(list satisfies RouteAnswers['GET /api/sessions']);
+};
+
 /** Starts a session (`{ name, run? }`); the bridge ends the previous one. */
 export const POST: RequestHandler = async ({ request, locals }) => {
   const body: unknown = await request.json().catch(() => undefined);

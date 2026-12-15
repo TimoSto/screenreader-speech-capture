@@ -352,9 +352,9 @@ const uiCoreImports = [
 ];
 // SvelteKit names files, not just folders: `+page.server.js` sits next to `+page.svelte`.
 const uiServerFiles = {
-  group: ['**/*.server.js', '**/*.server', '**/*.remote.js', '**/*.remote'],
+  group: ['**/*.server.js', '**/*.server'],
   message:
-    'Server code and remote functions run on the server only. Browser code reaches them through an adapter (lib/adapters).',
+    'Server code runs on the server only. Browser code reaches them through an adapter (lib/adapters).',
 };
 const uiSvelteKit = {
   group: ['svelte', 'svelte/*', '@sveltejs/*', '$app/*', '$env/*'],
@@ -444,7 +444,7 @@ const uiLayers = [
   ),
   uiLayer(
     [`lib/adapters/**/*.${TS}`],
-    ['lib/core', 'lib/adapters', 'lib/remote'],
+    ['lib/core', 'lib/adapters'],
     'Adapters implement the ports of lib/core; they do not know the stores, components or the BFF.',
   ),
   uiLayer(
@@ -477,7 +477,7 @@ const uiLayers = [
       'lib/styles',
       'routes',
     ],
-    'Components and pages use stores; adapters, the BFF (lib/server) and remote functions are out of reach.',
+    'Components and pages use stores; adapters and the BFF (lib/server) are out of reach.',
     [uiServerFiles],
     uiNoIo,
   ),
@@ -485,19 +485,18 @@ const uiLayers = [
   uiLayer(
     ['routes/+layout.svelte'],
     ['lib/core', 'lib/stores', 'lib/components', 'lib/composition.ts', 'lib/assets', 'lib/styles'],
-    'The root layout provides the stores; adapters, the BFF and remote functions are out of reach.',
+    'The root layout provides the stores; adapters and the BFF are out of reach.',
     [uiServerFiles],
     uiNoIo,
   ),
   uiLayer(
     [
       `lib/server/**/*.${TS}`,
-      `lib/remote/**/*.${TS}`,
       `routes/**/*.server.${TS}`,
       `routes/**/+server.${TS}`,
       `hooks.server.${TS}`,
     ],
-    ['lib/server', 'lib/core', 'lib/remote'],
+    ['lib/server', 'lib/core'],
     'The BFF (server code) does not import the browser-side layers.',
   ),
   // Test helpers (not *.test.ts) set up any layer.

@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { StartSessionRequestDto } from '@screenreader-speech-capture/shared';
 import { sessionWith } from '../../../test/session.js';
 import { bridgeWith, callRoute, refusalOf } from '../../../test/route.js';
-import { POST } from './+server.js';
+import { GET, POST } from './+server.js';
+
+describe('GET /api/sessions', () => {
+  it("answers the bridge's list", async () => {
+    const list = { sessions: [sessionWith({ id: 3 })], currentId: 3, outsideEntries: 1 };
+    const response = await callRoute(GET, {
+      bridge: bridgeWith({ sessions: () => Promise.resolve(list) }),
+    });
+    expect(await response.json()).toEqual(list);
+  });
+});
 
 describe('POST /api/sessions', () => {
   it('starts the session and answers 201 with it', async () => {

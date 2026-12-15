@@ -3,21 +3,6 @@ import { jsonResponse, recordFetch } from '../../test/fetch.js';
 import { sessionWith } from '../../test/session.js';
 import { HttpSessionsApi } from './http-sessions-api.js';
 
-// The remote query needs SvelteKit's runtime; here it is a query whose `refresh` reads the next
-// answer of `listed`.
-const remote = vi.hoisted(() => ({ listed: [] as unknown[], refreshes: 0 }));
-vi.mock('#lib/remote/sessions.remote.js', () => {
-  const query = {
-    current: undefined as unknown,
-    refresh() {
-      remote.refreshes += 1;
-      query.current = remote.listed.shift();
-      return Promise.resolve();
-    },
-  };
-  return { getSessions: () => query };
-});
-
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -25,13 +10,11 @@ afterEach(() => {
 const api = new HttpSessionsApi('/ui/api/sessions');
 
 describe('HttpSessionsApi', () => {
-  it('asks the server again on every list', async () => {
-    const first = { sessions: [], currentId: null, outsideEntries: 0 };
-    const second = { sessions: [sessionWith({ id: 1 })], currentId: 1, outsideEntries: 2 };
-    remote.listed.push(first, second);
-    await expect(api.list()).resolves.toEqual(first);
-    await expect(api.list()).resolves.toEqual(second);
-    expect(remote.refreshes).toBe(2);
+  it('reads the list', async () => {
+    const list = { sessions: [sessionWith({ id: 1 })], currentId: 1, outsideEntries: 2 };
+    const calls = recordFetch(() => jsonResponse(list));
+    await expect(api.list()).resolves.toEqual(list);
+    expect(calls).toMatchObject([{ url: '/ui/api/sessions', method: 'GET' }]);
   });
 
   it('starts a session with POST and answers the started one', async () => {

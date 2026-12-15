@@ -1,12 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UI_LOGGER_KEY as KEY } from '@screenreader-speech-capture/shared';
-import { serverLog } from './log.js';
+import { serverLog, warnSparingly } from './log.js';
 
 const global = globalThis as Record<symbol, unknown>;
 
 afterEach(() => {
   delete global[KEY];
   vi.restoreAllMocks();
+});
+
+describe('warnSparingly', () => {
+  it('repeats a message only after a minute, and another one at once', () => {
+    vi.useFakeTimers();
+    const warn = vi.fn();
+    global[KEY] = { error: vi.fn(), warn };
+    warnSparingly('a');
+    warnSparingly('a');
+    warnSparingly('b');
+    expect(warn.mock.calls).toEqual([['a'], ['b']]);
+    vi.advanceTimersByTime(60_000);
+    warnSparingly('a');
+    expect(warn).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
 });
 
 describe('serverLog', () => {

@@ -467,7 +467,6 @@ const cases: Record<string, Case[]> = {
     { file: ui('lib/core/x.ts'), code: "import '#lib/adapters/x.js';", rules: [LAYERS] },
     { file: ui('lib/core/x.ts'), code: "import '../stores/x.svelte.js';", rules: [LAYERS] },
     { file: ui('lib/core/x.ts'), code: 'export const d = document.title;', rules: [GLOBALS] },
-    { file: ui('lib/adapters/x.ts'), code: "import '#lib/remote/sessions.remote.js';", rules: [] },
     { file: ui('lib/adapters/x.ts'), code: "import '#lib/stores/x.svelte.js';", rules: [LAYERS] },
     { file: ui('lib/stores/x.svelte.ts'), code: "import '#lib/adapters/x.js';", rules: [LAYERS] },
     { file: ui('lib/stores/x.svelte.ts'), code: "fetch('/x');", rules: [GLOBALS] },
@@ -478,11 +477,6 @@ const cases: Record<string, Case[]> = {
     },
     { file: ui('routes/+page.svelte'), code: "import '#lib/stores/x.svelte.js';", rules: [] },
     { file: ui('routes/+page.svelte'), code: "import './+page.server.js';", rules: [IMPORTS] },
-    {
-      file: ui('routes/+page.svelte'),
-      code: "import '#lib/remote/sessions.remote.js';",
-      rules: [IMPORTS, LAYERS],
-    },
     { file: ui('routes/+page.server.ts'), code: "import '#lib/server/scope.js';", rules: [] },
     {
       file: ui('routes/+page.server.ts'),
@@ -734,7 +728,6 @@ describe('the packages a file may not import by name', () => {
       'routes/+layout.svelte',
       'routes/x/+page.server.ts',
       'lib/server/x.ts',
-      'lib/remote/x.ts',
       'hooks.server.ts',
       'app.d.ts',
       'params.ts',

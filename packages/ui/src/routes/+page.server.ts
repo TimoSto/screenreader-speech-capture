@@ -1,15 +1,11 @@
-import { getSessions } from '#lib/remote/sessions.remote.js';
+import { parseCollapsed, SESSIONS_PANE_COOKIE } from '#lib/core/sessions-pane.js';
+import { orNull } from '#lib/server/or-null.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async () => {
-  try {
-    // Awaiting it here also puts the query's answer into the page for the browser's
-    // `getSessions()`.
-    // `now` is where a live session's duration ends; sending it makes server and first client
-    // render agree.
-    return { sessions: await getSessions(), now: Date.now() };
-  } catch {
-    // The pane starts empty and fills in once the store reaches the bridge.
-    return { sessions: null, now: Date.now() };
-  }
-};
+export const load: PageServerLoad = async ({ locals, cookies }) => ({
+  // Without a list the pane starts empty and fills in once the store reaches the bridge.
+  sessions: await orNull(locals.bridge.sessions()),
+  // Where a live session's duration ends; sending it makes server and first client render agree.
+  now: Date.now(),
+  paneCollapsed: parseCollapsed(cookies.get(SESSIONS_PANE_COOKIE)),
+});

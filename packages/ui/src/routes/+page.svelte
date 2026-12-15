@@ -28,7 +28,10 @@
 
   // The list the load read (`+page.server.ts`), already while rendering: the stores are per
   // request, so the server's HTML has the sessions and the first browser render matches it.
-  untrack(() => sessionsStore.seed(data.sessions, data.now));
+  untrack(() => {
+    sessionsStore.seed(data.sessions, data.now);
+    sessionsPaneStore.seed(data.paneCollapsed);
+  });
   const list = $derived({
     sessions: sessionsStore.sessions,
     currentId: sessionsStore.currentId,
@@ -47,10 +50,7 @@
   const canClear = $derived(canClearSpeech(selectedId, list.currentId));
   const canDelete = $derived(canDeleteSession(selectedId, list.currentId));
 
-  onMount(() => {
-    sessionsPaneStore.init();
-    return sessionsStore.init();
-  });
+  onMount(() => sessionsStore.init());
 
   // The log follows the selected scope; it only runs in the browser (effects never run on the
   // server). Whether the scope is live is read once, when it opens: a session that ends while it

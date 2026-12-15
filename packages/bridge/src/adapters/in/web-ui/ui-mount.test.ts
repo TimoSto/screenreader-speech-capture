@@ -126,7 +126,7 @@ describe('the UI handler data paths', () => {
     const dir = mkdtempSync(`${tmpdir()}/ui-`);
     writeFileSync(`${dir}/handler.js`, 'export const handler = () => {};');
     const { handler } = createUiMount(pathToFileURL(`${dir}/`), new MemoryLogger())!;
-    for (const path of ['/ui/api', '/ui/api/speech/stream', '/ui/_app/remote/abc/def']) {
+    for (const path of ['/ui/api', '/ui/api/speech/stream']) {
       expect(handler.isDataPath(path)).toBe(true);
     }
     for (const path of ['/', '/ui/', '/ui/settings', '/ui/api-docs', '/ui/_app/immutable/a.js']) {

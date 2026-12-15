@@ -181,7 +181,7 @@ Just a list:
   only the two buttons, stacked with the collapse button on top, so it stays at the same x/y as
   when expanded, and a session can still be started or ended; the heading stays
   for screen readers (visually hidden) and the list is removed. The choice is remembered in
-  `localStorage` (`sr-sessions-collapsed`) and applied after hydration. No per-session items in
+  a cookie (`sr-sessions-collapsed`), so the server's HTML already has it. No per-session items in
   the strip: a session has no short identifier worth showing.
 - Following: without `?session=` the pane follows the current session, so a new one is selected
   when it starts. Selecting a row, the current session's too, keeps it. There is no switch for it.
