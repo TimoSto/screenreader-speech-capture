@@ -1,3 +1,5 @@
+import { API_PREFIX } from '@screenreader-speech-capture/shared';
+import type { HostFix } from '../application/services/host-fallback.js';
 import type { TcpStartupHints } from '../application/services/tcp-startup-service.js';
 
 const VOICE_DOCS = 'docs/usage/vm-setup.md#more-voices--other-ports';
@@ -19,3 +21,7 @@ export function tcpStartupHints(
     keepPort: (port) => `start with --tcp-port ${port} next time`,
   };
 }
+
+/** The ways to correct a saved listen host this machine can't bind. */
+export const howToFixHost: HostFix = (field) =>
+  `correct ${field} there, or with \`PUT ${API_PREFIX}/config\` or \`--save-config\``;

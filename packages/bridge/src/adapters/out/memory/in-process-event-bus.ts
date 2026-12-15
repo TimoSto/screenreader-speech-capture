@@ -12,7 +12,9 @@ export class InProcessEventBus implements SpeechEventBus {
   }
 
   publish(event: SpeechEvent): void {
+    // A copy: a listener added meanwhile gets only later events. One removed meanwhile gets nothing.
     for (const listener of [...this.#listeners]) {
+      if (!this.#listeners.has(listener)) continue;
       try {
         listener(event);
       } catch (error) {

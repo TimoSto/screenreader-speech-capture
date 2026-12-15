@@ -183,8 +183,13 @@ describe('WindowFocusService', () => {
     });
     await expect(setup().service.focus({ target: 'mcp' })).rejects.toMatchObject({
       kind: 'not-found',
-      message: expect.stringContaining('no browser window yet') as string,
+      message:
+        'Playwright MCP has no browser window yet (it opens its browser on the first browser tool call)',
       details: { target: 'mcp' },
+    });
+    await expect(setup().service.focus({ target: 'playwright' })).rejects.toMatchObject({
+      message:
+        'The Playwright server has no browser window yet (it opens one when a test launches a headed browser)',
     });
   });
 

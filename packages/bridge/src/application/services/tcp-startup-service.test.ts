@@ -11,7 +11,7 @@ import {
   validatePatch,
   type ConfigPatch,
 } from '../../domain/config/index.js';
-import { tcpStartupHints } from '../../composition/tcp-startup-hints.js';
+import { tcpStartupHints } from '../../composition/startup-hints.js';
 import { PortUnavailableError } from '../ports/out/listener.js';
 import { ConfigService } from './config-service.js';
 import { TcpStartupService } from './tcp-startup-service.js';
