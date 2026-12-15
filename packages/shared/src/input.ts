@@ -18,7 +18,8 @@ export const CaptureOptionsSchema = v.pipe(
     quietForMs: ms(
       CAPTURE.quietForMs.min,
       CAPTURE.quietForMs.max,
-      `The capture ends when nothing was spoken for this long, ${CAPTURE.quietForMs.default} if omitted.`,
+      'The capture ends when nothing was spoken for this long, counted from the last speech, but ' +
+        `not before the whole input was sent. ${CAPTURE.quietForMs.default} if omitted.`,
     ),
     firstWithinMs: ms(
       0,

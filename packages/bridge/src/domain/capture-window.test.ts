@@ -32,6 +32,15 @@ describe('CaptureWindow', () => {
     expect(window.result().status).toBe('silent');
   });
 
+  it('counts the silence from the end of the input for speech that came before it', () => {
+    const window = new CaptureWindow(1000, timing, 10);
+    window.onSpeech(spoken(200));
+    expect(window.deadline()).toBe(1300);
+    expect(window.result().status).toBe('silent');
+    window.onSpeech(spoken(1100));
+    expect(window.deadline()).toBe(1400);
+  });
+
   it('times out when the quiet would end after timeoutMs', () => {
     const window = new CaptureWindow(0, timing, 10);
     window.onSpeech(spoken(701));

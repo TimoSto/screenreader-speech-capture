@@ -10,7 +10,7 @@ import type { SpeechEntry } from './speech-entry.js';
 export type CaptureEnd = 'silent' | 'no-speech' | 'timeout';
 
 export interface CaptureTiming {
-  /** Speech counts as paused after this long without new speech. */
+  /** Speech counts as paused after this long without new speech, once the input was sent. */
   readonly quietForMs: number;
   /** How long the first speech may take. */
   readonly firstWithinMs: number;
@@ -47,12 +47,7 @@ export class CaptureWindow {
 
   /** When the capture ends unless more speech comes. */
   deadline(): number {
-    const { firstWithinMs, quietForMs } = this.#timing;
-    const due =
-      this.#lastSpeechAt === undefined
-        ? this.#sentAt + firstWithinMs
-        : this.#lastSpeechAt + quietForMs;
-    return Math.min(due, this.#end);
+    return Math.min(this.#quietAt() ?? this.#sentAt + this.#timing.firstWithinMs, this.#end);
   }
 
   /**
@@ -60,13 +55,19 @@ export class CaptureWindow {
    * not from the time now: timers may fire a little early.
    */
   result(): { status: CaptureEnd; entries: SpeechEntry[]; omitted: number } {
+    const quietAt = this.#quietAt();
     const status =
-      this.#lastSpeechAt === undefined
-        ? 'no-speech'
-        : this.#lastSpeechAt + this.#timing.quietForMs <= this.#end
-          ? 'silent'
-          : 'timeout';
+      quietAt === undefined ? 'no-speech' : quietAt <= this.#end ? 'silent' : 'timeout';
     return { status, entries: this.#entries, omitted: this.#omitted };
+  }
+
+  /**
+   * When the speech so far counts as paused, `undefined` before any. Not before `quietForMs` after
+   * the input was sent: the pause between two keys of a sequence says nothing about the last one.
+   */
+  #quietAt(): number | undefined {
+    if (this.#lastSpeechAt === undefined) return undefined;
+    return Math.max(this.#lastSpeechAt, this.#sentAt) + this.#timing.quietForMs;
   }
 }
 

@@ -1016,7 +1016,7 @@ components:
           type: integer
           minimum: 1
           maximum: 60000
-          description: The capture ends when nothing was spoken for this long, 500 if omitted.
+          description: The capture ends when nothing was spoken for this long, counted from the last speech, but not before the whole input was sent. 500 if omitted.
         firstWithinMs:
           type: integer
           minimum: 0
