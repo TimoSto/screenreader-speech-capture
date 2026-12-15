@@ -82,6 +82,29 @@ describe('runCommand', () => {
     expect(Date.now() - started).toBeLessThan(5000);
   });
 
+  it('settles after the deadline although a process outside the tree holds the output', async () => {
+    const output = new MemoryLogger();
+    const script = `
+        const { spawn } = require('node:child_process');
+        const g = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
+          stdio: 'inherit',
+          detached: true,
+        });
+        console.log(g.pid);
+        setInterval(() => {}, 1000);
+      `;
+    const outsider = () => Number(output.lines[0]?.replace('info ', ''));
+    try {
+      await expect(
+        runCommand(output, new ProcessTrees())(node, ['-e', script], { timeoutMs: 1000 }),
+      ).rejects.toThrow(/did not finish within 1 s/);
+      expect(outsider()).toBeGreaterThan(0);
+    } finally {
+      // On Windows `taskkill /T` already ended it.
+      if (outsider() > 0 && alive(outsider())) process.kill(outsider(), 'SIGKILL');
+    }
+  });
+
   it('ends the whole tree on abort, not just the program', async () => {
     const output = new MemoryLogger();
     const controller = new AbortController();

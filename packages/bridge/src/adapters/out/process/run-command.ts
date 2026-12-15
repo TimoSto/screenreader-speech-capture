@@ -7,10 +7,14 @@ import {
   pipeLines,
   type ProcessTrees,
   treeSpawnOptions,
+  within,
 } from './process-tree.js';
 
 /** Longest an install step may take (a slow connection downloading Chromium included). */
 export const RUN_TIMEOUT_MS = 10 * 60_000;
+
+/** How long the output of an ended tree may take to close before it is given up. */
+const OUTPUT_GRACE_MS = 1000;
 
 /**
  * `RunCommand` that writes the program's output to `output` (stdout `info`, stderr `warn`). The
@@ -34,23 +38,34 @@ export function runCommand(
     child.stdin?.end();
     pipeLines(child, output);
 
+    const closed = new Promise<[number | null, string | null]>((resolve, reject) => {
+      child.once('error', reject);
+      child.once('close', (c: number | null, s: string | null) => resolve([c, s]));
+    });
+
     let ended: 'aborted' | 'timeout' | undefined;
     let killed: Promise<void> | undefined;
+    let giveUp!: () => void;
+    const gaveUp = new Promise<[null, null]>((resolve) => (giveUp = () => resolve([null, null])));
+    // `close` needs every process that holds the output to be gone. One that left the tree, or that
+    // couldn't be killed, would keep a stopped command pending for as long as it runs.
+    const killAndLetGo = async () => {
+      await killTree(child, { trees });
+      await within(closed, OUTPUT_GRACE_MS);
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+      giveUp();
+    };
     const end = (why: 'aborted' | 'timeout') => {
       ended ??= why;
-      killed ??= killTree(child, { trees });
+      killed ??= killAndLetGo();
     };
     const onAbort = () => end('aborted');
     signal?.addEventListener('abort', onAbort, { once: true });
     const timer = setTimeout(() => end('timeout'), timeoutMs);
     const line = `${command} ${args.join(' ')}`;
     try {
-      const [code, exitSignal] = await new Promise<[number | null, string | null]>(
-        (resolve, reject) => {
-          child.once('error', reject);
-          child.once('close', (c: number | null, s: string | null) => resolve([c, s]));
-        },
-      );
+      const [code, exitSignal] = await Promise.race([closed, gaveUp]);
       if (ended === 'timeout') {
         throw new Error(`${line} did not finish within ${Math.round(timeoutMs / 1000)} s`);
       }

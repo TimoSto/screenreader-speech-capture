@@ -47,14 +47,19 @@ export class WindowFocusService implements FocusWindow {
     if (title !== undefined && (title === '' || title.length > API_LIMITS.input.focusTitleLength)) {
       throw invalidField('title', `must be 1 to ${API_LIMITS.input.focusTitleLength} characters`);
     }
-    const pid = this.#deps.processes.pid(known.service);
-    if (pid === null) {
-      throw new AppError('not-found', `${capitalize(known.name)} is not running`, { target });
-    }
+    // Read again for every look at the windows: the service may restart while this waits.
+    const rootPid = () => {
+      const pid = this.#deps.processes.pid(known.service);
+      if (pid === null) {
+        throw new AppError('not-found', `${capitalize(known.name)} is not running`, { target });
+      }
+      return pid;
+    };
+    rootPid();
     requireAvailable(this.#deps.windows.availability, "Windows can't be brought to the front");
 
     return this.#deps.queue.exclusive(async (stop) => {
-      const window = await this.#find(pid, title, stop);
+      const window = await this.#find(rootPid, title, stop);
       if (!window) throw notFound(known, target, title);
       // Bringing it forward sends input (an Alt tap): not if nobody waits for it any more.
       stop.throwIfAborted();
@@ -74,12 +79,12 @@ export class WindowFocusService implements FocusWindow {
   }
 
   /**
-   * The front-most window of the tree below `pid` with a title (containing `title`, if given).
+   * The front-most window of the tree below `rootPid` with a title (containing `title`, if given).
    * The browser sets its window title a moment after `document.title` changes, so a `title` is
    * looked for again until {@link TITLE_WAIT} runs out.
    */
   async #find(
-    pid: number,
+    rootPid: () => number,
     title: string | undefined,
     signal: AbortSignal,
   ): Promise<AppWindow | undefined> {
@@ -87,7 +92,7 @@ export class WindowFocusService implements FocusWindow {
     const tries = title === undefined ? 1 : TITLE_WAIT.timeoutMs / TITLE_WAIT.pollMs + 1;
     for (let attempt = 0; attempt < tries; attempt++) {
       if (attempt > 0) await clock.sleep(TITLE_WAIT.pollMs, signal);
-      const tree = await processTree.treeOf(pid);
+      const tree = await processTree.treeOf(rootPid());
       const found = findTargetWindow(await windows.topLevelWindows(), tree, title);
       if (found) return found;
     }
