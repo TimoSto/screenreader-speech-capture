@@ -851,7 +851,9 @@ session never gets entries, so it is read once and no connection is held open
 ([data path](architecture.md#the-speech-tables-data-path)).
 
 The relay passes the bridge's response body through untouched instead of parsing and re-framing events,
-so the UI can't drift from the bridge's SSE format ([flow](../usage/flows/sse.md)).
+so the UI can't drift from the bridge's SSE format ([flow](../usage/flows/sse.md)). It only puts an SSE
+comment before it: SvelteKit sends the headers with the first piece of the body, and without one the
+browser would not see the stream open until the bridge has something to say.
 
 ## The header's status speaks only after Refresh
 
