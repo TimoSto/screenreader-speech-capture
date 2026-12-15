@@ -1,8 +1,6 @@
-# screenreader-speech-capture
+# screenreader-speech-capture: Automated NVDA & JAWS Testing for Playwright & AI Agents
 
-Capture what a screen reader **says**, and make it available to automated tests.
-
-No Windows at hand? [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).
+Capture what a screen reader says, and make it available to automated tests and AI agents. Implementing accessible UIs and testing them becomes much more comfortable.
 
 `screenreader-speech-capture` is a bridge that runs on a Windows machine (usually a VM) next to **JAWS** or **NVDA**.
 A third-party voice for SAPI 5, the Windows speech interface that screen readers can speak through, [`text-to-socket-engine`](https://github.com/AmadeusITGroup/Assistive-Webdriver/tree/master/components/text-to-socket-engine)
@@ -100,6 +98,7 @@ It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor
   unlocked desktop session. You need administrator rights to register the voice and open the
   firewall, and internet access on the first start, which downloads Playwright and Chromium (a few
   hundred MB each). All of it: [VM setup](docs/usage/vm-setup.md#requirements).
+- **No Windows at hand?** [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).
 - **Where tests or agents run:** any OS with Node.js ≥ 22 that can reach the VM's port 5151.
 
 ## Quick start
