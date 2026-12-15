@@ -8,25 +8,31 @@ import {
   type Config,
   type ConfigField,
 } from '../../domain/config/index.js';
+import { AppError } from '../../domain/errors.js';
+import type { LoadedConfig } from '../ports/in/load-config.js';
 import type { ManageConfig } from '../ports/in/manage-config.js';
+import { ConfigError } from '../ports/in/prepare-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import type { Logger } from '../ports/out/logger.js';
+import { readConfigFile, type ConfigFile } from '../support/read-config-file.js';
 import { saveConfigPatch, warnPinned } from '../support/save-config.js';
 import type { StartupConfig } from '../contracts/startup-config.js';
 
 interface ConfigServiceDeps {
   store: ConfigStore;
   logger: Logger;
-  /** The configuration in use: defaults, config file, environment and flags. */
+  /**
+   * What the bridge was started with. `pinned` settings win over the file again on the next start.
+   */
+  loaded: Pick<LoadedConfig, 'config' | 'overrides' | 'pinned'>;
+  /**
+   * The configuration in use: the loaded one, with a saved host this machine can't bind replaced
+   * for this run.
+   */
   active: Config;
   /** Checks a changed `tcp.host` or `http.host` before it is saved. */
   hostCheck: HostCheck;
-  /**
-   * Settings a flag or an environment variable sets at startup, with what sets them (for
-   * example `--tcp-port`). They win over the file again on the next start.
-   */
-  pinned?: ReadonlyMap<ConfigField, string>;
 }
 
 /**
@@ -37,7 +43,7 @@ interface ConfigServiceDeps {
  */
 export class ConfigService implements ManageConfig, StartupConfig {
   #active: Config;
-  /** The configuration in use with every update since the start on top: what is saved. */
+  /** What the next start uses: the loaded configuration with every update since on top. */
   #saved: Config;
   #queue: Promise<unknown> = Promise.resolve();
 
@@ -47,7 +53,7 @@ export class ConfigService implements ManageConfig, StartupConfig {
     this.#deps = deps;
 
     this.#active = deps.active;
-    this.#saved = deps.active;
+    this.#saved = deps.loaded.config;
   }
 
   get(): Config {
@@ -59,7 +65,7 @@ export class ConfigService implements ManageConfig, StartupConfig {
   }
 
   overrides(): Readonly<Record<string, string>> {
-    return Object.fromEntries(this.#deps.pinned ?? []);
+    return Object.fromEntries(this.#deps.loaded.pinned);
   }
 
   update(patch: unknown): Promise<Config> {
@@ -98,18 +104,34 @@ export class ConfigService implements ManageConfig, StartupConfig {
 
   /** Saves `patch` (see {@link saveConfigPatch}) and remembers what the next start will use. */
   async #save(patch: unknown): Promise<CheckedConfigPatch> {
+    const { store, logger, hostCheck, loaded } = this.#deps;
+    const onWarning = (message: string) => logger.warn(message);
+    const file = await this.#readFile();
+    for (const warning of file.warnings) onWarning(warning);
     const { changes, merged } = await saveConfigPatch(
-      { ...this.#deps, active: this.#active },
+      { store, onWarning, hostCheck },
+      file,
+      loaded.overrides,
       patch,
     );
     this.#saved = merged;
     return changes;
   }
 
+  /** A file the bridge can't use is something the caller can correct, so the error says why. */
+  async #readFile(): Promise<ConfigFile> {
+    try {
+      return await readConfigFile(this.#deps.store);
+    } catch (error) {
+      if (error instanceof ConfigError) throw new AppError('unavailable', error.message);
+      throw error;
+    }
+  }
+
   #log(patched: Map<ConfigField, unknown>) {
-    const { logger, pinned, store } = this.#deps;
+    const { logger, loaded, store } = this.#deps;
     const running = configFields(this.#active);
-    for (const [field, value] of warnPinned(patched, pinned, store.location, (m) =>
+    for (const [field, value] of warnPinned(patched, loaded.pinned, store.location, (m) =>
       logger.warn(m),
     )) {
       if (!sameSetting(value, running.get(field))) {

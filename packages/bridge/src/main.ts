@@ -1,10 +1,10 @@
 // Entry of the package: the public API, which delegates to the composition root in composition/
 // (the only place that knows the concrete adapters, docs/implementation/architecture.md).
-import type { ConfigField } from './domain/config/index.js';
 import { startBridge as composeBridge } from './composition/bridge.js';
 import type { BridgeOptions } from './composition/options.js';
 import { openConfig } from './composition/config-file.js';
 import { createProcessResources } from './composition/process-resources.js';
+import type { EnvironmentSettings } from './application/ports/in/prepare-config.js';
 import type { Bridge } from './application/ports/in/run-bridge.js';
 
 export { ConfigError } from './application/ports/in/prepare-config.js';
@@ -40,8 +40,8 @@ export function flushOutput(): Promise<void> {
 interface SaveConfigOptions {
   /** The settings to save, from flags. */
   settings: unknown;
-  /** What sets each setting an environment variable holds. */
-  envSources: ReadonlyMap<ConfigField, string>;
+  /** The settings environment variables hold: not saved, but the next start uses them too. */
+  environment: EnvironmentSettings;
   /** The config file. Default: the default location. */
   configFile?: string;
   warn: (message: string) => void;
@@ -50,6 +50,6 @@ interface SaveConfigOptions {
 /** Saves settings to the config file without starting the bridge. Resolves with its location. */
 export async function saveConfig(options: SaveConfigOptions): Promise<string> {
   const { store, bootstrap } = openConfig(options.configFile);
-  await bootstrap.save(options.settings, options.envSources, options.warn);
+  await bootstrap.save(options.settings, options.environment, options.warn);
   return store.location;
 }

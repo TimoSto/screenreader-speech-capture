@@ -11,9 +11,10 @@ import type { ListenHostCheck } from '../adapters/out/net/listen-host-check.js';
 
 /** The settings the bridge starts with, and the log and config file they came with. */
 export interface StartupConfig {
+  /** The configuration to use: the loaded one, without a saved host this machine can't bind. */
   config: Config;
-  /** The settings flags or environment variables pin, with what pins each. */
-  pinned: LoadedConfig['pinned'];
+  /** What was loaded, with what came from flags and environment variables. */
+  loaded: LoadedConfig;
   store: ConfigStore;
   hostCheck: ListenHostCheck;
   log: BridgeLog;
@@ -48,7 +49,7 @@ export async function loadStartupConfig(
   for (const warning of usable.warnings) configLogger.warn(warning);
   return {
     config: usable.config,
-    pinned: loaded.pinned,
+    loaded,
     store,
     hostCheck,
     log,

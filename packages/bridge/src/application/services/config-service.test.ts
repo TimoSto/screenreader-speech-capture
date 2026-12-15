@@ -3,19 +3,27 @@ import { FakeHostCheck, MemoryConfigStore, MemoryLogger } from '../../../test/fa
 import {
   DEFAULT_CONFIG,
   mergeConfig,
+  startConfig,
   validatePatch,
   type ConfigField,
   type ConfigPatch,
 } from '../../domain/config/index.js';
 import { AppError } from '../../domain/errors.js';
-import { ConfigError } from '../ports/in/prepare-config.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import { ConfigService } from './config-service.js';
+
+const loadedDefaults = {
+  config: DEFAULT_CONFIG,
+  overrides: validatePatch({}),
+  pinned: new Map<ConfigField, string>(),
+};
 
 function setup(
   options: {
     file?: ConfigPatch;
     overrides?: ConfigPatch;
+    /** Settings replaced for this run only (a saved host that can't be bound). */
+    replaced?: ConfigPatch;
     pinned?: ConfigField[];
     hostCheck?: HostCheck;
   } = {},
@@ -23,16 +31,14 @@ function setup(
   const file = options.file ?? {};
   const store = new MemoryConfigStore(file);
   const logger = new MemoryLogger();
-  const active = mergeConfig(
-    mergeConfig(DEFAULT_CONFIG, validatePatch(file)),
-    validatePatch(options.overrides ?? {}),
-  );
+  const overrides = validatePatch(options.overrides ?? {});
+  const loaded = startConfig(validatePatch(file), overrides);
   const pinned = new Map((options.pinned ?? []).map((field) => [field, `--${field}`]));
   const config = new ConfigService({
     store,
     logger,
-    active,
-    pinned,
+    loaded: { config: loaded, overrides, pinned },
+    active: mergeConfig(loaded, validatePatch(options.replaced ?? {})),
     hostCheck: options.hostCheck ?? new FakeHostCheck(),
   });
   return { config, store, logger };
@@ -67,6 +73,7 @@ describe('ConfigService', () => {
         },
       },
       logger,
+      loaded: loadedDefaults,
       active: DEFAULT_CONFIG,
       hostCheck: new FakeHostCheck(),
     });
@@ -84,6 +91,7 @@ describe('ConfigService', () => {
     const config = new ConfigService({
       store,
       logger: new MemoryLogger(),
+      loaded: loadedDefaults,
       active: DEFAULT_CONFIG,
       hostCheck: new FakeHostCheck(),
     });
@@ -220,7 +228,10 @@ describe('ConfigService', () => {
     const { config, store } = setup();
     store.saved = { tcp: { port: -1 } };
 
-    await expect(config.update({ mcp: { port: 9000 } })).rejects.toThrow(ConfigError);
+    await expect(config.update({ mcp: { port: 9000 } })).rejects.toMatchObject({
+      kind: 'unavailable',
+      message: expect.stringContaining('tcp.port: must be a whole number') as string,
+    });
     expect(store.saved).toEqual({ tcp: { port: -1 } });
     expect(config.getSaved().mcp.port).toBe(8931);
   });
@@ -250,12 +261,25 @@ describe('ConfigService', () => {
     expect(hostCheck.checked).toEqual([]);
   });
 
+  it('shows the saved host, not the one that replaces it for this run', async () => {
+    const { config } = setup({
+      file: { http: { host: '203.0.113.9' } },
+      replaced: { http: { host: '0.0.0.0' } },
+    });
+    expect(config.get().http.host).toBe('0.0.0.0');
+    expect(config.getSaved().http.host).toBe('203.0.113.9');
+
+    await config.update({ log: { level: 'debug' } });
+    expect(config.getSaved().http.host).toBe('203.0.113.9');
+  });
+
   it('adopts a patch: saves it and uses it now', async () => {
     const store = new MemoryConfigStore({ log: { level: 'debug' }, tcp: { keepAlive: true } });
     const logger = new MemoryLogger();
     const config = new ConfigService({
       store,
       logger,
+      loaded: loadedDefaults,
       active: DEFAULT_CONFIG,
       hostCheck: new FakeHostCheck(),
     });

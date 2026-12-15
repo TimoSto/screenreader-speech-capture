@@ -108,7 +108,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 {
   "bridge": {
     "version": "0.3.0",
-    "apiVersion": "1.37",
+    "apiVersion": "1.38",
     "state": "ready",
     "startedAt": "2026-11-07T14:00:58.000Z"
   },
@@ -194,7 +194,7 @@ Every error response has the same body:
 | `409` | `WRONG_WINDOW` | Keys with an `expectedTarget`, and a window of that browser wasn't in front or the bridge couldn't tell. Part of a sequence may have been sent: `details.sentChords` ([Requiring a target window](native-input.md#requiring-a-target-window)). Since API 1.32. |
 | `413` | `PAYLOAD_TOO_LARGE` | The JSON body is larger than 1 MiB. `details.field` is `body`. Since API 1.36 (before: `400 INVALID_REQUEST`). |
 | `415` | `UNSUPPORTED_MEDIA_TYPE` | An endpoint that takes a body was called without `content-type: application/json`. `details.field` is `content-type`. Since API 1.36 (before: `400 INVALID_REQUEST`). |
-| `503` | `SERVICE_UNAVAILABLE` | The bridge is shutting down (for example a pending `wait`, or input, of which part [may have been sent](native-input.md#when-the-client-gives-up)). |
+| `503` | `SERVICE_UNAVAILABLE` | The bridge is shutting down (for example a pending `wait`, or input, of which part [may have been sent](native-input.md#when-the-client-gives-up)), or `PUT /config` can't use the config file: it can't be read or has an invalid setting, and `message` says why (since API 1.38, before: `500 INTERNAL`). |
 | `500` | `INTERNAL` | Anything else. The bridge log has the details. |
 
 New codes may be added in minor versions. Clients must handle unknown codes as errors of their HTTP
@@ -209,8 +209,9 @@ status.
   There are exceptions: 1.7, 1.8 and 1.13 removed things, 1.25 started to
   [refuse unknown input](#requests), 1.26 to
   [cancel input whose client left](native-input.md#when-the-client-gives-up), 1.31 made the
-  input endpoints answer `200` instead of `204` without `capture`, and 1.36 answers `415` to a
-  body that isn't declared as JSON and `413` to one over 1 MiB, instead of `400`. So a bridge from 1.25 on answers `400` to a parameter or field
+  input endpoints answer `200` instead of `204` without `capture`, 1.36 answers `415` to a
+  body that isn't declared as JSON and `413` to one over 1 MiB, instead of `400`, and 1.38 answers
+  `503` instead of `500` to a `PUT /config` that can't use the config file. So a bridge from 1.25 on answers `400` to a parameter or field
   of a later minor version, instead of silently leaving it out. A bridge before 1.25 does leave it
   out: it answers success and does what it would without it (so a `DELETE /speech?session=` before
   1.17 wipes the whole buffer).

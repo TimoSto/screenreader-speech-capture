@@ -1,4 +1,9 @@
-import type { Config, ConfigField, ConfigPatch } from '../../../domain/config/index.js';
+import type {
+  CheckedConfigPatch,
+  Config,
+  ConfigField,
+  ConfigPatch,
+} from '../../../domain/config/index.js';
 
 /** The configuration of a start, and what to say and keep about where it came from. */
 export interface LoadedConfig {
@@ -6,7 +11,9 @@ export interface LoadedConfig {
   config: Config;
   /** The config file's own settings, without those this bridge doesn't know. */
   file: ConfigPatch;
-  /** Settings a flag or an environment variable sets, with what sets each (`--tcp-port`). */
+  /** The settings flags and environment variables set. They win over the file on every start. */
+  overrides: CheckedConfigPatch;
+  /** What sets each of the `overrides` (`--tcp-port`). */
   pinned: ReadonlyMap<ConfigField, string>;
   /** To be logged: there is no log yet while loading, it is built from `config`. */
   warnings: string[];

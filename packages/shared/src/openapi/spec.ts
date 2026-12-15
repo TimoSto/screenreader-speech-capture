@@ -872,8 +872,8 @@ has no effect until the flag or variable is removed. A UI shows these fields as 
       summary: 'The active or the saved configuration',
       description: `By default the active configuration: defaults, then the config file, then flags and
 environment variables, as in use. It does not change while the bridge runs. \`view=saved\` answers
-with the configuration the next start will use, as \`PUT\` does (since 1.18): the active one with
-every update since the start on top. A setting that differs between the two needs a restart; one
+with the configuration the next start will use, as \`PUT\` does (since 1.18): the one loaded at the
+start with every update since on top. A setting that differs between the two needs a restart; one
 listed by \`GET /config/overrides\` is still overridden then.
 `,
       parameters: [
@@ -907,7 +907,8 @@ environment variables). The running bridge keeps its settings: they take effect 
 start. A flag or environment variable still wins then (the bridge log warns about it).
 
 The patch is applied to the config file as it is now, so changes made to the file since the start
-stay. A file that can't be read or is invalid refuses the save. A changed \`tcp.host\` or
+stay. A file that can't be read or is invalid refuses the save (\`503\` with the reason since 1.38, before
+\`500\` without one). A changed \`tcp.host\` or
 \`http.host\` must be an address this machine can listen on (\`400\` naming the field otherwise).
 
 The body must be \`application/json\` (\`400\` with \`field: content-type\` otherwise).
@@ -957,6 +958,16 @@ The body must be \`application/json\` (\`400\` with \`field: content-type\` othe
                     field: 'tcp.port',
                   },
                 },
+              },
+            },
+          },
+        },
+        '503': {
+          description: `The config file can't be read or has an invalid setting. The message says why (since 1.38).`,
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/ErrorBody',
               },
             },
           },

@@ -4,8 +4,9 @@ export interface ManageConfig {
   /** The configuration in use. It doesn't change while the bridge runs. */
   get(): Config;
   /**
-   * The configuration the next start will use: the one in use with every update since the start
-   * on top (flags and environment variables not applied, see `overrides`).
+   * The configuration the next start will use: the one loaded at the start with every update since
+   * on top. A saved host the bridge replaced for this run is still the saved one here. An updated
+   * setting shows its saved value, also if a flag or variable overrides it (see `overrides`).
    */
   getSaved(): Config;
   /**
@@ -16,8 +17,9 @@ export interface ManageConfig {
   /**
    * Validates and saves a partial configuration, one update at a time. It takes effect on the
    * next start. Resolves with the configuration that will be in use then, unless a flag or an
-   * environment variable overrides a setting. Rejects with `invalid` naming the field,
-   * or with the error of the config file; then nothing changed.
+   * environment variable overrides a setting. Rejects with `invalid` naming the field, with
+   * `unavailable` if the config file can't be read or is invalid (the message says why), or with
+   * the error of writing it; then nothing changed.
    */
   update(patch: unknown): Promise<Config>;
 }

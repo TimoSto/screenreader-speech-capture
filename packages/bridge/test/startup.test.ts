@@ -41,6 +41,10 @@ describe('a saved host that cannot be bound', () => {
     expect(warnings[0]).toContain('saved tcp.host "203.0.113.9" cannot be used');
     const config = await json<{ tcp: { host: string } }>(await fetch(api(bridge, '/config')));
     expect(config.tcp.host).toBe('127.0.0.1');
+    const next = await json<{ tcp: { host: string } }>(
+      await fetch(api(bridge, '/config?view=saved')),
+    );
+    expect(next.tcp.host).toBe('203.0.113.9');
     expect(store.saved).toBeUndefined();
   });
 

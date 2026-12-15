@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: screenreader-speech-capture bridge API
-  version: '1.37'
+  version: '1.38'
   summary: Capture what a screen reader says and read it over HTTP.
   description: |
     REST + Server-Sent Events API of the bridge. `info.version` is the API version that
@@ -624,8 +624,8 @@ paths:
       description: |
         By default the active configuration: defaults, then the config file, then flags and
         environment variables, as in use. It does not change while the bridge runs. `view=saved` answers
-        with the configuration the next start will use, as `PUT` does (since 1.18): the active one with
-        every update since the start on top. A setting that differs between the two needs a restart; one
+        with the configuration the next start will use, as `PUT` does (since 1.18): the one loaded at the
+        start with every update since on top. A setting that differs between the two needs a restart; one
         listed by `GET /config/overrides` is still overridden then.
       parameters:
         - $ref: '#/components/parameters/ConfigView'
@@ -650,7 +650,8 @@ paths:
         start. A flag or environment variable still wins then (the bridge log warns about it).
 
         The patch is applied to the config file as it is now, so changes made to the file since the start
-        stay. A file that can't be read or is invalid refuses the save. A changed `tcp.host` or
+        stay. A file that can't be read or is invalid refuses the save (`503` with the reason since 1.38, before
+        `500` without one). A changed `tcp.host` or
         `http.host` must be an address this machine can listen on (`400` naming the field otherwise).
 
         The body must be `application/json` (`400` with `field: content-type` otherwise).
@@ -685,6 +686,12 @@ paths:
                   message: 'tcp.port: port 5151 is already used by http.port'
                   details:
                     field: tcp.port
+        '503':
+          description: The config file can't be read or has an invalid setting. The message says why (since 1.38).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
 components:
   parameters:
     Since:
@@ -1334,7 +1341,7 @@ components:
               type: string
               description: '`<major>.<minor>` of this API.'
               examples:
-                - '1.37'
+                - '1.38'
             state:
               enum:
                 - starting

@@ -30,10 +30,12 @@ function setup(
   const file = options.file ?? {};
   const store = new MemoryConfigStore(file);
   const logger = new MemoryLogger();
+  const active = mergeConfig(DEFAULT_CONFIG, validatePatch(file));
   const config = new ConfigService({
     store,
     logger,
-    active: mergeConfig(DEFAULT_CONFIG, validatePatch(file)),
+    loaded: { config: active, overrides: validatePatch({}), pinned: new Map() },
+    active,
     hostCheck: new FakeHostCheck(),
   });
   const listener = new FakePortListener(options.busy, options.denied);

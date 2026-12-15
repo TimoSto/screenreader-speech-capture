@@ -86,7 +86,10 @@ describe('runBridgeCli', () => {
     expect(await runBridgeCli(['--save-config', '--tcp-port', '4450'], deps)).toBe(0);
     expect(saved).toHaveLength(1);
     expect(saved[0]!.settings).toEqual({ tcp: { port: 4450 } });
-    expect([...saved[0]!.envSources.values()]).toEqual(['SR_SPEECH_TCP_PORT']);
+    expect(saved[0]!.environment).toEqual({
+      settings: { tcp: { port: 4451 } },
+      sources: new Map([['tcp.port', 'SR_SPEECH_TCP_PORT']]),
+    });
     expect(out).toEqual(['Saved tcp.port = 4450 to /home/me/config.json\n']);
     expect(started).toEqual([]);
   });

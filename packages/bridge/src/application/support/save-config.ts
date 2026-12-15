@@ -3,7 +3,6 @@ import {
   configFields,
   mergePatch,
   sameSetting,
-  settingsOf,
   startConfig,
   withUnknownSettings,
   type CheckedConfigPatch,
@@ -14,18 +13,13 @@ import {
 import { invalidField } from '../../domain/errors.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 import type { HostCheck } from '../ports/out/host-check.js';
-import type { Logger } from '../ports/out/logger.js';
-import { readConfigFile } from './read-config-file.js';
+import type { ConfigFile } from './read-config-file.js';
 
 export interface SaveConfigDeps {
   store: ConfigStore;
-  logger: Pick<Logger, 'warn'>;
-  /** The configuration in use: defaults, config file, environment and flags. */
-  active: Config;
+  onWarning: (message: string) => void;
   /** Checks a changed `tcp.host` or `http.host` before it is saved. */
   hostCheck: HostCheck;
-  /** Settings a flag or an environment variable sets at startup, with what sets them. */
-  pinned?: ReadonlyMap<ConfigField, string> | undefined;
 }
 
 /**
@@ -34,13 +28,13 @@ export interface SaveConfigDeps {
  */
 export function warnPinned(
   patched: Map<ConfigField, unknown>,
-  pinned: ReadonlyMap<ConfigField, string> | undefined,
+  pinned: ReadonlyMap<ConfigField, string>,
   location: string,
   warn: (message: string) => void,
 ): Map<ConfigField, unknown> {
   const free = new Map<ConfigField, unknown>();
   for (const [field, value] of patched) {
-    const source = pinned?.get(field);
+    const source = pinned.get(field);
     if (source === undefined) free.set(field, value);
     else warn(`${field}: saved to ${location}, but ${source} overrides it on the next start`);
   }
@@ -58,20 +52,22 @@ async function checkHosts(hostCheck: HostCheck, changes: ConfigPatch, base: Conf
 }
 
 /**
- * Validates `patch` and saves it on top of the config file as it is now, not as it was at the
- * start: changes made to the file meanwhile stay (docs/usage/configuration.md#changing-settings).
+ * Validates `patch` and saves it on top of `current`, the config file as it is now, not as it was
+ * at the start: changes made to the file meanwhile stay
+ * (docs/usage/configuration.md#changing-settings). `overrides` are the settings flags and variables
+ * set: the next start uses them too, so the patch must fit them.
  * Resolves with the patch's changes and the configuration the next start will use. The file is
  * written first: if that fails, nothing has changed.
  */
 export async function saveConfigPatch(
   deps: SaveConfigDeps,
+  current: ConfigFile,
+  overrides: CheckedConfigPatch,
   patch: unknown,
 ): Promise<{ changes: CheckedConfigPatch; merged: Config }> {
-  const { store, logger, active, pinned, hostCheck } = deps;
-  const { file: onDisk, unknown, warnings } = await readConfigFile(store);
-  for (const warning of warnings) logger.warn(warning);
-  // What the next start uses: defaults, the file, and the settings a flag or variable pins.
-  const base = startConfig(onDisk, settingsOf(active, pinned?.keys() ?? []));
+  const { store, onWarning, hostCheck } = deps;
+  const { file: onDisk, unknown } = current;
+  const base = startConfig(onDisk, overrides);
   const { changes, merged } = applyPatch(base, patch);
   await checkHosts(hostCheck, changes, base);
 
@@ -79,7 +75,7 @@ export async function saveConfigPatch(
   const patched = configFields(changes);
   if ([...patched].some(([field, value]) => !sameSetting(saved.get(field), value))) {
     const file = mergePatch(onDisk, changes);
-    await store.save(withUnknownSettings(file, unknown), (warning) => logger.warn(warning));
+    await store.save(withUnknownSettings(file, unknown), onWarning);
   }
   return { changes, merged };
 }
