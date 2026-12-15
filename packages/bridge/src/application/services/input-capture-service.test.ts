@@ -197,13 +197,28 @@ describe('InputCaptureService', () => {
     expect(texts(result.value)).toEqual(['line 0', 'line 1', 'line 2', 'line 3', 'line 4']);
   });
 
-  it('times the silence from when the bridge received the speech', async () => {
+  it('waits for the speech of the last key when the keys are far apart', async () => {
     const { captures, injector, say } = setup();
-    // Spoken 400 ms before the input was sent completely: only 100 ms of silence are left then.
+    injector.onTap = (key) =>
+      void clock.sleep(100).then(() => {
+        say(`from ${key}`);
+      });
+    const result = settle(
+      captures.pressKeys({ keys: ['a', 'b', 'c'], delayMs: 1000, capture: { quietForMs: 500 } }),
+    );
+    await clock.advance(2599);
+    expect(result.done).toBe(false);
+    await clock.advance(1);
+    expect(result.value).toMatchObject({ status: 'silent' });
+    expect(texts(result.value)).toEqual(['from a', 'from b', 'from c']);
+  });
+
+  it('counts the silence from the end of the input when the speech came before it', async () => {
+    const { captures, injector, say } = setup();
     injector.onTap = () => say('early');
     injector.tapMs = 400;
     const result = settle(captures.pressKeys({ keys: 'h', capture: { quietForMs: 500 } }));
-    await clock.advance(499);
+    await clock.advance(899);
     expect(result.done).toBe(false);
     await clock.advance(1);
     expect(result.value).toMatchObject({ status: 'silent' });
