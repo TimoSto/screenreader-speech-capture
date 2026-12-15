@@ -174,7 +174,7 @@ packages/bridge/src/
     out/robotjs/     InputInjector on @jitsi/robotjs (mouse click, key chords)
     out/win32/       WindowSystem and ProcessTree on koffi + user32 (top-level windows, foreground, process tree),
                      the numpad keys robotjs can't send
-    out/input/       DisabledInputInjector, DisabledWindowSystem, DisabledProcessTree: answer INPUT_DISABLED with the
+    out/input/       DisabledInputInjector, DisabledWindowSystem, DisabledProcessTree: report that they are off, with the
                      reason (no foreground window to tell); the ExtendedKeyboard interface
     out/log/         bridge log: console + file, prefixes, colours, rotation; the ready summary
                      (the lifecycle's ReadyMessage)
@@ -273,8 +273,10 @@ The bridge is bundled into one `cli.mjs`, and CI and development run on Linux, s
 be required to build or start it:
 
 - The `InputInjector` out-port (`keyDown`, `keyUp`, `keyTap`, `click`) has two adapters:
-  `RobotjsInputInjector` and a `DisabledInputInjector` that rejects with `INPUT_DISABLED` and the
-  reason ("robotjs failed to load: …"). `NativeInputService` builds a chord from the primitives:
+  `RobotjsInputInjector` and a `DisabledInputInjector`, whose `availability` says that input is off
+  and why ("robotjs failed to load: …"). `NativeInputService` refuses a request then
+  (`input-disabled`), before it is queued, and `WindowFocusService` does the same for
+  `WindowSystem.availability`. `NativeInputService` builds a chord from the primitives:
   modifiers down, key tap, 100 ms (`MODIFIER_HOLD_MS`, not cut short by a hang-up), modifiers up.
   Every held modifier is released, also when the key or another release fails.
 - `@jitsi/robotjs` is an **optional dependency** (external in the bundle because it is listed in
@@ -640,7 +642,7 @@ One path from the bridge's domain to the agent's exit code:
 |---|---|
 | Bridge domain (`domain/errors.ts`) | `AppError(kind, message, details?)` for every expected failure. `kind` is one of `ErrorKind` (`invalid`, `not-found`, `unavailable`, `input-disabled`, `focus-failed`, `wrong-window`): the application's own words, with no protocol in them ([why](decisions.md#domain-errors-are-kinds-the-http-adapter-maps-them-to-codes)). Services and the domain throw it; `invalidField(field, …)` sets `details.field`. |
 | Bridge HTTP adapter (`adapters/in/http/errors.ts`) | `sendError` maps an `AppError` through `KIND_CODE` (an exhaustive `Record<ErrorKind, …>`) to a code of the API contract, or takes the code of the adapter's own `AccessDeniedError` (`403 FORBIDDEN`) and `BodyRefusedError`, then `ERROR_STATUS[code]` (`shared/src/errors.ts`) and the [error body](../usage/http-api.md#errors). Anything else is `500 INTERNAL` with a generic message; the stack goes only to the bridge log. A stream that already sent its headers is destroyed instead. |
-| Driven adapters | Report facts; only the disabled fallbacks (`out/input`) throw an `AppError`: kind `input-disabled` (`INPUT_DISABLED`) with the load error as the reason. `WindowSystem.bringToFront` returns `false` when Windows refused, and `WindowFocusService` turns that into `focus-failed` (`FOCUS_FAILED`; no such window: `not-found`). The proxy answers `unavailable` (`SERVICE_UNAVAILABLE`) for a service that isn't running. Any other thrown error stays plain and becomes `INTERNAL`. |
+| Driven adapters | Report facts. `availability` says whether input and windows work here, and the services turn "off" into `input-disabled` (`INPUT_DISABLED`) with its reason. One adapter throws an `AppError` itself: `RobotjsInputInjector`, of the same kind, for a key that needs `koffi` (normally refused before, by `unsupportedReason`). `WindowSystem.bringToFront` returns `false` when Windows refused, and `WindowFocusService` turns that into `focus-failed` (`FOCUS_FAILED`; no such window: `not-found`). The proxy answers `unavailable` (`SERVICE_UNAVAILABLE`) for a service that isn't running. Any other thrown error stays plain and becomes `INTERNAL`. |
 | Client (`domain/errors.ts`, `adapters/out/http`) | `BridgeTransport` turns an error body into `BridgeHttpError` (`status`, `code`, `details`, and a `kind`, read off both in `http-error.ts`; services decide on the `kind` only), a failed `fetch` into `BridgeUnreachableError`, another major API version into `IncompatibleBridgeError`, a connection lost while a body arrives into `BridgeUnreachableError`, and an answer that isn't JSON or doesn't match its schema into `BridgeHttpError` `INVALID_RESPONSE`. Waits throw `SpeechTimeoutError` / `SpeechTruncatedError` with the entries seen, or the error of the [read before a "no"](../usage/client-api.md#before-a-wait-says-no). |
 | CLI (`adapters/in/cli/errors.ts`) | A table maps each error class to its JSON `type` and exit code (`UsageError`, `ClientConfigError`, `DossierReadError` → 3; `BridgeUnreachableError`, `BridgeHttpError`, `IncompatibleBridgeError` → 2; anything else `InternalError` → 4). Timeouts are not errors there: commands catch them and print a result with `status` and exit 1 ([usage](../usage/client-cli.md#results-and-errors)). |
 

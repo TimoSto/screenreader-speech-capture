@@ -19,8 +19,9 @@ export interface AppWindow {
  * The machine's windows, for bringing a browser window the bridge started to the
  * front (docs/usage/native-input.md#bringing-the-browser-to-the-front) and for naming the window
  * input goes to (docs/usage/native-input.md#which-window-received-the-input). Only facts, no
- * rules: which window to pick is the application's. Where it can't work (not Windows, `koffi` not
- * loaded), every method but `foregroundWindow` rejects with an `input-disabled` `AppError`.
+ * rules: which window to pick is the application's. Where `availability` says it is off (not
+ * Windows, `koffi` not loaded), every method but `foregroundWindow` rejects: the application checks
+ * it first and refuses the request itself.
  */
 export interface WindowSystem {
   /** Whether windows can be brought to the front here (`GET /status`, `input.focus`). */

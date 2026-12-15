@@ -144,6 +144,11 @@ describe('Playwright MCP service', () => {
     await ready(bridge);
     const res = await focus(bridge, { target: 'mcp' });
     expect(res.status).toBe(409);
-    expect(await res.json()).toMatchObject({ error: { code: 'INPUT_DISABLED' } });
+    expect(await res.json()).toMatchObject({
+      error: {
+        code: 'INPUT_DISABLED',
+        message: "Windows can't be brought to the front: off in tests",
+      },
+    });
   });
 });

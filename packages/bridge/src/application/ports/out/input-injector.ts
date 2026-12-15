@@ -3,8 +3,8 @@ import type { KeyName } from '../../../domain/key-chord.js';
 import type { MouseButton } from '../../../domain/native-input.js';
 
 /**
- * Driven port for native input: the primitives a chord is built from. Rejects with an
- * `input-disabled` `AppError` when the machine can't inject input.
+ * Driven port for native input: the primitives a chord is built from. Where `availability` says
+ * input is off, every call rejects: the application checks it first and refuses the request itself.
  */
 export interface InputInjector {
   /** Whether input can be injected here (`GET /status`, `input.native`). */

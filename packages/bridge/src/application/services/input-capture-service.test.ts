@@ -106,6 +106,15 @@ describe('InputCaptureService', () => {
     expect(injector.calls).toEqual(['tap a']);
   });
 
+  it('does not wait for the speech to settle when input is off', async () => {
+    const { captures, injector, say } = setup();
+    say('still talking');
+    injector.availability = { available: false, reason: 'no robotjs' };
+    const result = settle(captures.pressKeys({ keys: 'a', capture: { settleMs: 5000 } }));
+    await clock.advance(0);
+    expect(result.error).toMatchObject({ kind: 'input-disabled' });
+  });
+
   it('records the speech after the input until it pauses', async () => {
     const { captures, say } = setup();
     say('before');

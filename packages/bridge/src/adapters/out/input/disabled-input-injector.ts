@@ -1,11 +1,11 @@
 import type { InputInjector } from '../../../application/ports/out/input-injector.js';
 import type { Availability } from '../../../domain/availability.js';
-import { AppError } from '../../../domain/errors.js';
 import type { MouseButton } from '../../../domain/native-input.js';
 
 /**
  * The injector when native input can't be loaded (docs/usage/native-input.md#when-input-is-not-available):
- * every call fails with `INPUT_DISABLED`, so the rest of the bridge keeps working.
+ * `availability` says why, and the application refuses every request (`INPUT_DISABLED`) without
+ * calling it. The rest of the bridge keeps working.
  */
 export class DisabledInputInjector implements InputInjector {
   readonly availability: Availability;
@@ -39,8 +39,6 @@ export class DisabledInputInjector implements InputInjector {
   }
 
   #fail(): Promise<never> {
-    return Promise.reject(
-      new AppError('input-disabled', `Native input is not available: ${this.#reason}`),
-    );
+    return Promise.reject(new Error(`Native input is not available: ${this.#reason}`));
   }
 }
