@@ -1,11 +1,15 @@
-import { HOST_NAME_PATTERN, PLAYWRIGHT_MCP_PATH } from '@screenreader-speech-capture/shared/rules';
+import {
+  CONFIG_DEFAULTS,
+  HOST_NAME_PATTERN,
+  PLAYWRIGHT_MCP_PATH,
+} from '@screenreader-speech-capture/shared/rules';
 
 // The short setup steps of the Setup page, filled with the bridge's live values. Their home is
 // docs/usage/vm-setup.md (a test checks the commands against it).
 
 /** The port the default socket voice sends to, and the one the bridge listens on by default. */
-export const DEFAULT_TCP_PORT = 4449;
-export const DEFAULT_HTTP_PORT = 5151;
+export const DEFAULT_TCP_PORT = CONFIG_DEFAULTS.tcp.port;
+export const DEFAULT_HTTP_PORT = CONFIG_DEFAULTS.http.port;
 const DEFAULT_VOICE_HOST = '127.0.0.1';
 /** The voice `text-to-socket-engine-register` makes; `remove-voice` drops it again. */
 const DEFAULT_VOICE_ID = 'textToSocketVoice';

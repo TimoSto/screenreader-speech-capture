@@ -1,4 +1,4 @@
-import { error } from '@sveltejs/kit';
+import { error, type RequestEvent } from '@sveltejs/kit';
 import {
   AnyErrorBodySchema,
   API_PREFIX,
@@ -31,7 +31,7 @@ import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import type { SessionScope } from '#lib/core/sessions.js';
 import { warnSparingly } from './log.js';
 
-type Fetch = typeof fetch;
+type Fetch = RequestEvent['fetch'];
 
 /** Which page of speech to read, as the browser asked; the bridge checks it. */
 export interface SpeechPageQuery {
@@ -62,9 +62,7 @@ export interface BridgeApi {
    * bridge's status and message, plus `field` (`tcp.port`) when the bridge names one.
    */
   updateConfig(patch: ConfigPatchDto): Promise<ConfigDto>;
-  /** Presses keys in the foreground window of the bridge's machine. */
-  pressKeys(keys: KeysRequestDto['keys']): Promise<void>;
-  /** Presses keys and answers with the speech they caused; `signal` ends the capture. */
+  /** Presses keys in the foreground window of the bridge's machine and answers with the speech they caused; `signal` ends the capture. */
   captureKeys(
     keys: KeysRequestDto['keys'],
     capture: CaptureOptionsDto,
@@ -173,9 +171,6 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
     config: (view) => read('GET', `/config?view=${view}`, ConfigSchema),
     configOverrides: () => read('GET', '/config/overrides', ConfigOverridesSchema),
     updateConfig: (patch) => read('PUT', '/config', ConfigSchema, patch),
-    pressKeys: async (keys) => {
-      await call('POST', '/input/keys', { keys });
-    },
     captureKeys: (keys, capture, signal) =>
       read('POST', '/input/keys', InputCaptureSchema, { keys, capture }, signal),
     addMarker: (label) => read('POST', '/markers', SpeechEntrySchema, { label }),

@@ -464,8 +464,10 @@ packages/ui/src/
   routes/          pages and their `+page.server.ts` / `+layout.server.ts` load functions
 ```
 
-The pages use a hexagon-lite layout ([M5](../ROADMAP.md#m5-web-ui-)): `lib/core` (client-side use
-cases and the ports `SpeechFeed`, `SpeechApi`, `SessionsApi`, `StatusApi`, `ConfigApi`, `KeysApi`), `lib/adapters` (their HTTP/SSE implementations), `lib/stores`, `lib/components` and one
+The pages use a hexagon-lite layout ([M5](../ROADMAP.md#m5-web-ui-)): `lib/core` (the
+model and the ports: `SpeechFeed`, `SpeechApi`, `SpeechProbe`, `SessionsApi`, `StatusApi`, `ConfigApi`, `KeysApi`,
+`ThemeStorage`, `SessionsPaneStorage`, `Clipboard`), `lib/adapters` (their HTTP, SSE and browser
+implementations), `lib/stores` (the use cases and their state), `lib/components` and one
 composition file (`lib/composition.ts`) that wires adapters into stores, so components never call
 `fetch` and can be tested against fake adapters. The root layout creates the stores
 (`provideAppStores`) and components read them from the Svelte context (`appStores()` in
@@ -487,10 +489,10 @@ imports the UI). `lib/core` takes the DTO types from `shared` and its values fro
 | ---------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `lib/core`                                                       | itself, `shared` (types), `shared/rules` | packages, Svelte/SvelteKit, other layers; `fetch`, `EventSource`, browser globals, timers, `Date.now()`, `new Date()`, `console` |
 | `lib/adapters`                                                   | core, packages                        | stores, components, routes, `lib/server`                                                                                         |
-| `lib/stores`                                                     | core, Svelte                          | adapters (injected), components, `lib/server`; `fetch`, `EventSource`, `WebSocket`, `XMLHttpRequest`                             |
-| `lib/components`, `routes/**/*.svelte`, `+page.ts`, `+layout.ts` | stores, core, `lib/app-context.ts`                          | adapters, `lib/server`; the same I/O globals                                                                                   |
+| `lib/stores`                                                     | core, Svelte                          | adapters (injected), components, `lib/server`, SvelteKit, Node; `fetch`, `EventSource`, `localStorage`, `document`, `window`, `globalThis` and the like |
+| `lib/components`, `routes/**/*.svelte`, `+page.ts`, `+layout.ts` | stores, core, `lib/app-context.ts`                          | adapters, `lib/server`, Node, components also `routes`; the same globals, but `document` is allowed |
 | `routes/+layout.svelte`                                          | the same, and `lib/composition.ts`    | adapters, `lib/server`; the same I/O globals                                                                       |
-| `lib/server`, `*.server.ts`, `+server.ts`, `hooks.server.ts` (the BFF) | core, `shared`, SvelteKit | stores, components, adapters                                                                                                     |
+| `lib/server`, `*.server.ts`, `+server.ts`, `hooks.server.ts` (the BFF) | core, `shared`, SvelteKit | stores, components, adapters; `fetch` (only `locals.bridge` calls the bridge) |
 
 ### The speech table's data path
 

@@ -23,6 +23,5 @@ export interface RouteAnswers {
   'POST /api/sessions': StartSessionResponseDto;
   'POST /api/markers': SpeechEntryDto;
   'GET /api/speech': SpeechListDto;
-  /** With `capture`; without it the route answers `204`. */
   'POST /api/input/keys': InputCaptureDto;
 }

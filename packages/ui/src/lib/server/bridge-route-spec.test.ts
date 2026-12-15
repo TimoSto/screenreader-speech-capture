@@ -54,7 +54,6 @@ async function uses(): Promise<Use[]> {
     () => api.config('active'),
     () => api.configOverrides(),
     () => api.updateConfig({}),
-    () => api.pressKeys(keys),
     () => api.captureKeys(keys, {}, new AbortController().signal),
     () => api.addMarker('x'),
     () => api.speech(null, { since: null, limit: null }),

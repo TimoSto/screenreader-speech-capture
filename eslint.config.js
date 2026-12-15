@@ -356,6 +356,18 @@ const uiServerFiles = {
   message:
     'Server code runs on the server only. Browser code reaches them through an adapter (lib/adapters).',
 };
+/** Modules that exist on the server only. */
+const uiServerModules = {
+  ...builtins,
+  group: [...builtins.group, '$app/server', '$app/env/private', '$env/*/private'],
+  message: 'This runs in the browser too. Read it in a load or a route, through lib/server.',
+};
+/** Stores get what they need injected, navigation included (`createMonitor`). */
+const uiStoreKit = {
+  group: ['@sveltejs/*', '$app/*', '$env/*'],
+  message:
+    'Stores know Svelte, not SvelteKit: the page or lib/composition.ts passes in what they need.',
+};
 const uiSvelteKit = {
   group: ['svelte', 'svelte/*', '@sveltejs/*', '$app/*', '$env/*'],
   message: 'lib/core is framework-free so it can be tested without Svelte or SvelteKit.',
@@ -366,16 +378,68 @@ const uiIoGlobals = ['fetch', 'EventSource', 'WebSocket', 'XMLHttpRequest'].map(
   name,
   message: 'Components and stores do no I/O. Call a port; its adapter (lib/adapters) does the I/O.',
 }));
-/** @type {Record<string, [string, ...unknown[]]>} */
-const uiNoIo = { 'no-restricted-globals': ['error', ...uiIoGlobals] };
+/** Browser state and I/O that an adapter hides behind a port, and the ways around the list above. */
+const uiStorageGlobals = [
+  ...['localStorage', 'sessionStorage', 'indexedDB', 'caches', 'navigator'].map((name) => ({
+    name,
+    message: 'Components and stores do no I/O. Put this in an adapter behind a port of lib/core.',
+  })),
+  ...['window', 'self', 'globalThis', 'global', 'process'].map((name) => ({
+    name,
+    message: `${name} reaches the banned globals (fetch, localStorage, ...) by the back door.`,
+  })),
+];
+/**
+ * Components and pages: they may touch the `document` they render.
+ * @type {Record<string, [string, ...unknown[]]>}
+ */
+const uiNoIo = { 'no-restricted-globals': ['error', ...uiIoGlobals, ...uiStorageGlobals] };
+/**
+ * Stores also run while the server renders, so they know no page at all. Timers and `Date` are fine:
+ * fake timers cover them in tests.
+ * @type {Record<string, [string, ...unknown[]]>}
+ */
+const uiStoreGlobals = {
+  'no-restricted-globals': [
+    'error',
+    ...uiIoGlobals,
+    ...uiStorageGlobals,
+    ...['document', 'location'].map((name) => ({
+      name,
+      message: 'Stores know no page. Put this in an adapter or a component.',
+    })),
+  ],
+};
+/**
+ * The BFF reaches the bridge through `locals.bridge` alone, which checks every answer.
+ * @type {Record<string, [string, ...unknown[]]>}
+ */
+const uiServerGlobals = {
+  'no-restricted-globals': [
+    'error',
+    {
+      name: 'fetch',
+      message: 'The BFF talks to the bridge through locals.bridge (lib/server/bridge-api.ts) only.',
+    },
+  ],
+};
 const uiBrowserGlobals = [
   ...uiIoGlobals,
-  ...['window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage'].map(
-    (name) => ({
-      name,
-      message: 'lib/core is pure: browser APIs belong in an adapter behind a port.',
-    }),
-  ),
+  ...[
+    'window',
+    'document',
+    'navigator',
+    'location',
+    'localStorage',
+    'sessionStorage',
+    'indexedDB',
+    'caches',
+    'matchMedia',
+    'requestAnimationFrame',
+  ].map((name) => ({
+    name,
+    message: 'lib/core is pure: browser APIs belong in an adapter behind a port.',
+  })),
 ];
 /** @type {Record<string, [string, ...unknown[]]>} */
 const uiCoreGlobals = {
@@ -451,8 +515,8 @@ const uiLayers = [
     [`lib/stores/**/*.${TS}`],
     ['lib/core', 'lib/stores'],
     'Stores sit on the ports of lib/core; only lib/composition.ts knows the adapters.',
-    [uiServerFiles],
-    uiNoIo,
+    [uiServerFiles, uiServerModules, uiStoreKit],
+    uiStoreGlobals,
   ),
   uiLayer(
     [`lib/composition.${TS}`],
@@ -463,11 +527,18 @@ const uiLayers = [
     [`lib/app-context.${TS}`],
     ['lib/core', 'lib/stores'],
     'lib/app-context.ts is what components read: it must not pull in the adapters.',
-    [uiServerFiles],
+    [uiServerFiles, uiServerModules, uiStoreKit],
+    uiStoreGlobals,
+  ),
+  uiLayer(
+    [`lib/components/**/*.${UI_SRC}`],
+    ['lib/core', 'lib/stores', 'lib/components', 'lib/app-context.ts', 'lib/assets', 'lib/styles'],
+    'Components use stores and each other; pages, adapters and the BFF (lib/server) are out of reach.',
+    [uiServerFiles, uiServerModules],
     uiNoIo,
   ),
   uiLayer(
-    [`lib/components/**/*.${UI_SRC}`, 'routes/**/*.svelte', `routes/**/+{page,layout}.${TS}`],
+    ['routes/**/*.svelte', `routes/**/+{page,layout}.${TS}`],
     [
       'lib/core',
       'lib/stores',
@@ -477,8 +548,8 @@ const uiLayers = [
       'lib/styles',
       'routes',
     ],
-    'Components and pages use stores; adapters and the BFF (lib/server) are out of reach.',
-    [uiServerFiles],
+    'Pages use stores and components; adapters and the BFF (lib/server) are out of reach.',
+    [uiServerFiles, uiServerModules],
     uiNoIo,
   ),
   // The root layout creates the stores, so it alone reaches the composition.
@@ -486,7 +557,7 @@ const uiLayers = [
     ['routes/+layout.svelte'],
     ['lib/core', 'lib/stores', 'lib/components', 'lib/composition.ts', 'lib/assets', 'lib/styles'],
     'The root layout provides the stores; adapters and the BFF are out of reach.',
-    [uiServerFiles],
+    [uiServerFiles, uiServerModules],
     uiNoIo,
   ),
   uiLayer(
@@ -498,6 +569,8 @@ const uiLayers = [
     ],
     ['lib/server', 'lib/core'],
     'The BFF (server code) does not import the browser-side layers.',
+    [],
+    uiServerGlobals,
   ),
   // Test helpers (not *.test.ts) set up any layer.
   uiLayer([`test/**/*.${TS}`], ['lib', 'test'], 'Test helpers import only the app and each other.'),

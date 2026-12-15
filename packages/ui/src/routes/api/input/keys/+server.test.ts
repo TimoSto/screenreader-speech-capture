@@ -6,19 +6,6 @@ import { POST } from './+server.js';
 const post = (body: unknown) => ({ method: 'POST', body });
 
 describe('POST /api/input/keys', () => {
-  it('presses the keys and answers 204 without capture', async () => {
-    const pressed: unknown[] = [];
-    const bridge = bridgeWith({
-      pressKeys: (keys) => {
-        pressed.push(keys);
-        return Promise.resolve();
-      },
-    });
-    const response = await callRoute(POST, { bridge, init: post({ keys: ['Tab', 'Tab'] }) });
-    expect(response.status).toBe(204);
-    expect(pressed).toEqual([['Tab', 'Tab']]);
-  });
-
   it("answers with the capture, and hands on the request's signal", async () => {
     const capture = { status: 'silent', startSeq: 4, entries: [] } as unknown as InputCaptureDto;
     let seen: { keys: unknown; options: unknown; signal: AbortSignal } | undefined;
@@ -42,8 +29,8 @@ describe('POST /api/input/keys', () => {
     expect(seen?.signal.aborted).toBe(true);
   });
 
-  it('answers 400 for invalid keys or a body that is not JSON', async () => {
-    for (const body of [{ keys: '' }, { keys: 'Tab', extra: 1 }, '{']) {
+  it('answers 400 for invalid keys, no capture or a body that is not JSON', async () => {
+    for (const body of [{ keys: '' }, { keys: 'Tab' }, { keys: 'Tab', extra: 1 }, '{']) {
       const refusal = await refusalOf(
         callRoute(POST, { bridge: bridgeWith({}), init: post(body) }),
       );
