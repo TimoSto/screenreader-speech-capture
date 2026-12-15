@@ -47,7 +47,6 @@ const entry = (seq: number): SpeechEntryDto => ({
 function handlers() {
   const calls: string[] = [];
   const h: SpeechFeedHandlers = {
-    onEntry: (e) => calls.push(`entry ${e.seq}`),
     onEntries: (es) => calls.push(`entries ${es.map((e) => e.seq).join(',')}`),
     onClear: () => calls.push('clear'),
     onTruncated: () => calls.push('truncated'),
@@ -60,6 +59,9 @@ const feed = new SseSpeechFeed('/ui/api/speech/stream', '/ui/api/speech');
 const source = () => FakeEventSource.instances[0];
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+/** Lets the batch of a stream's entries run out. */
+const runBatch = () => vi.advanceTimersByTime(50);
+
 beforeEach(() => {
   FakeEventSource.instances = [];
   vi.stubGlobal('EventSource', FakeEventSource);
@@ -70,6 +72,13 @@ afterEach(() => {
 });
 
 describe('SseSpeechFeed, live scope', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('follows the scope from the start of the buffer and reports connecting, then live', () => {
     const { h, calls } = handlers();
     feed.open('a b' as never, true, h);
@@ -85,7 +94,40 @@ describe('SseSpeechFeed, live scope', () => {
     source().emit('entry', '{not json');
     source().emit('entry', JSON.stringify({ seq: 'x' }));
     source().emit('entry', JSON.stringify(entry(2)));
-    expect(calls).toEqual(['state connecting', 'entry 1', 'entry 2']);
+    runBatch();
+    expect(calls).toEqual(['state connecting', 'entries 1,2']);
+  });
+
+  it('passes a long replay on in one batch, not entry by entry', () => {
+    const { h } = handlers();
+    const onEntries = vi.fn();
+    feed.open(3, true, { ...h, onEntries });
+    for (let seq = 1; seq <= 3000; seq++) source().emit('entry', JSON.stringify(entry(seq)));
+    runBatch();
+    expect(onEntries).toHaveBeenCalledOnce();
+    expect(onEntries.mock.calls[0][0]).toHaveLength(3000);
+  });
+
+  it('does not wait for a pause: entries that keep coming are passed on', () => {
+    const { h, calls } = handlers();
+    feed.open(3, true, h);
+    for (let seq = 1; seq <= 4; seq++) {
+      source().emit('entry', JSON.stringify(entry(seq)));
+      vi.advanceTimersByTime(30);
+    }
+    expect(calls).toEqual(['state connecting', 'entries 1,2', 'entries 3,4']);
+  });
+
+  it('passes on what came before a gap first, and drops what a clear wiped', () => {
+    const { h, calls } = handlers();
+    feed.open(3, true, h);
+    source().emit('entry', JSON.stringify(entry(1)));
+    source().emit('truncated');
+    source().emit('entry', JSON.stringify(entry(5)));
+    source().emit('clear');
+    source().emit('entry', JSON.stringify(entry(6)));
+    runBatch();
+    expect(calls).toEqual(['state connecting', 'entries 1', 'truncated', 'clear', 'entries 6']);
   });
 
   it('relays clear and truncated', () => {
@@ -106,9 +148,13 @@ describe('SseSpeechFeed, live scope', () => {
   });
 
   it('closes the stream when the returned function is called', () => {
-    const close = feed.open(3, true, handlers().h);
+    const { h, calls } = handlers();
+    const close = feed.open(3, true, h);
+    source().emit('entry', JSON.stringify(entry(1)));
     close();
     expect(source().closed).toBe(true);
+    runBatch();
+    expect(calls).toEqual(['state connecting']);
   });
 });
 

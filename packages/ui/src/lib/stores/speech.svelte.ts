@@ -61,7 +61,6 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
       gapPending = false;
       connection = 'connecting';
       close = feed.open(scope, live, {
-        onEntry: (entry) => append([entry]),
         onEntries: append,
         onClear() {
           entries = [];
