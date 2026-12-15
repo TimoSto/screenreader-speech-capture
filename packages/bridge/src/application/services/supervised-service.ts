@@ -211,7 +211,9 @@ export class SupervisedService implements ProcessSupervisor {
   /** `what` goes to the log, `cause` to the status. */
   #crashed(code: number | null, what: string, cause = what): void {
     const { name, logger, clock, policy } = this.#deps;
-    const { run, decision } = this.#run.crashed(code, cause, this.#now(), policy);
+    const crash = this.#run.crashed(code, cause, this.#now(), policy);
+    if (crash === undefined) return;
+    const { run, decision } = crash;
 
     if (decision.action === 'fail') {
       logger.error(

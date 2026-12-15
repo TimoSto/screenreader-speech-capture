@@ -6,6 +6,7 @@ import {
   type FocusTarget,
   type ForegroundWindow,
   type TargetFacts,
+  WrongWindowError,
   clickInput,
   checkTarget,
   keySequence,
@@ -184,10 +185,10 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     if (verdict.ok) return verdict.window;
     const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
     logger.warn(`${text}: ${done}: ${verdict.reason}`);
-    throw new AppError('wrong-window', `${done}: ${verdict.reason}`, {
+    throw new WrongWindowError(`${done}: ${verdict.reason}`, {
       expectedTarget: target,
       ...progress,
-      ...(verdict.window === undefined ? {} : { window: verdict.window }),
+      window: verdict.window,
     });
   }
 

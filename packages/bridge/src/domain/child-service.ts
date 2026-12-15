@@ -121,8 +121,9 @@ interface ServiceRunFields {
 /**
  * The state of one supervised child service across its starts, crashes and restarts: the rules of
  * which state follows which event, and which counts reset when. Immutable: every transition returns
- * the next run. Processes, timers, generations and waiters belong to the supervisor, which passes
- * the time in (`nowMs`).
+ * the next run, or this one when the event can't happen in its state (a stopped service stays
+ * stopped when a late event of its old process arrives). Processes, timers, generations and waiters
+ * belong to the supervisor, which passes the time in (`nowMs`).
  */
 export class ServiceRun implements ServiceRunFields {
   readonly state: ServiceState;
@@ -190,25 +191,29 @@ export class ServiceRun implements ServiceRunFields {
 
   /** The launch after the delay of a crash. The last error stays until the next start. */
   restarted(active: ResolvedSettings): ServiceRun {
+    if (this.state !== 'crashed') return this;
     return this.#with({ state: 'starting', active, restarts: this.restarts + 1 });
   }
 
   /** The port answers. */
   running(nowMs: number): ServiceRun {
+    if (this.state !== 'starting') return this;
     return this.#with({ state: 'running', runningSince: nowMs });
   }
 
   /**
    * The process ended, or never started. `cause` is what the status says. The decision says whether
    * it restarts after a delay (`crashed`) or gives up (`failed`). The restart itself is counted by
-   * `restarted()`, once the delay is over.
+   * `restarted()`, once the delay is over. `undefined` when no process could have ended: the service
+   * is stopped, has given up, or waits to restart.
    */
   crashed(
     code: number | null,
     cause: string,
     nowMs: number,
     policy?: RestartPolicy,
-  ): { readonly run: ServiceRun; readonly decision: CrashDecision } {
+  ): { readonly run: ServiceRun; readonly decision: CrashDecision } | undefined {
+    if (this.state !== 'starting' && this.state !== 'running') return undefined;
     const ranForMs = this.runningSince === null ? 0 : nowMs - this.runningSince;
     const decision = nextAfterCrash(this.crashesInRow, ranForMs, policy);
     const run = this.#with({

@@ -6,7 +6,7 @@ import {
   type FOCUS_TARGETS,
 } from '@screenreader-speech-capture/shared/rules';
 import { SERVICE_TITLES, type ServiceName } from './child-service.js';
-import { invalidField } from './errors.js';
+import { AppError, invalidField } from './errors.js';
 import { type KeyChord, parseKeyChord } from './key-chord.js';
 
 export type MouseButton = (typeof MOUSE_BUTTONS)[number];
@@ -115,6 +115,29 @@ export function checkTarget(target: FocusTarget, facts: TargetFacts): TargetVerd
         window,
       };
     }
+  }
+}
+
+/** Keys stopped before a chord because no window of the required browser was in front. */
+export class WrongWindowError extends AppError {
+  readonly expectedTarget: FocusTarget;
+  /** How many of the chords were sent before. */
+  readonly sentChords: number;
+  readonly totalChords: number;
+  /** The window in front, `null` if there was none; missing when it could not be told. */
+  readonly window?: ForegroundWindow | null;
+
+  constructor(
+    message: string,
+    stopped: Pick<WrongWindowError, 'expectedTarget' | 'sentChords' | 'totalChords'> & {
+      window?: ForegroundWindow | null | undefined;
+    },
+  ) {
+    super('wrong-window', message);
+    this.expectedTarget = stopped.expectedTarget;
+    this.sentChords = stopped.sentChords;
+    this.totalChords = stopped.totalChords;
+    if (stopped.window !== undefined) this.window = stopped.window;
   }
 }
 
