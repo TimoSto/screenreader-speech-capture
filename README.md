@@ -1,4 +1,4 @@
-# screenreader-speech-capture
+# screenreader-speech-capture: Automated NVDA & JAWS Testing for Playwright & AI Agents
 
 Capture what a screen reader **says**, and make it available to automated tests.
 
