@@ -67,8 +67,7 @@ export async function startBridge(
       pinned,
       hostCheck,
     });
-    const activeConfig = () => configService.get();
-    const childServices = new ChildServicesService({ supervisors, config: activeConfig });
+    const childServices = new ChildServicesService({ supervisors, config });
     const { injector, windows, input, captures, focus } = await buildNativeInput({
       replacements,
       log,
@@ -95,7 +94,7 @@ export async function startBridge(
     const { status, lifecycle } = buildLifecycle({
       version: options.version,
       config,
-      activeConfig,
+      activeConfig: () => configService.get(),
       clock,
       startedAt,
       log,

@@ -5,7 +5,6 @@ import {
   DEFAULT_CONFIG,
   mergeConfig,
   validatePatch,
-  type Config,
   type ConfigPatch,
 } from '../../domain/config/index.js';
 import { ChildServicesService } from './child-services-service.js';
@@ -13,13 +12,12 @@ import { ChildServicesService } from './child-services-service.js';
 const config = (patch: ConfigPatch = {}) => mergeConfig(DEFAULT_CONFIG, validatePatch(patch));
 
 function setup(patch: ConfigPatch = {}) {
-  let current: Config = config(patch);
   const supervisors: Record<ServiceName, FakeProcessSupervisor> = {
     playwright: new FakeProcessSupervisor(),
     mcp: new FakeProcessSupervisor(),
   };
-  const services = new ChildServicesService({ supervisors, config: () => current });
-  return { services, supervisors, use: (next: Config) => (current = next) };
+  const services = new ChildServicesService({ supervisors, config: config(patch) });
+  return { services, supervisors };
 }
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -45,15 +43,15 @@ describe('ChildServicesService', () => {
     expect(supervisors.mcp.calls).toEqual(['stop']);
   });
 
-  it('tells where a service is reached, from the live config', () => {
-    const { services, supervisors, use } = setup();
+  it('tells where a service is reached, or why it is not', () => {
+    const { services, supervisors } = setup();
     supervisors.playwright.state = 'running';
     expect(services.reachability('playwright')).toEqual({ port: 3000 });
     expect(services.reachability('mcp')).toEqual({
       unavailable: 'Playwright MCP is not running (state: stopped)',
     });
-    use(config({ mcp: { enabled: false } }));
-    expect(services.reachability('mcp')).toEqual({ unavailable: 'Playwright MCP is disabled' });
+    const { services: withoutMcp } = setup({ mcp: { enabled: false } });
+    expect(withoutMcp.reachability('mcp')).toEqual({ unavailable: 'Playwright MCP is disabled' });
   });
 
   it("gives each service's process id", () => {

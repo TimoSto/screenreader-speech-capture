@@ -22,8 +22,8 @@ export interface SaveConfigDeps {
   logger: Pick<Logger, 'warn'>;
   /** The configuration in use: defaults, config file, environment and flags. */
   active: Config;
-  /** Checks a changed `tcp.host` or `http.host` before it is saved. Without it, hosts aren't checked. */
-  hostCheck?: HostCheck | undefined;
+  /** Checks a changed `tcp.host` or `http.host` before it is saved. */
+  hostCheck: HostCheck;
   /** Settings a flag or an environment variable sets at startup, with what sets them. */
   pinned?: ReadonlyMap<ConfigField, string> | undefined;
 }
@@ -48,8 +48,7 @@ export function warnPinned(
 }
 
 /** Rejects a changed host this machine can't listen on: the next start would fail on it. */
-async function checkHosts(hostCheck: HostCheck | undefined, changes: ConfigPatch, base: Config) {
-  if (hostCheck === undefined) return;
+async function checkHosts(hostCheck: HostCheck, changes: ConfigPatch, base: Config) {
   for (const field of ['tcp.host', 'http.host'] as const) {
     const host = configFields(changes).get(field);
     if (typeof host !== 'string' || host === configFields(base).get(field)) continue;

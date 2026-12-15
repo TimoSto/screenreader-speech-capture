@@ -2,12 +2,12 @@ import { getEventListeners } from 'node:events';
 import { describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../test/fakes.js';
 import { shuttingDown } from './abort.js';
-import { SerialInputQueue } from './input-queue.js';
+import { InputQueue } from './input-queue.js';
 
 function setup() {
   const shutdown = new AbortController();
   const logger = new MemoryLogger();
-  const queue = new SerialInputQueue({ shutdown: shutdown.signal, logger });
+  const queue = new InputQueue({ shutdown: shutdown.signal, logger });
   return { queue, shutdown, logger };
 }
 
@@ -18,7 +18,7 @@ function pending() {
   return { task: () => done, end };
 }
 
-describe('SerialInputQueue', () => {
+describe('InputQueue', () => {
   it('runs one task at a time, also after one that failed', async () => {
     const { queue } = setup();
     const calls: string[] = [];

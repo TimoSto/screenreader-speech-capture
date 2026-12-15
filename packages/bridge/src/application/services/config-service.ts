@@ -20,8 +20,8 @@ interface ConfigServiceDeps {
   logger: Logger;
   /** The configuration in use: defaults, config file, environment and flags. */
   active: Config;
-  /** Checks a changed `tcp.host` or `http.host` before it is saved. Without it, hosts aren't checked. */
-  hostCheck?: HostCheck | undefined;
+  /** Checks a changed `tcp.host` or `http.host` before it is saved. */
+  hostCheck: HostCheck;
   /**
    * Settings a flag or an environment variable sets at startup, with what sets them (for
    * example `--tcp-port`). They win over the file again on the next start.

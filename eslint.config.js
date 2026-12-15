@@ -231,14 +231,6 @@ const hexagonLayer = (folder, allow, message, options) =>
   );
 
 /**
- * The driven adapters' files other driven adapters may import: the npm install the Playwright
- * installer builds on. Every other file of a driven adapter is closed to its siblings; what two
- * adapters share otherwise is a port's vocabulary (`application/ports/out`) or goes to
- * `adapters/common`, and the composition root hands one adapter to another.
- */
-const sharedDrivenAdapters = ['npm/npm-package.ts'].map((file) => `adapters/out/${file}`);
-
-/**
  * What the HTTP server shows the driving adapters it hosts on its port (the bridge's proxy and web
  * UI): the only files of another driving adapter one may import. They depend on the host, never the
  * reverse (docs/implementation/decisions.md#the-http-server-hosts-the-proxy-and-the-web-ui).
@@ -287,8 +279,8 @@ const hexagonLayers = [
   ),
   hexagonLayer(
     `adapters/out/**/*.${TS}`,
-    ['domain', 'application/ports/out', 'adapters/common', ...sharedDrivenAdapters],
-    'Driven adapters implement out-ports (never in-ports: a type both need lives in the domain); they import no services, no contracts between services, no driving adapters and, of the other driven adapters, only the shared files (sharedDrivenAdapters). Wire the rest in the composition root.',
+    ['domain', 'application/ports/out', 'adapters/common'],
+    'Driven adapters implement out-ports (never in-ports: a type both need lives in the domain); they import no services, no contracts between services, and no other adapter. What two of them share goes to adapters/common, and the composition root hands one to another.',
     { ownFolderIn: 'src/adapters/out' },
   ),
   hexagonLayer(

@@ -71,7 +71,7 @@ sequenceDiagram
     participant R as focus route
     participant W as WindowFocusService
     participant Sup as Supervisor<br/>(mcp / playwright)
-    participant N as SerialInputQueue
+    participant N as InputQueue
     participant WS as WindowSystem<br/>(win32 on koffi)
 
     R->>W: focus({target: "playwright", title: "sr-focus-k3x9"})

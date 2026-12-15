@@ -2,12 +2,11 @@ import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import type { Clock } from '../application/ports/out/clock.js';
 import type { InputInjector } from '../application/ports/out/input-injector.js';
 import type { SpeechEventBus } from '../application/ports/out/speech-event-bus.js';
-import type { ProcessTree } from '../application/ports/out/process-tree.js';
 import type { WindowSystem } from '../application/ports/out/window-system.js';
 import { InputCaptureService } from '../application/services/input-capture-service.js';
 import { NativeInputService } from '../application/services/native-input-service.js';
 import { WindowFocusService } from '../application/services/window-focus-service.js';
-import { SerialInputQueue } from '../application/support/input-queue.js';
+import { InputQueue } from '../application/support/input-queue.js';
 import type { ServiceProcesses } from '../application/contracts/service-processes.js';
 import type { SpeechLog } from '../domain/speech-log.js';
 import { createInputInjector } from './input.js';
@@ -30,7 +29,6 @@ interface NativeInputOptions {
 export interface NativeInput {
   injector: InputInjector;
   windows: WindowSystem;
-  processTree: ProcessTree;
   input: NativeInputService;
   captures: InputCaptureService;
   focus: WindowFocusService;
@@ -48,7 +46,7 @@ export async function buildNativeInput(options: NativeInputOptions): Promise<Nat
     { windows: replacements.windowSystem, processTree: replacements.processTree },
     logger,
   );
-  const queue = new SerialInputQueue({ shutdown, logger });
+  const queue = new InputQueue({ shutdown, logger });
   const input = new NativeInputService({
     queue,
     injector,
@@ -76,5 +74,5 @@ export async function buildNativeInput(options: NativeInputOptions): Promise<Nat
     log: speechLog,
     logger,
   });
-  return { injector, windows, processTree, input, captures, focus };
+  return { injector, windows, input, captures, focus };
 }
