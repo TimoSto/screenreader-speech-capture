@@ -7,6 +7,8 @@ const bad = (...hosts: string[]): HostCheck => ({
   cannotListen: (host) => Promise.resolve(hosts.includes(host) ? `no ${host}` : undefined),
 });
 
+const howToFix = (field: ConfigField) => `correct ${field} by hand`;
+
 function configWith(tcpHost: string, httpHost: string): Config {
   return {
     ...DEFAULT_CONFIG,
@@ -24,11 +26,13 @@ describe('fallBackFromUnusableHosts', () => {
       file,
       new Map(),
       bad('10.9.9.9', '10.8.8.8'),
+      howToFix,
     );
     expect(result.config.tcp.host).toBe(DEFAULT_CONFIG.tcp.host);
     expect(result.config.http.host).toBe(DEFAULT_CONFIG.http.host);
     expect(result.warnings).toHaveLength(2);
     expect(result.warnings[0]).toMatch(/^The saved tcp\.host "10\.9\.9\.9" cannot be used \(no/);
+    expect(result.warnings[0]).toMatch(/unchanged: correct tcp\.host by hand\.$/);
     expect(result.warnings[1]).toContain('http.host');
   });
 
@@ -39,6 +43,7 @@ describe('fallBackFromUnusableHosts', () => {
       { http: { host: '10.8.8.8' } },
       new Map(),
       bad(),
+      howToFix,
     );
     expect(result).toEqual({ config, warnings: [] });
     expect(result.config).toBe(config);
@@ -52,6 +57,7 @@ describe('fallBackFromUnusableHosts', () => {
       { tcp: { host: '10.9.9.9' } },
       pinned,
       bad('10.9.9.9', '10.8.8.8'),
+      howToFix,
     );
     expect(result.config).toBe(config);
     expect(result.warnings).toEqual([]);

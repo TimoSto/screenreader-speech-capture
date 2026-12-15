@@ -48,6 +48,15 @@ describe('InProcessEventBus', () => {
     expect(errors).toEqual([new Error('boom')]);
   });
 
+  it('delivers nothing to a listener another one removed during the same event', () => {
+    const bus = new InProcessEventBus();
+    const seen: string[] = [];
+    bus.subscribe(() => unsubscribe());
+    const unsubscribe = bus.subscribe(() => seen.push('removed'));
+    bus.publish(clear);
+    expect(seen).toEqual([]);
+  });
+
   it('lets a listener unsubscribe itself while an event is delivered', () => {
     const bus = new InProcessEventBus();
     const seen: string[] = [];

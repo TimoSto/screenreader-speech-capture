@@ -4,6 +4,7 @@ import type { ConfigField } from '../../domain/config/index.js';
 import { AppError } from '../../domain/errors.js';
 import { ConfigError } from '../ports/in/prepare-config.js';
 import type { HostCheck } from '../ports/out/host-check.js';
+import { howToFixHost } from '../../composition/startup-hints.js';
 import { ConfigBootstrapService } from './config-bootstrap-service.js';
 
 const hostCheck = (bad: string[]): HostCheck => ({
@@ -15,7 +16,7 @@ function setup(file: object = {}, bad: string[] = []) {
   const store = new MemoryConfigStore(file);
   return {
     store,
-    service: new ConfigBootstrapService({ store, hostCheck: hostCheck(bad) }),
+    service: new ConfigBootstrapService({ store, hostCheck: hostCheck(bad), howToFixHost }),
   };
 }
 

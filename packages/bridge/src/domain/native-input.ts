@@ -47,11 +47,21 @@ export function findTargetWindow<W extends { pid: number; title: string }>(
 export interface TargetService {
   readonly service: ServiceName;
   readonly name: string;
+  /** When its first browser window opens, for a request that found none. */
+  readonly firstWindow: string;
 }
 
 export const BROWSER_TARGETS: Readonly<Record<FocusTarget, TargetService>> = {
-  mcp: { service: 'mcp', name: SERVICE_TITLES.mcp },
-  playwright: { service: 'playwright', name: `the ${SERVICE_TITLES.playwright}` },
+  mcp: {
+    service: 'mcp',
+    name: SERVICE_TITLES.mcp,
+    firstWindow: 'it opens its browser on the first browser tool call',
+  },
+  playwright: {
+    service: 'playwright',
+    name: `the ${SERVICE_TITLES.playwright}`,
+    firstWindow: 'it opens one when a test launches a headed browser',
+  },
 };
 
 /**
