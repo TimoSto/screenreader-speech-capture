@@ -78,7 +78,9 @@ export class TcpStartupService implements TcpStartup {
       if (answer === undefined) throw giveUp;
       const port = await this.#tryPort(answer);
       if (port === undefined) continue;
-      await this.#save(port);
+      // In use from here on, also if it can't be saved: the listener is bound to it.
+      this.#deps.config.use({ tcp: { port } });
+      await this.#save(port, failure.port);
       logger.warn(
         `speech capture listens on port ${port} instead of ${failure.port}: ${hints.pointVoice}`,
       );
@@ -103,15 +105,15 @@ export class TcpStartupService implements TcpStartup {
     }
   }
 
-  /** Saves `port` as `tcp.port`. The bridge uses it anyway if the file can't be written. */
-  async #save(port: number): Promise<void> {
+  /** Saves `port` as `tcp.port` for the next start. A failure only costs that. */
+  async #save(port: number, before: number): Promise<void> {
     const { config, configLocation, hints, logger } = this.#deps;
     try {
-      await config.adopt({ tcp: { port } });
+      await config.update({ tcp: { port } });
+      logger.info(`tcp.port: ${before} → ${port}, saved to ${configLocation}`);
     } catch (error) {
       logger.warn(
-        `tcp.port ${port} could not be saved to ${configLocation} ` +
-          `(${errorMessage(error)}): ${hints.keepPort(port)}`,
+        `tcp.port ${port} could not be saved (${errorMessage(error)}): ${hints.keepPort(port)}`,
       );
     }
   }

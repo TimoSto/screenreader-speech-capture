@@ -1,7 +1,7 @@
 import type { HostCheck } from '../src/application/ports/out/host-check.js';
 import type { MouseButton } from '../src/domain/native-input.js';
 import type { InputInjector } from '../src/application/ports/out/input-injector.js';
-import type { ConfigStore } from '../src/application/ports/out/config-store.js';
+import { ConfigStoreError, type ConfigStore } from '../src/application/ports/out/config-store.js';
 import type { Logger } from '../src/application/ports/out/logger.js';
 import { PortUnavailableError, type PortListener } from '../src/application/ports/out/listener.js';
 import type { OperatorPrompt } from '../src/application/ports/out/operator-prompt.js';
@@ -39,6 +39,7 @@ export class MemoryConfigStore implements ConfigStore {
   readonly location = 'memory:config.json';
   saved: ConfigPatch | undefined;
   failSave = false;
+  failLoad = false;
 
   readonly #initial: unknown;
 
@@ -47,11 +48,20 @@ export class MemoryConfigStore implements ConfigStore {
   }
 
   load(): Promise<unknown> {
+    if (this.failLoad) {
+      return Promise.reject(
+        new ConfigStoreError(`Cannot read the config file ${this.location}: locked`),
+      );
+    }
     return Promise.resolve(structuredClone(this.saved ?? this.#initial));
   }
 
   save(file: ConfigPatch): Promise<void> {
-    if (this.failSave) return Promise.reject(new Error('disk full'));
+    if (this.failSave) {
+      return Promise.reject(
+        new ConfigStoreError(`Cannot write the config file ${this.location}: disk full`),
+      );
+    }
     this.saved = structuredClone(file);
     return Promise.resolve();
   }
