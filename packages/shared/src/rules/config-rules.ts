@@ -85,3 +85,13 @@ export const CONFIG_RULES = {
 } as const satisfies Record<string, Record<string, ConfigRule>>;
 
 export type ConfigRules = typeof CONFIG_RULES;
+
+/** What the bridge uses for a setting no file, flag or variable sets. The UI's texts name some. */
+export const CONFIG_DEFAULTS = {
+  tcp: { host: '127.0.0.1', port: 4449, encoding: 'windows-1252', maxLineBytes: 16384 },
+  http: { host: '0.0.0.0', port: 5151, allowedHosts: [] },
+  playwright: { enabled: true, port: 3000, version: null },
+  mcp: { enabled: true, port: 8931 },
+  buffer: { maxEntries: 10000 },
+  log: { level: 'info', file: null, consoleSpeech: false },
+} as const satisfies { [S in keyof ConfigRules]: Record<keyof ConfigRules[S], unknown> };

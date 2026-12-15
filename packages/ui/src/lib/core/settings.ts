@@ -1,5 +1,9 @@
 import type { ConfigDto, ConfigPatchDto } from '@screenreader-speech-capture/shared';
-import { LOG_LEVELS, type LogLevel } from '@screenreader-speech-capture/shared/rules';
+import {
+  CONFIG_DEFAULTS,
+  LOG_LEVELS,
+  type LogLevel,
+} from '@screenreader-speech-capture/shared/rules';
 import {
   parseMaxEntries,
   parsePlaywrightVersion,
@@ -67,7 +71,8 @@ export const TCP_PORT: Setting<number> = {
   path: 'tcp.port',
   label: 'TCP port',
   control: { kind: 'text', inputmode: 'numeric' },
-  help: () => "The port the screen reader's socket voice sends to. Default 4449.",
+  help: () =>
+    `The port the screen reader's socket voice sends to. Default ${CONFIG_DEFAULTS.tcp.port}.`,
   format: String,
   parse(text) {
     const parsed = parsePort(text);
@@ -117,7 +122,8 @@ export const TEXT_ENCODING: Setting<string> = {
   label: 'Text encoding',
   control: { kind: 'select', options: ENCODINGS },
   help: () =>
-    "The code page the socket voice sends: the VM's ANSI code page. Default windows-1252.",
+    "The code page the socket voice sends: the VM's ANSI code page. " +
+    `Default ${CONFIG_DEFAULTS.tcp.encoding}.`,
   format: (encoding) => encoding,
   parse: (text) => ({ ok: true, value: text }),
   describe: (encoding) => encoding,
@@ -129,7 +135,8 @@ export const BUFFER_SIZE: Setting<number> = {
   label: 'Speech buffer size',
   control: { kind: 'text', inputmode: 'numeric', suffix: 'entries' },
   help: () =>
-    'How many speech entries the bridge keeps; then the oldest are dropped. Default 10000.',
+    'How many speech entries the bridge keeps; then the oldest are dropped. ' +
+    `Default ${CONFIG_DEFAULTS.buffer.maxEntries}.`,
   format: String,
   parse(text) {
     const parsed = parseMaxEntries(text);
@@ -185,9 +192,13 @@ export const PLAYWRIGHT_VERSION: Setting<string | null> = {
   ],
 };
 
-export function readSetting(config: ConfigDto, path: SettingPath): SettingValue {
+const valueAt = (config: ConfigDto, path: string): unknown => {
   const [section, key] = path.split('.') as [keyof ConfigDto, string];
-  return (config[section] as Record<string, SettingValue>)[key];
+  return (config[section] as Record<string, unknown>)[key];
+};
+
+export function readSetting(config: ConfigDto, path: SettingPath): SettingValue {
+  return valueAt(config, path) as SettingValue;
 }
 
 /** What was typed or chosen, by setting; a setting nobody touched has no draft. */
@@ -258,7 +269,7 @@ export const LOG_LEVEL: Setting<LogLevel> = {
   },
   help: () =>
     'How much the bridge writes to its log. At debug that includes everything the screen reader ' +
-    'says, in the log file. Default info.',
+    `says, in the log file. Default ${CONFIG_DEFAULTS.log.level}.`,
   format: (level) => level,
   parse: (text) => ({ ok: true, value: text as LogLevel }),
   describe: (level) => level,
@@ -284,7 +295,7 @@ export function isPending(
   saved: ConfigDto,
   overrides: Readonly<Record<string, string>>,
 ): boolean {
-  return overrides[path] === undefined && readSetting(active, path) !== readSetting(saved, path);
+  return pendingFields(active, saved, overrides).includes(path);
 }
 
 /** A saved change that the next start of the bridge applies. */
@@ -296,11 +307,6 @@ export interface PendingChange {
   to: string;
   consequence: Fragment[];
 }
-
-const valueAt = (config: ConfigDto, path: string): unknown => {
-  const [section, key] = path.split('.') as [keyof ConfigDto, string];
-  return (config[section] as Record<string, unknown>)[key];
-};
 
 /**
  * Everything that waits for a restart, also settings saved through the API that have no field
