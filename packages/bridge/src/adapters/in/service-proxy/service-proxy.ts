@@ -97,6 +97,9 @@ export class ServiceProxy implements PassThrough {
       pipeline(answer, res, () => {});
     });
     upstream.on('error', (error) => {
+      // The client left first, and the `close` handler below ended this request: no failure of the
+      // service, and nobody to answer.
+      if (res.destroyed) return;
       if (res.headersSent) {
         res.destroy();
         return;

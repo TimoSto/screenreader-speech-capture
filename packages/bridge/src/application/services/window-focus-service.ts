@@ -1,6 +1,6 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { AppError, invalidField } from '../../domain/errors.js';
-import { findTargetWindow } from '../../domain/native-input.js';
+import { findTargetWindow, type TargetService } from '../../domain/native-input.js';
 import type { FocusedWindow, FocusRequest, FocusWindow } from '../ports/in/focus-window.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
@@ -96,12 +96,11 @@ export class WindowFocusService implements FocusWindow {
 }
 
 /** `target` is the requested target, reported in the error's `details`. */
-function notFound(known: { name: string }, target: string, title: string | undefined): AppError {
+function notFound(known: TargetService, target: string, title: string | undefined): AppError {
   const message =
     title !== undefined
       ? `No window of ${known.name} has "${title}" in its title (a browser the bridge didn't start?)`
-      : `${capitalize(known.name)} has no browser window yet (Playwright MCP opens its browser on ` +
-        'the first browser tool call)';
+      : `${capitalize(known.name)} has no browser window yet (${known.firstWindow})`;
   return new AppError('not-found', message, { target });
 }
 

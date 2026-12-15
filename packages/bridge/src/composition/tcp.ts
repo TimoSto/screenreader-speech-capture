@@ -8,7 +8,7 @@ import { TcpStartupService } from '../application/services/tcp-startup-service.j
 import { CaptureState } from '../domain/capture-state.js';
 import type { Config, ConfigField } from '../domain/config/index.js';
 import { createOperatorPrompt } from './prompt.js';
-import { tcpStartupHints } from './tcp-startup-hints.js';
+import { tcpStartupHints } from './startup-hints.js';
 import type { Replacements, RuntimeOptions } from './options.js';
 
 interface TcpCaptureOptions {

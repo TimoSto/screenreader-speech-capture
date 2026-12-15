@@ -5,11 +5,12 @@ import type { ConfigStore } from '../ports/out/config-store.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import { loadConfig } from './config-loader.js';
 import { saveConfigPatch, warnPinned } from '../support/save-config.js';
-import { fallBackFromUnusableHosts } from './host-fallback.js';
+import { fallBackFromUnusableHosts, type HostFix } from './host-fallback.js';
 
 interface ConfigBootstrapDeps {
   store: ConfigStore;
   hostCheck: HostCheck;
+  howToFixHost: HostFix;
 }
 
 /** The configuration before the bridge runs (docs/usage/configuration.md). */
@@ -30,6 +31,7 @@ export class ConfigBootstrapService implements PrepareConfig {
       loaded.file,
       loaded.pinned,
       this.#deps.hostCheck,
+      this.#deps.howToFixHost,
     );
   }
 

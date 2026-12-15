@@ -2,7 +2,7 @@ import http from 'node:http';
 import net from 'node:net';
 import { PassThrough } from 'node:stream';
 import { once } from 'node:events';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { ServiceProxy } from './service-proxy.js';
 
@@ -76,6 +76,33 @@ describe('ServiceProxy.forward', () => {
 
     expect(await failed).toMatchObject({ kind: 'unavailable', message: /^mcp did not answer/ });
     expect(logger.lines.some((line) => line.startsWith('warn mcp: request failed'))).toBe(true);
+  });
+
+  it('does not blame the service when the client leaves before the answer', async () => {
+    let service: net.Socket | undefined;
+    const port = await listening(http.createServer((req) => void (service = req.socket)));
+    const logger = new MemoryLogger();
+    const proxy = new ServiceProxy(
+      [{ name: 'mcp', path: '/mcp', upstreamPath: '/', scheme: 'http', target: () => ({ port }) }],
+      logger,
+    );
+    const failures: unknown[] = [];
+    const front = await listening(
+      http.createServer((req, res) => {
+        proxy.match('/mcp')!.forward(req, res, new URL('http://x/mcp'), (e) => failures.push(e));
+      }),
+    );
+    const client = new AbortController();
+    const answer = fetch(`http://127.0.0.1:${front}/mcp`, { signal: client.signal });
+    await vi.waitFor(() => expect(service).toBeDefined());
+
+    client.abort();
+
+    await expect(answer).rejects.toThrow();
+    // The service's side closes after the proxy ended its request.
+    await vi.waitFor(() => expect(service!.destroyed).toBe(true));
+    expect(failures).toEqual([]);
+    expect(logger.lines).toEqual([]);
   });
 
   it('throws before anything is sent when the service is not running', () => {
