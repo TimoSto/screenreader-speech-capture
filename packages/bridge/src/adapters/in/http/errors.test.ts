@@ -3,6 +3,7 @@ import { ERROR_STATUS, type ErrorCode as ApiErrorCode } from '@screenreader-spee
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { AppError, type ErrorKind } from '../../../domain/errors.js';
+import { WrongWindowError } from '../../../domain/native-input.js';
 import {
   AccessDeniedError,
   BodyRefusedError,
@@ -74,6 +75,32 @@ describe('sendError', () => {
     const { res } = send(new AppError('invalid', 'x: bad', { field: 'x' }));
     expect(res.body).toEqual({
       error: { code: 'INVALID_REQUEST', message: 'x: bad', details: { field: 'x' } },
+    });
+  });
+
+  it.each([
+    [
+      'the window in front',
+      { pid: 7, title: 'Terminal' },
+      { window: { pid: 7, title: 'Terminal' } },
+    ],
+    ['none in front', null, { window: null }],
+    ['a window it could not read', undefined, {}],
+  ])('sends only the details of the API for a wrong window: %s', (_name, window, sent) => {
+    // A field the domain might get later must not reach the API by itself.
+    const front = window && { ...window, handle: 42 };
+    const error = new WrongWindowError('1 of 2 chords sent: no', {
+      expectedTarget: 'mcp',
+      sentChords: 1,
+      totalChords: 2,
+      window: front,
+    });
+    expect(send(error).res.body).toEqual({
+      error: {
+        code: 'WRONG_WINDOW',
+        message: '1 of 2 chords sent: no',
+        details: { expectedTarget: 'mcp', sentChords: 1, totalChords: 2, ...sent },
+      },
     });
   });
 

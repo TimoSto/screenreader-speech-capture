@@ -8,6 +8,8 @@ import {
 } from '@screenreader-speech-capture/shared';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import { AppError, type ErrorKind } from '../../../domain/errors.js';
+import { WrongWindowError } from '../../../domain/native-input.js';
+import { toWrongWindowDetails } from './dto/input.js';
 import { sendJson } from './response.js';
 
 /** The code of the API contract for each kind of application error. */
@@ -74,7 +76,8 @@ function errorResponse(error: unknown, logger: Logger): { status: number; body: 
   ) {
     const code = error instanceof AppError ? KIND_CODE[error.kind] : error.code;
     body = { error: { code, message: error.message } };
-    if (error.details !== undefined) body.error.details = error.details;
+    const details = error instanceof WrongWindowError ? toWrongWindowDetails(error) : error.details;
+    if (details !== undefined) body.error.details = details;
   } else {
     logger.error(`internal error: ${errorDetail(error)}`);
     body = { error: { code: 'INTERNAL', message: 'Internal error, see the bridge log' } };

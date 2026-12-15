@@ -467,12 +467,10 @@ describe('NativeInputService with an expected target', () => {
     windows.addWindow(pid, 'Terminal');
     await expect(service.pressKeys({ keys: 'Enter', expectedTarget })).rejects.toMatchObject({
       kind: 'wrong-window',
-      details: {
-        expectedTarget,
-        sentChords: 0,
-        totalChords: 1,
-        window: { pid, title: 'Terminal' },
-      },
+      expectedTarget,
+      sentChords: 0,
+      totalChords: 1,
+      window: { pid, title: 'Terminal' },
     });
     expect(injector.calls).toEqual([]);
     expect(logger.lines.join('\n')).toContain('keys Enter: 0 of 1 chords sent');
@@ -490,7 +488,8 @@ describe('NativeInputService with an expected target', () => {
       service.pressKeys({ keys: ['a', 'b', 'c'], expectedTarget: 'mcp' }),
     ).rejects.toMatchObject({
       kind: 'wrong-window',
-      details: { sentChords: 2, totalChords: 3 },
+      sentChords: 2,
+      totalChords: 3,
     });
     expect(injector.calls).toEqual(['tap a', 'sleep 50', 'tap b', 'sleep 50']);
   });
@@ -503,7 +502,7 @@ describe('NativeInputService with an expected target', () => {
         { keys: 'a', expectedTarget: 'mcp' },
         { beforeInject: () => void (windows.windows = []) },
       ),
-    ).rejects.toMatchObject({ kind: 'wrong-window', details: { window: null } });
+    ).rejects.toMatchObject({ kind: 'wrong-window', window: null });
     expect(injector.calls).toEqual([]);
   });
 
@@ -530,7 +529,7 @@ describe('NativeInputService with an expected target', () => {
     breakIt(context);
     await expect(
       context.service.pressKeys({ keys: 'a', expectedTarget: 'mcp' }),
-    ).rejects.toMatchObject({ kind: 'wrong-window', details: { sentChords: 0 } });
+    ).rejects.toMatchObject({ kind: 'wrong-window', sentChords: 0 });
     expect(context.injector.calls).toEqual([]);
   });
 

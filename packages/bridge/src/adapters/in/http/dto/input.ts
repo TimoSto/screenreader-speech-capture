@@ -17,6 +17,7 @@ import type {
   PressKeysRequest,
   SentInput,
 } from '../../../../application/ports/in/send-native-input.js';
+import type { WrongWindowError } from '../../../../domain/native-input.js';
 import { toSpeechEntryDto } from './speech.js';
 
 export function toFocusRequest({ target, title }: FocusRequestDto): FocusRequest {
@@ -51,6 +52,12 @@ export function toInputCaptureDto(result: InputCaptureResult): InputCaptureDto {
     truncated: result.truncated,
     ...toInputResultDto(result),
   };
+}
+
+/** The `error.details` of `WRONG_WINDOW` (docs/usage/native-input.md#requiring-a-target-window). */
+export function toWrongWindowDetails(error: WrongWindowError) {
+  const { expectedTarget, sentChords, totalChords } = error;
+  return { expectedTarget, sentChords, totalChords, ...toInputResultDto(error) };
 }
 
 export function toFocusedWindowDto(window: FocusedWindow): FocusedWindowDto {

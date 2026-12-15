@@ -84,8 +84,19 @@ describe('ServiceRun', () => {
   const idle = ServiceRun.idle();
   const starting = idle.start(active);
   const running = starting.running(1000);
+  const crash = (run: ServiceRun, ...args: Parameters<ServiceRun['crashed']>) => {
+    const result = run.crashed(...args);
+    if (result === undefined) throw new Error(`a ${run.state} service cannot crash`);
+    return result;
+  };
   const crashed = (run: ServiceRun, now: number, code: number | null = 1) =>
-    run.crashed(code, 'exited with code 1', now);
+    crash(run, code, 'exited with code 1', now);
+  /** Crashes `times` in a row, with a restart after each but the last. */
+  const crashedInARow = (times: number) => {
+    let last = crashed(running, 1500);
+    for (let n = 1; n < times; n++) last = crashed(last.run.restarted(active), 1500);
+    return last;
+  };
 
   it('is stopped with no counts, and reports the settings it would use', () => {
     expect(idle.status(fallback)).toEqual({
@@ -129,8 +140,7 @@ describe('ServiceRun', () => {
     });
 
     it('begins the counts again after giving up', () => {
-      let run = running;
-      for (let n = 0; n < RESTART_POLICY.maxCrashesInRow; n++) run = crashed(run, 2000).run;
+      const { run } = crashedInARow(RESTART_POLICY.maxCrashesInRow);
       expect(run.state).toBe('failed');
       expect(run.startable).toBe(true);
       expect(run.start(active)).toMatchObject({
@@ -178,22 +188,18 @@ describe('ServiceRun', () => {
     });
 
     it('records the exit code, or none, and the cause for the status', () => {
-      const { run } = running.crashed(null, 'port 3000 is already in use', 1500);
+      const { run } = crash(running, null, 'port 3000 is already in use', 1500);
       expect(run).toMatchObject({ exitCode: null, lastError: 'port 3000 is already in use' });
     });
 
     it('replaces the last exit code and error with each crash', () => {
       const first = crashed(running, 1500).run;
-      const second = first.restarted(active).crashed(null, 'did not open the port', 1600).run;
+      const second = crash(first.restarted(active), null, 'did not open the port', 1600).run;
       expect(second).toMatchObject({ exitCode: null, lastError: 'did not open the port' });
     });
 
     it('gives up at the limit, and says why', () => {
-      let run = running;
-      let decision;
-      for (let n = 1; n <= RESTART_POLICY.maxCrashesInRow; n++) {
-        ({ run, decision } = crashed(run, 1500));
-      }
+      const { run, decision } = crashedInARow(RESTART_POLICY.maxCrashesInRow);
       expect(decision).toEqual({
         action: 'fail',
         crashesInRow: RESTART_POLICY.maxCrashesInRow,
@@ -203,7 +209,7 @@ describe('ServiceRun', () => {
     });
 
     it('ends the streak after a run of at least the stable time, and not one ms less', () => {
-      const streak = crashed(crashed(running, 1500).run, 1500).run;
+      const streak = crashedInARow(2).run.restarted(active);
       expect(streak.crashesInRow).toBe(2);
       const stable = RESTART_POLICY.stableMs;
       expect(crashed(streak.running(0), stable).run.crashesInRow).toBe(1);
@@ -212,7 +218,7 @@ describe('ServiceRun', () => {
 
     it('counts a crash before the port opened as a run of no time', () => {
       const streak = crashed(running, 1500).run;
-      const { run } = streak.restarted(active).crashed(1, 'exited', 10 * RESTART_POLICY.stableMs);
+      const { run } = crash(streak.restarted(active), 1, 'exited', 10 * RESTART_POLICY.stableMs);
       expect(run.crashesInRow).toBe(2);
     });
 
@@ -221,16 +227,15 @@ describe('ServiceRun', () => {
       expect(first.runningSince).toBeNull();
       const relaunched = first.restarted(active);
       expect(relaunched.runningSince).toBeNull();
-      expect(relaunched.crashed(1, 'exited', 10 * RESTART_POLICY.stableMs).run.crashesInRow).toBe(
-        2,
-      );
+      const { run } = crash(relaunched, 1, 'exited', 10 * RESTART_POLICY.stableMs);
+      expect(run.crashesInRow).toBe(2);
     });
 
     it('takes a policy', () => {
       const policy = { baseDelayMs: 10, maxDelayMs: 10, stableMs: 100, maxCrashesInRow: 2 };
-      const first = running.crashed(1, 'x', 1500, policy);
+      const first = crash(running, 1, 'x', 1500, policy);
       expect(first.decision).toEqual({ action: 'restart', crashesInRow: 1, delayMs: 10 });
-      expect(first.run.restarted(active).crashed(1, 'x', 1500, policy).run.state).toBe('failed');
+      expect(crash(first.run.restarted(active), 1, 'x', 1500, policy).run.state).toBe('failed');
     });
   });
 
@@ -266,6 +271,31 @@ describe('ServiceRun', () => {
       const states = [idle, starting, running, crashed(running, 1500).run];
       for (const run of states) expect(run.stopped().state).toBe('stopped');
     });
+  });
+
+  describe('an event that cannot happen in its state', () => {
+    const runs = {
+      stopped: idle,
+      starting,
+      running,
+      crashed: crashed(running, 1500).run,
+      failed: crashedInARow(RESTART_POLICY.maxCrashesInRow).run,
+    };
+
+    it.each(['stopped', 'running', 'crashed', 'failed'] as const)(
+      'the port of a %s service does not make it running',
+      (state) => expect(runs[state].running(5000)).toBe(runs[state]),
+    );
+
+    it.each(['stopped', 'starting', 'running', 'failed'] as const)(
+      'a %s service has no restart waiting',
+      (state) => expect(runs[state].restarted(active)).toBe(runs[state]),
+    );
+
+    it.each(['stopped', 'crashed', 'failed'] as const)(
+      'a %s service has no process that could crash',
+      (state) => expect(runs[state].crashed(1, 'late', 5000)).toBeUndefined(),
+    );
   });
 
   it('never changes the run it was called on', () => {

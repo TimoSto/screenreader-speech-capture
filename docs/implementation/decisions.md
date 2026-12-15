@@ -661,7 +661,10 @@ second driving adapter would have inherited its vocabulary and its versioning. N
 `kind` (`invalid`, `not-found`, `unavailable`, `input-disabled`, `focus-failed`, `wrong-window`) and
 `adapters/in/http/errors.ts` maps it with `KIND_CODE`, an exhaustive record, so a new kind fails
 `pnpm typecheck` until it has a code. The wire format did not change. `details` (`field`, `target`,
-`session`) is still the body's shape.
+`session`) is still the body's shape, so its type allows only plain values. An error that carries a
+part of the model is a class of its own with typed fields, and the HTTP adapter maps it like any
+answer: `WrongWindowError` (`toWrongWindowDetails`). A new field of the foreground window then
+doesn't reach the API by itself.
 
 The API version follows the same rule. The composition root used to hand `API_VERSION` to
 `StatusService`, whose `Status` carried it only for the HTTP adapter to write back out. Now `Status`

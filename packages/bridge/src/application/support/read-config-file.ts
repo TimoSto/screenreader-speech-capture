@@ -16,8 +16,8 @@ export function checked(
   try {
     return validatePatch(patch);
   } catch (error) {
-    const field = error instanceof AppError ? (error.details?.field as string) : undefined;
-    throw new ConfigError(`${origin(field)}: ${errorMessage(error)}`, { cause: error });
+    const field = error instanceof AppError ? error.details?.field : undefined;
+    throw new ConfigError(`${origin(field?.toString())}: ${errorMessage(error)}`, { cause: error });
   }
 }
 
