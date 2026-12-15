@@ -11,8 +11,10 @@ export const MAX_ROWS = 5000;
 export type FeedState = 'connecting' | 'live' | 'reconnecting' | 'ended' | 'failed';
 
 export type SpeechFeedHandlers = {
-  onEntry(entry: SpeechEntryDto): void;
-  /** Entries read in one go (the pages of an ended session), oldest first. */
+  /**
+   * Entries that arrived together, oldest first: the pages of an ended session, or what a stream
+   * brought within a moment.
+   */
   onEntries(entries: readonly SpeechEntryDto[]): void;
   /** The bridge wiped its buffer. */
   onClear(): void;

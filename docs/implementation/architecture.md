@@ -504,6 +504,8 @@ the speech store, which the monitor page re-opens whenever the selected scope ch
   replay reach the browser. `EventSource` can't set a header on its first request, so `?since=` is
   sent upstream as `Last-Event-ID` (`0` replays the whole buffer of that scope). The header the browser
   sends on its own reconnects wins over the query. The upstream request is aborted with the browser's.
+  The adapter passes the entries on in batches (`BATCH_MS`), as every change lays out the whole
+  table: a replay shown entry by entry froze the tab.
 - **Ended session**: `GET /ui/api/speech?session=<id>&since=<seq>&limit=1000` (`BridgeApi.speech`),
   repeated while `hasMore`. No stream, because nothing new can arrive.
 - The store drops an entry whose `seq` is not above the last one shown (replays after a reconnect),

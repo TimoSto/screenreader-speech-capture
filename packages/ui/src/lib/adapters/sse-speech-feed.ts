@@ -13,11 +13,17 @@ import { routeJson } from './route-request.js';
 const PAGE_SIZE = 1000;
 
 /**
+ * How long entries of a stream are collected before they are passed on. A replay brings thousands
+ * of them one by one, and showing each on its own lays out the whole table every time.
+ */
+const BATCH_MS = 50;
+
+/**
  * Reads the speech of a scope through the UI's own routes (`urls` include the base path):
  * - A live scope is followed on the stream relay with `?since=0`, so the bridge replays the
  *   buffer first. `EventSource` reconnects by itself and sends `Last-Event-ID`, so a drop only
  *   shows as `reconnecting` and the missed entries are replayed. A refused stream shows as
- *   `failed`.
+ *   `failed`. Its entries are passed on in batches (`BATCH_MS`).
  * - An ended session never gets new entries: it is read page by page, once, without a stream.
  */
 export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
@@ -42,13 +48,38 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
   }
 
   #follow(scope: SessionScope, handlers: SpeechFeedHandlers): () => void {
-    const source = this.#stream(`session=${encodeURIComponent(String(scope))}&since=0`, (entry) =>
-      handlers.onEntry(entry),
-    );
+    let batch: SpeechEntryDto[] = [];
+    // Not an animation frame: those stop in a background tab, and the entries would pile up.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const takeBatch = (): SpeechEntryDto[] => {
+      clearTimeout(timer);
+      timer = undefined;
+      const taken = batch;
+      batch = [];
+      return taken;
+    };
+    const flush = (): void => {
+      const entries = takeBatch();
+      if (entries.length > 0) handlers.onEntries(entries);
+    };
+
+    const source = this.#stream(`session=${encodeURIComponent(String(scope))}&since=0`, (entry) => {
+      batch.push(entry);
+      timer ??= setTimeout(flush, BATCH_MS);
+    });
     this.#report(source, (state) => handlers.onState(state));
-    source.addEventListener('clear', () => handlers.onClear());
-    source.addEventListener('truncated', () => handlers.onTruncated());
-    return () => source.close();
+    source.addEventListener('clear', () => {
+      takeBatch(); // wiped before it was shown
+      handlers.onClear();
+    });
+    source.addEventListener('truncated', () => {
+      flush(); // the gap comes after these
+      handlers.onTruncated();
+    });
+    return () => {
+      takeBatch();
+      source.close();
+    };
   }
 
   #report(source: EventSource, onState: (state: 'live' | 'reconnecting' | 'failed') => void): void {

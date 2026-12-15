@@ -59,8 +59,8 @@ describe('createSpeechStore', () => {
     const { feed, api, opened } = fakes();
     const store = createSpeechStore(feed, api);
     store.open(2, true);
-    opened[0].handlers.onEntry(entry(1));
-    opened[0].handlers.onEntry(entry(2));
+    opened[0].handlers.onEntries([entry(1)]);
+    opened[0].handlers.onEntries([entry(2)]);
     expect(opened[0].scope).toBe(2);
     expect(store.entries.map((e) => e.seq)).toEqual([1, 2]);
   });
@@ -69,10 +69,10 @@ describe('createSpeechStore', () => {
     const { feed, api, opened } = fakes();
     const store = createSpeechStore(feed, api);
     store.open('none', true);
-    opened[0].handlers.onEntry(entry(1));
-    opened[0].handlers.onEntry(entry(2));
-    opened[0].handlers.onEntry(entry(2));
-    opened[0].handlers.onEntry(entry(1));
+    opened[0].handlers.onEntries([entry(1)]);
+    opened[0].handlers.onEntries([entry(2)]);
+    opened[0].handlers.onEntries([entry(2)]);
+    opened[0].handlers.onEntries([entry(1)]);
     expect(store.entries.map((e) => e.seq)).toEqual([1, 2]);
   });
 
@@ -80,10 +80,10 @@ describe('createSpeechStore', () => {
     const { feed, api, opened } = fakes();
     const store = createSpeechStore(feed, api);
     store.open('none', true);
-    opened[0].handlers.onEntry(entry(1));
+    opened[0].handlers.onEntries([entry(1)]);
     opened[0].handlers.onClear();
     expect(store.entries).toEqual([]);
-    opened[0].handlers.onEntry(entry(2));
+    opened[0].handlers.onEntries([entry(2)]);
     expect(store.entries.map((e) => e.seq)).toEqual([2]);
   });
 
@@ -91,7 +91,7 @@ describe('createSpeechStore', () => {
     const { feed, api, opened } = fakes();
     const store = createSpeechStore(feed, api);
     store.open(1, true);
-    opened[0].handlers.onEntry(entry(1));
+    opened[0].handlers.onEntries([entry(1)]);
     store.open(2, true);
     expect(opened[0].close).toHaveBeenCalledOnce();
     expect(store.entries).toEqual([]);
@@ -111,7 +111,7 @@ describe('createSpeechStore', () => {
     const { feed, api, opened } = fakes();
     const store = createSpeechStore(feed, api);
     store.open(1, true);
-    for (let seq = 1; seq <= MAX_ROWS + 2; seq++) opened[0].handlers.onEntry(entry(seq));
+    for (let seq = 1; seq <= MAX_ROWS + 2; seq++) opened[0].handlers.onEntries([entry(seq)]);
     expect(store.entries).toHaveLength(MAX_ROWS);
     expect(store.entries[0].seq).toBe(3);
   });
@@ -153,7 +153,7 @@ describe('createSpeechStore', () => {
     const { feed, api, cleared, opened } = fakes();
     const store = createSpeechStore(feed, api);
     store.open(3, true);
-    opened[0].handlers.onEntry(entry(1));
+    opened[0].handlers.onEntries([entry(1)]);
     await store.clear(3);
     expect(cleared).toEqual([3]);
     expect(store.entries).toHaveLength(1);
@@ -166,7 +166,7 @@ describe('createSpeechStore', () => {
     const { feed, api, wiped, opened } = fakes();
     const store = createSpeechStore(feed, api);
     store.open(3, true);
-    opened[0].handlers.onEntry(entry(1));
+    opened[0].handlers.onEntries([entry(1)]);
     await store.clearAll();
     expect(wiped).toHaveLength(1);
     expect(store.entries).toHaveLength(1);
@@ -181,10 +181,10 @@ describe('createSpeechStore', () => {
     store.open(3, true);
     opened[0].handlers.onTruncated();
     expect(store.gapPending).toBe(false);
-    opened[0].handlers.onEntry(entry(1));
+    opened[0].handlers.onEntries([entry(1)]);
     opened[0].handlers.onTruncated();
     expect(store.gapPending).toBe(true);
-    opened[0].handlers.onEntry(entry(9));
+    opened[0].handlers.onEntries([entry(9)]);
     expect(store.gaps).toEqual([9]);
     expect(store.gapPending).toBe(false);
     opened[0].handlers.onClear();
