@@ -1,3 +1,4 @@
+import type { HostCheck } from '../src/application/ports/out/host-check.js';
 import type { MouseButton } from '../src/domain/native-input.js';
 import type { InputInjector } from '../src/application/ports/out/input-injector.js';
 import type { ConfigStore } from '../src/application/ports/out/config-store.js';
@@ -284,6 +285,19 @@ export class FakeProcessSupervisor implements ProcessSupervisor {
 
   settle(): void {
     for (const resolve of this.#settle.splice(0)) resolve();
+  }
+}
+
+/** Can listen on every host but the bad ones, and records what it was asked. */
+export class FakeHostCheck implements HostCheck {
+  readonly checked: string[] = [];
+  constructor(bad: string[] = []) {
+    this.bad = bad;
+  }
+  readonly bad: string[];
+  cannotListen(host: string) {
+    this.checked.push(host);
+    return Promise.resolve(this.bad.includes(host) ? `Cannot listen on ${host}:0` : undefined);
   }
 }
 

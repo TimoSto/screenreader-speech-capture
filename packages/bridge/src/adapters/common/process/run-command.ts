@@ -1,4 +1,4 @@
-/** Driven port: runs a program to its end, for an install step. */
+/** How {@link RunCommand} runs an install step. */
 export interface RunOptions {
   cwd?: string;
   /**
@@ -11,7 +11,10 @@ export interface RunOptions {
   timeoutMs?: number;
 }
 
-/** Runs a program to its end. Rejects if it fails. */
+/**
+ * Runs a program to its end, for an install step. Rejects if it fails. The process adapter provides
+ * it, and the Playwright and MCP adapters use it.
+ */
 export type RunCommand = (
   command: string,
   args: readonly string[],

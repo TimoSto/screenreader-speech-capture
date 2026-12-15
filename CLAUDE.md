@@ -12,8 +12,8 @@ input); much of it is **not implemented yet**. Check `docs/ROADMAP.md` for what 
 `packages/bridge`, `packages/shared` and `tools/fake-speech` are real (M1 capture core), and
 `packages/client` has the M2 library, version check, CLI and SSE live feed (`onSpeech` / `tail`).
 The bridge also supervises the Playwright server and Playwright MCP (M3: `SupervisedService` in the
-application supervises, its run state is the domain's `ServiceRun`, on the processes of `adapters/out/process`, `adapters/out/npm` the per-version npm install, `adapters/out/playwright`
-installs and runs the configured Playwright version, `adapters/out/mcp` runs the `@playwright/mcp`
+application supervises, its run state is the domain's `ServiceRun`, on the processes of `adapters/out/process`, `adapters/out/playwright`
+installs (per version, with npm) and runs the configured Playwright version, `adapters/out/mcp` runs the `@playwright/mcp`
 dependency). Native input (M4) is real too: `NativeInputService` + `InputInjector` port in the
 bridge (robotjs adapter, optional dependency, `DisabledInputInjector` fallback), `NativeInput` in
 the client. M5 has started: `packages/ui` is a SvelteKit BFF (adapter-node) that the bridge mounts on
@@ -78,8 +78,8 @@ details in `docs/implementation/architecture.md`). The bridge:
   not import it).
 - `adapters/in/` (tcp, http, service-proxy, web-ui, cli; `HttpServer` hosts the proxy and the UI
   on its port through its `PassThrough` and `UiHandler` interfaces), `adapters/out/` (memory, fs-config, log, clock, terminal,
-  process, npm, playwright, mcp, input, robotjs, win32, platform, net) and `adapters/common/` (net: addresses both sides use; input: the
-  extended-key table robotjs and win32 share).
+  process, playwright, mcp, input, robotjs, win32, platform, net) and `adapters/common/` (net: addresses both sides use; input: the
+  extended-key table robotjs and win32 share; process: `RunCommand` and `ServiceLaunch`, which process, playwright and mcp share).
 - The composition root: `main.ts` (a thin `startBridge`) plus `composition/` (logging,
   building the speech core, TCP capture, native input, the HTTP server, supervisors). It is the **only** place that knows concrete adapters and services, and it holds no
   rules: the start/stop state machine, with the order of startup and shutdown, is
@@ -99,8 +99,8 @@ the folders listed for the file's layer: domain → domain; application → doma
 domain, ports; `in`/`out` adapters → domain, ports (driven adapters and `adapters/common`: out-ports only;
 the client's driving adapters: in-ports only),
 their own folder, `adapters/common` (plus
-`sharedDrivenAdapters` / `sharedDrivingAdapters`: the files of another
-adapter one may use); only the
+`sharedDrivingAdapters`: the files of another driving
+adapter one may use; a driven adapter may use no other); only the
 composition root and the entry points (`bin/`, the client's `index.ts`/`playwright.ts`) reach
 `main.ts`. A path leaving the package is an error, and a file in a folder no layer names may import
 nothing of its package: **a new folder needs an entry in the layers of `eslint.config.js`**.

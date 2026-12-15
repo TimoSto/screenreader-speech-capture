@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FakeHostCheck,
   FakePortListener,
   MemoryConfigStore,
   MemoryLogger,
@@ -33,6 +34,7 @@ function setup(
     store,
     logger,
     active: mergeConfig(DEFAULT_CONFIG, validatePatch(file)),
+    hostCheck: new FakeHostCheck(),
   });
   const listener = new FakePortListener(options.busy, options.denied);
   const prompt = new ScriptedPrompt(options.answers ?? []);

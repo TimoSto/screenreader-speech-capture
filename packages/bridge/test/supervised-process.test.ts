@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { childProcessRunner } from '../src/adapters/out/process/child-process-runner.js';
+import { ProcessTrees } from '../src/adapters/out/process/process-tree.js';
 import { runCommand } from '../src/adapters/out/process/run-command.js';
 import { SupervisedService } from '../src/application/services/supervised-service.js';
 import { MemoryLogger } from './fakes.js';
@@ -29,6 +30,7 @@ describe('a supervised child process', () => {
       runner: childProcessRunner({
         prepare: fakeLaunch({ pidFile: serviceFile, args: ['--grandchild', grandchildFile] }),
         output: new MemoryLogger(),
+        trees: new ProcessTrees(),
       }),
       clock: new SystemClock(),
       logger: new MemoryLogger(),
@@ -65,10 +67,13 @@ describe('a supervised child process', () => {
       defaultVersion: '9.9.9',
       runner: childProcessRunner({
         prepare: async (_settings, signal) => {
-          await runCommand(output)(process.execPath, ['-e', script], { signal });
+          await runCommand(output, new ProcessTrees())(process.execPath, ['-e', script], {
+            signal,
+          });
           throw new Error('the install was meant to be stopped');
         },
         output,
+        trees: new ProcessTrees(),
       }),
       clock: new SystemClock(),
       logger: new MemoryLogger(),

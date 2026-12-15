@@ -9,7 +9,8 @@ import { eventually } from '../../../../test/helpers.js';
 import type { RunningProcess } from '../../../application/ports/out/process-runner.js';
 import { CHILD_HOST } from '../../common/net/child-host.js';
 import { childProcessRunner } from './child-process-runner.js';
-import type { Command, ListenSettings } from '../../../application/ports/out/service-launch.js';
+import { ProcessTrees } from './process-tree.js';
+import type { Command, ListenSettings } from '../../common/process/service-launch.js';
 import { FAKE_SERVICE, alive } from '../../../../test/processes.js';
 
 const processes: RunningProcess[] = [];
@@ -32,6 +33,7 @@ async function run(command: Command, hiddenEnv?: readonly string[]) {
     prepare: () => Promise.resolve(command),
     output,
     hiddenEnv,
+    trees: new ProcessTrees(),
   });
   const spawn = await runner.prepare({ port: 1, version: '1' }, new AbortController().signal);
   const child = spawn();
@@ -54,6 +56,7 @@ describe('childProcessRunner', () => {
         return Promise.resolve(fake());
       },
       output: new MemoryLogger(),
+      trees: new ProcessTrees(),
     });
     await runner.prepare({ port: 3100, version: '1' }, new AbortController().signal);
     expect(prepared).toEqual([{ host: CHILD_HOST, port: 3100, version: '1' }]);

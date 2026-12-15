@@ -12,8 +12,8 @@ import type { ServiceProcesses } from '../contracts/service-processes.js';
 
 interface ChildServicesServiceDeps {
   supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;
-  /** The active configuration, read at each use. */
-  config: () => Config;
+  /** Says which services are enabled. */
+  config: Pick<Config, ServiceName>;
 }
 
 /** Runs the Playwright server and Playwright MCP as the configuration says. */
@@ -25,7 +25,7 @@ export class ChildServicesService implements ChildServices, ServiceProcesses, Se
   }
 
   async startEnabled(): Promise<void> {
-    const config = this.#deps.config();
+    const { config } = this.#deps;
     const enabled = SERVICE_NAMES.filter((name) => config[name].enabled);
     await Promise.all(enabled.map((name) => this.#supervisor(name).start()));
   }
@@ -43,7 +43,7 @@ export class ChildServicesService implements ChildServices, ServiceProcesses, Se
   }
 
   reachability(name: ServiceName): Reachability {
-    return reachability(name, this.#supervisor(name).status(), this.#deps.config()[name].enabled);
+    return reachability(name, this.#supervisor(name).status(), this.#deps.config[name].enabled);
   }
 
   pid(name: ServiceName): number | null {

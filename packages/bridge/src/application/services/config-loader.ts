@@ -24,7 +24,7 @@ export async function loadConfig(
   sources: ReadonlyMap<ConfigField, string> = new Map(),
 ): Promise<LoadedConfig> {
   const sourceOf = (field: ConfigField) => sources.get(field) ?? 'a flag or environment variable';
-  const { file, unknown, names, warnings } = await readConfigFile(store);
+  const { file, names, warnings } = await readConfigFile(store);
   const overrides = checked(overridesPatch, (field) =>
     field?.includes('.') ? `Invalid ${sourceOf(field as ConfigField)}` : 'Invalid setting',
   );
@@ -43,5 +43,5 @@ export async function loadConfig(
   const pinned = new Map(
     [...configFields(overrides).keys()].map((field) => [field, sourceOf(field)]),
   );
-  return { config, file, unknownSettings: unknown, pinned, warnings };
+  return { config, file, pinned, warnings };
 }

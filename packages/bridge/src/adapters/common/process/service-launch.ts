@@ -1,5 +1,5 @@
 /**
- * Driven port vocabulary: what a program that runs as a child service tells the process runner
+ * What a program that runs as a child service tells the process runner
  * (docs/usage/playwright-mcp.md). The Playwright and MCP adapters produce it; the runner consumes it.
  */
 import type { ResolvedSettings } from '../../../domain/child-service.js';

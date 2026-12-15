@@ -1,7 +1,13 @@
 import { spawn } from 'node:child_process';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import type { RunCommand } from '../../../application/ports/out/run-command.js';
-import { childEnv, killTree, pipeLines, ProcessTrees, treeSpawnOptions } from './process-tree.js';
+import type { RunCommand } from '../../common/process/run-command.js';
+import {
+  childEnv,
+  killTree,
+  pipeLines,
+  type ProcessTrees,
+  treeSpawnOptions,
+} from './process-tree.js';
 
 /** Longest an install step may take (a slow connection downloading Chromium included). */
 export const RUN_TIMEOUT_MS = 10 * 60_000;
@@ -15,8 +21,8 @@ export const RUN_TIMEOUT_MS = 10 * 60_000;
  */
 export function runCommand(
   output: Logger,
+  trees: ProcessTrees,
   hiddenEnv?: readonly string[],
-  trees: ProcessTrees = new ProcessTrees(),
 ): RunCommand {
   return async (command, args, { cwd, shell = false, signal, timeoutMs = RUN_TIMEOUT_MS } = {}) => {
     signal?.throwIfAborted();
