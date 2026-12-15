@@ -12,6 +12,12 @@ const hostCheck = (bad: string[]): HostCheck => ({
     Promise.resolve(bad.includes(host) ? `Cannot listen on ${host}` : undefined),
 });
 
+const noVariables = { settings: {}, sources: new Map<ConfigField, string>() };
+const variable = (field: ConfigField, name: string, settings: object) => ({
+  settings,
+  sources: new Map<ConfigField, string>([[field, name]]),
+});
+
 function setup(file: object = {}, bad: string[] = []) {
   const store = new MemoryConfigStore(file);
   return {
@@ -48,9 +54,7 @@ describe('ConfigBootstrapService', () => {
   it('saves a patch to the file', async () => {
     const { service, store } = setup({ tcp: { port: 1 } });
     const warnings: string[] = [];
-    await service.save({ http: { port: 7 } }, new Map<ConfigField, string>(), (warning) =>
-      warnings.push(warning),
-    );
+    await service.save({ http: { port: 7 } }, noVariables, (warning) => warnings.push(warning));
     expect(await store.load()).toEqual({ tcp: { port: 1 }, http: { port: 7 } });
     expect(warnings).toEqual([]);
   });
@@ -58,9 +62,9 @@ describe('ConfigBootstrapService', () => {
   it('passes on the warnings of a save, also when it fails', async () => {
     const { service } = setup({ tcp: { port: 1, color: 'red' } });
     const warnings: string[] = [];
-    const pinned = new Map<ConfigField, string>([['http.port', 'SR_SPEECH_HTTP_PORT']]);
+    const environment = variable('http.port', 'SR_SPEECH_HTTP_PORT', { http: { port: 8 } });
     const warn = (warning: string) => warnings.push(warning);
-    await service.save({ http: { port: 7 } }, pinned, warn);
+    await service.save({ http: { port: 7 } }, environment, warn);
     expect(warnings).toEqual(
       expect.arrayContaining([
         expect.stringContaining('tcp.color'),
@@ -68,15 +72,50 @@ describe('ConfigBootstrapService', () => {
       ]),
     );
     warnings.length = 0;
-    await expect(service.save({ tcp: { port: 'x' } }, pinned, warn)).rejects.toThrow(AppError);
+    await expect(service.save({ tcp: { port: 'x' } }, environment, warn)).rejects.toThrow(AppError);
     expect(warnings).toEqual([expect.stringContaining('tcp.color')]);
   });
 
   it('rejects an invalid patch and a host that cannot be bound', async () => {
     const { service } = setup({}, ['typo']);
-    const pinned = new Map<ConfigField, string>();
     const warn = () => undefined;
-    await expect(service.save({ tcp: { port: 'x' } }, pinned, warn)).rejects.toThrow(AppError);
-    await expect(service.save({ http: { host: 'typo' } }, pinned, warn)).rejects.toThrow(AppError);
+    await expect(service.save({ tcp: { port: 'x' } }, noVariables, warn)).rejects.toThrow(AppError);
+    await expect(service.save({ http: { host: 'typo' } }, noVariables, warn)).rejects.toThrow(
+      AppError,
+    );
+  });
+
+  describe('checks a save against what the next start uses', () => {
+    const httpPort = (port: number) =>
+      variable('http.port', 'SR_SPEECH_HTTP_PORT', { http: { port } });
+    const warn = () => undefined;
+
+    it('refuses a port an environment variable gives to another listener', async () => {
+      const { service, store } = setup();
+      await expect(service.save({ tcp: { port: 6000 } }, httpPort(6000), warn)).rejects.toThrow(
+        'tcp.port: port 6000 is already used by http.port',
+      );
+      expect(store.saved).toBeUndefined();
+    });
+
+    it('takes a port that a variable moves another listener away from', async () => {
+      const { service, store } = setup();
+      await service.save({ tcp: { port: 5151 } }, httpPort(6000), warn);
+      expect(store.saved).toEqual({ tcp: { port: 5151 } });
+    });
+
+    it('can correct a file that has two listeners on one port', async () => {
+      const { service, store } = setup({ tcp: { port: 5151 } });
+      await service.save({ tcp: { port: 4450 } }, noVariables, warn);
+      expect(store.saved).toEqual({ tcp: { port: 4450 } });
+    });
+
+    it('names an invalid variable', async () => {
+      const { service, store } = setup();
+      const save = service.save({ tcp: { port: 4450 } }, httpPort(70000), warn);
+      await expect(save).rejects.toThrow(ConfigError);
+      await expect(save).rejects.toThrow('Invalid SR_SPEECH_HTTP_PORT: http.port');
+      expect(store.saved).toBeUndefined();
+    });
   });
 });

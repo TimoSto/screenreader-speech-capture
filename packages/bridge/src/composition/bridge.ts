@@ -32,7 +32,7 @@ export async function startBridge(
 ): Promise<Bridge> {
   const replacements = options.replacements ?? {};
   const runtime = options.runtime ?? {};
-  const { config, pinned, store, hostCheck, log, bridgeLogger, configLogger } =
+  const { config, loaded, store, hostCheck, log, bridgeLogger, configLogger } =
     await loadStartupConfig(options, resources.terminal);
 
   try {
@@ -63,8 +63,8 @@ export async function startBridge(
     const configService = new ConfigService({
       store,
       logger: configLogger,
+      loaded,
       active: config,
-      pinned,
       hostCheck,
     });
     const childServices = new ChildServicesService({ supervisors, config });
@@ -81,7 +81,7 @@ export async function startBridge(
       config,
       startupConfig: configService,
       configLocation: store.location,
-      pinned,
+      pinned: loaded.pinned,
       speech,
       clock,
       logs: { capture: log.for('speech-capture'), config: configLogger },

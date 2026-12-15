@@ -1,9 +1,14 @@
 import { configFields, type ConfigField } from '../../domain/config/index.js';
 import type { LoadedConfig } from '../ports/in/load-config.js';
-import type { PrepareConfig, UsableConfig } from '../ports/in/prepare-config.js';
+import type {
+  EnvironmentSettings,
+  PrepareConfig,
+  UsableConfig,
+} from '../ports/in/prepare-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 import type { HostCheck } from '../ports/out/host-check.js';
-import { loadConfig } from './config-loader.js';
+import { checkOverrides, loadConfig, unknownSettingWarnings } from './config-loader.js';
+import { readConfigFile } from '../support/read-config-file.js';
 import { saveConfigPatch, warnPinned } from '../support/save-config.js';
 import { fallBackFromUnusableHosts, type HostFix } from './host-fallback.js';
 
@@ -37,16 +42,20 @@ export class ConfigBootstrapService implements PrepareConfig {
 
   async save(
     patch: unknown,
-    pinned: ReadonlyMap<ConfigField, string>,
+    environment: EnvironmentSettings,
     onWarning: (message: string) => void,
   ): Promise<void> {
     const { store, hostCheck } = this.#deps;
-    const { config, warnings } = await loadConfig(store, undefined);
-    for (const warning of warnings) onWarning(warning);
+    const file = await readConfigFile(store);
+    for (const warning of file.warnings) onWarning(warning);
+    for (const warning of unknownSettingWarnings(file, store.location)) onWarning(warning);
+    const overrides = checkOverrides(environment.settings, environment.sources);
     const { changes } = await saveConfigPatch(
-      { store, logger: { warn: onWarning }, active: config, pinned, hostCheck },
+      { store, onWarning, hostCheck },
+      file,
+      overrides,
       patch,
     );
-    warnPinned(configFields(changes), pinned, store.location, onWarning);
+    warnPinned(configFields(changes), environment.sources, store.location, onWarning);
   }
 }

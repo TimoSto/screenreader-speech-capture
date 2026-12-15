@@ -12,6 +12,12 @@ export interface UsableConfig {
   readonly warnings: string[];
 }
 
+/** The settings environment variables hold, and which variable sets each. */
+export interface EnvironmentSettings {
+  readonly settings: unknown;
+  readonly sources: ReadonlyMap<ConfigField, string>;
+}
+
 /** The configuration before the bridge runs: reading it for a start, and `--save-config`. */
 export interface PrepareConfig {
   /**
@@ -26,14 +32,14 @@ export interface PrepareConfig {
   useUsableHosts(loaded: LoadedConfig): Promise<UsableConfig>;
   /**
    * Saves `patch` to the config file without starting the bridge (`--save-config`), with the
-   * checks of `PUT /api/v1/config`. `pinned` are the settings an environment variable sets.
-   * Rejects with a `ConfigError`, with `invalid` naming an invalid setting, or with the
+   * checks of `PUT /api/v1/config`: on top of the file and the `environment`, which the next start
+   * uses too. Rejects with a `ConfigError` (also for an invalid variable), with `invalid` naming an invalid setting, or with the
    * error of writing the file. `onWarning` gets each warning as it comes (an unknown setting in
    * the file, a setting an environment variable overrides), also before a rejection.
    */
   save(
     patch: unknown,
-    pinned: ReadonlyMap<ConfigField, string>,
+    environment: EnvironmentSettings,
     onWarning: (message: string) => void,
   ): Promise<void>;
 }

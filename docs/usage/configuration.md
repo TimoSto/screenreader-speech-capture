@@ -73,7 +73,7 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
   flags or environment variables. If the file can't be written, nothing changes.
 - A save starts from the file as it is **now**, so changes made to it since the start (by hand,
   `--save-config`, a setup script) stay. If the file can't be read or has an invalid setting, the
-  save is refused and says why, and nothing is written.
+  save is refused with `503` and says why, and nothing is written.
 - A changed `tcp.host` or `http.host` is checked by listening on it for a moment. A host this
   machine can't listen on answers `400` with its field: the next start would fail on it. The same
   check runs for `--save-config`. If a saved host stops working later (a changed VM address),
@@ -109,15 +109,16 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
 | `--save-config` | | Save the settings given as flags to the config file and exit, without starting ([below](#saving-flags-to-the-config-file)). |
 | `-h`, `--help` / `-v`, `--version` | | Show the options / the version. |
 
-### Saving flags to the config file
-
 ### A saved host that can't be bound
 
 At start, a `tcp.host` or `http.host` from the config file that this machine can't listen on is
 replaced by its default (`127.0.0.1`, `0.0.0.0`) for that run, and the bridge logs a warning under
 `[config]` naming the field and the cause. The file is not changed: correct the host there, with
-`PUT /api/v1/config` or with `--save-config`. `GET /api/v1/config` shows the host in use. A host set
+`PUT /api/v1/config` or with `--save-config`. `GET /api/v1/config` shows the host in use,
+`GET /api/v1/config?view=saved` the saved one. A host set
 by a flag or an environment variable is not replaced: the start fails, as for any explicit setting.
+
+### Saving flags to the config file
 
 `--save-config` writes the settings given as flags to the config file (`--config` selects it) and
 exits without starting the bridge:
@@ -127,5 +128,5 @@ screenreader-speech-capture-bridge --tcp-port 5000 --save-config
 ```
 
 The values are checked like those of [`PUT /config`](#changing-settings), and the file's other
-settings stay. Environment variables are not saved; the bridge warns if one overrides a saved
-setting. An invalid setting exits with `2` and changes nothing.
+settings stay. Environment variables are not saved, but the next start uses them too: a port that one
+gives to another listener is refused, and the bridge warns if one overrides a saved setting. An invalid setting exits with `2` and changes nothing.

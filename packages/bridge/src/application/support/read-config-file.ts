@@ -21,6 +21,9 @@ export function checked(
   }
 }
 
+/** The config file as it was read, with the settings this bridge doesn't know kept apart. */
+export type ConfigFile = Awaited<ReturnType<typeof readConfigFile>>;
+
 /** The config file's own settings as they are now, checked. Rejects with a {@link ConfigError}. */
 export async function readConfigFile(store: ConfigStore) {
   const warnings: string[] = [];

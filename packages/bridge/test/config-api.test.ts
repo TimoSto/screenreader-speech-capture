@@ -48,6 +48,20 @@ describe('PUT /api/v1/config', () => {
     expect(store.saved).toEqual({ log: { level: 'debug' }, buffer: { maxEntries: 5 } });
   });
 
+  it('says why it refuses a save when the config file is invalid', async () => {
+    const store = new MemoryConfigStore();
+    const bridge = await start({}, { store });
+    store.saved = { tcp: { port: -1 } };
+
+    const response = await put(bridge, '/config', { buffer: { maxEntries: 5 } });
+    expect(response.status).toBe(503);
+    expect((await json<ErrorBodyDto>(response)).error).toMatchObject({
+      code: 'SERVICE_UNAVAILABLE',
+      message: expect.stringContaining('tcp.port: must be a whole number') as string,
+    });
+    expect(store.saved).toEqual({ tcp: { port: -1 } });
+  });
+
   it('saves settings for the next start and keeps the running ones', async () => {
     const store = new MemoryConfigStore();
     const bridge = await start({}, { store });

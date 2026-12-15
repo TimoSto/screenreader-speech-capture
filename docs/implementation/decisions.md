@@ -677,7 +677,9 @@ that belongs to one port's contract is declared in that port's file, next to the
 it: `StartupError` and its subclass `PortUnavailableError` in `ports/out/listener.ts`, and
 `ConfigError` (an invalid setting before anything starts) in `ports/in/prepare-config.ts`. They are
 not model rules. `StartupError` only says how a start failure is logged (without a stack), and
-`ConfigError` is the failure of preparing a start. [#595](https://github.com/TimoSto/screenreader-speech-capture/pull/595)
+`ConfigError` is the failure of preparing a start. While the bridge runs, the same broken file is an
+expected failure of `ManageConfig.update`, so `ConfigService` turns it into an `unavailable`
+`AppError` with its message. [#595](https://github.com/TimoSto/screenreader-speech-capture/pull/595)
 had moved both into `domain/errors.ts` to keep classes out of port files, but `PortUnavailableError`
 already lived in one, and every importer (services, `adapters/common`, the composition root, through
 `main.ts` the CLI) may import ports.
@@ -1380,7 +1382,11 @@ TCP listener: no caller of `startBridge` reports capture events.
 `ConfigService` (the running bridge) and `ConfigBootstrapService` (before it runs, for the CLI)
 save a patch the same way: read the file as it is now, validate on top of what the next start
 uses, check the hosts, write. That algorithm is `saveConfigPatch` in
-`application/support/save-config.ts`, and both services call it. Before, the bootstrap service
+`application/support/save-config.ts`, and both services call it with the file and the `overrides`
+(the checked settings of flags and variables) as separate values. It once got the merged
+configuration and the names of the pinned settings instead, and took their values back out of it:
+`--save-config` had no merged configuration with the variables in it, so it checked ports against
+the wrong values. Before, the bootstrap service
 built a `ConfigService` with an ad-hoc `Logger` to reach it.
 
 A factory port for `ConfigService` was rejected: both services depend only on ports and support

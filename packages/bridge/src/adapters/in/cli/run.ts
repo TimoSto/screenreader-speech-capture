@@ -1,5 +1,8 @@
 import { errorMessage } from '@screenreader-speech-capture/shared/rules';
-import { ConfigError } from '../../../application/ports/in/prepare-config.js';
+import {
+  ConfigError,
+  type EnvironmentSettings,
+} from '../../../application/ports/in/prepare-config.js';
 import type { BridgeNotices } from '../../../application/ports/in/run-bridge.js';
 import type { ConfigField } from '../../../domain/config/index.js';
 import { AppError } from '../../../domain/errors.js';
@@ -21,7 +24,7 @@ export interface StartOptions {
 /** What `save` gets: `saveConfig`'s options (main.ts). */
 export interface SaveOptions {
   settings: unknown;
-  envSources: ReadonlyMap<ConfigField, string>;
+  environment: EnvironmentSettings;
   configFile?: string;
   warn: (message: string) => void;
 }
@@ -77,10 +80,11 @@ export async function runBridgeCli(
   if (options.saveConfig) {
     // Parsed apart: only flags are saved, and a variable still wins over what is saved.
     const flags = parseCli(argv, {});
+    const variables = parseCli([], deps.env);
     try {
       const location = await deps.save({
         settings: flags.overrides,
-        envSources: parseCli([], deps.env).sources,
+        environment: { settings: variables.overrides, sources: variables.sources },
         ...configFile,
         warn: report,
       });
