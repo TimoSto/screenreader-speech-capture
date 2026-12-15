@@ -29,6 +29,7 @@ import {
 } from '@screenreader-speech-capture/shared';
 import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import type { SessionScope } from '#lib/core/sessions.js';
+import { warnSparingly } from './log.js';
 
 type Fetch = typeof fetch;
 
@@ -87,6 +88,9 @@ export interface BridgeApi {
 /** Named in the bridge's logs when this UI ends or replaces another client's session. */
 const UI_CLIENT = 'web-ui';
 
+/** The endpoint for the log: without the query, so a failure reads the same each time. */
+const endpointOf = (method: string, path: string): string => `${method} ${path.split('?')[0]}`;
+
 /**
  * `baseUrl` is the bridge's origin (no path). `fetchFn` is SvelteKit's `event.fetch` in
  * routes and a fake in tests.
@@ -119,6 +123,10 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
         ...(signal === undefined ? {} : { signal }),
       });
     } catch (cause) {
+      // Aborted: the browser gave up, the bridge is fine.
+      if (signal?.aborted !== true) {
+        warnSparingly(`${endpointOf(method, path)}: not reachable: ${errorMessage(cause)}`);
+      }
       error(502, `The bridge is not reachable: ${errorMessage(cause)}`);
     }
     const answer: unknown = await response.json().catch(() => undefined);
@@ -142,6 +150,8 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
   ): Promise<DtoOf<S>> {
     const checked = checkDto(schema, await call(method, path, body, signal));
     if (!checked.ok) {
+      // Only the field: the message can quote the value, and speech must stay out of the log.
+      warnSparingly(`${endpointOf(method, path)}: unexpected answer at ${checked.field}`);
       error(502, `Unexpected answer from the bridge at ${checked.field}: ${checked.message}`);
     }
     return checked.value;

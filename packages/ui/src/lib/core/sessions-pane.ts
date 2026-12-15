@@ -1,15 +1,17 @@
-/** Where the sessions pane's collapsed choice is kept. */
+/**
+ * The cookie with the sessions pane's collapsed choice. A cookie, so the server's HTML already has
+ * the pane as it stays.
+ */
+export const SESSIONS_PANE_COOKIE = 'sr-sessions-collapsed';
+
+/** Where the sessions pane's collapsed choice is kept; the Monitor's load reads it. */
 export interface SessionsPaneStorage {
-  /** `null` when nothing is saved or the storage is not available. */
-  read(): boolean | null;
   write(collapsed: boolean): void;
 }
 
-/** Parses the stored text; anything but `'1'` / `'0'` counts as no choice. */
-export function parseCollapsed(raw: string | null): boolean | null {
-  if (raw === '1') return true;
-  if (raw === '0') return false;
-  return null;
+/** Parses the saved text; anything but `'1'` is the default, expanded. */
+export function parseCollapsed(raw: string | undefined): boolean {
+  return raw === '1';
 }
 
 export function serializeCollapsed(collapsed: boolean): string {

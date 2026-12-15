@@ -37,7 +37,7 @@ export function createAppStores(): AppStores {
       speechFeed,
       new HttpKeysApi(resolve('/api/input/keys')),
     ),
-    sessionsPane: createSessionsPaneStore(new BrowserSessionsPaneStorage()),
+    sessionsPane: createSessionsPaneStore(new BrowserSessionsPaneStorage(resolve('/'))),
     clipboard,
   };
 }

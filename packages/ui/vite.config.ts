@@ -43,9 +43,6 @@ export default defineConfig({
           'frame-ancestors': ['none'],
         },
       },
-      // Remote functions (`*.remote.ts`) are still experimental in this Kit version
-      // (docs/implementation/decisions.md#the-ui-uses-sveltekits-experimental-remote-functions).
-      experimental: { remoteFunctions: true },
     }),
   ],
 });

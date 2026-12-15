@@ -1,14 +1,21 @@
 import type { SessionsPaneStorage } from '#lib/core/sessions-pane.js';
 
+/** Whether the sessions pane is collapsed: seeded by the page with the saved choice. */
 export function createSessionsPaneStore(storage: SessionsPaneStorage) {
-  let collapsed = $state(true);
+  let collapsed = $state(false);
+  let seeded = false;
   return {
     get collapsed() {
       return collapsed;
     },
-    /** Pick up the saved choice. Call it in the browser only, after hydration. */
-    init() {
-      collapsed = storage.read() ?? false;
+    /**
+     * Shows the saved choice the page's load read. Call it while the page renders, on the server
+     * too. Only the first one counts: where nothing can be saved, the choice made since stays.
+     */
+    seed(saved: boolean) {
+      if (seeded) return;
+      seeded = true;
+      collapsed = saved;
     },
     toggle() {
       collapsed = !collapsed;

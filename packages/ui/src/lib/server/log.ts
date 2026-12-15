@@ -23,3 +23,17 @@ export function serverLog(): UiServerLog {
   const bridge = (globalThis as Record<symbol, unknown>)[UI_LOGGER_KEY];
   return isServerLog(bridge) ? bridge : consoleLog;
 }
+
+/** The Monitor reads every few seconds, so a failure that lasts would fill the log. */
+const REPEAT_MS = 60_000;
+
+/** When each message was logged last. There are few: a kind of failure per bridge endpoint. */
+const lastWarned = new Map<string, number>();
+
+/** Warns in the bridge log, at most once a minute for the same message. */
+export function warnSparingly(message: string): void {
+  const now = Date.now();
+  if (now - (lastWarned.get(message) ?? -Infinity) < REPEAT_MS) return;
+  lastWarned.set(message, now);
+  serverLog().warn(message);
+}

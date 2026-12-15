@@ -1,52 +1,44 @@
 import { describe, expect, it } from 'vitest';
-import { parseCollapsed, type SessionsPaneStorage } from '#lib/core/sessions-pane.js';
+import { parseCollapsed, serializeCollapsed } from '#lib/core/sessions-pane.js';
 import { createSessionsPaneStore } from './sessions-pane.svelte.js';
 
-function fakeStorage(initial: boolean | null): SessionsPaneStorage & { saved: boolean | null } {
-  return {
-    saved: initial,
-    read() {
-      return this.saved;
-    },
-    write(collapsed) {
-      this.saved = collapsed;
-    },
-  };
+function setup() {
+  const saved: boolean[] = [];
+  return { saved, store: createSessionsPaneStore({ write: (value) => saved.push(value) }) };
 }
 
 describe('createSessionsPaneStore', () => {
-  it('starts collapsed', () => {
-    expect(createSessionsPaneStore(fakeStorage(true)).collapsed).toBe(true);
-  });
-
-  it('picks up the saved choice on init', () => {
-    const store = createSessionsPaneStore(fakeStorage(true));
-    store.init();
-    expect(store.collapsed).toBe(true);
-  });
-
-  it('stays expanded on init when nothing is saved', () => {
-    const store = createSessionsPaneStore(fakeStorage(null));
-    store.init();
+  it('starts expanded, and shows the saved choice once seeded', () => {
+    const { store, saved } = setup();
     expect(store.collapsed).toBe(false);
+    store.seed(true);
+    expect(store.collapsed).toBe(true);
+    expect(saved).toEqual([]);
   });
 
   it('toggles and saves', () => {
-    const storage = fakeStorage(null);
-    const store = createSessionsPaneStore(storage);
+    const { store, saved } = setup();
+    store.toggle();
+    expect(store.collapsed).toBe(true);
     store.toggle();
     expect(store.collapsed).toBe(false);
-    expect(storage.saved).toBe(false);
+    expect(saved).toEqual([true, false]);
+  });
+
+  it('keeps a choice made since when the page is opened again', () => {
+    const { store } = setup();
+    store.seed(false);
     store.toggle();
-    expect(storage.saved).toBe(true);
+    store.seed(false);
+    expect(store.collapsed).toBe(true);
   });
 });
 
 describe('parseCollapsed', () => {
-  it('reads 1 and 0, and ignores anything else', () => {
-    expect(parseCollapsed('1')).toBe(true);
-    expect(parseCollapsed('0')).toBe(false);
-    expect(parseCollapsed('x')).toBeNull();
-    expect(parseCollapsed(null)).toBeNull();
+  it('reads back what is saved, and takes anything else for expanded', () => {
+    expect(parseCollapsed(serializeCollapsed(true))).toBe(true);
+    expect(parseCollapsed(serializeCollapsed(false))).toBe(false);
+    expect(parseCollapsed('x')).toBe(false);
+    expect(parseCollapsed(undefined)).toBe(false);
   });
 });

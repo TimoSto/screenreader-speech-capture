@@ -458,8 +458,7 @@ packages/ui/src/
                    handed to routes and loads as `locals.bridge`
   lib/core/        pure: sessions, speech (the `SpeechFeed` port, row cap, heading and time formats),
                    routes.ts (what each of the UI's own routes answers)
-  lib/adapters/    fetch / EventSource / localStorage / remote calls: SseSpeechFeed, HttpSessionsApi, ...
-  lib/remote/      remote functions (`*.remote.ts`, server code): getSessions
+  lib/adapters/    fetch / EventSource / localStorage / cookies: SseSpeechFeed, HttpSessionsApi, ...
   lib/stores/      Svelte runes stores built on the ports (speech, sessions, status, theme, ...)
   lib/components/  SpeechLog, SessionsPane, ... (one folder each, with a `*.svelte.test.ts`)
   routes/          pages and their `+page.server.ts` / `+layout.server.ts` load functions
@@ -488,10 +487,10 @@ imports the UI). `lib/core` takes the DTO types from `shared` and its values fro
 | ---------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `lib/core`                                                       | itself, `shared` (types), `shared/rules` | packages, Svelte/SvelteKit, other layers; `fetch`, `EventSource`, browser globals, timers, `Date.now()`, `new Date()`, `console` |
 | `lib/adapters`                                                   | core, packages                        | stores, components, routes, `lib/server`                                                                                         |
-| `lib/stores`                                                     | core, Svelte                          | adapters (injected), components, `lib/server`, `lib/remote`; `fetch`, `EventSource`, `WebSocket`, `XMLHttpRequest`                             |
-| `lib/components`, `routes/**/*.svelte`, `+page.ts`, `+layout.ts` | stores, core, `lib/app-context.ts`                          | adapters, `lib/server`, `lib/remote`; the same I/O globals                                                                                   |
-| `routes/+layout.svelte`                                          | the same, and `lib/composition.ts`    | adapters, `lib/server`, `lib/remote`; the same I/O globals                                                                       |
-| `lib/server`, `lib/remote`, `*.server.ts`, `+server.ts`, `hooks.server.ts` (the BFF) | core, `shared`, SvelteKit | stores, components, adapters                                                                                                     |
+| `lib/stores`                                                     | core, Svelte                          | adapters (injected), components, `lib/server`; `fetch`, `EventSource`, `WebSocket`, `XMLHttpRequest`                             |
+| `lib/components`, `routes/**/*.svelte`, `+page.ts`, `+layout.ts` | stores, core, `lib/app-context.ts`                          | adapters, `lib/server`; the same I/O globals                                                                                   |
+| `routes/+layout.svelte`                                          | the same, and `lib/composition.ts`    | adapters, `lib/server`; the same I/O globals                                                                       |
+| `lib/server`, `*.server.ts`, `+server.ts`, `hooks.server.ts` (the BFF) | core, `shared`, SvelteKit | stores, components, adapters                                                                                                     |
 
 ### The speech table's data path
 
@@ -530,11 +529,14 @@ the speech store, which the monitor page re-opens whenever the selected scope ch
   `buildPatch` makes a patch of the changed ones only. `SettingsForm` is the form of one section (drafts,
   save) and renders each setting with `SettingField` (a text field, a select, a `CheckboxField`, or a read-only row if a flag sets it). `RestartSummary`
   lists what waits for a restart (`waitingForRestart`).
-- **Sessions list**: the `getSessions` remote query (`lib/remote/sessions.remote.ts`, `BridgeApi.sessions`).
-  The monitor page's load awaits it, so the server's HTML has the list and Kit puts the answer in the
-  page. The page seeds the sessions store with it while rendering, on the server too.
-  `HttpSessionsApi.list` re-reads it with `refresh()` (every 3 s, and after a start, end or delete): a
-  query keeps its last answer while anything still uses it ([decision](decisions.md#the-ui-uses-sveltekits-experimental-remote-functions)).
+- **Sessions list**: the monitor page's load reads it (`BridgeApi.sessions`), and the page seeds the
+  sessions store with it while rendering, so the server's HTML has the list. `HttpSessionsApi.list`
+  re-reads it through `GET /ui/api/sessions` (every 3 s, and after a start, end or delete). The load
+  also reads the cookie that says whether the pane is collapsed, so the HTML has the pane as it stays.
+- **Failures**: a load goes without what the bridge didn't give it (`orNull`), and the page says so; a
+  bug in the UI fails the page and is logged. `BridgeApi` warns in the bridge log when the bridge is not
+  reachable or an answer doesn't match its schema (the endpoint and the field, never the value),
+  at most once a minute each (`warnSparingly`).
 - **Monitor actions**: what the page does around a session start, end, clear or delete (which
   scope it shows next, reading the list again) is `createMonitor` (`lib/stores/monitor.svelte.ts`);
   the page passes it the navigation.
@@ -606,7 +608,7 @@ variables the mount sets (`UI_ENV_NAMES` there).
 | Helpers of both adapter sides     | `adapters/common/`             | none                           | none                                     |
 | Wiring                            | `main.ts`, `composition/`      | `main.ts`                      | `lib/composition.ts`                     |
 | Entry points                      | `bin/`                         | `bin/`, `index.ts`, `playwright.ts` | `routes/+layout.svelte`             |
-| Server side of the browser's calls | none                          | none                           | `lib/server/`, `lib/remote/`, `+server.ts` |
+| Server side of the browser's calls | none                          | none                           | `lib/server/`, `+server.ts` |
 
 "Shared" means only the package `packages/shared`, the contract the three meet through.
 
