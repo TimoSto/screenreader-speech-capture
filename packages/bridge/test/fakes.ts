@@ -31,7 +31,10 @@ export class MemoryLogger implements Logger {
   debug = (message: string) => void this.lines.push(`debug ${message}`);
 }
 
-/** Config store in memory. `failSave` makes the next saves fail. */
+/**
+ * Config store in memory. Like a file, it keeps a copy of what it is given. `failSave` makes the next
+ * saves fail.
+ */
 export class MemoryConfigStore implements ConfigStore {
   readonly location = 'memory:config.json';
   saved: ConfigPatch | undefined;
@@ -44,12 +47,12 @@ export class MemoryConfigStore implements ConfigStore {
   }
 
   load(): Promise<unknown> {
-    return Promise.resolve(this.saved ?? this.#initial);
+    return Promise.resolve(structuredClone(this.saved ?? this.#initial));
   }
 
   save(file: ConfigPatch): Promise<void> {
     if (this.failSave) return Promise.reject(new Error('disk full'));
-    this.saved = file;
+    this.saved = structuredClone(file);
     return Promise.resolve();
   }
 }
@@ -96,23 +99,25 @@ export class RecordingInputInjector implements InputInjector {
   }
 
   click(x: number, y: number, button: MouseButton): Promise<void> {
-    this.calls.push(`click ${button} ${x},${y}`);
-    return Promise.resolve();
+    return this.#record(`click ${button} ${x},${y}`);
   }
 
   keyDown(key: string): Promise<void> {
-    this.calls.push(`down ${key}`);
-    return Promise.resolve();
+    return this.#record(`down ${key}`);
   }
 
   keyUp(key: string): Promise<void> {
-    this.calls.push(`up ${key}`);
-    return Promise.resolve();
+    return this.#record(`up ${key}`);
   }
 
   keyTap(key: string): Promise<void> {
     if (key === this.failOn) return Promise.reject(new Error(`cannot tap ${key}`));
-    this.calls.push(`tap ${key}`);
+    return this.#record(`tap ${key}`);
+  }
+
+  #record(call: string): Promise<void> {
+    if (!this.availability.available) return Promise.reject(new Error(this.availability.reason));
+    this.calls.push(call);
     return Promise.resolve();
   }
 }

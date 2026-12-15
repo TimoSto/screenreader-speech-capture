@@ -112,6 +112,7 @@ describe('NativeInputService', () => {
     });
     expect(injector.calls).toEqual([]);
     expect(marked()).toEqual([]);
+    injector.availability = { available: true, backend: 'fake' };
     open();
     await earlier;
   });

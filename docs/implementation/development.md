@@ -92,6 +92,10 @@ project and links into `docs/`.
   The real native modules (koffi bindings, robotjs) are checked by `*.windows.test.ts` files next to
   the adapters. They run only on Windows (`describe.runIf`), read-only: nothing is typed, clicked or
   moved.
+- **Driven ports:** `packages/bridge/test/port-contracts.test.ts` holds what the ports promise (event
+  bus, clock, config store, input injector, process runner) once, and runs it against the production
+  adapter and the fake in `test/fakes.ts`, so a fake can't drift from the bridge. A new promise of a
+  port gets a test there.
 - **Contract:** `adapters/in/http/dto/contract.test.ts` checks every DTO mapper's output against
   the schemas in `shared`; `shared/src/openapi/openapi.test.ts` fails when `openapi.yaml` drifts.
   The spec's endpoints are bound to the bridge's routes (`bridge/test/request-contract.test.ts`) and
