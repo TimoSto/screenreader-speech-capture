@@ -7,8 +7,14 @@ import type {
 } from '../../../application/ports/out/process-runner.js';
 import { CHILD_HOST } from '../../common/net/child-host.js';
 import { portOpen } from './port-probe.js';
-import { childEnv, killTree, pipeLines, ProcessTrees, treeSpawnOptions } from './process-tree.js';
-import type { Command, Prepare } from '../../../application/ports/out/service-launch.js';
+import {
+  childEnv,
+  killTree,
+  pipeLines,
+  type ProcessTrees,
+  treeSpawnOptions,
+} from './process-tree.js';
+import type { Command, Prepare } from '../../common/process/service-launch.js';
 
 interface ChildProcessRunnerOptions {
   prepare: Prepare;
@@ -16,13 +22,13 @@ interface ChildProcessRunnerOptions {
   output: Logger;
   /** Variables of the bridge's environment the child doesn't inherit. */
   hiddenEnv?: readonly string[] | undefined;
-  /** Where the children are tracked for a forced exit. Default: its own, unshared. */
-  trees?: ProcessTrees | undefined;
+  /** Where the children are tracked for a forced exit. */
+  trees: ProcessTrees;
 }
 
 function run(
   command: Command,
-  { output, hiddenEnv, trees = new ProcessTrees() }: ChildProcessRunnerOptions,
+  { output, hiddenEnv, trees }: ChildProcessRunnerOptions,
 ): RunningProcess {
   const child = spawn(command.command, [...command.args], {
     ...treeSpawnOptions,

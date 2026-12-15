@@ -9,7 +9,7 @@ import {
   windowId,
 } from '../../../test/fakes.js';
 import { shuttingDown } from '../support/abort.js';
-import { SerialInputQueue } from '../support/input-queue.js';
+import { InputQueue } from '../support/input-queue.js';
 import { MODIFIER_HOLD_MS, NativeInputService } from './native-input-service.js';
 
 /** With `hang`, a sleep only ends when its signal aborts. */
@@ -47,7 +47,7 @@ function setup({ hang = false } = {}) {
     clock,
     log,
     logger,
-    queue: new SerialInputQueue({ shutdown: shutdown.signal, logger }),
+    queue: new InputQueue({ shutdown: shutdown.signal, logger }),
   });
   const marked = () => log.page(0).entries.map((e) => `${e.kind} ${e.text}`);
   return { injector, windows, processTree, pids, sleeps, logger, service, shutdown, log, marked };

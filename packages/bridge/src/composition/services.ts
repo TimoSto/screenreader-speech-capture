@@ -10,7 +10,7 @@ import type { ProcessTrees } from '../adapters/out/process/process-tree.js';
 import { runCommand } from '../adapters/out/process/run-command.js';
 import type { Logger } from '../application/ports/out/logger.js';
 import type { ProcessRunner } from '../application/ports/out/process-runner.js';
-import type { Prepare, ServiceLaunch } from '../application/ports/out/service-launch.js';
+import type { Prepare, ServiceLaunch } from '../adapters/common/process/service-launch.js';
 import type { Clock } from '../application/ports/out/clock.js';
 import { SupervisedService } from '../application/services/supervised-service.js';
 import type { ProcessSupervisor } from '../application/contracts/process-supervisor.js';
@@ -56,9 +56,9 @@ export function createSupervisors(
   const playwright = playwrightServer({
     cacheRoot: runtime.playwrightDir ?? defaultPlaywrightDir(),
     output: serverOutput,
-    run: runCommand(serverOutput, UI_ENV_NAMES, trees),
+    run: runCommand(serverOutput, trees, UI_ENV_NAMES),
   });
-  const mcp = playwrightMcp({ output: mcpOutput, run: runCommand(mcpOutput, UI_ENV_NAMES, trees) });
+  const mcp = playwrightMcp({ output: mcpOutput, run: runCommand(mcpOutput, trees, UI_ENV_NAMES) });
   return {
     playwright: supervise('playwright', playwright, serverOutput, replacements.playwrightLaunch),
     mcp: supervise('mcp', mcp, mcpOutput, replacements.mcpLaunch),

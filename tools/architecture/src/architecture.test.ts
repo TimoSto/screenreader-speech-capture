@@ -247,7 +247,7 @@ const cases: Record<string, Case[]> = {
       code: "import '../../../application/ports/out/x.js';",
       rules: [],
     },
-    // Driven adapters: their own folder and the shared ones, no other.
+    // Driven adapters: their own folder and `adapters/common`, no other.
     { file: bridge('adapters/out/clock/x.ts'), code: "import './y.js';", rules: [] },
     { file: bridge('adapters/out/clock/sub/x.ts'), code: "import '../y.js';", rules: [] },
     {
@@ -262,7 +262,7 @@ const cases: Record<string, Case[]> = {
     },
     {
       file: bridge('adapters/out/playwright/x.ts'),
-      code: "import '../npm/npm-package.js';",
+      code: "import type { X } from '../../common/process/run-command.js';",
       rules: [],
     },
     {
@@ -278,11 +278,6 @@ const cases: Record<string, Case[]> = {
     {
       file: bridge('adapters/out/playwright/x.ts'),
       code: "import '../process/process-tree.js';",
-      rules: [LAYERS],
-    },
-    {
-      file: bridge('adapters/out/playwright/x.ts'),
-      code: "import '../npm/exact-version.js';",
       rules: [LAYERS],
     },
     {

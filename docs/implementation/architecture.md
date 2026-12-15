@@ -57,7 +57,7 @@ flowchart LR
     subgraph OUT["Driven adapters"]
         MEM["out/memory<br/>event bus"]
         CFG["out/fs-config<br/>config.json"]
-        SUP["out/process, out/playwright, out/mcp, out/npm<br/>child processes + installs"]
+        SUP["out/process, out/playwright, out/mcp<br/>child processes + installs"]
         ROBOT["out/robotjs<br/>InputInjector"]
         WIN["out/win32<br/>WindowSystem (koffi)"]
         OFF["out/input<br/>disabled fallbacks"]
@@ -118,9 +118,7 @@ packages/bridge/src/
                      PortListener (the TCP listener, given its port, and its
                      PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
                      ReadyMessage (the summary logged once the bridge is ready), HostCheck (whether
-                     a host of the config can be listened on), RunCommand (runs an install step
-                     to its end), ServiceLaunch (how a child service gets ready and runs: what the
-                     Playwright and MCP adapters give the composition root, which builds its runner)
+                     a host of the config can be listened on)
     services/        use-case implementations (only depend on domain + ports): SpeechService,
                      SessionService, WaitForSpeechService, NativeInputService,
                      InputCaptureService, WindowFocusService, ConfigService, StatusService,
@@ -137,7 +135,7 @@ packages/bridge/src/
     support/         helpers several services use: option checks, abort helpers (linked and
                      shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
                      replay then live events, paced, no gap: watch; followUntil adds the end and
-                     the timer: wait, capture), SerialInputQueue (the InputQueue)
+                     the timer: wait, capture), InputQueue
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture
@@ -160,7 +158,10 @@ packages/bridge/src/
                      allowed, else ListenError), reachable URLs of a listener,
                      used by in and out adapters
     common/log/      quietOutput: a Logger that sends a child's own start lines to debug
-    common/input/    the extended-key table the robotjs and win32 adapters share
+    common/process/  what the process, Playwright and MCP adapters agree on: ServiceLaunch (how a
+                     child service gets ready and runs; the composition root builds its runner
+                     from it) and RunCommand (runs an install step to its end)
+    common/input/    the ExtendedKeyboard interface and the extended-key table the robotjs and win32 adapters share
     in/cli/          flags / env → startup overrides (win over the config file)
     out/memory/      in-process event bus
     out/fs-config/   config.json in %APPDATA%
@@ -168,14 +169,14 @@ packages/bridge/src/
                      process-tree kill (SupervisedService drives it; the run's state rules are the domain's `ServiceRun`);
                      the runner chooses the loopback host the program binds to and probes it
                      (port probe); also RunCommand for install steps
-    out/npm/         per-version npm install into a temp folder, renamed when complete
-    out/playwright/  the Playwright server as a ServiceLaunch (installs the configured version)
+    out/playwright/  the Playwright server as a ServiceLaunch (installs the configured version:
+                     `npm-package.ts`, per version into a temp folder, renamed when complete)
     out/mcp/         Playwright MCP as a ServiceLaunch, and which of its output is its start banner
     out/robotjs/     InputInjector on @jitsi/robotjs (mouse click, key chords)
     out/win32/       WindowSystem and ProcessTree on koffi + user32 (top-level windows, foreground, process tree),
                      the numpad keys robotjs can't send
     out/input/       DisabledInputInjector, DisabledWindowSystem, DisabledProcessTree: report that they are off, with the
-                     reason (no foreground window to tell); the ExtendedKeyboard interface
+                     reason (no foreground window to tell)
     out/log/         bridge log: console + file, prefixes, colours, rotation; the ready summary
                      (the lifecycle's ReadyMessage)
     out/clock/       system clock; yieldEvery (a pace that lets other work run every n entries)
@@ -214,9 +215,9 @@ composition root (`main.ts` + `composition/` in the bridge, `main.ts` in the cli
 concrete adapters (the client's other entry points, `playwright.ts` and `bin/cli.ts`, wire their
 [driving adapter](#client-hexagonal) to what `main.ts` exports). Adapters don't import the concrete services, the composition root or
 each other (`in` ↔ `out`); the executables in `bin/` sit outside the adapters and call `main.ts`.
-A driven adapter imports its own folder, the out-ports (never the in-ports: a type both need lives in
-the domain) and, of the other driven adapters, only `process`, `npm` and `input`; `platform` is for
-the composition root. A driving adapter imports its own folder and, of the other driving adapters,
+A driven adapter imports its own folder, `adapters/common` and the out-ports (never the in-ports: a
+type both need lives in the domain), but no other driven adapter. What two of them agree on and the
+application doesn't use (`RunCommand`, `ServiceLaunch`) is in `adapters/common`, not a port. A driving adapter imports its own folder and, of the other driving adapters,
 only the HTTP server's interfaces for what it hosts (`http/pass-through.ts`, `http/ui-handler.ts`):
 the proxy and the web UI depend on their host, never the reverse. In the client, a driving adapter imports
 the in-ports only, never an out-port, so no command or fixture can reach the bridge past the
@@ -290,7 +291,7 @@ be required to build or start it:
   robotjs adapter hands these two to an `ExtendedKeyboard` (`out/win32`, `keybd_event` through
   koffi, only on Windows). Without one, `unsupportedReason` makes `NativeInputService` refuse such a
   request before any key is sent.
-- Input is serialized in one queue (`SerialInputQueue`, shared with the window focus), so a click and a key chord from two requests can't interleave.
+- Input is serialized in one queue (`InputQueue`, shared with the window focus), so a click and a key chord from two requests can't interleave.
 - `NativeInputService` and `WindowFocusService` append the
   [input markers](../usage/native-input.md#markers-in-the-speech-log) to the `SpeechLog`
   (`addInputMarker` in `application/support`), the former before `onSend`.
@@ -317,7 +318,7 @@ be required to build or start it:
   `ProcessTree` out-port reports the process tree. `Win32ProcessTree` builds the tree and `Win32WindowSystem` does the Alt tap /
   `AttachThreadInput` sequence on a small `Win32` interface; `win32-bindings.ts` binds that to
   koffi (an optional dependency like robotjs, loaded by `composition/koffi.ts`, only on
-  Windows) and is the only part CI can't run. The focus runs in the input queue (`SerialInputQueue`)
+  Windows) and is the only part CI can't run. The focus runs in the input queue (`InputQueue`)
   ([decision](decisions.md#the-bridge-focuses-browser-windows-it-started)).
 
 ## Client: hexagonal
@@ -664,7 +665,7 @@ something else, so long work is cut into steps and a few things are serialised o
 
 | Queue | Where | Why |
 |---|---|---|
-| Input queue | `SerialInputQueue` (a promise chain, `InputQueue`) | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` holds the queue while it waits. A request whose client left, or any at shutdown, is dropped while queued and stops between chords ([decision](decisions.md#a-client-that-gives-up-cancels-its-input)). |
+| Input queue | `InputQueue` (a promise chain) | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` holds the queue while it waits. A request whose client left, or any at shutdown, is dropped while queued and stops between chords ([decision](decisions.md#a-client-that-gives-up-cancels-its-input)). |
 | Config updates | `ConfigService` (a promise chain) | Each `PUT /config` starts from the `saved` result of the one before and writes the file once ([flow](flows/config.md)). |
 | One speech log | `SpeechLog` (synchronous) | `seq`, session ids and the cap are assigned in one synchronous call per entry, so the order of `seq` is the order of arrival. |
 

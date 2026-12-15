@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryConfigStore, MemoryLogger } from '../../../test/fakes.js';
+import { FakeHostCheck, MemoryConfigStore, MemoryLogger } from '../../../test/fakes.js';
 import {
   DEFAULT_CONFIG,
   mergeConfig,
@@ -11,18 +11,6 @@ import { AppError } from '../../domain/errors.js';
 import { ConfigError } from '../ports/in/prepare-config.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import { ConfigService } from './config-service.js';
-
-class FakeHostCheck implements HostCheck {
-  readonly checked: string[] = [];
-  constructor(bad: string[]) {
-    this.bad = bad;
-  }
-  readonly bad: string[];
-  cannotListen(host: string) {
-    this.checked.push(host);
-    return Promise.resolve(this.bad.includes(host) ? `Cannot listen on ${host}:0` : undefined);
-  }
-}
 
 function setup(
   options: {
@@ -40,7 +28,13 @@ function setup(
     validatePatch(options.overrides ?? {}),
   );
   const pinned = new Map((options.pinned ?? []).map((field) => [field, `--${field}`]));
-  const config = new ConfigService({ store, logger, active, pinned, hostCheck: options.hostCheck });
+  const config = new ConfigService({
+    store,
+    logger,
+    active,
+    pinned,
+    hostCheck: options.hostCheck ?? new FakeHostCheck(),
+  });
   return { config, store, logger };
 }
 
@@ -74,6 +68,7 @@ describe('ConfigService', () => {
       },
       logger,
       active: DEFAULT_CONFIG,
+      hostCheck: new FakeHostCheck(),
     });
 
     await config.update({ mcp: { port: 9000 } });
@@ -90,6 +85,7 @@ describe('ConfigService', () => {
       store,
       logger: new MemoryLogger(),
       active: DEFAULT_CONFIG,
+      hostCheck: new FakeHostCheck(),
     });
 
     await config.update({ mcp: { port: 9000 } });
@@ -257,7 +253,12 @@ describe('ConfigService', () => {
   it('adopts a patch: saves it and uses it now', async () => {
     const store = new MemoryConfigStore({ log: { level: 'debug' }, tcp: { keepAlive: true } });
     const logger = new MemoryLogger();
-    const config = new ConfigService({ store, logger, active: DEFAULT_CONFIG });
+    const config = new ConfigService({
+      store,
+      logger,
+      active: DEFAULT_CONFIG,
+      hostCheck: new FakeHostCheck(),
+    });
 
     const next = await config.adopt({ tcp: { port: 4450 } });
 

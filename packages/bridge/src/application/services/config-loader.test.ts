@@ -35,12 +35,11 @@ describe('loadConfig', () => {
     expect((await loadConfig(store, {}, sources)).warnings).toEqual(['using the backup']);
   });
 
-  it('leaves unknown settings of the file out and returns them', async () => {
+  it('leaves unknown settings of the file out and warns', async () => {
     const store = new MemoryConfigStore({ tcp: { port: 1, keepAlive: true }, auth: {} });
-    const { config, file, unknownSettings, warnings } = await loadConfig(store, {}, sources);
+    const { config, file, warnings } = await loadConfig(store, {}, sources);
     expect(config).toEqual({ ...DEFAULT_CONFIG, tcp: { ...DEFAULT_CONFIG.tcp, port: 1 } });
     expect(file).toEqual({ tcp: { port: 1 } });
-    expect(unknownSettings).toEqual({ tcp: { keepAlive: true }, auth: {} });
     expect(warnings).toEqual([
       'tcp.keepAlive: unknown setting in memory:config.json, ignored',
       'auth: unknown setting in memory:config.json, ignored',

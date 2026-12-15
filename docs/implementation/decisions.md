@@ -1166,7 +1166,9 @@ the application, and no adapter may use them. So they have their own folder,
 (`architecture/layers`), so an in-port can't hand an adapter a `StartupConfig` either.
 
 For a new interface: if an adapter or the composition root drives it, it is a port in `ports/in`;
-if only services use it, it goes in `contracts/`. A shared object with one implementation and no
+if only services use it, it goes in `contracts/`. If only adapters use it, it goes in
+`adapters/common`: `RunCommand` and `ServiceLaunch` are what the process, Playwright and MCP adapters
+agree on, and sat in `ports/out` although no service knows them. A shared object with one implementation and no
 fake, like the `InputQueue`, is a helper in `support/`.
 
 ## Private members are ECMAScript `#private`

@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Logger } from '../../../application/ports/out/logger.js';
-import type { RunCommand } from '../../../application/ports/out/run-command.js';
-import type { Prepare, ServiceLaunch } from '../../../application/ports/out/service-launch.js';
+import type { RunCommand } from '../../common/process/run-command.js';
+import type { Prepare, ServiceLaunch } from '../../common/process/service-launch.js';
 
 /**
  * The `@playwright/mcp` the bridge depends on (docs/usage/playwright-mcp.md#mcp-version): its

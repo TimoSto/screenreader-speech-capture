@@ -16,7 +16,7 @@ import type { Clock } from '../ports/out/clock.js';
 import type { InputCaptureResult } from '../ports/in/capture-input.js';
 import { shuttingDown } from '../support/abort.js';
 import { InputCaptureService } from './input-capture-service.js';
-import { SerialInputQueue } from '../support/input-queue.js';
+import { InputQueue } from '../support/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
 import { SpeechService } from './speech-service.js';
 
@@ -59,7 +59,7 @@ function setup(maxEntries = 100) {
     clock,
     log,
     logger,
-    queue: new SerialInputQueue({ shutdown: shutdown.signal, logger }),
+    queue: new InputQueue({ shutdown: shutdown.signal, logger }),
   });
   const captures = new InputCaptureService({
     input,
