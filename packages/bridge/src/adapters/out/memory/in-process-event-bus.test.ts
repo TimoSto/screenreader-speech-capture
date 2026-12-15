@@ -4,6 +4,7 @@ import { InProcessEventBus } from './in-process-event-bus.js';
 
 const clear: SpeechEvent = { type: 'clear' };
 
+// What its port promises is in test/port-contracts.test.ts.
 describe('InProcessEventBus', () => {
   it('delivers each event to every listener, synchronously', () => {
     const bus = new InProcessEventBus();
@@ -14,25 +15,6 @@ describe('InProcessEventBus', () => {
     bus.publish(clear);
     expect(a).toEqual([clear]);
     expect(b).toEqual([clear]);
-  });
-
-  it('delivers in publish order (the SpeechEventBus contract)', () => {
-    const bus = new InProcessEventBus();
-    const seen: string[] = [];
-    bus.subscribe((e) => seen.push(e.type));
-    bus.publish(clear);
-    bus.publish({ type: 'session', session: {} as never });
-    bus.publish(clear);
-    expect(seen).toEqual(['clear', 'session', 'clear']);
-  });
-
-  it('stops delivering after unsubscribe', () => {
-    const bus = new InProcessEventBus();
-    const seen: SpeechEvent[] = [];
-    const unsubscribe = bus.subscribe((e) => seen.push(e));
-    unsubscribe();
-    bus.publish(clear);
-    expect(seen).toEqual([]);
   });
 
   it('reports a failing listener and still calls the others', () => {
@@ -46,15 +28,6 @@ describe('InProcessEventBus', () => {
     bus.publish(clear);
     expect(seen).toEqual([clear]);
     expect(errors).toEqual([new Error('boom')]);
-  });
-
-  it('delivers nothing to a listener another one removed during the same event', () => {
-    const bus = new InProcessEventBus();
-    const seen: string[] = [];
-    bus.subscribe(() => unsubscribe());
-    const unsubscribe = bus.subscribe(() => seen.push('removed'));
-    bus.publish(clear);
-    expect(seen).toEqual([]);
   });
 
   it('lets a listener unsubscribe itself while an event is delivered', () => {
