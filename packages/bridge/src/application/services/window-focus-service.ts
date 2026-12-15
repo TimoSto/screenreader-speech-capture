@@ -10,6 +10,7 @@ import type { AppWindow, WindowSystem } from '../ports/out/window-system.js';
 import { parseTarget } from '../../domain/native-input.js';
 import { addInputMarker } from '../support/input-marker.js';
 import type { InputQueue } from '../support/input-queue.js';
+import { requireAvailable } from '../support/require-available.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 
 interface WindowFocusServiceDeps {
@@ -50,6 +51,7 @@ export class WindowFocusService implements FocusWindow {
     if (pid === null) {
       throw new AppError('not-found', `${capitalize(known.name)} is not running`, { target });
     }
+    requireAvailable(this.#deps.windows.availability, "Windows can't be brought to the front");
 
     return this.#deps.queue.exclusive(async (stop) => {
       const window = await this.#find(pid, title, stop);

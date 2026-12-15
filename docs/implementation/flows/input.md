@@ -99,5 +99,6 @@ sequenceDiagram
     end
 ```
 
-Without koffi, or not on Windows, `DisabledWindowSystem` throws `INPUT_DISABLED` on the first call;
-the client then falls back to a click.
+Without koffi, or not on Windows, `WindowSystem.availability` says so, and `WindowFocusService`
+throws `input-disabled` before it queues anything (after the check that the service runs); the
+client then falls back to a click.

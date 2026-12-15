@@ -96,6 +96,32 @@ describe('NativeInputService', () => {
     expect(injector.calls).toEqual([]);
   });
 
+  it.each([
+    ['keys', (s: NativeInputService) => s.pressKeys({ keys: 'h', expectedTarget: 'mcp' })],
+    ['a click', (s: NativeInputService) => s.click({ x: 1, y: 2 })],
+  ])('refuses %s at once when input is off, also behind queued input', async (_name, send) => {
+    const { service, injector, marked } = setup();
+    let open!: () => void;
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    const earlier = service.pressKeys({ keys: 'a' }, { beforeInject: () => opened });
+    injector.availability = { available: false, reason: 'no robotjs' };
+    // Before `open()`: a request that waited for the queue would hang here.
+    await expect(send(service)).rejects.toMatchObject({
+      kind: 'input-disabled',
+      message: 'Native input is not available: no robotjs',
+    });
+    expect(injector.calls).toEqual([]);
+    expect(marked()).toEqual([]);
+    open();
+    await earlier;
+  });
+
+  it('checks the request before whether input is available', async () => {
+    const { service, injector } = setup();
+    injector.availability = { available: false, reason: 'no robotjs' };
+    await expect(service.pressKeys({ keys: 'Nope' })).rejects.toMatchObject({ kind: 'invalid' });
+  });
+
   it('uses the default delay', async () => {
     const { service, sleeps } = setup();
     await service.pressKeys({ keys: ['a', 'b'] });
@@ -573,7 +599,7 @@ describe('the marker of an input', () => {
       service.click({ x: 1, y: 2, signal: AbortSignal.abort(new Error('gone')) }),
     ).rejects.toThrow('gone');
     injector.availability = { available: false, reason: 'no robotjs' };
-    await service.pressKeys({ keys: 'h' });
+    await expect(service.pressKeys({ keys: 'h' })).rejects.toThrow('no robotjs');
     expect(marked()).toEqual([]);
   });
 

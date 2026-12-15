@@ -27,6 +27,7 @@ import type { WindowSystem } from '../ports/out/window-system.js';
 import { intOption } from '../support/int-option.js';
 import { addInputMarker } from '../support/input-marker.js';
 import type { InputQueue } from '../support/input-queue.js';
+import { requireAvailable } from '../support/require-available.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 
 interface NativeInputServiceDeps {
@@ -81,6 +82,7 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     hooks: InputHooks = {},
   ): Promise<SentInput> {
     const input = clickInput(x, y, button);
+    this.#checkAvailable();
     let sent = false;
     return this.#deps.queue.exclusive(
       async (signal) => {
@@ -109,6 +111,7 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
       max: delayMs.max,
     });
     if (expectedTarget !== undefined) parseTarget('expectedTarget', expectedTarget);
+    this.#checkAvailable();
     this.#checkSupported(chords);
     let sent = 0;
     return this.#deps.queue.exclusive(
@@ -142,12 +145,12 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
   }
 
   /**
-   * Called right before a request's first input: adds its marker (none without a `label`, or when
-   * input is not available), then calls `onSend`.
+   * Called right before a request's first input: adds its marker (none without a `label`), then
+   * calls `onSend`.
    */
   #announce(label: string | undefined, { onSend }: InputHooks): void {
-    const { injector, log, clock } = this.#deps;
-    if (label !== undefined && injector.availability.available) addInputMarker(log, clock, label);
+    const { log, clock } = this.#deps;
+    if (label !== undefined) addInputMarker(log, clock, label);
     onSend?.();
   }
 
@@ -200,6 +203,11 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     } catch (error) {
       return { state: 'unreadable', reason: errorMessage(error) };
     }
+  }
+
+  /** Before the queue: a request that can't send anything doesn't wait for other input or speech. */
+  #checkAvailable(): void {
+    requireAvailable(this.#deps.injector.availability, 'Native input is not available');
   }
 
   #checkSupported(chords: readonly KeyChord[]): void {

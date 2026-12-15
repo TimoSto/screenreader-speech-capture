@@ -1,11 +1,10 @@
 import type { AppWindow, WindowSystem } from '../../../application/ports/out/window-system.js';
 import type { Availability } from '../../../domain/availability.js';
-import { AppError } from '../../../domain/errors.js';
 
 /**
  * The window system where windows can't be managed (not Windows, or `koffi` could not be loaded):
- * there is no foreground window to tell, and every other call fails with `INPUT_DISABLED`, so the
- * rest of the bridge keeps working.
+ * there is no foreground window to tell. `availability` says why, and the application refuses every
+ * focus (`INPUT_DISABLED`) without calling it. The rest of the bridge keeps working.
  */
 export class DisabledWindowSystem implements WindowSystem {
   readonly availability: Availability;
@@ -30,8 +29,6 @@ export class DisabledWindowSystem implements WindowSystem {
   }
 
   #fail(): Promise<never> {
-    return Promise.reject(
-      new AppError('input-disabled', `Windows can't be brought to the front: ${this.#reason}`),
-    );
+    return Promise.reject(new Error(`Windows can't be brought to the front: ${this.#reason}`));
   }
 }

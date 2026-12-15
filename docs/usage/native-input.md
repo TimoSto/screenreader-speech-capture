@@ -351,7 +351,9 @@ turns that off. Only [bringing windows to the front](#bringing-the-browser-to-th
 [numpad Enter and Divide keys](#numpad-keys) need Windows.
 
 When robotjs failed to load, the bridge still starts. It logs why under `[native-input]`.
-`/input/click` and `/input/keys` answer `409 INPUT_DISABLED` with the reason in `error.message`.
+`/input/click` and `/input/keys` answer `409 INPUT_DISABLED` with the reason in `error.message`:
+at once, without waiting for queued input or `settleMs`, and also with an `expectedTarget`. Only an
+invalid request (`400`) is refused before that.
 Clients throw a `BridgeHttpError` with that code, and the CLI exits with 2.
 
 To check before a run, read `input` in `GET /status`. The CLI's `status` prints it. It has `native` for keys and clicks and `focus` for bringing windows to the front. Each
