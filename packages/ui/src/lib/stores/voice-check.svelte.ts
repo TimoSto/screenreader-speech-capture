@@ -6,6 +6,7 @@ import {
   QUIET_MS,
   type CheckVia,
   type KeysApi,
+  type SessionCheck,
   type SpeechProbe,
 } from '#lib/core/setup.js';
 import type { StatusApi } from '#lib/core/status.js';
@@ -123,6 +124,15 @@ export function createVoiceCheckStore(statusApi: StatusApi, probe: SpeechProbe, 
     /** Why the check failed. */
     get failure() {
       return failure;
+    },
+
+    /** Asks the bridge now: an older status may have missed a session that started since. */
+    async checkSession(): Promise<SessionCheck> {
+      try {
+        return (await statusApi.fetch()).session.current === null ? 'none' : 'running';
+      } catch {
+        return 'unknown';
+      }
     },
 
     /**

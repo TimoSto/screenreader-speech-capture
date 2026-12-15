@@ -75,6 +75,17 @@ describe('createConfigStore', () => {
     expect(store.saved?.tcp.port).toBe(4450);
   });
 
+  it('shows what was saved even when the read after it fails', async () => {
+    const api = fakeApi();
+    const store = createConfigStore(api);
+    await store.refresh();
+    vi.mocked(api.fetch).mockRejectedValueOnce(new Error('down'));
+    await store.save({ tcp: { port: 4450 } });
+    expect(store.saved?.tcp.port).toBe(4450);
+    expect(store.active?.tcp.port).toBe(4449);
+    expect(store.reachable).toBe(false);
+  });
+
   it('rejects with the bridge message and keeps what it knew', async () => {
     const store = createConfigStore(fakeApi());
     await store.refresh();

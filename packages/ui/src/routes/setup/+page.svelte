@@ -23,11 +23,6 @@
   $effect(() => {
     if (voiceCheck.phase === 'heard') untrack(() => void statusStore.refresh());
   });
-
-  async function isSessionRunning(): Promise<boolean> {
-    await statusStore.refresh();
-    return statusStore.status?.session.current != null;
-  }
 </script>
 
 <svelte:head>
@@ -54,6 +49,6 @@
     onListen={() => void voiceCheck.start('manual')}
     onSendKeys={() => void voiceCheck.start('keys')}
     onStop={() => voiceCheck.stop()}
-    {isSessionRunning}
+    checkSession={() => voiceCheck.checkSession()}
   />
 </section>

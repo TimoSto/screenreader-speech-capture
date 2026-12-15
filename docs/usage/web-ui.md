@@ -112,6 +112,7 @@ The main area. It shows the entries of the selected session, oldest first, newes
   few seconds. If the stream is refused with an error, the browser doesn't try again:
   the log says "The speech could not be loaded." Reload the page, or select another session and
   back.
+- **While the log loads**, an empty one says "Loading the speech…".
 - **An ended session** can't get new entries, so it is read once with `GET /api/v1/speech?session=<id>`
   (in pages of 1000) and no stream is opened. If its entries all left the buffer, the log says so.
 - **Follow** scrolls to new entries automatically. Scrolling up pauses it, and a "Jump to latest"
@@ -284,7 +285,8 @@ or the docs. The library behind native input
   [native input](native-input.md) and
   [captures the speech they cause](native-input.md#capturing-the-speech-an-input-causes): it waits
   5 s for the first words and shows them once a second passes without speech (after 10 s at the
-  latest). While a session is running it asks first, because the speech lands in that session.
+  latest). While a session is running it asks first, because the speech lands in that session. It also asks
+  when the bridge doesn't answer whether one is.
   The button is off when native input isn't available.
 - **Stop** ends the test.
 

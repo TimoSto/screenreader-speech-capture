@@ -331,6 +331,15 @@ describe('SpeechLog', () => {
     await expect
       .element(page.getByRole('alert'))
       .toHaveTextContent('The speech could not be loaded.');
+    expect(page.getByText('No speech yet').elements()).toHaveLength(0);
+  });
+
+  it('says that the speech is loading, not that there is none', async () => {
+    const screen = await render(SpeechLog, props({ entries: [], connection: 'connecting' }));
+    await expect.element(page.getByText('Loading the speech…')).toBeVisible();
+    expect(page.getByText('No speech yet').elements()).toHaveLength(0);
+    await screen.rerender(props({ entries: [], connection: 'live' }));
+    await expect.element(page.getByText('No speech yet')).toBeVisible();
   });
 
   it('explains an ended session without entries', async () => {
