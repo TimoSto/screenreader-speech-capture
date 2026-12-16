@@ -168,7 +168,6 @@ describe('HttpServer', () => {
         const passThrough: PassThrough = {
           routes: [route],
           match: (pathname) => (pathname === '/ws' ? route : undefined),
-          closeTunnels: () => undefined,
         };
         const { http } = server(waiting, passThrough);
         const port = await http.start(settings);
@@ -352,7 +351,6 @@ describe('HttpServer', () => {
       const proxy: PassThrough = {
         routes: [route],
         match: (pathname) => (pathname === route.path ? route : undefined),
-        closeTunnels: () => calls.push('closeTunnels'),
       };
       return { proxy, calls };
     }
@@ -418,6 +416,43 @@ describe('HttpServer', () => {
       expect(plain.calls).toEqual([]);
     });
 
+    it('destroys the socket of an open tunnel when it stops', async () => {
+      let tunnel: Duplex | undefined;
+      const route: PassThroughRoute = {
+        name: 'svc',
+        path: '/svc',
+        scheme: 'ws',
+        forward: () => undefined,
+        // Keeps the socket open, like a tunnel: only the server can end it.
+        upgrade: (_req, socket) => {
+          tunnel = socket;
+          socket.write('HTTP/1.1 101 Switching Protocols\r\n\r\n');
+        },
+      };
+      const { http } = server(undefined, {
+        routes: [route],
+        match: (pathname) => (pathname === route.path ? route : undefined),
+      });
+      const port = await http.start(settings);
+      // `allowHalfOpen`: the client doesn't close its side when the bridge ends its own.
+      const client = net.connect({ port, host: '127.0.0.1', allowHalfOpen: true });
+      client.on('error', () => undefined);
+      try {
+        client.write(
+          'GET /svc HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n',
+        );
+        await new Promise((resolve) => client.once('data', resolve));
+        expect(tunnel?.destroyed).toBe(false);
+
+        const stopped = http.stop();
+        // At once, not after the grace period for open requests.
+        expect(tunnel?.destroyed).toBe(true);
+        await stopped;
+      } finally {
+        client.destroy();
+      }
+    });
+
     it('answers a failed upgrade on the socket as an API error', async () => {
       const { proxy } = fakeProxy('ws', 'fails');
       const { http } = server(undefined, proxy);
@@ -425,14 +460,6 @@ describe('HttpServer', () => {
       const answer = await handshake(port, '/svc');
       expect(answer).toMatch(/^HTTP\/1\.1 503/);
       expect(answer).toContain('SERVICE_UNAVAILABLE');
-    });
-
-    it('closes the tunnels when it stops', async () => {
-      const { proxy, calls } = fakeProxy('ws');
-      const { http } = server(undefined, proxy);
-      await http.start(settings);
-      await http.stop();
-      expect(calls).toEqual(['closeTunnels']);
     });
   });
 });

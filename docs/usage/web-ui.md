@@ -310,9 +310,10 @@ one-off topics are links to the docs.
   doesn't send to (`tcp.port`, `tcp.host`), also the command that adds a voice for it.
 - **Screen reader:** selecting that voice in NVDA or JAWS, which makes the screen reader silent.
 - **Test machine:** the [client's bridge URL](client.md#bridge-url), the test packages with the
-  bridge's [Playwright version](playwright-mcp.md#version) and the
-  `claude mcp add` command and the
-  [MCP client entry](playwright-mcp.md#playwright-mcp). A service that is off points to
+  bridge's [Playwright version](playwright-mcp.md#version), the agent's global CLI install, the
+  `claude mcp add` command, the
+  [MCP client entry](playwright-mcp.md#playwright-mcp) and the [skills](agents.md#agent-skill)
+  plugin commands. A service that is off points to
   [Settings](#playwright-and-mcp) instead. The URL is the page's own address. Opened as `localhost`
   or another loopback address, it is the bridge's own host (the address `http.host` names, or the
   machine's first external IPv4 address for a wildcard, `localhost` if there is none) and HTTP port;

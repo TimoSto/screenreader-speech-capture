@@ -43,6 +43,18 @@ describe('TestMachineInstructions', () => {
     expect(copied[3]).toContain('"http://win-vm:5151/playwright-mcp"');
   });
 
+  it('shows the agent CLI and skills commands, also with MCP off', async () => {
+    const onCopy = vi.fn<(text: string) => Promise<boolean>>(() => Promise.resolve(true));
+    const stopped = { ...mcp, state: 'stopped' as const };
+    await render(TestMachineInstructions, props({ onCopy, mcp: stopped }));
+    await copy('the agent CLI commands').click();
+    await copy('the skills commands').click();
+    const copied = onCopy.mock.calls.map(([text]) => text);
+    expect(copied[0]).toContain('npm i -g @screenreader-speech-capture/client@0.9.0');
+    expect(copied[0]).toContain('config set url http://win-vm:5151');
+    expect(copied[1]).toContain('claude plugin install screenreader-speech-capture@');
+  });
+
   it('needs no firewall rule from another machine', async () => {
     await render(TestMachineInstructions, props());
     expect(copy('the firewall command').elements()).toHaveLength(0);
