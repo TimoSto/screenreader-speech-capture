@@ -4,6 +4,7 @@ import {
   configFields,
   mergeConfig,
   settingsOf,
+  showSetting,
   type Config,
   type ConfigField,
   type ConfigPatch,
@@ -32,18 +33,19 @@ export async function fallBackFromUnusableHosts(
   howToFix: HostFix,
 ): Promise<UsableConfig> {
   const saved = configFields(file);
+  const used = configFields(config);
+  const defaults = configFields(DEFAULT_CONFIG);
   const warnings: string[] = [];
   let result = config;
   for (const field of LISTEN_HOST_FIELDS) {
     if (pinned.has(field) || !saved.has(field)) continue;
-    const section = field === 'tcp.host' ? 'tcp' : 'http';
-    const host = config[section].host;
+    const host = used.get(field);
+    if (typeof host !== 'string') continue;
     const problem = await hostCheck.cannotListen(host);
     if (problem === undefined) continue;
-    const fallback = DEFAULT_CONFIG[section].host;
     warnings.push(
-      `The saved ${field} "${host}" cannot be used (${problem}). Using the default "${fallback}" ` +
-        `for this run. The config file is unchanged: ${howToFix(field)}.`,
+      `The saved ${field} ${showSetting(host)} cannot be used (${problem}). Using the default ` +
+        `${showSetting(defaults.get(field))} for this run. The config file is unchanged: ${howToFix(field)}.`,
     );
     result = mergeConfig(result, settingsOf(DEFAULT_CONFIG, [field]));
   }
