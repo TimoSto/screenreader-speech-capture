@@ -518,10 +518,16 @@ then switches to the live events. The subscription comes before the first read, 
 is either read by the replay or delivered live afterwards. A `seq` cursor (`SeqCursor`, `seq`
 rises strictly) drops an entry the replay already read. So nothing is missed or sent twice, and
 the memory a replay holds is one page. The replay would hold up with a bus that delivers late, but
-the `SpeechEventBus` port asks for delivery before `publish` returns: waits and captures answer when
-their time runs out, and must have had every entry recorded by then. The price is that a `clear` or
-`session` event during a replay comes between replayed entries, and entries dropped meanwhile get a
-second `truncated` event.
+the `SpeechEventBus` port asks for delivery before `publish` returns: once a wait or capture follows
+the live events, it has had every entry recorded by the time its time runs out. That doesn't hold
+while its replay is paused: a capture whose time runs out then answers without the entries the replay
+hasn't read yet. It takes more than 256 entries and a replay that outlasts the quiet time.
+
+The yield is the service's job and only backpressure is the SSE adapter's, so another adapter that
+calls `watch` can't replay the whole buffer in one block.
+
+The price of reading from the buffer is that a `clear` or `session` event during a replay comes
+between replayed entries, and entries dropped meanwhile get a second `truncated` event.
 
 ## The bridge is the single way in
 

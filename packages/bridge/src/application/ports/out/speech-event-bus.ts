@@ -8,8 +8,9 @@ import type { SpeechEvent, SpeechListener } from '../../../domain/speech-event.j
  * - nothing reaches it after its unsubscribe function was called.
  *
  * Delivery is synchronous: the listeners have had the event by the time `publish` returns. Waits
- * and captures rely on it when their time runs out: a bus that delivered late could make them
- * answer `timeout` for an entry recorded before the deadline.
+ * and captures that follow the live events rely on it when their time runs out: a bus that delivered
+ * late could make them answer without an entry recorded before the deadline. It doesn't cover a
+ * paused replay, which skips live events and reads them from the log when it goes on.
  */
 export interface SpeechEventBus {
   publish(event: SpeechEvent): void;
