@@ -139,8 +139,7 @@ export class InputCaptureService implements CaptureInput {
       (event) => {
         if (event.type === 'truncated') truncated = true;
         if (event.type !== 'entry' || event.entry.kind !== 'speech') return undefined;
-        window.onSpeech(event.entry);
-        return 'rearm';
+        return window.onSpeech(event.entry) ? 'rearm' : 'done';
       },
     );
     const { status, entries, omitted } = window.result();
@@ -149,7 +148,8 @@ export class InputCaptureService implements CaptureInput {
 
   /**
    * Hands `onEvent` the log's events after `since` (`null`: only new ones) until `deadline()`
-   * (ms, read again at each `rearm`) has passed. Rejects when `signal` aborts.
+   * (ms, read again at each `rearm`) has passed and everything in the log has been handed over.
+   * Rejects when `signal` aborts.
    */
   async #follow(
     since: number | null,

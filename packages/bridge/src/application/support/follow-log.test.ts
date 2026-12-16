@@ -133,6 +133,31 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
     });
   });
 
+  describe('onLive', () => {
+    it('comes once, after everything that arrived during a pause', async () => {
+      const { say, seen, follow, events } = setup();
+      say('one', 'two');
+      const { pace, resume } = pauser();
+      follow(0, { pace, onLive: () => seen.push('live') });
+      say('three');
+      expect(seen).toEqual(['one']);
+      await resume();
+      say('four');
+      events.flush();
+      expect(seen).toEqual(['one', 'two', 'three', 'live', 'four']);
+    });
+
+    it.each([
+      ['without since', null],
+      ['when nothing is after since', 1],
+    ])('comes at once %s', (_name, since) => {
+      const { say, seen, follow } = setup();
+      say('one');
+      follow(since, { onLive: () => seen.push('live') });
+      expect(seen.filter((e) => e === 'live')).toHaveLength(1);
+    });
+  });
+
   it('replays, then follows live, without gap or duplicate', () => {
     const { say, seen, follow, events } = setup();
     say('one', 'two');

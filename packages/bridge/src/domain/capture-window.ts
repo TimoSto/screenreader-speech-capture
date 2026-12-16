@@ -39,10 +39,18 @@ export class CaptureWindow {
     this.#end = sentAt + timing.timeoutMs;
   }
 
-  onSpeech(entry: SpeechEntry): void {
-    this.#lastSpeechAt = entry.receivedAt.getTime();
+  /**
+   * Adds speech, in the order it was received. `false`: it was received after the deadline, so the
+   * capture was over by then and leaves it out. A capture can be handed speech that late when it
+   * reads it from the log.
+   */
+  onSpeech(entry: SpeechEntry): boolean {
+    const at = entry.receivedAt.getTime();
+    if (at > this.deadline()) return false;
+    this.#lastSpeechAt = at;
     if (this.#entries.length < this.#maxEntries) this.#entries.push(entry);
     else this.#omitted++;
+    return true;
   }
 
   /** When the capture ends unless more speech comes. */

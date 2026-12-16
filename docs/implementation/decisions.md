@@ -519,9 +519,11 @@ is either read by the replay or delivered live afterwards. A `seq` cursor (`SeqC
 rises strictly) drops an entry the replay already read. So nothing is missed or sent twice, and
 the memory a replay holds is one page. The replay would hold up with a bus that delivers late, but
 the `SpeechEventBus` port asks for delivery before `publish` returns: once a wait or capture follows
-the live events, it has had every entry recorded by the time its time runs out. That doesn't hold
-while its replay is paused: a capture whose time runs out then answers without the entries the replay
-hasn't read yet. It takes more than 256 entries and a replay that outlasts the quiet time.
+the live events, it has had every entry recorded by the time its time runs out. When the time runs
+out while the replay is paused, they finish the replay before they answer (`followUntil`). A capture
+then goes by the entries' `receivedAt`: speech from before its deadline counts and moves the deadline
+on, the first speech from after it ends the capture and is left out. Reading the rest in one block
+instead would hold up speech capture, which is what the pauses are for.
 
 The yield is the service's job and only backpressure is the SSE adapter's, so another adapter that
 calls `watch` can't replay the whole buffer in one block.

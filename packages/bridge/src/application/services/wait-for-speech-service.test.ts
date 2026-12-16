@@ -155,6 +155,33 @@ describe('WaitForSpeechService', () => {
       expect(timeout.seen.map((e) => e.text)).toEqual(['one', 'two']);
     });
 
+    it('finds a match from before the timeout that came while the look was paused', async () => {
+      const { pace, resume } = pauser();
+      const { waits, say } = setup(100, pace);
+      // Its only entry: the look has caught up, so the timeout runs, and then pauses.
+      say('one');
+      const result = settle(waits.wait({ contains: 'Submit', since: 0, timeoutMs: 100 }));
+      say('Submit');
+      await clock.advance(150);
+      expect(result.done).toBe(false);
+      resume();
+      await clock.advance(0);
+      expect(result.value).toMatchObject({ status: 'matched', entry: { text: 'Submit' } });
+    });
+
+    it('times out once the look is over when its time ran out during a pause', async () => {
+      const { pace, resume } = pauser();
+      const { waits, say } = setup(100, pace);
+      say('one');
+      const result = settle(waits.wait({ contains: 'Submit', since: 0, timeoutMs: 100 }));
+      say('two');
+      await clock.advance(150);
+      resume();
+      await clock.advance(0);
+      expect(result.value).toMatchObject({ status: 'timeout' });
+      expect(result.value).toMatchObject({ seen: [{ text: 'one' }, { text: 'two' }] });
+    });
+
     it('can be ended by a shutdown while the look is paused', async () => {
       const { pace, resume } = pauser();
       const { waits, say, shutdown } = setup(100, pace);

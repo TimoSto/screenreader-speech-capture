@@ -27,8 +27,8 @@ describe('CaptureWindow', () => {
     const window = new CaptureWindow(0, timing, 10);
     window.onSpeech(spoken(200));
     expect(window.deadline()).toBe(500);
-    window.onSpeech(spoken(700));
-    expect(window.deadline()).toBe(1000);
+    window.onSpeech(spoken(450));
+    expect(window.deadline()).toBe(750);
     expect(window.result().status).toBe('silent');
   });
 
@@ -43,10 +43,29 @@ describe('CaptureWindow', () => {
 
   it('times out when the quiet would end after timeoutMs', () => {
     const window = new CaptureWindow(0, timing, 10);
+    window.onSpeech(spoken(450));
     window.onSpeech(spoken(701));
     expect(window.deadline()).toBe(1000);
     expect(window.result().status).toBe('timeout');
   });
+
+  it.each([
+    ['the speech paused', [200], 500, 'silent'],
+    ['no speech came in time', [], 500, 'no-speech'],
+    ['timeoutMs', [450, 701], 1000, 'timeout'],
+  ])(
+    'takes speech up to the deadline, and none after it: %s',
+    (_name, before, deadline, status) => {
+      const window = new CaptureWindow(0, timing, 10);
+      for (const at of before) expect(window.onSpeech(spoken(at))).toBe(true);
+      expect(window.deadline()).toBe(deadline);
+      expect(window.onSpeech(spoken(deadline + 1))).toBe(false);
+      expect(window.deadline()).toBe(deadline);
+      expect(window.result()).toMatchObject({ status, omitted: 0 });
+      expect(window.result().entries.map((e) => e.seq)).toEqual(before);
+      expect(window.onSpeech(spoken(deadline))).toBe(true);
+    },
+  );
 
   it('never waits for the first speech longer than timeoutMs', () => {
     expect(new CaptureWindow(0, { ...timing, firstWithinMs: 5000 }, 10).deadline()).toBe(1000);
