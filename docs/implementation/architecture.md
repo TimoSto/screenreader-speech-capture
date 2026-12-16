@@ -117,6 +117,7 @@ packages/bridge/src/
                      WindowSystem, ProcessTree, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
                      PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
+                     Pace (lets other work run during a long replay),
                      ReadyMessage (the summary logged once the bridge is ready), HostCheck (whether
                      a host of the config can be listened on)
     services/        use-case implementations (only depend on domain + ports): SpeechService,

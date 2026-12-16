@@ -11,8 +11,9 @@ import {
   type WatchOptions,
 } from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
+import type { Pace } from '../ports/out/pace.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
-import { followLog, type Pace } from '../support/follow-log.js';
+import { followLog } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
 
 interface SpeechServiceDeps {

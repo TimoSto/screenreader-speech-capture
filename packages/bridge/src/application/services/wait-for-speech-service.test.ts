@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, speechLog, settle, noPace } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
 import { shuttingDown } from '../support/abort.js';
-import type { Pace } from '../support/follow-log.js';
+import type { Pace } from '../ports/out/pace.js';
 import { SpeechService } from './speech-service.js';
 import { WaitForSpeechService } from './wait-for-speech-service.js';
 

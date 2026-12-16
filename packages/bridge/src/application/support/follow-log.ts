@@ -3,17 +3,12 @@ import { SeqCursor } from '../../domain/seq-cursor.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type { WatchEvent, WatchListener } from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
+import type { Pace } from '../ports/out/pace.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason } from './abort.js';
 
 /** Entries a replay reads from the log at a time. */
 export const REPLAY_PAGE = 500;
-
-/**
- * Called after each replayed entry: a promise pauses the replay until it resolves, `undefined`
- * goes on.
- */
-export type Pace = () => Promise<void> | undefined;
 
 export interface FollowOptions {
   /**

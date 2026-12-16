@@ -11,9 +11,10 @@ import type { WatchEvent } from '../ports/in/manage-speech.js';
 import type { ClickRequest, PressKeysRequest, SentInput } from '../ports/in/send-native-input.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { HookedNativeInput, InputHooks } from '../contracts/hooked-native-input.js';
+import type { Pace } from '../ports/out/pace.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason, linkSignals } from '../support/abort.js';
-import { followUntil, type Pace, type UntilStep } from '../support/follow-log.js';
+import { followUntil, type UntilStep } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
 
 interface InputCaptureServiceDeps {
