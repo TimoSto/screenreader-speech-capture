@@ -29,6 +29,10 @@ export interface WsPassThroughRoute extends RouteBase {
   /**
    * Turns a WebSocket handshake into a tunnel. May throw before anything is sent; a failure
    * before the tunnel is up goes to `fail`.
+   *
+   * The server owns `socket` and destroys it when it stops. The route must release everything it
+   * opened for the tunnel when `socket` closes, also before the tunnel is up: nothing else tells it
+   * that the server is stopping.
    */
   upgrade(
     req: http.IncomingMessage,
