@@ -49,12 +49,13 @@ sequenceDiagram
 
 ## Pacing and backpressure
 
-After each replayed entry, `followLog` calls `pace()`. A promise pauses the replay; it then reads
-again from the cursor, because the log may have changed meanwhile. For SSE, `SseHub.pace` waits for
-`drain` while the socket has unread data. `SpeechService` adds the `pace` that yields every 256
-entries (the same one as for waits and captures), so TCP capture and other requests run in between.
-When both pause on the same entry, the replay waits for both: `drain` can come before any other work
-has run. Only one page (500 entries) is held at a time.
+Every 256 entries (`REPLAY_BATCH`), `followLog` waits for a turn of the event loop
+(`EventLoop.turn()`), so TCP capture and other requests run in between: for watches, waits and
+captures alike. After each entry it also calls the reader's `pace`, if there is one. For SSE,
+`SseHub.pace` waits for `drain` while the socket has unread data. When both pause on the same entry,
+the replay waits for both: `drain` can come before any other work has run. After a pause it reads
+again from the cursor, because the log may have changed meanwhile. Only one page (500 entries) is
+held at a time.
 
 Details: [Runtime model](../architecture.md#runtime-model).
 
@@ -62,24 +63,23 @@ Details: [Runtime model](../architecture.md#runtime-model).
 sequenceDiagram
     participant TCP as TCP capture
     participant F as followLog
-    participant P as SpeechService's pace
     participant H as SseHub.pace
+    participant E as EventLoop
     participant Res as ServerResponse
 
     loop each replayed entry
         F->>Res: write frame (through the route)
-        F->>P: pace()
-        P->>H: pace()
+        F->>H: pace() (through the route)
         opt res.writableNeedDrain
-            H-->>P: promise: 'drain' or 'close'
-            P-->>F: promise
+            H-->>F: promise: 'drain' or 'close'
             Note over F: paused
             TCP->>TCP: speech arrives, appended to the log
             Res-->>H: drain
             F->>F: page again from the cursor
         end
         opt every 256th entry
-            P-->>F: setImmediate(), with the reader's promise if there is one
+            F->>E: turn()
+            E-->>F: promise: setImmediate(), waited for together with the reader's
         end
         Note over F: no promise: go on
     end

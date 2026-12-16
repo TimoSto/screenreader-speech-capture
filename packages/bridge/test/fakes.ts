@@ -7,7 +7,7 @@ import { PortUnavailableError, type PortListener } from '../src/application/port
 import type { OperatorPrompt } from '../src/application/ports/out/operator-prompt.js';
 import type { SpeechEventBus } from '../src/application/ports/out/speech-event-bus.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
-import type { Pace } from '../src/application/ports/out/pace.js';
+import type { EventLoop } from '../src/application/ports/out/event-loop.js';
 import type {
   KillOutcome,
   ProcessExit,
@@ -468,5 +468,24 @@ export function settle<T>(promise: Promise<T>) {
   return result;
 }
 
-/** A `pace` that never pauses: the services' `pace` dependency for tests that don't care. */
-export const noPace = (): Pace => () => undefined;
+/** Real turns of the event loop, until `hold()`: then they end only with `resume()`. */
+export class FakeEventLoop implements EventLoop {
+  /** How many turns were asked for. */
+  turns = 0;
+  #held: Promise<void> | undefined;
+  #release: (() => void) | undefined;
+
+  turn(): Promise<void> {
+    this.turns++;
+    return this.#held ?? flush();
+  }
+
+  hold(): void {
+    this.#held = new Promise((resolve) => (this.#release = resolve));
+  }
+
+  resume(): void {
+    this.#held = undefined;
+    this.#release?.();
+  }
+}

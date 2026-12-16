@@ -3,19 +3,28 @@ import { SeqCursor } from '../../domain/seq-cursor.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type { WatchEvent, WatchListener } from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
-import type { Pace } from '../ports/out/pace.js';
+import type { EventLoop } from '../ports/out/event-loop.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason } from './abort.js';
 
 /** Entries a replay reads from the log at a time. */
 export const REPLAY_PAGE = 500;
 
+/** Entries a replay hands over before it gives other work a turn (speech capture, other requests). */
+export const REPLAY_BATCH = 256;
+
+interface FollowDeps {
+  log: Pick<SpeechLog, 'page' | 'headSeq'>;
+  events: Pick<SpeechEventBus, 'subscribe'>;
+  eventLoop: EventLoop;
+}
+
 export interface FollowOptions {
   /**
-   * Called after each replayed entry. A promise pauses the replay until it resolves. Without it,
-   * the replay runs in one synchronous block.
+   * The reader's own pace, called after each replayed entry: a promise pauses the replay until it
+   * resolves. The replay pauses every `REPLAY_BATCH` entries either way.
    */
-  pace?: Pace | undefined;
+  pace?: (() => Promise<void> | undefined) | undefined;
   /**
    * Called once, when the listener has had everything that was buffered when the follow started
    * (without `since`: after `position`). Speech that arrives during a paused replay doesn't put it
@@ -46,7 +55,7 @@ export interface FollowOptions {
  * above `since` count (that is what `since` means to the wait, which ignores `truncated`).
  */
 export function followLog(
-  deps: { log: Pick<SpeechLog, 'page' | 'headSeq'>; events: Pick<SpeechEventBus, 'subscribe'> },
+  deps: FollowDeps,
   {
     since: requested,
     sessionId,
@@ -59,7 +68,7 @@ export function followLog(
   listener: WatchListener,
   { pace, onCaughtUp, onLive, onError }: FollowOptions = {},
 ): () => void {
-  const { log, events } = deps;
+  const { log, events, eventLoop } = deps;
   // Subscribed before the replay reads anything, so every entry is either in the log when the
   // replay reads it, or published afterwards and delivered by the bus. While replaying, live
   // entries are skipped: the replay reads them from the log, in order. After it, the cursor drops
@@ -98,7 +107,17 @@ export function followLog(
     caughtUp = true;
     onCaughtUp?.();
   };
-  /** Replays from the cursor until `pace` pauses it (its promise) or it has caught up. */
+  let replayed = 0;
+  /** Asked after each replayed entry: what the replay has to wait for before the next one. */
+  const pause = (): Promise<void> | undefined => {
+    const reader = pace?.();
+    const turn = ++replayed % REPLAY_BATCH === 0 ? eventLoop.turn() : undefined;
+    // Both, not just the reader: its pause may end without other work having run (`drain` can come
+    // before any I/O).
+    if (reader && turn) return Promise.all([reader, turn]).then(() => undefined);
+    return reader ?? turn;
+  };
+  /** Replays from the cursor until it has to pause (the promise to wait for) or has caught up. */
   const step = (): Promise<void> | undefined => {
     for (;;) {
       const { entries, truncated, hasMore } = log.page(cursor.position, REPLAY_PAGE, sessionId);
@@ -108,7 +127,7 @@ export function followLog(
         if (!cursor.advance(entry)) continue;
         listener({ type: 'entry', entry });
         if (cursor.position >= head) reportCaughtUp();
-        const paused = pace?.();
+        const paused = pause();
         if (paused) return paused;
       }
       if (!hasMore) {
@@ -151,7 +170,6 @@ export interface Until {
   sessionId: number | null | undefined;
   /** Ends the follow, which then rejects with the signal's reason. */
   signal: AbortSignal;
-  pace?: Pace | undefined;
   /** The ms left from now, asked whenever the timer starts. */
   timeLeft: () => number;
   /**
@@ -173,12 +191,8 @@ export type UntilStep = 'done' | 'rearm' | undefined;
  * an `onEvent` that minds says `done` to them.
  */
 export function followUntil(
-  deps: {
-    log: Pick<SpeechLog, 'page' | 'headSeq'>;
-    events: Pick<SpeechEventBus, 'subscribe'>;
-    clock: Pick<Clock, 'sleep'>;
-  },
-  { since, sessionId, signal, pace, timeLeft, startTimer }: Until,
+  deps: FollowDeps & { clock: Pick<Clock, 'sleep'> },
+  { since, sessionId, signal, timeLeft, startTimer }: Until,
   onEvent: (event: WatchEvent) => UntilStep,
 ): Promise<'done' | 'timeout'> {
   if (signal.aborted) return Promise.reject(abortReason(signal));
@@ -238,7 +252,6 @@ export function followUntil(
           else if (step === 'rearm') arm();
         },
         {
-          pace,
           onCaughtUp: startTimer === 'caught up' ? arm : undefined,
           onLive: () => {
             live = true;

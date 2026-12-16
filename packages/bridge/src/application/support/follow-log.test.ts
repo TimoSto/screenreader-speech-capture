@@ -1,10 +1,10 @@
 import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DeferredEventBus, FakeClock, speechLog, noPace } from '../../../test/fakes.js';
+import { DeferredEventBus, FakeClock, FakeEventLoop, speechLog } from '../../../test/fakes.js';
 import type { WatchEvent } from '../ports/in/manage-speech.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { SpeechService } from '../services/speech-service.js';
-import { followLog } from './follow-log.js';
+import { followLog, REPLAY_BATCH } from './follow-log.js';
 
 let clock: FakeClock;
 beforeEach(() => (clock = new FakeClock()));
@@ -29,7 +29,8 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
   function setup(maxEntries = 100, runStartedAt = 1) {
     const events = createBus();
     const log = speechLog(events, maxEntries, runStartedAt);
-    const speech = new SpeechService({ log, events, clock, pace: noPace });
+    const eventLoop = new FakeEventLoop();
+    const speech = new SpeechService({ log, events, clock, eventLoop });
     const say = (...texts: string[]) => {
       for (const text of texts)
         speech.record({ text, voice: null, connectionId: 1, source: 'tcp' });
@@ -42,12 +43,12 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
       staleSince?: 'wait' | 'replay',
     ) =>
       followLog(
-        { log, events },
+        { log, events, eventLoop },
         { since, sessionId, ...(staleSince ? { staleSince } : {}) },
         (e) => seen.push(show(e)),
         options,
       );
-    return { log, events, speech, say, seen, follow };
+    return { log, events, eventLoop, speech, say, seen, follow };
   }
 
   it.each([
@@ -158,6 +159,71 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
     });
   });
 
+  describe('the turns it gives other work', () => {
+    const lines = (count: number) => Array.from({ length: count }, (_line, i) => `t${i}`);
+
+    it(`come every ${REPLAY_BATCH} entries, and not before`, async () => {
+      const { say, seen, follow, eventLoop } = setup(1000);
+      const texts = lines(2 * REPLAY_BATCH + 1);
+      say(...texts);
+      eventLoop.hold();
+      follow(0);
+      expect(seen).toEqual(texts.slice(0, REPLAY_BATCH));
+      expect(eventLoop.turns).toBe(1);
+      eventLoop.resume();
+      await clock.advance(0);
+      await clock.advance(0);
+      expect(seen).toEqual(texts);
+      expect(eventLoop.turns).toBe(2);
+    });
+
+    it('are counted for each follow on its own', () => {
+      const { say, seen, follow, eventLoop } = setup(1000);
+      say(...lines(REPLAY_BATCH + 1));
+      eventLoop.hold();
+      follow(REPLAY_BATCH + 1 - 100);
+      seen.length = 0;
+      follow(0);
+      expect(seen).toHaveLength(REPLAY_BATCH);
+    });
+
+    it("count an entry after which the reader's pace paused", async () => {
+      const { say, seen, follow, eventLoop } = setup(1000);
+      say(...lines(REPLAY_BATCH + 1));
+      eventLoop.hold();
+      const { pace, resume } = pauser();
+      follow(0, { pace });
+      expect(seen).toHaveLength(1);
+      await resume();
+      expect(seen).toHaveLength(REPLAY_BATCH);
+    });
+
+    it.each(['reader', 'turn'] as const)(
+      'are waited for together with a pause of the reader (%s over first)',
+      async (first) => {
+        const { say, seen, follow, eventLoop } = setup(1000);
+        say(...lines(REPLAY_BATCH + 1));
+        eventLoop.hold();
+        let calls = 0;
+        let drain: (() => void) | undefined;
+        follow(0, {
+          pace: () =>
+            ++calls === REPLAY_BATCH
+              ? new Promise<void>((resolve) => (drain = resolve))
+              : undefined,
+        });
+        const ends = [() => drain?.(), () => eventLoop.resume()];
+        if (first === 'turn') ends.reverse();
+        ends[0]?.();
+        await clock.advance(0);
+        expect(seen).toHaveLength(REPLAY_BATCH);
+        ends[1]?.();
+        await clock.advance(0);
+        expect(seen).toHaveLength(REPLAY_BATCH + 1);
+      },
+    );
+  });
+
   it('replays, then follows live, without gap or duplicate', () => {
     const { say, seen, follow, events } = setup();
     say('one', 'two');
@@ -258,7 +324,7 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
   });
 
   it('passes a scoped clear only to feeds of that scope, and to unfiltered ones', () => {
-    const { log, say, seen, follow, events, speech } = setup();
+    const { log, say, seen, follow, events, eventLoop, speech } = setup();
     log.startSession({ name: 'a', run: null, client: null, startedAt: new Date() });
     say('a1');
     log.startSession({ name: 'b', run: null, client: null, startedAt: new Date() });
@@ -269,14 +335,14 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
     follow(0, {}, 1);
     const watch = (into: string[], sessionId: number | null) =>
       followLog(
-        { log, events },
+        { log, events, eventLoop },
         { since: null, sessionId },
         (event) => event.type === 'clear' && into.push(`clear ${String(event.sessionId)}`),
       );
     watch(ofA, 1);
     watch(ofB, 2);
     watch(outside, null);
-    followLog({ log, events }, { since: null, sessionId: undefined }, (event) => {
+    followLog({ log, events, eventLoop }, { since: null, sessionId: undefined }, (event) => {
       if (event.type === 'clear') all.push(`all ${String(event.sessionId)}`);
     });
     speech.clear(2);

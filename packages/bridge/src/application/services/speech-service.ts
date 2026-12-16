@@ -11,7 +11,7 @@ import {
   type WatchOptions,
 } from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
-import type { Pace } from '../ports/out/pace.js';
+import type { EventLoop } from '../ports/out/event-loop.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { followLog } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
@@ -21,11 +21,8 @@ interface SpeechServiceDeps {
   /** Only subscribed to: the speech log publishes its own changes. */
   events: Pick<SpeechEventBus, 'subscribe'>;
   clock: Pick<Clock, 'now'>;
-  /**
-   * A new `pace` for each watch, so a long replay lets other work run (speech capture): the one
-   * rule for waits, captures and watches. It applies on top of a reader's own `pace` (backpressure).
-   */
-  pace: () => Pace;
+  /** Gets a turn now and then during a long replay (`followLog`). */
+  eventLoop: EventLoop;
 }
 
 /**
@@ -61,22 +58,7 @@ export class SpeechService implements RecordSpeech, ManageSpeech {
 
   watch(since: number | null, listener: WatchListener, options: WatchOptions = {}): () => void {
     const sessionId = this.#deps.log.resolveFilter(options.session);
-    const own = this.#deps.pace();
-    const reader = options.pace;
-    // Both are asked after each entry, and both are waited for: the reader's pause may end without
-    // other work having run (`drain` can come before any I/O), so it doesn't replace the yield.
-    const pace: Pace = reader
-      ? () => {
-          const paused = reader();
-          const yielded = own();
-          if (paused && yielded) return Promise.all([paused, yielded]).then(() => undefined);
-          return paused ?? yielded;
-        }
-      : own;
-    return followLog(this.#deps, { since, sessionId, staleSince: 'replay' }, listener, {
-      ...options,
-      pace,
-    });
+    return followLog(this.#deps, { since, sessionId, staleSince: 'replay' }, listener, options);
   }
 
   clear(filter?: SessionFilter): void {
