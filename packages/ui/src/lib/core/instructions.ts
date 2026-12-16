@@ -142,6 +142,24 @@ export function clientCommands(url: string): string {
   ].join('\n');
 }
 
+/**
+ * The agent's machine: the CLI installed globally (the skills call it by name), pinned to the
+ * bridge's release, and told the bridge's address (docs/usage/agents.md#setup).
+ */
+export function agentCliCommands(url: string, version: string | null): string {
+  const released = version !== null && /^\d+\.\d+\.\d+$/.test(version);
+  return [
+    `npm i -g @screenreader-speech-capture/client${released ? `@${version}` : ''}`,
+    `screenreader-speech-capture-client config set url ${url}`,
+  ].join('\n');
+}
+
+/** Claude Code's commands that install the agent skills (docs/usage/agents.md#agent-skill). */
+export const SKILL_COMMANDS = [
+  'claude plugin marketplace add TimoSto/screenreader-speech-capture',
+  'claude plugin install screenreader-speech-capture@screenreader-testing',
+].join('\n');
+
 /** The test project's packages, saved as exact versions; Playwright's is the bridge's. */
 export function playwrightInstall(version: string): string {
   return `npm i -D --save-exact @screenreader-speech-capture/client @playwright/test@${version} @types/node`;

@@ -4,11 +4,13 @@
   import CommandBlock from '#lib/components/CommandBlock/CommandBlock.svelte';
   import ExternalLink from '#lib/components/ExternalLink/ExternalLink.svelte';
   import {
+    agentCliCommands,
     clientCommands,
     firewallCommand,
     mcpAddCommand,
     mcpClientConfig,
     playwrightInstall,
+    SKILL_COMMANDS,
     type BridgeAddress,
   } from '#lib/core/instructions.js';
   import { docsUrl } from '#lib/core/setup.js';
@@ -88,6 +90,15 @@
   </p>
 
   <h3>AI agents</h3>
+  <p>
+    On the agent's machine, install the CLI globally (the agent skills need it) and store the
+    address:
+  </p>
+  <CommandBlock
+    label="the agent CLI commands"
+    text={agentCliCommands(address.url, version)}
+    {onCopy}
+  />
   {#if mcp?.state === 'stopped'}
     <p>
       Playwright MCP is off. <a href={resolve('/settings')}>Turn on Playwright MCP in Settings.</a>
@@ -98,6 +109,14 @@
     <p>Or point another MCP client's configuration at the bridge:</p>
     <CommandBlock label="the MCP configuration" text={mcpClientConfig(address.url)} {onCopy} />
   {/if}
+  <p>
+    Install the agent skills as a Claude Code plugin, then restart the session. The plugin installs
+    neither the CLI nor the MCP server.
+  </p>
+  <CommandBlock label="the skills commands" text={SKILL_COMMANDS} {onCopy} />
+  <p>
+    <ExternalLink href={docs('usage/agents.md#agent-skill')}>What the skills do</ExternalLink>
+  </p>
   <p>
     <ExternalLink href={docs('usage/agents.md')}>How agents use the bridge</ExternalLink>
   </p>

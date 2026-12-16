@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
   bridgeAddress,
   bridgeHost,
+  agentCliCommands,
   clientCommands,
   firewallCommand,
   INSTALL_VOICE,
   VOICE_VERSION,
   listensOnLoopbackOnly,
   mcpAddCommand,
+  SKILL_COMMANDS,
   mcpClientConfig,
   playwrightInstall,
   voiceSetup,
@@ -163,6 +165,23 @@ describe('commands for the test machine', () => {
       'utf8',
     ).replaceAll('\r\n', '\n');
     expect(agents).toContain(command);
+  });
+
+  it('installs the CLI pinned to a release, unpinned otherwise', () => {
+    expect(agentCliCommands('http://win-vm:5151', '1.2.3')).toBe(
+      'npm i -g @screenreader-speech-capture/client@1.2.3\n' +
+        'screenreader-speech-capture-client config set url http://win-vm:5151',
+    );
+    expect(agentCliCommands('http://win-vm:5151', '0.0.0-dev')).toMatch(/client\n/);
+    expect(agentCliCommands('http://win-vm:5151', null)).toMatch(/client\n/);
+  });
+
+  it('installs the skills as agents.md has it', () => {
+    const agents = readFileSync(
+      new URL('../../../../../docs/usage/agents.md', import.meta.url),
+      'utf8',
+    ).replaceAll('\r\n', '\n');
+    expect(agents).toContain(SKILL_COMMANDS);
   });
 
   it('points an MCP client at the proxied path', () => {
