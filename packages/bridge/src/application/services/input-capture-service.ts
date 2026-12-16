@@ -13,7 +13,7 @@ import type { Clock } from '../ports/out/clock.js';
 import type { HookedNativeInput, InputHooks } from '../contracts/hooked-native-input.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason, linkSignals } from '../support/abort.js';
-import { followUntil, type FollowOptions, type UntilStep } from '../support/follow-log.js';
+import { followUntil, type Pace, type UntilStep } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
 
 interface InputCaptureServiceDeps {
@@ -21,8 +21,8 @@ interface InputCaptureServiceDeps {
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'lastSpeechAt'>;
   events: Pick<SpeechEventBus, 'subscribe'>;
   clock: Clock;
-  /** A new `pace` for each look through the buffer (see `FollowOptions`), as for the wait. */
-  pace?: (() => FollowOptions['pace']) | undefined;
+  /** A new `pace` for each look through the buffer (see `Pace`), as for the wait. */
+  pace: () => Pace;
   /** Aborts when the bridge shuts down, with the error pending and later captures get. */
   shutdown: AbortSignal;
 }
@@ -162,7 +162,7 @@ export class InputCaptureService implements CaptureInput {
         since,
         sessionId: undefined,
         signal,
-        pace: this.#deps.pace?.(),
+        pace: this.#deps.pace(),
         timeLeft: () => deadline() - this.#now(),
         startTimer: 'at once',
       },

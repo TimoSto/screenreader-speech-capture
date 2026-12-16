@@ -1,6 +1,6 @@
 import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DeferredEventBus, FakeClock, speechLog } from '../../../test/fakes.js';
+import { DeferredEventBus, FakeClock, speechLog, noPace } from '../../../test/fakes.js';
 import type { WatchEvent } from '../ports/in/manage-speech.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { SpeechService } from '../services/speech-service.js';
@@ -9,7 +9,7 @@ import { followLog } from './follow-log.js';
 let clock: FakeClock;
 beforeEach(() => (clock = new FakeClock()));
 
-/** The bus that delivers at once, and a late one: `followLog` must not depend on the first. */
+/** The buses the `SpeechEventBus` contract allows: one that delivers at once, one that delivers late. */
 const buses: [string, () => SpeechEventBus & { flush(): void }][] = [
   ['the in-process bus', () => Object.assign(new InProcessEventBus(), { flush: () => {} })],
   ['a bus that delivers late', () => new DeferredEventBus()],
@@ -26,7 +26,7 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
   function setup(maxEntries = 100, runStartedAt = 1) {
     const events = createBus();
     const log = speechLog(events, maxEntries, runStartedAt);
-    const speech = new SpeechService({ log, events, clock });
+    const speech = new SpeechService({ log, events, clock, pace: noPace });
     const say = (...texts: string[]) => {
       for (const text of texts)
         speech.record({ text, voice: null, connectionId: 1, source: 'tcp' });

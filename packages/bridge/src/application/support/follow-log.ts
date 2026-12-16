@@ -9,12 +9,18 @@ import { abortReason } from './abort.js';
 /** Entries a replay reads from the log at a time. */
 export const REPLAY_PAGE = 500;
 
+/**
+ * Called after each replayed entry: a promise pauses the replay until it resolves, `undefined`
+ * goes on.
+ */
+export type Pace = () => Promise<void> | undefined;
+
 export interface FollowOptions {
   /**
    * Called after each replayed entry. A promise pauses the replay until it resolves. Without it,
    * the replay runs in one synchronous block.
    */
-  pace?: (() => Promise<void> | undefined) | undefined;
+  pace?: Pace | undefined;
   /**
    * Called once, when the listener has had everything that was buffered when the follow started
    * (without `since`: after `position`). Speech that arrives during a paused replay doesn't put it
@@ -57,7 +63,7 @@ export function followLog(
   // replay reads it, or published afterwards and delivered by the bus. While replaying, live
   // entries are skipped: the replay reads them from the log, in order. After it, the cursor drops
   // an entry the replay already read but the bus delivers late. That holds for any bus that
-  // delivers in publish order, at once or later (the `SpeechEventBus` contract).
+  // delivers in publish order, at once or later (the `SpeechEventBus` contract allows both).
   let stale = staleSince === 'replay' && requested !== null && requested > log.headSeq;
   const since = stale ? 0 : requested;
   const cursor = new SeqCursor(since ?? Number.NEGATIVE_INFINITY);
@@ -142,7 +148,7 @@ export interface Until {
   sessionId: number | null | undefined;
   /** Ends the follow, which then rejects with the signal's reason. */
   signal: AbortSignal;
-  pace?: FollowOptions['pace'];
+  pace?: Pace | undefined;
   /** The ms left from now, asked whenever the timer starts. */
   timeLeft: () => number;
   /**
@@ -173,6 +179,9 @@ export function followUntil(
     let done = false;
     let timer: AbortController | undefined;
     let stop: (() => void) | undefined;
+    /** The newest entry `onEvent` has seen, and whether the replay has caught up. */
+    let lastSeq = since ?? deps.log.headSeq;
+    let caughtUp = false;
     const finish = () => {
       done = true;
       stop?.();
@@ -190,6 +199,21 @@ export function followUntil(
       reject(toError(error));
     };
     const onAbort = () => fail(abortReason(signal));
+    const handle = (event: WatchEvent) => {
+      if (done) return;
+      if (event.type === 'entry') lastSeq = event.entry.seq;
+      const step = onEvent(event);
+      if (step === 'done') succeed('done');
+      else if (step === 'rearm') arm();
+    };
+    /** Hands `onEvent` the entries recorded after the last one it saw, without waiting. */
+    const lookAgain = () => {
+      try {
+        followLog(deps, { since: lastSeq, sessionId }, handle)();
+      } catch (error) {
+        fail(error);
+      }
+    };
     const arm = () => {
       if (done) return;
       timer?.abort();
@@ -197,7 +221,10 @@ export function followUntil(
       timer = own;
       deps.clock.sleep(Math.max(0, timeLeft()), own.signal).then(
         () => {
-          if (timer === own) succeed('timeout');
+          if (timer !== own) return;
+          // The bus may deliver late: read what the log holds before giving up.
+          if (caughtUp) lookAgain();
+          if (!done && timer === own) succeed('timeout');
         },
         () => {
           // Re-armed, or ended before the time ran out.
@@ -209,17 +236,14 @@ export function followUntil(
     try {
       // `onEvent` may say `done` before `followLog` returns, when `stop` is not set yet: the check
       // after the call covers that.
-      stop = followLog(
-        deps,
-        { since, sessionId },
-        (event) => {
-          if (done) return;
-          const step = onEvent(event);
-          if (step === 'done') succeed('done');
-          else if (step === 'rearm') arm();
+      stop = followLog(deps, { since, sessionId }, handle, {
+        pace,
+        onCaughtUp: () => {
+          caughtUp = true;
+          if (startTimer === 'caught up') arm();
         },
-        { pace, onCaughtUp: startTimer === 'caught up' ? arm : undefined, onError: fail },
-      );
+        onError: fail,
+      });
       if (done) stop();
     } catch (error) {
       fail(error);

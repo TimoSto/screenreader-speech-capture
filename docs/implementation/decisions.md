@@ -517,9 +517,10 @@ Live entries that arrive during the replay aren't queued: the replay reads them 
 then switches to the live events. The subscription comes before the first read, so every entry
 is either read by the replay or delivered live afterwards. A `seq` cursor (`SeqCursor`, `seq`
 rises strictly) drops an entry the replay already read but the bus delivers late. So nothing is
-missed or sent twice with any event bus that keeps the publish order, also a late one (the
-port asks for delivery before `publish` returns, because waits and captures decide at a deadline;
-the replay doesn't depend on that), and the memory a replay holds is one page. The price is that a `clear` or `session` event during a replay comes
+missed or sent twice with any event bus that keeps the publish order, synchronous or not, and
+the memory a replay holds is one page. A wait or capture whose time runs out reads the log once more before it answers `timeout`
+(`followUntil`), so an entry recorded before the deadline counts even if the bus delivers late.
+The price is that a `clear` or `session` event during a replay comes
 between replayed entries, and entries dropped meanwhile get a second `truncated` event.
 
 ## The bridge is the single way in

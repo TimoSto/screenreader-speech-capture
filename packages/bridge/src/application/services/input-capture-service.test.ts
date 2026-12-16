@@ -9,6 +9,7 @@ import {
   RecordingInputInjector,
   speechLog,
   settle,
+  noPace,
   windowId,
 } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
@@ -45,7 +46,7 @@ let clock: FakeClock;
 function setup(maxEntries = 100) {
   const events = new InProcessEventBus();
   const log = speechLog(events, maxEntries);
-  const speech = new SpeechService({ log, events, clock });
+  const speech = new SpeechService({ log, events, clock, pace: noPace });
   const injector = new SpeakingInjector(clock);
   const windows = new FakeWindowSystem();
   const logger = new MemoryLogger();
@@ -66,6 +67,7 @@ function setup(maxEntries = 100) {
     log,
     events,
     clock,
+    pace: noPace,
     shutdown: shutdown.signal,
   });
   const say = (text: string) =>

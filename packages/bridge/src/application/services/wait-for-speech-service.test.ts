@@ -2,19 +2,19 @@ import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bu
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { getEventListeners } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeClock, speechLog, settle } from '../../../test/fakes.js';
+import { DeferredEventBus, FakeClock, speechLog, settle, noPace } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
 import { shuttingDown } from '../support/abort.js';
-import type { FollowOptions } from '../support/follow-log.js';
+import type { Pace } from '../support/follow-log.js';
 import { SpeechService } from './speech-service.js';
 import { WaitForSpeechService } from './wait-for-speech-service.js';
 
 let clock: FakeClock;
 
-function setup(maxEntries = 100, pace?: () => FollowOptions['pace']) {
+function setup(maxEntries = 100, pace: () => Pace = noPace) {
   const events = new InProcessEventBus();
   const log = speechLog(events, maxEntries);
-  const speech = new SpeechService({ log, events, clock });
+  const speech = new SpeechService({ log, events, clock, pace: noPace });
   const shutdown = new AbortController();
   const waits = new WaitForSpeechService({
     log,
@@ -40,6 +40,24 @@ describe('WaitForSpeechService', () => {
     await expect(
       waits.wait({ contains: 'Submit', since: 0, timeoutMs: 1000 }),
     ).resolves.toMatchObject({ status: 'matched', entry: { seq: 1, text: 'Submit, button' } });
+  });
+
+  it('reads the log again at the deadline, so a late bus does not hide an entry', async () => {
+    const events = new DeferredEventBus();
+    const log = speechLog(events, 100);
+    const speech = new SpeechService({ log, events, clock, pace: noPace });
+    const waits = new WaitForSpeechService({
+      log,
+      events,
+      clock,
+      pace: noPace,
+      shutdown: new AbortController().signal,
+    });
+    const result = settle(waits.wait({ contains: 'Submit', since: 0, timeoutMs: 1000 }));
+    speech.record({ text: 'Submit, button', voice: null, connectionId: 1, source: 'tcp' });
+    // The bus has not delivered the entry; the log holds it.
+    await clock.advance(1000);
+    expect(result.value).toMatchObject({ status: 'matched', entry: { seq: 1 } });
   });
 
   it('waits for a matching entry that arrives later', async () => {

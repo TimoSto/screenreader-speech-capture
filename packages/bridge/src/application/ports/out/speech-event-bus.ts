@@ -7,9 +7,8 @@ import type { SpeechEvent, SpeechListener } from '../../../domain/speech-event.j
  * - every event published after `subscribe` returns reaches the listener, in publish order;
  * - nothing reaches it after its unsubscribe function was called.
  *
- * - the listener has the event by the time `publish` returns. Waits and captures decide on what the
- *   log holds and what the bus has delivered at a deadline: a bus that delivered late could answer
- *   `timeout` for an entry that was recorded before it.
+ * Delivery may happen at once or later: a synchronous bus is allowed, not required (waits and
+ * captures read the log again before they answer `timeout`).
  */
 export interface SpeechEventBus {
   publish(event: SpeechEvent): void;
