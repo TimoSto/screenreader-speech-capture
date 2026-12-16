@@ -2,25 +2,25 @@ import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bu
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { getEventListeners } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeClock, speechLog, settle, noPace } from '../../../test/fakes.js';
+import { FakeClock, speechLog, settle, FakeEventLoop } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
 import { shuttingDown } from '../support/abort.js';
-import type { Pace } from '../ports/out/pace.js';
+import { REPLAY_BATCH } from '../support/follow-log.js';
 import { SpeechService } from './speech-service.js';
 import { WaitForSpeechService } from './wait-for-speech-service.js';
 
 let clock: FakeClock;
 
-function setup(maxEntries = 100, pace: () => Pace = noPace) {
+function setup(maxEntries = 100, eventLoop = new FakeEventLoop()) {
   const events = new InProcessEventBus();
   const log = speechLog(events, maxEntries);
-  const speech = new SpeechService({ log, events, clock, pace: noPace });
+  const speech = new SpeechService({ log, events, clock, eventLoop: new FakeEventLoop() });
   const shutdown = new AbortController();
   const waits = new WaitForSpeechService({
     log,
     events,
     clock,
-    pace,
+    eventLoop,
     shutdown: shutdown.signal,
   });
   const say = (text: string) =>
@@ -89,6 +89,8 @@ describe('WaitForSpeechService', () => {
     for (let i = 0; i < total; i++) say(`t${i}`);
     const result = settle(waits.wait({ contains: 'never', since: 0, timeoutMs: 100 }));
     say('late');
+    // The turns of the event loop during the look: the timeout starts after it.
+    for (let i = 0; i < total / REPLAY_BATCH; i++) await clock.advance(0);
     await clock.advance(100);
     const timeout = result.value;
     if (timeout?.status !== 'timeout') throw new Error('expected a timeout');
@@ -98,39 +100,38 @@ describe('WaitForSpeechService', () => {
     expect(timeout.omitted).toBe(total + 1 - API_LIMITS.wait.seen);
   });
 
-  describe('with pace', () => {
-    /** A `pace` per wait that pauses after its first replayed entry, until `resume()`. */
-    function pauser() {
-      let release: (() => void) | undefined;
-      const pace = () => {
-        let calls = 0;
-        return () =>
-          ++calls === 1 ? new Promise<void>((resolve) => (release = resolve)) : undefined;
-      };
+  describe('while its look through the buffer is paused', () => {
+    /**
+     * The buffer holds just as many entries as a look reads before it pauses, until `resume()`.
+     */
+    function setupPaused() {
+      const eventLoop = new FakeEventLoop();
+      eventLoop.hold();
+      const all = setup(10_000, eventLoop);
+      for (let i = 0; i < REPLAY_BATCH; i++) all.say('earlier');
       const resume = async () => {
-        release?.();
+        eventLoop.resume();
         await clock.advance(0);
       };
-      return { pace, resume };
+      return { ...all, resume };
     }
 
-    it('finds a match after a pause, and sees entries added meanwhile once, in order', async () => {
-      const { pace, resume } = pauser();
-      const { waits, say } = setup(100, pace);
-      say('one');
+    it('finds a match after the pause, also one added meanwhile', async () => {
+      const { waits, say, resume } = setupPaused();
       say('two');
       const result = settle(waits.wait({ contains: 'four', since: 0, timeoutMs: 1000 }));
       say('three');
       say('four');
       expect(result.done).toBe(false);
       await resume();
-      expect(result.value).toMatchObject({ status: 'matched', entry: { text: 'four', seq: 4 } });
+      expect(result.value).toMatchObject({
+        status: 'matched',
+        entry: { text: 'four', seq: REPLAY_BATCH + 3 },
+      });
     });
 
     it('finds buffered speech even when the timeout is shorter than the look', async () => {
-      const { pace, resume } = pauser();
-      const { waits, say } = setup(100, pace);
-      say('one');
+      const { waits, say, resume } = setupPaused();
       say('two');
       const result = settle(waits.wait({ contains: 'two', since: 0, timeoutMs: 0 }));
       await clock.advance(50);
@@ -140,9 +141,7 @@ describe('WaitForSpeechService', () => {
     });
 
     it('times out only after the whole buffer has been looked through', async () => {
-      const { pace, resume } = pauser();
-      const { waits, say } = setup(100, pace);
-      say('one');
+      const { waits, say, resume } = setupPaused();
       say('two');
       const result = settle(waits.wait({ contains: 'three', since: 0, timeoutMs: 50 }));
       await clock.advance(1000);
@@ -152,44 +151,39 @@ describe('WaitForSpeechService', () => {
       await clock.advance(1);
       const timeout = result.value;
       if (timeout?.status !== 'timeout') throw new Error('expected a timeout');
-      expect(timeout.seen.map((e) => e.text)).toEqual(['one', 'two']);
+      expect(timeout.seen).toHaveLength(REPLAY_BATCH + 1);
+      expect(timeout.seen.at(-1)?.text).toBe('two');
     });
 
-    it('finds a match from before the timeout that came while the look was paused', async () => {
-      const { pace, resume } = pauser();
-      const { waits, say } = setup(100, pace);
-      // Its only entry: the look has caught up, so the timeout runs, and then pauses.
-      say('one');
+    // With nothing buffered after the pause, the look has caught up, so the timeout runs meanwhile.
+    it('finds a match from before the timeout that came during the pause', async () => {
+      const { waits, say, resume } = setupPaused();
       const result = settle(waits.wait({ contains: 'Submit', since: 0, timeoutMs: 100 }));
       say('Submit');
       await clock.advance(150);
       expect(result.done).toBe(false);
-      resume();
-      await clock.advance(0);
+      await resume();
       expect(result.value).toMatchObject({ status: 'matched', entry: { text: 'Submit' } });
     });
 
-    it('times out once the look is over when its time ran out during a pause', async () => {
-      const { pace, resume } = pauser();
-      const { waits, say } = setup(100, pace);
-      say('one');
+    it('times out once the look is over when its time ran out during the pause', async () => {
+      const { waits, say, resume } = setupPaused();
       const result = settle(waits.wait({ contains: 'Submit', since: 0, timeoutMs: 100 }));
       say('two');
       await clock.advance(150);
-      resume();
-      await clock.advance(0);
-      expect(result.value).toMatchObject({ status: 'timeout' });
-      expect(result.value).toMatchObject({ seen: [{ text: 'one' }, { text: 'two' }] });
+      await resume();
+      const timeout = result.value;
+      if (timeout?.status !== 'timeout') throw new Error('expected a timeout');
+      expect(timeout.seen).toHaveLength(REPLAY_BATCH + 1);
+      expect(timeout.seen.at(-1)?.text).toBe('two');
     });
 
-    it('can be ended by a shutdown while the look is paused', async () => {
-      const { pace, resume } = pauser();
-      const { waits, say, shutdown } = setup(100, pace);
-      say('one');
+    it('can be ended by a shutdown', async () => {
+      const { waits, say, shutdown } = setupPaused();
       say('two');
       const result = settle(waits.wait({ contains: 'two', since: 0, timeoutMs: 50 }));
       shutdown.abort(shuttingDown());
-      await resume();
+      await clock.advance(0);
       expect((result.error as AppError).kind).toBe('unavailable');
     });
   });

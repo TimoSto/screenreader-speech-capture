@@ -19,7 +19,7 @@ export interface SseStream {
   /**
    * For a replay, after each frame: a promise to wait for before the next one, `undefined` to go
    * on. It waits while the client hasn't read what was written (backpressure). Letting other work
-   * run is the application's pace (`SpeechService`). Once the stream has ended, it resolves when
+   * run is the application's job (`followLog`). Once the stream has ended, it resolves when
    * `onClose` has run.
    */
   pace(): Promise<void> | undefined;

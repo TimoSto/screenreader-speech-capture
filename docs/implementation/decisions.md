@@ -525,8 +525,12 @@ then goes by the entries' `receivedAt`: speech from before its deadline counts a
 on, the first speech from after it ends the capture and is left out. Reading the rest in one block
 instead would hold up speech capture, which is what the pauses are for.
 
-The yield is the service's job and only backpressure is the SSE adapter's, so another adapter that
-calls `watch` can't replay the whole buffer in one block.
+How often other work gets a turn is a rule of `followLog`, which every replay goes through, and only
+backpressure is the SSE adapter's. So another adapter that calls `watch`, or another service that
+follows the log, can't replay the whole buffer in one block. The `EventLoop` port offers just the
+turn, which the core can't take itself. Before, it was a `Pace` that counted the entries too: the
+rule then sat in an adapter and the composition root, and each service had to be given a factory for
+it and pass a fresh one on.
 
 The price of reading from the buffer is that a `clear` or `session` event during a replay comes
 between replayed entries, and entries dropped meanwhile get a second `truncated` event.

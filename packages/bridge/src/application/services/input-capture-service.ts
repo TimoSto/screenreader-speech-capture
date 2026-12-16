@@ -11,7 +11,7 @@ import type { WatchEvent } from '../ports/in/manage-speech.js';
 import type { ClickRequest, PressKeysRequest, SentInput } from '../ports/in/send-native-input.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { HookedNativeInput, InputHooks } from '../contracts/hooked-native-input.js';
-import type { Pace } from '../ports/out/pace.js';
+import type { EventLoop } from '../ports/out/event-loop.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason, linkSignals } from '../support/abort.js';
 import { followUntil, type UntilStep } from '../support/follow-log.js';
@@ -22,8 +22,8 @@ interface InputCaptureServiceDeps {
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'lastSpeechAt'>;
   events: Pick<SpeechEventBus, 'subscribe'>;
   clock: Clock;
-  /** A new `pace` for each look through the buffer (see `Pace`), as for the wait. */
-  pace: () => Pace;
+  /** Gets a turn now and then while a lot of speech is read from the log (`followLog`). */
+  eventLoop: EventLoop;
   /** Aborts when the bridge shuts down, with the error pending and later captures get. */
   shutdown: AbortSignal;
 }
@@ -163,7 +163,6 @@ export class InputCaptureService implements CaptureInput {
         since,
         sessionId: undefined,
         signal,
-        pace: this.#deps.pace(),
         timeLeft: () => deadline() - this.#now(),
         startTimer: 'at once',
       },

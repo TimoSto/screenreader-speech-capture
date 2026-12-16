@@ -1,6 +1,6 @@
 import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
 import { getEventListeners } from 'node:events';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   FakeClock,
   FakeProcessTree,
@@ -9,15 +9,15 @@ import {
   RecordingInputInjector,
   speechLog,
   settle,
-  noPace,
+  FakeEventLoop,
   windowId,
 } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { InputCaptureResult } from '../ports/in/capture-input.js';
 import { shuttingDown } from '../support/abort.js';
-import type { Pace } from '../ports/out/pace.js';
 import { InputCaptureService } from './input-capture-service.js';
+import { REPLAY_BATCH } from '../support/follow-log.js';
 import { InputQueue } from '../support/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
 import { SpeechService } from './speech-service.js';
@@ -44,10 +44,10 @@ class SpeakingInjector extends RecordingInputInjector {
 
 let clock: FakeClock;
 
-function setup(maxEntries = 100, pace: () => Pace = noPace) {
+function setup(maxEntries = 100, eventLoop = new FakeEventLoop()) {
   const events = new InProcessEventBus();
   const log = speechLog(events, maxEntries);
-  const speech = new SpeechService({ log, events, clock, pace: noPace });
+  const speech = new SpeechService({ log, events, clock, eventLoop: new FakeEventLoop() });
   const injector = new SpeakingInjector(clock);
   const windows = new FakeWindowSystem();
   const logger = new MemoryLogger();
@@ -68,7 +68,7 @@ function setup(maxEntries = 100, pace: () => Pace = noPace) {
     log,
     events,
     clock,
-    pace,
+    eventLoop,
     shutdown: shutdown.signal,
   });
   const say = (text: string) =>
@@ -82,20 +82,25 @@ beforeEach(() => (clock = new FakeClock()));
 
 describe('InputCaptureService', () => {
   describe('when time runs out while its replay is paused', () => {
-    /** A capture (`quietForMs: 300`) of 'first', whose replay pauses after it until `resume()`. */
+    /**
+     * A capture (`quietForMs: 300`) of just as much speech as its replay reads before it pauses,
+     * until `resume()`. `later`: the texts of its result after those.
+     */
     async function paused() {
-      let resume: (() => void) | undefined;
-      const pauseOnce: Pace = () =>
-        resume ? undefined : new Promise<void>((resolve) => (resume = resolve));
-      const { captures, injector, say, shutdown } = setup(100, () => pauseOnce);
-      injector.onTap = () => say('first');
+      const eventLoop = new FakeEventLoop();
+      eventLoop.hold();
+      const { captures, injector, say, shutdown } = setup(1000, eventLoop);
+      injector.onTap = () => {
+        for (let i = 0; i < REPLAY_BATCH; i++) say('at once');
+      };
       const result = settle(captures.pressKeys({ keys: ['a'], capture: { quietForMs: 300 } }));
       await clock.advance(200);
-      return { result, say, shutdown, resume: () => resume?.() };
+      const later = () => texts(result.value)?.slice(REPLAY_BATCH);
+      return { result, later, say, shutdown, resume: () => eventLoop.resume() };
     }
 
     it('reads the speech from before the deadline, then waits for its silence', async () => {
-      const { result, say, resume } = await paused();
+      const { result, later, say, resume } = await paused();
       say('second');
       await clock.advance(150);
       expect(result.done).toBe(false);
@@ -106,27 +111,27 @@ describe('InputCaptureService', () => {
       expect(result.done).toBe(false);
       await clock.advance(1);
       expect(result.value).toMatchObject({ status: 'silent' });
-      expect(texts(result.value)).toEqual(['first', 'second', 'third']);
+      expect(later()).toEqual(['second', 'third']);
     });
 
     it('leaves out speech from after the silence', async () => {
-      const { result, say, resume } = await paused();
+      const { result, later, say, resume } = await paused();
       await clock.advance(150);
       say('too late');
       resume();
       await clock.advance(0);
       expect(result.value).toMatchObject({ status: 'silent' });
-      expect(texts(result.value)).toEqual(['first']);
+      expect(later()).toEqual([]);
     });
 
     it('answers as soon as the replay is over when nothing else came', async () => {
-      const { result, resume } = await paused();
+      const { result, later, resume } = await paused();
       await clock.advance(150);
       expect(result.done).toBe(false);
       resume();
       await clock.advance(0);
       expect(result.value).toMatchObject({ status: 'silent' });
-      expect(texts(result.value)).toEqual(['first']);
+      expect(later()).toEqual([]);
     });
 
     it('still ends at once when the bridge shuts down', async () => {
@@ -384,6 +389,7 @@ describe('InputCaptureService', () => {
     };
     const result = settle(captures.pressKeys({ keys: 'h', capture: { quietForMs: 10 } }));
     await clock.advance(10);
+    await vi.waitFor(() => expect(result.done).toBe(true));
     expect(result.value?.entries).toHaveLength(10_000);
     expect(result.value?.entries[0]?.text).toBe('line 0');
     expect(result.value?.omitted).toBe(2);

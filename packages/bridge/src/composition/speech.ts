@@ -1,17 +1,18 @@
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import { InProcessEventBus } from '../adapters/out/memory/in-process-event-bus.js';
 import type { Clock } from '../application/ports/out/clock.js';
+import type { EventLoop } from '../application/ports/out/event-loop.js';
 import { SessionService } from '../application/services/session-service.js';
 import { SpeechService } from '../application/services/speech-service.js';
 import { TranscriptService } from '../application/services/transcript-service.js';
 import { WaitForSpeechService } from '../application/services/wait-for-speech-service.js';
 import type { Config } from '../domain/config/index.js';
 import { SpeechLog } from '../domain/speech-log.js';
-import { replayPace } from './pace.js';
 
 interface SpeechCoreOptions {
   config: Config;
   clock: Clock;
+  eventLoop: EventLoop;
   /** When the bridge started: the run's first `seq` and session id. */
   startedAt: Date;
   log: BridgeLog;
@@ -34,7 +35,7 @@ export interface SpeechCore {
  * sessions. The transcript already listens when this returns.
  */
 export function buildSpeech(options: SpeechCoreOptions): SpeechCore {
-  const { config, clock, startedAt, log, shutdown } = options;
+  const { config, clock, eventLoop, startedAt, log, shutdown } = options;
   const events = new InProcessEventBus(options.onListenerError);
   const speechLog = new SpeechLog(config.buffer.maxEntries, startedAt.getTime(), (event) =>
     events.publish(event),
@@ -43,14 +44,12 @@ export function buildSpeech(options: SpeechCoreOptions): SpeechCore {
     events,
     transcript: log.for('speech-capture', { channel: 'speech' }),
   }).start();
-  const speech = new SpeechService({ log: speechLog, events, clock, pace: replayPace });
-  // `pace`: reading a long buffer pauses now and then, so speech capture can run in between
-  // (docs/usage/http-api.md, `/speech/wait`).
+  const speech = new SpeechService({ log: speechLog, events, clock, eventLoop });
   const waits = new WaitForSpeechService({
     log: speechLog,
     events,
     clock,
-    pace: replayPace,
+    eventLoop,
     shutdown,
   });
   const sessions = new SessionService({ log: speechLog, clock, logger: log.for('bridge') });

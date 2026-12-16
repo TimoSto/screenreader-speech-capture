@@ -117,7 +117,7 @@ packages/bridge/src/
                      WindowSystem, ProcessTree, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
                      PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
-                     Pace (lets other work run during a long replay),
+                     EventLoop (gives other work a turn during a long replay),
                      ReadyMessage (the summary logged once the bridge is ready), HostCheck (whether
                      a host of the config can be listened on)
     services/        use-case implementations (only depend on domain + ports): SpeechService,
@@ -180,7 +180,7 @@ packages/bridge/src/
                      reason (no foreground window to tell)
     out/log/         bridge log: console + file, prefixes, colours, rotation; the ready summary
                      (the lifecycle's ReadyMessage)
-    out/clock/       system clock; yieldEvery (a pace that lets other work run every n entries)
+    out/clock/       system clock; NodeEventLoop (a turn of the event loop, `setImmediate`)
     out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
     out/net/         HostCheck by listening on the host for a moment
@@ -682,11 +682,11 @@ something else, so long work is cut into steps and a few things are serialised o
 
 **Cut into steps** (so capture runs in between):
 
-- A replay (`followLog`) reads the log in pages of `REPLAY_PAGE` (500) and calls `pace` after each
-  entry. For SSE, `SseHub.pace` waits for `drain` while the client hasn't read what was written;
-  the watch, the bridge's wait and the capture yield with `setImmediate` every
-  256 entries (`composition/pace.ts`, on `yieldEvery` in `adapters/out/clock`, given to the services) ([flow](flows/sse-replay.md),
-  [decision](decisions.md#the-sse-replay-follows-the-reader)).
+- A replay (`followLog`: the watch, the bridge's wait and the capture) reads the log in pages of
+  `REPLAY_PAGE` (500). Every `REPLAY_BATCH` (256) entries it waits for `EventLoop.turn()`
+  (`setImmediate`). A reader can pause it as well with its own `pace`, called after each entry: for
+  SSE, `SseHub.pace` waits for `drain` while the client hasn't read what was written
+  ([flow](flows/sse-replay.md), [decision](decisions.md#the-sse-replay-follows-the-reader)).
 - A live SSE client that stops reading is destroyed once more than 1 MiB is queued for it
   (`SSE_MAX_BUFFERED_BYTES`); it reconnects with `Last-Event-ID`.
 - A wait's `regex` runs synchronously on each entry and is not sandboxed: a catastrophic pattern

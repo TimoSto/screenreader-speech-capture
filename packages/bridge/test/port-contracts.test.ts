@@ -8,6 +8,7 @@ import { PassThrough } from 'node:stream';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { TcpListener } from '../src/adapters/in/tcp/tcp-listener.js';
 import type { Prepare } from '../src/adapters/common/process/service-launch.js';
+import { NodeEventLoop } from '../src/adapters/out/clock/node-event-loop.js';
 import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { FsConfigStore } from '../src/adapters/out/fs-config/fs-config-store.js';
 import { DisabledInputInjector } from '../src/adapters/out/input/disabled-input-injector.js';
@@ -22,6 +23,7 @@ import { TerminalPrompt } from '../src/adapters/out/terminal/terminal-prompt.js'
 import { Win32ProcessTree } from '../src/adapters/out/win32/win32-process-tree.js';
 import { Win32WindowSystem } from '../src/adapters/out/win32/win32-window-system.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
+import type { EventLoop } from '../src/application/ports/out/event-loop.js';
 import { ConfigStoreError, type ConfigStore } from '../src/application/ports/out/config-store.js';
 import type { HostCheck } from '../src/application/ports/out/host-check.js';
 import type { InputInjector } from '../src/application/ports/out/input-injector.js';
@@ -36,6 +38,7 @@ import { DEFAULT_CONFIG } from '../src/domain/config/index.js';
 import type { SpeechEvent } from '../src/domain/speech-event.js';
 import {
   FakeClock,
+  FakeEventLoop,
   FakeHostCheck,
   FakePortListener,
   FakeProcessRunner,
@@ -159,6 +162,18 @@ describe.each<[string, () => ClockSubject]>([
     // No time passes here.
     await expect(sleeping).rejects.toBe(reason);
     await expect(clock.sleep(100, controller.signal)).rejects.toBe(reason);
+  });
+});
+
+describe.each<[string, () => EventLoop]>([
+  ['NodeEventLoop', () => new NodeEventLoop()],
+  ['FakeEventLoop', () => new FakeEventLoop()],
+])('EventLoop contract: %s', (_name, setup) => {
+  it('lets other work that is due run before the turn is over', async () => {
+    let ran = false;
+    setImmediate(() => (ran = true));
+    await setup().turn();
+    expect(ran).toBe(true);
   });
 });
 

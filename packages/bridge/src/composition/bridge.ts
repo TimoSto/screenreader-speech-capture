@@ -1,5 +1,6 @@
 import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import { setMaxListeners } from 'node:events';
+import { NodeEventLoop } from '../adapters/out/clock/node-event-loop.js';
 import { SystemClock } from '../adapters/out/clock/system-clock.js';
 import type { Bridge } from '../application/ports/in/run-bridge.js';
 import { StartupError } from '../application/ports/out/listener.js';
@@ -37,6 +38,7 @@ export async function startBridge(
 
   try {
     const clock = replacements.clock ?? new SystemClock();
+    const eventLoop = new NodeEventLoop();
     const startedAt = clock.now();
     // Aborted when the shutdown begins (`BridgeLifecycleService`).
     const shutdown = new AbortController();
@@ -46,6 +48,7 @@ export async function startBridge(
     const { events, speechLog, speech, waits, sessions } = buildSpeech({
       config,
       clock,
+      eventLoop,
       startedAt,
       log,
       shutdown: shutdown.signal,
@@ -72,6 +75,7 @@ export async function startBridge(
       replacements,
       log,
       clock,
+      eventLoop,
       speechLog,
       events,
       processes: childServices,

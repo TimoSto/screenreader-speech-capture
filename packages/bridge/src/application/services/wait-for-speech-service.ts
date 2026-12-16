@@ -9,7 +9,7 @@ import {
   type WaitResult,
 } from '../ports/in/wait-for-speech.js';
 import type { Clock } from '../ports/out/clock.js';
-import type { Pace } from '../ports/out/pace.js';
+import type { EventLoop } from '../ports/out/event-loop.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason, linkSignals } from '../support/abort.js';
 import { followUntil } from '../support/follow-log.js';
@@ -20,11 +20,8 @@ interface WaitForSpeechServiceDeps {
   events: Pick<SpeechEventBus, 'subscribe'>;
   /** Times the wait out, counting from the end of the look through the buffer. */
   clock: Pick<Clock, 'sleep'>;
-  /**
-   * A new `pace` for each wait's look through the buffer (see `Pace`), so a long buffer
-   * lets speech capture and other requests run in between.
-   */
-  pace: () => Pace;
+  /** Gets a turn now and then during the look through a long buffer (`followLog`). */
+  eventLoop: EventLoop;
   /** Aborts when the bridge shuts down, with the error pending and later waits get. */
   shutdown: AbortSignal;
 }
@@ -67,7 +64,6 @@ export class WaitForSpeechService implements WaitForSpeech {
           since,
           sessionId,
           signal: stop.signal,
-          pace: this.#deps.pace(),
           timeLeft: () => timeoutMs,
           // So a short timeout can't cut the paced look through the buffer short and miss a match.
           startTimer: 'caught up',
