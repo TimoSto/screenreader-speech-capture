@@ -54,7 +54,8 @@ Ctrl+Break (`e2e/support/ctrl-break-host.mjs`). The bridge:
    Windows, killing a process does not kill its children, so without this the browsers started by
    the Playwright server would stay open. The bridge uses `taskkill /T /F /PID <pid>`, limited to
    5 seconds. On Linux and macOS each service runs in its own process group, which gets `SIGTERM`
-   and, 3 seconds later, `SIGKILL`,
+   and, 3 seconds later, `SIGKILL`. A process that is still running after that is logged as an
+   error (`could not end the process`), and a forced exit tries again,
 3. writes any buffered console output. The log file is written line by line as it goes, so it is
    always complete,
 4. exits with code `0` (or `1` if something failed on the way).

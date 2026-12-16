@@ -736,6 +736,11 @@ worth another look.
 Instead the bridge does it itself: `taskkill /T /F` raced against a 5 s limit, and a synchronous
 kill of every tracked tree right before a forced exit (watchdog, second Ctrl+C).
 
+A kill that fails is reported, not hidden: `RunningProcess.kill()` resolves with `ended` or
+`gave-up`. The supervisor logs `gave-up`, the child stays tracked for `killAllNow`, and a child that
+can't be ended after the readiness timeout counts as a crash instead of leaving the service in
+`starting`.
+
 Not covered, on purpose for now: the orphans of a child that already died on its own. `taskkill
 /T` can't reach them through the dead parent. A lookup in the process table (PowerShell
 `Get-CimInstance Win32_Process`, descendants by parent pid and creation time) would find them, but

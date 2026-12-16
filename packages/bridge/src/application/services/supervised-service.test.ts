@@ -172,7 +172,7 @@ describe('SupervisedService', () => {
   });
 
   it('says on stop that a process could not be ended', async () => {
-    const { service, runner, clock, logger, start } = setup((runner) => {
+    const { service, clock, logger, start } = setup((runner) => {
       runner.onSpawn = (process) => (process.stuck = true);
     });
     await start();
