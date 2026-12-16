@@ -680,9 +680,9 @@ something else, so long work is cut into steps and a few things are serialised o
 **Cut into steps** (so capture runs in between):
 
 - A replay (`followLog`) reads the log in pages of `REPLAY_PAGE` (500) and calls `pace` after each
-  entry. For SSE, `SseHub.pace` waits for `drain` while the client hasn't read what was written,
-  and yields with `setImmediate` every 256 frames; the bridge's wait and the capture yield every
-  256 entries (`composition/pace.ts`, on `yieldEvery` in `adapters/out/clock`) ([flow](flows/sse-replay.md),
+  entry. For SSE, `SseHub.pace` waits for `drain` while the client hasn't read what was written;
+  the watch, the bridge's wait and the capture yield with `setImmediate` every
+  256 entries (`composition/pace.ts`, on `yieldEvery` in `adapters/out/clock`, given to the services) ([flow](flows/sse-replay.md),
   [decision](decisions.md#the-sse-replay-follows-the-reader)).
 - A live SSE client that stops reading is destroyed once more than 1 MiB is queued for it
   (`SSE_MAX_BUFFERED_BYTES`); it reconnects with `Last-Event-ID`.

@@ -1,5 +1,4 @@
 import type http from 'node:http';
-import { setImmediate } from 'node:timers/promises';
 
 export interface SseSettings {
   /** Interval of the `: ping` comment. */
@@ -19,15 +18,12 @@ export interface SseStream {
   readonly open: boolean;
   /**
    * For a replay, after each frame: a promise to wait for before the next one, `undefined` to go
-   * on. It waits while the client hasn't read what was written (backpressure), and every
-   * {@link YIELD_EVERY} frames lets other work run (speech capture, other requests). Once the
-   * stream has ended, it resolves when `onClose` has run.
+   * on. It waits while the client hasn't read what was written (backpressure). Letting other work
+   * run is the application's pace (`SpeechService`). Once the stream has ended, it resolves when
+   * `onClose` has run.
    */
   pace(): Promise<void> | undefined;
 }
-
-/** A replay lets other work run after this many frames. */
-export const YIELD_EVERY = 256;
 
 /** The open Server-Sent Events responses: starts them, pings them and ends them on shutdown. */
 export class SseHub {
@@ -67,14 +63,12 @@ export class SseHub {
       markClosed();
     });
 
-    let paced = 0;
     const pace = (): Promise<void> | undefined => {
       if (!isOpen()) return closed;
       if (res.writableNeedDrain) {
         const drained = new Promise<void>((resolve) => res.once('drain', () => resolve()));
         return Promise.race([drained, closed]);
       }
-      if (++paced % YIELD_EVERY === 0) return setImmediate();
       return undefined;
     };
     return {

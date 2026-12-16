@@ -12,7 +12,7 @@ import {
 } from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
-import { followLog } from '../support/follow-log.js';
+import { followLog, type FollowOptions } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
 
 interface SpeechServiceDeps {
@@ -20,6 +20,11 @@ interface SpeechServiceDeps {
   /** Only subscribed to: the speech log publishes its own changes. */
   events: Pick<SpeechEventBus, 'subscribe'>;
   clock: Pick<Clock, 'now'>;
+  /**
+   * A new `pace` for each watch, so a long replay lets other work run (speech capture): the one
+   * rule for waits, captures and watches. A reader's own `pace` (backpressure) goes first.
+   */
+  pace?: (() => FollowOptions['pace']) | undefined;
 }
 
 /**
@@ -55,7 +60,21 @@ export class SpeechService implements RecordSpeech, ManageSpeech {
 
   watch(since: number | null, listener: WatchListener, options: WatchOptions = {}): () => void {
     const sessionId = this.#deps.log.resolveFilter(options.session);
-    return followLog(this.#deps, { since, sessionId, staleSince: 'replay' }, listener, options);
+    const own = this.#deps.pace?.();
+    const reader = options.pace;
+    // Both are asked after each entry, so the yield counts every entry, paused or not.
+    const pace =
+      own && reader
+        ? () => {
+            const paused = reader();
+            const yielded = own();
+            return paused ?? yielded;
+          }
+        : (reader ?? own);
+    return followLog(this.#deps, { since, sessionId, staleSince: 'replay' }, listener, {
+      ...options,
+      pace,
+    });
   }
 
   clear(filter?: SessionFilter): void {

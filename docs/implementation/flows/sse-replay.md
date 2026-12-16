@@ -51,8 +51,8 @@ sequenceDiagram
 
 After each replayed entry, `followLog` calls `pace()`. A promise pauses the replay; it then reads
 again from the cursor, because the log may have changed meanwhile. For SSE, `SseHub.pace` waits for
-`drain` while the socket has unread data, and yields every 256 frames, so TCP capture and other
-requests run in between. Only one page (500 entries) is held at a time.
+`drain` while the socket has unread data. `SpeechService` adds the `pace` that yields every 256
+entries (the same one as for waits and captures), so TCP capture and other requests run in between. Only one page (500 entries) is held at a time.
 
 Details: [Runtime model](../architecture.md#runtime-model).
 
@@ -72,7 +72,7 @@ sequenceDiagram
             TCP->>TCP: speech arrives, appended to the log
             Res-->>H: drain
             F->>F: page again from the cursor
-        else every 256th frame
+        else every 256th entry (SpeechService)
             H-->>F: setImmediate()
         else
             H-->>F: undefined (go on)

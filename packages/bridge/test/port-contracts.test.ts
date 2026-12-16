@@ -35,7 +35,6 @@ import { CaptureState } from '../src/domain/capture-state.js';
 import { DEFAULT_CONFIG } from '../src/domain/config/index.js';
 import type { SpeechEvent } from '../src/domain/speech-event.js';
 import {
-  DeferredEventBus,
   FakeClock,
   FakeHostCheck,
   FakePortListener,
@@ -63,13 +62,6 @@ const clear: SpeechEvent = { type: 'clear' };
 
 describe.each<[string, () => BusSubject]>([
   ['InProcessEventBus', () => ({ bus: new InProcessEventBus(), deliver: () => undefined })],
-  [
-    'DeferredEventBus',
-    () => {
-      const bus = new DeferredEventBus();
-      return { bus, deliver: () => bus.flush() };
-    },
-  ],
 ])('SpeechEventBus contract: %s', (_name, setup) => {
   it('delivers every event published after the subscription, in publish order', () => {
     const { bus, deliver } = setup();

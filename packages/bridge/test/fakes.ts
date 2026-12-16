@@ -73,8 +73,9 @@ export class MemoryConfigStore implements ConfigStore {
 
 /**
  * An event bus that delivers late: `publish` only queues, `flush()` delivers in publish order to
- * the listeners that were subscribed at publish time and still are. What the `SpeechEventBus`
- * contract allows, and what an asynchronous bus would do.
+ * the listeners that were subscribed at publish time and still are. Not a `SpeechEventBus` as the
+ * contract asks (delivery before `publish` returns): it checks that `followLog` also holds up
+ * against an asynchronous bus.
  */
 export class DeferredEventBus implements SpeechEventBus {
   readonly #listeners = new Set<SpeechListener>();

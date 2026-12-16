@@ -182,6 +182,27 @@ describe('SpeechService.watch with pace', () => {
     expect(seen).toEqual(texts);
   });
 
+  it('lets other work run by its own pace, and follows the reader first', async () => {
+    const events = new InProcessEventBus();
+    const ownCalls: number[] = [];
+    const speech = new SpeechService({
+      log: speechLog(events, 100),
+      events,
+      clock,
+      pace: () => () => void ownCalls.push(1),
+    });
+    say(speech, 'one', 'two');
+    const seen: string[] = [];
+    const { pace, resume } = pauser(1);
+    speech.watch(0, (event) => seen.push(show(event)), { pace });
+    expect(seen).toEqual(['one']);
+    // The reader paused the first entry; its own pace was asked as well, so its counter goes on.
+    expect(ownCalls).toHaveLength(1);
+    await resume();
+    expect(seen).toEqual(['one', 'two']);
+    expect(ownCalls).toHaveLength(2);
+  });
+
   it('delivers entries added while paused once, in order, then follows live', async () => {
     const { speech } = setup();
     say(speech, 'one', 'two', 'three');

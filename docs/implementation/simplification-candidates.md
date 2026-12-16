@@ -78,12 +78,10 @@ Last checked against the code on 2026-12-05:
   the line below `debug`, so all that is saved is one short string per speech line, at the price of a
   level query on the `Logger` port. Without the copy, a listener that subscribes during a publish
   would also get the event being published.
-- **S4** Three "yield every N" mechanisms for replay. There are two, not three: `follow-log.ts` only
-  pages through the log and calls the `pace` it is given. `SseHub.pace` (backpressure and a yield
-  every 256 frames) and `yieldEvery` in `adapters/out/clock/yield-every.ts` (waits and captures) share only a
-  counter and a `setImmediate`, in layers that may not import each other
-  ([Runtime model](architecture.md#runtime-model)). Merging them saves a few lines next to the
-  no-gap, no-duplicate SSE guarantee.
+- **S4** Three "yield every N" mechanisms for replay. Done: `follow-log.ts` only pages through the
+  log and calls the `pace` it is given; the one yield rule is `yieldEvery`
+  (`composition/pace.ts`), given to `SpeechService`, the wait and the capture. `SseHub.pace` is
+  only backpressure.
 
 ## Keep as is
 

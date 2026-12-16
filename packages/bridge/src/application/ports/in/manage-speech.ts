@@ -35,8 +35,8 @@ export interface WatchOptions {
   session?: SessionFilter | undefined;
   /**
    * Called after each replayed entry. A promise pauses the replay until it resolves, so a long
-   * replay can follow the reader's speed and let other work run (the SSE stream). Without it, the
-   * replay runs in one synchronous block.
+   * replay can follow the reader's speed (the SSE stream). The service also lets other work run
+   * now and then, whatever the reader does.
    */
   pace?: (() => Promise<void> | undefined) | undefined;
   /** A listener that throws after the replay paused ends the watch, and the error lands here. */
