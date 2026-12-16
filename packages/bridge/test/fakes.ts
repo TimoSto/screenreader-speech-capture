@@ -7,6 +7,7 @@ import { PortUnavailableError, type PortListener } from '../src/application/port
 import type { OperatorPrompt } from '../src/application/ports/out/operator-prompt.js';
 import type { SpeechEventBus } from '../src/application/ports/out/speech-event-bus.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
+import type { Pace } from '../src/application/ports/out/pace.js';
 import type {
   KillOutcome,
   ProcessExit,
@@ -73,8 +74,8 @@ export class MemoryConfigStore implements ConfigStore {
 
 /**
  * An event bus that delivers late: `publish` only queues, `flush()` delivers in publish order to
- * the listeners that were subscribed at publish time and still are. What the `SpeechEventBus`
- * contract allows, and what an asynchronous bus would do.
+ * the listeners that were subscribed at publish time and still are. It breaks the `SpeechEventBus`
+ * contract (delivery before `publish` returns): only for testing that `followLog` holds up anyway.
  */
 export class DeferredEventBus implements SpeechEventBus {
   readonly #listeners = new Set<SpeechListener>();
@@ -466,3 +467,6 @@ export function settle<T>(promise: Promise<T>) {
   );
   return result;
 }
+
+/** A `pace` that never pauses: the services' `pace` dependency for tests that don't care. */
+export const noPace = (): Pace => () => undefined;

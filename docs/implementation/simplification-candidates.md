@@ -14,7 +14,6 @@ Last checked against the code on 2026-12-05:
 |---|---|
 | S1 child services off by default | Open, valid, needs a decision |
 | S3 transcript string and listener copy | Not relevant: not worth doing |
-| S4 three "yield every N" mechanisms | Not relevant: the premise doesn't hold |
 | S6 simpler releases | Open, valid, needs a decision |
 | S7 drop the DTO mapping layer | Open, valid, needs a decision (suggestion: keep) |
 
@@ -78,12 +77,6 @@ Last checked against the code on 2026-12-05:
   the line below `debug`, so all that is saved is one short string per speech line, at the price of a
   level query on the `Logger` port. Without the copy, a listener that subscribes during a publish
   would also get the event being published.
-- **S4** Three "yield every N" mechanisms for replay. There are two, not three: `follow-log.ts` only
-  pages through the log and calls the `pace` it is given. `SseHub.pace` (backpressure and a yield
-  every 256 frames) and `yieldEvery` in `adapters/out/clock/yield-every.ts` (waits and captures) share only a
-  counter and a `setImmediate`, in layers that may not import each other
-  ([Runtime model](architecture.md#runtime-model)). Merging them saves a few lines next to the
-  no-gap, no-duplicate SSE guarantee.
 
 ## Keep as is
 

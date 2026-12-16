@@ -1,7 +1,7 @@
 import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeClock, speechLog } from '../../../test/fakes.js';
+import { FakeClock, speechLog, noPace } from '../../../test/fakes.js';
 import type { SpeechEvent } from '../../domain/speech-event.js';
 import type { WatchEvent } from '../ports/in/manage-speech.js';
 import { REPLAY_PAGE } from '../support/follow-log.js';
@@ -17,6 +17,7 @@ function setup(maxEntries = 100) {
     log: speechLog(events, maxEntries),
     events,
     clock,
+    pace: noPace,
   });
   return { speech, published };
 }
@@ -85,7 +86,7 @@ describe('SpeechService', () => {
     const log = speechLog(events);
     const published: SpeechEvent[] = [];
     events.subscribe((event) => published.push(event));
-    const speech = new SpeechService({ log, events, clock });
+    const speech = new SpeechService({ log, events, clock, pace: noPace });
     speech.record({ text: 'outside', voice: null, connectionId: 1, source: 'tcp' });
     log.startSession({ name: 'a', run: null, client: null, startedAt: new Date() });
     speech.record({ text: 'a1', voice: null, connectionId: 1, source: 'tcp' });
@@ -180,6 +181,64 @@ describe('SpeechService.watch with pace', () => {
     expect(seen).toEqual(texts.slice(0, REPLAY_PAGE + 1));
     await resume();
     expect(seen).toEqual(texts);
+  });
+
+  it('asks its own pace after each entry, also one the reader pauses on', async () => {
+    const events = new InProcessEventBus();
+    const ownCalls: number[] = [];
+    const speech = new SpeechService({
+      log: speechLog(events, 100),
+      events,
+      clock,
+      pace: () => () => void ownCalls.push(1),
+    });
+    say(speech, 'one', 'two');
+    const seen: string[] = [];
+    const { pace, resume } = pauser(1);
+    speech.watch(0, (event) => seen.push(show(event)), { pace });
+    expect(seen).toEqual(['one']);
+    // The reader paused the first entry; its own pace was asked as well, so its counter goes on.
+    expect(ownCalls).toHaveLength(1);
+    await resume();
+    expect(seen).toEqual(['one', 'two']);
+    expect(ownCalls).toHaveLength(2);
+  });
+
+  it.each(['reader', 'own'] as const)(
+    'waits for both when the reader pauses on an entry its own pace yields on (%s first)',
+    async (first) => {
+      const events = new InProcessEventBus();
+      const reader = pauser(1);
+      const own = pauser(1);
+      const speech = new SpeechService({
+        log: speechLog(events, 100),
+        events,
+        clock,
+        pace: () => own.pace,
+      });
+      say(speech, 'one', 'two');
+      const seen: string[] = [];
+      speech.watch(0, (event) => seen.push(show(event)), { pace: reader.pace });
+      const [one, other] = first === 'reader' ? [reader, own] : [own, reader];
+      await one.resume();
+      expect(seen).toEqual(['one']);
+      await other.resume();
+      expect(seen).toEqual(['one', 'two']);
+    },
+  );
+
+  it('yields by its own pace when the reader gives none', () => {
+    const events = new InProcessEventBus();
+    let own = 0;
+    const speech = new SpeechService({
+      log: speechLog(events, 100),
+      events,
+      clock,
+      pace: () => () => void own++,
+    });
+    say(speech, 'one', 'two', 'three');
+    speech.watch(0, () => undefined);
+    expect(own).toBe(3);
   });
 
   it('delivers entries added while paused once, in order, then follows live', async () => {

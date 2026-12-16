@@ -35,7 +35,6 @@ import { CaptureState } from '../src/domain/capture-state.js';
 import { DEFAULT_CONFIG } from '../src/domain/config/index.js';
 import type { SpeechEvent } from '../src/domain/speech-event.js';
 import {
-  DeferredEventBus,
   FakeClock,
   FakeHostCheck,
   FakePortListener,
@@ -52,59 +51,51 @@ import {
 import { fakeWin32 } from './fake-win32.js';
 import { busyPort, eventually, freePort } from './helpers.js';
 
-interface BusSubject {
-  bus: SpeechEventBus;
-  /** Delivers what the bus still holds back. */
-  deliver: () => void;
-}
-
 const session: SpeechEvent = { type: 'session', session: {} as never };
 const clear: SpeechEvent = { type: 'clear' };
 
-describe.each<[string, () => BusSubject]>([
-  ['InProcessEventBus', () => ({ bus: new InProcessEventBus(), deliver: () => undefined })],
-  [
-    'DeferredEventBus',
-    () => {
-      const bus = new DeferredEventBus();
-      return { bus, deliver: () => bus.flush() };
-    },
-  ],
+describe.each<[string, () => SpeechEventBus]>([
+  ['InProcessEventBus', () => new InProcessEventBus()],
 ])('SpeechEventBus contract: %s', (_name, setup) => {
   it('delivers every event published after the subscription, in publish order', () => {
-    const { bus, deliver } = setup();
+    const bus = setup();
     const seen: string[] = [];
     bus.publish(session);
     bus.subscribe((event) => seen.push(event.type));
     bus.publish(clear);
     bus.publish(session);
     bus.publish(clear);
-    deliver();
     expect(seen).toEqual(['clear', 'session', 'clear']);
   });
 
+  it('has delivered the event when publish returns', () => {
+    const bus = setup();
+    const seen: string[] = [];
+    bus.subscribe((event) => seen.push(event.type));
+    bus.publish(clear);
+    expect(seen).toEqual(['clear']);
+  });
+
   it('delivers nothing after unsubscribe', () => {
-    const { bus, deliver } = setup();
+    const bus = setup();
     const seen: string[] = [];
     const unsubscribe = bus.subscribe((event) => seen.push(event.type));
     unsubscribe();
     bus.publish(clear);
-    deliver();
     expect(seen).toEqual([]);
   });
 
   it('delivers nothing to a listener another one removed during the same event', () => {
-    const { bus, deliver } = setup();
+    const bus = setup();
     const seen: string[] = [];
     bus.subscribe(() => unsubscribe());
     const unsubscribe = bus.subscribe((event) => seen.push(event.type));
     bus.publish(clear);
-    deliver();
     expect(seen).toEqual([]);
   });
 
   it('delivers only later events to a listener added during an event', () => {
-    const { bus, deliver } = setup();
+    const bus = setup();
     const seen: string[] = [];
     let added = false;
     bus.subscribe(() => {
@@ -112,9 +103,7 @@ describe.each<[string, () => BusSubject]>([
       added = true;
     });
     bus.publish(session);
-    deliver();
     bus.publish(clear);
-    deliver();
     expect(seen).toEqual(['clear']);
   });
 });

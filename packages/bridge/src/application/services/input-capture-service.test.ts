@@ -9,12 +9,14 @@ import {
   RecordingInputInjector,
   speechLog,
   settle,
+  noPace,
   windowId,
 } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { InputCaptureResult } from '../ports/in/capture-input.js';
 import { shuttingDown } from '../support/abort.js';
+import type { Pace } from '../ports/out/pace.js';
 import { InputCaptureService } from './input-capture-service.js';
 import { InputQueue } from '../support/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
@@ -42,10 +44,10 @@ class SpeakingInjector extends RecordingInputInjector {
 
 let clock: FakeClock;
 
-function setup(maxEntries = 100) {
+function setup(maxEntries = 100, pace: () => Pace = noPace) {
   const events = new InProcessEventBus();
   const log = speechLog(events, maxEntries);
-  const speech = new SpeechService({ log, events, clock });
+  const speech = new SpeechService({ log, events, clock, pace: noPace });
   const injector = new SpeakingInjector(clock);
   const windows = new FakeWindowSystem();
   const logger = new MemoryLogger();
@@ -66,6 +68,7 @@ function setup(maxEntries = 100) {
     log,
     events,
     clock,
+    pace,
     shutdown: shutdown.signal,
   });
   const say = (text: string) =>
@@ -78,6 +81,23 @@ const texts = (result: InputCaptureResult | undefined) => result?.entries.map((e
 beforeEach(() => (clock = new FakeClock()));
 
 describe('InputCaptureService', () => {
+  // The timer runs during a paused replay, so speech the replay hasn't read yet is left out, even if
+  // it came before the deadline (docs/implementation/decisions.md#the-sse-replay-follows-the-reader).
+  it('answers with what its replay has read when time runs out while it is paused', async () => {
+    let resume: (() => void) | undefined;
+    const pauseOnce: Pace = () =>
+      resume ? undefined : new Promise<void>((resolve) => (resume = resolve));
+    const { captures, injector, say } = setup(100, () => pauseOnce);
+    injector.onTap = () => say('first');
+    const result = settle(captures.pressKeys({ keys: ['a'], capture: { quietForMs: 300 } }));
+    await clock.advance(200);
+    say('second');
+    await clock.advance(150);
+    resume?.();
+    await clock.advance(5000);
+    expect(texts(result.value)).toEqual(['first']);
+  });
+
   it.each([
     [
       'the client leaves',

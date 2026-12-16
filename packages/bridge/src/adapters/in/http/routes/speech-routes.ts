@@ -94,7 +94,7 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
         },
         {
           session: sessionParam(url),
-          // The replay follows the client's reading and lets speech capture run in between.
+          // The replay follows the client's reading.
           pace: () => stream().pace(),
           // The client reconnects with `Last-Event-ID` and gets the rest.
           onError: (error) => {

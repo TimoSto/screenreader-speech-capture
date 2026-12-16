@@ -3,6 +3,7 @@ import { SeqCursor } from '../../domain/seq-cursor.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type { WatchEvent, WatchListener } from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
+import type { Pace } from '../ports/out/pace.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason } from './abort.js';
 
@@ -14,7 +15,7 @@ export interface FollowOptions {
    * Called after each replayed entry. A promise pauses the replay until it resolves. Without it,
    * the replay runs in one synchronous block.
    */
-  pace?: (() => Promise<void> | undefined) | undefined;
+  pace?: Pace | undefined;
   /**
    * Called once, when the listener has had everything that was buffered when the follow started
    * (without `since`: after `position`). Speech that arrives during a paused replay doesn't put it
@@ -56,8 +57,8 @@ export function followLog(
   // Subscribed before the replay reads anything, so every entry is either in the log when the
   // replay reads it, or published afterwards and delivered by the bus. While replaying, live
   // entries are skipped: the replay reads them from the log, in order. After it, the cursor drops
-  // an entry the replay already read but the bus delivers late. That holds for any bus that
-  // delivers in publish order, at once or later (the `SpeechEventBus` contract).
+  // an entry the replay already read. That holds for any bus that delivers in publish order, even a
+  // late one, which the `SpeechEventBus` contract rules out.
   let stale = staleSince === 'replay' && requested !== null && requested > log.headSeq;
   const since = stale ? 0 : requested;
   const cursor = new SeqCursor(since ?? Number.NEGATIVE_INFINITY);
@@ -142,7 +143,7 @@ export interface Until {
   sessionId: number | null | undefined;
   /** Ends the follow, which then rejects with the signal's reason. */
   signal: AbortSignal;
-  pace?: FollowOptions['pace'];
+  pace?: Pace | undefined;
   /** The ms left from now, asked whenever the timer starts. */
   timeLeft: () => number;
   /**

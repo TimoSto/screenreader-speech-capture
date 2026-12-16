@@ -35,11 +35,14 @@ export interface WatchOptions {
   session?: SessionFilter | undefined;
   /**
    * Called after each replayed entry. A promise pauses the replay until it resolves, so a long
-   * replay can follow the reader's speed and let other work run (the SSE stream). Without it, the
-   * replay runs in one synchronous block.
+   * replay can follow the reader's speed (the SSE stream). The service also lets other work run
+   * now and then, whatever the reader does.
    */
   pace?: (() => Promise<void> | undefined) | undefined;
-  /** A listener that throws after the replay paused ends the watch, and the error lands here. */
+  /**
+   * A listener that throws after the replay paused ends the watch, and the error lands here. Without
+   * `onError` it is lost. Until the first pause, `watch` itself throws it.
+   */
   onError?: ((error: unknown) => void) | undefined;
 }
 
@@ -59,10 +62,11 @@ export interface ManageSpeech {
    * follows it. Without `since`, the first event is `position`. Throws `not-found` for an
    * unknown session, before calling `listener`.
    *
-   * With `pace`, the replay may go on after `watch` returns. It reads the buffer until it has
-   * caught up, then follows the new events, still with nothing missed or repeated. `clear` and
-   * `session` events that happen meanwhile come between the replayed entries, and a `truncated`
-   * event comes again if entries were dropped while the replay was paused.
+   * The replay may go on after `watch` returns, with or without `pace`: a long one pauses to let
+   * other work run. It reads the buffer until it has caught up, then follows the new events, still
+   * with nothing missed or repeated. `clear` and `session` events that happen meanwhile come between
+   * the replayed entries, and a `truncated` event comes again if entries were dropped while the
+   * replay was paused.
    */
   watch(since: number | null, listener: WatchListener, options?: WatchOptions): () => void;
   /**

@@ -43,8 +43,8 @@ export function buildSpeech(options: SpeechCoreOptions): SpeechCore {
     events,
     transcript: log.for('speech-capture', { channel: 'speech' }),
   }).start();
-  const speech = new SpeechService({ log: speechLog, events, clock });
-  // `pace`: searching a long buffer pauses now and then, so speech capture can run in between
+  const speech = new SpeechService({ log: speechLog, events, clock, pace: replayPace });
+  // `pace`: reading a long buffer pauses now and then, so speech capture can run in between
   // (docs/usage/http-api.md, `/speech/wait`).
   const waits = new WaitForSpeechService({
     log: speechLog,

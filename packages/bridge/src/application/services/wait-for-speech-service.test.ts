@@ -2,19 +2,19 @@ import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bu
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { getEventListeners } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeClock, speechLog, settle } from '../../../test/fakes.js';
+import { FakeClock, speechLog, settle, noPace } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
 import { shuttingDown } from '../support/abort.js';
-import type { FollowOptions } from '../support/follow-log.js';
+import type { Pace } from '../ports/out/pace.js';
 import { SpeechService } from './speech-service.js';
 import { WaitForSpeechService } from './wait-for-speech-service.js';
 
 let clock: FakeClock;
 
-function setup(maxEntries = 100, pace?: () => FollowOptions['pace']) {
+function setup(maxEntries = 100, pace: () => Pace = noPace) {
   const events = new InProcessEventBus();
   const log = speechLog(events, maxEntries);
-  const speech = new SpeechService({ log, events, clock });
+  const speech = new SpeechService({ log, events, clock, pace: noPace });
   const shutdown = new AbortController();
   const waits = new WaitForSpeechService({
     log,

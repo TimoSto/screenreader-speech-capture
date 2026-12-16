@@ -9,9 +9,10 @@ import {
   type WaitResult,
 } from '../ports/in/wait-for-speech.js';
 import type { Clock } from '../ports/out/clock.js';
+import type { Pace } from '../ports/out/pace.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { abortReason, linkSignals } from '../support/abort.js';
-import { followUntil, type FollowOptions } from '../support/follow-log.js';
+import { followUntil } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
 
 interface WaitForSpeechServiceDeps {
@@ -20,11 +21,10 @@ interface WaitForSpeechServiceDeps {
   /** Times the wait out, counting from the end of the look through the buffer. */
   clock: Pick<Clock, 'sleep'>;
   /**
-   * A new `pace` for each wait's look through the buffer (see `FollowOptions`), so a long buffer
-   * lets speech capture and other requests run in between. Without it, the look is one
-   * synchronous block.
+   * A new `pace` for each wait's look through the buffer (see `Pace`), so a long buffer
+   * lets speech capture and other requests run in between.
    */
-  pace?: (() => FollowOptions['pace']) | undefined;
+  pace: () => Pace;
   /** Aborts when the bridge shuts down, with the error pending and later waits get. */
   shutdown: AbortSignal;
 }
@@ -67,7 +67,7 @@ export class WaitForSpeechService implements WaitForSpeech {
           since,
           sessionId,
           signal: stop.signal,
-          pace: this.#deps.pace?.(),
+          pace: this.#deps.pace(),
           timeLeft: () => timeoutMs,
           // So a short timeout can't cut the paced look through the buffer short and miss a match.
           startTimer: 'caught up',

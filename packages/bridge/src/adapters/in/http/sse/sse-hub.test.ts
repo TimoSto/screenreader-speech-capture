@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import type http from 'node:http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SseHub, YIELD_EVERY } from './sse-hub.js';
+import { SseHub } from './sse-hub.js';
 
 /** A response whose client reads nothing: every written byte stays buffered. */
 class StalledResponse extends EventEmitter {
@@ -87,11 +87,11 @@ describe('SseHub', () => {
       return done;
     };
 
-    it('goes on at once while the client reads, and lets other work run now and then', async () => {
+    it('goes on at once while the client reads', () => {
       const { stream } = open(new SseHub({ pingMs: 100_000, maxBufferedBytes: 1000 }));
-      const paces = Array.from({ length: YIELD_EVERY }, () => stream.pace());
-      expect(paces.slice(0, -1).every((pace) => pace === undefined)).toBe(true);
-      expect(await settled(paces.at(-1))).toBe(true);
+      expect(
+        Array.from({ length: 1000 }, () => stream.pace()).every((pace) => pace === undefined),
+      ).toBe(true);
     });
 
     it('waits until the client has read what was written', async () => {
