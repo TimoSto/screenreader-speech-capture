@@ -16,6 +16,7 @@ import type { AppError } from '../../domain/errors.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { InputCaptureResult } from '../ports/in/capture-input.js';
 import { shuttingDown } from '../support/abort.js';
+import type { Pace } from '../support/follow-log.js';
 import { InputCaptureService } from './input-capture-service.js';
 import { InputQueue } from '../support/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
@@ -43,7 +44,7 @@ class SpeakingInjector extends RecordingInputInjector {
 
 let clock: FakeClock;
 
-function setup(maxEntries = 100) {
+function setup(maxEntries = 100, pace: () => Pace = noPace) {
   const events = new InProcessEventBus();
   const log = speechLog(events, maxEntries);
   const speech = new SpeechService({ log, events, clock, pace: noPace });
@@ -67,7 +68,7 @@ function setup(maxEntries = 100) {
     log,
     events,
     clock,
-    pace: noPace,
+    pace,
     shutdown: shutdown.signal,
   });
   const say = (text: string) =>
@@ -80,6 +81,23 @@ const texts = (result: InputCaptureResult | undefined) => result?.entries.map((e
 beforeEach(() => (clock = new FakeClock()));
 
 describe('InputCaptureService', () => {
+  it('records no entry twice when time runs out while its replay is paused', async () => {
+    let resume: (() => void) | undefined;
+    const pauseOnce: Pace = () =>
+      resume ? undefined : new Promise<void>((resolve) => (resume = resolve));
+    const { captures, injector, say } = setup(100, () => pauseOnce);
+    injector.onTap = () => say('first');
+    const result = settle(captures.pressKeys({ keys: ['a'], capture: { quietForMs: 300 } }));
+    await clock.advance(200);
+    say('second');
+    await clock.advance(150);
+    resume?.();
+    await clock.advance(5000);
+    const seqs = result.value?.entries.map((entry) => entry.seq) ?? [];
+    expect(seqs).not.toEqual([]);
+    expect(seqs).toEqual([...new Set(seqs)]);
+  });
+
   it.each([
     [
       'the client leaves',

@@ -22,7 +22,7 @@ interface SpeechServiceDeps {
   clock: Pick<Clock, 'now'>;
   /**
    * A new `pace` for each watch, so a long replay lets other work run (speech capture): the one
-   * rule for waits, captures and watches. A reader's own `pace` (backpressure) goes first.
+   * rule for waits, captures and watches. It applies on top of a reader's own `pace` (backpressure).
    */
   pace: () => Pace;
 }
@@ -62,11 +62,13 @@ export class SpeechService implements RecordSpeech, ManageSpeech {
     const sessionId = this.#deps.log.resolveFilter(options.session);
     const own = this.#deps.pace();
     const reader = options.pace;
-    // Both are asked after each entry, so the yield counts every entry, paused or not.
+    // Both are asked after each entry, and both are waited for: the reader's pause may end without
+    // other work having run (`drain` can come before any I/O), so it doesn't replace the yield.
     const pace: Pace = reader
       ? () => {
           const paused = reader();
           const yielded = own();
+          if (paused && yielded) return Promise.all([paused, yielded]).then(() => undefined);
           return paused ?? yielded;
         }
       : own;

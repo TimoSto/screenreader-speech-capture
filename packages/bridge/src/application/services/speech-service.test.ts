@@ -204,6 +204,29 @@ describe('SpeechService.watch with pace', () => {
     expect(ownCalls).toHaveLength(2);
   });
 
+  it.each(['reader', 'own'] as const)(
+    'waits for both when the reader pauses on an entry its own pace yields on (%s first)',
+    async (first) => {
+      const events = new InProcessEventBus();
+      const reader = pauser(1);
+      const own = pauser(1);
+      const speech = new SpeechService({
+        log: speechLog(events, 100),
+        events,
+        clock,
+        pace: () => own.pace,
+      });
+      say(speech, 'one', 'two');
+      const seen: string[] = [];
+      speech.watch(0, (event) => seen.push(show(event)), { pace: reader.pace });
+      const [one, other] = first === 'reader' ? [reader, own] : [own, reader];
+      await one.resume();
+      expect(seen).toEqual(['one']);
+      await other.resume();
+      expect(seen).toEqual(['one', 'two']);
+    },
+  );
+
   it('yields by its own pace when the reader gives none', () => {
     const events = new InProcessEventBus();
     let own = 0;

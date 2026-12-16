@@ -62,8 +62,8 @@ export function followLog(
   // Subscribed before the replay reads anything, so every entry is either in the log when the
   // replay reads it, or published afterwards and delivered by the bus. While replaying, live
   // entries are skipped: the replay reads them from the log, in order. After it, the cursor drops
-  // an entry the replay already read but the bus delivers late. That holds for any bus that
-  // delivers in publish order, at once or later (the `SpeechEventBus` contract allows both).
+  // an entry the replay already read. That holds for any bus that delivers in publish order, even a
+  // late one, which the `SpeechEventBus` contract rules out.
   let stale = staleSince === 'replay' && requested !== null && requested > log.headSeq;
   const since = stale ? 0 : requested;
   const cursor = new SeqCursor(since ?? Number.NEGATIVE_INFINITY);
@@ -179,9 +179,6 @@ export function followUntil(
     let done = false;
     let timer: AbortController | undefined;
     let stop: (() => void) | undefined;
-    /** The newest entry `onEvent` has seen, and whether the replay has caught up. */
-    let lastSeq = since ?? deps.log.headSeq;
-    let caughtUp = false;
     const finish = () => {
       done = true;
       stop?.();
@@ -199,21 +196,6 @@ export function followUntil(
       reject(toError(error));
     };
     const onAbort = () => fail(abortReason(signal));
-    const handle = (event: WatchEvent) => {
-      if (done) return;
-      if (event.type === 'entry') lastSeq = event.entry.seq;
-      const step = onEvent(event);
-      if (step === 'done') succeed('done');
-      else if (step === 'rearm') arm();
-    };
-    /** Hands `onEvent` the entries recorded after the last one it saw, without waiting. */
-    const lookAgain = () => {
-      try {
-        followLog(deps, { since: lastSeq, sessionId }, handle)();
-      } catch (error) {
-        fail(error);
-      }
-    };
     const arm = () => {
       if (done) return;
       timer?.abort();
@@ -221,10 +203,7 @@ export function followUntil(
       timer = own;
       deps.clock.sleep(Math.max(0, timeLeft()), own.signal).then(
         () => {
-          if (timer !== own) return;
-          // The bus may deliver late: read what the log holds before giving up.
-          if (caughtUp) lookAgain();
-          if (!done && timer === own) succeed('timeout');
+          if (timer === own) succeed('timeout');
         },
         () => {
           // Re-armed, or ended before the time ran out.
@@ -236,14 +215,17 @@ export function followUntil(
     try {
       // `onEvent` may say `done` before `followLog` returns, when `stop` is not set yet: the check
       // after the call covers that.
-      stop = followLog(deps, { since, sessionId }, handle, {
-        pace,
-        onCaughtUp: () => {
-          caughtUp = true;
-          if (startTimer === 'caught up') arm();
+      stop = followLog(
+        deps,
+        { since, sessionId },
+        (event) => {
+          if (done) return;
+          const step = onEvent(event);
+          if (step === 'done') succeed('done');
+          else if (step === 'rearm') arm();
         },
-        onError: fail,
-      });
+        { pace, onCaughtUp: startTimer === 'caught up' ? arm : undefined, onError: fail },
+      );
       if (done) stop();
     } catch (error) {
       fail(error);

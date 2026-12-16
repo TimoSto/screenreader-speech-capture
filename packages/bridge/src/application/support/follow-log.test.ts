@@ -9,7 +9,10 @@ import { followLog } from './follow-log.js';
 let clock: FakeClock;
 beforeEach(() => (clock = new FakeClock()));
 
-/** The buses the `SpeechEventBus` contract allows: one that delivers at once, one that delivers late. */
+/**
+ * The bus the `SpeechEventBus` contract asks for, and a late one: the replay must not depend on when
+ * the bus delivers.
+ */
 const buses: [string, () => SpeechEventBus & { flush(): void }][] = [
   ['the in-process bus', () => Object.assign(new InProcessEventBus(), { flush: () => {} })],
   ['a bus that delivers late', () => new DeferredEventBus()],
