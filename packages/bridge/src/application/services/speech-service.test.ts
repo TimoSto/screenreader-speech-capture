@@ -183,7 +183,7 @@ describe('SpeechService.watch with pace', () => {
     expect(seen).toEqual(texts);
   });
 
-  it('lets other work run by its own pace, and follows the reader first', async () => {
+  it('asks its own pace after each entry, also one the reader pauses on', async () => {
     const events = new InProcessEventBus();
     const ownCalls: number[] = [];
     const speech = new SpeechService({

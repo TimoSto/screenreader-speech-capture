@@ -81,7 +81,9 @@ const texts = (result: InputCaptureResult | undefined) => result?.entries.map((e
 beforeEach(() => (clock = new FakeClock()));
 
 describe('InputCaptureService', () => {
-  it('records no entry twice when time runs out while its replay is paused', async () => {
+  // The timer runs during a paused replay, so speech the replay hasn't read yet is left out, even if
+  // it came before the deadline (docs/implementation/decisions.md#the-sse-replay-follows-the-reader).
+  it('answers with what its replay has read when time runs out while it is paused', async () => {
     let resume: (() => void) | undefined;
     const pauseOnce: Pace = () =>
       resume ? undefined : new Promise<void>((resolve) => (resume = resolve));
@@ -93,9 +95,7 @@ describe('InputCaptureService', () => {
     await clock.advance(150);
     resume?.();
     await clock.advance(5000);
-    const seqs = result.value?.entries.map((entry) => entry.seq) ?? [];
-    expect(seqs).not.toEqual([]);
-    expect(seqs).toEqual([...new Set(seqs)]);
+    expect(texts(result.value)).toEqual(['first']);
   });
 
   it.each([
