@@ -1,4 +1,5 @@
 import {
+  LISTEN_HOST_FIELDS,
   applyPatch,
   configFields,
   mergePatch,
@@ -43,7 +44,7 @@ export function warnPinned(
 
 /** Rejects a changed host this machine can't listen on: the next start would fail on it. */
 async function checkHosts(hostCheck: HostCheck, changes: ConfigPatch, base: Config) {
-  for (const field of ['tcp.host', 'http.host'] as const) {
+  for (const field of LISTEN_HOST_FIELDS) {
     const host = configFields(changes).get(field);
     if (typeof host !== 'string' || host === configFields(base).get(field)) continue;
     const problem = await hostCheck.cannotListen(host);

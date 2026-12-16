@@ -155,4 +155,31 @@ describe('ServiceProxy.upgrade', () => {
     });
     expect(accepted[0]?.destroyed).toBe(true);
   });
+
+  it('closes the client connection when the service closes the tunnel', async () => {
+    const accepted: net.Socket[] = [];
+    const port = await listening(net.createServer((socket) => accepted.push(socket)));
+    const proxy = new ServiceProxy(
+      [{ name: 'pw', path: '/pw', upstreamPath: '/', scheme: 'ws', target: () => ({ port }) }],
+      new MemoryLogger(),
+    );
+    // Like a client that keeps its side open: it only closes when the proxy destroys it.
+    const client = new PassThrough({ autoDestroy: false });
+    const req = { method: 'GET', rawHeaders: ['Upgrade', 'websocket'] } as http.IncomingMessage;
+
+    const route = proxy.match('/pw');
+    if (route?.scheme !== 'ws') throw new Error('/pw is not a ws route');
+    const failures: unknown[] = [];
+    route.upgrade(req, client, Buffer.alloc(0), new URL('http://x/pw'), (e) => failures.push(e));
+    await vi.waitFor(() => expect(accepted).toHaveLength(1));
+    // The handshake has arrived, so the tunnel is up.
+    await once(accepted[0]!, 'data');
+    expect(client.destroyed).toBe(false);
+
+    // A normal close, not a reset: no `error` on the proxy's side ends the client's socket.
+    accepted[0]!.end();
+
+    await vi.waitFor(() => expect(client.destroyed).toBe(true));
+    expect(failures).toEqual([]);
+  });
 });

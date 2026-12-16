@@ -264,8 +264,10 @@ through the `SendNativeInput` in-port).
 - Persistent storage (for example SQLite) would add a driven port that the services write each
   `SpeechLog` change to, with the log staying the owner of the rules
   ([decisions](decisions.md#the-speech-log-owns-the-buffer-and-session-rules)).
-- A different screen reader capture (for example an NVDA add-on instead of SAPI) is a new
-  driving adapter calling `RecordSpeech` and `TrackCapture`.
+- A different screen reader capture (for example an NVDA add-on instead of SAPI) is not just a new
+  driving adapter calling `RecordSpeech` and `TrackCapture`: the status and the config have one
+  `tcp` listener, and `source` allows only `'tcp'`. The status would have to change first
+  ([decision](decisions.md#the-socket-voice-stays-the-only-capture-source)).
 - A different input method (for example direct `SendInput` through FFI, or the hypervisor's
   keyboard API) is a new `InputInjector`.
 

@@ -38,9 +38,6 @@ const HOP_BY_HOP = new Set([
  * tunnel between the two sockets.
  */
 export class ServiceProxy implements PassThrough {
-  /** Open WebSocket tunnels, both sockets of each. `closeTunnels()` ends them on shutdown. */
-  readonly #tunnels = new Set<Duplex>();
-
   readonly #logger: Logger;
   readonly routes: readonly PassThroughRoute[];
 
@@ -52,10 +49,6 @@ export class ServiceProxy implements PassThrough {
   /** The route for a request path, `undefined` if it isn't one of the services. */
   match(pathname: string): PassThroughRoute | undefined {
     return this.routes.find((route) => route.path === pathname);
-  }
-
-  closeTunnels(): void {
-    for (const socket of this.#tunnels) socket.destroy();
   }
 
   /**
@@ -141,7 +134,8 @@ export class ServiceProxy implements PassThrough {
       connected = true;
       upstream.write(`${lines.join('\r\n')}\r\n\r\n`);
       if (head.length > 0) upstream.write(head);
-      this.#track(socket, upstream);
+      // The tunnel ends with either side. The server ends the client's socket on shutdown.
+      upstream.once('close', () => socket.destroy());
       socket.pipe(upstream).pipe(socket);
     });
     upstream.on('error', (error) => {
@@ -181,19 +175,5 @@ export class ServiceProxy implements PassThrough {
   #unreachable(route: ProxyRoute, error: Error): AppError {
     this.#logger.warn(`${route.name}: request failed: ${error.message}`);
     return new AppError('unavailable', `${route.name} did not answer: ${error.message}`);
-  }
-
-  /** Keeps both sockets of a tunnel until either closes, then closes the other. */
-  #track(client: Duplex, upstream: Duplex): void {
-    const end = () => {
-      this.#tunnels.delete(client);
-      this.#tunnels.delete(upstream);
-      client.destroy();
-      upstream.destroy();
-    };
-    this.#tunnels.add(client);
-    this.#tunnels.add(upstream);
-    client.once('close', end);
-    upstream.once('close', end);
   }
 }
