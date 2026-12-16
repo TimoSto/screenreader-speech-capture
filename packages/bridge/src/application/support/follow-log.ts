@@ -22,6 +22,12 @@ export interface FollowOptions {
    * off. It can come before `followLog` returns, and mustn't throw.
    */
   onCaughtUp?: (() => void) | undefined;
+  /**
+   * Called once, when the replay is over: the listener has had everything in the log, also what came
+   * during a pause, and gets new entries as they are published. It can come before `followLog`
+   * returns, and mustn't throw.
+   */
+  onLive?: (() => void) | undefined;
   /** A listener that throws after the replay paused ends the follow, and the error lands here. */
   onError?: ((error: unknown) => void) | undefined;
 }
@@ -51,7 +57,7 @@ export function followLog(
     staleSince?: 'wait' | 'replay';
   },
   listener: WatchListener,
-  { pace, onCaughtUp, onError }: FollowOptions = {},
+  { pace, onCaughtUp, onLive, onError }: FollowOptions = {},
 ): () => void {
   const { log, events } = deps;
   // Subscribed before the replay reads anything, so every entry is either in the log when the
@@ -81,6 +87,7 @@ export function followLog(
   if (since === null) {
     listener({ type: 'position', seq: log.headSeq });
     onCaughtUp?.();
+    onLive?.();
     return stop;
   }
   /** The newest `seq` buffered at the start: the replay has caught up once it is past it. */
@@ -108,6 +115,7 @@ export function followLog(
         replaying = false;
         // For a replay that never got to `head`: another session's entry, or dropped meanwhile.
         reportCaughtUp();
+        onLive?.();
         return undefined;
       }
     }
@@ -148,7 +156,7 @@ export interface Until {
   timeLeft: () => number;
   /**
    * When the timer first starts: `at once`, or once the follow has `caught up` (see
-   * `FollowOptions.onCaughtUp`), so a short time can't cut a paced replay short.
+   * `FollowOptions.onCaughtUp`), so a short time isn't used up by a paced replay.
    */
   startTimer: 'at once' | 'caught up';
 }
@@ -159,6 +167,10 @@ export type UntilStep = 'done' | 'rearm' | undefined;
 /**
  * {@link followLog} until `onEvent` says `done`, the time runs out (`timeout`) or the signal
  * aborts. Nothing is listening or running any more once it has settled.
+ *
+ * Time that runs out while the replay is paused ends the follow only once the replay is over, so
+ * `onEvent` has had every entry recorded before that. It may also get entries recorded after it:
+ * an `onEvent` that minds says `done` to them.
  */
 export function followUntil(
   deps: {
@@ -172,6 +184,9 @@ export function followUntil(
   if (signal.aborted) return Promise.reject(abortReason(signal));
   return new Promise((resolve, reject) => {
     let done = false;
+    let live = false;
+    /** The time ran out during the replay. */
+    let expired = false;
     let timer: AbortController | undefined;
     let stop: (() => void) | undefined;
     const finish = () => {
@@ -196,9 +211,12 @@ export function followUntil(
       timer?.abort();
       const own = new AbortController();
       timer = own;
+      expired = false;
       deps.clock.sleep(Math.max(0, timeLeft()), own.signal).then(
         () => {
-          if (timer === own) succeed('timeout');
+          if (timer !== own) return;
+          if (live) succeed('timeout');
+          else expired = true;
         },
         () => {
           // Re-armed, or ended before the time ran out.
@@ -219,7 +237,15 @@ export function followUntil(
           if (step === 'done') succeed('done');
           else if (step === 'rearm') arm();
         },
-        { pace, onCaughtUp: startTimer === 'caught up' ? arm : undefined, onError: fail },
+        {
+          pace,
+          onCaughtUp: startTimer === 'caught up' ? arm : undefined,
+          onLive: () => {
+            live = true;
+            if (expired) succeed('timeout');
+          },
+          onError: fail,
+        },
       );
       if (done) stop();
     } catch (error) {

@@ -81,21 +81,61 @@ const texts = (result: InputCaptureResult | undefined) => result?.entries.map((e
 beforeEach(() => (clock = new FakeClock()));
 
 describe('InputCaptureService', () => {
-  // The timer runs during a paused replay, so speech the replay hasn't read yet is left out, even if
-  // it came before the deadline (docs/implementation/decisions.md#the-sse-replay-follows-the-reader).
-  it('answers with what its replay has read when time runs out while it is paused', async () => {
-    let resume: (() => void) | undefined;
-    const pauseOnce: Pace = () =>
-      resume ? undefined : new Promise<void>((resolve) => (resume = resolve));
-    const { captures, injector, say } = setup(100, () => pauseOnce);
-    injector.onTap = () => say('first');
-    const result = settle(captures.pressKeys({ keys: ['a'], capture: { quietForMs: 300 } }));
-    await clock.advance(200);
-    say('second');
-    await clock.advance(150);
-    resume?.();
-    await clock.advance(5000);
-    expect(texts(result.value)).toEqual(['first']);
+  describe('when time runs out while its replay is paused', () => {
+    /** A capture (`quietForMs: 300`) of 'first', whose replay pauses after it until `resume()`. */
+    async function paused() {
+      let resume: (() => void) | undefined;
+      const pauseOnce: Pace = () =>
+        resume ? undefined : new Promise<void>((resolve) => (resume = resolve));
+      const { captures, injector, say, shutdown } = setup(100, () => pauseOnce);
+      injector.onTap = () => say('first');
+      const result = settle(captures.pressKeys({ keys: ['a'], capture: { quietForMs: 300 } }));
+      await clock.advance(200);
+      return { result, say, shutdown, resume: () => resume?.() };
+    }
+
+    it('reads the speech from before the deadline, then waits for its silence', async () => {
+      const { result, say, resume } = await paused();
+      say('second');
+      await clock.advance(150);
+      expect(result.done).toBe(false);
+      resume();
+      await clock.advance(0);
+      say('third');
+      await clock.advance(299);
+      expect(result.done).toBe(false);
+      await clock.advance(1);
+      expect(result.value).toMatchObject({ status: 'silent' });
+      expect(texts(result.value)).toEqual(['first', 'second', 'third']);
+    });
+
+    it('leaves out speech from after the silence', async () => {
+      const { result, say, resume } = await paused();
+      await clock.advance(150);
+      say('too late');
+      resume();
+      await clock.advance(0);
+      expect(result.value).toMatchObject({ status: 'silent' });
+      expect(texts(result.value)).toEqual(['first']);
+    });
+
+    it('answers as soon as the replay is over when nothing else came', async () => {
+      const { result, resume } = await paused();
+      await clock.advance(150);
+      expect(result.done).toBe(false);
+      resume();
+      await clock.advance(0);
+      expect(result.value).toMatchObject({ status: 'silent' });
+      expect(texts(result.value)).toEqual(['first']);
+    });
+
+    it('still ends at once when the bridge shuts down', async () => {
+      const { result, shutdown } = await paused();
+      await clock.advance(150);
+      shutdown.abort(shuttingDown());
+      await clock.advance(0);
+      expect((result.error as AppError).kind).toBe('unavailable');
+    });
   });
 
   it.each([

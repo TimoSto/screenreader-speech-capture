@@ -9,8 +9,8 @@ import type { SpeechEvent, SpeechListener } from '../../../domain/speech-event.j
  *
  * Delivery is synchronous: the listeners have had the event by the time `publish` returns. Waits
  * and captures that follow the live events rely on it when their time runs out: a bus that delivered
- * late could make them answer without an entry recorded before the deadline. It doesn't cover a
- * paused replay, which skips live events and reads them from the log when it goes on.
+ * late could make them answer without an entry recorded before the deadline. (While their replay is
+ * paused they don't: they read what came meanwhile from the log before they answer.)
  */
 export interface SpeechEventBus {
   publish(event: SpeechEvent): void;
