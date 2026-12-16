@@ -1,5 +1,6 @@
 import {
   DEFAULT_CONFIG,
+  LISTEN_HOST_FIELDS,
   configFields,
   mergeConfig,
   settingsOf,
@@ -33,7 +34,7 @@ export async function fallBackFromUnusableHosts(
   const saved = configFields(file);
   const warnings: string[] = [];
   let result = config;
-  for (const field of ['tcp.host', 'http.host'] as const) {
+  for (const field of LISTEN_HOST_FIELDS) {
     if (pinned.has(field) || !saved.has(field)) continue;
     const section = field === 'tcp.host' ? 'tcp' : 'http';
     const host = config[section].host;

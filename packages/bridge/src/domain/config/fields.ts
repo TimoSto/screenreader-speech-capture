@@ -47,6 +47,12 @@ export function overriddenFields(
 }
 
 /** A setting's value as text, for log lines and for comparing values. */
+/** The settings that name an address the bridge listens on: a saved one may not be usable here. */
+export const LISTEN_HOST_FIELDS = [
+  'tcp.host',
+  'http.host',
+] as const satisfies readonly ConfigField[];
+
 export const showSetting = (value: unknown) => JSON.stringify(value);
 
 /** Whether two setting values are the same (deep, by their JSON text). */

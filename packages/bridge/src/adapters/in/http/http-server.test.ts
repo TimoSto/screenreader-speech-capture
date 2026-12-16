@@ -168,7 +168,6 @@ describe('HttpServer', () => {
         const passThrough: PassThrough = {
           routes: [route],
           match: (pathname) => (pathname === '/ws' ? route : undefined),
-          closeTunnels: () => undefined,
         };
         const { http } = server(waiting, passThrough);
         const port = await http.start(settings);
@@ -352,7 +351,6 @@ describe('HttpServer', () => {
       const proxy: PassThrough = {
         routes: [route],
         match: (pathname) => (pathname === route.path ? route : undefined),
-        closeTunnels: () => calls.push('closeTunnels'),
       };
       return { proxy, calls };
     }
@@ -425,14 +423,6 @@ describe('HttpServer', () => {
       const answer = await handshake(port, '/svc');
       expect(answer).toMatch(/^HTTP\/1\.1 503/);
       expect(answer).toContain('SERVICE_UNAVAILABLE');
-    });
-
-    it('closes the tunnels when it stops', async () => {
-      const { proxy, calls } = fakeProxy('ws');
-      const { http } = server(undefined, proxy);
-      await http.start(settings);
-      await http.stop();
-      expect(calls).toEqual(['closeTunnels']);
     });
   });
 });

@@ -10,7 +10,7 @@ import { createLogging } from './logging.js';
 import type { ListenHostCheck } from '../adapters/out/net/listen-host-check.js';
 
 /** The settings the bridge starts with, and the log and config file they came with. */
-export interface StartupConfig {
+export interface LoadedStartup {
   /** The configuration to use: the loaded one, without a saved host this machine can't bind. */
   config: Config;
   /** What was loaded, with what came from flags and environment variables. */
@@ -29,7 +29,7 @@ export interface StartupConfig {
 export async function loadStartupConfig(
   options: BridgeOptions,
   terminal: Terminal,
-): Promise<StartupConfig> {
+): Promise<LoadedStartup> {
   const { store, hostCheck, bootstrap } = openConfig(
     options.configFile,
     options.replacements?.configStore,

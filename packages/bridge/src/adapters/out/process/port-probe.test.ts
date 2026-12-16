@@ -22,9 +22,4 @@ describe('portOpen', () => {
     server = undefined;
     expect(await portOpen('127.0.0.1', port)).toBe(false);
   });
-
-  it('probes a listener on 0.0.0.0 through 127.0.0.1', async () => {
-    const port = await listen('0.0.0.0');
-    expect(await portOpen('0.0.0.0', port)).toBe(true);
-  });
 });

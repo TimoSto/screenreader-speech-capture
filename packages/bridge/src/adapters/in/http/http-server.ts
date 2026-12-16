@@ -162,9 +162,8 @@ export class HttpServer {
     this.#server = null;
     const closed = new Promise<void>((resolve) => server.close(() => resolve()));
     this.#sse.close();
-    // Upgraded sockets still count as the server's connections, so `close` waits for them.
-    this.#deps.passThrough?.closeTunnels();
-    // Refused handshakes and plain requests that came in as an upgrade: no tunnel owns them.
+    // Upgraded sockets still count as the server's connections, so `close` waits for them. Every
+    // one is tracked here (tunnels too): the proxy ends its upstream when the client socket closes.
     for (const socket of this.#upgradeSockets) socket.destroy();
     server.closeIdleConnections();
     const force = setTimeout(() => server.closeAllConnections(), CLOSE_GRACE_MS);

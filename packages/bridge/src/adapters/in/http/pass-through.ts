@@ -56,6 +56,4 @@ export interface PassThrough {
   readonly routes: readonly PassThroughRoute[];
   /** The route for a request path, `undefined` if it isn't one of them. */
   match(pathname: string): PassThroughRoute | undefined;
-  /** Ends the open tunnels: the server is stopping. */
-  closeTunnels(): void;
 }
