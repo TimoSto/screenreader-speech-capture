@@ -8,7 +8,12 @@ import {
 } from '../../domain/child-service.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { ProcessExit, ProcessRunner, RunningProcess } from '../ports/out/process-runner.js';
+import type {
+  KillOutcome,
+  ProcessExit,
+  ProcessRunner,
+  RunningProcess,
+} from '../ports/out/process-runner.js';
 import type { ProcessSupervisor } from '../contracts/process-supervisor.js';
 
 interface SupervisedServiceDeps {
@@ -78,10 +83,27 @@ export class SupervisedService implements ProcessSupervisor {
     const wasStopped = this.#run.state === 'stopped';
     this.#apply(this.#run.stopped());
     if (!wasStopped) this.#deps.logger.info(`${this.#deps.name} stopped`);
-    if (child) this.#track(child.kill());
+    if (child) void this.#kill(child);
     // Also what an earlier crash or the aborted preparation is still ending: the bridge exits
     // after this, which would leave those processes behind.
     await Promise.allSettled(this.#pending);
+  }
+
+  /**
+   * Ends `child` and its tree; `stop()` waits for it. A child that can't be ended is logged: the
+   * bridge says it stopped it, and the port stays taken.
+   */
+  #kill(child: RunningProcess): Promise<KillOutcome> {
+    const { name, logger } = this.#deps;
+    const killing = child.kill().then((outcome) => {
+      if (outcome === 'gave-up') {
+        const pid = child.pid === null ? '' : ` (pid ${child.pid})`;
+        logger.error(`${name}: could not end the process${pid}, it may still be running`);
+      }
+      return outcome;
+    });
+    this.#track(killing);
+    return killing;
   }
 
   #track(work: Promise<unknown>): void {
@@ -158,14 +180,16 @@ export class SupervisedService implements ProcessSupervisor {
     const { name, logger } = this.#deps;
     this.#child = child;
     let exited = false;
+    // Set once the run is given up without the child's exit, which may never come.
+    let abandoned = false;
     // Why it ends, when the exit itself doesn't say (we killed it, or it never started).
     let cause: string | undefined;
     void child.exited.then(({ code, signal, failure }: ProcessExit) => {
       exited = true;
-      if (!current()) return;
+      if (!current() || abandoned) return;
       this.#child = null;
       // A child that dies leaves its own children behind: end them too.
-      this.#track(child.kill());
+      void this.#kill(child);
       if (failure !== undefined) {
         cause = `could not be started: ${failure}`;
         logger.error(`${name} ${cause}`);
@@ -186,9 +210,16 @@ export class SupervisedService implements ProcessSupervisor {
         const seconds = ((this.#now() - this.#launchedAt) / 1000).toFixed(1);
         logger.info(`${name} running (${seconds}s)`);
       } else {
-        cause = `did not open port ${settings.port} in time`;
+        const timedOut = `did not open port ${settings.port} in time`;
+        cause = timedOut;
         logger.error(`${name} ${cause}, killing it`);
-        this.#track(child.kill());
+        void this.#kill(child).then((outcome) => {
+          // The exit that would end the run may never come: count it as a crash now.
+          if (outcome !== 'gave-up' || exited || abandoned || !current()) return;
+          abandoned = true;
+          this.#child = null;
+          this.#crashed(null, timedOut);
+        });
       }
     });
   }

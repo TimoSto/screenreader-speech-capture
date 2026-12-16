@@ -7,7 +7,11 @@ import { PortUnavailableError, type PortListener } from '../src/application/port
 import type { OperatorPrompt } from '../src/application/ports/out/operator-prompt.js';
 import type { SpeechEventBus } from '../src/application/ports/out/speech-event-bus.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
-import type { ProcessExit, ProcessRunner } from '../src/application/ports/out/process-runner.js';
+import type {
+  KillOutcome,
+  ProcessExit,
+  ProcessRunner,
+} from '../src/application/ports/out/process-runner.js';
 import type { ProcessSupervisor } from '../src/application/contracts/process-supervisor.js';
 import type { ServiceState, ServiceStatus } from '../src/domain/child-service.js';
 import { SpeechLog } from '../src/domain/speech-log.js';
@@ -385,6 +389,8 @@ export class FakeProcess {
   kills = 0;
   /** `kill` resolves only once this does, if set. */
   holdKill: Promise<void> | undefined;
+  /** It can't be killed: `kill` gives up and the process runs on. */
+  stuck = false;
   ended = false;
   pid: number | null;
   readonly exited: Promise<ProcessExit>;
@@ -402,10 +408,11 @@ export class FakeProcess {
     this.#exit({ code: null, signal: null, ...exit });
   }
 
-  kill(): Promise<void> {
+  async kill(): Promise<KillOutcome> {
     this.kills++;
-    this.end({ signal: 'SIGKILL' });
-    return this.holdKill ?? Promise.resolve();
+    if (!this.stuck) this.end({ signal: 'SIGKILL' });
+    await this.holdKill;
+    return this.stuck ? 'gave-up' : 'ended';
   }
 }
 
