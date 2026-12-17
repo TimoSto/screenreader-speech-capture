@@ -1,24 +1,25 @@
 import { spawn } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
+import { MemoryLogger } from '../../../../test/fakes.js';
+import { loadExtendedKeyboard, loadWin32 } from './load-win32.js';
 import type { Win32 } from './win32.js';
-import { bindWin32, type KoffiApi } from './win32-bindings.js';
-import { bindExtendedKeyboard } from './win32-extended-keyboard.js';
 import { Win32ProcessTree } from './win32-process-tree.js';
 import { Win32WindowSystem } from './win32-window-system.js';
 
-/** Loads the real `koffi`, as the composition root does. */
-async function loadKoffi(): Promise<KoffiApi> {
-  const module = (await import('koffi')) as unknown as { default?: KoffiApi } & KoffiApi;
-  return module.default ?? module;
+/** The real bindings, loaded as the composition root does. */
+async function load(): Promise<Win32> {
+  const win32 = await loadWin32(new MemoryLogger());
+  if (!win32.ok) throw new Error(win32.reason);
+  return win32.value;
 }
 
 let bound: Promise<Win32> | undefined;
 
 /**
- * The real bindings, made once: koffi type names (`PROCESSENTRY32W`, `EnumWindowsProc`) are global
+ * Made once: koffi type names (`PROCESSENTRY32W`, `EnumWindowsProc`) are global
  * to the process, so a second `bindWin32` throws "Duplicate type name". The bridge binds once too.
  */
-const real = (): Promise<Win32> => (bound ??= loadKoffi().then(bindWin32));
+const real = (): Promise<Win32> => (bound ??= load());
 
 // The real Win32 calls through the real koffi: the unit tests only see fakes, so a wrong
 // signature or a missing symbol shows up here (docs/implementation/development.md#ci--releases).
@@ -63,7 +64,8 @@ describe.runIf(process.platform === 'win32')('Win32 through koffi (Windows only)
   });
 
   it('binds keybd_event for the extended keys without sending one', async () => {
-    const koffi = await loadKoffi();
-    expect(() => bindExtendedKeyboard(koffi)).not.toThrow();
+    const logger = new MemoryLogger();
+    expect(await loadExtendedKeyboard(logger)).toBeDefined();
+    expect(logger.lines).toEqual([]);
   });
 });
