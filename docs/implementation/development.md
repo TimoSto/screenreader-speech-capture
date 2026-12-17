@@ -124,6 +124,22 @@ project and links into `docs/`.
 - **Smoke test on a real VM:** NVDA + socket voice + Chrome, checking one focus announcement and one
   native screen reader command (`Insert+T`).
 
+### The load of a test run
+
+`pnpm test` is set up to leave a laptop usable (`vitest.shared.ts`, spread into every project):
+
+- **Node tests share their workers** (`isolate: false`). A worker per file doubled their CPU time,
+  loading the same modules again. So a test file must clean up what it changes globally (stubbed
+  globals and environment variables, fake timers), in an `afterEach` or `afterAll` so a failing test
+  does too: the next file runs in the same process.
+- **A file that calls `vi.mock` runs isolated**, because an earlier file may already have loaded the
+  module. List it in `mocking` (`packages/client/vitest.config.ts`,
+  `packages/ui/vitest.node.config.ts`); another package first needs such a project of its own.
+- **At most half the CPU threads** are used locally. `pnpm test --maxWorkers=<n>` overrides it; CI
+  keeps Vitest's default.
+- **The component tests run after the node tests** (`groupOrder`), not beside them. They stay
+  isolated: in a shared page they fail.
+
 ### Coverage
 
 `pnpm test:coverage` runs every Vitest project with the v8 provider (the component tests' Chromium
