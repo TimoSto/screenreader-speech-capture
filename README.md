@@ -1,6 +1,20 @@
-# screenreader-speech-capture: Automated NVDA & JAWS Testing for Playwright & AI Agents
+# Automated NVDA & JAWS Testing for Playwright & AI Agents
 
 Capture what a screen reader says, and make it available to automated tests and AI agents. Implementing accessible UIs and testing them becomes much more comfortable.
+
+## Three ways to use it
+
+| | For | What you do |
+|---|---|---|
+| **[Playwright tests](#playwright-tests)** | Regression tests, CI | Check the speech with a fixture: `speech.record(() => button.focus())` |
+| **[Web UI](#web-ui)** | Trying a page by hand, watching a run | Use a page on the Windows machine and read what the screen reader says, live |
+| **[AI agents](#ai-agents)** | Audits, exploring a page, writing tests | Ask Claude Code: its skills operate the page with NVDA or JAWS and report what was announced |
+
+All three need the [Windows VM set up](#set-up-the-windows-vm) first. They use the same bridge, so you
+can combine them: watch a test or an agent in the web UI, or turn an agent's audit into Playwright
+tests.
+
+## How it works
 
 `screenreader-speech-capture` is a bridge that runs on a Windows machine (usually a VM) next to **JAWS** or **NVDA**.
 A third-party voice for SAPI 5, the Windows speech interface that screen readers can speak through, [`text-to-socket-engine`](https://github.com/AmadeusITGroup/Assistive-Webdriver/tree/master/components/text-to-socket-engine)
@@ -17,7 +31,9 @@ reader itself must see (its own commands), the bridge can send **native OS input
 flowchart LR
     SR["NVDA / JAWS"] -- "speech" --> Voice["socket voice"]
     Voice -- "text over TCP" --> Bridge["bridge<br/>(Windows VM)"]
-    Tests["your Playwright tests<br/>or AI agent"] -- "drive the VM's browser,<br/>read the speech" --> Bridge
+    Tests["Playwright tests"] -- "drive the VM's browser,<br/>read the speech" --> Bridge
+    Agent["AI agent"] -- "drives the VM's browser,<br/>reads the speech" --> Bridge
+    Person["you, in the web UI"] -- "watch the speech live" --> Bridge
 ```
 
 <details>
@@ -78,15 +94,14 @@ Use it when a test has to know what **NVDA or JAWS really say**:
 It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor Orca. Check the
 [limitations](docs/usage/limitations.md) first.
 
-## What it does
+## What the bridge provides
 
-- **Records speech** from NVDA or JAWS, one entry per spoken phrase, with timestamps.
-- **HTTP API + live stream** to read, wait for and clear the recorded speech, plus a **web UI** to watch them by session (more of the UI is planned, [M5](docs/ROADMAP.md#m5-web-ui-)).
-- **Test client**: a TypeScript library with a Playwright fixture (`waitForOutput('Submit, button')`) and a CLI for scripts and AI agents.
+- **Recorded speech** from NVDA or JAWS, one entry per spoken phrase, with timestamps.
+- **HTTP API + live stream** to read, wait for and clear the recorded speech. For scripts of your own,
+  the client package has a [TypeScript library](docs/usage/client-api.md) and a
+  [CLI](docs/usage/client-cli.md).
 - **Remote browser** on the screen reader's machine through a Playwright server and Playwright MCP.
 - **Native input** for screen reader commands (`Insert+T`, browse mode `H`) that Playwright can't send.
-- **Agent skills** for Claude Code (a plugin): audit a page with NVDA or JAWS, explore it by ear, write
-  app dossiers, turn an audit into Playwright tests, and judge a run's transcript as a listener ([Agent skills](docs/usage/agents.md#agent-skill)).
 
 ## Requirements
 
@@ -100,12 +115,14 @@ It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor
 
 ## Quick start
 
-You need two machines: the **Windows VM** with the screen reader, and the machine that **runs the
-tests** (any OS). No Windows VM yet? [Getting a Windows VM](docs/usage/vm-setup.md#getting-a-windows-vm).
+Every way starts with the **Windows VM** that runs the screen reader and the bridge. The web UI needs
+nothing else; tests and agents usually run on a second machine (any OS).
+
+### Set up the Windows VM
+
+No Windows VM yet? [Getting a Windows VM](docs/usage/vm-setup.md#getting-a-windows-vm).
 Working from a Mac, or over Remote Desktop? See [From a Mac](docs/usage/vm-setup.md#from-a-mac) and
 [Remote Desktop](docs/usage/vm-setup.md#remote-desktop).
-
-### On the Windows VM
 
 After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do steps 2 and 3.
 
@@ -118,10 +135,11 @@ After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do ste
    node -v   # v22.12.0 or newer
    ```
 
-2. In an **administrator** prompt, install and register the socket voice, and open port 5151 for
-   your test machine only, because the port has [no authentication](#security). Behind NAT,
-   `<test-machine-ip>` differs from its usual address
-   ([per hypervisor](docs/usage/vm-setup.md#networks-per-hypervisor)):
+2. In an **administrator** prompt, install and register the socket voice, and open port 5151 only
+   for the machine that runs your tests or agent or opens the web UI (`<test-machine-ip>`), because the
+   port has [no authentication](#security). Behind NAT, that address differs from the machine's usual
+   one ([per hypervisor](docs/usage/vm-setup.md#networks-per-hypervisor)). If you only use the web UI on
+   the VM itself, leave out the firewall rule:
 
    ```powershell
    npm install -g text-to-socket-engine@0.0.3
@@ -130,6 +148,10 @@ After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do ste
      -Direction Inbound -Protocol TCP -LocalPort 5151 -Action Allow -Profile Any `
      -RemoteAddress <test-machine-ip>
    ```
+
+   This registers one English voice, `textToSocketVoice`. In the same prompt, replace it with the voices
+   `sscEnglish` and `sscGerman` ([commands](docs/usage/vm-setup.md#install); the setup script does this
+   for you).
 
 3. In a **normal** (non-elevated) prompt, install the bridge, pinned to a version
    (`npm view @screenreader-speech-capture/bridge version` prints the newest), and start it:
@@ -148,9 +170,7 @@ After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do ste
    voice produces no audio. On a machine where you rely on speech,
    [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice).
 5. Press `Insert+T` (the screen reader reads the window title) and watch the text arrive in the web
-   UI at <http://localhost:5151/ui/>:
-
-   ![The web UI's Monitor page: a session with four captured phrases and their times](docs/usage/images/web-ui-monitor.png)
+   UI at <http://localhost:5151/ui/>.
 
 The [VM setup checklist](docs/usage/vm-setup.md#checklist) numbers these steps the same way and goes
 on with preparing the VM.
@@ -159,7 +179,12 @@ Something different? The [VM setup](docs/usage/vm-setup.md) has the details (a G
 `npm warn install-scripts` line, the VM settings for unattended runs), and
 [Troubleshooting](docs/usage/troubleshooting.md) the common problems.
 
-### On the machine that runs the tests
+The VM is ready. Go on with [Playwright tests](#playwright-tests), the [web UI](#web-ui) or
+[AI agents](#ai-agents).
+
+### Playwright tests
+
+On the machine that runs the tests:
 
 1. In your test project, install the client (`npm view @screenreader-speech-capture/client version`
    prints the newest), point it at the VM and wait until the bridge is ready:
@@ -243,10 +268,66 @@ Next: [Setting up a test project](docs/usage/client.md#setting-up-a-test-project
 [example tests](examples/playwright). To watch the speech live in a terminal:
 `npx @screenreader-speech-capture/client tail --since 0`.
 
-For an **AI agent**: point its MCP client at `http://<vm>:5151/playwright-mcp` to drive the browser,
-and give it the CLI to send screen reader commands and read what was said:
-[Agent setup](docs/usage/agents.md#setup). Or install the [skills](docs/usage/agents.md#agent-skill),
-which do this loop for it.
+### Web UI
+
+Nothing to install: the bridge serves it at `http://<vm-ip>:5151/ui/`. Best open it on your own machine:
+on the VM (<http://localhost:5151/ui/>) it works too, but there the screen reader also reads the UI, and
+that is recorded.
+
+**To watch a test or an agent**, just open the page. Tests with the fixture and audits by the agent
+skills start a session of their own, and the page follows it. Don't start a session meanwhile: that
+[ends theirs](docs/usage/speech-capture.md#sessions).
+
+**To try a page by hand:**
+
+1. In the **Sessions** pane, select the play button (**Start a session**), enter a name and select
+   **Start**, so this try has a log of its own.
+2. On the VM, open your page in a browser and use it with the keyboard. Each phrase the screen reader
+   speaks appears in the log, with its time.
+3. End the session with the same button.
+
+![The web UI's Monitor page: a session with four captured phrases and their times](docs/usage/images/web-ui-monitor.png)
+
+Search, export and sending keys from the UI are *(planned, [M5](docs/ROADMAP.md#m5-web-ui-))*.
+More: [Web UI](docs/usage/web-ui.md).
+
+### AI agents
+
+With [Claude Code](https://claude.com/claude-code), on the machine it runs on:
+
+1. In the project folder you start Claude Code in, install the client's CLI
+   (`npm view @screenreader-speech-capture/client version` prints the newest) and point it at the VM,
+   register the bridge's Playwright MCP (for this folder only; `--scope user` for all) and install the
+   skills:
+
+   ```bash
+   npm i -g @screenreader-speech-capture/client@<version>
+   screenreader-speech-capture-client config set url http://<vm-ip>:5151
+   claude mcp add --transport http playwright-vm http://<vm-ip>:5151/playwright-mcp
+   claude plugin marketplace add TimoSto/screenreader-speech-capture
+   claude plugin install screenreader-speech-capture@screenreader-testing
+   ```
+
+2. Restart the Claude Code session and ask for a test. The browser runs on the VM, so it must be able to
+   reach the address:
+
+   ```text
+   /screenreader-speech-capture:screenreader-audit Check the contact form on https://example.com/contact
+   ```
+
+   Use a test system: the skills send real keys to the VM and operate the page
+   ([Safety](docs/usage/agents.md#safety)).
+
+| Skill | What it does |
+|---|---|
+| `screenreader-audit` | Tests a workflow by keyboard with NVDA or JAWS and reports what was announced |
+| [`explorative-screenreader-test`](docs/usage/agents.md#exploring-by-ear-explorative-screenreader-test) | Explores a page by ear when there is no plan yet, and proposes workflows |
+| [`dossier-author`](docs/usage/agents.md#writing-dossiers-dossier-author) | Writes down with you what a page is for and how it is used, for later audits |
+| [`write-playwright-tests`](docs/usage/agents.md#tests-from-an-audit-write-playwright-tests) | Turns a finished audit into Playwright tests |
+| [`evaluate-as-blind-user`](docs/usage/agents.md#judging-a-transcript-evaluate-as-blind-user) | Judges the speech of a saved run as a listener |
+
+**Another agent?** It can use the same CLI and MCP server without the skills: [Agent setup](docs/usage/agents.md#setup)
+and [Agent loop](docs/usage/agents.md#agent-loop). More: [Agent skills](docs/usage/agents.md#agent-skill).
 
 ## Documentation
 
@@ -254,16 +335,18 @@ The [documentation index](docs/README.md) lists everything, split into **usage**
 client, Playwright, agents) and **implementation** (architecture, decisions, development), each
 with sequence diagrams of the main flows.
 
-To write tests, read these in order:
+Start with the [VM setup](docs/usage/vm-setup.md) (socket voice, NVDA / JAWS, running the bridge), then
+read on for your way:
 
-1. [VM setup](docs/usage/vm-setup.md): socket voice, NVDA / JAWS, running the bridge
-2. [Test client](docs/usage/client.md): setting up a test project, the cursor, the Playwright fixture
-3. [Writing robust tests](docs/usage/writing-tests.md): page load, browse and focus mode, assertions
-4. [Troubleshooting](docs/usage/troubleshooting.md): common problems and fixes
+- **Playwright tests:** [Test client](docs/usage/client.md) (test project, cursor, fixture), then
+  [Writing robust tests](docs/usage/writing-tests.md) (page load, browse and focus mode, assertions)
+- **Web UI:** [Web UI](docs/usage/web-ui.md) (sessions, live log, settings)
+- **AI agents:** [Agents](docs/usage/agents.md) (setup, agent loop, skills), then
+  [App dossiers](docs/usage/dossiers.md) (what the skills know about your app)
 
+[Troubleshooting](docs/usage/troubleshooting.md) has the common problems and fixes.
 The [Glossary](docs/usage/glossary.md) explains the terms (seq, cursor, session, marker, …). Also:
 
-- [Agents](docs/usage/agents.md): the CLI loop with Playwright MCP
 - [HTTP API](docs/usage/http-api.md) and its [flows](docs/usage/flows/http.md)
 - [Roadmap](docs/ROADMAP.md): what works today
 - [Development](docs/implementation/development.md): building and testing without Windows
