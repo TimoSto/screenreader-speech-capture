@@ -17,8 +17,9 @@ export default defineConfig({
           ...sharedWorkers,
           name: 'client',
           testTimeout,
-          include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
-          exclude: ['node_modules/**', ...mocking],
+          // Not with `exclude`: a project that sets it ignores `--exclude` on the command line, with
+          // which the CI's Windows job leaves out the tests that need a browser.
+          include: ['src/**/*.test.ts', 'test/**/*.test.ts', ...mocking.map((file) => `!${file}`)],
         },
       },
       {
