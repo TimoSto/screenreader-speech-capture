@@ -40,11 +40,18 @@ pnpm e2e:screenreader    # e2e/screenreader against a VM with NVDA (e2e/README.m
                          # to that VM, not part of CI
 pnpm e2e:screenreader:ui # the same in Playwright's UI mode (still sends keys to the VM)
 pnpm lint                # eslint . (type-checked rules + architecture import rules)
+pnpm lint:quick          # the same with a cache, while working; can miss cross-file errors
 pnpm format:check        # prettier (singleQuote, printWidth 100, trailingComma all)
 pnpm typecheck           # tsc --noEmit in every package
 pnpm build               # tsdown bundles the bridge CLI to packages/bridge/dist/cli.mjs
 pnpm fake-speech --port 4449   # stands in for the SAPI socket voice; no Windows needed
 ```
+
+While working, run only what the change touches: single test files, `pnpm lint:quick`. Before a
+commit, run the full set once: `pnpm lint` (not `lint:quick`), `pnpm format:check`, `pnpm typecheck`,
+`pnpm build` and `pnpm test`. For a change to Markdown only, `pnpm test` is enough (some tests read the
+skills and `docs/usage`; Prettier and ESLint skip `*.md`). Don't repeat full runs back to back: they
+load a laptop heavily.
 
 Dependencies are pinned to exact versions. Never use version ranges (`^`, `~`, `>=`, `*`, …) in
 any `package.json`; `.npmrc` sets `save-exact=true` so `pnpm add` writes exact versions. Internal
