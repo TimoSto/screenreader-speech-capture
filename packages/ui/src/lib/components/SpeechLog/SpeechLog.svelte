@@ -191,7 +191,7 @@
 <section class="log">
   <header>
     <!-- Takes the focus when the button of a log action is taken away (`keepFocus`). -->
-    <h2 class="trunc" tabindex="-1" bind:this={headingElement}>{heading}</h2>
+    <h2 class="trunc" tabindex="-1" bind:this={headingElement} title="{heading}">{heading}</h2>
     {#if canMark || canClear || canDelete}
       <div role="toolbar" aria-label="Log actions">
         {#if canMark}
