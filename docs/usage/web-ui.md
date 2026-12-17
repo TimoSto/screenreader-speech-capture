@@ -78,8 +78,8 @@ and agent tasks apart.
   client starts (it reads the list every 3 s), and shows **Records outside sessions** while none is
   current. Selecting a row, the current session's too, keeps it, as does starting a session here.
   The **Monitor** link of the navigation rail follows again.
-- **New session** starts a session with a name you enter (`POST /api/v1/sessions`), for exploring
-  a page by hand. **End session** asks about the current one and ends only that session: if another
+- **Start a session** (the play button) starts a session with a name you enter
+  (`POST /api/v1/sessions`), for exploring a page by hand. **End session** asks about the current one and ends only that session: if another
   one becomes current meanwhile, or it ends elsewhere, the dialog closes.
 - **Clear all speech** (the sweep icon) asks first, then wipes all speech and all ended sessions
   (`DELETE /api/v1/speech`); the current session keeps running, empty. It is disabled while the
