@@ -31,22 +31,4 @@ describe('createLogging', () => {
       'speech text is logged at debug',
     ]);
   });
-
-  it.each([
-    [{ consoleSpeech: true }, 'speech text also on the console'],
-    [{ consoleSpeech: false }, 'speech text is not shown: no log file'],
-  ])('at debug, says where the speech text goes (%j)', (log, hint) => {
-    const out = sink();
-    createLogging(config({ log: { level: 'debug', ...log } }), {
-      version: '1',
-      configLocation: 'c',
-      sinks: [out],
-    });
-    expect(out.lines.map(message)).toEqual([
-      'version 1',
-      'config  c',
-      'log     level debug, console only',
-      hint,
-    ]);
-  });
 });

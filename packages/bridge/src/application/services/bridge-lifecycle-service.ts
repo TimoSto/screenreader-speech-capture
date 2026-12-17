@@ -1,11 +1,13 @@
 import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import type { BoundPorts } from '../../domain/lifecycle-state.js';
+import type { GetStatus } from '../ports/in/get-status.js';
 import type { BridgeLifecycle } from '../ports/in/lifecycle.js';
 import type { ChildServices } from '../contracts/child-services.js';
 import type { TcpStartup } from '../contracts/tcp-startup.js';
+import type { Clock } from '../ports/out/clock.js';
 import type { Listener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { ReadyMessage } from '../ports/out/ready-message.js';
+import type { ReadyReport } from '../ports/out/ready-report.js';
 import { shuttingDown } from '../support/abort.js';
 import type { LifecycleState } from '../../domain/lifecycle-state.js';
 
@@ -14,20 +16,19 @@ interface BridgeLifecycleServiceDeps {
   state: Pick<LifecycleState, 'markReady' | 'beginStopping'>;
   /** Starts and stops speech capture on the TCP port. */
   tcp: TcpStartup;
+  /** The HTTP server. Started once the web UI, if there is one, has loaded or failed to. */
   http: Listener;
-  /**
-   * Runs once HTTP listens, before the child services start: the web UI loads then, as it calls
-   * the API. A rejection is logged and the start goes on.
-   */
-  httpListening: (port: number) => Promise<void>;
   childServices: ChildServices;
   /**
    * Aborted when the shutdown begins: the services that listen to its signal end their pending
    * requests, which answer before the HTTP server closes their connections.
    */
   shutdown: Pick<AbortController, 'abort'>;
-  /** The message logged when the bridge is ready: a summary of what runs where. */
-  readyMessage: ReadyMessage;
+  /** Gets what runs where once the bridge is ready. */
+  readyReport: ReadyReport;
+  /** Where the facts of the ready report come from. */
+  status: GetStatus;
+  clock: Pick<Clock, 'now'>;
   /** `[bridge]` log. */
   logger: Logger;
 }
@@ -47,22 +48,27 @@ export class BridgeLifecycleService implements BridgeLifecycle {
 
   async start(): Promise<BoundPorts> {
     const ports = await this.#listen();
-    const { logger } = this.#deps;
-    try {
-      await this.#deps.httpListening(ports.http);
-    } catch (error) {
-      // A UI that fails to load must not leave the listeners open behind a rejected start.
-      logger.error(`after HTTP listens: ${errorDetail(error)}`);
-    }
+    const { childServices, state, logger } = this.#deps;
     // Not awaited: an install takes a while, and the API answers meanwhile.
-    this.#deps.childServices
+    childServices
       .startEnabled()
       .then(() => {
         // Not once a shutdown has begun.
-        if (this.#deps.state.markReady()) logger.info(this.#deps.readyMessage(ports));
+        if (state.markReady()) this.#reportReady(ports);
       })
-      .catch((error: unknown) => logger.error(`ready message failed: ${errorDetail(error)}`));
+      .catch((error: unknown) => logger.error(`ready report failed: ${errorDetail(error)}`));
     return ports;
+  }
+
+  #reportReady(ports: BoundPorts): void {
+    const { readyReport, status, clock } = this.#deps;
+    const { bridge, services, input } = status.status();
+    readyReport.ready({
+      ports,
+      services,
+      nativeInput: input.native,
+      tookMs: clock.now().getTime() - bridge.startedAt.getTime(),
+    });
   }
 
   stop(reason?: string): Promise<void> {

@@ -1,36 +1,41 @@
 import { describeAddress, reachableUrls } from '../../common/net/reachable-urls.js';
 import type { ServiceRoute } from '../../common/net/service-route.js';
-import type { BoundPorts } from '../../../domain/lifecycle-state.js';
-import {
-  SERVICE_NAMES,
-  SERVICE_TITLES,
-  type ServiceName,
-  type ServiceStatus,
-} from '../../../domain/child-service.js';
-import type { Availability } from '../../../domain/availability.js';
+import type { Logger } from '../../../application/ports/out/logger.js';
+import type { ReadyFacts, ReadyReport } from '../../../application/ports/out/ready-report.js';
+import { SERVICE_NAMES, SERVICE_TITLES, type ServiceName } from '../../../domain/child-service.js';
 import type { Config } from '../../../domain/config/index.js';
 
-interface SummaryInput {
+interface SummaryContext {
   config: Config;
   /** Each child service's path and scheme on the HTTP port (the proxy's routes). */
   routes: Readonly<Record<ServiceName, ServiceRoute>>;
-  ports: BoundPorts;
-  services: Readonly<Record<ServiceName, ServiceStatus>>;
   /** Whether the web UI is served on the HTTP port. */
   webUi: boolean;
-  /** Off: the reason is logged when it loads. */
-  nativeInput: Availability;
-  /** Milliseconds from the start of the bridge until now. */
-  tookMs: number;
 }
 
 /**
  * The block logged when the bridge is ready: what listens where, and which child services run.
  * It is the one place to look for the URLs to use and for a component that did not start
- * (docs/usage/operations.md#line-format). The composition root hands it to the lifecycle as its
- * `ReadyMessage`.
+ * (docs/usage/operations.md#line-format). Native input that is off has its reason logged when it
+ * loads.
  */
-export function readySummary(input: SummaryInput): string {
+export class ReadySummary implements ReadyReport {
+  readonly #logger: Logger;
+  readonly #context: () => SummaryContext;
+
+  /** `context` is read when the bridge is ready. */
+  constructor(logger: Logger, context: () => SummaryContext) {
+    this.#logger = logger;
+    this.#context = context;
+  }
+
+  ready(facts: ReadyFacts): void {
+    this.#logger.info(readySummary({ ...facts, ...this.#context() }));
+  }
+}
+
+/** The text of {@link ReadySummary}. */
+export function readySummary(input: ReadyFacts & SummaryContext): string {
   const { config, ports, services } = input;
   const httpUrls = reachableUrls('http', config.http.host, ports.http).join(', ');
   const rows: [string, string][] = [];

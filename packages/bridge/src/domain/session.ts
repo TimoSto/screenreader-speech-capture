@@ -71,3 +71,16 @@ export function summarize(session: Session, stats: SessionStats): SessionSummary
 export function sessionLabel(field: 'name' | 'run' | 'client', value: string): string {
   return trimmedLabel(field, value, API_LIMITS.sessionLabelLength);
 }
+
+/**
+ * Whether `client` is not the one that started the session. Two clients share one screen reader, so
+ * ending or replacing the other's session is worth a warning, but not refused
+ * (docs/implementation/decisions.md#sessions-warn-instead-of-locking). `null` is an unknown client:
+ * the same as another unknown one, as nothing tells them apart.
+ */
+export function isOfAnotherClient(
+  session: Pick<Session, 'client'>,
+  client: Session['client'],
+): boolean {
+  return session.client !== client;
+}

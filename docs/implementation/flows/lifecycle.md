@@ -25,7 +25,7 @@ sequenceDiagram
     participant TS as TcpStartupService
     participant TCP as TcpListener
     participant Op as TerminalPrompt
-    participant HTTP as HttpServer
+    participant HTTP as HTTP Listener<br/>(composition/http.ts)
     participant LC as BridgeLifecycleService
     participant CS as ChildServicesService
 
@@ -55,12 +55,12 @@ sequenceDiagram
     LC->>HTTP: start (config.http)
     Note over LC,HTTP: a failure here stops the TCP listener,<br/>then is reported the same way
     Note over HTTP: answers now, state "starting"
-    LC->>Main: httpListening(port): load the web UI
+    Note over HTTP: then loads the web UI (a failure is only logged)
     LC->>CS: startEnabled() (not awaited)
     LC-->>Main: the bound ports
     CS->>CS: each supervisor: install if needed, spawn, wait for its port
     CS-->>LC: each one running or failed
-    LC->>LC: state "ready", log "ready"
+    LC->>LC: state "ready", ReadyReport: log what runs where
 ```
 
 ## Shutdown

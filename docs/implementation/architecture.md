@@ -116,7 +116,7 @@ packages/bridge/src/
                      PortListener (the TCP listener, given its port, and its
                      PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
                      EventLoop (gives other work a turn during a long replay),
-                     ReadyMessage (the summary logged once the bridge is ready), HostCheck (whether
+                     ReadyReport (tells what runs where once the bridge is ready), HostCheck (whether
                      a host of the config can be listened on)
     services/        use-case implementations (only depend on domain + ports): SpeechService,
                      SessionService, WaitForSpeechService, NativeInputService,
@@ -178,8 +178,8 @@ packages/bridge/src/
                      the numpad keys robotjs can't send
     out/input/       DisabledInputInjector, DisabledWindowSystem, DisabledProcessTree: report that they are off, with the
                      reason (no foreground window to tell)
-    out/log/         bridge log: console + file, prefixes, colours, rotation; the ready summary
-                     (the lifecycle's ReadyMessage)
+    out/log/         bridge log: console + file, prefixes, colours, rotation; the startup
+                     banner and the ready summary (ReadyReport)
     out/clock/       system clock; NodeEventLoop (a turn of the event loop, `setImmediate`)
     out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
     out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
@@ -202,8 +202,8 @@ packages/bridge/src/
 
 The bridge has two lifecycle pieces, on different sides of the hexagon. `BridgeLifecycleService`
 owns what starting and stopping the bridge means (the order, the state, one shutdown). It moves the
-state on in the domain's `LifecycleState`, which `StatusService` reads, so neither service needs
-the other.
+state on in the domain's `LifecycleState`, which `StatusService` reads, so the status doesn't need
+the lifecycle. The lifecycle reads `GetStatus` once, for the facts of the `ReadyReport`.
 `adapters/in/cli/lifecycle.ts` is about the process: it turns OS signals and crashes into a call of
 `stop()`, puts a time limit on it and picks the exit code. `adapters/in/cli/run.ts` drives it: argv
 and environment to `--help`, `--save-config` or a start, and errors to exit codes.
@@ -255,7 +255,8 @@ that every rule still fires: a rule that stops matching would otherwise look lik
 A type that both in-ports and out-ports need lives in the domain (the bridge's `BoundPorts`), so
 neither folder imports the other; `architecture/layers` enforces it in bridge and client. An interface that only services use is in `application/contracts`, which ports and adapters may
 not import (`InputCaptureService` drives `NativeInputService` through `HookedNativeInput`, not
-through the `SendNativeInput` in-port).
+through the `SendNativeInput` in-port). A contract is for what adapters must not get. If an in-port
+already offers what a service needs, the service uses that (`BridgeLifecycleService` and `GetStatus`).
 
 **Extending:**
 
