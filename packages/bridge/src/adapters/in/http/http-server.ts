@@ -18,7 +18,7 @@ import { type AccessOptions, accessFor, checkAccess, isApiPath, surfaceOf } from
 import { listen } from '../../common/net/listen.js';
 import { describeListener } from '../../common/net/reachable-urls.js';
 import { sendError, sendSocketError } from './errors.js';
-import type { PassThrough } from './pass-through.js';
+import type { PassThrough, PassThroughRoute } from './pass-through.js';
 import { Router } from './router.js';
 import type { UiHandler } from './ui-handler.js';
 import { configRoutes } from './routes/config-routes.js';
@@ -83,6 +83,8 @@ const SERVER_OPTIONS: http.ServerOptions & {
 export class HttpServer {
   #server: http.Server | null = null;
   readonly #upgradeSockets = new Set<Duplex>();
+  /** The open answers of passed-through requests; MCP's event stream stays open for long. */
+  readonly #passedThrough = new Set<http.ServerResponse>();
   #allowedHosts: readonly string[] = [];
   readonly #router = new Router(API_PREFIX);
   readonly #sse: SseHub;
@@ -153,8 +155,8 @@ export class HttpServer {
   }
 
   /**
-   * Stops accepting connections, ends the SSE streams and waits briefly for open requests before
-   * it closes their connections.
+   * Stops accepting connections, ends the SSE streams, breaks off what is passed through and waits
+   * briefly for the other open requests before it closes their connections.
    */
   async stop(): Promise<void> {
     const server = this.#server;
@@ -165,6 +167,9 @@ export class HttpServer {
     // Upgraded sockets still count as the server's connections, so `close` waits for them. Every
     // one is tracked here (tunnels too): the proxy ends its upstream when the client socket closes.
     for (const socket of this.#upgradeSockets) socket.destroy();
+    // Not given the grace period: the services are stopped next, and that must not wait for an
+    // event stream that never ends on its own.
+    for (const res of this.#passedThrough) res.destroy();
     server.closeIdleConnections();
     const force = setTimeout(() => server.closeAllConnections(), CLOSE_GRACE_MS);
     await closed;
@@ -200,12 +205,29 @@ export class HttpServer {
       const route = this.#deps.passThrough?.match(url.pathname);
       const isUiData = (pathname: string) => this.#deps.ui?.isDataPath(pathname) ?? false;
       this.#checkAccess(req, accessFor(surfaceOf(url.pathname, route !== undefined, isUiData)));
-      if (route) route.forward(req, res, url, (error) => sendError(res, error, this.#deps.logger));
+      if (route) this.#passThrough(route, req, res, url);
       else if (this.#deps.ui && !isApiPath(url.pathname)) await this.#deps.ui.handle(req, res);
       else await this.#router.find(method, url.pathname)({ req, res, url });
     } catch (error) {
       sendError(res, error, this.#deps.logger);
     }
+  }
+
+  #passThrough(
+    route: PassThroughRoute,
+    req: http.IncomingMessage,
+    res: http.ServerResponse,
+    url: URL,
+  ): void {
+    this.#refuseWhileStopping();
+    this.#passedThrough.add(res);
+    res.once('close', () => this.#passedThrough.delete(res));
+    route.forward(req, res, url, (error) => sendError(res, error, this.#deps.logger));
+  }
+
+  /** A request on a connection that was still busy when `stop()` began: too late to pass it on. */
+  #refuseWhileStopping(): void {
+    if (this.#server === null) throw new AppError('unavailable', 'The bridge is shutting down');
   }
 
   /**
@@ -214,9 +236,7 @@ export class HttpServer {
    */
   #upgrade(req: http.IncomingMessage, socket: Duplex, head: Buffer): void {
     try {
-      if (this.#server === null) {
-        throw new AppError('unavailable', 'The bridge is shutting down');
-      }
+      this.#refuseWhileStopping();
       const url = parseUrl(req.url);
       const route = this.#deps.passThrough?.match(url.pathname);
       if (route?.scheme !== 'ws') {

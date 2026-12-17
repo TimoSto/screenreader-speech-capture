@@ -2,7 +2,7 @@ import nodeHttp from 'node:http';
 import net from 'node:net';
 import type { Duplex } from 'node:stream';
 import { API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { accepts } from '../../../../test/helpers.js';
 import { PortUnavailableError } from '../../../application/ports/out/listener.js';
@@ -451,6 +451,65 @@ describe('HttpServer', () => {
       } finally {
         client.destroy();
       }
+    });
+
+    it('breaks off an open passed-through answer when it stops', async () => {
+      let answer: nodeHttp.ServerResponse | undefined;
+      const route: PassThroughRoute = {
+        name: 'svc',
+        path: '/svc',
+        scheme: 'http',
+        // Stays open, like MCP's event stream.
+        forward: (_req, res) => {
+          answer = res;
+          res.writeHead(200, { 'content-type': 'text/event-stream' });
+          res.write('data: 1\n\n');
+        },
+      };
+      const { http } = server(undefined, {
+        routes: [route],
+        match: (pathname) => (pathname === route.path ? route : undefined),
+      });
+      const port = await http.start(settings);
+      const res = await fetch(`http://127.0.0.1:${port}/svc`);
+      const reader = res.body!.getReader();
+      await reader.read();
+
+      const stopped = http.stop();
+      // At once, not after the grace period for open requests.
+      expect(answer?.destroyed).toBe(true);
+      // Not `done`: a cut-off answer must not look like a complete one.
+      await expect(reader.read()).rejects.toThrow();
+      await stopped;
+    });
+
+    it('refuses a request to pass through that comes in while it stops', async () => {
+      const { proxy, calls } = fakeProxy('http');
+      let release: (() => void) | undefined;
+      const busy: UiHandler = {
+        handle: (_req, res) => {
+          release = () => res.end('ui');
+          return Promise.resolve();
+        },
+        isDataPath: () => false,
+      };
+      const match = vi.fn((pathname: string) => proxy.match(pathname));
+      const { http } = server(busy, { routes: proxy.routes, match });
+      const port = await http.start(settings);
+      const client = net.connect(port, '127.0.0.1');
+      let raw = '';
+      client.on('data', (chunk) => (raw += String(chunk)));
+      client.write('GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n');
+      await vi.waitFor(() => expect(release).toBeDefined());
+
+      const stopped = http.stop();
+      // The connection is still busy with the UI's answer, so the server reads on from it.
+      client.write('GET /svc HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n');
+      await vi.waitFor(() => expect(match).toHaveBeenCalledWith('/svc'));
+      release?.();
+      await stopped;
+      await vi.waitFor(() => expect(raw).toContain('HTTP/1.1 503'));
+      expect(calls).toEqual([]);
     });
 
     it('answers a failed upgrade on the socket as an API error', async () => {
