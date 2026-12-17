@@ -70,16 +70,18 @@ details in `docs/implementation/architecture.md`). The bridge:
 
 - `domain/` — pure model (`SpeechLog`: the buffer and the sessions with their rules; speech
   entries, config, text matching, errors). No I/O, imports nothing from outer layers.
-- `application/ports/in/` (use cases), `application/ports/out/` (driven ports: event bus,
-  clock, config store, logger, process runner), `application/contracts/` (the interfaces
+- `application/ports/in/` (use cases), `application/ports/out/` (driven ports: clock,
+  event loop, config store, logger, ready report, process runner), `application/contracts/` (the interfaces
   between services: supervisor, child services, TCP startup, startup config; not ports, so ports
   and adapters may not import them), `application/services/` (use-case implementations depending
-  only on domain + ports), `application/support/` (helpers several services use; adapters may
-  not import it).
+  only on domain + ports), `application/support/` (helpers several services use, and
+  `SpeechEvents`, which hands the speech log's changes to the services that follow it; only the
+  `SpeechLog` publishes, wired in `composition/`; adapters may not import it).
 - `adapters/in/` (tcp, http, service-proxy, web-ui, cli; `HttpServer` hosts the proxy and the UI
-  on its port through its `PassThrough` and `UiHandler` interfaces), `adapters/out/` (memory, fs-config, log, clock, terminal,
+  on its port through its `PassThrough` and `UiHandler` interfaces), `adapters/out/` (fs-config, log, clock, terminal,
   process, playwright, mcp, input, robotjs, win32, platform, net) and `adapters/common/` (net: addresses both sides use; input: the
-  extended-key table robotjs and win32 share; process: `RunCommand` and `ServiceLaunch`, which process, playwright and mcp share).
+  extended-key table robotjs and win32 share; process: `RunCommand` and `ServiceLaunch`, which process, playwright and mcp share;
+  optional: `loadOptional`, with which robotjs and win32 load their native module; log: `quietOutput`, which demotes noisy lines of the Playwright server and MCP).
 - The composition root: `main.ts` (a thin `startBridge`) plus `composition/` (logging,
   building the speech core, TCP capture, native input, the HTTP server, supervisors). It is the **only** place that knows concrete adapters and services, and it holds no
   rules: the start/stop state machine, with the order of startup and shutdown, is
