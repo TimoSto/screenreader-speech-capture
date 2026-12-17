@@ -46,7 +46,7 @@
     {#if selected}<md-icon aria-hidden="true">visibility</md-icon>{/if}
   </span>
   <span class="text" aria-hidden="true">
-    <span class="title">{title}</span>
+    <span class="title" {title}>{title}</span>
     {#if subtitle}
       <span class="subtitle">{@render subtitle()}</span>
     {/if}
