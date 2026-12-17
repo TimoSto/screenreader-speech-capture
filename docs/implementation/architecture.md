@@ -340,7 +340,7 @@ flowchart LR
 
     subgraph CORE["Application core"]
         APP["application<br/>use cases + ports"]
-        DOM["domain<br/>speech entries, sessions, SpeechCursor, text matching, config, dossier, errors"]
+        DOM["domain<br/>speech entries, sessions, SpeechCursor, text matching, config, errors"]
         APP --> DOM
     end
 
@@ -348,7 +348,6 @@ flowchart LR
         HTTP["out/http<br/>BridgeApi on fetch + SSE"]
         CFG["out/fs-config<br/>client.json"]
         CLK["out/clock<br/>system clock"]
-        DOS["out/fs-dossier<br/>dossier folder"]
     end
 
     Shell["shell / agent"] --> CLI
@@ -361,7 +360,6 @@ flowchart LR
     HTTP -. implements port .-> APP
     CFG -. implements port .-> APP
     CLK -. implements port .-> APP
-    DOS -. implements port .-> APP
 
     HTTP --> Bridge["bridge HTTP API"]
 ```
@@ -373,15 +371,12 @@ packages/client/src/
                        session ownership, bridge status, feed events, text matching +
                        normalize, API version compatibility, capture defaults, the silence
                        window and verdict (waitForSilence, record), window geometry → click
-                       point, the dossier folder's layout and links, errors
+                       point, errors
   application/
     ports/in/          ManageClientConfig, SpeechCapture (the library's functions), NativeInput,
-                       ValidateDossier, KeyWalks and
-                       TestSessions (not the library's: main.ts hands them to the fixture)
-    ports/out/         ClientConfigStore, DossierStore, BridgeApi (with its request and answer
-                       types), Clock
-    services/          ClientConfigService, DossierService,
-                       SpeechCaptureService (transcript, sessions, markers,
+                       KeyWalks and TestSessions (not the library's: main.ts hands them to the fixture)
+    ports/out/         ClientConfigStore, BridgeApi (with its request and answer types), Clock
+    services/          ClientConfigService, SpeechCaptureService (transcript, sessions, markers,
                        cursor, readiness; forwards the waits), SpeechWaitService (waits and
                        recordings), NativeInputService (keys, clicks, captures, focus),
                        KeyWalkService (key walks: walkKeys, walkTo, expectWalk),
@@ -394,7 +389,6 @@ packages/client/src/
                        from TestInfo, key guard, reporting; the walks run on KeyWalks, with the
                        focused element from focused-element.ts and a report step per press
     out/fs-config/     client.json in %APPDATA% / ~/.config, atomic writes
-    out/fs-dossier/    a dossier folder: its files and their front matter (YAML + valibot)
     out/http/          BridgeApi on fetch: FetchBridgeApi (a method per use of an endpoint) on
                        bridge-transport (one request: time limit, cancelling, the API version
                        header check, errors), http-error (what an error answer means),
@@ -657,7 +651,7 @@ One path from the bridge's domain to the agent's exit code:
 | Bridge HTTP adapter (`adapters/in/http/errors.ts`) | `sendError` maps an `AppError` through `KIND_CODE` (an exhaustive `Record<ErrorKind, …>`) to a code of the API contract, or takes the code of the adapter's own `AccessDeniedError` (`403 FORBIDDEN`) and `BodyRefusedError`, then `ERROR_STATUS[code]` (`shared/src/errors.ts`) and the [error body](../usage/http-api.md#errors). Anything else is `500 INTERNAL` with a generic message; the stack goes only to the bridge log. A stream that already sent its headers is destroyed instead. |
 | Driven adapters | Report facts. `availability` says whether input and windows work here, and the services turn "off" into `input-disabled` (`INPUT_DISABLED`) with its reason. One adapter throws an `AppError` itself: `RobotjsInputInjector`, of the same kind, for a key that needs `koffi` (normally refused before, by `unsupportedReason`). `WindowSystem.bringToFront` returns `false` when Windows refused, and `WindowFocusService` turns that into `focus-failed` (`FOCUS_FAILED`; no such window: `not-found`). The proxy answers `unavailable` (`SERVICE_UNAVAILABLE`) for a service that isn't running. Any other thrown error stays plain and becomes `INTERNAL`. |
 | Client (`domain/errors.ts`, `adapters/out/http`) | `BridgeTransport` turns an error body into `BridgeHttpError` (`status`, `code`, `details`, and a `kind`, read off both in `http-error.ts`; services decide on the `kind` only), a failed `fetch` into `BridgeUnreachableError`, another major API version into `IncompatibleBridgeError`, a connection lost while a body arrives into `BridgeUnreachableError`, and an answer that isn't JSON or doesn't match its schema into `BridgeHttpError` `INVALID_RESPONSE`. Waits throw `SpeechTimeoutError` / `SpeechTruncatedError` with the entries seen, or the error of the [read before a "no"](../usage/client-api.md#before-a-wait-says-no). |
-| CLI (`adapters/in/cli/errors.ts`) | A table maps each error class to its JSON `type` and exit code (`UsageError`, `ClientConfigError`, `DossierReadError` → 3; `BridgeUnreachableError`, `BridgeHttpError`, `IncompatibleBridgeError` → 2; anything else `InternalError` → 4). Timeouts are not errors there: commands catch them and print a result with `status` and exit 1 ([usage](../usage/client-cli.md#results-and-errors)). |
+| CLI (`adapters/in/cli/errors.ts`) | A table maps each error class to its JSON `type` and exit code (`UsageError`, `ClientConfigError` → 3; `BridgeUnreachableError`, `BridgeHttpError`, `IncompatibleBridgeError` → 2; anything else `InternalError` → 4). Timeouts are not errors there: commands catch them and print a result with `status` and exit 1 ([usage](../usage/client-cli.md#results-and-errors)). |
 
 As text, an expected failure is its message (`errorMessage`), and one nobody expected is logged
 with its stack (`errorDetail`); both, with `toError`, are in `shared/rules` (`rules/error-text.ts`),

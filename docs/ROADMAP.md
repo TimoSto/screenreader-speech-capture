@@ -113,7 +113,7 @@ GitHub issues. This file only tracks milestones.
 - [x] Claude Code plugin for the skill (`.claude-plugin/` marketplace in the repo)
 - [x] Skill that writes Playwright tests from an audit: `write-playwright-tests`
       ([Agents](usage/agents.md#tests-from-an-audit-write-playwright-tests))
-- [x] App dossier format and `dossier validate` ([App dossiers](usage/dossiers.md))
+- [x] App dossier format and its check with `app-dossier` ([App dossiers](usage/dossiers.md))
 - [x] Skill that writes dossiers: `dossier-author` ([Agents](usage/agents.md#writing-dossiers-dossier-author))
 - [x] Skill that explores a page by ear and proposes draft workflows: `explorative-screenreader-test`
       ([Agents](usage/agents.md#exploring-by-ear-explorative-screenreader-test))

@@ -86,6 +86,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Skills share references at the plugin root](#skills-share-references-at-the-plugin-root) ([#666](https://github.com/TimoSto/screenreader-speech-capture/issues/666))
 - [The skills notify through hooks in their frontmatter](#the-skills-notify-through-hooks-in-their-frontmatter) ([#771](https://github.com/TimoSto/screenreader-speech-capture/pull/771))
 - [One folder holds all app dossiers](#one-folder-holds-all-app-dossiers) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
+- [Dossiers are checked by a package of their own](#dossiers-are-checked-by-a-package-of-their-own)
 - [A dossier restricts a run, only the user loosens it](#a-dossier-restricts-a-run-only-the-user-loosens-it) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [The skills trust test systems and guard only passwords](#the-skills-trust-test-systems-and-guard-only-passwords)
 - [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
@@ -1583,6 +1584,20 @@ that applies and there are no override rules.
 Base URLs, screen reader settings and run reports stay outside the folder: they belong to a person,
 and transcripts can hold personal data.
 
+## Dossiers are checked by a package of their own
+
+The client used to check dossiers (`dossier validate`, up to 0.14.0). But a dossier describes an app, not a
+screen reader test: ordinary Playwright tests can be written from it too, and checking one needs neither
+the bridge nor the client. So the [validator](../usage/dossiers.md#validate) is now the npm package and Claude
+Code plugin `app-dossier` in [dev-skills](https://github.com/TimoSto/dev-skills).
+
+- **The client doesn't wrap it.** A copy would drift, and a `dossier validate` that forwards would tie each
+  change of the format to a release of the client.
+- **The skills' plugin depends on it**, so installing or updating the skills brings the command along.
+- **This repo's marketplace lists it too**, from npm. A dependency is looked up in the marketplace of the plugin
+  that needs it. Depending on the `dev-skills` marketplace instead would stop all skills for everyone who
+  hasn't added that one.
+
 ## A dossier restricts a run, only the user loosens it
 
 A dossier says what is destructive and which workflows are read-only, which holds for everyone at
@@ -1677,7 +1692,7 @@ deletes, all workflows started on the dashboard, and the teams shared one `quest
   it is in, and a wrong guess there could delete data. For the same reason the apps need an environment of the
   same name: otherwise a run could go from a test system into a live one.
 - **`apps` is a field, not prose**, because a run must read the other apps' restrictions before its first step.
-  A client that doesn't know the field refuses the file.
+  A validator that doesn't know the field refuses the file.
 
 ## A dossier says how to set up and reset, it doesn't allow it
 

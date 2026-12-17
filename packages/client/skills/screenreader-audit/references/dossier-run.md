@@ -7,9 +7,10 @@ the plan, and one after the report.
 
 ## Read
 
-1. `client dossier validate '<folder>' --json`. On `invalid`, show the problems; change the files only
+1. `app-dossier validate '<folder>' --json`. On `invalid`, show the problems; change the files only
    with a yes. An invalid `app.md` may have lost a restriction, so ask before every change in this run.
-   If the client lacks the command, offer to update it.
+   If the command is missing, offer to install the Claude Code plugin `app-dossier`, or the command alone
+   with `npm i -g app-dossier`.
 2. Read `apps/<app>/app.md`, the shared notes in its `uses` and in the workflow's `notes`, the
    workflow, its page and `questions.md`. Which workflows: those the request names, otherwise list them
    and ask. A workflow with `draft: true` is an unchecked proposal: run it only if the user names it,

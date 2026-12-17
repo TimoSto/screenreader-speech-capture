@@ -192,7 +192,7 @@ It teaches an agent how to use the CLI:
 - the exit codes, and that the exact wording depends on the screen reader and its verbosity.
 
 In Claude Code, install it as a plugin: the repo is a plugin marketplace
-(`.claude-plugin/marketplace.json`) whose one plugin is `packages/client/skills/`. Its
+(`.claude-plugin/marketplace.json`), and the plugin is `packages/client/skills/`. Its
 `.claude-plugin/plugin.json` lists the skills.
 
 ```bash
@@ -205,7 +205,9 @@ The skills are then `/screenreader-speech-capture:screenreader-audit`,
 `/screenreader-speech-capture:write-playwright-tests`,
 `/screenreader-speech-capture:explorative-screenreader-test` and
 `/screenreader-speech-capture:evaluate-as-blind-user`. The plugin installs
-neither the CLI nor the [MCP registration](#setup).
+neither the CLI nor the [MCP registration](#setup). Claude Code installs a second plugin with it,
+`app-dossier` (from npm, so `npm` must be on the `PATH`), whose command [checks dossiers](dossiers.md#validate).
+Without it, none of the skills load; `claude plugin list` then says what is missing.
 
 The plugin has no version of its own: it is versioned by commit. Claude Code doesn't update a
 third-party marketplace on its own by default, so either enable auto-update for it in `/plugin`,
@@ -274,10 +276,9 @@ neither the VM nor the browser and has no hook.
 The plugin's second skill writes the [dossier](dossiers.md) of a page with you. It opens the page
 through Playwright MCP, looks at it and asks you one question at a time about its purpose, its
 workflows, what nobody must miss and what a test must not do. Then it writes the page, workflow
-and questions files and [validates](dossiers.md#validate) them, so the client must have
-`dossier validate`.
+and questions files and [validates](dossiers.md#validate) them.
 
-- It needs no bridge, VM or screen reader, as it
+- It needs no client, bridge, VM or screen reader, as it
   [doesn't listen](../implementation/decisions.md#writing-a-dossier-doesnt-listen-to-the-screen-reader):
   any Playwright MCP works. To sign in, you need to see its browser.
 - It only looks, and asks before anything that submits, saves, sends or deletes. Its run is

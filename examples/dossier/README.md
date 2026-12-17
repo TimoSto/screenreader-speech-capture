@@ -6,5 +6,5 @@ A made-up company with two apps (`shop`, `intranet`) and three shared notes, and
 [docs/usage/dossiers.md](../../docs/usage/dossiers.md). Check it with:
 
 ```bash
-screenreader-speech-capture-client dossier validate .
+npx app-dossier validate .
 ```

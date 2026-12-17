@@ -8,6 +8,7 @@
     "./explorative-screenreader-test",
     "./evaluate-as-blind-user"
   ],
+  "dependencies": ["app-dossier"],
   "author": { "name": "TimoSto" },
   "license": "MIT",
   "repository": "https://github.com/TimoSto/screenreader-speech-capture"

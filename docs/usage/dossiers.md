@@ -283,12 +283,18 @@ If the folder is a git clone, skills don't pull, but say when it is behind its r
 ## Validate
 
 ```bash
-npx @screenreader-speech-capture/client dossier validate <path-to-the-folder>
+npx app-dossier validate <path-to-the-folder>
 ```
 
-It needs no bridge and no VM, so CI can run it on every change. It lists
-every problem and exits `1` if there is one, `3` if the folder can't be read
-([output](client-cli.md#command-output)).
+The command is a [package of its own](https://github.com/TimoSto/dev-skills/tree/main/plugins/app-dossier)
+([why](../implementation/decisions.md#dossiers-are-checked-by-a-package-of-their-own)). The agent skills bring
+it [along](agents.md#agent-skill). It needs no bridge and no VM, so CI can run it on every change.
+
+It prints one line per problem (`<file>: <what is wrong>`) and per warning (`warning: <file>: …`), then a
+count, or that the folder is valid. It exits `0` if the folder is valid, `1` if not and `3` if it can't be
+read. With `--json` it prints
+`{ status, root, apps, notes, problems: [{ file, message }], warnings: [{ file, message }] }`: `status` is
+`valid` or `invalid`, and `file` is relative to `root`.
 
 It checks the required fields and their values, that there are no unknown fields (a typo in
 `destructive` would silently drop a restriction), that `uses`, `notes`, `page` and `apps` name something

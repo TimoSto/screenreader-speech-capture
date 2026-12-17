@@ -215,7 +215,6 @@ const errorObject = v.object({
     v.picklist([
       'UsageError',
       'ClientConfigError',
-      'DossierReadError',
       'BridgeUnreachableError',
       'BridgeHttpError',
       'IncompatibleBridgeError',
@@ -304,11 +303,6 @@ export const ConfigValueOutput = v.object({
         '(`SR_SPEECH_URL`, `SR_SPEECH_OUTPUT`), the config file, or the default.',
     ),
   ),
-});
-
-const dossierProblem = v.object({
-  file: v.pipe(v.string(), v.description('Relative to the folder; `.` is the folder itself.')),
-  message: v.string(),
 });
 
 const setResult = {
@@ -461,20 +455,6 @@ export const CLI_OUTPUT = {
   'config unset': v.object({ key: configKey, file }),
   'config list': v.object({ file, settings: v.array(ConfigValueOutput) }),
   'config path': v.object({ file }),
-  'dossier validate': v.pipe(
-    v.object({
-      status: v.picklist(['valid', 'invalid']),
-      root: v.pipe(v.string(), v.description('The absolute path of the dossier folder.')),
-      apps: integer(0),
-      notes: v.pipe(integer(0), v.description('Shared notes.')),
-      problems: v.array(dossierProblem),
-      warnings: v.pipe(
-        v.array(dossierProblem),
-        v.description('What may be a mistake; the folder is valid with them.'),
-      ),
-    }),
-    v.description('Every problem and warning of a dossier folder. `invalid` is exit code 1.'),
-  ),
 } as const;
 
 /**

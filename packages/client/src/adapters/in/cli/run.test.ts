@@ -1,7 +1,3 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { httpError } from '../../out/http/http-error.js';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -9,7 +5,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { expectCliOutput } from '../../../../test/cli-output.js';
 import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
-import { createDossierValidator, createKeyWalks } from '../../../main.js';
+import { createKeyWalks } from '../../../main.js';
 import type {
   ExplicitValues,
   ManageClientConfig,
@@ -94,7 +90,6 @@ async function run(
     speech: fake.speech,
     input: fake.input,
     walks: createKeyWalks,
-    dossiers: () => createDossierValidator(),
     stdout: (t) => (stdout += t),
     stderr: (t) => (stderr += t),
     version: '1.2.3',
@@ -1392,7 +1387,6 @@ describe('tail', () => {
       speech: speech.speech,
       input: speech.input,
       walks: createKeyWalks,
-      dossiers: createDossierValidator,
       stdout: (t) => (output.stdout += t),
       stderr: (t) => (output.stderr += t),
       version: '1.2.3',
@@ -1624,69 +1618,22 @@ describe('errors', () => {
   });
 });
 
-describe('dossier validate', () => {
-  const example = fileURLToPath(new URL('../../../../../../examples/dossier', import.meta.url));
-
-  it('accepts the example folder', async () => {
-    const result = await run(['dossier', 'validate', example, '--json']);
-    expect(JSON.parse(result.stdout)).toEqual({
-      status: 'valid',
-      root: example,
-      apps: 3,
-      notes: 3,
-      problems: [],
-      warnings: [],
-    });
-    expect(result.code).toBe(EXIT.ok);
-  });
-
-  it('accepts the example that ships with the dossier-author skill', async () => {
-    const template = fileURLToPath(
-      new URL('../../../../skills/dossier-author/assets/dossier', import.meta.url),
-    );
-    const result = await run(['dossier', 'validate', template, '--json']);
-    expect(JSON.parse(result.stdout)).toMatchObject({
-      status: 'valid',
-      apps: 1,
-      notes: 1,
-      warnings: [],
-    });
-  });
-
-  it('prints warnings, and stays valid with them', async () => {
-    const repo = await mkdtemp(join(tmpdir(), 'dossier-'));
-    await mkdir(join(repo, 'apps/shop/labels'), { recursive: true });
-    await writeFile(
-      join(repo, 'apps/shop/app.md'),
-      '---\ndossier: 1\nenvironments: {test: test}\nuiLanguage: en\n---\n',
-    );
-    await writeFile(
-      join(repo, 'apps/shop/labels/de.md'),
-      '---\ndossier: 1\n---\n| en | de | where |\n|---|---|---|\n| Gone | Weg | |\n\n## Switching\n\nURL /de.\n',
-    );
-    const result = await run(['dossier', 'validate', repo]);
-    expect(result.stdout).toBe(
-      'warning: apps/shop/labels/de.md: line 6: "Gone" appears in no file of the app: renamed or gone?\n' +
-        `${repo} is valid: 1 app(s), 0 shared note(s), 1 warning(s)\n`,
-    );
-    expect(result.code).toBe(EXIT.ok);
-    await rm(repo, { recursive: true });
-  });
-
-  it('lists the problems of an invalid folder and exits with 1', async () => {
-    const repo = await mkdtemp(join(tmpdir(), 'dossier-'));
-    await mkdir(join(repo, 'apps/shop'), { recursive: true });
-    const result = await run(['dossier', 'validate', repo]);
-    expect(result.stdout).toBe(
-      `apps/shop/app.md: missing: every app folder needs an app.md\n1 problem(s) in ${repo}\n`,
-    );
-    expect(result.code).toBe(EXIT.timeout);
-    await rm(repo, { recursive: true });
-  });
-
-  it('exits with 3 for a path that is not there', async () => {
-    const result = await run(['dossier', 'validate', join(example, 'nowhere'), '--json']);
+describe('dossier, which is no command any more', () => {
+  it.each([
+    ['dossier', 'validate', 'x', '--json'],
+    ['dossier', '--help', '--json'],
+  ])('names the package that checks dossiers: %s %s', async (...argv) => {
+    const result = await run(argv);
     expect(result.code).toBe(EXIT.usage);
-    expect(JSON.parse(result.stdout)).toMatchObject({ error: { type: 'DossierReadError' } });
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      error: {
+        type: 'UsageError',
+        message: expect.stringContaining('npx app-dossier validate <path>') as string,
+      },
+    });
+  });
+
+  it('is not in the help', async () => {
+    expect((await run(['--help'])).stdout).not.toContain('dossier');
   });
 });
