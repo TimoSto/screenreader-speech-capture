@@ -44,6 +44,8 @@ export type DossierDocument =
       path: string;
       page: string;
       notes: readonly string[];
+      /** The other apps it enters. All their restrictions apply to a run of it. */
+      apps: readonly string[];
       body: string;
       readOnly: boolean;
     }
@@ -52,6 +54,9 @@ export type DossierDocument =
       path: string;
       /** Sign-in hosts, as host names, with what they are. */
       loginHosts: Readonly<Record<string, string>>;
+      /** They add to those of every app that uses the note. */
+      productionHosts: readonly string[];
+      destructive: readonly string[];
       body: string;
     }
   /** The glossary of one more UI language, `apps/<app>/labels/<language>.md`. */
@@ -214,6 +219,9 @@ export function checkDossier(dossiers: DossierFolder): DossierReport {
     if (!files.has(page)) {
       report(document.path, `\`page\`: there is no page "${document.page}" (${page})`);
     }
+    for (const message of checkApps(document, dossiers.documents, apps)) {
+      report(document.path, `\`apps\`: ${message}`);
+    }
     if (!hasSteps(document.body)) {
       report(document.path, 'needs a "## Steps" section with at least one numbered step');
     }
@@ -231,9 +239,70 @@ export function checkDossier(dossiers: DossierFolder): DossierReport {
 }
 
 type Report = (file: string, message: string) => void;
+type Kind<K extends DossierDocument['kind']> = Extract<DossierDocument, { kind: K }>;
 
 const appOf = (path: string) => path.split('/')[1] ?? '';
 const oneLine = (text: string) => text.replace(/\s+/g, ' ');
+
+/** The `app.md` of `name`; not there if it is missing or invalid, which is reported already. */
+function findApp(documents: readonly DossierDocument[], name: string): Kind<'app'> | undefined {
+  return documents.find(
+    (d): d is Kind<'app'> => d.kind === 'app' && d.path === `apps/${name}/app.md`,
+  );
+}
+
+/** What is wrong with the other apps a workflow names. */
+function checkApps(
+  workflow: Kind<'workflow'>,
+  documents: readonly DossierDocument[],
+  folders: readonly string[],
+): string[] {
+  const own = appOf(workflow.path);
+  const problems: string[] = [];
+  for (const name of workflow.apps) {
+    if (name === own)
+      problems.push(`"${name}" is the app the workflow is in: name only the others`);
+    else if (!folders.includes(name)) problems.push(`there is no app "${name}" (apps/${name}/)`);
+  }
+  // A run is in one environment: without a common name it could mix a test app with a live one.
+  const names = [...new Set([own, ...workflow.apps])];
+  const apps = names.map((name) => findApp(documents, name));
+  const [first, ...others] = apps.flatMap((app) => (app ? [Object.keys(app.environments)] : []));
+  if (
+    first !== undefined &&
+    apps.every((app) => app !== undefined) &&
+    !first.some((environment) => others.every((list) => list.includes(environment)))
+  ) {
+    problems.push(`${names.join(', ')} have no environment name in common`);
+  }
+  return problems;
+}
+
+/** The shared notes of an app: those it uses and those its workflows need. */
+function notesOf(app: Kind<'app'>, documents: readonly DossierDocument[]): Kind<'note'>[] {
+  const name = appOf(app.path);
+  const names = new Set(app.uses);
+  for (const d of documents) {
+    if (d.kind === 'workflow' && appOf(d.path) === name) d.notes.forEach((n) => names.add(n));
+  }
+  return documents.filter(
+    (d): d is Kind<'note'> =>
+      d.kind === 'note' && names.has(d.path.slice('shared/'.length, -'.md'.length)),
+  );
+}
+
+/** The texts an app's glossary of `language` has a row for. */
+function glossaryTexts(
+  documents: readonly DossierDocument[],
+  name: string,
+  language: string,
+): string[] {
+  const path = `apps/${name}/labels/${language}.md`.toLowerCase();
+  const glossary = documents.find((d) => d.kind === 'labels' && d.path.toLowerCase() === path);
+  const primary = findApp(documents, name)?.uiLanguage;
+  if (glossary === undefined || primary === undefined) return [];
+  return readGlossary(glossary.body, [primary, language, 'where'], 1).rows.map((row) => row.text);
+}
 
 /** The glossaries' rules: their table, their language, and what they must and should cover. */
 function checkGlossaries(
@@ -246,9 +315,8 @@ function checkGlossaries(
   for (const glossary of documents) {
     if (glossary.kind !== 'labels') continue;
     const name = appOf(glossary.path);
-    const app = documents.find((d) => d.kind === 'app' && d.path === `apps/${name}/app.md`);
-    // An invalid app.md is reported already.
-    if (app?.kind !== 'app') continue;
+    const app = findApp(documents, name);
+    if (app === undefined) continue;
     const language = glossary.path.slice(glossary.path.lastIndexOf('/') + 1, -'.md'.length);
     if (app.uiLanguage === undefined) {
       report(glossary.path, "app.md has no `uiLanguage`: the table's first column needs one");
@@ -281,9 +349,14 @@ function checkGlossaries(
     checkRows(rows, name, app, documents, files, at, (m) => warn(glossary.path, m));
     for (const workflow of documents) {
       if (workflow.kind !== 'workflow' || appOf(workflow.path) !== name) continue;
+      const texts = new Set([
+        ...rows.map((row) => row.text),
+        ...workflow.apps.flatMap((other) => glossaryTexts(documents, other, language)),
+      ]);
+      const others = workflow.apps.map((other) => `, nor in that of ${other}`).join('');
       for (const quote of quotedInSteps(workflow.body)) {
-        if (!rows.some((row) => row.text === quote)) {
-          warn(workflow.path, `"${quote}" has no row in labels/${language}.md`);
+        if (!texts.has(quote)) {
+          warn(workflow.path, `"${quote}" has no row in labels/${language}.md${others}`);
         }
       }
     }
@@ -293,7 +366,7 @@ function checkGlossaries(
 function checkRows(
   rows: readonly GlossaryRow[],
   name: string,
-  app: Extract<DossierDocument, { kind: 'app' }>,
+  app: Kind<'app'>,
   documents: readonly DossierDocument[],
   files: ReadonlySet<string>,
   report: (message: string) => void,
@@ -311,24 +384,22 @@ function checkRows(
       );
     }
   }
-  for (const action of app.destructive) {
+  const notes = notesOf(app, documents);
+  const destructive = new Set([app, ...notes].flatMap((d) => d.destructive));
+  for (const action of destructive) {
     if (!rows.some((row) => row.text === action && row.translation !== '')) {
       report(`the destructive action "${action}" needs a row with its text in this language`);
     }
   }
 
-  const notes = new Set(app.uses);
-  for (const d of documents) {
-    if (d.kind === 'workflow' && appOf(d.path) === name) d.notes.forEach((n) => notes.add(n));
-  }
-  const quoted = documents
-    .filter((d) =>
-      d.kind === 'note'
-        ? notes.has(d.path.slice('shared/'.length, -'.md'.length))
-        : d.kind !== 'labels' && appOf(d.path) === name,
-    )
-    .map((d) => oneLine(d.body));
-  quoted.push(...app.destructive);
+  const ofApp = documents.filter(
+    (d) =>
+      d.kind !== 'labels' &&
+      d.kind !== 'note' &&
+      (appOf(d.path) === name || (d.kind === 'workflow' && d.apps.includes(name))),
+  );
+  const quoted = [...ofApp, ...notes].map((d) => oneLine(d.body));
+  quoted.push(...destructive);
   for (const row of rows) {
     if (!quoted.some((text) => text.includes(oneLine(row.text)))) {
       warn(`line ${row.line}: "${row.text}" appears in no file of the app: renamed or gone?`);

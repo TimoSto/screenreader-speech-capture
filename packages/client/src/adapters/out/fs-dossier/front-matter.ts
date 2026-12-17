@@ -45,9 +45,15 @@ const SCHEMAS = {
     page: name,
     'read-only': v.optional(v.boolean('must be true or false')),
     notes: v.optional(names),
+    apps: v.optional(names),
     draft: v.optional(v.literal(true, 'must be true: to accept the workflow, delete the line')),
   }),
-  note: v.strictObject({ dossier: version, loginHosts: v.optional(v.record(host, text)) }),
+  note: v.strictObject({
+    dossier: version,
+    loginHosts: v.optional(v.record(host, text)),
+    productionHosts: v.optional(v.array(host)),
+    destructive: v.optional(v.array(text)),
+  }),
   labels: v.strictObject({ dossier: version }),
 };
 
@@ -90,6 +96,8 @@ function describe(issue: v.BaseIssue<unknown>): string {
   return `\`${field}\`: ${issue.message}`;
 }
 
+const lowerCase = (hosts: readonly string[] = []) => hosts.map((h) => h.toLowerCase());
+
 /** The document of `content`, or what is wrong with it. */
 export function readDocument(
   kind: DossierDocument['kind'],
@@ -121,7 +129,7 @@ export function readDocument(
           path,
           uses: app.uses ?? [],
           environments: app.environments,
-          productionHosts: (app.productionHosts ?? []).map((h) => h.toLowerCase()),
+          productionHosts: lowerCase(app.productionHosts),
           loginPaths: app.loginPaths ?? [],
           uiLanguage: app.uiLanguage,
           destructive: app.destructive ?? [],
@@ -137,6 +145,7 @@ export function readDocument(
           path,
           page: workflow.page,
           notes: workflow.notes ?? [],
+          apps: workflow.apps ?? [],
           body: parts.body,
           readOnly: workflow['read-only'] === true,
         },
@@ -147,7 +156,16 @@ export function readDocument(
       const loginHosts = Object.fromEntries(
         Object.entries(note.loginHosts ?? {}).map(([h, label]) => [h.toLowerCase(), label]),
       );
-      return { document: { kind, path, loginHosts, body: parts.body } };
+      return {
+        document: {
+          kind,
+          path,
+          loginHosts,
+          productionHosts: lowerCase(note.productionHosts),
+          destructive: note.destructive ?? [],
+          body: parts.body,
+        },
+      };
     }
     case 'labels':
       return { document: { kind, path, body: parts.body, bodyLine: parts.bodyLine } };

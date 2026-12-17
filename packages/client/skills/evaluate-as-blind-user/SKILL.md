@@ -76,10 +76,10 @@ what is there and say so.
 - **The workflow file**, when the header names a dossier: the dossier folder is in `settings.md` in the
   local folder; the file is `apps/<app>/workflows/<workflow>.md`
   ([dossier format](../references/dossier-format.md)). Its steps, what happens, and what nobody must
-  miss are the intended flow. Without one, judge the order only by the transcript and say that it
+  miss are the intended flow; with `apps`, it goes on into those apps. Without one, judge the order only by the transcript and say that it
   wasn't checked against a flow.
 - **The glossary**, when the header's UI language is not the app's `uiLanguage`:
-  `apps/<app>/labels/<lang>.md`. The workflow quotes the primary language; the transcript speaks the
+  `apps/<app>/labels/<lang>.md`, and that of each app in the workflow's `apps`. The workflow quotes the primary language; the transcript speaks the
   run's. Match the two only through its rows. A text without a row is unknown: say so, and don't
   translate it yourself.
 - **The screen reader's words:** the file for its program language from

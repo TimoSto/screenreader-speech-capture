@@ -15,7 +15,7 @@ into `## Switching`. If the sign-in has its own path in that language, add it to
 
 ## Fill the table
 
-Walk the app's files in this order: `destructive`, the workflows' steps, the pages, the shared notes
+Walk the app's files in this order: `destructive` (its own and that of its shared notes), the workflows' steps, the pages, the shared notes
 the app uses. For each quoted text, open the place where it shows in the new language and take its
 text from the screenshot, never from the tree and never from your own translation.
 

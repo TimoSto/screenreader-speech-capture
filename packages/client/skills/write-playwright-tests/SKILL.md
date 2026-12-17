@@ -53,7 +53,8 @@ evidence that a step works, never the text to assert.
   out.
 - **Ask before you install a package, change an existing file of the suite or run a test.** A run
   sends real keys to the VM and repeats every side effect of the workflow.
-- A test never triggers an action the dossier lists as `destructive`, or one the user didn't allow.
+- A test never triggers an action the dossier (any app of the workflow, or a note they use) lists as
+  `destructive`, or one the user didn't allow.
   Against production, only workflows that change nothing become tests.
 
 ## Step 1: Read the audit
@@ -62,7 +63,8 @@ evidence that a step works, never the text to assert.
    each workflow in the [local data](../references/local-data.md) (read it first; also `runs/log.md`
    for decisions). No report: stop and offer the `screenreader-audit` skill. Without a run nobody
    knows which keys reach the steps.
-2. If it names a dossier, read its app, page, workflow and shared notes: the names, start state, setup
+2. If it names a dossier, read its app, page, workflow and shared notes, and those of
+   each app in the workflow's `apps`: the names, start state, setup
    and reset, test data and what is known and accepted.
 3. Sort every step and finding:
 

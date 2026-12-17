@@ -34,6 +34,8 @@ runs/log.md                             one line per decision on a finding
 - **An address is test or production only as the user said** for that app and environment. One that
   isn't stored counts as production until they say, and a host in the app's `productionHosts` is
   production whatever is stored.
+- **An app without an address** whose shared layout or sign-in note another app uses too: suggest that app's
+  address for the environment of the same name, and store it once the user confirmed it for this app.
 - Never store approvals, passwords, or anything in a URL that signs someone in.
 
 ## The transcript

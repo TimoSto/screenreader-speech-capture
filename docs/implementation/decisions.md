@@ -92,6 +92,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A dossier says what happens, not how it sounds](#a-dossier-says-what-happens-not-how-it-sounds) ([#767](https://github.com/TimoSto/screenreader-speech-capture/pull/767))
 - [The audit asks what only the user can decide](#the-audit-asks-what-only-the-user-can-decide) ([#667](https://github.com/TimoSto/screenreader-speech-capture/issues/667))
 - [A dossier names the route as moves, not keys](#a-dossier-names-the-route-as-moves-not-keys)
+- [A platform is several apps](#a-platform-is-several-apps) ([#862](https://github.com/TimoSto/screenreader-speech-capture/issues/862))
 - [A dossier says how to set up and reset, it doesn't allow it](#a-dossier-says-how-to-set-up-and-reset-it-doesnt-allow-it)
 - [Tests from an audit assert the outcome, not the transcript](#tests-from-an-audit-assert-the-outcome-not-the-transcript) ([#349](https://github.com/TimoSto/screenreader-speech-capture/issues/349))
 - [Exploring proposes drafts, it doesn't judge](#exploring-proposes-drafts-it-doesnt-judge) ([#668](https://github.com/TimoSto/screenreader-speech-capture/issues/668))
@@ -1658,6 +1659,25 @@ use different keys for the same move (`d` and `r` for landmarks, `Insert+F3` and
 match), and the person who knows the page needn't know them. The skills' key table maps moves to keys.
 A `Tab route` is optional, for steps where the way by `Tab` matters too. Routes and structure are prose,
 so older dossiers stay valid and the run falls back to browse mode keys and `Tab`.
+
+## A platform is several apps
+
+On a platform whose apps share a sign-in and a layout, `dossier-author` once wrote one app for all of it, with
+the apps as pages. Its `destructive` list mixed the actions of every app, so "Delete" no longer said what it
+deletes, all workflows started on the dashboard, and the teams shared one `questions.md`. Nothing had said
+[what an app is](../usage/dossiers.md#what-an-app-is).
+
+- **No level above the app.** Environments and settings that apps inherit from a platform would save a few
+  lines per `app.md`, but need rules for which level wins, and `app.md` would no longer show
+  [everything that applies](#one-folder-holds-all-app-dossiers). Shared notes can hold restrictions instead:
+  they only add to an app's own, so there is nothing to override.
+- **A workflow across apps lives where it starts** and names the others in `apps`. A folder of its own for such
+  workflows would need an owner, and reports are filed by app and workflow.
+- **Restrictions are combined, not switched at the border.** A run would have to know at every step which app
+  it is in, and a wrong guess there could delete data. For the same reason the apps need an environment of the
+  same name: otherwise a run could go from a test system into a live one.
+- **`apps` is a field, not prose**, because a run must read the other apps' restrictions before its first step.
+  A client that doesn't know the field refuses the file.
 
 ## A dossier says how to set up and reset, it doesn't allow it
 

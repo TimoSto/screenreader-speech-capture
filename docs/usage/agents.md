@@ -259,7 +259,8 @@ there ([why](../implementation/decisions.md#the-skills-trust-test-systems-and-gu
 Before the first step that touches the page, a skill asks once whether the address may get test data,
 unless your request already says so. A run is read-only, whatever the answer, on production (the
 dossier environment's kind, or a host in `productionHosts`) and for a workflow marked
-`read-only: true`. An action in the dossier's `destructive` list needs your yes each time. On a
+`read-only: true`. In a [workflow across apps](dossiers.md#workflows-across-apps) the restrictions of all its
+apps hold. An action in the dossier's `destructive` list needs your yes each time. On a
 sign-in page (a note's `loginHosts`, an app's `loginPaths`) the skill stops and you sign in. These
 are rules in the skills' text.
 
@@ -286,6 +287,8 @@ and questions files and [validates](dossiers.md#validate) them, so the client mu
   in that language.
 - It offers the page's subpages once and describes the ones you pick, each in its own file. It doesn't
   crawl the app.
+- If the page belongs to a platform, it proposes [which apps](dossiers.md#what-an-app-is) to write, with what
+  they share in a note, and asks you once.
 - It describes what happens on the page. What must be announced and what is wrong is the
   [audit's job](../implementation/decisions.md#a-dossier-says-what-happens-not-how-it-sounds).
 

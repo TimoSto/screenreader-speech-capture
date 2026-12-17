@@ -122,6 +122,7 @@ GitHub issues. This file only tracks milestones.
 - [x] Skill that judges a saved transcript as a listener, in a fresh context: `evaluate-as-blind-user`
       ([Agents](usage/agents.md#judging-a-transcript-evaluate-as-blind-user))
 - [x] One dossier for several UI languages: glossaries ([App dossiers](usage/dossiers.md#glossaries))
+- [x] Dossiers for platforms: workflows across apps ([App dossiers](usage/dossiers.md#workflows-across-apps))
 - [ ] `install-skill` command (ship the skill in the npm package and copy it into `.claude/skills`)
 - [ ] Subagent definitions (for example `a11y-screenreader-tester`)
 

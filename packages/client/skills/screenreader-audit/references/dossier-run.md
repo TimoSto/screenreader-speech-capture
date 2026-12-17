@@ -13,7 +13,9 @@ the plan, and one after the report.
 2. Read `apps/<app>/app.md`, the shared notes in its `uses` and in the workflow's `notes`, the
    workflow, its page and `questions.md`. Which workflows: those the request names, otherwise list them
    and ask. A workflow with `draft: true` is an unchecked proposal: run it only if the user names it,
-   and say in the plan message that it is a draft.
+   and say in the plan message that it is a draft. If the workflow has `apps`, read the same files of each app
+   it names, with the pages the steps link, before anything else:
+   [their restrictions hold for the whole run](../../references/dossier-format.md#workflows-across-apps).
 3. If the app has glossaries (`labels/`), pick the run's UI language and read its glossary, as
    [the UI language of a run](../../references/ui-language.md) says.
 
@@ -39,7 +41,8 @@ One message with only what is missing and needed to open and rehearse the page. 
 none. The screen reader details wait for the [plan message](#the-plan-message): the rehearsal doesn't
 use them.
 
-- the address and whether it is test or production ([local settings](../../references/local-data.md));
+- the address and whether it is test or production ([local settings](../../references/local-data.md)), for
+  each app of the workflow, all in the environment of the same name;
 - the UI language, if the app has glossaries and the request names none;
 - **approval for changes:** for a workflow without `read-only: true`, name the steps that change data
   and any `destructive` action among them, and say that the rehearsal and the run each trigger them, so

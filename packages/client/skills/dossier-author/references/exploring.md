@@ -64,7 +64,8 @@ something ("Log out", "Delete") are not subpages.
   groups. Only the ones the user picks are described.
 - **A picked page** gets its own file and goes through steps 3 to 5 like the first one.
 - **A page a workflow passes through** gets a short file even if it wasn't picked: what it is for, its
-  path and the controls the workflow uses. Tell the user.
+  path and the controls the workflow uses. Tell the user. If it belongs to
+  [another app](../../references/dossier-format.md#what-an-app-is), the file goes into that app's folder.
 - **Every other link** is only mentioned on the page it is on.
 - **One level at a time:** the subpages of a subpage are a new question.
 - **One kind of page, one file:** for a page per record (each member, each order), open one, describe
