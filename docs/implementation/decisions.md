@@ -525,6 +525,12 @@ then goes by the entries' `receivedAt`: speech from before its deadline counts a
 on, the first speech from after it ends the capture and is left out. Reading the rest in one block
 instead would hold up speech capture, which is what the pauses are for.
 
+A listener that throws ends its follow, during the replay and on a live event, and the owner gets the
+error (`onError`). Going on would skip an entry for good: the next one moves the stream's
+`Last-Event-ID` past it, so not even a reconnect would bring it back. A `clear` or `session` event
+isn't replayed, but the owner learns that the stream broke. The price is that an entry that fails
+every time makes the client reconnect again and again instead of skipping it.
+
 How often other work gets a turn is a rule of `followLog`, which every replay goes through, and only
 backpressure is the SSE adapter's. So another adapter that calls `watch`, or another service that
 follows the log, can't replay the whole buffer in one block. The `EventLoop` port offers just the

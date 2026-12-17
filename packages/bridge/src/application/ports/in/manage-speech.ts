@@ -40,8 +40,9 @@ export interface WatchOptions {
    */
   pace?: (() => Promise<void> | undefined) | undefined;
   /**
-   * A listener that throws after the replay paused ends the watch, and the error lands here. Without
-   * `onError` it is lost. Until the first pause, `watch` itself throws it.
+   * A listener that throws ends the watch: going on would leave a gap. The error lands here, at
+   * most once, from the replay and from live events; while `watch` hasn't returned yet, `watch`
+   * throws it instead. Without `onError`, the watch ends without its owner being told.
    */
   onError?: ((error: unknown) => void) | undefined;
 }

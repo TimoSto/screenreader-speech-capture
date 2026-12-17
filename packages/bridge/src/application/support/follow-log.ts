@@ -1,5 +1,6 @@
 import { toError } from '@screenreader-speech-capture/shared/rules';
 import { SeqCursor } from '../../domain/seq-cursor.js';
+import type { SpeechEvent } from '../../domain/speech-event.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type { WatchEvent, WatchListener } from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
@@ -37,7 +38,12 @@ export interface FollowOptions {
    * returns, and mustn't throw.
    */
   onLive?: (() => void) | undefined;
-  /** A listener that throws after the replay paused ends the follow, and the error lands here. */
+  /**
+   * A listener that throws ends the follow, and the error lands here, at most once. While
+   * `followLog` hasn't returned yet, it throws the error instead. For that, the listener must not
+   * change the log itself. Without `onError`, an error from a live event goes to the bus, and one
+   * from a replay that had paused is lost.
+   */
   onError?: ((error: unknown) => void) | undefined;
 }
 
@@ -79,7 +85,7 @@ export function followLog(
   const cursor = new SeqCursor(since ?? Number.NEGATIVE_INFINITY);
   let replaying = since !== null;
   let stopped = false;
-  const unsubscribe = events.subscribe((event) => {
+  const deliver = (event: SpeechEvent) => {
     if (event.type === 'clear' && event.sessionId !== undefined && sessionId !== undefined) {
       // Another scope was cleared: this feed's rows are untouched.
       if (event.sessionId !== sessionId) return;
@@ -87,6 +93,16 @@ export function followLog(
     if (event.type !== 'entry') return listener(event);
     if (replaying || !cursor.advance(event.entry)) return;
     if (sessionId === undefined || event.entry.sessionId === sessionId) listener(event);
+  };
+  const unsubscribe = events.subscribe((event) => {
+    try {
+      deliver(event);
+    } catch (error) {
+      // Going on would leave a gap: the listener didn't get this event, but would get the next ones.
+      stop();
+      if (!onError) throw error;
+      onError(error);
+    }
   });
   const stop = () => {
     stopped = true;
@@ -94,7 +110,12 @@ export function followLog(
   };
 
   if (since === null) {
-    listener({ type: 'position', seq: log.headSeq });
+    try {
+      listener({ type: 'position', seq: log.headSeq });
+    } catch (error) {
+      stop();
+      throw error;
+    }
     onCaughtUp?.();
     onLive?.();
     return stop;
@@ -158,6 +179,8 @@ export function followLog(
   }
   if (paused) {
     resume(paused).catch((error: unknown) => {
+      // Ended meanwhile, perhaps by a live event's error, which `onError` already has.
+      if (stopped) return;
       stop();
       onError?.(error);
     });

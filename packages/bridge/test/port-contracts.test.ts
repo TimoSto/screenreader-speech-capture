@@ -97,6 +97,17 @@ describe.each<[string, () => SpeechEventBus]>([
     expect(seen).toEqual([]);
   });
 
+  it('delivers to the other listeners when one throws, and publish returns', () => {
+    const bus = setup();
+    const seen: string[] = [];
+    bus.subscribe(() => {
+      throw new Error('boom');
+    });
+    bus.subscribe((event) => seen.push(event.type));
+    expect(() => bus.publish(clear)).not.toThrow();
+    expect(seen).toEqual(['clear']);
+  });
+
   it('delivers only later events to a listener added during an event', () => {
     const bus = setup();
     const seen: string[] = [];
