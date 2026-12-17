@@ -34,6 +34,8 @@ ask for that action.
 - **Workflows:** what do people come here to do? Which of these must never break? For each: start
   state, end, the usual path, and the errors worth testing (empty required field, invalid value,
   nothing found, server error).
+- **Other apps:** does a workflow go on into another app and back? Is it worth testing as one, or does each app
+  test its part? What must a test not trigger over there?
 - **What matters:** which changes must nobody miss: an error, a total that changes, a message that fades?
   What is an icon or a repeated button called, so it can be told apart?
 - **Getting around:** how a person finds each place a workflow needs. Screen reader users rarely tab

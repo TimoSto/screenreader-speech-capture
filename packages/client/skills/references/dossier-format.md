@@ -15,6 +15,13 @@ apps/<app>/labels/<lang>.md       glossary of one more UI language
 Names of apps, pages, workflows, notes and environments are lowercase kebab-case. Nothing else goes
 into these folders: no images, no reports.
 
+## What an app is
+
+An app has its own purpose, and people open it and test it on its own; an entry of its own in an app menu is a
+good sign. A detail view or a step inside one is a page. A **platform**, whose apps share a sign-in and a
+layout, is not an app: each of its apps gets a folder, what they share is a note each of them `uses`, and a
+task that leads through several is a [workflow across apps](#workflows-across-apps).
+
 ## Front matter
 
 Unknown fields are errors. Leave out what you don't know.
@@ -23,8 +30,8 @@ Unknown fields are errors. Leave out what you don't know.
 |---|---|---|
 | `app.md` | `dossier: 1`, `environments:` (name → `test` or `production`) | `uiLanguage` (a language tag, `en`: the language the files quote; required for glossaries), `uses: [note]`, `productionHosts: [host]`, `destructive: [action]`, `loginPaths: [/login]` (where the user signs in, relative to the base URL) |
 | page | – (no front matter needed) | `path: /cart`, relative to the base URL |
-| workflow | `page:` (a file name in `pages/`, without `.md`) | `read-only: true` if it changes no data, `notes: [note]`, `draft: true` ([drafts](#drafts)) |
-| shared note | `dossier: 1` | `loginHosts:` (host → what it is, `sso.example: company sign-in`) for a sign-in |
+| workflow | `page:` (a file name in `pages/`, without `.md`) | `read-only: true` if it changes no data, `notes: [note]`, `apps: [app]` ([across apps](#workflows-across-apps)), `draft: true` ([drafts](#drafts)) |
+| shared note | `dossier: 1` | `loginHosts:` (host → what it is, `sso.example: company sign-in`) for a sign-in, `productionHosts` and `destructive` as in `app.md`: they add to those of every app that uses the note |
 | glossary | `dossier: 1` | – |
 
 `destructive` lists the actions no test may trigger without approval, in the words of the UI. A
@@ -138,6 +145,26 @@ before `## Steps`:
 The `## Pass criteria` section says what must be true for the whole workflow, as what the person can do or learns
 ("learns why nothing was sent"), not as what is heard or announced.
 
+### Workflows across apps
+
+A workflow lives in the app it starts in and names the others it enters: `apps: [tasks]`.
+
+- **What restricts a run** is everything that any of these says: the `app.md` of the workflow's app and of each
+  app in `apps`, and the shared notes those apps use or the workflow names. The lists (`destructive`,
+  `productionHosts`, `loginPaths`, `loginHosts`) are combined and hold from the first step to the last,
+  whichever app the page belongs to. One app in production makes the whole run read-only.
+- The apps need an environment of the same name; a run uses that one in all of them.
+- A step that enters another app says so and links the page there, as below. The app's name gets no quotation
+  marks: they are for the texts of the UI.
+- Each page is described in its own app. A page the workflow only passes through gets a short file there.
+- The steps quote every app in the same `uiLanguage`.
+- Where one app is enough, stop at its border: what the other app does is tested there.
+
+```markdown
+2. Activate the tile "Tasks". The page ["My tasks"](../../tasks/pages/my-tasks.md) of the app tasks opens
+   (source: visible UI).
+```
+
 ### Drafts
 
 `draft: true` marks a workflow a skill proposed and nobody has checked yet. `screenreader-audit` runs a
@@ -178,7 +205,9 @@ Dates as 14.12.2026, decimal comma.
   An empty cell: nobody knows it yet. Ask about it in `questions.md`; never translate from memory.
 - `## Switching` is required: how a run gets the app into this language. `## Formats` is for number and
   date rules.
-- Every `destructive` action needs a row with a translation, or the folder is invalid.
+- Every `destructive` action, also of the notes the app uses, needs a row with a translation, or the folder
+  is invalid.
+- A workflow across apps finds each text in the glossary of the app that shows it. Don't copy the row.
 - The validator warns about a quoted text in `## Steps` without a row and about a row whose text no file
   of the app uses any more. When you rename a primary text, change its rows in every glossary too.
 

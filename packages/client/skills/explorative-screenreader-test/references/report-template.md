@@ -52,6 +52,7 @@ Each proposal is a workflow in [the dossier format](../../references/dossier-for
 page: <the start page's file name>
 draft: true
 read-only: true            # only if the task changed nothing
+apps: [<app>]              # only if the task led into other apps of the dossier
 ---
 
 # <Task, as a goal>

@@ -26,6 +26,7 @@ const workflow: DossierDocument = {
   path: 'apps/shop/workflows/order.md',
   page: 'cart',
   notes: ['shell'],
+  apps: [],
   body: '## Steps\n\n1. Press Tab.',
   readOnly: false,
 };
@@ -95,6 +96,36 @@ describe('checkDossier', () => {
   it('reports a folder that holds no dossiers', () => {
     const report = checkDossier({ root: '/x', entries: [], documents: [], problems: [] });
     expect(report.problems).toMatchObject([{ file: '.' }]);
+  });
+});
+
+describe('checkDossier with a workflow across apps', () => {
+  const tasks: DossierDocument = { ...app, path: 'apps/tasks/app.md', uses: [] };
+  const run = (apps: string[], other: DossierDocument[] = [tasks]) =>
+    check(
+      [folder('apps/tasks'), file('apps/tasks/app.md')],
+      [app, ...other, { ...workflow, apps }],
+    ).problems.map((p) => p.message);
+
+  it('accepts another app with the same environment', () => {
+    expect(run(['tasks'])).toEqual([]);
+    expect(
+      run(['tasks'], [{ ...tasks, environments: { live: 'production', test: 'test' } }]),
+    ).toEqual([]);
+  });
+
+  it('reports an app that is not there, and its own', () => {
+    expect(run(['wiki'])).toEqual(['`apps`: there is no app "wiki" (apps/wiki/)']);
+    expect(run(['shop'])).toEqual([
+      '`apps`: "shop" is the app the workflow is in: name only the others',
+    ]);
+  });
+
+  it('reports apps without a common environment, but not when an app.md is invalid', () => {
+    expect(run(['tasks'], [{ ...tasks, environments: { staging: 'test' } }])).toEqual([
+      '`apps`: shop, tasks have no environment name in common',
+    ]);
+    expect(run(['tasks'], [])).toEqual([]);
   });
 });
 
@@ -174,6 +205,48 @@ describe('checkDossier with glossaries', () => {
     expect(messages(report.warnings)).toEqual([
       'apps/shop/labels/de.md: line 4: "Cancel" appears in no file of the app: renamed or gone?',
       'apps/shop/workflows/order.md: "Year" has no row in labels/de.md',
+    ]);
+  });
+
+  it('wants a translation of what the notes of the app call destructive', () => {
+    const shell: DossierDocument = {
+      kind: 'note',
+      path: 'shared/shell.md',
+      loginHosts: {},
+      productionHosts: [],
+      destructive: ['Log out'],
+      body: '',
+    };
+    const used = [{ ...shop, uses: ['shell'] }, order, shell];
+    expect(messages(run(glossary(full), used).problems)).toEqual([
+      'apps/shop/labels/de.md: the destructive action "Log out" needs a row with its text in this language',
+    ]);
+    const translated = run(glossary(`${full}\n| Log out | Abmelden | |`), used);
+    expect([...translated.problems, ...translated.warnings]).toEqual([]);
+    expect(run(glossary(full), [shop, order, shell]).problems).toEqual([]);
+  });
+
+  it('finds the texts of a workflow across apps in the glossaries of all its apps', () => {
+    const tasks: DossierDocument = { ...shop, path: 'apps/tasks/app.md', destructive: [] };
+    const across = (body: string): DossierDocument[] => [
+      shop,
+      tasks,
+      { ...order, apps: ['tasks'], body: `## Steps\n\n1. ${body}` },
+      { ...glossary('| Due | Fällig | |'), path: 'apps/tasks/labels/de.md' },
+    ];
+    const report = checkDossier({
+      root: '/d',
+      entries: [...entries, folder('apps/tasks'), file('apps/tasks/app.md')],
+      documents: [
+        ...across('Activate "Place order" in "Year". "Due" and "Late" are shown.'),
+        glossary(full),
+      ],
+      problems: [],
+    });
+    expect(report.problems).toEqual([]);
+    // "Due" is used by the shop's workflow, so its row in the tasks' glossary isn't stale.
+    expect(messages(report.warnings)).toEqual([
+      'apps/shop/workflows/order.md: "Late" has no row in labels/de.md, nor in that of tasks',
     ]);
   });
 });

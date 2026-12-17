@@ -25,6 +25,23 @@ Apps, pages, workflows, notes and environments have lowercase kebab-case names (
 Other files at the root, such as a `README.md`, and files that aren't markdown are not part of a
 dossier.
 
+### What an app is
+
+An app has its own purpose, and people open it and test it on its own. The apps of a **platform**, which
+share a sign-in and a layout and lead to each other, are each an app; the platform is none
+([why](../implementation/decisions.md#a-platform-is-several-apps)):
+
+```
+shared/shell.md          the layout: header, app menu, "Log out"
+apps/dashboard/          the start page, with a workflow that goes on into tasks
+apps/documents/
+apps/tasks/
+```
+
+An entry of its own in the app menu is a good sign of an app. A detail view or a step inside one is a page.
+What the apps share is a [shared note](#shared-notes) each of them `uses`; a task that leads through several
+is a [workflow across apps](#workflows-across-apps).
+
 ## Format
 
 Each file is markdown. What a program reads is in the YAML front matter between two `---` lines; the
@@ -89,6 +106,7 @@ is called. No XPaths and no generated ids: they break with the next layout chang
 | `page` | yes | The page the workflow starts on: the name of a file in `pages/`. |
 | `read-only` | no | `true` if the workflow changes no data. Default `false`. |
 | `notes` | no | Shared notes it needs besides those the app uses. |
+| `apps` | no | The other apps it enters ([workflows across apps](#workflows-across-apps)). |
 | `draft` | no | `true` for a workflow a skill [proposed](agents.md#exploring-by-ear-explorative-screenreader-test) and nobody has checked yet. The audit runs a draft only when you name it. Delete the line to accept it; `false` is an error. |
 
 The body needs a `## Steps` section with a numbered list.
@@ -138,11 +156,35 @@ resetting change data like any step: the section
 A `read-only` workflow may need data, but doesn't create or reset any.
 Nothing checks this section.
 
+#### Workflows across apps
+
+A workflow lives in the app it starts in and names the others it enters:
+
+```yaml
+---
+page: dashboard
+apps: [tasks]
+---
+```
+
+- **All restrictions apply together**, for the whole run: each app's `destructive`, `productionHosts` and
+  `loginPaths`, and those of the shared notes the apps use or the workflow names. If one of the apps is in production, the run is
+  read-only.
+- The apps need an environment of the same name, and the run uses that one in all of them.
+- A step that enters another app says so, with a link to the page there:
+  `Activate the tile "Tasks". The page ["My tasks"](../../tasks/pages/my-tasks.md) of the app tasks opens.`
+- The steps quote every app in the same `uiLanguage`. In another language, a text's translation comes from the
+  glossary of the app that shows it.
+- Reports and open questions are filed under the app the workflow is in.
+
+[`look-into-the-cart.md`](../../examples/dossier/apps/intranet/workflows/look-into-the-cart.md) goes from one
+app to another and back.
+
 ### Shared notes
 
 One kind of file for what several apps have in common: a component of the design system, the
-company sign-in, the shell layout most apps sit in. Its front matter is `dossier: 1`, and a note
-about a sign-in lists its hosts, with what each one is:
+company sign-in, the shell layout most apps sit in. Besides `dossier: 1`, its front matter can hold
+restrictions, which add to those of every app that uses the note:
 
 ```yaml
 ---
@@ -150,11 +192,19 @@ dossier: 1
 loginHosts:
   login.company.example: cloud sign-in
   sso.company.local: on-premises sign-in
+productionHosts: [apps.company.example]
+destructive: [Log out]
 ---
 ```
 
-A skill stops on the `loginHosts` of every note an app `uses` and the user signs in
-([safety](agents.md#safety)), whichever host a deployment signs in on. A note can't
+| Field | Required | Meaning |
+|---|---|---|
+| `dossier` | yes | The version of the format, `1`. |
+| `loginHosts` | no | Where the user signs in, with what each host is. A skill stops there and the user signs in ([safety](agents.md#safety)), whichever host a deployment signs in on. |
+| `productionHosts` | no | As in [`app.md`](#appmd): hosts that are never a test system. |
+| `destructive` | no | As in [`app.md`](#appmd): for what the note describes, such as "Log out" in the layout. |
+
+A note can't
 list other notes, and an app doesn't inherit anything from another app. Test the shell's own
 workflows in a folder of its own under `apps/`.
 
@@ -179,7 +229,8 @@ The path starts with `/de`.
 ```
 
 - `where` is empty (the whole app) or names a page, a workflow or `shared/<note>`, so two identical
-  primary texts can differ. The texts of the shared notes the app uses go into the app's glossary.
+  primary texts can differ. The texts of the shared notes the app uses, their
+  `destructive` actions too, go into the app's glossary.
 - `same`: the text is the same in this language (a configured name, test data). An empty cell: not
   known yet, with an entry in `questions.md`. Nothing is translated at run time.
 - `## Switching` (required) says how a run gets the app into the language; `## Formats` (optional)
@@ -240,12 +291,14 @@ every problem and exits `1` if there is one, `3` if the folder can't be read
 ([output](client-cli.md#command-output)).
 
 It checks the required fields and their values, that there are no unknown fields (a typo in
-`destructive` would silently drop a restriction), that `uses`, `notes` and `page` name files that
-exist, and that the folders hold only what the [layout](#layout) names. Symbolic links are refused.
+`destructive` would silently drop a restriction), that `uses`, `notes`, `page` and `apps` name something
+that exists, that the apps of a workflow have an environment name in common, and that the folders hold
+only what the [layout](#layout) names. Symbolic links are refused.
 Markdown links in the prose are not checked.
 
 For [glossaries](#glossaries) it checks that `uiLanguage` is set and a language tag, the table's header,
 that no text is listed twice for the same place, that `where` names something, that `## Switching`
-is there, and that every `destructive` action has a translation. It **warns**, without making the
-folder invalid, about a quoted text in a workflow's `## Steps` with no row (quotes in
+is there, and that every `destructive` action, also of the notes the app uses, has a
+translation. It **warns**, without making the folder invalid, about a quoted text in a workflow's
+`## Steps` with no row in any glossary of its apps (quotes in
 `(source: …)` don't count) and about a row whose text no file of the app uses any more.

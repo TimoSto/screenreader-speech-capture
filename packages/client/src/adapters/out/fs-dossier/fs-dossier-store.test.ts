@@ -68,6 +68,27 @@ describe('FsDossierStore', () => {
     ]);
   });
 
+  it('reads the restrictions of a shared note and the other apps of a workflow', async () => {
+    expect(
+      await problems({
+        'apps/shop/app.md': APP.replace('1\n', '1\nuses: [shell]\n'),
+        'apps/shop/pages/cart.md': '# Cart',
+        'apps/shop/workflows/order.md':
+          '---\npage: cart\napps: [tasks]\n---\n## Steps\n1. Press Tab.',
+        'apps/tasks/app.md': APP,
+        'shared/shell.md':
+          '---\ndossier: 1\nproductionHosts: [apps.example]\ndestructive: [Log out]\n---\n',
+      }),
+    ).toEqual([]);
+    expect(
+      await problems({
+        'shared/shell.md': '---\ndossier: 1\nproductionHosts: [https://apps.example]\n---\n',
+      }),
+    ).toEqual([
+      'shared/shell.md: `productionHosts.0`: must be a host name, without a scheme or path',
+    ]);
+  });
+
   it('accepts a draft workflow, and only `draft: true`', async () => {
     const files = (draft: string) => ({
       'apps/shop/app.md': APP,

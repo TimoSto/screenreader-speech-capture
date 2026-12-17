@@ -69,6 +69,8 @@ report. Judging today's page would pull the user away from saying what it should
    by asking: the **dossier folder**, the **app**, the **page** and its **URL**, and any specs or user
    stories that describe it.
    - No folder yet: suggest a path and create it once the user agrees.
+   - The app is [what people open on its own](../references/dossier-format.md#what-an-app-is), not the platform
+     around it. If only the platform was named, settle the app in Step 3, once you have seen the page.
    - Split a full URL into the base URL, which you only use now, and the `path` for the page file.
      Drop query strings and fragments that only carry state. If the path contains a record id, leave
      `path` out and describe how to reach the page.
@@ -115,8 +117,16 @@ costs less to correct now than after twenty questions.
 If the page links to [subpages](references/exploring.md#subpages), ask once which of them to describe
 too. That is a question of its own.
 
+If the page belongs to a platform (an app menu, a layout or tiles that lead to other apps) and the folder
+doesn't show yet how it is divided, settle that now, also as one question: propose which apps there are, which
+one this page belongs to, and what goes into a shared note. Only the app at hand gets its files now. If the
+folder has the whole platform as one app, say what that mixes up and offer to divide it: each page, workflow
+and question moves to its app, and each `destructive` action to the app or note it belongs to. Tell the user
+that saved reports stay under the old app's name.
+
 Done when the page's structure (title, heading outline, regions, skip links, table headers) and every
-control you can reach without a change are in your notes, and you know which pages to describe.
+control you can reach without a change are in your notes, and you know which app the page belongs to and
+which pages to describe.
 
 ## Step 4: Interview
 
@@ -158,7 +168,11 @@ routes, the restrictions and the open questions. Write only after the user agree
    its name goes into `questions.md`. Each "known and accepted" entry, scope line and restriction
    records something the user decided; the example in `assets/dossier/` shows the form, not content.
 2. Something several apps share (a component, the sign-in, the outer layout) belongs in a shared
-   note. Use an existing note, or propose a new one.
+   note, with the `destructive` actions and production hosts it brings. Use an existing note, or propose a new
+   one. A workflow that goes on into another app names it in `apps`
+   ([across apps](../references/dossier-format.md#workflows-across-apps)). If that app has no folder yet, it
+   gets an `app.md` and the short page files the workflow needs: ask for its restrictions, as its data is at
+   risk too.
 3. Change an existing file only where you learned something new, keep the rest, and tell the user
    what you changed. Where the file contradicts the page, ask which one is right.
    Keep the file names, also when a button got a new label: results of later runs are filed by them.
