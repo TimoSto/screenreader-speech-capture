@@ -249,6 +249,70 @@ describe('SpeechService.watch with pace', () => {
     expect(published).toHaveLength(2);
   });
 
+  it.each([
+    ['without since', null],
+    ['after a replay', 0],
+  ])('hands a listener error from a live event to onError and stops, %s', (_name, since) => {
+    const { speech } = setup();
+    const onError = vi.fn();
+    const seen: string[] = [];
+    speech.watch(
+      since,
+      (event) => {
+        if (show(event) === 'two') throw new Error('boom');
+        if (event.type === 'entry') seen.push(show(event));
+      },
+      { onError },
+    );
+    say(speech, 'one', 'two', 'three');
+    expect(onError).toHaveBeenCalledExactlyOnceWith(new Error('boom'));
+    expect(seen).toEqual(['one']);
+  });
+
+  it('hands a listener error from a live event during a pause to onError, once, and stops', async () => {
+    const { speech } = setup();
+    say(speech, 'one', 'two');
+    const onError = vi.fn();
+    const seen: string[] = [];
+    let fail: ((error: Error) => void) | undefined;
+    speech.watch(
+      0,
+      (event) => {
+        if (event.type === 'clear') throw new Error('boom');
+        seen.push(show(event));
+      },
+      { pace: () => new Promise<void>((_resolve, reject) => (fail = reject)), onError },
+    );
+    speech.clear();
+    say(speech, 'three');
+    fail?.(new Error('pace'));
+    await clock.advance(0);
+    expect(onError).toHaveBeenCalledExactlyOnceWith(new Error('boom'));
+    expect(seen).toEqual(['one']);
+  });
+
+  it('leaves a listener error from a live event to the bus without onError', () => {
+    const onListenerError = vi.fn();
+    const events = new InProcessEventBus(onListenerError);
+    const log = speechLog(events);
+    const speech = new SpeechService({ log, events, clock, eventLoop: new FakeEventLoop() });
+    speech.watch(null, (event) => {
+      if (event.type === 'entry') throw new Error('boom');
+    });
+    say(speech, 'one', 'two');
+    expect(onListenerError).toHaveBeenCalledExactlyOnceWith(new Error('boom'));
+  });
+
+  it('throws from watch for a listener error at the position, and stops', () => {
+    const { speech } = setup();
+    const listener = vi.fn(() => {
+      throw new Error('boom');
+    });
+    expect(() => speech.watch(null, listener)).toThrow('boom');
+    say(speech, 'one');
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
   it('hands a listener error after a pause to onError and stops', async () => {
     const { speech } = setup();
     say(speech, 'one', 'two');

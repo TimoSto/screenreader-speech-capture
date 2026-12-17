@@ -4,7 +4,7 @@ import { DeferredEventBus, FakeClock, FakeEventLoop, speechLog } from '../../../
 import type { WatchEvent } from '../ports/in/manage-speech.js';
 import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { SpeechService } from '../services/speech-service.js';
-import { followLog, REPLAY_BATCH } from './follow-log.js';
+import { followLog, followUntil, REPLAY_BATCH } from './follow-log.js';
 
 let clock: FakeClock;
 beforeEach(() => (clock = new FakeClock()));
@@ -365,5 +365,29 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
     events.flush();
     // A synchronous bus delivered `held` before the stop; a late one never does.
     expect(seen).toEqual(before);
+  });
+});
+
+describe('followUntil', () => {
+  it('rejects with the error onEvent throws on a live event, not with a timeout', async () => {
+    const events = new InProcessEventBus();
+    const log = speechLog(events);
+    const result = followUntil(
+      { log, events, eventLoop: new FakeEventLoop(), clock },
+      {
+        since: 0,
+        sessionId: undefined,
+        signal: new AbortController().signal,
+        timeLeft: () => 100,
+        startTimer: 'at once',
+      },
+      () => {
+        throw new Error('boom');
+      },
+    );
+    const rejected = expect(result).rejects.toThrow('boom');
+    log.addMarker('live', new Date());
+    await clock.advance(100);
+    await rejected;
   });
 });

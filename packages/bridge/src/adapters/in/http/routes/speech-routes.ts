@@ -84,9 +84,10 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
       // before it calls the listener, so that is still answered as a JSON error.
       let opened: SseStream | undefined;
       // `close` is emitted asynchronously, so `unwatch` is set by then, even if the replay
-      // already overflowed the stream.
-      const stream = () => (opened ??= sse.open(res, () => unwatch()));
-      const unwatch = speech.watch(
+      // already overflowed the stream. Only a `watch` that threw leaves it unset: nothing to stop.
+      let unwatch: (() => void) | undefined = undefined;
+      const stream = () => (opened ??= sse.open(res, () => unwatch?.()));
+      unwatch = speech.watch(
         since,
         (event) => {
           const target = stream();
@@ -98,7 +99,7 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
           pace: () => stream().pace(),
           // The client reconnects with `Last-Event-ID` and gets the rest.
           onError: (error) => {
-            logger.error(`SSE replay failed: ${errorDetail(error)}`);
+            logger.error(`SSE stream failed: ${errorDetail(error)}`);
             res.destroy();
           },
         },
