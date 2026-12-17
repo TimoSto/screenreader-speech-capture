@@ -5,6 +5,6 @@
   "description": "Turns the report of `pnpm test:coverage` into a table per package for the CI job summary.",
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typecheck.tsbuildinfo"
   }
 }

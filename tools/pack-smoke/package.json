@@ -5,6 +5,6 @@
   "description": "Installs the packed bridge globally into a temporary prefix and starts it, as a user would.",
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typecheck.tsbuildinfo"
   }
 }

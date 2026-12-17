@@ -5,7 +5,7 @@
   "description": "The ESLint rules that check the layers (architecture/layers) and import cycles (architecture/no-cycle), and the test that pins every architecture rule.",
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typecheck.tsbuildinfo"
   },
   "devDependencies": {
     "@types/estree": "1.0.10",

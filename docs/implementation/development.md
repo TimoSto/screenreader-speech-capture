@@ -40,9 +40,25 @@ pnpm test:coverage # the same with coverage: coverage/index.html (see Coverage b
 pnpm e2e:api      # API e2e tests against the built bridge (run `pnpm build` first)
 pnpm e2e:ui       # Playwright tests of the built UI with the built bridge (run `pnpm build` first)
 pnpm e2e:screenreader # the UI heard by a screen reader on a VM, by hand (e2e/README.md)
+pnpm lint         # ESLint on everything, without a cache
+pnpm lint:quick   # the same with a cache, while working; can miss errors (see below)
+pnpm format:check # Prettier
+pnpm typecheck    # tsc / svelte-check in every package
 pnpm build        # builds the UI first, then the bridge (which copies the UI build into `dist/ui`) and the client, each with `dist/THIRD_PARTY_NOTICES.md`; the client build also writes its .d.ts and fails if publint/attw find a broken package
 pnpm openapi      # regenerates docs/usage/openapi.yaml from packages/shared (schemas + openapi/spec.ts)
 ```
+
+`lint:quick` checks only the files that changed since its last run. The type-checked and the
+architecture rules also depend on other files and on the rules' own code, so it can pass where
+`pnpm lint` fails (a call whose function became async in another file, for example). Run `pnpm lint`
+before a commit.
+
+`format`, `format:check` and `typecheck` keep caches too, in `node_modules/.cache` (the UI's in
+`.svelte-kit`). These can be relied on: Prettier looks at one file at a time, and TypeScript follows
+the imports. Only an upgrade of `prettier-plugin-svelte` goes unnoticed: delete
+`node_modules/.cache/prettier` after one. Prettier run without `--cache` deletes its cache, so the
+next check takes longer. CI starts without caches. `typecheck` goes through the packages one by one,
+to keep the load low.
 
 `pnpm dev` passes `--http-host 127.0.0.1 --no-playwright --no-mcp`, which keeps the
 unauthenticated API off your network. A flag you add wins (`pnpm dev --http-host 0.0.0.0`); as no
