@@ -72,7 +72,8 @@ For a page with more than a few controls, these headings help too. Nothing check
 
 - each control with its name, what it does and its start state;
 - what changes on the page, and what nobody must miss;
-- the start state and test data, and how to get back to it;
+- the start state and test data, and how to get back to it, where that holds for every workflow on the
+  page ([what one workflow needs](#setup-and-reset) goes into the workflow);
 - what is known and accepted, so it isn't reported again.
 
 Describe what is there and what happens, not the markup. Name a control by its visible label and its place.
@@ -110,6 +111,32 @@ rule can supply:
 - which changes nobody must miss;
 - an announcement or wording that a spec or the team demands, marked as required. It wins over the
   rules.
+
+#### Setup and reset
+
+A workflow that needs certain data to start, or leaves some behind, says so in an optional
+`## Setup and reset` section before its steps, so that a test can run more than once:
+
+```markdown
+## Setup and reset
+
+- **Needs:** one product in the cart (source: user).
+- **Set up:** add any product on its own page with "Add to cart" (source: visible UI).
+- **Reset:** not needed, the test system deletes all orders every night (source: user).
+```
+
+- **Needs:** the state before step 1, also what must not be there ("no order is open"), and whether the
+  run needs the system for itself.
+- **Set up:** how to get there: in the UI, through an API or a script, or who can do it.
+- **Reset:** how to undo what the workflow leaves behind, or why that isn't needed. It touches only what
+  the run created.
+
+Name an API by its method and path, without the address, and say which kind of account it takes, never
+its credentials. What holds for the whole app (a nightly reset) stays in `app.md`. Setting up and
+resetting change data like any step: the section
+[allows nothing](../implementation/decisions.md#a-dossier-says-how-to-set-up-and-reset-it-doesnt-allow-it).
+A `read-only` workflow may need data, but doesn't create or reset any.
+Nothing checks this section.
 
 ### Shared notes
 

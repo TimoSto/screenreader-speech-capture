@@ -51,6 +51,8 @@ ask for that action.
 - **Requirements:** does a spec demand a wording, or something to be announced?
 - **Restrictions:** what must a test never trigger? Who would get an email, what costs money, what
   can't be undone?
-- **Test data:** which account type or records, can a run be repeated, how is it reset?
+- **Test data:** which account type or records? For each workflow that needs data or changes some: how does
+  a test get to the start state (in the UI, through an API, a script, a person), and how is what it leaves
+  behind undone? Can it run twice in a row? Does it disturb others who use the system at the same time?
 - **Known and accepted:** what is odd but stays, so a test doesn't report it each time?
 - **Scope:** what on this page belongs to others or isn't worth testing?

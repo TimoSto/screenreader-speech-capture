@@ -7,6 +7,12 @@ notes: [date-picker]
 
 Start with one product in the cart.
 
+## Setup and reset
+
+- **Needs:** one product in the cart, and no other (source: user).
+- **Set up:** empty the cart with "Remove", then add any product on its own page (source: visible UI).
+- **Reset:** not needed, the test system deletes all orders every night (source: user).
+
 ## Steps
 
 1. Go to the quantity field of the product. It shows 1, and it is clear which product it belongs to

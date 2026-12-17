@@ -24,8 +24,8 @@ gets the prefix that `## Switching` names.
 
 ## Translate the files before you rehearse
 
-Look up every quoted text of the steps, outcomes, pass criteria, the page file and `destructive` in
-the glossary: a row with the same text and `where` (the page, the workflow or `shared/<note>`) first,
+Look up every quoted text of the setup and reset, the steps, outcomes, pass criteria, the page file
+and `destructive` in the glossary: a row with the same text and `where` (the page, the workflow or `shared/<note>`) first,
 then one with an empty `where`.
 
 | The cell | Use |

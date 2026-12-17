@@ -7,6 +7,12 @@ page: loans
 A member wants to keep a book longer. Start signed in as the test member, with a loan that was not
 extended yet, on the freshly loaded page.
 
+## Setup and reset
+
+- **Needs:** a loan that was not extended yet. The test member has three every morning (source: user).
+- **Reset:** nobody can take an extension back, but the test system is reset every night. So the workflow can
+  run three times a day (source: user).
+
 ## Steps
 
 1. Load the page. It is called "My loans" (source: visible UI).

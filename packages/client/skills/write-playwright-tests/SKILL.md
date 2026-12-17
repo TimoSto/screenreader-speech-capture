@@ -62,8 +62,8 @@ evidence that a step works, never the text to assert.
    each workflow in the [local data](../references/local-data.md) (read it first; also `runs/log.md`
    for decisions). No report: stop and offer the `screenreader-audit` skill. Without a run nobody
    knows which keys reach the steps.
-2. If it names a dossier, read its app, page, workflow and shared notes: the names, start state, test
-   data and what is known and accepted.
+2. If it names a dossier, read its app, page, workflow and shared notes: the names, start state, setup
+   and reset, test data and what is known and accepted.
 3. Sort every step and finding:
 
 | In the report | Becomes |
@@ -99,7 +99,8 @@ One message, one reply:
 2. **The tests**: each test's title, the steps it covers, and what each step asserts. Say which steps
    get no test and why.
 3. **Decisions**: open findings (accept or reject), test data, and for a workflow that changes data,
-   how it is reset. An audit did it once; the suite does it on every run.
+   how it is set up and reset (the dossier's `## Setup and reset`, if it has one). An audit did it
+   once; the suite does it on every run.
 4. **The run**: may you run the tests now? Name the bridge, the address under test, and what the tests
    change there. Say that it takes several runs: after each correction, and once more when they pass.
 
