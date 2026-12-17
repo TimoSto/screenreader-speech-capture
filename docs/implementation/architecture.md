@@ -162,6 +162,7 @@ packages/bridge/src/
     common/process/  what the process, Playwright and MCP adapters agree on: ServiceLaunch (how a
                      child service gets ready and runs; the composition root builds its runner
                      from it) and RunCommand (runs an install step to its end)
+    common/optional/ loadOptional: an optional dependency (robotjs, koffi), or why it is missing
     common/input/    the ExtendedKeyboard interface and the extended-key table the robotjs and win32 adapters share
     in/cli/          flags / env → startup overrides (win over the config file)
     out/memory/      in-process event bus
@@ -191,8 +192,8 @@ packages/bridge/src/
                      loads the settings and opens the log, `lifecycle.ts` builds the status, HTTP
                      server and lifecycle), logging, building the
                      speech core, TCP capture, native input, the HTTP server, the supervisors,
-                     loading robotjs / koffi; `machine.ts` (the `WindowSystem` and `ProcessTree` built from one
-                     koffi binding, or the disabled pair; `resolveMachine` keeps the ones a test
+                     `input.ts` and `machine.ts` (the injector, and the `WindowSystem` and `ProcessTree` built
+                     from one koffi binding, or the disabled ones when robotjs / koffi didn't load; `resolveMachine` keeps the ones a test
                      replaces); `options.ts`: `RuntimeOptions` (process settings
                      with defaults), `Replacements` (adapters tests replace) and `BridgeOptions`.
                      Rules belong in the services; this only constructs and connects
@@ -278,14 +279,14 @@ be required to build or start it:
 
 - The `InputInjector` out-port (`keyDown`, `keyUp`, `keyTap`, `click`) has two adapters:
   `RobotjsInputInjector` and a `DisabledInputInjector`, whose `availability` says that input is off
-  and why ("robotjs failed to load: …"). `NativeInputService` refuses a request then
+  and why ("@jitsi/robotjs could not be loaded (…)"). `NativeInputService` refuses a request then
   (`input-disabled`), before it is queued, and `WindowFocusService` does the same for
   `WindowSystem.availability`. `NativeInputService` builds a chord from the primitives:
   modifiers down, key tap, 100 ms (`MODIFIER_HOLD_MS`, not cut short by a hang-up), modifiers up.
   Every held modifier is released, also when the key or another release fails.
 - `@jitsi/robotjs` is an **optional dependency** (external in the bundle because it is listed in
-  `optionalDependencies`), loaded with a dynamic `import()` in `composition/input.ts`. If loading
-  fails, the bridge starts with the disabled injector and logs why. Tests pass an injector through
+  `optionalDependencies`), loaded with a dynamic `import()` in `out/robotjs/load-robotjs.ts`. If loading
+  fails, the adapter logs why and the composition root picks the disabled injector. Tests pass an injector through
   `Replacements.inputInjector`. pnpm doesn't run its install script (`allowBuilds` in
   `pnpm-workspace.yaml`): the prebuilt binaries ship in the package.
 - Key-name parsing (`KeyChord`) lives in the domain and knows no robotjs names. The adapter maps
@@ -320,7 +321,7 @@ be required to build or start it:
   window; a window is named by a branded `WindowId`) and brings a window to the front, and the
   `ProcessTree` out-port reports the process tree. `Win32ProcessTree` builds the tree and `Win32WindowSystem` does the Alt tap /
   `AttachThreadInput` sequence on a small `Win32` interface; `win32-bindings.ts` binds that to
-  koffi (an optional dependency like robotjs, loaded by `composition/koffi.ts`, only on
+  koffi (an optional dependency like robotjs, loaded by `out/win32/load-win32.ts`, only on
   Windows) and is the only part CI can't run. The focus runs in the input queue (`InputQueue`)
   ([decision](decisions.md#the-bridge-focuses-browser-windows-it-started)).
 
