@@ -79,7 +79,7 @@ export class SpeechLog {
 
   /**
    * @param runStartedAt When the run started, in milliseconds: the first `seq` and session id come from it.
-   * @param onEvent Gets every change (the composition root publishes it on the event bus).
+   * @param onEvent Gets every change (the composition root publishes it on `SpeechEvents`).
    */
   constructor(maxEntries: number, runStartedAt = 1, onEvent: SpeechListener = () => {}) {
     // Where the run's `seq` starts is a contract rule (`shared/rules`), applied here.

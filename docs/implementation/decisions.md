@@ -460,7 +460,7 @@ promise no compatibility, [#361](https://github.com/TimoSto/screenreader-speech-
 and session ids, tags each entry with the current session, caps the buffer, tracks what was
 dropped (`truncated`, globally and per session), and forgets an ended session once its last entry
 is gone. It also reports every change to the sink it is constructed with, which the composition root
-connects to the event bus. So no service publishes, and a new use case can't forget to, which would
+connects to `SpeechEvents`. So no service publishes, and a new use case can't forget to, which would
 silently break SSE, waits and the transcript. The services only validate input.
 
 Before, these rules sat in two in-memory repository adapters plus helpers in
@@ -505,6 +505,17 @@ name and carries the scope in its data (`sessionId`, absent for a global clear):
 scopes don't receive it, an unfiltered feed can drop just that scope's rows, and old clients that
 ignore the data still reset, which is safe.
 
+## Speech events are part of the core
+
+`SpeechEvents` (`application/support`) hands the speech log's changes to the streams, waits, captures
+and the transcript. It was an out-port, `SpeechEventBus`, with an in-memory adapter. But a wait or
+capture needs every entry to have arrived when its time runs out, so the delivery must be done when
+`publish` returns. Nothing outside the process can do that, so the port had no second implementation
+to allow for, and its rules (the order, what a listener that throws does) are rules the core relies
+on. `Clock` and `EventLoop` stay ports: they reach the runtime, which the core may not use.
+
+Tests use the real `SpeechEvents`, not a fake: it does no I/O and takes no time.
+
 ## The SSE replay follows the reader
 
 A stream opened with `Last-Event-ID` replays the buffered entries in pages, pausing whenever the
@@ -516,14 +527,16 @@ stream, so the client reconnected and the same replay started again.
 Live entries that arrive during the replay aren't queued: the replay reads them from the buffer,
 then switches to the live events. The subscription comes before the first read, so every entry
 is either read by the replay or delivered live afterwards. A `seq` cursor (`SeqCursor`, `seq`
-rises strictly) drops an entry the replay already read. So nothing is missed or sent twice, and
-the memory a replay holds is one page. The replay would hold up with a bus that delivers late, but
-the `SpeechEventBus` port asks for delivery before `publish` returns: once a wait or capture follows
-the live events, it has had every entry recorded by the time its time runs out. When the time runs
-out while the replay is paused, they finish the replay before they answer (`followUntil`). A capture
-then goes by the entries' `receivedAt`: speech from before its deadline counts and moves the deadline
-on, the first speech from after it ends the capture and is left out. Reading the rest in one block
-instead would hold up speech capture, which is what the pauses are for.
+rises strictly) holds the position across both: the replay reads on from it after a pause, and live
+entries at or below a `since` ahead of the log are dropped. So nothing is missed or sent twice, and
+the memory a replay holds is one page.
+
+`SpeechEvents` delivers before `publish` returns: once a wait or capture follows the live events, it
+has had every entry recorded by the time its time runs out. When the time runs out while the replay
+is paused, they finish the replay before they answer (`followUntil`). A capture then goes by the
+entries' `receivedAt`: speech from before its deadline counts and moves the deadline on, the first
+speech from after it ends the capture and is left out. Reading the rest in one block instead would
+hold up speech capture, which is what the pauses are for.
 
 A listener that throws ends its follow, during the replay and on a live event, and the owner gets the
 error (`onError`). Going on would skip an entry for good: the next one moves the stream's

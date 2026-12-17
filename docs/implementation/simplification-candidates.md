@@ -73,7 +73,7 @@ Last checked against the code on 2026-12-05:
 ## Not relevant
 
 - **S3** Skip building the transcript string in `TranscriptService` unless debug logging is on; drop
-  the listener array copy in `in-process-event-bus.ts`. Not worth doing: `BridgeLog` already drops
+  the listener array copy in `speech-events.ts`. Not worth doing: `BridgeLog` already drops
   the line below `debug`, so all that is saved is one short string per speech line, at the price of a
   level query on the `Logger` port. Without the copy, a listener that subscribes during a publish
   would also get the event being published.

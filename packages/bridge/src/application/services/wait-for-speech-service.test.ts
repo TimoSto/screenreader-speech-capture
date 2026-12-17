@@ -1,4 +1,4 @@
-import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
+import { SpeechEvents } from '../support/speech-events.js';
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { getEventListeners } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,7 +12,7 @@ import { WaitForSpeechService } from './wait-for-speech-service.js';
 let clock: FakeClock;
 
 function setup(maxEntries = 100, eventLoop = new FakeEventLoop()) {
-  const events = new InProcessEventBus();
+  const events = new SpeechEvents();
   const log = speechLog(events, maxEntries);
   const speech = new SpeechService({ log, events, clock, eventLoop: new FakeEventLoop() });
   const shutdown = new AbortController();

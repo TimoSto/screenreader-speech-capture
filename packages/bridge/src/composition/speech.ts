@@ -1,5 +1,5 @@
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
-import { InProcessEventBus } from '../adapters/out/memory/in-process-event-bus.js';
+import { SpeechEvents } from '../application/support/speech-events.js';
 import type { Clock } from '../application/ports/out/clock.js';
 import type { EventLoop } from '../application/ports/out/event-loop.js';
 import { SessionService } from '../application/services/session-service.js';
@@ -23,7 +23,7 @@ interface SpeechCoreOptions {
 }
 
 export interface SpeechCore {
-  events: InProcessEventBus;
+  events: SpeechEvents;
   speechLog: SpeechLog;
   speech: SpeechService;
   waits: WaitForSpeechService;
@@ -31,12 +31,12 @@ export interface SpeechCore {
 }
 
 /**
- * The speech log and what works on it: the event bus, the transcript, recording, waits and
+ * The speech log and what works on it: its events, the transcript, recording, waits and
  * sessions. The transcript already listens when this returns.
  */
 export function buildSpeech(options: SpeechCoreOptions): SpeechCore {
   const { config, clock, eventLoop, startedAt, log, shutdown } = options;
-  const events = new InProcessEventBus(options.onListenerError);
+  const events = new SpeechEvents(options.onListenerError);
   const speechLog = new SpeechLog(config.buffer.maxEntries, startedAt.getTime(), (event) =>
     events.publish(event),
   );

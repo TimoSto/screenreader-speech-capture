@@ -2,7 +2,7 @@ import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import type { Clock } from '../application/ports/out/clock.js';
 import type { EventLoop } from '../application/ports/out/event-loop.js';
 import type { InputInjector } from '../application/ports/out/input-injector.js';
-import type { SpeechEventBus } from '../application/ports/out/speech-event-bus.js';
+import type { SpeechEvents } from '../application/support/speech-events.js';
 import type { WindowSystem } from '../application/ports/out/window-system.js';
 import { InputCaptureService } from '../application/services/input-capture-service.js';
 import { NativeInputService } from '../application/services/native-input-service.js';
@@ -20,7 +20,7 @@ interface NativeInputOptions {
   clock: Clock;
   eventLoop: EventLoop;
   speechLog: SpeechLog;
-  events: SpeechEventBus;
+  events: Pick<SpeechEvents, 'subscribe'>;
   /** The child services' processes (`ChildServicesService`). */
   processes: ServiceProcesses;
   /** Aborted when the shutdown begins: ends the queued input and the pending captures. */

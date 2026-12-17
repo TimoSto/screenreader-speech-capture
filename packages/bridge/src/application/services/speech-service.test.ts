@@ -1,4 +1,4 @@
-import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
+import { SpeechEvents } from '../support/speech-events.js';
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, speechLog, FakeEventLoop } from '../../../test/fakes.js';
@@ -10,7 +10,7 @@ import { SpeechService } from './speech-service.js';
 let clock: FakeClock;
 
 function setup(maxEntries = 100) {
-  const events = new InProcessEventBus();
+  const events = new SpeechEvents();
   const published: SpeechEvent[] = [];
   events.subscribe((event) => published.push(event));
   const speech = new SpeechService({
@@ -82,7 +82,7 @@ describe('SpeechService', () => {
   });
 
   it('clears one scope, keeps the session and publishes a scoped clear event', () => {
-    const events = new InProcessEventBus();
+    const events = new SpeechEvents();
     const log = speechLog(events);
     const published: SpeechEvent[] = [];
     events.subscribe((event) => published.push(event));
@@ -291,9 +291,9 @@ describe('SpeechService.watch with pace', () => {
     expect(seen).toEqual(['one']);
   });
 
-  it('leaves a listener error from a live event to the bus without onError', () => {
+  it('leaves a listener error from a live event to SpeechEvents without onError', () => {
     const onListenerError = vi.fn();
-    const events = new InProcessEventBus(onListenerError);
+    const events = new SpeechEvents(onListenerError);
     const log = speechLog(events);
     const speech = new SpeechService({ log, events, clock, eventLoop: new FakeEventLoop() });
     speech.watch(null, (event) => {

@@ -12,7 +12,7 @@ import type { ClickRequest, PressKeysRequest, SentInput } from '../ports/in/send
 import type { Clock } from '../ports/out/clock.js';
 import type { HookedNativeInput, InputHooks } from '../contracts/hooked-native-input.js';
 import type { EventLoop } from '../ports/out/event-loop.js';
-import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
+import type { SpeechEvents } from '../support/speech-events.js';
 import { abortReason, linkSignals } from '../support/abort.js';
 import { followUntil, type UntilStep } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
@@ -20,7 +20,7 @@ import { intOption } from '../support/int-option.js';
 interface InputCaptureServiceDeps {
   input: HookedNativeInput;
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'lastSpeechAt'>;
-  events: Pick<SpeechEventBus, 'subscribe'>;
+  events: Pick<SpeechEvents, 'subscribe'>;
   clock: Clock;
   /** Gets a turn now and then while a lot of speech is read from the log (`followLog`). */
   eventLoop: EventLoop;

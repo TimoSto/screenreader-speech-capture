@@ -1,22 +1,12 @@
-import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DeferredEventBus, FakeClock, FakeEventLoop, speechLog } from '../../../test/fakes.js';
+import { FakeClock, FakeEventLoop, speechLog } from '../../../test/fakes.js';
 import type { WatchEvent } from '../ports/in/manage-speech.js';
-import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
 import { SpeechService } from '../services/speech-service.js';
 import { followLog, followUntil, REPLAY_BATCH } from './follow-log.js';
+import { SpeechEvents } from './speech-events.js';
 
 let clock: FakeClock;
 beforeEach(() => (clock = new FakeClock()));
-
-/**
- * The bus the `SpeechEventBus` contract asks for, and a late one: the replay must not depend on when
- * the bus delivers.
- */
-const buses: [string, () => SpeechEventBus & { flush(): void }][] = [
-  ['the in-process bus', () => Object.assign(new InProcessEventBus(), { flush: () => {} })],
-  ['a bus that delivers late', () => new DeferredEventBus()],
-];
 
 const show = (event: WatchEvent) =>
   event.type === 'entry'
@@ -25,9 +15,9 @@ const show = (event: WatchEvent) =>
       ? `position ${event.seq}`
       : event.type;
 
-describe.each(buses)('followLog on %s', (_, createBus) => {
+describe('followLog', () => {
   function setup(maxEntries = 100, runStartedAt = 1) {
-    const events = createBus();
+    const events = new SpeechEvents();
     const log = speechLog(events, maxEntries, runStartedAt);
     const eventLoop = new FakeEventLoop();
     const speech = new SpeechService({ log, events, clock, eventLoop });
@@ -79,23 +69,21 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
     const noting = (seen: string[]) => () => seen.push('caught up');
 
     it('comes once, after the buffered entries and before newer ones', () => {
-      const { say, seen, follow, events } = setup();
+      const { say, seen, follow } = setup();
       say('one', 'two');
       follow(0, { onCaughtUp: noting(seen) });
       say('three');
-      events.flush();
       expect(seen).toEqual(['one', 'two', 'caught up', 'three']);
     });
 
     it('is not put off by entries added while the replay is paused', async () => {
-      const { say, seen, follow, events } = setup();
+      const { say, seen, follow } = setup();
       say('one', 'two');
       const { pace, resume } = pauser();
       follow(0, { pace, onCaughtUp: noting(seen) });
       say('three');
       expect(seen).toEqual(['one']);
       await resume();
-      events.flush();
       expect(seen).toEqual(['one', 'two', 'caught up', 'three']);
     });
 
@@ -123,20 +111,19 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
     });
 
     it('comes when the rest was cleared while the replay was paused', async () => {
-      const { say, speech, seen, follow, events } = setup();
+      const { say, speech, seen, follow } = setup();
       say('one', 'two');
       const { pace, resume } = pauser();
       follow(0, { pace, onCaughtUp: noting(seen) });
       speech.clear();
       await resume();
-      events.flush();
       expect(seen.filter((e) => e === 'caught up')).toHaveLength(1);
     });
   });
 
   describe('onLive', () => {
     it('comes once, after everything that arrived during a pause', async () => {
-      const { say, seen, follow, events } = setup();
+      const { say, seen, follow } = setup();
       say('one', 'two');
       const { pace, resume } = pauser();
       follow(0, { pace, onLive: () => seen.push('live') });
@@ -144,7 +131,6 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
       expect(seen).toEqual(['one']);
       await resume();
       say('four');
-      events.flush();
       expect(seen).toEqual(['one', 'two', 'three', 'live', 'four']);
     });
 
@@ -225,64 +211,47 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
   });
 
   it('replays, then follows live, without gap or duplicate', () => {
-    const { say, seen, follow, events } = setup();
+    const { say, seen, follow } = setup();
     say('one', 'two');
     follow(1);
     say('three');
-    events.flush();
     expect(seen).toEqual(['two', 'three']);
   });
 
   it('sees entries added during a paused replay once, in order', async () => {
-    const { say, seen, follow, events } = setup();
+    const { say, seen, follow } = setup();
     say('one', 'two');
     const { pace, resume } = pauser();
     follow(0, { pace });
     say('three');
     await resume();
     say('four');
-    events.flush();
     expect(seen).toEqual(['one', 'two', 'three', 'four']);
   });
 
-  it('drops the late copy of an entry the replay already read', async () => {
-    const { say, seen, follow, events } = setup();
-    say('one');
-    const { pace, resume } = pauser();
-    follow(0, { pace });
-    // Published while paused; a late bus delivers it only after the replay has read it.
-    say('two');
-    await resume();
-    events.flush();
-    expect(seen).toEqual(['one', 'two']);
-  });
-
   it('starts with the position, then only follows new entries, without since', () => {
-    const { say, seen, follow, events } = setup();
+    const { say, seen, follow } = setup();
     say('old');
     follow(null);
     say('new');
-    events.flush();
     expect(seen).toEqual(['position 1', 'new']);
   });
 
   it('gives the position of a log without entries, and after a clear', () => {
-    const { log, say, seen, follow, speech, events } = setup();
+    const { log, say, seen, follow, speech } = setup();
     follow(null);
     say('a', 'b');
     speech.clear();
-    events.flush();
     follow(null);
     expect(log.headSeq).toBe(2);
     expect(seen).toEqual(['position 0', 'a', 'b', 'clear', 'position 2']);
   });
 
   it('replays the whole buffer after a truncated for a since above every seq, if asked to', () => {
-    const { say, seen, follow, events } = setup();
+    const { say, seen, follow } = setup();
     say('one', 'two');
     follow(500, {}, undefined, 'replay');
     say('three');
-    events.flush();
     expect(seen).toEqual(['truncated', 'one', 'two', 'three']);
   });
 
@@ -294,32 +263,29 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
   });
 
   it('keeps waiting for entries above a since above every seq, unless asked to replay', () => {
-    const { say, seen, follow, events } = setup();
+    const { say, seen, follow } = setup();
     say('one', 'two');
     follow(500);
     say('three');
-    events.flush();
     expect(seen).toEqual(['truncated']);
   });
 
   it('treats a since equal to the newest seq as caught up, not stale', () => {
-    const { say, seen, follow, events } = setup();
+    const { say, seen, follow } = setup();
     say('one', 'two');
     follow(2, {}, undefined, 'replay');
     say('three');
-    events.flush();
     expect(seen).toEqual(['three']);
   });
 
   it("follows one session's entries live, and passes clear and session events", () => {
-    const { log, say, seen, follow, events, speech } = setup();
+    const { log, say, seen, follow, speech } = setup();
     log.startSession({ name: 'a', run: null, client: null, startedAt: new Date() });
     say('a1');
     follow(0, {}, 1);
     log.startSession({ name: 'b', run: null, client: null, startedAt: new Date() });
     say('b1');
     speech.clear();
-    events.flush();
     expect(seen).toEqual(['a1', 'session', 'session', 'clear']);
   });
 
@@ -347,7 +313,6 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
     });
     speech.clear(2);
     speech.clear('none');
-    events.flush();
     expect(ofB).toEqual(['clear 2']);
     expect(ofA).toEqual([]);
     expect(outside).toEqual(['clear null']);
@@ -355,22 +320,19 @@ describe.each(buses)('followLog on %s', (_, createBus) => {
     expect(all).toContain('all null');
   });
 
-  it('delivers nothing after stop, also not what a late bus still held', () => {
-    const { say, seen, follow, events } = setup();
+  it('delivers nothing after stop', () => {
+    const { say, seen, follow } = setup();
     const stop = follow(null);
-    say('held');
-    const before = [...seen];
+    say('before');
     stop();
     say('after');
-    events.flush();
-    // A synchronous bus delivered `held` before the stop; a late one never does.
-    expect(seen).toEqual(before);
+    expect(seen).toEqual(['position 0', 'before']);
   });
 });
 
 describe('followUntil', () => {
   it('rejects with the error onEvent throws on a live event, not with a timeout', async () => {
-    const events = new InProcessEventBus();
+    const events = new SpeechEvents();
     const log = speechLog(events);
     const result = followUntil(
       { log, events, eventLoop: new FakeEventLoop(), clock },

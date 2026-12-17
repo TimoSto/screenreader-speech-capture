@@ -1,4 +1,4 @@
-import { InProcessEventBus } from '../../adapters/out/memory/in-process-event-bus.js';
+import { SpeechEvents } from '../support/speech-events.js';
 import { describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../test/fakes.js';
 import type { SessionSummary } from '../../domain/session.js';
@@ -32,7 +32,7 @@ const session = (endedAt: Date | null): SessionSummary => ({
 });
 
 function setup() {
-  const events = new InProcessEventBus();
+  const events = new SpeechEvents();
   const transcript = new MemoryLogger();
   const stop = new TranscriptService({ events, transcript }).start();
   return { events, transcript, stop };
