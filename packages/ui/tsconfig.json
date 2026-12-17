@@ -9,6 +9,7 @@
     "vite.config.ts",
     "vitest.config.ts",
     "vitest.components.config.ts",
+    "vitest.isolated.config.ts",
     "vitest.node.config.ts"
   ]
 }

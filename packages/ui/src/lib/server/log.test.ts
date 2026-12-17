@@ -6,6 +6,7 @@ const global = globalThis as Record<symbol, unknown>;
 
 afterEach(() => {
   delete global[KEY];
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -21,7 +22,6 @@ describe('warnSparingly', () => {
     vi.advanceTimersByTime(60_000);
     warnSparingly('a');
     expect(warn).toHaveBeenCalledTimes(3);
-    vi.useRealTimers();
   });
 });
 
