@@ -6,7 +6,7 @@ import {
   toStartSessionResponseDto,
 } from '../dto/session.js';
 import { invalidField } from '../../../../domain/errors.js';
-import { clientHeader, sessionParam, typedBody } from '../request.js';
+import { clientHeader, sessionParam, typed } from '../request.js';
 import { sendJson, sendNoContent } from '../response.js';
 import type { Router } from '../router.js';
 
@@ -17,8 +17,8 @@ interface SessionRoutesDeps {
 /** `POST /sessions`, `POST /sessions/end`, `DELETE /sessions`, `GET /sessions` (docs/usage/http-api.md#endpoints). */
 export function sessionRoutes(router: Router, { sessions }: SessionRoutesDeps): void {
   router
-    .add('POST', '/sessions', { body: StartSessionRequestSchema }, ({ req, res, body }) => {
-      const { name, run } = typedBody(StartSessionRequestSchema, body);
+    .add('POST', '/sessions', { body: typed(StartSessionRequestSchema) }, ({ req, res, body }) => {
+      const { name, run } = body;
       const client = clientHeader(req);
       sendJson(res, 201, toStartSessionResponseDto(sessions.start({ name, run, client })));
     })

@@ -215,20 +215,39 @@ export function typedBody<S extends DtoSchema>(schema: S, body: unknown): DtoOf<
   return body;
 }
 
+/** The JSON body a route takes: the schema that names its fields, and what its handler gets. */
+export interface RequestBody<T> {
+  readonly schema: BodySchema;
+  /** Gets an object with no field the schema doesn't have. */
+  readonly parse: (body: Record<string, unknown>) => T;
+}
+
+/** A body of `schema`, with its fields' types checked (`typedBody`). */
+export const typed = <S extends DtoSchema & BodySchema>(schema: S): RequestBody<DtoOf<S>> => ({
+  schema,
+  parse: (body) => typedBody(schema, body),
+});
+
+/** A body with only the fields of `schema`, whose types the application checks (`PUT /config`). */
+export const fieldsOnly = (schema: BodySchema): RequestBody<Record<string, unknown>> => ({
+  schema,
+  parse: (body) => body,
+});
+
 /**
  * The JSON body of a POST/PUT: checks the content type, reads it, and rejects anything but an
- * object with fields of `schema`. The fields' types are checked by the route (`typedBody`), those
- * of `PUT /config` by the domain.
+ * object with fields of its schema. Then `parse` checks their types (`typed`) or leaves them to the
+ * application (`fieldsOnly`).
  */
-export async function jsonBody(
+export async function jsonBody<T>(
   req: http.IncomingMessage,
-  schema: BodySchema,
-): Promise<Record<string, unknown>> {
+  { schema, parse }: RequestBody<T>,
+): Promise<T> {
   requireJson(req);
   const body = await readJson(req);
   if (!isObject(body)) throw invalidField('body', 'must be a JSON object');
   checkFields(body, schema);
-  return body;
+  return parse(body);
 }
 
 /**

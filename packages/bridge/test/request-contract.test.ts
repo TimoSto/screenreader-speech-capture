@@ -68,7 +68,7 @@ describe('request contract', () => {
         accepts.body === undefined
           ? null
           : (Object.entries(API_SCHEMAS).find(
-              ([, schema]) => (schema as unknown) === accepts.body,
+              ([, schema]) => (schema as unknown) === accepts.body?.schema,
             )?.[0] ?? 'not in API_SCHEMAS'),
     }));
     const byRoute = (a: { route: string }, b: { route: string }) => a.route.localeCompare(b.route);

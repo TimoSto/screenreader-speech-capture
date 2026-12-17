@@ -1,5 +1,8 @@
 import type http from 'node:http';
+import { PassThrough } from 'node:stream';
+import { MarkerRequestSchema } from '@screenreader-speech-capture/shared';
 import { describe, expect, it, vi } from 'vitest';
+import { fieldsOnly, typed } from './request.js';
 import { type RequestContext, Router } from './router.js';
 
 /** A request without a body. */
@@ -49,6 +52,48 @@ describe('Router', () => {
       expect.objectContaining({ kind: 'invalid', details: { field } }) as Error,
     );
     expect(handler).not.toHaveBeenCalled();
+  });
+
+  describe('with a body', () => {
+    const post = (json: string) => {
+      const req = Object.assign(new PassThrough(), {
+        headers: { 'content-type': 'application/json' },
+      });
+      req.end(json);
+      return { ...context(), req: req as unknown as http.IncomingMessage };
+    };
+
+    it('hands a typed body to the handler', async () => {
+      const labels: string[] = [];
+      const router = new Router().add('POST', '/a', { body: typed(MarkerRequestSchema) }, (c) => {
+        // Compiles only because `body` has the type of the schema.
+        labels.push(c.body.label);
+      });
+      await router.find('POST', '/a')(post('{"label":"x"}'));
+      expect(labels).toEqual(['x']);
+    });
+
+    it.each([
+      ['{"label":1}', 'label'],
+      ['{"lable":"x"}', 'lable'],
+      ['{}', 'label'],
+    ])('does not run the handler of a typed body for %s', async (json, field) => {
+      const handler = vi.fn();
+      const router = new Router().add('POST', '/a', { body: typed(MarkerRequestSchema) }, handler);
+      await expect(router.find('POST', '/a')(post(json))).rejects.toThrow(
+        expect.objectContaining({ kind: 'invalid', details: { field } }) as Error,
+      );
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('leaves the types to the handler with fieldsOnly, but not unknown fields', async () => {
+      const handler = vi.fn();
+      const body = fieldsOnly(MarkerRequestSchema);
+      const router = new Router().add('POST', '/a', { body }, handler);
+      await router.find('POST', '/a')(post('{"label":1}'));
+      expect(handler).toHaveBeenCalledWith(expect.objectContaining({ body: { label: 1 } }));
+      await expect(router.find('POST', '/a')(post('{"lable":1}'))).rejects.toThrow('lable');
+    });
   });
 
   it('lists its routes with what they accept', () => {
