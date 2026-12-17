@@ -174,6 +174,16 @@ describe('service proxy', () => {
     elsewhere.socket.destroy();
   });
 
+  it('breaks off an open MCP event stream when the bridge stops', async () => {
+    const { bridge } = await startWithServices();
+    const response = await fetch(url(bridge, `${PLAYWRIGHT_MCP_PATH}?stream`));
+    const reader = response.body!.getReader();
+    await reader.read();
+    const broken = expect(reader.read()).rejects.toThrow();
+    await bridge.stop();
+    await broken;
+  });
+
   it('closes open WebSocket tunnels when the bridge stops', async () => {
     const { bridge } = await startWithServices();
     const { socket } = await upgrade(bridge, PLAYWRIGHT_PATH);

@@ -48,7 +48,8 @@ console window (`SIGHUP`) and `SIGTERM`. The bridge log names the signal
 Ctrl+Break (`e2e/support/ctrl-break-host.mjs`). The bridge:
 
 1. stops accepting new HTTP and TCP connections and ends open SSE streams, `wait` requests and
-   input requests (they get `503`; a key sequence sends no further chord),
+   input requests (they get `503`; a key sequence sends no further chord). Connections to the
+   Playwright server and Playwright MCP are broken off,
 2. stops the child services and **kills their whole process tree**, and waits until that is done,
    also for an install that is still running and for what a crashed service left behind. On
    Windows, killing a process does not kill its children, so without this the browsers started by

@@ -84,7 +84,7 @@ sequenceDiagram
     Sig->>LC: stop("SIGINT")
     LC->>LC: state "stopping", log "stopping (SIGINT)"
     LC->>W: abort the shutdown signal: pending waits,<br/>captures and input answer 503
-    LC->>HTTP: stop (no new connections, SSE streams end)
+    LC->>HTTP: stop (no new connections, SSE streams end,<br/>connections to the child services are broken off)
     LC->>TCP: stop
     LC->>CS: stopAll()
     CS->>OS: Windows: taskkill /T /F /PID<br/>Linux/macOS: SIGTERM to the group, SIGKILL after 3 s

@@ -14,6 +14,9 @@ interface RouteBase extends Pick<ServiceRoute, 'path'> {
   /**
    * Sends the request on and its answer back. May throw before anything is sent; a later failure
    * before the answer's head goes to `fail`.
+   *
+   * The server destroys `res` when it stops. The route must release everything it opened for the
+   * request when `res` closes: nothing else tells it that the server is stopping.
    */
   forward(req: http.IncomingMessage, res: http.ServerResponse, url: URL, fail: FailRequest): void;
 }
