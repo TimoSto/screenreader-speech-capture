@@ -79,6 +79,13 @@ describe('checkDossier', () => {
     ]);
   });
 
+  it("doesn't take a numbered setup for the steps", () => {
+    const setup = '## Setup and reset\n\n1. Add a product to the cart.\n\n';
+    const problems = (body: string) => check([], [{ ...workflow, body }]).problems;
+    expect(problems(`${setup}## Steps\n\n1. Press Tab.`)).toEqual([]);
+    expect(problems(`${setup}## Steps\n\nTo be written.`)).toHaveLength(1);
+  });
+
   it('reports an app without app.md', () => {
     expect(check([folder('apps/wiki')]).problems).toEqual([
       { file: 'apps/wiki/app.md', message: 'missing: every app folder needs an app.md' },

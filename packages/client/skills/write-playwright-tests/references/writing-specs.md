@@ -95,8 +95,11 @@ The workflow's own test goes around the bug if the workflow can still be complet
 ## Side effects
 
 A workflow that changes data needs its start state before every run: create it through the suite's own
-helpers or API, and remove it in a fixture's teardown, which also runs after a failure. If there is no way
-to reset it, propose a test that stops before the change.
+helpers or API, and remove it in a fixture's teardown, which also runs after a failure. The dossier's
+[`## Setup and reset`](../../references/dossier-format.md#setup-and-reset) says what is needed and how to get
+there and back. Where it says the run needs the system for itself, the fixture checks that first and fails
+rather than end or delete what isn't its own. The teardown removes only records the test created, by their
+id. If there is no way to reset it, propose a test that stops before the change.
 
 A new browser context is empty, so what the page keeps in cookies or `localStorage` needs no clean-up.
 

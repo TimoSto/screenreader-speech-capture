@@ -92,6 +92,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A dossier says what happens, not how it sounds](#a-dossier-says-what-happens-not-how-it-sounds) ([#767](https://github.com/TimoSto/screenreader-speech-capture/pull/767))
 - [The audit asks what only the user can decide](#the-audit-asks-what-only-the-user-can-decide) ([#667](https://github.com/TimoSto/screenreader-speech-capture/issues/667))
 - [A dossier names the route as moves, not keys](#a-dossier-names-the-route-as-moves-not-keys)
+- [A dossier says how to set up and reset, it doesn't allow it](#a-dossier-says-how-to-set-up-and-reset-it-doesnt-allow-it)
 - [Tests from an audit assert the outcome, not the transcript](#tests-from-an-audit-assert-the-outcome-not-the-transcript) ([#349](https://github.com/TimoSto/screenreader-speech-capture/issues/349))
 - [Exploring proposes drafts, it doesn't judge](#exploring-proposes-drafts-it-doesnt-judge) ([#668](https://github.com/TimoSto/screenreader-speech-capture/issues/668))
 - [The transcript judge listens in a fresh context and claims no sound](#the-transcript-judge-listens-in-a-fresh-context-and-claims-no-sound) ([#669](https://github.com/TimoSto/screenreader-speech-capture/issues/669))
@@ -1657,6 +1658,22 @@ use different keys for the same move (`d` and `r` for landmarks, `Insert+F3` and
 match), and the person who knows the page needn't know them. The skills' key table maps moves to keys.
 A `Tab route` is optional, for steps where the way by `Tab` matters too. Routes and structure are prose,
 so older dossiers stay valid and the run falls back to browse mode keys and `Tab`.
+
+## A dossier says how to set up and reset, it doesn't allow it
+
+A workflow used to name its start state ("one product in the cart") but not how to get there. A person
+works that out; a test that runs every day can't. In a trial, ordinary Playwright tests were written from
+dossiers: for a page that changes no data the files were enough, but for a workflow that creates and deletes
+records the setup had to be looked up in the app's API description. So a workflow can have a
+[`## Setup and reset`](../usage/dossiers.md#setup-and-reset) section.
+
+- It is prose, not fields: some apps are set up through an API, others in the UI, by a nightly job or by a
+  person, and no tool reads it. Older dossiers stay valid.
+- It is part of the workflow, because two workflows on a page need different data.
+- It is no permission, for [the same reason](#a-dossier-restricts-a-run-only-the-user-loosens-it) as
+  everything else in a dossier: setting up and resetting change data, so they are covered by the user's yes.
+- A reset removes only what the run created. Test systems are shared, and a reset "to empty" would delete
+  other people's records.
 
 ## One dossier for every UI language
 

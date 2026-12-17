@@ -17,8 +17,8 @@ the plan, and one after the report.
 3. If the app has glossaries (`labels/`), pick the run's UI language and read its glossary, as
    [the UI language of a run](../../references/ui-language.md) says.
 
-The files give you the steps, outcomes, routes, pass criteria, start state, test data, names, the
-page's structure and what is known and accepted.
+The files give you the steps, outcomes, routes, pass criteria, start state, setup and reset, test
+data, names, the page's structure and what is known and accepted.
 
 **Move as the step's route says**, with the keys [screen reader keys](../../references/screen-reader-keys.md#moves)
 gives for that move and screen reader. A move of several presses of one key is one
@@ -44,9 +44,10 @@ use them.
 - **approval for changes:** for a workflow without `read-only: true`, name the steps that change data
   and any `destructive` action among them, and say that the rehearsal and the run each trigger them, so
   it happens twice. A yes covers these steps in this run only. A step that would change data in a
-  `read-only` workflow means the file is wrong: ask. In another UI language, name each action in
-  both languages ("Pay fees", here "Gebühren bezahlen"). If switching the language saves a setting,
-  that is a change too;
+  `read-only` workflow means the file is wrong: ask. In the same question, name what the workflow's
+  [`## Setup and reset`](../../references/dossier-format.md#setup-and-reset) creates and removes.
+  In another UI language, name each action in both languages ("Pay fees", here "Gebühren bezahlen").
+  If switching the language saves a setting, that is a change too;
 - that they sign in by hand, if a note or the page says the flow needs a login.
 
 ## Rehearse against the files
@@ -55,6 +56,11 @@ Switch the app into the run's UI language first, then compare the page with the 
 Note every difference: a control renamed or missing, another result, an extra step. It can be a bug or
 an outdated file, and only the user knows which. What the page does today never replaces an outcome
 on its own.
+
+With a yes to its changes, set up the start state as the workflow's
+`## Setup and reset` says, before the rehearsal and again before the run if the rehearsal used it up. Use MCP, not the screen reader's keys: it
+isn't part of the test. Reset after the rehearsal and after the run, and remove only what this run created.
+What needs a person or an account you don't have, ask the user to do. Say in the report what is left behind.
 
 ## The plan message
 

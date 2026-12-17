@@ -137,7 +137,9 @@ Done when all of these hold:
   makes plain, and a `Tab route` where the user said the way by `Tab` matters too;
 - you know which changes nobody must miss, and where someone continues after each step that ends
   away from where it started;
-- you know which actions a test must never trigger, which data it can use and how to reset it;
+- you know which actions a test must never trigger and which data it can use;
+- for every workflow that needs data or changes some, you know how a test gets to the start state and back
+  ([setup and reset](../references/dossier-format.md#setup-and-reset)), or it is an open question;
 - everything else is an entry for `questions.md`.
 
 With several pages, finish one before you start the next: play it back, write it, then look at the

@@ -106,7 +106,36 @@ there or what has changed afterwards, with the source.
 - An outcome nobody saw or confirmed stays out of the steps; put it in `questions.md`.
 - One workflow per goal. An error path that starts differently is its own workflow.
 
-Then `## Pass criteria`: what must be true for the whole workflow, as what the person can do or learns
+### Setup and reset
+
+A workflow that needs certain data to start, or leaves some behind, gets a `## Setup and reset` section
+before `## Steps`:
+
+```markdown
+## Setup and reset
+
+- **Needs:** a member without a role; nobody else edits the members meanwhile (source: user).
+- **Set up:** "Add member" with a new name (source: visible UI), or `POST /api/members` as an
+  administrator (source: spec "Members API").
+- **Reset:** delete that member with the pencil icon's "Delete" (source: visible UI).
+```
+
+- **Needs** is the state before step 1, also what must not be there, and whether the run needs the system
+  for itself.
+- **Set up** says how to get there: in the UI, through an API or a script, or who can do it.
+- **Reset** undoes what the workflow leaves behind, and only that: never records the run didn't create. If it
+  isn't needed or isn't possible, say why ("orders are deleted every night").
+- An API is its method and path, without the address, plus the kind of account. No credentials, no record
+  ids.
+- Leave out a line nobody could answer and ask it in `questions.md`. What holds for the whole app belongs in
+  `app.md`.
+- A `read-only` workflow may have **Needs**, but nothing to set up or reset: those change data.
+- The section allows nothing. Setting up and resetting need the same yes as a step that changes data, and
+  an action in `destructive` needs its own.
+
+### Pass criteria
+
+The `## Pass criteria` section says what must be true for the whole workflow, as what the person can do or learns
 ("learns why nothing was sent"), not as what is heard or announced.
 
 ### Drafts
