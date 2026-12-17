@@ -51,7 +51,7 @@ async function dispatch(
   const command = name !== undefined && Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (values.help) {
     if (name !== undefined && command === undefined) {
-      throw new UsageError(`Unknown command "${name}".`);
+      throw unknownCommand(name);
     }
     const only = name !== undefined && command !== undefined ? { name, command } : undefined;
     if (values.json) io.stdout(`${JSON.stringify(helpJson(io.version, only))}\n`);
@@ -65,7 +65,7 @@ async function dispatch(
   state.json = values.json || (await jsonByDefault(io, name));
 
   if (name === undefined) throw new UsageError('Missing command.');
-  if (command === undefined) throw new UsageError(`Unknown command "${name}".`);
+  if (command === undefined) throw unknownCommand(name);
   checkOptions(name, command.options, values);
 
   let client: SpeechCapture | undefined;
@@ -81,6 +81,13 @@ async function dispatch(
       io.stdout(state.json ? `${JSON.stringify(json)}\n` : `${text}\n`),
   };
   return command.run(args, ctx);
+}
+
+function unknownCommand(name: string): UsageError {
+  // Released up to 0.14.0, so scripts may still call it.
+  const moved =
+    name === 'dossier' ? ' Dossiers are checked with `npx app-dossier validate <path>`.' : '';
+  return new UsageError(`Unknown command "${name}".${moved}`);
 }
 
 /**

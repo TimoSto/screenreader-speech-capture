@@ -34,6 +34,6 @@ before you write the file: the validator refuses the folder without it.
 
 ## Write and check
 
-Write the glossary, then `dossier validate`. Each warning about a quoted text without a row is a text
+Write the glossary, then `app-dossier validate`. Each warning about a quoted text without a row is a text
 you skipped: add it, or, if it is test data, add it as `same`. Play back the empty cells and the
 questions you added.

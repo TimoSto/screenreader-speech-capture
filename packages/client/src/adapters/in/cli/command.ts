@@ -2,7 +2,6 @@ import type { ManageClientConfig } from '../../../application/ports/in/manage-cl
 import type { NativeInput } from '../../../application/ports/in/native-input.js';
 import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import type { KeyWalks } from '../../../application/ports/in/key-walks.js';
-import type { ValidateDossier } from '../../../application/ports/in/validate-dossier.js';
 import type { Option, Values } from './options.js';
 import type { CliCommand, CliOutput } from './output.js';
 
@@ -18,8 +17,6 @@ export interface CliIo {
   input: (url: string | undefined) => NativeInput;
   /** Key walks on `input`'s presses (`walk`). */
   walks: (input: Pick<NativeInput, 'recordKeys'>) => KeyWalks;
-  /** Checks a dossier folder (`dossier validate`). */
-  dossiers: () => ValidateDossier;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
   version: string;

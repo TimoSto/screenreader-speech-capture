@@ -5,7 +5,7 @@ description: |-
 
   Skip for running a screen reader test or asking what is announced now (screenreader-audit), writing Playwright tests (write-playwright-tests), and documentation for end users or developers.
 argument-hint: '[dossier-folder] [page-url] [spec files…]'
-allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client dossier validate:*), mcp__playwright-vm__browser_snapshot, mcp__playwright-vm__browser_navigate, mcp__playwright-vm__browser_evaluate, mcp__playwright-vm__browser_tabs, mcp__playwright-vm__browser_take_screenshot, mcp__playwright-vm__browser_wait_for
+allowed-tools: Bash(app-dossier validate:*), mcp__playwright-vm__browser_snapshot, mcp__playwright-vm__browser_navigate, mcp__playwright-vm__browser_evaluate, mcp__playwright-vm__browser_tabs, mcp__playwright-vm__browser_take_screenshot, mcp__playwright-vm__browser_wait_for
 hooks:
   Stop:
     - hooks:
@@ -62,9 +62,9 @@ report. Judging today's page would pull the user away from saying what it should
 
 ## Step 1: Find the starting point
 
-1. Run `screenreader-speech-capture-client dossier validate --help`. The skill needs this command.
-   If it or the CLI is missing, offer to install or update
-   `@screenreader-speech-capture/client`, and stop until the command works.
+1. Run `app-dossier validate --help`. The skill needs this command. If it is missing, offer to install
+   the Claude Code plugin `app-dossier`, or the command alone with `npm i -g app-dossier`, and stop until
+   it works.
 2. Settle, from the arguments, the [local settings](../references/local-data.md) (read that first) or
    by asking: the **dossier folder**, the **app**, the **page** and its **URL**, and any specs or user
    stories that describe it.
@@ -76,8 +76,8 @@ report. Judging today's page would pull the user away from saying what it should
      `path` out and describe how to reach the page.
 3. Read the [dossier format](../references/dossier-format.md) and the small complete example in
    `assets/dossier/`. If the folder has files, run
-   `dossier validate` on it, then read the app's `app.md`, the shared notes, the page, its workflows
-   and `questions.md`. What is answered there you don't ask again; what is open there you do.
+   `app-dossier validate '<folder>' --json` on it, then read the app's `app.md`, the shared notes, the
+   page, its workflows and `questions.md`. What is answered there you don't ask again; what is open there you do.
    If the UI can switch languages, ask which ones the tests need. The files stay in one, `uiLanguage`.
    Every other language gets a glossary (`labels/<lang>.md`), read the ones that exist.
 4. Look in the [local folder](../references/local-data.md) for explorative reports of this app, or of
@@ -178,7 +178,7 @@ routes, the restrictions and the open questions. Write only after the user agree
    Keep the file names, also when a button got a new label: results of later runs are filed by them.
    When a quoted text changes, change its rows in every glossary too. A new text gets a row in each,
    from the page in that language, or an empty cell and an entry in `questions.md`.
-4. Run `screenreader-speech-capture-client dossier validate <folder> --json` until it says `valid`.
+4. Run `app-dossier validate '<folder>' --json` until it says `valid`.
 5. Read your files once more for what the validator can't see: base URLs, personal data and
    secrets in the prose, and names that came from the tree. Every name, also in `destructive`, must be
    the visible label or one the user gave.

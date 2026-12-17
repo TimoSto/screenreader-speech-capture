@@ -7,3 +7,6 @@ allowBuilds:
   esbuild: true
   '@jitsi/robotjs': false # ships prebuilt binaries, loaded by node-gyp-build at run time
   koffi: false # prebuilt binaries come as per-platform optional dependencies (@koromix/koffi-*)
+# pnpm installs no version younger than a day. These are our own packages.
+minimumReleaseAgeExclude:
+  - app-dossier

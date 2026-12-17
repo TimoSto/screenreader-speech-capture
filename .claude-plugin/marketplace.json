@@ -7,6 +7,11 @@
       "name": "screenreader-speech-capture",
       "source": "./packages/client/skills",
       "description": "Screen reader (NVDA/JAWS) skills for the speech-capture bridge."
+    },
+    {
+      "name": "app-dossier",
+      "source": { "source": "npm", "package": "app-dossier" },
+      "description": "Checks app dossiers. The screen reader skills need it and install it along."
     }
   ]
 }
