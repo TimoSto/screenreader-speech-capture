@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   changedFilesSince,
   dependenciesDiffer,
@@ -11,9 +11,9 @@ import {
   lastTaggedVersion,
 } from './git.js';
 
-// The helpers run git in the current directory, so the tests move into a throwaway repository.
+// The helpers run git in the current directory. A Vitest worker can't `process.chdir()`, so the
+// tests point git at a throwaway repository from wherever they run: `GIT_DIR` and `GIT_WORK_TREE`.
 let repo: string;
-let previous: string;
 const git = (...args: string[]) =>
   execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
 const commit = (file: string, subject: string) => {
@@ -36,11 +36,11 @@ beforeAll(() => {
   git('tag', 'pkg@1.10.0-preview.1');
   git('tag', 'other@9.0.0');
   git('tag', 'pkg@not-a-version');
-  previous = process.cwd();
-  process.chdir(repo);
+  vi.stubEnv('GIT_DIR', path.join(repo, '.git'));
+  vi.stubEnv('GIT_WORK_TREE', repo);
 });
 afterAll(() => {
-  process.chdir(previous);
+  vi.unstubAllEnvs();
   rmSync(repo, { recursive: true, force: true });
 });
 
