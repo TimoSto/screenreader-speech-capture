@@ -13,7 +13,7 @@
     "./openapi-routes": "./src/openapi/routes.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typecheck.tsbuildinfo"
   },
   "dependencies": {
     "valibot": "1.5.0"
