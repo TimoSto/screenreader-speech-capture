@@ -5,7 +5,7 @@ import type { SpeechLog } from '../../domain/speech-log.js';
 import type { WatchEvent, WatchListener } from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { EventLoop } from '../ports/out/event-loop.js';
-import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
+import type { SpeechEvents } from './speech-events.js';
 import { abortReason } from './abort.js';
 
 /** Entries a replay reads from the log at a time. */
@@ -16,7 +16,7 @@ export const REPLAY_BATCH = 256;
 
 interface FollowDeps {
   log: Pick<SpeechLog, 'page' | 'headSeq'>;
-  events: Pick<SpeechEventBus, 'subscribe'>;
+  events: Pick<SpeechEvents, 'subscribe'>;
   eventLoop: EventLoop;
 }
 
@@ -41,7 +41,7 @@ export interface FollowOptions {
   /**
    * A listener that throws ends the follow, and the error lands here, at most once. While
    * `followLog` hasn't returned yet, it throws the error instead. For that, the listener must not
-   * change the log itself. Without `onError`, an error from a live event goes to the bus, and one
+   * change the log itself. Without `onError`, an error from a live event goes to `SpeechEvents`, and one
    * from a replay that had paused is lost.
    */
   onError?: ((error: unknown) => void) | undefined;
@@ -76,10 +76,9 @@ export function followLog(
 ): () => void {
   const { log, events, eventLoop } = deps;
   // Subscribed before the replay reads anything, so every entry is either in the log when the
-  // replay reads it, or published afterwards and delivered by the bus. While replaying, live
-  // entries are skipped: the replay reads them from the log, in order. After it, the cursor drops
-  // an entry the replay already read. That holds for any bus that delivers in publish order, even a
-  // late one, which the `SpeechEventBus` contract rules out.
+  // replay reads it, or published afterwards and delivered live. While replaying, live entries are
+  // skipped: the replay reads them from the log, in order. After it, the cursor drops those at or
+  // below a `since` ahead of the log.
   let stale = staleSince === 'replay' && requested !== null && requested > log.headSeq;
   const since = stale ? 0 : requested;
   const cursor = new SeqCursor(since ?? Number.NEGATIVE_INFINITY);

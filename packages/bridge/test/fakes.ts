@@ -5,7 +5,7 @@ import { ConfigStoreError, type ConfigStore } from '../src/application/ports/out
 import type { Logger } from '../src/application/ports/out/logger.js';
 import { PortUnavailableError, type PortListener } from '../src/application/ports/out/listener.js';
 import type { OperatorPrompt } from '../src/application/ports/out/operator-prompt.js';
-import type { SpeechEventBus } from '../src/application/ports/out/speech-event-bus.js';
+import type { SpeechEvents } from '../src/application/support/speech-events.js';
 import type { Clock } from '../src/application/ports/out/clock.js';
 import type { EventLoop } from '../src/application/ports/out/event-loop.js';
 import type {
@@ -16,7 +16,6 @@ import type {
 import type { ProcessSupervisor } from '../src/application/contracts/process-supervisor.js';
 import type { ServiceState, ServiceStatus } from '../src/domain/child-service.js';
 import { SpeechLog } from '../src/domain/speech-log.js';
-import type { SpeechEvent, SpeechListener } from '../src/domain/speech-event.js';
 import type { ConfigPatch } from '../src/domain/config/index.js';
 import type { ProcessTree } from '../src/application/ports/out/process-tree.js';
 import type {
@@ -69,34 +68,6 @@ export class MemoryConfigStore implements ConfigStore {
     }
     this.saved = structuredClone(file);
     return Promise.resolve();
-  }
-}
-
-/**
- * An event bus that delivers late: `publish` only queues, `flush()` delivers in publish order to
- * the listeners that were subscribed at publish time and still are. It breaks the `SpeechEventBus`
- * contract (delivery before `publish` returns): only for testing that `followLog` holds up anyway.
- */
-export class DeferredEventBus implements SpeechEventBus {
-  readonly #listeners = new Set<SpeechListener>();
-  #queue: { event: SpeechEvent; to: SpeechListener[] }[] = [];
-
-  publish(event: SpeechEvent): void {
-    this.#queue.push({ event, to: [...this.#listeners] });
-  }
-
-  subscribe(listener: SpeechListener): () => void {
-    this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
-  }
-
-  /** Delivers everything queued so far. */
-  flush(): void {
-    const queue = this.#queue;
-    this.#queue = [];
-    for (const { event, to } of queue) {
-      for (const listener of to) if (this.#listeners.has(listener)) listener(event);
-    }
   }
 }
 
@@ -261,7 +232,7 @@ export class FakeClock implements Clock {
 }
 
 /** A speech log that publishes its changes on `events`, as the composition root wires it. */
-export function speechLog(events: SpeechEventBus, maxEntries = 100, runStartedAt = 1): SpeechLog {
+export function speechLog(events: SpeechEvents, maxEntries = 100, runStartedAt = 1): SpeechLog {
   return new SpeechLog(maxEntries, runStartedAt, (event) => events.publish(event));
 }
 

@@ -12,14 +12,14 @@ import {
 } from '../ports/in/manage-speech.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { EventLoop } from '../ports/out/event-loop.js';
-import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
+import type { SpeechEvents } from '../support/speech-events.js';
 import { followLog } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
 
 interface SpeechServiceDeps {
   log: SpeechLog;
   /** Only subscribed to: the speech log publishes its own changes. */
-  events: Pick<SpeechEventBus, 'subscribe'>;
+  events: Pick<SpeechEvents, 'subscribe'>;
   clock: Pick<Clock, 'now'>;
   /** Gets a turn now and then during a long replay (`followLog`). */
   eventLoop: EventLoop;

@@ -14,11 +14,10 @@ and [Runtime model](../architecture.md#runtime-model); what a client sees is in 
 
 ## Subscribe first, then read
 
-`followLog` subscribes to the event bus **before** it reads the first page. So every entry is
+`followLog` subscribes to `SpeechEvents` **before** it reads the first page. So every entry is
 either in the log when a page is read, or published afterwards. While it replays, live entries are
-ignored: the next page reads them from the log, in order. Once it caught up, `SeqCursor` drops an
-entry the replay already read. This holds for any bus that delivers in publish order, even one that
-delivers late (which the `SpeechEventBus` contract rules out).
+ignored: the next page reads them from the log, in order. `SeqCursor` keeps the position across both,
+so no entry comes twice.
 
 Details: [The SSE replay follows the reader](../decisions.md#the-sse-replay-follows-the-reader).
 
@@ -26,7 +25,7 @@ Details: [The SSE replay follows the reader](../decisions.md#the-sse-replay-foll
 sequenceDiagram
     participant R as SSE route<br/>(adapters/in/http)
     participant F as followLog
-    participant Bus as SpeechEventBus
+    participant Bus as SpeechEvents
     participant Log as SpeechLog
     participant S as SpeechService
 
@@ -44,7 +43,6 @@ sequenceDiagram
     Log->>Bus: publish entry 45
     Bus-->>F: entry 45: cursor.advance → new
     F-->>R: entry 45 (live)
-    Note over F: a late duplicate of 44 from the bus:<br/>cursor.advance → false, dropped
 ```
 
 ## Pacing and backpressure

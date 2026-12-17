@@ -55,7 +55,6 @@ flowchart LR
     end
 
     subgraph OUT["Driven adapters"]
-        MEM["out/memory<br/>event bus"]
         CFG["out/fs-config<br/>config.json"]
         SUP["out/process, out/playwright, out/mcp<br/>child processes + installs"]
         ROBOT["out/robotjs<br/>InputInjector"]
@@ -79,7 +78,6 @@ flowchart LR
     CLI --> APP
     PROXY -. "ServiceReachability, wired in composition" .-> APP
 
-    MEM -. implements port .-> APP
     LOG -. implements port .-> APP
     CFG -. implements port .-> APP
     SUP -. implements port .-> APP
@@ -96,8 +94,8 @@ flowchart LR
 packages/bridge/src/
   domain/            Pure, no I/O:
                      SpeechLog (the buffer and the sessions, with their rules, reporting every
-                     change; speech-buffer and seq-queue are its data structures), SeqCursor (a follower's position: no
-                     duplicate between replay and live), SpeechEntry, SpeechEvent, Session,
+                     change; speech-buffer and seq-queue are its data structures), SeqCursor (a follower's position across
+                     replay and live), SpeechEntry, SpeechEvent, Session,
                      CaptureState (listener and connections for the status), Config (defaults,
                      validation with `CONFIG_RULES`, merge), child services (settings, reachability, crash policy, `ServiceRun`: the state of one run, what
                      follows a start, a crash, a restart or a stop and which counts reset),
@@ -113,7 +111,7 @@ packages/bridge/src/
                      ServiceReachability, BridgeLifecycle, Bridge (a started bridge, as the CLI and tests see it) with
                      BridgeNotices (the `warn` / `error` of its log the CLI uses; the out-port `Logger`
                      satisfies it, so the in-port names no out-port)
-    ports/out/       driven ports: SpeechEventBus, ConfigStore, ProcessRunner, InputInjector,
+    ports/out/       driven ports: ConfigStore, ProcessRunner, InputInjector,
                      WindowSystem, ProcessTree, Listener (the servers startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
                      PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
@@ -136,7 +134,9 @@ packages/bridge/src/
     support/         helpers several services use: option checks, abort helpers (linked and
                      shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
                      replay then live events, paced, no gap: watch; followUntil adds the end and
-                     the timer: wait, capture), InputQueue
+                     the timer: wait, capture), SpeechEvents (hands the speech log's
+                     changes to the followers,
+                     decisions.md#speech-events-are-part-of-the-core), InputQueue
   adapters/
     in/tcp/          socket listener + wire-format parsers → RecordSpeech;
                      reports its listener and connections → TrackCapture
@@ -165,7 +165,6 @@ packages/bridge/src/
     common/optional/ loadOptional: an optional dependency (robotjs, koffi), or why it is missing
     common/input/    the ExtendedKeyboard interface and the extended-key table the robotjs and win32 adapters share
     in/cli/          flags / env → startup overrides (win over the config file)
-    out/memory/      in-process event bus
     out/fs-config/   config.json in %APPDATA%
     out/process/     ProcessRunner on child processes: prepare, spawn, port check,
                      process-tree kill (SupervisedService drives it; the run's state rules are the domain's `ServiceRun`);

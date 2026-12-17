@@ -5,7 +5,7 @@ import { toClearEventDto, toPositionEventDto } from '../dto/stream.js';
 
 /**
  * Frames already built, by the entry or session they show. Every open stream gets the same
- * object from the event bus, so each is serialized once however many streams are open, and the
+ * object from the speech log, so each is serialized once however many streams are open, and the
  * frame goes away with the entry.
  */
 const frames = new WeakMap<object, string>();

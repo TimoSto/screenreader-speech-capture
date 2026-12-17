@@ -1,8 +1,8 @@
 import type { Logger } from '../ports/out/logger.js';
-import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
+import type { SpeechEvents } from '../support/speech-events.js';
 
 interface TranscriptServiceDeps {
-  events: SpeechEventBus;
+  events: Pick<SpeechEvents, 'subscribe'>;
   /**
    * Where the lines go. Should be a logger on the `speech` channel, so the text stays off the
    * console by default (docs/usage/operations.md#logging).

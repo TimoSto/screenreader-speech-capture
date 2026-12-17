@@ -67,7 +67,7 @@ sequenceDiagram
 ## From line to readers
 
 `RecordSpeech` gives the line its `seq` and `receivedAt` (from the `Clock` port), the `SpeechLog`
-stores it (dropping the oldest entry when full) and reports it to the event bus, which hands it to
+stores it (dropping the oldest entry when full) and reports it to `SpeechEvents`, which hands it to
 every reader.
 
 Details: [From line to speech entry](../tcp-capture.md#from-line-to-speech-entry).
@@ -77,14 +77,14 @@ sequenceDiagram
     participant P as Parser
     participant S as SpeechService<br/>(RecordSpeech)
     participant Log as SpeechLog (domain)
-    participant Bus as Event bus (out/memory)
+    participant Bus as SpeechEvents
     participant SSE as SSE streams
     participant W as Waits (follow-log)
     participant T as TranscriptService
 
     P->>S: record(text, voice, connectionId, source)
     S->>Log: append (next seq, clock.now(), current sessionId)
-    Log->>Bus: publish entry (wired in main.ts)
+    Log->>Bus: publish entry (wired in composition/speech.ts)
     Log-->>S: entry (oldest entry dropped if the buffer was full)
     Bus-->>SSE: event: entry
     Bus-->>W: check the match

@@ -13,7 +13,6 @@ import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { FsConfigStore } from '../src/adapters/out/fs-config/fs-config-store.js';
 import { DisabledInputInjector } from '../src/adapters/out/input/disabled-input-injector.js';
 import { DisabledWindowSystem } from '../src/adapters/out/input/disabled-window-system.js';
-import { InProcessEventBus } from '../src/adapters/out/memory/in-process-event-bus.js';
 import { ListenHostCheck } from '../src/adapters/out/net/listen-host-check.js';
 import { childProcessRunner } from '../src/adapters/out/process/child-process-runner.js';
 import { ProcessTrees } from '../src/adapters/out/process/process-tree.js';
@@ -31,11 +30,9 @@ import { PortUnavailableError, type PortListener } from '../src/application/port
 import type { OperatorPrompt } from '../src/application/ports/out/operator-prompt.js';
 import type { ProcessRunner } from '../src/application/ports/out/process-runner.js';
 import type { ProcessTree } from '../src/application/ports/out/process-tree.js';
-import type { SpeechEventBus } from '../src/application/ports/out/speech-event-bus.js';
 import type { WindowSystem } from '../src/application/ports/out/window-system.js';
 import { CaptureState } from '../src/domain/capture-state.js';
 import { DEFAULT_CONFIG } from '../src/domain/config/index.js';
-import type { SpeechEvent } from '../src/domain/speech-event.js';
 import {
   FakeClock,
   FakeEventLoop,
@@ -53,74 +50,6 @@ import {
 } from './fakes.js';
 import { fakeWin32 } from './fake-win32.js';
 import { busyPort, eventually, freePort } from './helpers.js';
-
-const session: SpeechEvent = { type: 'session', session: {} as never };
-const clear: SpeechEvent = { type: 'clear' };
-
-describe.each<[string, () => SpeechEventBus]>([
-  ['InProcessEventBus', () => new InProcessEventBus()],
-])('SpeechEventBus contract: %s', (_name, setup) => {
-  it('delivers every event published after the subscription, in publish order', () => {
-    const bus = setup();
-    const seen: string[] = [];
-    bus.publish(session);
-    bus.subscribe((event) => seen.push(event.type));
-    bus.publish(clear);
-    bus.publish(session);
-    bus.publish(clear);
-    expect(seen).toEqual(['clear', 'session', 'clear']);
-  });
-
-  it('has delivered the event when publish returns', () => {
-    const bus = setup();
-    const seen: string[] = [];
-    bus.subscribe((event) => seen.push(event.type));
-    bus.publish(clear);
-    expect(seen).toEqual(['clear']);
-  });
-
-  it('delivers nothing after unsubscribe', () => {
-    const bus = setup();
-    const seen: string[] = [];
-    const unsubscribe = bus.subscribe((event) => seen.push(event.type));
-    unsubscribe();
-    bus.publish(clear);
-    expect(seen).toEqual([]);
-  });
-
-  it('delivers nothing to a listener another one removed during the same event', () => {
-    const bus = setup();
-    const seen: string[] = [];
-    bus.subscribe(() => unsubscribe());
-    const unsubscribe = bus.subscribe((event) => seen.push(event.type));
-    bus.publish(clear);
-    expect(seen).toEqual([]);
-  });
-
-  it('delivers to the other listeners when one throws, and publish returns', () => {
-    const bus = setup();
-    const seen: string[] = [];
-    bus.subscribe(() => {
-      throw new Error('boom');
-    });
-    bus.subscribe((event) => seen.push(event.type));
-    expect(() => bus.publish(clear)).not.toThrow();
-    expect(seen).toEqual(['clear']);
-  });
-
-  it('delivers only later events to a listener added during an event', () => {
-    const bus = setup();
-    const seen: string[] = [];
-    let added = false;
-    bus.subscribe(() => {
-      if (!added) bus.subscribe((event) => seen.push(event.type));
-      added = true;
-    });
-    bus.publish(session);
-    bus.publish(clear);
-    expect(seen).toEqual(['clear']);
-  });
-});
 
 interface ClockSubject {
   clock: Clock;

@@ -10,14 +10,14 @@ import {
 } from '../ports/in/wait-for-speech.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { EventLoop } from '../ports/out/event-loop.js';
-import type { SpeechEventBus } from '../ports/out/speech-event-bus.js';
+import type { SpeechEvents } from '../support/speech-events.js';
 import { abortReason, linkSignals } from '../support/abort.js';
 import { followUntil } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
 
 interface WaitForSpeechServiceDeps {
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'resolveFilter'>;
-  events: Pick<SpeechEventBus, 'subscribe'>;
+  events: Pick<SpeechEvents, 'subscribe'>;
   /** Times the wait out, counting from the end of the look through the buffer. */
   clock: Pick<Clock, 'sleep'>;
   /** Gets a turn now and then during the look through a long buffer (`followLog`). */
