@@ -1,7 +1,6 @@
 import { SERVICE_ROUTES } from '../adapters/common/net/service-route.js';
-import { bridgeApiUrl } from '../adapters/in/web-ui/ui-mount.js';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
-import { readySummary } from '../adapters/out/log/ready-summary.js';
+import { ReadySummary } from '../adapters/out/log/ready-summary.js';
 import type { ProcessSupervisor } from '../application/contracts/process-supervisor.js';
 import type { GetStatus } from '../application/ports/in/get-status.js';
 import type { BridgeLifecycle } from '../application/ports/in/lifecycle.js';
@@ -24,7 +23,7 @@ import type { RuntimeOptions } from './options.js';
 
 interface LifecycleOptions {
   version: string;
-  /** The settings the bridge started with (the HTTP server's, for the lifecycle). */
+  /** The settings the bridge started with (the HTTP server's). */
   config: Config;
   /** The settings in use now. */
   activeConfig: () => Config;
@@ -55,7 +54,7 @@ export function buildLifecycle(options: LifecycleOptions): {
   status: GetStatus;
   lifecycle: BridgeLifecycle;
 } {
-  const { config, clock, startedAt, injector } = options;
+  const { config } = options;
   const state = new LifecycleState();
   const status = new StatusService({
     state,
@@ -64,11 +63,12 @@ export function buildLifecycle(options: LifecycleOptions): {
     supervisors: options.supervisors,
     config: options.activeConfig,
     version: options.version,
-    startedAt,
-    injector,
+    startedAt: options.startedAt,
+    injector: options.injector,
     windows: options.windows,
   });
-  const { http, ui } = buildHttp({
+  const { http, webUi } = buildHttp({
+    settings: config.http,
     ports: { ...options.api, status },
     childServices: options.childServices,
     runtime: options.runtime,
@@ -77,20 +77,16 @@ export function buildLifecycle(options: LifecycleOptions): {
   const lifecycle = new BridgeLifecycleService({
     state,
     tcp: options.tcpStartup,
-    http: { start: () => http.start(config.http), stop: () => http.stop() },
-    httpListening: async (port) => ui?.mount(bridgeApiUrl(config.http.host, port)),
+    http,
     childServices: options.childServices,
     shutdown: options.shutdown,
-    readyMessage: (ports) =>
-      readySummary({
-        config: options.activeConfig(),
-        routes: SERVICE_ROUTES,
-        ports,
-        services: status.status().services,
-        webUi: ui !== undefined,
-        nativeInput: injector.availability,
-        tookMs: clock.now().getTime() - startedAt.getTime(),
-      }),
+    readyReport: new ReadySummary(options.logger, () => ({
+      config: options.activeConfig(),
+      routes: SERVICE_ROUTES,
+      webUi,
+    })),
+    status,
+    clock: options.clock,
     logger: options.logger,
   });
   return { status, lifecycle };

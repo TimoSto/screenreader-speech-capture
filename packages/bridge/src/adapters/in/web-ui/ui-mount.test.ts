@@ -28,6 +28,23 @@ describe('mount', () => {
     expect((globalThis as Record<symbol, unknown>)[UI_LOGGER_KEY]).toBe(logger);
     expect(logger.lines).toContain('error from the app');
   });
+
+  it.each([
+    ['throws when it loads', `throw new Error('ui broke');`, 'ui broke'],
+    ['has no handler', 'export const other = 1;', 'handler.js has no `handler`'],
+  ])('does not reject for an app that %s: it logs why and answers 503', async (_name, app, why) => {
+    const dir = mkdtempSync(`${tmpdir()}/ui-`);
+    writeFileSync(`${dir}/handler.js`, app);
+    const logger = new MemoryLogger();
+    const ui = createUiMount(pathToFileURL(`${dir}/`), logger)!;
+    // The start of the bridge relies on this: it would leave its listeners open otherwise.
+    await expect(ui.mount('http://127.0.0.1:1')).resolves.toBeUndefined();
+    expect(logger.lines).toContain(`error web UI failed to start: ${why}`);
+    const req = { url: '/ui/', headers: {} } as http.IncomingMessage;
+    await expect(ui.handler.handle(req, {} as http.ServerResponse)).rejects.toMatchObject({
+      kind: 'unavailable',
+    });
+  });
 });
 
 describe('mount and the environment', () => {

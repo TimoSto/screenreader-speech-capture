@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { MemoryLogger } from '../../../../test/fakes.js';
 import type { ServiceStatus } from '../../../domain/child-service.js';
 import { DEFAULT_CONFIG, mergeConfig, validatePatch } from '../../../domain/config/index.js';
-import { readySummary } from './ready-summary.js';
+import { ReadySummary, readySummary } from './ready-summary.js';
 
 const service = (state: ServiceStatus['state'], version: string): ServiceStatus => ({
   state,
@@ -71,5 +72,23 @@ describe('readySummary', () => {
     });
     expect(text).toMatch(/FAILED, see the log above \(1\.65\.0\)/);
     expect(text).toMatch(/native input +off$/);
+  });
+});
+
+describe('ReadySummary', () => {
+  it('logs the summary, with the settings in use when the bridge is ready', () => {
+    const logger = new MemoryLogger();
+    let webUi = false;
+    const { routes, config, ports, tookMs } = base;
+    const report = new ReadySummary(logger, () => ({ routes, config, webUi }));
+    webUi = true;
+    report.ready({
+      ports,
+      tookMs,
+      services: { playwright: service('running', '1'), mcp: service('running', '1') },
+      nativeInput: { available: true, backend: 'robotjs' },
+    });
+    expect(logger.lines).toHaveLength(1);
+    expect(logger.lines[0]).toMatch(/^info ready in 2\.3s\n +Web UI /);
   });
 });

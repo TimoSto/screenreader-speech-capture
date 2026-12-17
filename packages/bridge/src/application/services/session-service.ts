@@ -1,4 +1,4 @@
-import { sessionLabel, type SessionSummary } from '../../domain/session.js';
+import { isOfAnotherClient, sessionLabel, type SessionSummary } from '../../domain/session.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type {
   EndSessionOptions,
@@ -48,7 +48,7 @@ export class SessionService implements ManageSessions {
       client: client ?? null,
       startedAt: this.#deps.clock.now(),
     });
-    const replaced = ended && ended.client !== started.client ? ended : null;
+    const replaced = ended && isOfAnotherClient(ended, started.client) ? ended : null;
     if (replaced) {
       this.#deps.logger.warn(`${describe(started)} replaced ${describe(replaced)}`);
     }
@@ -59,7 +59,7 @@ export class SessionService implements ManageSessions {
     const owner = clientLabel(client);
     const ended = this.#deps.log.endSession(this.#deps.clock.now(), id);
     if (!ended) return null;
-    if (ended.client !== owner) {
+    if (isOfAnotherClient(ended, owner)) {
       this.#deps.logger.warn(`client ${owner ?? 'unknown'} ended ${describe(ended)}`);
     }
     return ended;

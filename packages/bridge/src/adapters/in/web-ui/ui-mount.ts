@@ -27,8 +27,8 @@ export interface UiMount {
   readonly handler: UiHandler;
   /**
    * Points the BFF at the bridge's own HTTP API and loads the SvelteKit server. SvelteKit reads
-   * its environment when it loads, so this comes after the port is known. A failure is logged;
-   * the API keeps working and the UI answers 503.
+   * its environment when it loads, so this comes after the port is known. Never rejects: a
+   * failure is logged, the API keeps working and the UI answers 503.
    */
   mount(apiUrl: string): Promise<void>;
 }

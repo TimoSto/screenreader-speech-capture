@@ -26,8 +26,8 @@ sequenceDiagram
     Main->>M: createUiMount(dist/ui) (undefined if handler.js is missing)
     Main->>H: new HttpServer({ ui: mount.handler })
     Main->>LC: start()
-    LC->>H: start() → port
-    LC->>Main: httpListening(port)
+    LC->>Main: start() of the HTTP Listener (composition/http.ts)
+    Main->>H: start(config.http) → port
     Main->>M: mount(bridgeApiUrl(host, port))
     M->>M: env SR_BRIDGE_API_URL = http://127.0.0.1:port
     M->>UI: import handler.js

@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { start } from './helpers.js';
 
@@ -17,6 +20,15 @@ describe('web UI', () => {
     const bridge = await start({}, { uiDir });
     const res = await fetch(`http://127.0.0.1:${bridge.httpPort}/api/v1/status`);
     expect(await res.json()).toMatchObject({ bridge: { state: 'ready' } });
+  });
+
+  it('does not keep the bridge from starting when it fails to load', async () => {
+    const dir = mkdtempSync(`${tmpdir()}/ui-`);
+    writeFileSync(`${dir}/handler.js`, `throw new Error('ui broke');`);
+    const bridge = await start({}, { uiDir: pathToFileURL(`${dir}/`) });
+    const at = (path: string) => fetch(`http://127.0.0.1:${bridge.httpPort}${path}`);
+    expect((await at('/api/v1/status')).status).toBe(200);
+    expect((await at('/ui/')).status).toBe(503);
   });
 
   it('is off when there is no build of it', async () => {
