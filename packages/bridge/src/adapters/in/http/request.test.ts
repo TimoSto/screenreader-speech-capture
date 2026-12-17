@@ -13,6 +13,7 @@ import {
   booleanParam,
   checkQuery,
   intParam,
+  fieldsOnly,
   jsonBody,
   lastEventId,
   requireJson,
@@ -150,7 +151,7 @@ describe('jsonBody', () => {
   const read = (text: string) => {
     const { stream, req } = incoming({ 'content-type': 'application/json' });
     stream.end(text);
-    return jsonBody(req, schema);
+    return jsonBody(req, fieldsOnly(schema));
   };
 
   it.each([
@@ -158,7 +159,7 @@ describe('jsonBody', () => {
     { name: 'a', run: null },
     { capture: {} },
     { capture: { quietForMs: 1 } },
-    // Types are checked by the caller.
+    // `fieldsOnly` leaves the types to the application.
     { name: { any: 1 }, capture: 1 },
     { capture: [{ any: 1 }] },
   ])('accepts %j', async (body) => {

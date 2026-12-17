@@ -146,14 +146,15 @@ Checklists for the common changes. Each step links to where its rule lives.
    bump the minor `API_VERSION` (`api-version.ts`). Run `pnpm openapi`
    ([contract](decisions.md#the-api-contract-is-valibot-schemas)).
 2. Bridge, inside out: the rule in `domain/` (often `SpeechLog`), the method on an in-port in
-   `application/ports/in/`, its service, then the route in `adapters/in/http/routes/` and the
-   mapper in `adapters/in/http/dto/` (covered by `contract.test.ts`). The route declares the query
+   `application/ports/in/`, its service, then the route in `adapters/in/http/routes/` and the mapper
+   in `adapters/in/http/dto/` (covered by `contract.test.ts`). The route declares the query
    parameters and body schema it reads, anything else is refused
    ([decision](decisions.md#the-bridge-refuses-what-it-would-ignore)); `request-contract.test.ts`
-   compares them with `openapi/spec.ts`. It takes the body's fields from `typedBody`, which checks
-   their types against the schema; ranges and formats are the service's. Expected failures throw an
-   `AppError` ([Errors](architecture.md#errors)). A new driven dependency is a new out-port, wired in
-   `main.ts` / `composition/`.
+   compares them with `openapi/spec.ts`. With `typed(schema)` as its `body`, the handler gets the
+   body with its types checked (`fieldsOnly(schema)` is only for `PUT /config`, whose types the
+   domain checks); ranges and formats are the service's. Expected failures throw an `AppError`
+   ([Errors](architecture.md#errors)). A new driven dependency is a new out-port, wired in `main.ts`
+   / `composition/`.
 3. Client: `BridgeApi` (port, its promise tested in `test/bridge-api-contract.ts`) and
    `FetchBridgeApi` (checks the answer with the schema; a new answer field gets a default in
    `mappers.ts`), the service, the in-port (a part of `SpeechCapture`, or `NativeInput`),

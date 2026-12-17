@@ -2,6 +2,7 @@ import { ConfigPatchSchema } from '@screenreader-speech-capture/shared';
 import type { ManageConfig } from '../../../../application/ports/in/manage-config.js';
 import { invalidField } from '../../../../domain/errors.js';
 import { toConfigDto, toConfigOverridesDto } from '../dto/config.js';
+import { fieldsOnly } from '../request.js';
 import { sendJson } from '../response.js';
 import type { Router } from '../router.js';
 
@@ -25,7 +26,7 @@ export function configRoutes(router: Router, { config }: ConfigRoutesDeps): void
     .add('GET', '/config/overrides', {}, ({ res }) => {
       sendJson(res, 200, toConfigOverridesDto(config.overrides()));
     })
-    .add('PUT', '/config', { body: ConfigPatchSchema }, async ({ res, body }) => {
+    .add('PUT', '/config', { body: fieldsOnly(ConfigPatchSchema) }, async ({ res, body }) => {
       sendJson(res, 200, toConfigDto(await config.update(body)));
     });
 }

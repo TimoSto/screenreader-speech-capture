@@ -25,7 +25,7 @@ import {
   toPressKeysRequest,
 } from '../dto/input.js';
 import { whileConnected } from '../hang-up.js';
-import { typedBody } from '../request.js';
+import { typed } from '../request.js';
 import { sendJson } from '../response.js';
 import type { Router } from '../router.js';
 
@@ -76,31 +76,39 @@ function answer(
 export function inputRoutes(router: Router, deps: InputRoutesDeps): void {
   const { input, captures, focus, logger } = deps;
   router
-    .add('POST', '/input/focus', { body: FocusRequestSchema }, async ({ req, res, body }) => {
-      const request = toFocusRequest(typedBody(FocusRequestSchema, body));
-      await whileConnected(
-        { req, res, logger },
-        NAME,
-        (signal) => focus.focus({ ...request, signal }),
-        (focused) => sendJson(res, 200, toFocusedWindowDto(focused)),
-      );
-    })
-    .add('POST', '/input/click', { body: ClickRequestSchema }, async ({ req, res, body }) => {
-      const dto = typedBody(ClickRequestSchema, body);
-      const request = toClickRequest(dto);
+    .add(
+      'POST',
+      '/input/focus',
+      { body: typed(FocusRequestSchema) },
+      async ({ req, res, body }) => {
+        const request = toFocusRequest(body);
+        await whileConnected(
+          { req, res, logger },
+          NAME,
+          (signal) => focus.focus({ ...request, signal }),
+          (focused) => sendJson(res, 200, toFocusedWindowDto(focused)),
+        );
+      },
+    )
+    .add(
+      'POST',
+      '/input/click',
+      { body: typed(ClickRequestSchema) },
+      async ({ req, res, body }) => {
+        const request = toClickRequest(body);
+        await answer(
+          { req, res, logger },
+          body.capture && toCaptureOptions(body.capture),
+          (signal) => input.click({ ...request, signal }),
+          (capture, signal) => captures.click({ ...request, capture, signal }),
+        );
+      },
+    )
+    .add('POST', '/input/keys', { body: typed(KeysRequestSchema) }, async ({ req, res, body }) => {
+      const request = toPressKeysRequest(body);
       await answer(
         { req, res, logger },
-        dto.capture && toCaptureOptions(dto.capture),
-        (signal) => input.click({ ...request, signal }),
-        (capture, signal) => captures.click({ ...request, capture, signal }),
-      );
-    })
-    .add('POST', '/input/keys', { body: KeysRequestSchema }, async ({ req, res, body }) => {
-      const dto = typedBody(KeysRequestSchema, body);
-      const request = toPressKeysRequest(dto);
-      await answer(
-        { req, res, logger },
-        dto.capture && toCaptureOptions(dto.capture),
+        body.capture && toCaptureOptions(body.capture),
         (signal) => input.pressKeys({ ...request, signal }),
         (capture, signal) => captures.pressKeys({ ...request, capture, signal }),
       );
