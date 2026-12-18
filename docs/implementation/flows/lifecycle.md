@@ -25,7 +25,7 @@ sequenceDiagram
     participant TS as TcpStartupService
     participant TCP as TcpListener
     participant Op as TerminalPrompt
-    participant HTTP as HTTP Listener<br/>(composition/http.ts)
+    participant HTTP as HTTP Listener<br/>(adapters/in/web-ui/http-with-ui.ts)
     participant LC as BridgeLifecycleService
     participant CS as ChildServicesService
 

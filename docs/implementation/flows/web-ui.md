@@ -19,16 +19,18 @@ loads. Requests that arrive earlier wait. A failed load is logged and leaves the
 sequenceDiagram
     participant Main as main.ts
     participant LC as BridgeLifecycleService
+    participant L as HttpWithUi<br/>(adapters/in/web-ui/http-with-ui.ts)
     participant H as HttpServer
     participant M as UI mount<br/>(adapters/in/web-ui/ui-mount.ts)
     participant UI as dist/ui/handler.js<br/>(SvelteKit, adapter-node)
 
     Main->>M: createUiMount(dist/ui) (undefined if handler.js is missing)
     Main->>H: new HttpServer({ ui: mount.handler })
+    Main->>L: new HttpWithUi(server, config.http, mount)
     Main->>LC: start()
-    LC->>Main: start() of the HTTP Listener (composition/http.ts)
-    Main->>H: start(config.http) → port
-    Main->>M: mount(bridgeApiUrl(host, port))
+    LC->>L: start()
+    L->>H: start(config.http) → port
+    L->>M: mount(bridgeApiUrl(host, port))
     M->>M: env SR_BRIDGE_API_URL = http://127.0.0.1:port
     M->>UI: import handler.js
     UI-->>M: handler (requests waiting for it now run)

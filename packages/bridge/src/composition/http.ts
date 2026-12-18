@@ -1,7 +1,8 @@
 import { hostname } from 'node:os';
 import { type HttpApiPorts, HttpServer } from '../adapters/in/http/http-server.js';
 import { ServiceProxy } from '../adapters/in/service-proxy/service-proxy.js';
-import { bridgeApiUrl, createUiMount } from '../adapters/in/web-ui/ui-mount.js';
+import { HttpWithUi } from '../adapters/in/web-ui/http-with-ui.js';
+import { createUiMount } from '../adapters/in/web-ui/ui-mount.js';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import type { Listener } from '../application/ports/out/listener.js';
 import type { Config } from '../domain/config/index.js';
@@ -23,7 +24,7 @@ const SHIPPED_UI_DIR = new URL('./ui/', import.meta.url);
 
 /**
  * The HTTP server with the API, the child services' proxies and, if it is there, the web UI
- * (`webUi`). The UI loads once the server listens, as it calls the API on the bound port.
+ * (`webUi`).
  */
 export function buildHttp(options: HttpOptions): { http: Listener; webUi: boolean } {
   const { settings, runtime, log } = options;
@@ -36,14 +37,6 @@ export function buildHttp(options: HttpOptions): { http: Listener; webUi: boolea
     ...(ui ? { ui: ui.handler } : {}),
     ...(runtime.ssePingMs === undefined ? {} : { pingMs: runtime.ssePingMs }),
   });
-  const http: Listener = {
-    start: async () => {
-      const port = await server.start(settings);
-      // `mount` never rejects. If it did, the lifecycle would leave the server listening.
-      await ui?.mount(bridgeApiUrl(settings.host, port));
-      return port;
-    },
-    stop: () => server.stop(),
-  };
+  const http = new HttpWithUi(server, settings, ui);
   return { http, webUi: ui !== undefined };
 }
