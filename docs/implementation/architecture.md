@@ -397,6 +397,7 @@ packages/client/src/
                        header check, errors), http-error (what an error answer means),
                        speech-stream + sse-parser (one connection to the live feed),
                        resilient-feed (the port's feed: reconnect, backoff, Last-Event-ID),
+                       feed-errors (which errors end the feed instead),
                        mappers (DTO ↔ domain)
     out/clock/         system clock
   main.ts              composition root: createClientConfig(env) and SpeechCaptureClient, the only

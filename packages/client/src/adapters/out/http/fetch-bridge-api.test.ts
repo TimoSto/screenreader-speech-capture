@@ -474,7 +474,10 @@ describe('FetchBridgeApi requests', () => {
   it('ends the live feed at once on a bridge URL that is no URL', async () => {
     const { fetch, calls } = fakeFetch(() => new Response(null, { status: 204 }));
     const invalid = new ClientConfigError('The bridge URL is not a URL');
-    const feed = api(fetch, () => Promise.reject(invalid)).speechFeed({
+    let asked = 0;
+    const once = () =>
+      asked++ === 0 ? Promise.reject(invalid) : Promise.resolve('http://vm:5151');
+    const feed = api(fetch, once).speechFeed({
       after: 0,
       signal: new AbortController().signal,
     });
