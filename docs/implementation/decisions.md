@@ -86,7 +86,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Skills share references at the plugin root](#skills-share-references-at-the-plugin-root) ([#666](https://github.com/TimoSto/screenreader-speech-capture/issues/666))
 - [The skills notify through hooks in their frontmatter](#the-skills-notify-through-hooks-in-their-frontmatter) ([#771](https://github.com/TimoSto/screenreader-speech-capture/pull/771))
 - [One folder holds all app dossiers](#one-folder-holds-all-app-dossiers) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
-- [Dossiers are checked by a package of their own](#dossiers-are-checked-by-a-package-of-their-own)
+- [Dossiers have a package of their own](#dossiers-have-a-package-of-their-own)
 - [A dossier restricts a run, only the user loosens it](#a-dossier-restricts-a-run-only-the-user-loosens-it) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [The skills trust test systems and guard only passwords](#the-skills-trust-test-systems-and-guard-only-passwords)
 - [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
@@ -1571,8 +1571,8 @@ can tell a mismatch from a page bug.
 ## One folder holds all app dossiers
 
 What the screen reader skills know about apps is shared: the dossiers of all apps and the notes they
-have in common live in one folder ([format](../usage/dossiers.md)). The folder is plain files, and how it
-is [shared](../usage/dossiers.md#sharing-the-folder) is up to the team: a git repo gives history and
+have in common live in one folder ([format](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md)). The folder is plain files, and how it
+is [shared](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/README.md#the-dossier-folder) is up to the team: a git repo gives history and
 review, but requiring one would shut out people who only write dossiers for themselves or share them
 some other way. Dossiers in each app's own repo
 would be versioned with the code, but the company sign-in, the shell layout and the design system's
@@ -1584,16 +1584,21 @@ that applies and there are no override rules.
 Base URLs, screen reader settings and run reports stay outside the folder: they belong to a person,
 and transcripts can hold personal data.
 
-## Dossiers are checked by a package of their own
+## Dossiers have a package of their own
 
-The client used to check dossiers (`dossier validate`, up to 0.14.0). But a dossier describes an app, not a
-screen reader test: ordinary Playwright tests can be written from it too, and checking one needs neither
-the bridge nor the client. So the [validator](../usage/dossiers.md#validate) is now the npm package and Claude
-Code plugin `app-dossier` in [dev-skills](https://github.com/TimoSto/dev-skills).
+The client used to check dossiers (`dossier validate`, up to 0.14.0), and this repo's plugin had the skill that
+writes them. But a dossier describes an app, not a screen reader test: ordinary Playwright tests can be written
+from it too, and neither writing nor checking one needs the bridge or the client. So the format, the validator and
+`dossier-author` are now the npm package and Claude Code plugin `app-dossier` in
+[dev-skills](https://github.com/TimoSto/dev-skills).
 
 - **The client doesn't wrap it.** A copy would drift, and a `dossier validate` that forwards would tie each
   change of the format to a release of the client.
-- **The skills' plugin depends on it**, so installing or updating the skills brings the command along.
+- **The skills' plugin depends on it**, so installing or updating the skills brings it along. It names the oldest
+  version that has what the skills call.
+- **The skills read the format with `app-dossier format`.** A plugin can't link to another plugin's files, and a
+  copy here would drift from the validator.
+- **The folder's path and the addresses are in `app-dossier`'s settings**, so that nobody is asked for them twice.
 - **This repo's marketplace lists it too**, from npm. A dependency is looked up in the marketplace of the plugin
   that needs it. Depending on the `dev-skills` marketplace instead would stop all skills for everyone who
   hasn't added that one.
@@ -1680,7 +1685,7 @@ so older dossiers stay valid and the run falls back to browse mode keys and `Tab
 On a platform whose apps share a sign-in and a layout, `dossier-author` once wrote one app for all of it, with
 the apps as pages. Its `destructive` list mixed the actions of every app, so "Delete" no longer said what it
 deletes, all workflows started on the dashboard, and the teams shared one `questions.md`. Nothing had said
-[what an app is](../usage/dossiers.md#what-an-app-is).
+[what an app is](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md#what-an-app-is).
 
 - **No level above the app.** Environments and settings that apps inherit from a platform would save a few
   lines per `app.md`, but need rules for which level wins, and `app.md` would no longer show
@@ -1700,7 +1705,7 @@ A workflow used to name its start state ("one product in the cart") but not how 
 works that out; a test that runs every day can't. In a trial, ordinary Playwright tests were written from
 dossiers: for a page that changes no data the files were enough, but for a workflow that creates and deletes
 records the setup had to be looked up in the app's API description. So a workflow can have a
-[`## Setup and reset`](../usage/dossiers.md#setup-and-reset) section.
+[`## Setup and reset`](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md#setup-and-reset) section.
 
 - It is prose, not fields: some apps are set up through an API, others in the UI, by a nightly job or by a
   person, and no tool reads it. Older dossiers stay valid.

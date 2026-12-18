@@ -73,9 +73,9 @@ what is there and say so.
 - **The run's report**, the `.md` with the same name: its **first four lines only** (title, page,
   screen reader, dossier). The screen reader, its program language and verbosity decide the words; the
   dossier line names the workflow. Never read on: the steps and findings are the tester's reading.
-- **The workflow file**, when the header names a dossier: the dossier folder is in `settings.md` in the
-  local folder; the file is `apps/<app>/workflows/<workflow>.md`
-  ([dossier format](../references/dossier-format.md)). Its steps, what happens, and what nobody must
+- **The workflow file**, when the header names a dossier: the dossier folder is in the
+  [dossier settings](../references/local-data.md#the-dossier-settings); the file is
+  `apps/<app>/workflows/<workflow>.md`. Its steps, what happens, and what nobody must
   miss are the intended flow; with `apps`, it goes on into those apps. Without one, judge the order only by the transcript and say that it
   wasn't checked against a flow.
 - **The glossary**, when the header's UI language is not the app's `uiLanguage`:

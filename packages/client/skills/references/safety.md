@@ -19,8 +19,8 @@ Unless the user's request already says it, ask in one question:
 - The run is read-only regardless of the answer when the dossier's environment is `production`, the
   page's host is in its `productionHosts`, or the workflow says `read-only: true`. Don't ask to lift
   that.
-- For a workflow with `apps`, all this counts for every app it names and for their shared notes
-  ([what restricts a run](dossier-format.md#workflows-across-apps)).
+- For a workflow with `apps`, all this counts for every app it names and for their shared notes:
+  everything that any of them restricts holds from the first step to the last.
 
 Put the answer in the report.
 

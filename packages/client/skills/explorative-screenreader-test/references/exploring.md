@@ -21,7 +21,7 @@ the action and what it will affect. A sign-in page gets no input at all ([logins
 The run is **look** unless all of these hold, then it may be **fill**:
 
 - the address belongs to an environment that the dossier marks `test`: the
-  [local settings](../../references/local-data.md) store it for that environment, or the user said so
+  [dossier settings](../../references/local-data.md#the-dossier-settings) store it for that environment, or the user said so
   in this run (store it, as local data says); or, in a URL-only run, the user said in this run that it
   is a test system (store that too);
 - the host isn't in the `productionHosts` of the app or of a shared note it uses;
@@ -131,7 +131,7 @@ button that leads there and what it is ("the Quick Reference, from the Summary's
 its address.
 
 If the task leads into **another app** that has a folder in the dossier, read its `app.md` and notes before your
-next key: [its restrictions now hold too](../../references/dossier-format.md#workflows-across-apps), and on one
+next key: its restrictions now hold too, and on one
 that is in production or that the dossier doesn't know, you only look. The proposal names the app in `apps`.
 
 ### When it fails

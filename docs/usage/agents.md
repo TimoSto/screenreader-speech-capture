@@ -201,13 +201,12 @@ claude plugin install screenreader-speech-capture@screenreader-testing
 ```
 
 The skills are then `/screenreader-speech-capture:screenreader-audit`,
-`/screenreader-speech-capture:dossier-author`,
 `/screenreader-speech-capture:write-playwright-tests`,
 `/screenreader-speech-capture:explorative-screenreader-test` and
 `/screenreader-speech-capture:evaluate-as-blind-user`. The plugin installs
 neither the CLI nor the [MCP registration](#setup). Claude Code installs a second plugin with it,
-`app-dossier` (from npm, so `npm` must be on the `PATH`), whose command [checks dossiers](dossiers.md#validate).
-Without it, none of the skills load; `claude plugin list` then says what is missing.
+`app-dossier` (from npm, so `npm` must be on the `PATH`), which [writes and checks dossiers](dossiers.md).
+Without it, or with a version that is too old, none of the skills load; `claude plugin list` then says what is missing.
 
 The plugin has no version of its own: it is versioned by commit. Claude Code doesn't update a
 third-party marketplace on its own by default, so either enable auto-update for it in `/plugin`,
@@ -216,7 +215,11 @@ or update by hand and then restart the session:
 ```bash
 claude plugin marketplace update screenreader-testing
 claude plugin update screenreader-speech-capture@screenreader-testing
+claude plugin update app-dossier@screenreader-testing
 ```
+
+Don't skip the last one: updating the skills doesn't update `app-dossier`, and if they need a newer version of it,
+none of them load (`claude plugin list` says `Requires "app-dossier@screenreader-testing" …`).
 
 ### Notifications
 
@@ -243,7 +246,7 @@ decide](../implementation/decisions.md#the-audit-asks-what-only-the-user-can-dec
 
 | When | What |
 |---|---|
-| Before it opens the page, only if missing | the address and whether it is test or production, the UI language if the app has [glossaries](dossiers.md#glossaries), permission for steps that change data |
+| Before it opens the page, only if missing | the address and whether it is test or production, the UI language if the app has [glossaries](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md#glossaries), permission for steps that change data |
 | With the plan, one reply | your yes, the screen reader setup, whether a difference to the dossier is a bug or the file is outdated, open questions the run depends on |
 | After the report | each finding: accept, reject or edit; whether to write answers into the dossier |
 
@@ -261,7 +264,7 @@ there ([why](../implementation/decisions.md#the-skills-trust-test-systems-and-gu
 Before the first step that touches the page, a skill asks once whether the address may get test data,
 unless your request already says so. A run is read-only, whatever the answer, on production (the
 dossier environment's kind, or a host in `productionHosts`) and for a workflow marked
-`read-only: true`. In a [workflow across apps](dossiers.md#workflows-across-apps) the restrictions of all its
+`read-only: true`. In a [workflow across apps](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md#workflows-across-apps) the restrictions of all its
 apps hold. An action in the dossier's `destructive` list needs your yes each time. On a
 sign-in page (a note's `loginHosts`, an app's `loginPaths`) the skill stops and you sign in. These
 are rules in the skills' text.
@@ -273,29 +276,14 @@ neither the VM nor the browser and has no hook.
 
 ### Writing dossiers: `dossier-author`
 
-The plugin's second skill writes the [dossier](dossiers.md) of a page with you. It opens the page
-through Playwright MCP, looks at it and asks you one question at a time about its purpose, its
-workflows, what nobody must miss and what a test must not do. Then it writes the page, workflow
-and questions files and [validates](dossiers.md#validate) them.
-
-- It needs no client, bridge, VM or screen reader, as it
-  [doesn't listen](../implementation/decisions.md#writing-a-dossier-doesnt-listen-to-the-screen-reader):
-  any Playwright MCP works. To sign in, you need to see its browser.
-- It only looks, and asks before anything that submits, saves, sends or deletes. Its run is
-  `read-only` unless you allow test data on a test system ([safety](#safety)).
-- What you don't know goes to `questions.md`.
-- It adds a UI language to an app's dossier: a [glossary](dossiers.md#glossaries) filled from the page
-  in that language.
-- It offers the page's subpages once and describes the ones you pick, each in its own file. It doesn't
-  crawl the app.
-- If the page belongs to a platform, it proposes [which apps](dossiers.md#what-an-app-is) to write, with what
-  they share in a note, and asks you once.
-- It describes what happens on the page. What must be announced and what is wrong is the
-  [audit's job](../implementation/decisions.md#a-dossier-says-what-happens-not-how-it-sounds).
+This skill comes with the plugin [`app-dossier`](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/README.md#write-a-dossier), as
+`/app-dossier:dossier-author`. It writes the [dossier](dossiers.md) of a page with you. It needs no client, bridge,
+VM or screen reader, as it
+[doesn't listen](../implementation/decisions.md#writing-a-dossier-doesnt-listen-to-the-screen-reader).
 
 ### Tests from an audit: `write-playwright-tests`
 
-The plugin's third skill turns the steps of a finished audit into Playwright tests that check the real
+This skill turns the steps of a finished audit into Playwright tests that check the real
 speech, so the workflow can be checked again without an agent. It takes the report from the conversation
 or from the [local reports](dossiers.md#what-stays-local).
 
@@ -314,7 +302,7 @@ your VM and language; the skill lists what it couldn't check.
 
 ### Exploring by ear: `explorative-screenreader-test`
 
-The plugin's fourth skill explores a page with the screen reader when there is no plan yet. It walks the
+This skill explores a page with the screen reader when there is no plan yet. It walks the
 page's landmarks, headings, form fields and Tab stops, recording the speech of each press, and lists the
 tasks it can name from them. You pick the ones to explore, and it does them by keyboard.
 
@@ -324,7 +312,7 @@ tasks it can name from them. You pick the ones to explore, and it does them by k
   the app's `destructive` list, or one that deletes, sends, pays or orders, needs your yes each time. These
   are rules in the skill's text ([safety](#safety)).
 - **With a dossier:** it adds each explored task as a new workflow with
-  [`draft: true`](dossiers.md#workflows), and open points to `questions.md`. It changes no other file.
+  [`draft: true`](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md#drafts), and open points to `questions.md`. It changes no other file.
   You accept a draft by deleting that line; until then the audit runs it only when you name it.
 - **Without a dossier** it writes nothing shared: the proposals stay in its
   [local report](dossiers.md#what-stays-local), which `dossier-author` offers as a starting point.
@@ -335,7 +323,7 @@ tasks it can name from them. You pick the ones to explore, and it does them by k
 
 ### Judging a transcript: `evaluate-as-blind-user`
 
-The fifth skill reads the speech of a saved run, as someone who only hears it, and reports what a
+This skill reads the speech of a saved run, as someone who only hears it, and reports what a
 listener would likely miss or stumble over. It needs no VM.
 
 - **Input:** a saved run (`app/workflow`, the newest or a named date, also explorative runs), a

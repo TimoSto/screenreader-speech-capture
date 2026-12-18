@@ -5,7 +5,7 @@ description: |-
 
   Skip for checking a page or running workflows against a plan (screenreader-audit), writing a dossier with the user (dossier-author), writing Playwright tests (write-playwright-tests), and VoiceOver, TalkBack or Orca.
 argument-hint: '[page-url] [dossier-folder app page]'
-allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client status:*), Bash(screenreader-speech-capture-client config get:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client text:*), Bash(screenreader-speech-capture-client wait:*), Bash(screenreader-speech-capture-client wait-silence:*), Bash(screenreader-speech-capture-client tail:*), Bash(screenreader-speech-capture-client session list:*), Bash(app-dossier validate:*), Bash(screenreader-speech-capture-client session start:*), Bash(screenreader-speech-capture-client session end:*), Bash(screenreader-speech-capture-client mark:*), Bash(screenreader-speech-capture-client press:*), Bash(screenreader-speech-capture-client click:*), Bash(screenreader-speech-capture-client focus:*), mcp__playwright-vm__browser_snapshot, mcp__playwright-vm__browser_navigate, mcp__playwright-vm__browser_evaluate, mcp__playwright-vm__browser_tabs, mcp__playwright-vm__browser_take_screenshot, mcp__playwright-vm__browser_wait_for, mcp__playwright-vm__browser_click, mcp__playwright-vm__browser_press_key, mcp__playwright-vm__browser_handle_dialog
+allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client status:*), Bash(screenreader-speech-capture-client config get:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client text:*), Bash(screenreader-speech-capture-client wait:*), Bash(screenreader-speech-capture-client wait-silence:*), Bash(screenreader-speech-capture-client tail:*), Bash(screenreader-speech-capture-client session list:*), Bash(app-dossier validate:*), Bash(app-dossier format:*), Bash(screenreader-speech-capture-client session start:*), Bash(screenreader-speech-capture-client session end:*), Bash(screenreader-speech-capture-client mark:*), Bash(screenreader-speech-capture-client press:*), Bash(screenreader-speech-capture-client click:*), Bash(screenreader-speech-capture-client focus:*), mcp__playwright-vm__browser_snapshot, mcp__playwright-vm__browser_navigate, mcp__playwright-vm__browser_evaluate, mcp__playwright-vm__browser_tabs, mcp__playwright-vm__browser_take_screenshot, mcp__playwright-vm__browser_wait_for, mcp__playwright-vm__browser_click, mcp__playwright-vm__browser_press_key, mcp__playwright-vm__browser_handle_dialog
 hooks:
   Stop:
     - hooks:
@@ -75,13 +75,13 @@ settings or by asking:
 - **The page and its address.**
 - **The dossier**, if there is one: the folder, the app and the page's file. Run
   `app-dossier validate '<folder>' --json`; on `invalid`, show the problems and change nothing in
-  the folder until the user decides. Read the [dossier format](../references/dossier-format.md),
+  the folder until the user decides. Read the dossier format (run `app-dossier format`),
   `app.md`, the shared notes it uses, the page, every workflow on that page (drafts too) and
   `questions.md`. If the app has glossaries, pick the UI language and switch the app into it, as
   [the UI language of a run](../references/ui-language.md) says.
   - The app or the page has no file yet: offer `dossier-author` first. If the user would rather
     explore now, run without a dossier: this run writes a report only, and `dossier-author` can start
-    from it later.
+    from it later (it belongs to the plugin `app-dossier`).
 - **Without a dossier**, the run is a *URL-only run*: nothing is written into any dossier folder.
 - **NVDA or JAWS**, with its version, program language, voice language and verbosity
   ([the screen reader's setup](../references/screen-reader-phrasing.md#the-screen-readers-setup)).

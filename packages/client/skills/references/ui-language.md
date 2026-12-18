@@ -2,7 +2,7 @@
 
 A dossier quotes the UI in one language, the app's `uiLanguage`. A glossary,
 `apps/<app>/labels/<lang>.md`, holds the texts of one more language
-([format](dossier-format.md#glossaries)). The UI language is not the screen reader's program
+(`app-dossier format`, "Glossaries"). The UI language is not the screen reader's program
 language, which picks the words for roles and states
 ([phrasing](screen-reader-phrasing.md#the-screen-readers-setup)). A German UI can run under an
 English NVDA.
