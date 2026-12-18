@@ -141,7 +141,7 @@ flowchart LR
   hundred MB each). All of it: [VM setup](docs/usage/vm-setup.md#requirements).
 - **No Windows at hand?** [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).
 - **Where tests or agents run:** any OS with Node.js ≥ 22 that can reach the VM's port 5151.
-- **CI Setup:** If you intent to run the tests in CI, you must ensure the screen reader's has a visual login session. 
+- **CI Setup:** If you intent to run the tests in CI, you must ensure the screen reader's machine has a visual login session. 
 
 ## Quick start
 
