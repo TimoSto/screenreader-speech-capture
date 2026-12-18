@@ -2,7 +2,7 @@
   "name": "@screenreader-speech-capture/shared",
   "version": "0.0.0",
   "private": true,
-  "description": "HTTP API contract (DTOs) and the rules behind it (./rules) shared by bridge, UI and client, plus the Node-only per-user app directories (./platform-paths) and the OpenAPI spec's endpoints (./openapi-spec, for e2e). Bundled into them, never published.",
+  "description": "HTTP API contract (DTOs) and the rules behind it (./rules) shared by bridge, UI and client, plus the Node-only per-user app directories (./platform-paths) and the OpenAPI spec's endpoints (./openapi-spec, for e2e) and its list of endpoints with their answer schemas (./openapi-routes, for tests). Bundled into them, never published.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

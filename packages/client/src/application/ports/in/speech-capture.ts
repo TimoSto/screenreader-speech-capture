@@ -170,9 +170,9 @@ export interface Recording<T> {
 
 /** The recorded speech: read it, follow it live, clear it. */
 export interface SpeechTranscript {
-  /** Recorded speech after the cursor (or `since`), oldest first. */
+  /** Recorded speech after the cursor (or `since`), oldest first. Doesn't move the cursor. */
   getSpeech(options?: GetSpeechOptions): Promise<SpeechEntry[]>;
-  /** All speech after the cursor (or `since`), joined into one string. */
+  /** All speech after the cursor (or `since`), joined into one string. Doesn't move the cursor. */
   getText(options?: GetTextOptions): Promise<string>;
   /**
    * Clears the bridge's buffer (all sessions) and resets the cursor. For manual use. With
