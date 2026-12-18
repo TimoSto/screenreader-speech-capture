@@ -24,7 +24,7 @@ export const test = speechCaptureTest({
   createClient: (options) => new SpeechCaptureClient(options),
   createWalks: createKeyWalks,
   createTestSessions,
-  warn: (message) => console.warn(message),
+  warn: (message) => console.warn(`screenreader-speech-capture: ${message}`),
 });
 
 /**

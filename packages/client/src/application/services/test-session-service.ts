@@ -92,7 +92,7 @@ export class TestSessionService implements TestSessions {
       const last = error.entries.at(-1);
       if (last !== undefined) speech.setCursor(last.seq);
       warn(
-        `screenreader-speech-capture: speech went on after focusing the browser, so the test's ` +
+        `speech went on after focusing the browser, so the test's ` +
           `first waits may match it. ${error.reason}`,
       );
     }
@@ -101,7 +101,7 @@ export class TestSessionService implements TestSessions {
   /** Shows a problem with the session in the test's report and output. */
   #note(hooks: TestSessionHooks, type: SessionNote, description: string): void {
     hooks.note(type, description);
-    this.#deps.warn(`screenreader-speech-capture: ${description}`);
+    this.#deps.warn(description);
   }
 }
 
@@ -210,5 +210,5 @@ async function attempt(
 }
 
 function couldNot(warn: (message: string) => void, what: string, error: unknown): void {
-  warn(`screenreader-speech-capture: could not ${what}: ${errorMessage(error)}`);
+  warn(`could not ${what}: ${errorMessage(error)}`);
 }

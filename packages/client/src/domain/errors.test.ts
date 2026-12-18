@@ -9,24 +9,15 @@ import {
 import type { SpeechEntry } from './speech-entry.js';
 
 describe('client errors', () => {
-  it('BridgeUnreachableError names the socket error code fetch wraps', () => {
-    const cause = Object.assign(new TypeError('fetch failed'), {
-      cause: { code: 'ECONNREFUSED' },
+  it('BridgeUnreachableError puts the cause text into its message and keeps the cause', () => {
+    const cause = new TypeError('fetch failed');
+    const error = new BridgeUnreachableError('http://vm:5151', {
+      cause,
+      causeText: 'ECONNREFUSED',
     });
-    const error = new BridgeUnreachableError('http://vm:5151', { cause });
     expect(error.message).toBe('The bridge at http://vm:5151 is not reachable (ECONNREFUSED)');
     expect(error.url).toBe('http://vm:5151');
     expect(error.cause).toBe(cause);
-  });
-
-  it('BridgeUnreachableError names a nested error message, or the error itself', () => {
-    const nested = new TypeError('fetch failed', { cause: new Error('bad port') });
-    expect(new BridgeUnreachableError('u', { cause: nested }).message).toBe(
-      'The bridge at u is not reachable (bad port)',
-    );
-    expect(new BridgeUnreachableError('u', { cause: new Error('timed out') }).message).toBe(
-      'The bridge at u is not reachable (timed out)',
-    );
     expect(new BridgeUnreachableError('u').message).toBe('The bridge at u is not reachable');
   });
 

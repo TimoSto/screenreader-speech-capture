@@ -14,7 +14,8 @@ import type { SpeechEntry } from '../../../../domain/speech-entry.js';
 import { EXIT, type Command, type Context, type HelpLine } from '../command.js';
 import { TRUNCATED_WARNING, formatFrontWindow } from '../format.js';
 import { optionalDuration } from '../duration-arg.js';
-import { NAME, UsageError, expectArgs, requiredSignedInt } from '../options.js';
+import { NAME, UsageError, expectArgs, requiredSignedInt, choice } from '../options.js';
+import { MOUSE_BUTTONS, FOCUS_TARGETS } from '@screenreader-speech-capture/shared/rules';
 
 // Native input on the VM (docs/usage/native-input.md).
 
@@ -57,10 +58,7 @@ export const click: Command = {
     expectArgs(args, 0, CLICK.usage);
     const x = requiredSignedInt(values, 'x', CLICK.usage);
     const y = requiredSignedInt(values, 'y', CLICK.usage);
-    const { button } = values;
-    if (button !== undefined && button !== 'left' && button !== 'right' && button !== 'middle') {
-      throw new UsageError(`--button must be left, right or middle, got "${button}".`);
-    }
+    const button = choice('button', values.button, MOUSE_BUTTONS);
     const mark = markOf(values);
     const { exit, sent } = await act(
       ctx,
@@ -108,14 +106,7 @@ export const press: Command = {
     // Not `expectArgs`: one or more keys are allowed.
     if (args.length === 0) throw new UsageError(`Usage: ${NAME} ${PRESS.usage}`);
     const delay = optionalDuration(values, 'delay', 0);
-    const { expect: expectedTarget } = values;
-    if (
-      expectedTarget !== undefined &&
-      expectedTarget !== 'mcp' &&
-      expectedTarget !== 'playwright'
-    ) {
-      throw new UsageError(`--expect must be mcp or playwright, got "${expectedTarget}".`);
-    }
+    const expectedTarget = choice('expect', values.expect, FOCUS_TARGETS);
     // The same rule as the bridge's: a wrong key name is a usage error, not a bridge error.
     for (const chord of args) {
       const parsed = parseKeyChord(chord);

@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
 import { SpeechCaptureService } from '../../../application/services/speech-capture-service.js';
 import { TestSessionService } from '../../../application/services/test-session-service.js';
-import { BridgeUnreachableError, TRUNCATED_HINT } from '../../../domain/errors.js';
+import {
+  BridgeUnreachableError,
+  TRUNCATED_HINT,
+  SpeechTimeoutError,
+} from '../../../domain/errors.js';
 import { SpeechCursor } from '../../../domain/speech-cursor.js';
 import { failureLabel, withTestSession, type TestInfoLike } from './test-session.js';
 
@@ -70,6 +74,26 @@ describe('failureLabel', () => {
     ).toBe('Test failed: Error: toSay: missing\nExpected: /x/');
     expect(label('failed', 'Error: toSay: missing\nSaid in 2 steps:\n  1 press Tab')).toBe(
       'Test failed: Error: toSay: missing',
+    );
+  });
+
+  it("leaves out the speech a real SpeechTimeoutError's message lists", () => {
+    const seen = new SpeechTimeoutError('no match', [
+      {
+        seq: 1,
+        kind: 'speech',
+        text: 'one',
+        receivedAt: '2026-11-12T09:00:00.000Z',
+        source: 'tcp',
+        voice: null,
+        connectionId: 1,
+        sessionId: null,
+        level: 'info',
+      },
+    ]);
+    expect(seen.message).toContain('one');
+    expect(label('failed', `SpeechTimeoutError: ${seen.message}`)).toBe(
+      'Test failed: SpeechTimeoutError: no match.',
     );
   });
 

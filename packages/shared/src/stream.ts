@@ -1,5 +1,8 @@
 import * as v from 'valibot';
 
+/** The names of the events of `GET /speech/stream`. */
+export type StreamEventName = 'entry' | 'session' | 'position' | 'clear' | 'truncated';
+
 export const PositionEventSchema = v.pipe(
   v.object({}),
   v.description(

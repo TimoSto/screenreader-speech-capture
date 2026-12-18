@@ -14,6 +14,7 @@ import {
   BridgeUnreachableError,
   INVALID_RESPONSE,
 } from '../../../domain/errors.js';
+import { causeText } from './cause-text.js';
 import { parseBody } from './check-body.js';
 import { httpError } from './http-error.js';
 
@@ -83,6 +84,7 @@ export class BridgeTransport {
       options?.cancel?.throwIfAborted();
       throw new BridgeUnreachableError(await this.base(), {
         cause: error,
+        causeText: causeText(error),
         // The bridge answered, so it got the input.
         inputMayHaveBeenSent: options?.input === true,
       });
@@ -125,6 +127,7 @@ export class BridgeTransport {
       cancel?.throwIfAborted();
       throw new BridgeUnreachableError(base, {
         cause: error,
+        causeText: causeText(error),
         inputMayHaveBeenSent: options.input === true && !neverConnected(error),
       });
     }

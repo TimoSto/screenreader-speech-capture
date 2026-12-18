@@ -27,6 +27,8 @@ export const API_LIMITS = {
     maxKeys: 100,
     /** Longest `title` of `POST /input/focus`. */
     focusTitleLength: 200,
+    /** How long `POST /input/focus` waits for the `title` to show up in the window title. */
+    focusTitleWaitMs: 2000,
   },
   /**
    * `capture` of `POST /input/click` and `POST /input/keys` (and the client's `record()`, which

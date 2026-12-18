@@ -22,6 +22,8 @@ import {
   toInputCaptureDto,
   toInputResultDto,
 } from '../../bridge/src/adapters/in/http/dto/input.js';
+import { sseFrame } from '../../bridge/src/adapters/in/http/sse/sse-frames.js';
+import type { WatchEvent } from '../../bridge/src/application/ports/in/manage-speech.js';
 import { toSessionDto } from '../../bridge/src/adapters/in/http/dto/session.js';
 import { toSpeechEntryDto } from '../../bridge/src/adapters/in/http/dto/speech.js';
 import { toStatusDto } from '../../bridge/src/adapters/in/http/dto/status.js';
@@ -42,6 +44,9 @@ import {
   toSession,
   toStatus,
 } from '../src/adapters/out/http/mappers.js';
+import { BridgeTransport } from '../src/adapters/out/http/bridge-transport.js';
+import { streamSpeech } from '../src/adapters/out/http/speech-stream.js';
+import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import type { BridgeStatus as ClientStatus, ServiceStatus } from '../src/domain/bridge-status.js';
 import type { FocusedWindow, ForegroundWindow } from '../src/domain/native-input.js';
 import type { Session } from '../src/domain/session.js';
@@ -170,5 +175,29 @@ describe('a bridge model value reaches the client unchanged', () => {
     expect(toFocusedWindow(received(FocusedWindowSchema, toFocusedWindowDto(window)))).toEqual(
       window,
     );
+  });
+});
+
+describe('the live feed', () => {
+  it('reads every event the bridge can send', async () => {
+    const events: WatchEvent[] = [
+      { type: 'position', seq: 1 },
+      { type: 'entry', entry },
+      { type: 'session', session: session() },
+      { type: 'clear' },
+      { type: 'truncated' },
+    ];
+    const fetch = (() =>
+      Promise.resolve(new Response(events.map(sseFrame).join('')))) as typeof globalThis.fetch;
+    const transport = new BridgeTransport({
+      baseUrl: () => Promise.resolve('http://vm:5151'),
+      fetch,
+    });
+    const read: string[] = [];
+    const options = { lastEventId: null, signal: new AbortController().signal };
+    for await (const event of streamSpeech(transport, new SystemClock(), options)) {
+      read.push(event.type);
+    }
+    expect(read).toEqual(events.map((event) => event.type));
   });
 });

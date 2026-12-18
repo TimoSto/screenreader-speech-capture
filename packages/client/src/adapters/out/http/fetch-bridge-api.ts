@@ -211,7 +211,7 @@ export class FetchBridgeApi implements BridgeApi {
         .json(FocusedWindowSchema, 'POST', '/input/focus', {
           body,
           cancel,
-          timeoutMs: inputTimeout(2000),
+          timeoutMs: inputTimeout(API_LIMITS.input.focusTitleWaitMs),
         })
         .then(toFocusedWindow);
     });

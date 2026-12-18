@@ -2,6 +2,7 @@ import {
   checkDto,
   SpeechEntrySchema,
   type SpeechEntryDto,
+  type StreamEventName,
 } from '@screenreader-speech-capture/shared';
 import type { RouteAnswers } from '#lib/core/routes.js';
 import type { SessionScope } from '#lib/core/sessions.js';
@@ -17,6 +18,10 @@ const PAGE_SIZE = 1000;
  * of them one by one, and showing each on its own lays out the whole table every time.
  */
 const BATCH_MS = 50;
+
+/** `addEventListener` for the bridge's stream events. */
+const on = (source: EventSource, name: StreamEventName, listener: (event: Event) => void): void =>
+  source.addEventListener(name, listener);
 
 /**
  * Reads the speech of a scope through the UI's own routes (`urls` include the base path):
@@ -68,11 +73,11 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
       timer ??= setTimeout(flush, BATCH_MS);
     });
     this.#report(source, (state) => handlers.onState(state));
-    source.addEventListener('clear', () => {
+    on(source, 'clear', () => {
       takeBatch(); // wiped before it was shown
       handlers.onClear();
     });
-    source.addEventListener('truncated', () => {
+    on(source, 'truncated', () => {
       flush(); // the gap comes after these
       handlers.onTruncated();
     });
@@ -91,7 +96,7 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
 
   #stream(query: string, onEntry: (entry: SpeechEntryDto) => void): EventSource {
     const source = new EventSource(`${this.#streamUrl}?${query}`);
-    source.addEventListener('entry', (event) => {
+    on(source, 'entry', (event) => {
       let data: unknown;
       try {
         data = JSON.parse((event as MessageEvent<string>).data);
