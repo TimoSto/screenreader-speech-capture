@@ -726,7 +726,7 @@ A transcript cut off by the bridge's full buffer starts with
 
 When a test fails, times out or is interrupted, the fixture puts an **error marker** (`level:
 'error'`) into its session after the test, before it reads the transcript: `Test failed: ` (or
-`Test timed out: `, …) and the test's first error, up to the speech or steps it lists, such as
+`Test timed out: `, …) and the test's first error, up to the speech, steps or call log it lists, such as
 `Test failed: Error: expect(locator).toBeFocused() failed`. The transcript tags it
 `[error marker]`, the [web UI](web-ui.md#live-log) shows it in red with an error icon, and the
 session counts it (`errorMarkers`), so its row in the [sessions pane](web-ui.md#context-pane) says

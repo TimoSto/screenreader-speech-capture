@@ -327,3 +327,14 @@ describe('a body the client gave up sending', () => {
     await expect(body).rejects.toEqual(refused('body'));
   });
 });
+
+describe('a chunked body that grows too large', () => {
+  it('is still refused as too large', async () => {
+    const req = Object.assign(new PassThrough(), {
+      headers: { 'content-type': 'application/json' },
+    }) as unknown as http.IncomingMessage & PassThrough;
+    const body = jsonBody(req, fieldsOnly(MarkerRequestSchema));
+    req.end(Buffer.alloc(1024 * 1024 + 1));
+    await expect(body).rejects.toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
+  });
+});
