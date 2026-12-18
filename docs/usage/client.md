@@ -727,7 +727,8 @@ When a test fails, times out or is interrupted, the fixture puts an **error mark
 `Test failed: Error: expect(locator).toBeFocused() failed`. The transcript tags it
 `[error marker]`, the [web UI](web-ui.md#live-log) shows it in red with an error icon, and the
 session counts it (`errorMarkers`), so its row in the [sessions pane](web-ui.md#context-pane) says
-"failed". A bridge before API 1.37 doesn't know the level: it gets a plain marker.
+"failed". A bridge before API 1.37 refuses the level: the failure isn't marked, which the test
+output warns about.
 It follows the last speech of the test, so the [web UI](web-ui.md)'s live log and the transcript
 show what was said up to the failure. It marks only the test's own session, never another client's.
 It comes after the test, not at the failing line: with soft assertions, it follows all of them.
