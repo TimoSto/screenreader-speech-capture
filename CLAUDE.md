@@ -106,7 +106,7 @@ re-exports it). Only `main.ts` knows the client's driven adapters; `playwright.t
 `tools/architecture/src/layers-rule.js`) resolves every relative and `#lib` import (and `require`, and type-level `import('…')`) and allows only
 the folders listed for the file's layer: domain → domain; application → domain, application; ports →
 domain, ports; `in`/`out` adapters → domain, ports (driven adapters and `adapters/common`: out-ports only;
-the client's driving adapters: in-ports only),
+the bridge's driving adapters: in-ports and the out-ports `clock`, `logger` and `listener`; the client's: in-ports only),
 their own folder, `adapters/common` (plus
 `sharedDrivingAdapters`: the files of another driving
 adapter one may use; a driven adapter may use no other); only the

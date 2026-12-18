@@ -244,7 +244,7 @@ const cases: Record<string, Case[]> = {
     },
     {
       file: bridge('adapters/in/http/x.ts'),
-      code: "import '../../../application/ports/out/x.js';",
+      code: "import '../../../application/ports/out/logger.js';",
       rules: [],
     },
     // Driven adapters: their own folder and `adapters/common`, no other.
@@ -439,6 +439,16 @@ const cases: Record<string, Case[]> = {
     { file: 'packages/shared/src/speech.ts', code: "import 'node:path';", rules: [IMPORTS] },
     {
       file: 'packages/shared/src/speech.ts',
+      code: "export const m = import('node:fs');",
+      rules: [SYNTAX],
+    },
+    {
+      file: 'packages/shared/src/platform-paths.ts',
+      code: "export const m = import('node:fs');",
+      rules: [],
+    },
+    {
+      file: 'packages/shared/src/speech.ts',
       code: "import './platform-paths.js';",
       rules: [IMPORTS],
     },
@@ -630,6 +640,11 @@ const cases: Record<string, Case[]> = {
       rules: [],
     },
     { file: bridge('application/x.ts'), code: 'export const p = {} as ConfigPatch;', rules: [] },
+    ...[
+      'export const c = {} as Config | undefined;',
+      'export const c = <CheckedConfigPatch | null>{};',
+      'export const c = {} as A & config.Config;',
+    ].map((code) => ({ file: bridge('adapters/in/http/x.ts'), code, rules: [SYNTAX] })),
     // The blocks that add the rule keep each layer's own selectors.
     { file: bridge('application/x.ts'), code: 'export const d = new Date();', rules: [SYNTAX] },
     { file: bridge('domain/x.ts'), code: 'export const m = import.meta.url;', rules: [SYNTAX] },
@@ -643,6 +658,18 @@ const cases: Record<string, Case[]> = {
     { file: ui('lib/core/x.ts'), code: 'export const m = import.meta.url;', rules: [SYNTAX] },
     { file: ui('lib/adapters/x.ts'), code: 'export const d = new Date();', rules: [] },
     { file: ui('lib/adapters/x.ts'), code: 'class A { private x = 1; }', rules: [SYNTAX] },
+  ],
+  "the bridge's driving adapters use the out-ports clock, logger and listener only": [
+    ...['clock', 'logger', 'listener'].map((port) => ({
+      file: bridge('adapters/in/http/x.ts'),
+      code: `import '../../../application/ports/out/${port}.js';`,
+      rules: [],
+    })),
+    ...['config-store', 'input-injector'].map((port) => ({
+      file: bridge('adapters/in/http/x.ts'),
+      code: `import '../../../application/ports/out/${port}.js';`,
+      rules: [LAYERS],
+    })),
   ],
   // `require` is no way around the layers.
   'require()': [
@@ -708,6 +735,7 @@ describe('no-restricted-syntax', () => {
     expect(setters).toEqual([
       'syntax/all',
       'syntax/inner-layers',
+      'syntax/shared-browser',
       'syntax/bridge-core',
       'syntax/bridge-outer',
     ]);
