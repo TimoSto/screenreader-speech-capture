@@ -2,7 +2,7 @@ import http from 'node:http';
 import net from 'node:net';
 import { PassThrough } from 'node:stream';
 import { once } from 'node:events';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { ServiceProxy } from './service-proxy.js';
 
@@ -132,28 +132,46 @@ describe('ServiceProxy.forward', () => {
 });
 
 describe('ServiceProxy.upgrade', () => {
-  it('closes the upstream connection when the client leaves', async () => {
-    const accepted: net.Socket[] = [];
-    const port = await listening(net.createServer((socket) => accepted.push(socket)));
+  /** A tunnel to a service on `port`, whose client is `client`. */
+  function tunnel(port: number, client: PassThrough, fail: (error: unknown) => void) {
     const proxy = new ServiceProxy(
       [{ name: 'pw', path: '/pw', upstreamPath: '/', scheme: 'ws', target: () => ({ port }) }],
       new MemoryLogger(),
     );
-    const client = new PassThrough();
     const req = { method: 'GET', rawHeaders: ['Upgrade', 'websocket'] } as http.IncomingMessage;
-
     const route = proxy.match('/pw');
     if (route?.scheme !== 'ws') throw new Error('/pw is not a ws route');
-    route.upgrade(req, client, Buffer.alloc(0), new URL('http://x/pw'), (error) => {
+    route.upgrade(req, client, Buffer.alloc(0), new URL('http://x/pw'), fail);
+  }
+
+  it('closes the upstream connection when the client leaves', async () => {
+    const accepted: net.Socket[] = [];
+    const port = await listening(net.createServer((socket) => accepted.push(socket.resume())));
+    const client = new PassThrough();
+    tunnel(port, client, (error) => {
       throw error;
     });
+    await vi.waitFor(() => expect(accepted).toHaveLength(1));
+
     client.destroy();
 
-    await new Promise<void>((resolve) => {
-      const check = () => (accepted[0]?.destroyed ? resolve() : setTimeout(check, 10));
-      check();
-    });
-    expect(accepted[0]?.destroyed).toBe(true);
+    await vi.waitFor(() => expect(accepted[0]?.destroyed).toBe(true));
+  });
+
+  // The service may never accept such a connection, so only the proxy's own socket tells.
+  it('gives up the upstream connection when the client leaves before it is up', async () => {
+    const port = await listening(net.createServer((socket) => socket.resume()));
+    const connect = vi.spyOn(net, 'connect');
+    onTestFinished(() => connect.mockRestore());
+    const client = new PassThrough();
+    const fail = vi.fn();
+    tunnel(port, client, fail);
+    const upstream = connect.mock.results[0]!.value as net.Socket;
+
+    client.destroy();
+
+    await vi.waitFor(() => expect(upstream.destroyed).toBe(true));
+    expect(fail).not.toHaveBeenCalled();
   });
 
   it('closes the client connection when the service closes the tunnel', async () => {
