@@ -317,7 +317,7 @@ export const INVALID_RESPONSE = 'INVALID_RESPONSE';
  * - `rejected`: the bridge refused the request; the same one fails again.
  * - `not-found`: what the request names doesn't exist (also an endpoint an older bridge lacks).
  * - `input-disabled`: the bridge can't do native input.
- * - `unavailable`: not ready for the request now, for example still starting.
+ * - `unavailable`: not ready for the request now, for example still starting, or a `408` or `429`.
  * - `failed`: the bridge, or something in front of it, failed to answer the request.
  * - `invalid-response`: the answer doesn't match the API contract; asking again won't help.
  */

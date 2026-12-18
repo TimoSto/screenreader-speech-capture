@@ -67,7 +67,12 @@ function fakeSpeech() {
   const urls: (string | undefined)[] = [];
   const speech = (url: string | undefined): SpeechCapture => {
     urls.push(url);
-    return new SpeechCaptureService({ api, clock, cursor: new SpeechCursor() });
+    return new SpeechCaptureService({
+      api,
+      clock,
+      cursor: new SpeechCursor(),
+      warn: () => undefined,
+    });
   };
   const input = (url: string | undefined): NativeInput => {
     urls.push(url);

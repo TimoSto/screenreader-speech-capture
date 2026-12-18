@@ -203,7 +203,7 @@ sequenceDiagram
         CLI-->>U: stderr: reconnecting
         CLI->>B: GET /api/v1/speech/stream, Last-Event-ID: 41
         B-->>CLI: missed entries, then live
-        alt error a reconnect can't fix (HTTP 4xx)
+        alt error a reconnect can't fix (HTTP 4xx except 408 and 429)
             CLI-->>U: last line {"error":{"type":"BridgeHttpError",…}}, exit code 2
         else
             U->>CLI: Ctrl+C

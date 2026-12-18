@@ -8,7 +8,7 @@ import { startLiveFeed, type LiveFeedDeps } from './live-feed.js';
 function setup() {
   const api = new FakeBridgeApi();
   api.clock = new FakeClock();
-  const deps: LiveFeedDeps = { api };
+  const deps: LiveFeedDeps = { api, warn: vi.fn() };
   return { api, deps };
 }
 
@@ -197,5 +197,26 @@ describe('live feed', () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(log).toEqual([]);
     expect(errors).toEqual([]);
+  });
+});
+
+describe('a feed that stops for good', () => {
+  it('warns when nobody listens for errors', async () => {
+    const { api, deps } = setup();
+    api.failures = [new IncompatibleBridgeError('2.0', '1.3')];
+    startLiveFeed(deps, () => undefined);
+    await vi.waitFor(() =>
+      expect(deps.warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining('the live speech feed stopped: The bridge speaks API 2.0'),
+      ),
+    );
+  });
+
+  it('leaves it to onError otherwise', async () => {
+    const { api, deps } = setup();
+    api.failures = [new IncompatibleBridgeError('2.0', '1.3')];
+    const { errors } = subscribe(deps);
+    await vi.waitFor(() => expect(errors).toMatchObject([{ retrying: false }]));
+    expect(deps.warn).not.toHaveBeenCalled();
   });
 });

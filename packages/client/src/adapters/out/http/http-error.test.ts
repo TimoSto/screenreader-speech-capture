@@ -9,6 +9,8 @@ describe('httpError', () => {
     [404, 'HTTP_ERROR', 'not-found'],
     [409, 'INPUT_DISABLED', 'input-disabled'],
     [503, 'SERVICE_UNAVAILABLE', 'unavailable'],
+    [408, 'HTTP_ERROR', 'unavailable'],
+    [429, 'HTTP_ERROR', 'unavailable'],
     [500, 'INTERNAL', 'failed'],
     [502, 'HTTP_ERROR', 'failed'],
     [200, 'INVALID_RESPONSE', 'invalid-response'],

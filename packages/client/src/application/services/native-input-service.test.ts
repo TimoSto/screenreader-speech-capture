@@ -156,6 +156,25 @@ describe('NativeInputService', () => {
     expect(page.title).toBe('Checkout');
   });
 
+  it('keeps the answer or the error when the page title cannot be restored', async () => {
+    const { api, service } = setup();
+    let title = '';
+    // A page that closed meanwhile: it takes the marker, then nothing else.
+    const page = {
+      evaluate: (expression: string) => {
+        if (expression === 'document.title') return Promise.resolve('Shop');
+        if (title !== '') return Promise.reject(new Error('page closed'));
+        title = 'marked';
+        return Promise.resolve(undefined);
+      },
+    };
+    api.windows = [{ target: 'playwright', pid: 7, titleOf: () => 'sr-focus-abc - Chromium' }];
+    await expect(service.bringToFront(page)).resolves.toMatchObject({ pid: 7 });
+    title = '';
+    api.failures = [httpError(409, 'FOCUS_FAILED', 'refused')];
+    await expect(service.bringToFront(page)).rejects.toMatchObject({ code: 'FOCUS_FAILED' });
+  });
+
   it('setFocus does not click when Windows refused: FOCUS_FAILED propagates', async () => {
     const { api, service } = setup();
     const page = new FakePage(geometry);

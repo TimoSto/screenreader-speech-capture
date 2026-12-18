@@ -140,9 +140,10 @@ export class NativeInputService implements NativeInput {
       if (error instanceof BridgeHttpError && CANNOT_FOCUS.has(error.kind)) return null;
       throw error;
     } finally {
-      await page.evaluate(
-        `document.title = ${JSON.stringify(typeof original === 'string' ? original : '')}`,
-      );
+      const title = JSON.stringify(typeof original === 'string' ? original : '');
+      // Best effort: a page that navigated or closed has lost the marker title anyway, and this
+      // failure must not replace the answer or the error.
+      await page.evaluate(`document.title = ${title}`).catch(() => undefined);
     }
   }
 

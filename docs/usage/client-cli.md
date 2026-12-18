@@ -253,8 +253,8 @@ line is written. By default it shows only new speech; `--since
 ended), `{"type":"clear"}` and `{"type":"truncated"}`. If the bridge is
 not reachable at the start it exits with `2`; a connection lost later is reconnected (with a note
 on stderr) without losing entries. After a bridge restart the feed goes on with the new run, after a
-`truncated` line (or note). An error a reconnect can't fix (an HTTP `4xx`, an incompatible
-bridge) ends it with exit code `2`, and with `--json` with the
+`truncated` line (or note). An error a reconnect can't fix (an HTTP `4xx` except `408`
+and `429`, an incompatible bridge) ends it with exit code `2`, and with `--json` with the
 [error object](#errors-with---json) as the last line.
 
 For the typical agent loop, see [Agents](agents.md#agent-loop).

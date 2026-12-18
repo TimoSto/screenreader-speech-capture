@@ -1,7 +1,7 @@
 import { httpError } from '../../adapters/out/http/http-error.js';
 import { API_LIMITS } from '@screenreader-speech-capture/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { FakeBridgeApi, FakeClock } from '../../../test/fakes.js';
+import { FakeBridgeApi, FakeClock, CancellableClock } from '../../../test/fakes.js';
 import {
   BridgeHttpError,
   BridgeNotReadyError,
@@ -12,14 +12,19 @@ import {
   TRUNCATED_HINT,
 } from '../../domain/errors.js';
 import { SystemClock } from '../../adapters/out/clock/system-clock.js';
+import type { CallOptions } from '../../domain/call-options.js';
 import { SpeechCursor } from '../../domain/speech-cursor.js';
 import { SpeechCaptureService } from './speech-capture-service.js';
 
-function setup() {
+function setup(clock: FakeClock = new FakeClock()) {
   const api = new FakeBridgeApi();
-  const clock = new FakeClock();
   api.clock = clock;
-  const sr = new SpeechCaptureService({ api, clock, cursor: new SpeechCursor() });
+  const sr = new SpeechCaptureService({
+    api,
+    clock,
+    cursor: new SpeechCursor(),
+    warn: () => undefined,
+  });
   return { api, clock, sr };
 }
 
@@ -354,7 +359,7 @@ describe('cancelling', () => {
     const api = new FakeBridgeApi();
     const cursor = new SpeechCursor();
     api.clock = new SystemClock();
-    const sr = new SpeechCaptureService({ api, clock: api.clock, cursor });
+    const sr = new SpeechCaptureService({ api, clock: api.clock, cursor, warn: () => undefined });
     return { api, sr, controller: new AbortController() };
   }
 
@@ -1187,7 +1192,7 @@ describe('version check', () => {
 
 describe('waitForReady', () => {
   it('retries while unreachable, 503 or starting, then returns the status', async () => {
-    const { api, clock, sr } = setup();
+    const { api, clock, sr } = setup(new CancellableClock());
     api.failures = [
       new BridgeUnreachableError('http://vm:5151'),
       httpError(503, 'SERVICE_UNAVAILABLE', 'starting'),
@@ -1198,13 +1203,33 @@ describe('waitForReady', () => {
   });
 
   it('times out with the last reason, and does not retry other errors', async () => {
-    const { api, sr } = setup();
+    const { api, sr } = setup(new CancellableClock());
     api.state = 'starting';
     await expect(sr.waitForReady({ timeout: 1000 })).rejects.toThrow(
       new BridgeNotReadyError('The bridge was not ready within 1000 ms: state is starting'),
     );
     api.failures = [httpError(500, 'INTERNAL', 'boom')];
     await expect(sr.waitForReady()).rejects.toThrow(BridgeHttpError);
+  });
+
+  it('cuts off a probe at the deadline, but gives each at least a second', async () => {
+    for (const [timeout, probe] of [
+      [5000, 5000],
+      [0, 1000],
+    ] as const) {
+      const { api, clock, sr } = setup(new CancellableClock());
+      // A bridge that never answers: only the probe's own signal ends the request.
+      api.status = (options?: CallOptions) =>
+        new Promise<never>((_, reject) => {
+          options?.signal?.addEventListener('abort', () => reject(new Error('cut off')));
+        });
+      await expect(sr.waitForReady({ timeout })).rejects.toThrow(
+        new BridgeNotReadyError(
+          `The bridge was not ready within ${timeout} ms: it did not answer in time`,
+        ),
+      );
+      expect(clock.now()).toBe(probe);
+    }
   });
 });
 

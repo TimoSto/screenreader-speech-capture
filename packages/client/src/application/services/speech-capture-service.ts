@@ -40,9 +40,12 @@ interface SpeechCaptureServiceDeps {
   clock: Clock;
   /** Shared with the client's recordings of native input. */
   cursor: SpeechCursor;
+  warn: (message: string) => void;
 }
 
 const READY_POLL_MS = 500;
+/** The least a readiness probe gets, so `timeout: 0` can still ask once. */
+const MIN_PROBE_MS = 1000;
 
 /**
  * Implements {@link SpeechCapture}: transcript, sessions, markers, cursor and readiness itself; the
@@ -167,18 +170,34 @@ export class SpeechCaptureService implements SpeechCapture {
     const { signal } = options;
     const timeout = duration('timeout', options.timeout ?? READY_TIMEOUT_MS);
     const deadline = clock.now() + timeout;
-    let last: string;
+    let last = 'it did not answer in time';
     for (;;) {
       signal?.throwIfAborted();
+      // A probe ends at the deadline, not after the request's own limit.
+      const cut = new AbortController();
+      const answered = new AbortController();
+      clock.sleep(Math.max(deadline - clock.now(), MIN_PROBE_MS), answered.signal).then(
+        () => cut.abort(),
+        () => {
+          // the probe ended first
+        },
+      );
       try {
-        const status = await this.status({ signal });
+        const status = await this.status({
+          signal: signal ? AbortSignal.any([signal, cut.signal]) : cut.signal,
+        });
         if (status.bridge.state === 'ready') return status;
         last = `state is ${status.bridge.state}`;
       } catch (error) {
         signal?.throwIfAborted();
-        const starting = error instanceof BridgeHttpError && error.kind === 'unavailable';
-        if (!(error instanceof BridgeUnreachableError) && !starting) throw error;
-        last = error.message;
+        // A probe cut off says nothing new: the last answer still describes the bridge.
+        if (!cut.signal.aborted) {
+          const starting = error instanceof BridgeHttpError && error.kind === 'unavailable';
+          if (!(error instanceof BridgeUnreachableError) && !starting) throw error;
+          last = error.message;
+        }
+      } finally {
+        answered.abort();
       }
       const left = deadline - clock.now();
       if (left <= 0) {
@@ -205,6 +224,6 @@ export class SpeechCaptureService implements SpeechCapture {
   }
 
   onSpeech(listener: (entry: SpeechEntry) => void, options: OnSpeechOptions = {}): () => void {
-    return startLiveFeed({ api: this.#deps.api }, listener, options);
+    return startLiveFeed({ api: this.#deps.api, warn: this.#deps.warn }, listener, options);
   }
 }

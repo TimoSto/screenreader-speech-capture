@@ -6,7 +6,9 @@ import {
 import {
   BridgeHttpError,
   BridgeUnreachableError,
+  ClientConfigError,
   INVALID_RESPONSE,
+  IncompatibleBridgeError,
 } from '../../../domain/errors.js';
 import type { SpeechFeedEvent } from '../../../application/ports/out/bridge-api.js';
 import type { Clock } from '../../../application/ports/out/clock.js';
@@ -95,7 +97,15 @@ export async function* streamSpeech(
     }
   } catch (error) {
     if (signal.aborted) return;
-    if (error instanceof BridgeUnreachableError || error instanceof BridgeHttpError) throw error;
+    // What the transport has already classified, fatal errors included.
+    if (
+      error instanceof BridgeUnreachableError ||
+      error instanceof BridgeHttpError ||
+      error instanceof IncompatibleBridgeError ||
+      error instanceof ClientConfigError
+    ) {
+      throw error;
+    }
     const cause: unknown = controller.signal.aborted ? controller.signal.reason : error;
     throw new BridgeUnreachableError(await transport.base(), { cause });
   } finally {
