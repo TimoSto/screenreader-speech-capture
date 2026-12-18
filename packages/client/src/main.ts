@@ -96,7 +96,7 @@ export function createClientConfig(env: NodeJS.ProcessEnv = process.env): Manage
  * fixture uses it; not part of the library's API.
  */
 export function createKeyWalks(input: Pick<NativeInput, 'recordKeys'>): KeyWalks {
-  return new KeyWalkService({ input });
+  return new KeyWalkService({ input, clock: new SystemClock() });
 }
 
 /**

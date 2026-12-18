@@ -11,6 +11,7 @@ import {
 import type {
   ExpectWalkOptions,
   KeyWalks,
+  SayAtFocusOptions,
   WalkHooks,
   WalkKeysOptions,
   WalkStop,
@@ -52,6 +53,7 @@ import {
   FOCUS_TITLE,
   pressTitle,
   saidTitle,
+  sayAtFocusTitle,
   walkTitle,
   walkToTitle,
   stepAt,
@@ -180,6 +182,16 @@ export interface NativeInputFixtures {
     stops: readonly WalkStop[],
     options?: ExpectWalkOptions,
   ) => Promise<WalkStep[]>;
+  /**
+   * Asks the screen reader what has the focus (`keys.readFocus`) until one answer says every
+   * pattern of `say`, and returns that recording: for a step that stayed silent or was cut off,
+   * without pressing its own key again (docs/usage/client.md#asking-for-the-focus). After `tries`
+   * asks (default 3) it rejects with `SayAtFocusError`.
+   */
+  sayAtFocus: (
+    say: SayPattern | readonly SayPattern[],
+    options?: SayAtFocusOptions,
+  ) => Promise<InputRecording>;
   /** `click` plus the speech the click causes, recorded on the bridge like `recordKeys`. */
   recordClick: (
     point: ScreenPoint,
@@ -210,6 +222,8 @@ export type WalkKeys = NativeInputFixtures['walkKeys'];
 export type WalkTo = NativeInputFixtures['walkTo'];
 /** The type of the `expectWalk` fixture. */
 export type ExpectWalk = NativeInputFixtures['expectWalk'];
+/** The type of the `sayAtFocus` fixture. */
+export type SayAtFocus = NativeInputFixtures['sayAtFocus'];
 /** The type of the `setFocus` fixture. */
 export type SetFocus = NativeInputFixtures['setFocus'];
 /** What a helper that records with `speech.record` needs of the `speech` fixture. */
@@ -437,6 +451,27 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
           () => walk(key, stops, options, pressSteps(at)),
           { box: true, ...at },
         );
+      });
+    },
+    sayAtFocus: async ({ speechWalkOptions, speechWalks, keys, speechCaptureSteps }, use) => {
+      const ask = async (
+        say: SayPattern | readonly SayPattern[],
+        options: SayAtFocusOptions | undefined,
+        aroundPress?: AroundPress,
+      ) => {
+        const askOptions = await speechWalkOptions(options ?? {});
+        const key = keys.readFocus;
+        const said = await speechWalks.sayAtFocus(key, say, askOptions, { aroundPress });
+        rememberSaid(said, `pressed ${describeKeys(key)}`, askOptions.firstWithin);
+        return said;
+      };
+      await use(async (say, options) => {
+        if (!speechCaptureSteps) return ask(say, options);
+        const at = stepAt(new Error());
+        return await base.step(sayAtFocusTitle(say), () => ask(say, options, pressSteps(at)), {
+          box: true,
+          ...at,
+        });
       });
     },
     recordClick: async ({ speechClient, speechCaptureRecordDefaults, speechCaptureSteps }, use) => {

@@ -78,13 +78,22 @@ test.beforeEach(() => {
   tab = 0;
 });
 
-test('steps', async ({ recordKeys, recordClick, walkKeys, walkTo, expectWalk, setFocus }) => {
+test('steps', async ({
+  recordKeys,
+  recordClick,
+  walkKeys,
+  walkTo,
+  expectWalk,
+  sayAtFocus,
+  setFocus,
+}) => {
   await setFocus();
   await recordKeys(['h', 'h']); // step:press
   await recordClick({ x: 10, y: 20 });
   await walkTo('Tab', { words: 'Save' }); // step:walkTo
   await walkKeys('Tab', { max: 1 });
   await expectWalk('Tab', [{ say: 'Name' }, { say: /save/ }]);
+  await sayAtFocus('Insert+Tab said'); // step:sayAtFocus
 });
 
 test('a failed walk', async ({ expectWalk }) => {

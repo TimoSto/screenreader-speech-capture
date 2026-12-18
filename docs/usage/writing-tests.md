@@ -24,6 +24,9 @@ A recording's `text` is its entries' texts joined with a space, so a pattern can
 [`toSay`](client.md#asserting-what-was-said) checks it and, when it fails, lists what the step
 said; `{ words }` keeps "Listen" from matching "Listening".
 
+A step that stayed silent or was cut off can be checked without pressing its key again:
+[`sayAtFocus`](client.md#asking-for-the-focus) asks the screen reader what has the focus.
+
 ## Let the page finish loading
 
 By default NVDA reads a page aloud once it has loaded (its browse mode setting *Automatic Say All on

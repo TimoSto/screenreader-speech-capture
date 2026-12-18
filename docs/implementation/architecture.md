@@ -382,7 +382,7 @@ packages/client/src/
     services/          ClientConfigService, SpeechCaptureService (transcript, sessions, markers,
                        cursor, readiness; forwards the waits), SpeechWaitService (waits and
                        recordings), NativeInputService (keys, clicks, captures, focus),
-                       KeyWalkService (key walks: walkKeys, walkTo, expectWalk),
+                       KeyWalkService (key walks: walkKeys, walkTo, expectWalk; sayAtFocus),
                        TestSessionService (a test's session and the focus before it),
                        SpeechReader (reads of the buffer), follow-speech (the live feed with
                        a timer, for the waits), live feed (onSpeech)

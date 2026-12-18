@@ -201,6 +201,45 @@ function stepLine(press: number, said: string, focused: FocusedElement | undefin
   return `  ${press} ${said}${focus}`;
 }
 
+/** One ask of `sayAtFocus` that didn't say it all. */
+export interface FocusAsk {
+  /** What it said; empty: nothing. */
+  entries: SpeechEntry[];
+  /** Its speech didn't pause, so there is no recording of it. */
+  timedOut: boolean;
+}
+
+/**
+ * `sayAtFocus` of the Playwright fixture asked the screen reader for the focused element `tries`
+ * times and no answer said every pattern. `asks` holds each answer, oldest first; `cause` is the
+ * `SpeechTimeoutError` of the last ask whose speech didn't pause, if one didn't.
+ */
+export class SayAtFocusError extends Error {
+  override name = 'SayAtFocusError';
+
+  constructor(
+    /** The key that asked, as it was given. */
+    readonly key: string,
+    readonly say: readonly SayPattern[],
+    readonly asks: readonly FocusAsk[],
+    options?: ErrorOptions,
+  ) {
+    const times = asks.length === 1 ? '1 ask' : `${asks.length} asks`;
+    const lines = asks.map(({ entries, timedOut }, i) => {
+      const said = entries.length === 0 ? '(no speech)' : JSON.stringify(speechText(entries));
+      return `  ${i + 1} ${said}${timedOut ? ' (did not pause)' : ''}`;
+    });
+    super(
+      [
+        `The focus did not say ${say.map(describePattern).join(', ')} in ${times} with ${key}.`,
+        `Said:`,
+        ...lines,
+      ].join('\n'),
+      options,
+    );
+  }
+}
+
 /**
  * `getSpeech` / `getText` without `allowTruncated`: some of the speech asked for is gone (a full
  * buffer, a restart), so the read would be incomplete. `entries` holds what is left, oldest first.

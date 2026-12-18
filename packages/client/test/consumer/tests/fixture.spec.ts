@@ -26,6 +26,7 @@ import {
   type ScreenReaderCommand,
   type ScreenReaderKeys,
   type ScreenReaderName,
+  type SayAtFocus,
   type SetFocus,
   type SpeechRecorder,
   type WalkKeys,
@@ -73,6 +74,7 @@ export async function helper(
   walkTo: WalkTo,
   expectWalk: ExpectWalk,
   setFocus: SetFocus,
+  sayAtFocus: SayAtFocus,
   speech: SpeechRecorder,
 ): Promise<void> {
   await setFocus();
@@ -82,6 +84,7 @@ export async function helper(
   const reached = await walkTo('Tab', 'Save');
   await walkKeys('Tab', { max: 1 });
   await expectWalk('Tab', [{ say: 'Save' }]);
+  await sayAtFocus({ words: 'Save' }, { tries: 2, pause: 100 });
   expect(await recordKeys('h')).toSay(reached.text);
 }
 

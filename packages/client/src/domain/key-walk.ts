@@ -43,3 +43,16 @@ export function describeFocused({ role, name }: FocusedElement): string {
   const shown = name.length > NAME_IN_MESSAGE ? `${name.slice(0, NAME_IN_MESSAGE - 1)}…` : name;
   return shown === '' ? role : `${role} ${JSON.stringify(shown)}`;
 }
+
+/** How often `sayAtFocus` asks for the focus where `tries` gives none. */
+export const FOCUS_TRIES_DEFAULT = 3;
+
+/** How long `sayAtFocus` pauses between two asks where `pause` gives none, in milliseconds. */
+export const FOCUS_PAUSE_DEFAULT = 500;
+
+/** Rejects a `tries` that isn't a whole number of asks. */
+export function checkFocusTries(tries: number): void {
+  if (!Number.isInteger(tries) || tries < 1) {
+    throw new RangeError(`tries must be an integer of at least 1, got ${tries}`);
+  }
+}

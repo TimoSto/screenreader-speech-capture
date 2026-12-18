@@ -3,7 +3,7 @@
 import { normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ScreenPoint } from '../../../domain/native-input.js';
-import { describePattern, type SayPattern } from '../../../domain/say-pattern.js';
+import { describePattern, isSayPattern, type SayPattern } from '../../../domain/say-pattern.js';
 
 /** The longest speech a step title quotes; the rest is cut to `…`. */
 export const SAID_TITLE_MAX = 120;
@@ -32,6 +32,12 @@ export function walkTitle(
 /** `walk Tab to "Save"`. */
 export function walkToTitle(key: string, until: SayPattern): string {
   return `walk ${key} to ${describePattern(until)}`;
+}
+
+/** `ask the focus until "Save"`. */
+export function sayAtFocusTitle(say: SayPattern | readonly SayPattern[]): string {
+  const patterns = isSayPattern(say) ? [say] : say;
+  return `ask the focus until ${patterns.map(describePattern).join(', ')}`;
 }
 
 /** `expect walk Tab, 3 stops`. */

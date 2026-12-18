@@ -4,12 +4,18 @@ import type {
   InputRecordOptions,
   PressKeysOptions,
 } from '../ports/in/native-input.js';
-import { BridgeHttpError, KeyWalkError, SpeechTimeoutError } from '../../domain/errors.js';
+import {
+  BridgeHttpError,
+  KeyWalkError,
+  SayAtFocusError,
+  SpeechTimeoutError,
+} from '../../domain/errors.js';
 import type { FocusedElement } from '../../domain/key-walk.js';
 import type { SpeechEntry } from '../../domain/speech-entry.js';
 import type { SayPattern } from '../../domain/say-pattern.js';
 import type { WalkKeysOptions, WalkToOptions } from '../ports/in/key-walks.js';
 import { KeyWalkService } from './key-walk-service.js';
+import { FakeClock } from '../../../test/fakes.js';
 
 /** The presses the service makes and the focus reads its hooks give, scripted together. */
 interface WalkDeps {
@@ -18,7 +24,10 @@ interface WalkDeps {
 }
 
 const service = (deps: WalkDeps) =>
-  new KeyWalkService({ input: { recordKeys: (keys, o = {}) => deps.recordKeys(String(keys), o) } });
+  new KeyWalkService({
+    input: { recordKeys: (keys, o = {}) => deps.recordKeys(String(keys), o) },
+    clock: new FakeClock(),
+  });
 const walkKeys = (deps: WalkDeps, key: string, options: WalkKeysOptions) =>
   service(deps).walkKeys(key, options, deps);
 const walkTo = (deps: WalkDeps, key: string, until: SayPattern, options?: WalkToOptions) =>
@@ -302,5 +311,76 @@ describe('the walk hooks', () => {
     const [step] = await service(deps).walkKeys('Tab', { max: 1 });
     expect(calls).toEqual(['press Tab']);
     expect(step).not.toHaveProperty('focused');
+  });
+});
+
+describe('sayAtFocus', () => {
+  const setup = (presses: Press[]) => {
+    const { calls, deps } = fake(presses);
+    const clock = new FakeClock();
+    const walks = new KeyWalkService({
+      input: { recordKeys: (keys, o = {}) => deps.recordKeys(String(keys), o) },
+      clock,
+    });
+    return { calls, clock, walks };
+  };
+
+  it('asks until one answer says every pattern, pausing between asks', async () => {
+    const answer = said('Menu', 'button');
+    const { calls, clock, walks } = setup([said(), said('Menu item'), answer]);
+
+    await expect(walks.sayAtFocus('Insert+Tab', ['menu', /BUTTON/i])).resolves.toBe(answer);
+
+    expect(calls).toEqual(['press Insert+Tab', 'press Insert+Tab', 'press Insert+Tab']);
+    expect(clock.sleeps).toEqual([500, 500]);
+  });
+
+  it('asks once and pauses not at all where the first answer says it', async () => {
+    const { calls, clock, walks } = setup([said('Save, button')]);
+
+    await walks.sayAtFocus('Insert+Tab', 'save');
+
+    expect(calls).toHaveLength(1);
+    expect(clock.sleeps).toEqual([]);
+  });
+
+  it('gives up after `tries` asks, listing what each said', async () => {
+    const unpaused = new SpeechTimeoutError('Speech did not pause', [entry('still loading')], {
+      truncated: false,
+      startSeq: 0,
+    });
+    const { clock, walks } = setup([unpaused, said()]);
+
+    const error = await walks
+      .sayAtFocus('Insert+Tab', 'Save', { tries: 2, pause: 100 })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(SayAtFocusError);
+    expect((error as SayAtFocusError).message).toBe(
+      'The focus did not say "Save" in 2 asks with Insert+Tab.\n' +
+        'Said:\n  1 "still loading" (did not pause)\n  2 (no speech)',
+    );
+    expect((error as SayAtFocusError).cause).toBe(unpaused);
+    expect(clock.sleeps).toEqual([100]);
+  });
+
+  it('rejects at once with any other failure of a press', async () => {
+    const failure = new Error('bridge gone');
+    const { calls, walks } = setup([failure]);
+
+    await expect(walks.sayAtFocus('Insert+Tab', 'Save')).rejects.toBe(failure);
+    expect(calls).toHaveLength(1);
+  });
+
+  it.each([
+    [[], {}, TypeError],
+    ['', {}, TypeError],
+    ['Save', { tries: 0 }, RangeError],
+    ['Save', { pause: -1 }, RangeError],
+  ])('checks %j with %j before the first press', async (say, options, type) => {
+    const { calls, walks } = setup([]);
+
+    await expect(walks.sayAtFocus('Insert+Tab', say, options)).rejects.toThrow(type);
+    expect(calls).toEqual([]);
   });
 });
