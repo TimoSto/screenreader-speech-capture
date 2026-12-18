@@ -128,16 +128,17 @@ const innerLayerGlobals = {
     },
   ],
 };
+const dynamicImport = {
+  selector: 'ImportExpression',
+  message:
+    'import() loads code at run time, past the import rules. Import statically or load it in an adapter.',
+};
 /**
  * The syntax the inner layers must not use: loading code at run time, the file on disk, the
  * current time. Set through `syntaxBlocks`, like every `no-restricted-syntax`.
  */
 const innerLayerSyntax = [
-  {
-    selector: 'ImportExpression',
-    message:
-      'import() loads code at run time, past the import rules. Import statically or load it in an adapter.',
-  },
+  dynamicImport,
   {
     selector: "MetaProperty[meta.name='import']",
     message: 'import.meta is about the module file on disk. Put this in an adapter.',
@@ -157,9 +158,12 @@ const innerLayerSyntax = [
  * a `Config` unchecked (docs/implementation/decisions.md#the-config-rules-are-one-table-read-twice).
  * The rule goes by the name, so it catches a slip, not an alias (`as C`) or `ReturnType<…>`.
  */
+const cast = ':matches(TSAsExpression, TSTypeAssertion)';
+const checkedType =
+  'TSTypeReference:matches([typeName.name=/^(Config|CheckedConfigPatch)$/], [typeName.right.name=/^(Config|CheckedConfigPatch)$/])';
 const castToCheckedConfig = {
-  selector:
-    ':matches(TSAsExpression, TSTypeAssertion) > TSTypeReference.typeAnnotation:matches([typeName.name=/^(Config|CheckedConfigPatch)$/], [typeName.right.name=/^(Config|CheckedConfigPatch)$/])',
+  // Alone, or as a member of a union or intersection (`as Config | undefined`).
+  selector: `${cast} > ${checkedType}.typeAnnotation, ${cast} > :matches(TSUnionType, TSIntersectionType).typeAnnotation > ${checkedType}`,
   message:
     'Only domain/config may assert a Config or CheckedConfigPatch. Get one from mergeConfig, validatePatch or settingsOf.',
 };
@@ -265,12 +269,19 @@ const hexagonLayers = [
   ),
   hexagonLayer(
     `adapters/in/**/*.${TS}`,
-    ['domain', 'application/ports', 'adapters/common', ...sharedDrivingAdapters],
-    "Driving adapters talk to the application through ports (not services, not the contracts between services) and never import driven adapters. Of the other driving adapters they import only the HTTP server's interfaces for what it hosts (sharedDrivingAdapters). Wire the rest in the composition root.",
+    [
+      'domain',
+      'application/ports/in',
+      // The only out-ports a driving adapter needs: with any other it could skip the services.
+      'application/ports/out/clock.ts',
+      'application/ports/out/logger.ts',
+      'adapters/common',
+      ...sharedDrivingAdapters,
+    ],
+    "Driving adapters talk to the application through its in-ports (and use the out-ports clock and logger; not services, not the contracts between services) and never import driven adapters. Of the other driving adapters they import only the HTTP server's interfaces for what it hosts (sharedDrivingAdapters). Wire the rest in the composition root.",
     { ownFolderIn: 'src/adapters/in' },
   ),
-  // The client's driving adapters call use cases only: no driven port, so none can skip the
-  // services. The bridge's need out-ports (logger, clock), so this is the client's alone.
+  // The client's driving adapters call use cases only: no driven port at all.
   layer(
     [`packages/client/src/adapters/in/**/*.${TS}`],
     ['src/domain', 'src/application/ports/in', 'src/adapters/common'],
@@ -615,6 +626,18 @@ const syntaxBlocks = [
     ],
     [],
     innerLayerSyntax,
+  ),
+  // Browser-safe shared code loads nothing at run time: that would pass the built-in ban.
+  syntaxBlock(
+    'shared-browser',
+    [`packages/shared/src/**/*.${TS}`],
+    [
+      'packages/shared/src/rules/**',
+      'packages/shared/src/platform-paths.ts',
+      'packages/shared/src/config-file.ts',
+      'packages/shared/src/openapi/**',
+    ],
+    [dynamicImport],
   ),
   // Only domain/config may assert a checked `Config`.
   syntaxBlock(
