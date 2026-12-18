@@ -222,7 +222,8 @@ application doesn't use (`RunCommand`, `ServiceLaunch`) is in `adapters/common`,
 only the HTTP server's interfaces for what it hosts (`http/pass-through.ts`, `http/ui-handler.ts`):
 the proxy and the web UI depend on their host, never the reverse. In the client, a driving adapter imports
 the in-ports only, never an out-port, so no command or fixture can reach the bridge past the
-services; the bridge's driving adapters also use two out-ports, `logger` and `clock`, and no other.
+services; the bridge's driving adapters also use the out-ports `logger`, `clock` and `listener` (the servers implement it), and no
+other.
 
 ESLint enforces all of this, in `eslint.config.js`, with three rules:
 

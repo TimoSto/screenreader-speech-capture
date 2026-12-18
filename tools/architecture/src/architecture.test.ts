@@ -659,13 +659,13 @@ const cases: Record<string, Case[]> = {
     { file: ui('lib/adapters/x.ts'), code: 'export const d = new Date();', rules: [] },
     { file: ui('lib/adapters/x.ts'), code: 'class A { private x = 1; }', rules: [SYNTAX] },
   ],
-  "the bridge's driving adapters use the out-ports clock and logger only": [
-    ...['clock', 'logger'].map((port) => ({
+  "the bridge's driving adapters use the out-ports clock, logger and listener only": [
+    ...['clock', 'logger', 'listener'].map((port) => ({
       file: bridge('adapters/in/http/x.ts'),
       code: `import '../../../application/ports/out/${port}.js';`,
       rules: [],
     })),
-    ...['config-store', 'input-injector', 'listener'].map((port) => ({
+    ...['config-store', 'input-injector'].map((port) => ({
       file: bridge('adapters/in/http/x.ts'),
       code: `import '../../../application/ports/out/${port}.js';`,
       rules: [LAYERS],

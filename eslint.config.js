@@ -272,13 +272,15 @@ const hexagonLayers = [
     [
       'domain',
       'application/ports/in',
-      // The only out-ports a driving adapter needs: with any other it could skip the services.
+      // The only out-ports a driving adapter needs (listener: the servers implement it): with any
+      // other it could skip the services.
+      'application/ports/out/listener.ts',
       'application/ports/out/clock.ts',
       'application/ports/out/logger.ts',
       'adapters/common',
       ...sharedDrivingAdapters,
     ],
-    "Driving adapters talk to the application through its in-ports (and use the out-ports clock and logger; not services, not the contracts between services) and never import driven adapters. Of the other driving adapters they import only the HTTP server's interfaces for what it hosts (sharedDrivingAdapters). Wire the rest in the composition root.",
+    "Driving adapters talk to the application through its in-ports (of the out-ports they use clock and logger and implement listener; not services, not the contracts between services) and never import driven adapters. Of the other driving adapters they import only the HTTP server's interfaces for what it hosts (sharedDrivingAdapters). Wire the rest in the composition root.",
     { ownFolderIn: 'src/adapters/in' },
   ),
   // The client's driving adapters call use cases only: no driven port at all.
