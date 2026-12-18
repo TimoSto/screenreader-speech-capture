@@ -7,18 +7,25 @@ export type Loaded<T> =
 /**
  * Loads the optional dependency `name` and builds on it. Never rejects: without the package (not
  * installed, no binary for this platform, a build step that fails on it) the bridge runs on, and
- * `reason` says what is missing.
+ * `reason` says what is missing: the package itself, or what `build` needs of it.
  */
 export async function loadOptional<M, T>(
   name: string,
   importModule: () => Promise<unknown>,
   build: (module: M) => T,
 ): Promise<Loaded<T>> {
+  const off = (what: string, error: unknown) =>
+    ({ ok: false, reason: `${name} ${what} (${errorMessage(error)})` }) as const;
+  let module: { default?: M } & M;
   try {
-    const module = (await importModule()) as { default?: M } & M;
+    module = (await importModule()) as { default?: M } & M;
+  } catch (error) {
+    return off('could not be loaded', error);
+  }
+  try {
     // A CommonJS package has its exports on `default`.
     return { ok: true, value: build(module.default ?? module) };
   } catch (error) {
-    return { ok: false, reason: `${name} could not be loaded (${errorMessage(error)})` };
+    return off('was loaded but could not be used', error);
   }
 }

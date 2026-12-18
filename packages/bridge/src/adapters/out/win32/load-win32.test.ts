@@ -53,7 +53,7 @@ describe('loadWin32', () => {
     const importKoffi = () => Promise.resolve({ default: { ...koffi, load } });
     expect(await loadWin32(logger, { platform: 'win32', importKoffi })).toEqual({
       ok: false,
-      reason: 'koffi could not be loaded (no user32.dll)',
+      reason: 'koffi was loaded but could not be used (no user32.dll)',
     });
   });
 });
