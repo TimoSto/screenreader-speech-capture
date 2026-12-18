@@ -107,8 +107,8 @@ packages/bridge/src/
   application/
     ports/in/        driving ports (use cases): RecordSpeech, TrackCapture, ManageSpeech (list,
                      watch, clear, mark, latest marker), WaitForSpeech, ManageSessions,
-                     SendNativeInput, CaptureInput, FocusWindow, ManageConfig, LoadConfig
-                     and PrepareConfig (the configuration before the bridge runs), GetStatus,
+                     SendNativeInput, CaptureInput, FocusWindow, ManageConfig,
+                     PrepareConfig (the configuration before the bridge runs), GetStatus,
                      ServiceReachability, BridgeLifecycle, Bridge (a started bridge, as the CLI and tests see it) with
                      BridgeNotices (the `warn` / `error` of its log the CLI uses; the out-port `Logger`
                      satisfies it, so the in-port names no out-port)

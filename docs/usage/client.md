@@ -115,8 +115,8 @@ Diagrams: [Cursor flows](flows/cursor.md).
   when nothing was said, so a later wait can't match it. After a `SpeechTimeoutError` the cursor
   stays.
 - `getSpeech` and `getText` only read: they don't move the cursor, so calling them again gives the
-  same speech (and more, if more arrived). To go on after what you read,
-  `setCursor(entries.at(-1).seq)`.
+  same speech (and more, if more arrived). To go on after what `getSpeech` answered:
+  `const last = entries.at(-1); if (last) sr.setCursor(last.seq);`
 - `mark()` and an explicit `since` option let you control the range yourself.
 - `cursor()` returns the current value, `setCursor(seq)` sets it.
 - **Concurrent calls** on one client (`Promise.all` of two waits, a wait during `record`) are
