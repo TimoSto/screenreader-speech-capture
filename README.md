@@ -10,6 +10,39 @@ accessibility tree. Neither tells you what a screen reader makes of it.
 
 Use the tools from this repo to actually capture what a screen reader on a Windows machine says. They are not meant to replace tools like axe-core or Playwrights accessibility snapshot but rather to complement them.
 
+An example capture looks like this:
+
+```json
+{
+  "entries": [
+    ...
+    {
+      "seq": 1797613621740,
+      "kind": "speech",
+      "text": "Region  anklickbar  Schalter  ausgeklappt  Collapse sessions  ",
+      "receivedAt": "2026-12-18T17:07:59.912Z",
+      "source": "tcp",
+      "voice": "sscEnglish",
+      "connectionId": 1,
+      "sessionId": 1797613621681,
+      "level": "info"
+    },
+    {
+      "seq": 1797613621741,
+      "kind": "speech",
+      "text": "Überschrift  Ebene 2  Sessions  ",
+      "receivedAt": "2026-12-18T17:07:59.928Z",
+      "source": "tcp",
+      "voice": "sscEnglish",
+      "connectionId": 1,
+      "sessionId": 1797613621681,
+      "level": "info"
+    },
+    ...
+  ]
+}
+```
+
 ## Three ways to use it
 
 | | For | What you do |
@@ -108,6 +141,7 @@ flowchart LR
   hundred MB each). All of it: [VM setup](docs/usage/vm-setup.md#requirements).
 - **No Windows at hand?** [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).
 - **Where tests or agents run:** any OS with Node.js ≥ 22 that can reach the VM's port 5151.
+- **CI Setup:** If you intent to run the tests in CI, you must ensure the screen reader's has a visual login session. 
 
 ## Quick start
 
