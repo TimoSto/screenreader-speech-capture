@@ -146,12 +146,19 @@ describe('ServiceProxy.upgrade', () => {
 
   it('closes the upstream connection when the client leaves', async () => {
     const accepted: net.Socket[] = [];
-    const port = await listening(net.createServer((socket) => accepted.push(socket.resume())));
+    let handshake = '';
+    const port = await listening(
+      net.createServer((socket) => {
+        accepted.push(socket);
+        socket.on('data', (chunk) => (handshake += String(chunk)));
+      }),
+    );
     const client = new PassThrough();
     tunnel(port, client, (error) => {
       throw error;
     });
-    await vi.waitFor(() => expect(accepted).toHaveLength(1));
+    // The tunnel is up once the service has the proxy's upgrade request.
+    await vi.waitFor(() => expect(handshake).toContain('\r\n\r\n'));
 
     client.destroy();
 
