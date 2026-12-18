@@ -58,7 +58,7 @@ export class TestSessionService implements TestSessions {
       // Only into its own session, and before the read, so the transcript shows it too.
       if (failed && options.markFailures && ownership.state === 'own') {
         await attempt(warn, 'mark the failure in the speech log', () =>
-          markFailure(speech, hooks.failureLabel()),
+          speech.mark(hooks.failureLabel(), { level: 'error' }),
         );
       }
       // Read before ending: speech after the end belongs to no session.
@@ -102,19 +102,6 @@ export class TestSessionService implements TestSessions {
   #note(hooks: TestSessionHooks, type: SessionNote, description: string): void {
     hooks.note(type, description);
     this.#deps.warn(description);
-  }
-}
-
-/**
- * Marks the failure as an `error` marker. A bridge before API 1.37 refuses the level
- * (`field: level`): it gets a plain marker, which still says what failed.
- */
-async function markFailure(speech: Pick<SpeechCapture, 'mark'>, label: string): Promise<void> {
-  try {
-    await speech.mark(label, { level: 'error' });
-  } catch (error) {
-    if (!(error instanceof BridgeHttpError && error.details?.['field'] === 'level')) throw error;
-    await speech.mark(label);
   }
 }
 

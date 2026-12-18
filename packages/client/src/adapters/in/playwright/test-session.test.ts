@@ -128,19 +128,17 @@ describe('withTestSession and failures', () => {
     );
   });
 
-  it('puts a plain marker when an older bridge refuses the level', async () => {
-    const { api, attachments, warnings, run } = setup('failed');
-    const mark = api.mark.bind(api);
-    vi.spyOn(api, 'mark').mockImplementation((label, level) =>
-      level === 'error'
-        ? Promise.reject(
-            httpError(400, 'INVALID_REQUEST', 'Unknown field', { details: { field: 'level' } }),
-          )
-        : mark(label, level),
-    );
+  it('warns when the bridge refuses the error marker', async () => {
+    const { api, warnings, run } = setup('failed');
+    const mark = vi
+      .spyOn(api, 'mark')
+      .mockRejectedValue(
+        httpError(400, 'INVALID_REQUEST', 'Unknown field', { details: { field: 'level' } }),
+      );
     await expect(run(fail)).rejects.toThrow('the assertion');
-    expect(attachments).toEqual(['[marker] Test failed: Error: the assertion\n(no speech)']);
-    expect(warnings()).toEqual([]);
+    // Once, with the level: no second, plain marker.
+    expect(mark).toHaveBeenCalledExactlyOnceWith(expect.any(String), 'error', expect.anything());
+    expect(warnings()).toEqual([expect.stringContaining('could not mark the failure')]);
   });
 
   it('marks nothing for a passed test, or when turned off', async () => {
