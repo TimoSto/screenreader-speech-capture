@@ -180,13 +180,15 @@ describe('a bridge model value reaches the client unchanged', () => {
 
 describe('the live feed', () => {
   it('reads every event the bridge can send', async () => {
-    const events: WatchEvent[] = [
-      { type: 'position', seq: 1 },
-      { type: 'entry', entry },
-      { type: 'session', session: session() },
-      { type: 'clear' },
-      { type: 'truncated' },
-    ];
+    // A record, so a new event type of the bridge doesn't compile without a case here.
+    const every: { [T in WatchEvent['type']]: Extract<WatchEvent, { type: T }> } = {
+      position: { type: 'position', seq: 1 },
+      entry: { type: 'entry', entry },
+      session: { type: 'session', session: session() },
+      clear: { type: 'clear' },
+      truncated: { type: 'truncated' },
+    };
+    const events = Object.values(every);
     const fetch = (() =>
       Promise.resolve(new Response(events.map(sseFrame).join('')))) as typeof globalThis.fetch;
     const transport = new BridgeTransport({

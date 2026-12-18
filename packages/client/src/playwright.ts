@@ -13,6 +13,7 @@ import {
   createKeyWalks,
   createTestSessions,
   SpeechCaptureClient,
+  warn,
 } from './main.js';
 
 export const test = speechCaptureTest({
@@ -24,7 +25,7 @@ export const test = speechCaptureTest({
   createClient: (options) => new SpeechCaptureClient(options),
   createWalks: createKeyWalks,
   createTestSessions,
-  warn: (message) => console.warn(`screenreader-speech-capture: ${message}`),
+  warn,
 });
 
 /**
