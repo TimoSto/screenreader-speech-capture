@@ -17,25 +17,25 @@ An example capture looks like this:
   "entries": [
     ...
     {
-      "seq": 1797613621740,
+      "seq": 1797613622194,
       "kind": "speech",
-      "text": "Region  anklickbar  Schalter  ausgeklappt  Collapse sessions  ",
-      "receivedAt": "2026-12-18T17:07:59.912Z",
+      "text": "heading  level 2  Sessions  ",
+      "receivedAt": "2026-12-18T17:11:48.798Z",
       "source": "tcp",
       "voice": "sscEnglish",
-      "connectionId": 1,
-      "sessionId": 1797613621681,
+      "connectionId": 2,
+      "sessionId": 1797613621689,
       "level": "info"
     },
     {
-      "seq": 1797613621741,
+      "seq": 1797613622195,
       "kind": "speech",
-      "text": "Überschrift  Ebene 2  Sessions  ",
-      "receivedAt": "2026-12-18T17:07:59.928Z",
+      "text": "clickable  button  Clear all speech  ",
+      "receivedAt": "2026-12-18T17:11:48.830Z",
       "source": "tcp",
       "voice": "sscEnglish",
-      "connectionId": 1,
-      "sessionId": 1797613621681,
+      "connectionId": 2,
+      "sessionId": 1797613621689,
       "level": "info"
     },
     ...
@@ -141,7 +141,7 @@ flowchart LR
   hundred MB each). All of it: [VM setup](docs/usage/vm-setup.md#requirements).
 - **No Windows at hand?** [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).
 - **Where tests or agents run:** any OS with Node.js ≥ 22 that can reach the VM's port 5151.
-- **CI Setup:** If you intent to run the tests in CI, you must ensure the screen reader's has a visual login session. 
+- **CI Setup:** If you intent to run the tests in CI, you must ensure the screen reader's machine has a visual login session. 
 
 ## Quick start
 
