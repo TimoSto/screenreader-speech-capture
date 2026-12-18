@@ -107,7 +107,8 @@ packages/bridge/src/
   application/
     ports/in/        driving ports (use cases): RecordSpeech, TrackCapture, ManageSpeech (list,
                      watch, clear, mark, latest marker), WaitForSpeech, ManageSessions,
-                     SendNativeInput, CaptureInput, FocusWindow, ManageConfig, GetStatus,
+                     SendNativeInput, CaptureInput, FocusWindow, ManageConfig, LoadConfig
+                     and PrepareConfig (the configuration before the bridge runs), GetStatus,
                      ServiceReachability, BridgeLifecycle, Bridge (a started bridge, as the CLI and tests see it) with
                      BridgeNotices (the `warn` / `error` of its log the CLI uses; the out-port `Logger`
                      satisfies it, so the in-port names no out-port)
@@ -241,7 +242,8 @@ ESLint enforces all of this, in `eslint.config.js`, with three rules:
   other, so this rule is what keeps them from depending on each other in a circle.
 - **`no-restricted-imports`** checks package names. In the domain and the application only
   `shared/rules` is allowed: no Node built-in with or without the `node:` prefix, no npm package.
-  The bridge and the client don't import each other.
+  The bridge and the client don't import each other. This holds for production code: a package's
+  tests may wire both sides, as the client's run against a real bridge.
 
 The domain and the application also may not use the timer globals, `Date.now()` / `new Date()` /
 `Date()`, `AbortSignal.timeout`, `Math.random`, `import()`, `import.meta`, or the I/O globals
@@ -639,7 +641,8 @@ sit in the same folder.
 
 `@screenreader-speech-capture/shared/openapi-spec` is the hand-written part of the OpenAPI spec, for
 the e2e [stub bridge](../../e2e/README.md#ui-stubbed-bridge), which takes each endpoint's query
-parameters from it.
+parameters from it. `…/shared/openapi-routes` lists the spec's endpoints and their answer schemas,
+for the tests that bind the callers (client, UI) to it.
 
 ## Errors
 
