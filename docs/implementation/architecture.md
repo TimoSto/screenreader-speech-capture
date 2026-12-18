@@ -588,8 +588,8 @@ bundled `cli.mjs`. If it is there, the composition root passes its `UiHandler` t
 not the API (`/api/v1…`) and no proxied service (`/playwright`, `/playwright-mcp`) claims it. The
 Host and origin checks run first, so they cover the UI too. The API `Router` is unchanged.
 
-Once the server listens (`HttpWithUi`, `adapters/in/web-ui/http-with-ui.ts`) and so the HTTP port
-is known (it can be `0` in tests), the bridge sets `SR_BRIDGE_API_URL` to its own
+Once the server listens, `HttpWithUi` (`adapters/in/web-ui/http-with-ui.ts`) calls `mount` with the
+bound port (it can be `0` in tests). The bridge then sets `SR_BRIDGE_API_URL` to its own
 loopback address and loads `handler.js` (SvelteKit reads its environment when it loads). Until then a
 request waits; if loading fails, the error is logged and the UI answers `503` while the API keeps
 working. Before loading, it also puts its `[web-ui]` logger on `globalThis` under

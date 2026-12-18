@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { HttpWithUi } from './http-with-ui.js';
 
@@ -34,6 +35,20 @@ describe('HttpWithUi', () => {
     listening(6000);
     await expect(started).resolves.toBe(6000);
     expect(calls).toEqual(['start 0.0.0.0:5151', 'mount http://127.0.0.1:6000']);
+  });
+
+  it('is started only once the UI has loaded', async () => {
+    const { server, ui, listening } = fakes();
+    let loaded!: () => void;
+    ui.mount = () => new Promise<void>((resolve) => (loaded = resolve));
+    let started = false;
+    const start = new HttpWithUi(server, SETTINGS, ui).start().then(() => (started = true));
+    listening(6000);
+    await setImmediate();
+    expect(started).toBe(false);
+    loaded();
+    await start;
+    expect(started).toBe(true);
   });
 
   it('starts only the server without a UI', async () => {
