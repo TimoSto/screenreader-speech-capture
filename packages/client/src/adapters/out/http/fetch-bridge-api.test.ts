@@ -7,6 +7,7 @@ import {
   BridgeHttpError,
   BridgeUnreachableError,
   IncompatibleBridgeError,
+  ClientConfigError,
 } from '../../../domain/errors.js';
 import { NativeInputService } from '../../../application/services/native-input-service.js';
 import { SystemClock } from '../clock/system-clock.js';
@@ -468,6 +469,20 @@ describe('FetchBridgeApi requests', () => {
     const feed = api(fetch).speechFeed({ after: 0, signal: new AbortController().signal });
     await expect(feed.next()).rejects.toBeInstanceOf(IncompatibleBridgeError);
     expect(calls).toHaveLength(1);
+  });
+
+  it('ends the live feed at once on a bridge URL that is no URL', async () => {
+    const { fetch, calls } = fakeFetch(() => new Response(null, { status: 204 }));
+    const invalid = new ClientConfigError('The bridge URL is not a URL');
+    let asked = 0;
+    const once = () =>
+      asked++ === 0 ? Promise.reject(invalid) : Promise.resolve('http://vm:5151');
+    const feed = api(fetch, once).speechFeed({
+      after: 0,
+      signal: new AbortController().signal,
+    });
+    await expect(feed.next()).rejects.toBe(invalid);
+    expect(calls).toHaveLength(0);
   });
 
   it('reconnects with Last-Event-ID when the live feed goes silent', async () => {

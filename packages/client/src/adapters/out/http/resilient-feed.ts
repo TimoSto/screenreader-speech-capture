@@ -4,13 +4,8 @@ import type {
   SpeechFeedOptions,
 } from '../../../application/ports/out/bridge-api.js';
 import type { Clock } from '../../../application/ports/out/clock.js';
-import {
-  BridgeHttpError,
-  ClientConfigError,
-  IncompatibleBridgeError,
-  type BridgeErrorKind,
-} from '../../../domain/errors.js';
 import type { Connect } from './speech-stream.js';
+import { isFatal } from './feed-errors.js';
 
 /** Reconnect delays: doubling from `MIN` up to `MAX`. */
 class Backoff {
@@ -82,21 +77,4 @@ export async function* resilientFeed(
       return; // aborted
     }
   }
-}
-
-/** Kinds of a bridge's answer that the next connection would get again. */
-const FINAL: ReadonlySet<BridgeErrorKind> = new Set([
-  'rejected',
-  'not-found',
-  'input-disabled',
-  'invalid-response',
-]);
-
-/** Errors a reconnect can't fix. */
-function isFatal(error: unknown): boolean {
-  return (
-    error instanceof IncompatibleBridgeError ||
-    error instanceof ClientConfigError ||
-    (error instanceof BridgeHttpError && FINAL.has(error.kind))
-  );
 }
