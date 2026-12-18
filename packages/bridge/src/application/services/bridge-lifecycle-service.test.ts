@@ -113,6 +113,14 @@ describe('BridgeLifecycleService', () => {
     expect(calls).toEqual(['start tcp', 'start http', 'stop tcp']);
   });
 
+  it('keeps the HTTP error if stopping the TCP listener fails too', async () => {
+    const { lifecycle, logger } = setup({ start: ['http'], stop: ['tcp'] });
+    await expect(lifecycle.start()).rejects.toThrow('http failed');
+    expect(logger.lines).toContainEqual(
+      expect.stringMatching(/^error stopping the TCP listener failed: .*tcp failed/),
+    );
+  });
+
   it('is ready once the child services have settled, and reports what runs where', async () => {
     const { state, lifecycle, servicesStarted, reported } = setup();
     expect(state.current()).toBe('starting');

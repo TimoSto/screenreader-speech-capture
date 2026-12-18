@@ -1,6 +1,6 @@
 import type { ProcessTree } from '../../../application/ports/out/process-tree.js';
 
-/** The process tree where it can't be read (not Windows, or `koffi` could not be loaded). */
+/** The process tree where it can't be read (not Windows, or `koffi` could not be loaded or used). */
 export class DisabledProcessTree implements ProcessTree {
   readonly #reason: string;
 

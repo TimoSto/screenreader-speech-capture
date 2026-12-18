@@ -2,7 +2,7 @@ import type { AppWindow, WindowSystem } from '../../../application/ports/out/win
 import type { Availability } from '../../../domain/availability.js';
 
 /**
- * The window system where windows can't be managed (not Windows, or `koffi` could not be loaded):
+ * The window system where windows can't be managed (not Windows, or `koffi` could not be loaded or used):
  * there is no foreground window to tell. `availability` says why, and the application refuses every
  * focus (`INPUT_DISABLED`) without calling it. The rest of the bridge keeps working.
  */

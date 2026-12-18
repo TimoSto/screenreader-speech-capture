@@ -78,12 +78,15 @@ export class BridgeLifecycleService implements BridgeLifecycle {
 
   /** TCP first, so no speech is lost while the rest starts. It stops again if HTTP fails. */
   async #listen(): Promise<BoundPorts> {
-    const { tcp, http } = this.#deps;
+    const { tcp, http, logger } = this.#deps;
     const tcpPort = await tcp.start();
     try {
       return { tcp: tcpPort, http: await http.start() };
     } catch (error) {
-      await tcp.stop();
+      // The HTTP error is why the bridge doesn't start: a failing stop must not replace it.
+      await tcp.stop().catch((failed: unknown) => {
+        logger.error(`stopping the TCP listener failed: ${errorDetail(failed)}`);
+      });
       throw error;
     }
   }
