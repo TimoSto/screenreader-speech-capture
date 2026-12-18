@@ -125,7 +125,9 @@ export interface RecordOptions extends Pick<SilenceOptions, 'quietFor' | 'timeou
 }
 
 export interface ReadyOptions extends CallOptions {
-  /** Milliseconds. Default 120000. */
+  /**
+   * Milliseconds. Default 120000. A probe still open then is cut off; each gets at least 1 s.
+   */
   timeout?: number | undefined;
 }
 

@@ -68,10 +68,10 @@ outside the bridge's range is its `400` (`BridgeHttpError`).
 No time option carries a unit in its name.
 
 `waitForReady`'s `timeout` limits the call: a probe still open then is cut off (each gets at least
-1 s). A wait's `timeout` is how long it waits for speech, not a limit on the whole call. Every request to the bridge has its own limit, mostly 10 s (input:
-[Input requests](#input-requests)), and a wait makes some besides the waiting: one read
-[before it says no](#before-a-wait-says-no), for example. To bound the call, [cancel](#cancelling)
-it.
+1 s). A wait's `timeout` is how long it waits for speech, not a limit on the whole call. Every
+request to the bridge has its own limit, mostly 10 s (input: [Input requests](#input-requests)), and
+a wait makes some besides the waiting: one read [before it says no](#before-a-wait-says-no), for
+example. To bound the call, [cancel](#cancelling) it.
 
 ## Cancelling
 

@@ -47,6 +47,9 @@ const READY_POLL_MS = 500;
 /** The least a readiness probe gets, so `timeout: 0` can still ask once. */
 const MIN_PROBE_MS = 1000;
 
+const notReady = (timeout: number, last: string) =>
+  new BridgeNotReadyError(`The bridge was not ready within ${timeout} ms: ${last}`);
+
 /**
  * Implements {@link SpeechCapture}: transcript, sessions, markers, cursor and readiness itself; the
  * waits are delegated to {@link SpeechWaitService}.
@@ -190,19 +193,17 @@ export class SpeechCaptureService implements SpeechCapture {
         last = `state is ${status.bridge.state}`;
       } catch (error) {
         signal?.throwIfAborted();
-        // A probe cut off says nothing new: the last answer still describes the bridge.
-        if (!cut.signal.aborted) {
-          const starting = error instanceof BridgeHttpError && error.kind === 'unavailable';
-          if (!(error instanceof BridgeUnreachableError) && !starting) throw error;
-          last = error.message;
-        }
+        // A probe is only cut at or after the deadline, whatever the clock says (timers can fire a
+        // little early). It says nothing new: the last answer still describes the bridge.
+        if (cut.signal.aborted) throw notReady(timeout, last);
+        const starting = error instanceof BridgeHttpError && error.kind === 'unavailable';
+        if (!(error instanceof BridgeUnreachableError) && !starting) throw error;
+        last = error.message;
       } finally {
         answered.abort();
       }
       const left = deadline - clock.now();
-      if (left <= 0) {
-        throw new BridgeNotReadyError(`The bridge was not ready within ${timeout} ms: ${last}`);
-      }
+      if (left <= 0) throw notReady(timeout, last);
       await clock.sleep(Math.min(READY_POLL_MS, left), signal);
     }
   }

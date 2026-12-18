@@ -1231,6 +1231,25 @@ describe('waitForReady', () => {
       expect(clock.now()).toBe(probe);
     }
   });
+
+  it("asks once when the probe's timer fires a little before the deadline", async () => {
+    // As Node's timers can, against `performance.now()`.
+    class EarlyClock extends CancellableClock {
+      override sleep(ms: number, signal?: AbortSignal): Promise<void> {
+        return super.sleep(ms - 1, signal);
+      }
+    }
+    const { api, sr } = setup(new EarlyClock());
+    let probes = 0;
+    api.status = (options?: CallOptions) => {
+      probes += 1;
+      return new Promise<never>((_, reject) => {
+        options?.signal?.addEventListener('abort', () => reject(new Error('cut off')));
+      });
+    };
+    await expect(sr.waitForReady({ timeout: 5000 })).rejects.toThrow(BridgeNotReadyError);
+    expect(probes).toBe(1);
+  });
 });
 
 describe('onSpeech', () => {
