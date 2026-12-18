@@ -34,20 +34,22 @@ async function realBridge({ maxEntries }: SubjectOptions = {}): Promise<Subject>
     const last = () => readAll(api().readSpeech({ since: 0 }));
     await eventually(last, (page) => page.entries.some((e) => e.text === lines.at(-1)));
   };
+  const afterInput = (action: () => unknown) => {
+    const sent = input.calls.length;
+    void eventually(
+      () => input.calls.length,
+      (calls) => calls > sent,
+    ).then(action);
+  };
   return {
     api,
     speak,
+    afterInput,
     dropFeeds: () => {
       network.abort(new Error('the network dropped'));
       network = new AbortController();
     },
-    sayAfterInput: (text) => {
-      const sent = input.calls.length;
-      void eventually(
-        () => input.calls.length,
-        (calls) => calls > sent,
-      ).then(() => speak(text));
-    },
+    sayAfterInput: (text) => afterInput(() => speak(text)),
   };
 }
 
@@ -63,6 +65,7 @@ function fakeBridge({ maxEntries = Infinity }: SubjectOptions = {}): Promise<Sub
     },
     speak: (...lines) => Promise.resolve(fake.speak(...lines)),
     dropFeeds: () => fake.dropStreams(new Error('the network dropped')),
+    afterInput: (action) => clock.at(clock.now() + 10, action),
     sayAfterInput: (text) => clock.at(clock.now() + 10, () => fake.speak(text)),
   });
 }

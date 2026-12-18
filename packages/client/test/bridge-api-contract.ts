@@ -9,6 +9,8 @@ export interface Subject {
   api(clientName?: string): BridgeApi;
   /** Speech as from the screen reader; resolves once the bridge has it. */
   speak(...texts: string[]): Promise<void>;
+  /** Runs `action` right after the next input is sent. */
+  afterInput(action: () => void): void;
   /** Says `text` right after the next input is sent. */
   sayAfterInput(text: string): void;
   /** Cuts the connections of the open live feeds, as a network would. */
@@ -55,6 +57,46 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       expect(status.bridge.state).toBe('ready');
       expect(status.buffer).toMatchObject({ size: 2, firstSeq: 1, lastSeq: 2 });
       expect(status.session).toMatchObject({ current: { id: session.id }, count: 1 });
+    });
+  });
+
+  describe('cancelling', () => {
+    const reason = new Error('the caller gave up');
+    const capture = { quietForMs: 10, firstWithinMs: 10 };
+
+    it.each<[string, (api: BridgeApi, call: { signal: AbortSignal }) => unknown]>([
+      ['status', (api, call) => api.status(call)],
+      ['readSpeech', (api, call) => readAll(api.readSpeech({ since: 0 }, call))],
+      ['clear', (api, call) => api.clear(undefined, call)],
+      ['mark', (api, call) => api.mark('x', 'info', call)],
+      ['latestMarker', (api, call) => api.latestMarker('x', undefined, call)],
+      ['startSession', (api, call) => api.startSession({ name: 'x' }, call)],
+      ['endSession', (api, call) => api.endSession(undefined, call)],
+      ['deleteSession', (api, call) => api.deleteSession(1, call)],
+      ['listSessions', (api, call) => api.listSessions(call)],
+      ['click', (api, call) => api.click({ x: 1, y: 2 }, call)],
+      ['pressKeys', (api, call) => api.pressKeys({ keys: 'a' }, call)],
+      ['focusWindow', (api, call) => api.focusWindow({ target: 'mcp' }, call)],
+      ['captureClick', (api, call) => api.captureClick({ x: 1, y: 2, capture }, call)],
+      ['captureKeys', (api, call) => api.captureKeys({ keys: 'a', capture }, call)],
+    ])('%s rejects with the reason of a signal that has aborted', async (_, run) => {
+      const subject = await setup();
+      const call = { signal: AbortSignal.abort(reason) };
+      const api = subject.api();
+      await expect(Promise.resolve().then(() => run(api, call))).rejects.toBe(reason);
+    });
+
+    it('ends a capture that is waiting for speech', async () => {
+      const subject = await setup();
+      const controller = new AbortController();
+      const capture = subject
+        .api()
+        .captureKeys(
+          { keys: 'h', capture: { firstWithinMs: 60_000, timeoutMs: 60_000 } },
+          { signal: controller.signal },
+        );
+      subject.afterInput(() => controller.abort(reason));
+      await expect(capture).rejects.toBe(reason);
     });
   });
 
@@ -429,6 +471,17 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
         entries: [],
         truncated: false,
       });
+    });
+
+    it('says timeout when the speech has not paused by the end', async () => {
+      const subject = await setup();
+      subject.sayAfterInput('Heading');
+      const capture = await subject.api().captureKeys({
+        keys: 'h',
+        capture: { firstWithinMs: 3000, quietForMs: 10_000, timeoutMs: 3000 },
+      });
+      expect(capture).toMatchObject({ status: 'timeout', omitted: 0, truncated: false });
+      expect(texts(capture.entries)).toEqual(['Heading']);
     });
 
     it('finds no window of a browser that is not running', async () => {

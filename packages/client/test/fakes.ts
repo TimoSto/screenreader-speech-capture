@@ -1,3 +1,5 @@
+import type { CallOptions } from '../src/domain/call-options.js';
+import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { httpError } from '../src/adapters/out/http/http-error.js';
 import type {
   BridgeApi,
@@ -71,6 +73,9 @@ export class FakeClock implements Clock {
       if (signal?.aborted) throw signal.reason as Error;
     }
     this.#t = Math.max(this.#t, target);
+    // As the port promises, a sleep aborted right after the call rejects too.
+    await Promise.resolve();
+    if (signal?.aborted) throw signal.reason as Error;
   }
 
   /** Runs `action` once virtual time reaches `ms`. */
@@ -224,18 +229,18 @@ export class FakeBridgeApi implements BridgeApi {
     for (const text of texts) this.#add('speech', text);
   }
 
-  status(): Promise<BridgeStatus> {
+  status(call?: CallOptions): Promise<BridgeStatus> {
     this.calls.push('status');
-    return this.#fail() ?? Promise.resolve(this.#snapshot());
+    return this.#fail(call) ?? Promise.resolve(this.#snapshot());
   }
 
-  async *readSpeech(query: {
-    since: number;
-    session?: SessionRef | undefined;
-    batchSize?: number | undefined;
-  }): AsyncGenerator<SpeechBatch> {
+  async *readSpeech(
+    query: { since: number; session?: SessionRef | undefined; batchSize?: number | undefined },
+    call?: CallOptions,
+  ): AsyncGenerator<SpeechBatch> {
     let since = query.since;
     for (;;) {
+      call?.signal?.throwIfAborted();
       const page = await this.listPage({ since, limit: query.batchSize, session: query.session });
       yield { entries: page.entries, truncated: page.truncated };
       const last = page.entries.at(-1);
@@ -277,9 +282,9 @@ export class FakeBridgeApi implements BridgeApi {
     });
   }
 
-  clear(session?: SessionRef | 'none'): Promise<void> {
+  clear(session?: SessionRef | 'none', call?: CallOptions): Promise<void> {
     this.calls.push(session === undefined ? 'clear' : `clear ${String(session)}`);
-    const failure = this.#fail();
+    const failure = this.#fail(call);
     if (failure) return failure;
     if (session !== undefined && (session !== 'active' || this.#current)) {
       const id =
@@ -304,14 +309,18 @@ export class FakeBridgeApi implements BridgeApi {
     return Promise.resolve();
   }
 
-  mark(label: string, level: MarkerLevel = 'info'): Promise<SpeechEntry> {
+  mark(label: string, level: MarkerLevel = 'info', call?: CallOptions): Promise<SpeechEntry> {
     this.calls.push(`mark ${label}${level === 'info' ? '' : ` level=${level}`}`);
-    return this.#fail() ?? Promise.resolve(this.#add('marker', label, level));
+    return this.#fail(call) ?? Promise.resolve(this.#add('marker', label, level));
   }
 
-  latestMarker(label: string, session?: SessionRef): Promise<SpeechEntry | null> {
+  latestMarker(
+    label: string,
+    session?: SessionRef,
+    call?: CallOptions,
+  ): Promise<SpeechEntry | null> {
     this.calls.push(`latest marker ${label}${session === undefined ? '' : ` session=${session}`}`);
-    const failure = this.#fail();
+    const failure = this.#fail(call);
     if (failure) return failure;
     const sessionId = session === 'current' || session === 'active' ? this.#current?.id : session;
     if (session === 'current' && sessionId === undefined) {
@@ -326,9 +335,12 @@ export class FakeBridgeApi implements BridgeApi {
     return Promise.resolve(found ?? null);
   }
 
-  startSession(request: { name: string; run?: string | undefined }): Promise<StartedSession> {
+  startSession(
+    request: { name: string; run?: string | undefined },
+    call?: CallOptions,
+  ): Promise<StartedSession> {
     this.calls.push(`start ${request.name}`);
-    const failure = this.#fail();
+    const failure = this.#fail(call);
     if (failure) return failure;
     const previous = this.#current;
     this.#endCurrent();
@@ -352,9 +364,9 @@ export class FakeBridgeApi implements BridgeApi {
     return Promise.resolve({ ...session, replaced });
   }
 
-  endSession(session?: number): Promise<boolean> {
+  endSession(session?: number, call?: CallOptions): Promise<boolean> {
     this.calls.push(session === undefined ? 'end' : `end ${session}`);
-    const failure = this.#fail();
+    const failure = this.#fail(call);
     if (failure) return failure;
     // As the port promises: only the named session, if it is current.
     if (session !== undefined && this.#current?.id !== session) return Promise.resolve(false);
@@ -362,9 +374,9 @@ export class FakeBridgeApi implements BridgeApi {
     return Promise.resolve(true);
   }
 
-  deleteSession(id: number): Promise<void> {
+  deleteSession(id: number, call?: CallOptions): Promise<void> {
     this.calls.push(`delete ${id}`);
-    const failure = this.#fail();
+    const failure = this.#fail(call);
     if (failure) return failure;
     const found = this.allSessions.find((s) => s.id === id);
     if (!found) return Promise.reject(httpError(404, 'NOT_FOUND', `Session ${id} does not exist`));
@@ -378,9 +390,9 @@ export class FakeBridgeApi implements BridgeApi {
     return Promise.resolve();
   }
 
-  listSessions(): Promise<SessionList> {
+  listSessions(call?: CallOptions): Promise<SessionList> {
     this.calls.push('sessions');
-    const failure = this.#fail();
+    const failure = this.#fail(call);
     if (failure) return failure;
     return Promise.resolve({
       sessions: this.#listed().reverse(),
@@ -407,20 +419,20 @@ export class FakeBridgeApi implements BridgeApi {
     };
   }
 
-  click(request: ClickInput): Promise<InputResult> {
+  click(request: ClickInput, call?: CallOptions): Promise<InputResult> {
     const click = `${request.button ?? 'left'} ${request.x},${request.y}`;
     this.calls.push(`click ${click}${request.mark === false ? ' mark=false' : ''}`);
-    return this.#fail() ?? Promise.resolve(this.#send(`click: ${click}`, request.mark));
+    return this.#fail(call) ?? Promise.resolve(this.#send(`click: ${click}`, request.mark));
   }
 
-  pressKeys(request: KeyPress): Promise<InputResult> {
+  pressKeys(request: KeyPress, call?: CallOptions): Promise<InputResult> {
     const keys = typeof request.keys === 'string' ? request.keys : request.keys.join(' ');
     this.calls.push(
       `keys ${keys}${request.delayMs === undefined ? '' : ` delay=${request.delayMs}`}` +
         (request.expectedTarget === undefined ? '' : ` expect=${request.expectedTarget}`) +
         (request.mark === false ? ' mark=false' : ''),
     );
-    return this.#fail() ?? Promise.resolve(this.#send(`keys: ${keys}`, request.mark));
+    return this.#fail(call) ?? Promise.resolve(this.#send(`keys: ${keys}`, request.mark));
   }
 
   /** Marks the input in the log as the bridge does, then says where it went. */
@@ -433,14 +445,14 @@ export class FakeBridgeApi implements BridgeApi {
     return this.inFront === undefined ? {} : { window: this.inFront };
   }
 
-  focusWindow(request: {
-    target: BrowserTarget;
-    title?: string | undefined;
-  }): Promise<FocusedWindow> {
+  focusWindow(
+    request: { target: BrowserTarget; title?: string | undefined },
+    call?: CallOptions,
+  ): Promise<FocusedWindow> {
     this.calls.push(
       `focus ${request.target}${request.title === undefined ? '' : ` "${request.title}"`}`,
     );
-    const failure = this.#fail();
+    const failure = this.#fail(call);
     if (failure) return failure;
     const found = this.windows.find(
       (w) =>
@@ -452,12 +464,18 @@ export class FakeBridgeApi implements BridgeApi {
     return Promise.resolve({ title: found.titleOf(), pid: found.pid });
   }
 
-  captureClick(request: ClickInput & { capture: CaptureRequest }): Promise<InputCapture> {
-    return this.#capture(request.capture, () => this.click(request));
+  captureClick(
+    request: ClickInput & { capture: CaptureRequest },
+    call?: CallOptions,
+  ): Promise<InputCapture> {
+    return this.#capture(request.capture, () => this.click(request, call), call);
   }
 
-  captureKeys(request: KeyPress & { capture: CaptureRequest }): Promise<InputCapture> {
-    return this.#capture(request.capture, () => this.pressKeys(request));
+  captureKeys(
+    request: KeyPress & { capture: CaptureRequest },
+    call?: CallOptions,
+  ): Promise<InputCapture> {
+    return this.#capture(request.capture, () => this.pressKeys(request, call), call);
   }
 
   /**
@@ -465,11 +483,20 @@ export class FakeBridgeApi implements BridgeApi {
    * `quietForMs`, none came within `firstWithinMs`, or `timeoutMs` ran out (in 10 ms steps of
    * virtual time). `settleMs` is only recorded.
    */
-  async #capture(capture: CaptureRequest, send: () => Promise<InputResult>): Promise<InputCapture> {
+  async #capture(
+    capture: CaptureRequest,
+    send: () => Promise<InputResult>,
+    call?: CallOptions,
+  ): Promise<InputCapture> {
     const clock = this.clock;
     if (!clock) throw new Error('FakeBridgeApi.clock is needed for a capture');
     this.captures.push(capture);
-    const { quietForMs = 500, firstWithinMs = 2000, timeoutMs = 10_000 } = capture;
+    const limits = API_LIMITS.capture;
+    const {
+      quietForMs = limits.quietForMs.default,
+      firstWithinMs = limits.firstWithinMs.default,
+      timeoutMs = limits.timeoutMs.default,
+    } = capture;
     const head = this.#seq;
     this.#markedSeq = undefined;
     const sent = await send();
@@ -491,7 +518,7 @@ export class FakeBridgeApi implements BridgeApi {
         end,
       );
       if (clock.now() >= deadline) break;
-      await clock.sleep(Math.min(10, deadline - clock.now()));
+      await clock.sleep(Math.min(10, deadline - clock.now()), call?.signal);
     }
     const status =
       last === undefined ? 'no-speech' : last + quietForMs <= end ? 'silent' : 'timeout';
@@ -638,7 +665,8 @@ export class FakeBridgeApi implements BridgeApi {
    * The next of `failures`, or an `IncompatibleBridgeError` for another major `apiVersion`, as
    * `FetchBridgeApi` checks the version header of every answer.
    */
-  #fail(): Promise<never> | undefined {
+  #fail(call?: CallOptions): Promise<never> | undefined {
+    if (call?.signal?.aborted) return Promise.reject(call.signal.reason as Error);
     if (this.down) return Promise.reject(unreachable());
     const error = this.failures.shift();
     if (error) return Promise.reject(error);
