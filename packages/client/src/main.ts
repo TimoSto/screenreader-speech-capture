@@ -71,6 +71,11 @@ const warned = new Set<string>();
 function warnOnce(message: string): void {
   if (warned.has(message)) return;
   warned.add(message);
+  warn(message);
+}
+
+/** A warning of this package on the console. Not part of the library's API. */
+export function warn(message: string): void {
   console.warn(`screenreader-speech-capture: ${message}`);
 }
 
@@ -156,7 +161,7 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput, Playwrig
       clock,
       cursor,
       // Not `warnOnce`: every subscription that dies says so.
-      warn: (message) => console.warn(`screenreader-speech-capture: ${message}`),
+      warn,
     });
     this.#input = new NativeInputService({
       api,

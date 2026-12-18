@@ -57,9 +57,9 @@ export function cliClientName(env: string | undefined, host: string): string {
  * The Playwright fixture's client name. A name from the environment still gets the pid added, so
  * workers can be told apart.
  */
-export function fixtureClientName(env: string | undefined, process: ClientProcess): string {
+export function fixtureClientName(env: string | undefined, client: ClientProcess): string {
   const name = envClientName(env);
   return name === undefined
-    ? libraryClientName(undefined, undefined, process)
-    : `${name} pid ${process.pid}`;
+    ? libraryClientName(undefined, undefined, client)
+    : `${name} pid ${client.pid}`;
 }

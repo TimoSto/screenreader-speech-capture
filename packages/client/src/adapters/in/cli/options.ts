@@ -184,3 +184,17 @@ export async function resolveSince(
       `Set it first with: ${NAME} mark "${since.label}"`,
   );
 }
+
+/** The value of `--<name>` if it is one of `allowed`; `undefined` without the option. */
+export function choice<T extends string>(
+  name: string,
+  value: string | undefined,
+  allowed: readonly T[],
+): T | undefined {
+  const found = allowed.find((one) => one === value);
+  if (value !== undefined && found === undefined) {
+    const list = `${allowed.slice(0, -1).join(', ')} or ${allowed.at(-1)}`;
+    throw new UsageError(`--${name} must be ${list}, got "${value}".`);
+  }
+  return found;
+}

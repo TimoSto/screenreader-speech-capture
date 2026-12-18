@@ -290,10 +290,13 @@ export class BridgeUnreachableError extends Error {
 
   constructor(
     readonly url: string,
-    options?: ErrorOptions & { inputMayHaveBeenSent?: boolean },
+    options?: ErrorOptions & {
+      inputMayHaveBeenSent?: boolean;
+      /** What went wrong, for the message. */
+      causeText?: string | undefined;
+    },
   ) {
-    const cause = describeCause(options?.cause);
-    const reason = cause ? ` (${cause})` : '';
+    const reason = options?.causeText ? ` (${options.causeText})` : '';
     const maybeSent = options?.inputMayHaveBeenSent === true;
     super(
       maybeSent
@@ -360,15 +363,6 @@ export interface BridgeHttpErrorDetails {
 /** What the bridge answers a request for the current session when there is none. */
 export function noCurrentSession(): BridgeHttpError {
   return new BridgeHttpError(404, 'NOT_FOUND', 'No session is current', { kind: 'not-found' });
-}
-
-function describeCause(cause: unknown): string | undefined {
-  if (!(cause instanceof Error)) return undefined;
-  // fetch wraps the socket error: `TypeError: fetch failed` with `cause: { code: 'ECONNREFUSED' }`.
-  const inner: unknown = cause.cause;
-  if (typeof inner === 'object' && inner !== null && 'code' in inner) return String(inner.code);
-  // For example `bad port` for a port fetch refuses to use, or a timeout's abort reason.
-  return inner instanceof Error ? inner.message : cause.message;
 }
 
 /**

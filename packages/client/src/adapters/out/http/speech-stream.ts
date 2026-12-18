@@ -2,6 +2,7 @@ import {
   SessionSchema,
   SpeechEntrySchema,
   type DtoSchema,
+  type StreamEventName,
 } from '@screenreader-speech-capture/shared';
 import {
   BridgeHttpError,
@@ -17,6 +18,7 @@ import { parseBody } from './check-body.js';
 import { httpError } from './http-error.js';
 import { toEntry, toSession } from './mappers.js';
 import { parseSse, type SseMessage } from './sse-parser.js';
+import { causeText } from './cause-text.js';
 
 /**
  * The live feed counts as dead after this long without a byte: the bridge sends a `: ping`
@@ -107,7 +109,10 @@ export async function* streamSpeech(
       throw error;
     }
     const cause: unknown = controller.signal.aborted ? controller.signal.reason : error;
-    throw new BridgeUnreachableError(await transport.base(), { cause });
+    throw new BridgeUnreachableError(await transport.base(), {
+      cause,
+      causeText: causeText(cause),
+    });
   } finally {
     watchdog?.abort();
     signal.removeEventListener('abort', close);
@@ -118,7 +123,9 @@ export async function* streamSpeech(
 
 /** The feed event for one SSE message, `undefined` for events this client doesn't know. */
 function toStreamEvent({ event, data, id }: SseMessage): StreamEvent | undefined {
-  switch (event) {
+  // Unknown names fall through: a newer bridge may send more.
+  const name = event as StreamEventName;
+  switch (name) {
     case 'entry':
       return { type: 'entry', entry: toEntry(parseEvent(SpeechEntrySchema, data, event)) };
     case 'session':
@@ -137,7 +144,7 @@ function toStreamEvent({ event, data, id }: SseMessage): StreamEvent | undefined
     }
     case 'clear':
     case 'truncated':
-      return { type: event };
+      return { type: name };
     default:
       // New event types may come in minor API versions.
       return undefined;

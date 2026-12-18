@@ -27,7 +27,10 @@ interface WindowFocusServiceDeps {
 }
 
 /** How long a `title` may take to show up in the window title, and how often it is looked for. */
-export const TITLE_WAIT = { timeoutMs: 2000, pollMs: 50 } as const;
+export const TITLE_WAIT = {
+  timeoutMs: API_LIMITS.input.focusTitleWaitMs,
+  pollMs: 50,
+} as const;
 
 /**
  * Brings a window of a browser the bridge started to the front

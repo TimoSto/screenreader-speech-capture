@@ -1,5 +1,5 @@
 import { parseKeyChord } from '@screenreader-speech-capture/shared';
-import { errorMessage } from '@screenreader-speech-capture/shared/rules';
+import { errorMessage, FOCUS_TARGETS } from '@screenreader-speech-capture/shared/rules';
 import type {
   WalkKeysOptions,
   WalkPressOptions,
@@ -12,7 +12,7 @@ import { EXIT, type Command, type Context, type HelpLine } from '../command.js';
 import { optionalDuration } from '../duration-arg.js';
 import { describeError } from '../errors.js';
 import { TRUNCATED_WARNING } from '../format.js';
-import { NAME, UsageError, expectArgs, optionalInt, type Values } from '../options.js';
+import { NAME, UsageError, expectArgs, optionalInt, type Values, choice } from '../options.js';
 
 // A key walk on the VM (docs/usage/client-cli.md#walking-with-a-key).
 
@@ -90,10 +90,7 @@ export const walk: Command = {
 function walkOptions(values: Values): WalkKeysOptions {
   const max = optionalInt(values, 'max', 1);
   const until = untilOption(values);
-  const { expect: expectedTarget } = values;
-  if (expectedTarget !== undefined && expectedTarget !== 'mcp' && expectedTarget !== 'playwright') {
-    throw new UsageError(`--expect must be mcp or playwright, got "${expectedTarget}".`);
-  }
+  const expectedTarget = choice('expect', values.expect, FOCUS_TARGETS);
   const shared: WalkPressOptions = {
     expectedTarget,
     mark: values['no-mark'] ? false : undefined,

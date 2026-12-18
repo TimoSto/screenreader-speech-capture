@@ -206,12 +206,12 @@ export class FetchBridgeApi implements BridgeApi {
         target: request.target,
         ...(request.title === undefined ? {} : { title: request.title }),
       };
-      // Up to 2 s on the bridge while the browser sets its window title.
+      // The bridge also waits while the browser sets its window title.
       return this.#http
         .json(FocusedWindowSchema, 'POST', '/input/focus', {
           body,
           cancel,
-          timeoutMs: inputTimeout(2000),
+          timeoutMs: inputTimeout(API_LIMITS.input.focusTitleWaitMs),
         })
         .then(toFocusedWindow);
     });
