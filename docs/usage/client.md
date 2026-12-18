@@ -17,7 +17,7 @@ The package talks to the bridge's HTTP API and contains:
 - a **CLI** (`screenreader-speech-capture-client`) with the same functions, for AI agents and shell
   scripts.
 
-The [agent skill](agents.md#agent-skill) that teaches an agent to test with the CLI is in the repo,
+The [agent skill](agents.md#agent-skills) that teaches an agent to test with the CLI is in the repo,
 not in the npm package.
 
 ```bash

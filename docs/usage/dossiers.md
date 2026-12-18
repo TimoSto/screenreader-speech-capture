@@ -5,7 +5,7 @@ do, its pages and the workflows to test. The dossiers of all apps live in one **
 ([why](../implementation/decisions.md#one-folder-holds-all-app-dossiers)).
 
 Dossiers aren't tied to screen readers, so they have a [package of their own](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/README.md),
-`app-dossier`, which the screen reader skills [bring along](agents.md#agent-skill). It is the home of:
+`app-dossier`, which the screen reader skills [bring along](agents.md#agent-skills). It is the home of:
 
 - the [format](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md), which `app-dossier format` prints too;
 - [the folder](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/README.md#the-dossier-folder), how to share it and what never goes into it;
