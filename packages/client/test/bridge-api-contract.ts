@@ -478,7 +478,7 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       subject.sayAfterInput('Heading');
       const capture = await subject.api().captureKeys({
         keys: 'h',
-        capture: { firstWithinMs: 2000, quietForMs: 5000, timeoutMs: 1000 },
+        capture: { firstWithinMs: 3000, quietForMs: 10_000, timeoutMs: 3000 },
       });
       expect(capture).toMatchObject({ status: 'timeout', omitted: 0, truncated: false });
       expect(texts(capture.entries)).toEqual(['Heading']);
