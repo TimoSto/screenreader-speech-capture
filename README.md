@@ -1,6 +1,6 @@
-# Automated NVDA & JAWS Testing for Playwright & AI Agents
+# Automated Screen Reader Testing for Playwright & AI Agents
 
-Capture what a screen reader says, and make it available to automated tests and AI agents. Implementing accessible UIs and testing them becomes much more comfortable.
+Capture what a screen reader like JAWS or NVDA says, and make it available to automated tests, AI agents, and a web UI. Implementing accessible UIs and testing them becomes much more comfortable.
 
 ## Three ways to use it
 
