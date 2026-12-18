@@ -106,10 +106,14 @@ describe('withTestSession and failures', () => {
 
   it('warns when the bridge refuses the error marker', async () => {
     const { api, warnings, run } = setup('failed');
-    vi.spyOn(api, 'mark').mockRejectedValue(
-      httpError(400, 'INVALID_REQUEST', 'Unknown field', { details: { field: 'level' } }),
-    );
+    const mark = vi
+      .spyOn(api, 'mark')
+      .mockRejectedValue(
+        httpError(400, 'INVALID_REQUEST', 'Unknown field', { details: { field: 'level' } }),
+      );
     await expect(run(fail)).rejects.toThrow('the assertion');
+    // Once, with the level: no second, plain marker.
+    expect(mark).toHaveBeenCalledExactlyOnceWith(expect.any(String), 'error', expect.anything());
     expect(warnings()).toEqual([expect.stringContaining('could not mark the failure')]);
   });
 
