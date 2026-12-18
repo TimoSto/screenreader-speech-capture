@@ -4,13 +4,7 @@ import {
   type DtoSchema,
   type StreamEventName,
 } from '@screenreader-speech-capture/shared';
-import {
-  BridgeHttpError,
-  BridgeUnreachableError,
-  ClientConfigError,
-  INVALID_RESPONSE,
-  IncompatibleBridgeError,
-} from '../../../domain/errors.js';
+import { BridgeUnreachableError, INVALID_RESPONSE } from '../../../domain/errors.js';
 import type { SpeechFeedEvent } from '../../../application/ports/out/bridge-api.js';
 import type { Clock } from '../../../application/ports/out/clock.js';
 import { REQUEST_TIMEOUT_MS, type BridgeTransport } from './bridge-transport.js';
@@ -19,6 +13,7 @@ import { httpError } from './http-error.js';
 import { toEntry, toSession } from './mappers.js';
 import { parseSse, type SseMessage } from './sse-parser.js';
 import { causeText } from './cause-text.js';
+import { isClassified } from './feed-errors.js';
 
 /**
  * The live feed counts as dead after this long without a byte: the bridge sends a `: ping`
@@ -99,15 +94,7 @@ export async function* streamSpeech(
     }
   } catch (error) {
     if (signal.aborted) return;
-    // What the transport has already classified, fatal errors included.
-    if (
-      error instanceof BridgeUnreachableError ||
-      error instanceof BridgeHttpError ||
-      error instanceof IncompatibleBridgeError ||
-      error instanceof ClientConfigError
-    ) {
-      throw error;
-    }
+    if (isClassified(error)) throw error;
     const cause: unknown = controller.signal.aborted ? controller.signal.reason : error;
     throw new BridgeUnreachableError(await transport.base(), {
       cause,
