@@ -278,42 +278,38 @@ describe('sessions', () => {
   });
 
   it('onSpeech reports sessions over SSE', async () => {
-    const { client } = await bridge();
+    const { client, lines } = await bridge();
     const sr = client();
+    await sr.startSession('first');
     const log: string[] = [];
+    const followed = countLogged(lines, FOLLOWING);
     const stop = sr.onSpeech(() => undefined, {
       onSession: (s) => log.push(`${s.name} ${s.endedAt === null ? 'started' : 'ended'}`),
     });
     onTestFinished(stop);
-    await vi.waitFor(async () => {
-      await sr.startSession('probe');
-      expect(log.length).toBeGreaterThan(0);
-    });
-    log.length = 0;
+    // Only new changes: wait until the bridge follows the feed.
+    await logged(lines, FOLLOWING, followed + 1);
     await sr.startSession('next');
-    await vi.waitFor(() => expect(log).toEqual(['probe ended', 'next started']));
+    await vi.waitFor(() => expect(log).toEqual(['first ended', 'next started']));
   });
 });
 
 describe('onSpeech', () => {
   it('delivers live speech, markers and clears over SSE', async () => {
-    const { say, client, tcpPort } = await bridge();
+    const { say, client, tcpPort, lines } = await bridge();
     const sr = client();
     await say('before');
     const log: string[] = [];
     const errors: Error[] = [];
+    const followed = countLogged(lines, FOLLOWING);
     const stop = sr.onSpeech((e) => log.push(`${e.seq} ${e.kind} ${e.text}`), {
       includeMarkers: true,
       onClear: () => log.push('clear'),
       onError: (error) => errors.push(error),
     });
     onTestFinished(stop);
-    // Only new speech: wait until the feed is connected before speaking.
-    await vi.waitFor(async () => {
-      await sr.mark('ping');
-      expect(log.length).toBeGreaterThan(0);
-    });
-    log.length = 0;
+    // Only new speech: wait until the bridge follows the feed before speaking.
+    await logged(lines, FOLLOWING, followed + 1);
     await say('Submit, button');
     await sr.clear();
     // windows-1252, like the socket voice; the SSE body is UTF-8.
