@@ -1,10 +1,9 @@
-import { once } from 'node:events';
-import net from 'node:net';
 import { afterEach, describe } from 'vitest';
 import { childProcessRunner } from '../src/adapters/out/process/child-process-runner.js';
 import { ProcessTrees } from '../src/adapters/out/process/process-tree.js';
 import type { RunningProcess } from '../src/application/ports/out/process-runner.js';
 import { FakeProcessRunner, MemoryLogger } from './fakes.js';
+import { freePort } from './helpers.js';
 import { FAKE_SERVICE } from './processes.js';
 import { processRunnerContract, type Program, type Subject } from './process-runner-contract.js';
 
@@ -12,14 +11,6 @@ const started: RunningProcess[] = [];
 afterEach(async () => {
   await Promise.all(started.splice(0).map((child) => child.kill()));
 });
-
-async function freePort(): Promise<number> {
-  const server = net.createServer().listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const { port } = server.address() as net.AddressInfo;
-  await new Promise((resolve) => server.close(resolve));
-  return port;
-}
 
 /** The adapter, on a stand-in for a child service. */
 async function childProcesses(): Promise<Subject> {

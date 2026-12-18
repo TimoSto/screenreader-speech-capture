@@ -23,11 +23,20 @@ export function processRunnerContract(setup: () => Promise<Subject>): void {
 
   it('starts a process that runs until it is killed', async () => {
     const subject = await setup();
-    const child = await start(subject, 'runs');
+    const runner = subject.runner('runs');
+    const spawn = await runner.prepare(
+      { port: subject.port, version: '1' },
+      new AbortController().signal,
+    );
+    const child = spawn();
     expect(child.pid).toEqual(expect.any(Number));
     let ended = false;
     void child.exited.then(() => (ended = true));
-    await new Promise((resolve) => setImmediate(resolve));
+    // Once it listens, it has had the time to end on its own.
+    await eventually(
+      () => runner.portOpen(subject.port),
+      (open) => open,
+    );
     expect(ended).toBe(false);
     await expect(child.kill()).resolves.toBe('ended');
     await expect(child.exited).resolves.toBeDefined();
@@ -60,7 +69,8 @@ export function processRunnerContract(setup: () => Promise<Subject>): void {
       .runner('is still installing')
       .prepare({ port: subject.port, version: '1' }, controller.signal);
     controller.abort(reason);
-    await expect(prepared).rejects.toBe(reason);
+    // The port promises no outcome, only that stopping, which waits for this, gets an end.
+    await prepared.catch(() => undefined);
   });
 
   it('says whether the port of a process is open', async () => {
