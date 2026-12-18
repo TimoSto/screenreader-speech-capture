@@ -24,7 +24,7 @@ tests.
 
 ## How it works
 
-`screenreader-speech-capture` is a bridge that runs on a Windows machine (usually a VM) next to **JAWS** or **NVDA**.
+The capturing of screen reader output happens in the [bridge](packages/bridge/README.md). It runs on a Windows machine (usually a VM) next to **JAWS** or **NVDA**.
 A third-party voice for SAPI 5, the Windows speech interface that screen readers can speak through, [`text-to-socket-engine`](https://github.com/AmadeusITGroup/Assistive-Webdriver/tree/master/components/text-to-socket-engine)
 (see [Credits](#credits)), sends the screen reader's speech output to a TCP port instead of an
 audio device. The bridge listens on that port, records everything it says with timestamps and
@@ -94,7 +94,7 @@ flowchart LR
 
 - **Recorded speech** from NVDA or JAWS, one entry per spoken phrase, with timestamps.
 - **HTTP API + live stream** to read, wait for and clear the recorded speech. For scripts of your own,
-  the client package has a [TypeScript library](docs/usage/client-api.md) and a
+  the [client](packages/client/README.md) package has a [TypeScript library](docs/usage/client-api.md) and a
   [CLI](docs/usage/client-cli.md).
 - **Remote browser** on the screen reader's machine through a Playwright server and Playwright MCP.
 - **Native input** for screen reader commands (`Insert+T`, browse mode `H`) that Playwright can't send.
