@@ -153,7 +153,9 @@ packages/bridge/src/
                      on loopback (HTTP streams and WebSocket tunnels), handing failures to the
                      server's error format; `service-routes.ts`: the routes (path on the
                      bridge, upstream path, ServiceReachability for the target)
-    in/web-ui/       ui-mount: loads the SvelteKit app (dist/ui) and hands it its requests
+    in/web-ui/       ui-mount: loads the SvelteKit app (dist/ui) and hands it its requests;
+                     http-with-ui: the HTTP server and the UI as one listener, the UI loaded
+                     once the server listens
     common/net/      the child services' loopback host and their routes on the HTTP port
                      (SERVICE_ROUTES: path and scheme, for the proxy and the ready summary),
                      listen helper (PortUnavailableError for a port in use or not
@@ -586,7 +588,8 @@ bundled `cli.mjs`. If it is there, the composition root passes its `UiHandler` t
 not the API (`/api/v1…`) and no proxied service (`/playwright`, `/playwright-mcp`) claims it. The
 Host and origin checks run first, so they cover the UI too. The API `Router` is unchanged.
 
-Once the HTTP port is known (it can be `0` in tests), the bridge sets `SR_BRIDGE_API_URL` to its own
+Once the server listens (`HttpWithUi`, `adapters/in/web-ui/http-with-ui.ts`) and so the HTTP port
+is known (it can be `0` in tests), the bridge sets `SR_BRIDGE_API_URL` to its own
 loopback address and loads `handler.js` (SvelteKit reads its environment when it loads). Until then a
 request waits; if loading fails, the error is logged and the UI answers `503` while the API keeps
 working. Before loading, it also puts its `[web-ui]` logger on `globalThis` under
