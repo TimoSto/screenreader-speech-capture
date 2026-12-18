@@ -96,10 +96,16 @@ async function readJson(req: http.IncomingMessage): Promise<unknown> {
   if (Number(req.headers['content-length'] ?? 0) > MAX_BODY_BYTES) throw tooLarge();
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const chunk of req as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw tooLarge();
-    chunks.push(chunk);
+  try {
+    for await (const chunk of req as AsyncIterable<Buffer>) {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) throw tooLarge();
+      chunks.push(chunk);
+    }
+  } catch (error) {
+    if (error instanceof BodyRefusedError) throw error;
+    // The client gave up while sending: its doing, not an internal error of the bridge.
+    throw invalidField('body', 'was not received completely');
   }
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;

@@ -43,8 +43,8 @@ export function failureLabel(testInfo: Pick<TestInfoLike, 'status' | 'errors'>):
     : `${label.slice(0, API_LIMITS.markerLength - 1)}…`;
 }
 
-/** Where a list starts that the marker leaves out: Playwright's steps, or what was said. */
-const LEFT_OUT = /^(call log:|said( after .*| in \d+ steps)?( \(.*\))?:$)/i;
+/** Where a list starts that the marker leaves out: Playwright's or a walk's steps, or what was said. */
+const LEFT_OUT = /^(call log:|steps \(\d+\):|said( after .*| in \d+ steps)?( \(.*\))?:)$/i;
 /** `SpeechTimeoutError` appends the speech it saw, on the line of its message. */
 const SPEECH_SEEN = /\s*Speech seen \(\d+\):$/;
 

@@ -7,6 +7,7 @@ import {
   BridgeUnreachableError,
   TRUNCATED_HINT,
   SpeechTimeoutError,
+  KeyWalkError,
 } from '../../../domain/errors.js';
 import { SpeechCursor } from '../../../domain/speech-cursor.js';
 import { failureLabel, withTestSession, type TestInfoLike } from './test-session.js';
@@ -94,6 +95,20 @@ describe('failureLabel', () => {
     expect(seen.message).toContain('one');
     expect(label('failed', `SpeechTimeoutError: ${seen.message}`)).toBe(
       'Test failed: SpeechTimeoutError: no match.',
+    );
+  });
+
+  it('leaves out the steps a real KeyWalkError lists', () => {
+    const walk = new KeyWalkError({
+      failure: 'failed',
+      key: 'Tab',
+      max: 3,
+      steps: [{ text: 'Name, edit', entries: [], truncated: false, startSeq: 0 }],
+      cause: new Error('gone'),
+    });
+    expect(walk.message).toContain('Name, edit');
+    expect(label('failed', `KeyWalkError: ${walk.message}`)).toBe(
+      `Test failed: KeyWalkError: ${walk.reason}.`,
     );
   });
 

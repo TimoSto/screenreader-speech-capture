@@ -315,3 +315,26 @@ describe('lastEventId', () => {
     );
   });
 });
+
+describe('a body the client gave up sending', () => {
+  it("is refused as the request's fault, not reported as an internal error", async () => {
+    const req = Object.assign(new PassThrough(), {
+      headers: { 'content-type': 'application/json' },
+    }) as unknown as http.IncomingMessage & PassThrough;
+    const body = jsonBody(req, fieldsOnly(MarkerRequestSchema));
+    req.write('{"label":');
+    req.destroy(Object.assign(new Error('aborted'), { code: 'ECONNRESET' }));
+    await expect(body).rejects.toEqual(refused('body'));
+  });
+});
+
+describe('a chunked body that grows too large', () => {
+  it('is still refused as too large', async () => {
+    const req = Object.assign(new PassThrough(), {
+      headers: { 'content-type': 'application/json' },
+    }) as unknown as http.IncomingMessage & PassThrough;
+    const body = jsonBody(req, fieldsOnly(MarkerRequestSchema));
+    req.end(Buffer.alloc(1024 * 1024 + 1));
+    await expect(body).rejects.toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
+  });
+});
