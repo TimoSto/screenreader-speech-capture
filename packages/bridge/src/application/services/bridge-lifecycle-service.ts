@@ -85,7 +85,7 @@ export class BridgeLifecycleService implements BridgeLifecycle {
     } catch (error) {
       // The HTTP error is why the bridge doesn't start: a failing stop must not replace it.
       await tcp.stop().catch((failed: unknown) => {
-        logger.error(`shutdown failed: ${errorDetail(failed)}`);
+        logger.error(`stopping the TCP listener failed: ${errorDetail(failed)}`);
       });
       throw error;
     }

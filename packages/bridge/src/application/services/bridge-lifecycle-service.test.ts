@@ -117,7 +117,7 @@ describe('BridgeLifecycleService', () => {
     const { lifecycle, logger } = setup({ start: ['http'], stop: ['tcp'] });
     await expect(lifecycle.start()).rejects.toThrow('http failed');
     expect(logger.lines).toContainEqual(
-      expect.stringMatching(/^error shutdown failed: .*tcp failed/),
+      expect.stringMatching(/^error stopping the TCP listener failed: .*tcp failed/),
     );
   });
 
