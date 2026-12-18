@@ -315,3 +315,15 @@ describe('lastEventId', () => {
     );
   });
 });
+
+describe('a body the client gave up sending', () => {
+  it("is refused as the request's fault, not reported as an internal error", async () => {
+    const req = Object.assign(new PassThrough(), {
+      headers: { 'content-type': 'application/json' },
+    }) as unknown as http.IncomingMessage & PassThrough;
+    const body = jsonBody(req, fieldsOnly(MarkerRequestSchema));
+    req.write('{"label":');
+    req.destroy(Object.assign(new Error('aborted'), { code: 'ECONNRESET' }));
+    await expect(body).rejects.toEqual(refused('body'));
+  });
+});
