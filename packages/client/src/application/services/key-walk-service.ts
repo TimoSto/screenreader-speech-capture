@@ -1,14 +1,30 @@
 // Key walks (docs/usage/client.md#walking-with-a-key): one `recordKeys` per press until `until` or
 // `max` (`walkKeys`, `walkTo`), or once per stop the caller wrote, its speech matched against the
 // stop's `say`, then the stop's own `check` (`expectWalk`, docs/usage/client.md#asserting-a-walk).
-// Focus is the caller's check, never asserted here
+// `sayAtFocus` asks for the focused element again and again (docs/usage/client.md#asking-for-the-focus).
+// Focus is the caller's check in a walk, never asserted here
 // (docs/implementation/decisions.md#expectwalk-checks-the-speech-the-caller-checks-the-focus).
-import { KeyWalkError, SpeechTimeoutError, type KeyWalkDetails } from '../../domain/errors.js';
-import { checkWalkMax, UNTIL_MAX_DEFAULT, type WalkStep } from '../../domain/key-walk.js';
+import { finiteDuration } from '../../domain/duration.js';
+import {
+  KeyWalkError,
+  SayAtFocusError,
+  SpeechTimeoutError,
+  type FocusAsk,
+  type KeyWalkDetails,
+} from '../../domain/errors.js';
+import {
+  checkFocusTries,
+  checkWalkMax,
+  FOCUS_PAUSE_DEFAULT,
+  FOCUS_TRIES_DEFAULT,
+  UNTIL_MAX_DEFAULT,
+  type WalkStep,
+} from '../../domain/key-walk.js';
 import { missingSay, sayTests, walkEndTest, type SayPattern } from '../../domain/say-pattern.js';
 import type {
   ExpectWalkOptions,
   KeyWalks,
+  SayAtFocusOptions,
   WalkHooks,
   WalkKeysOptions,
   WalkStop,
@@ -21,10 +37,13 @@ import type {
   NativeInput,
   PressKeysOptions,
 } from '../ports/in/native-input.js';
+import type { Clock } from '../ports/out/clock.js';
 
 export interface KeyWalkServiceDeps {
   /** The presses; their options (a key guard, default times) are the caller's. */
   input: Pick<NativeInput, 'recordKeys'>;
+  /** The pause between two asks of `sayAtFocus`. */
+  clock: Pick<Clock, 'sleep'>;
 }
 
 /** Builds the {@link KeyWalkError} of a walk from what its press knows; the walk adds the rest. */
@@ -102,6 +121,37 @@ export class KeyWalkService implements KeyWalks {
       steps.push(step);
     }
     return steps;
+  }
+
+  async sayAtFocus(
+    key: string,
+    say: SayPattern | readonly SayPattern[],
+    options: SayAtFocusOptions = {},
+    { aroundPress = run }: Pick<WalkHooks, 'aroundPress'> = {},
+  ): Promise<InputRecording> {
+    const { tries = FOCUS_TRIES_DEFAULT, pause = FOCUS_PAUSE_DEFAULT, ...pressOptions } = options;
+    checkFocusTries(tries);
+    const pauseMs = finiteDuration('pause', pause);
+    const tests = sayTests(say);
+    if (tests.length === 0) throw new TypeError('say needs at least one pattern');
+    const asks: FocusAsk[] = [];
+    let unpaused: SpeechTimeoutError | undefined;
+
+    for (let ask = 1; ask <= tries; ask++) {
+      if (ask > 1) await this.#deps.clock.sleep(pauseMs, pressOptions.signal);
+      try {
+        const said = await aroundPress(key, () => this.#deps.input.recordKeys(key, pressOptions));
+        if (missingSay(tests, said.text).length === 0) return said;
+        asks.push({ entries: said.entries, timedOut: false });
+      } catch (error) {
+        // Still talking is what asking again is for; anything else wouldn't get better.
+        if (!(error instanceof SpeechTimeoutError)) throw error;
+        unpaused = error;
+        asks.push({ entries: error.entries, timedOut: true });
+      }
+    }
+    const patterns = tests.map(({ pattern }) => pattern);
+    throw new SayAtFocusError(key, patterns, asks, { cause: unpaused });
   }
 
   /**

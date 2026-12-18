@@ -74,6 +74,17 @@ export interface WalkStop {
 /** The options of each press of `expectWalk`; it presses once per stop. */
 export type ExpectWalkOptions = PressKeysOptions & InputRecordOptions;
 
+/** The options of `sayAtFocus`: those of each press, and how often it asks. */
+export interface SayAtFocusOptions extends WalkPressOptions {
+  /** The most asks, an integer of at least 1. Default 3. */
+  tries?: number | undefined;
+  /**
+   * The pause between two asks in milliseconds, so one answer doesn't run into the next recording.
+   * Default 500.
+   */
+  pause?: number | undefined;
+}
+
 /** What a walk asks of its caller, the parts that depend on how it runs. */
 export interface WalkHooks {
   /**
@@ -118,4 +129,16 @@ export interface KeyWalks {
     options?: ExpectWalkOptions,
     hooks?: WalkHooks,
   ): Promise<WalkStep[]>;
+  /**
+   * Presses `key`, the screen reader's command that reads the focus, until one press says every
+   * pattern of `say`, and returns that recording. A press that says nothing or whose speech doesn't
+   * pause is asked again; any other failure rejects at once. After `tries` presses it rejects with
+   * `SayAtFocusError`. Only for a key that changes nothing on the page.
+   */
+  sayAtFocus(
+    key: string,
+    say: SayPattern | readonly SayPattern[],
+    options?: SayAtFocusOptions,
+    hooks?: Pick<WalkHooks, 'aroundPress'>,
+  ): Promise<InputRecording>;
 }

@@ -239,7 +239,8 @@ Its `expect` is Playwright's, with the speech matchers `toSay` and `toSayInOrder
 
 It also provides the [native input](native-input.md) as fixtures: `click`, `pressKeys`,
 `recordKeys`, `recordClick` and `setFocus`, `walkKeys` and `walkTo` to
-[walk with a key](#walking-with-a-key) and `expectWalk` to [assert a walk](#asserting-a-walk).
+[walk with a key](#walking-with-a-key), `expectWalk` to [assert a walk](#asserting-a-walk) and
+`sayAtFocus` to [ask for the focus](#asking-for-the-focus).
 Each of them except `click` and `pressKeys` is a [step in the report](#steps-in-the-report).
 
 Diagram: [A test with the fixture, step by step](flows/playwright-mcp.md#a-test-with-the-fixture-step-by-step).
@@ -405,7 +406,7 @@ If your suite differs:
   focus the other one with `speechClient.setFocus(otherPage)`. A worker-scoped fixture can't use
   `speech`, which belongs to one test.
 - **It has a fixture with the same name** as one of these: `speech…`, `click`, `pressKeys`,
-  `recordKeys`, `recordClick`, `setFocus`, `walkKeys` or `expectWalk`. If its scope or `auto` differs, the tests don't load
+  `recordKeys`, `recordClick`, `setFocus`, `walkKeys`, `walkTo`, `expectWalk` or `sayAtFocus`. If its scope or `auto` differs, the tests don't load
   (`Fixture "…" has already been registered`); otherwise the later argument silently replaces the
   earlier one. Rename yours.
 
@@ -444,11 +445,13 @@ Pages the test opens later need `setFocus()`. That fixture doesn't consume the s
   the walk's `steps` ([Walking to a known end](#walking-to-a-known-end)).
 - `expectWalk(key, stops, options?)`: `recordKeys(key)` once per stop, each checked against its
   stop ([Asserting a walk](#asserting-a-walk)).
+- `sayAtFocus(say, options?)`: `recordKeys(keys.readFocus)` until an answer says `say`
+  ([Asking for the focus](#asking-for-the-focus)).
 
 #### Default timings
 
-`speechCaptureRecordDefaults` gives `recordKeys`, `recordClick`, `walkKeys`, `walkTo` and
-`expectWalk` the times a call leaves out; a call's own value wins. Set it once for the run, where the
+`speechCaptureRecordDefaults` gives `recordKeys`, `recordClick`, `walkKeys`, `walkTo`, `expectWalk`
+and `sayAtFocus` the times a call leaves out; a call's own value wins. Set it once for the run, where the
 screen reader needs more time than the bridge's defaults (2000 ms for the first speech, 500 ms of
 quiet), so the tests don't repeat the same numbers:
 
@@ -481,7 +484,8 @@ await speech.record(() => page.goto('/form'), PAGE_LOAD);
 
 #### Steps in the report
 
-Each call of `recordKeys`, `recordClick`, `walkKeys`, `walkTo`, `expectWalk` and `setFocus` is a
+Each call of `recordKeys`, `recordClick`, `walkKeys`, `walkTo`, `expectWalk`, `sayAtFocus` and
+`setFocus` is a
 [`test.step`](https://playwright.dev/docs/api/class-test#test-step) in the HTML report, the trace
 and UI mode. Inside it, an empty step shows what was said:
 
@@ -702,6 +706,34 @@ whole message under `Check:` after the steps.
 
 Why the focus is a callback:
 [expectWalk checks the speech; the caller checks the focus](../implementation/decisions.md#expectwalk-checks-the-speech-the-caller-checks-the-focus).
+
+#### Asking for the focus
+
+A recording holds the speech of one press and never grows. When the screen reader stays silent (it
+is still speaking the step before, the page is still loading, the key was dropped), the check on it
+fails although the page is right. Pressing that key again isn't safe: `Enter` twice navigates
+twice. `sayAtFocus` asks the screen reader what has the focus instead, with `keys.readFocus`, which
+changes nothing on the page:
+
+```ts
+await recordKeys('Escape'); // closes the menu; may stay silent
+await sayAtFocus({ words: 'Menu' });
+```
+
+- It asks until one answer says every pattern of `say` (a substring, a regular expression,
+  [whole words](#asserting-what-was-said) or a list of them, case and extra whitespace ignored) and
+  returns that recording, so `toSay` can check more on it.
+- An answer that says nothing, something else or whose speech doesn't pause is asked again. Any
+  other failure, such as a [wrong window](#keys-and-the-target-window), rejects at once.
+- `tries` is the most asks (default 3) and `pause` the milliseconds between two of them (default
+  500), so one answer doesn't run into the next recording. A much shorter pause can make NVDA and
+  JAWS take two asks for a double press, which spells the answer. The other options are those of
+  `recordKeys`.
+- After the last ask it rejects with `SayAtFocusError`, which lists what each said (`asks`).
+
+It only reads the focus. What the press itself has to announce, such as an error message, is still
+checked on that press's recording, and a page that is still loading may need
+[more time for its speech](writing-tests.md#let-the-page-finish-loading).
 
 #### Keys and the target window
 

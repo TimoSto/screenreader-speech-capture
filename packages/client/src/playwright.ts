@@ -33,20 +33,21 @@ export const test = speechCaptureTest({
  * (docs/usage/client.md#asserting-what-was-said).
  */
 export const expect = baseExpect.extend(speechMatchers);
-export { KeyWalkError, ScreenReaderKeyError } from './domain/errors.js';
+export { KeyWalkError, SayAtFocusError, ScreenReaderKeyError } from './domain/errors.js';
 export type {
   HeadingLevel,
   ScreenReaderCommand,
   ScreenReaderKeys,
   ScreenReaderName,
 } from './adapters/in/playwright/screen-reader-keys.js';
-export type { KeyWalkFailure } from './domain/errors.js';
+export type { FocusAsk, KeyWalkFailure } from './domain/errors.js';
 export type { FocusedElement, WalkStep } from './domain/key-walk.js';
 export type { SayPattern, WordsPattern } from './domain/say-pattern.js';
 export type { Said, SaidText } from './domain/said.js';
 export type { SayOptions } from './adapters/in/playwright/matchers.js';
 export type {
   ExpectWalkOptions,
+  SayAtFocusOptions,
   WalkCount,
   WalkKeysOptions,
   WalkPressOptions,
@@ -63,6 +64,7 @@ export type {
   PressKeys,
   RecordClick,
   RecordKeys,
+  SayAtFocus,
   SetFocus,
   SpeechCaptureOptions,
   SpeechCaptureWorkerOptions,

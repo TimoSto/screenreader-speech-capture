@@ -9,6 +9,7 @@ import type { FocusedElement, WalkStep } from '../../domain/key-walk.js';
 import type { SpeechEntry } from '../../domain/speech-entry.js';
 import type { ExpectWalkOptions, WalkStop } from '../ports/in/key-walks.js';
 import { KeyWalkService } from './key-walk-service.js';
+import { FakeClock } from '../../../test/fakes.js';
 
 /** The presses the service makes and the focus reads its hooks give, scripted together. */
 interface WalkDeps {
@@ -17,7 +18,10 @@ interface WalkDeps {
 }
 
 const service = (deps: WalkDeps) =>
-  new KeyWalkService({ input: { recordKeys: (keys, o = {}) => deps.recordKeys(String(keys), o) } });
+  new KeyWalkService({
+    input: { recordKeys: (keys, o = {}) => deps.recordKeys(String(keys), o) },
+    clock: new FakeClock(),
+  });
 const expectWalk = (
   deps: WalkDeps,
   key: string,

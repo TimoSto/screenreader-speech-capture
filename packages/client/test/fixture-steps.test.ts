@@ -71,6 +71,9 @@ describe('the fixture in a Playwright run', () => {
       '    → "Name, edit"',
       '  press Tab',
       '    → "Save, button"',
+      'ask the focus until "Insert+Tab said"',
+      '  press Insert+Tab',
+      '    → "Insert+Tab said"',
     ]);
   });
 
@@ -82,6 +85,8 @@ describe('the fixture in a Playwright run', () => {
     const inWalk = (steps: ReportedStep[]): (string | undefined)[] =>
       steps.flatMap((step) => [step.at, ...inWalk(step.steps)]);
     expect(new Set(inWalk(walk!.steps))).toEqual(new Set([marked('walkTo')]));
+    const asked = test('steps').steps.at(-1)!;
+    expect(new Set(inWalk([asked]))).toEqual(new Set([marked('sayAtFocus')]));
   });
 
   it("points a failure at the test's line, not into the fixture", () => {
