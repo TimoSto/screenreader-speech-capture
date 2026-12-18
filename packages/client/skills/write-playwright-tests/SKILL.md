@@ -5,7 +5,7 @@ description: |-
 
   Skip for running an audit or asking what is announced now (screenreader-audit), describing a page (dossier-author), Playwright tests without a screen reader, and axe or Lighthouse checks.
 argument-hint: '[audit-report…] [test-project-folder]'
-allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client status:*), Bash(screenreader-speech-capture-client config get:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client text:*), Bash(screenreader-speech-capture-client wait:*), Bash(screenreader-speech-capture-client wait-silence:*), Bash(screenreader-speech-capture-client tail:*), Bash(screenreader-speech-capture-client session list:*), Bash(app-dossier validate:*)
+allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client status:*), Bash(screenreader-speech-capture-client config get:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client text:*), Bash(screenreader-speech-capture-client wait:*), Bash(screenreader-speech-capture-client wait-silence:*), Bash(screenreader-speech-capture-client tail:*), Bash(screenreader-speech-capture-client session list:*), Bash(app-dossier validate:*), Bash(app-dossier format:*)
 hooks:
   Stop:
     - hooks:

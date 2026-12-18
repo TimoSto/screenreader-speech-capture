@@ -45,7 +45,7 @@ in the tree; with a dossier, also written to questions.md>
 
 ## Proposals
 
-Each proposal is a workflow in [the dossier format](../../references/dossier-format.md#workflow):
+Each proposal is a workflow in the dossier format (run `app-dossier format` and read "Workflow"):
 
 ```markdown
 ---

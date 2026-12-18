@@ -7,6 +7,10 @@ the plan, and one after the report.
 
 ## Read
 
+`app-dossier format` (without `--json`) prints the description of the files: what each field and section means.
+Read it once, before the files. If it only prints a usage line, an old `app-dossier` is installed: ask the user
+to update or remove it.
+
 1. `app-dossier validate '<folder>' --json`. On `invalid`, show the problems; change the files only
    with a yes. An invalid `app.md` may have lost a restriction, so ask before every change in this run.
    If the command is missing, offer to install the Claude Code plugin `app-dossier`, or the command alone
@@ -16,7 +20,7 @@ the plan, and one after the report.
    and ask. A workflow with `draft: true` is an unchecked proposal: run it only if the user names it,
    and say in the plan message that it is a draft. If the workflow has `apps`, read the same files of each app
    it names, with the pages the steps link, before anything else:
-   [their restrictions hold for the whole run](../../references/dossier-format.md#workflows-across-apps).
+   their restrictions hold for the whole run.
 3. If the app has glossaries (`labels/`), pick the run's UI language and read its glossary, as
    [the UI language of a run](../../references/ui-language.md) says.
 
@@ -42,14 +46,14 @@ One message with only what is missing and needed to open and rehearse the page. 
 none. The screen reader details wait for the [plan message](#the-plan-message): the rehearsal doesn't
 use them.
 
-- the address and whether it is test or production ([local settings](../../references/local-data.md)), for
+- the address and whether it is test or production ([dossier settings](../../references/local-data.md#the-dossier-settings)), for
   each app of the workflow, all in the environment of the same name;
 - the UI language, if the app has glossaries and the request names none;
 - **approval for changes:** for a workflow without `read-only: true`, name the steps that change data
   and any `destructive` action among them, and say that the rehearsal and the run each trigger them, so
   it happens twice. A yes covers these steps in this run only. A step that would change data in a
   `read-only` workflow means the file is wrong: ask. In the same question, name what the workflow's
-  [`## Setup and reset`](../../references/dossier-format.md#setup-and-reset) creates and removes.
+  `## Setup and reset` creates and removes.
   In another UI language, name each action in both languages ("Pay fees", here "Gebühren bezahlen").
   If switching the language saves a setting, that is a change too;
 - that they sign in by hand, if a note or the page says the flow needs a login.
@@ -98,7 +102,7 @@ answer:
 - Every other step runs as planned. Don't stop the run to ask.
 
 Add each new, unanswered gap to the app's `questions.md`, as
-[the format](../../references/dossier-format.md#questions) says, and ask again after the report.
+the format says, and ask again after the report.
 
 ## After the report
 
@@ -109,7 +113,7 @@ Save the report as [local data](../../references/local-data.md) says. Then, in o
 - **The dossier:** propose the exact text for what you learned: an answered gap, an outdated name or
   outcome, a route the user corrected in the plan, a step that has no route yet, a rejected finding the team lives with (the page file's "known and accepted"), a glossary
   row for a label that was unknown. Write it only
-  with a yes, by [the format](../../references/dossier-format.md) (`source: user`), remove the answered
+  with a yes, by the format (`source: user`), remove the answered
   question, and validate again. Leave committing and sharing to the user.
 
 The folder never gets speech, findings, addresses or personal data.

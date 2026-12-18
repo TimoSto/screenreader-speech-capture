@@ -11,7 +11,7 @@
     {
       "name": "app-dossier",
       "source": { "source": "npm", "package": "app-dossier" },
-      "description": "Checks app dossiers. The screen reader skills need it and install it along."
+      "description": "Writes and checks app dossiers. The screen reader skills need it and install it along."
     }
   ]
 }

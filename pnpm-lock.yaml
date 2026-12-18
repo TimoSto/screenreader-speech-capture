@@ -305,8 +305,8 @@ importers:
         specifier: 1.8.0
         version: 1.8.0(valibot@1.5.0(typescript@6.0.3))
       app-dossier:
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.2.0
+        version: 0.2.0
       publint:
         specifier: 0.3.25
         version: 0.3.25
@@ -1374,8 +1374,8 @@ packages:
   ajv@6.15.0:
     resolution: {integrity: sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==}
 
-  app-dossier@0.1.0:
-    resolution: {integrity: sha512-iEcKHc/yOe0DNWV76pTB90LV5VkD5twHO8Otz42qq+aefotlJQEnSLEIANa3IVeshKYDVi9+Z/9SAVfEtwuHJg==}
+  app-dossier@0.2.0:
+    resolution: {integrity: sha512-s4/uaMC4eMwHWGZca1aOV3qNwZsw4EC3d5PKJ9yVbvsROuveAfxhwzWpHH24GT20Hbgd3nYGdTQGJqloGQ0Gzw==}
     engines: {node: '>=22.12'}
     hasBin: true
 
@@ -3166,7 +3166,7 @@ snapshots:
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
 
-  app-dossier@0.1.0: {}
+  app-dossier@0.2.0: {}
 
   aria-query@5.3.1: {}
 

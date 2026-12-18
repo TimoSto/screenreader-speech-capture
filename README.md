@@ -322,7 +322,7 @@ With [Claude Code](https://claude.com/claude-code), on the machine it runs on:
 |---|---|
 | `screenreader-audit` | Tests a workflow by keyboard with NVDA or JAWS and reports what was announced |
 | [`explorative-screenreader-test`](docs/usage/agents.md#exploring-by-ear-explorative-screenreader-test) | Explores a page by ear when there is no plan yet, and proposes workflows |
-| [`dossier-author`](docs/usage/agents.md#writing-dossiers-dossier-author) | Writes down with you what a page is for and how it is used, for later audits |
+| [`dossier-author`](docs/usage/agents.md#writing-dossiers-dossier-author) | Writes down with you what a page is for and how it is used, for later audits (from the plugin `app-dossier`, installed along) |
 | [`write-playwright-tests`](docs/usage/agents.md#tests-from-an-audit-write-playwright-tests) | Turns a finished audit into Playwright tests |
 | [`evaluate-as-blind-user`](docs/usage/agents.md#judging-a-transcript-evaluate-as-blind-user) | Judges the speech of a saved run as a listener |
 

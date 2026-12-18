@@ -1,4 +1,4 @@
-// From the audit of the dossier workflow "Extend a loan" (the library example of dossier-author).
+// From the audit of the dossier workflow "Extend a loan" (the library example of the plugin app-dossier).
 import { ANNOUNCEMENT, expect, openPage, STATE, test } from './fixtures.sr.js';
 
 test('a member finds the overdue loan, extends it and hears the new date', async ({
