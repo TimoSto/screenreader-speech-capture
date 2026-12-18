@@ -2,6 +2,14 @@
 
 Capture what a screen reader like JAWS or NVDA says, and make it available to automated tests, AI agents, and a web UI. Implementing accessible UIs and testing them becomes much more comfortable.
 
+## Why
+
+Rule checkers such as axe find accessibility violations
+in the DOM, and Playwright's accessibility snapshots show the browser's
+accessibility tree. Neither tells you what a screen reader makes of it. 
+
+Use the tools from this repo to actually capture what a screen reader on a Windows machine says. They are not meant to replace tools like axe-core or Playwrights accessibility snapshot but rather to complement them.
+
 ## Three ways to use it
 
 | | For | What you do |
@@ -82,18 +90,6 @@ flowchart LR
 
 </details>
 
-## Why
-
-Use it when a test has to know what **NVDA or JAWS really say**:
-
-- Rule checkers such as axe find violations in the DOM, and Playwright's accessibility snapshots show
-  the browser's accessibility tree. Neither tells you what a screen reader makes of it.
-- The screen reader runs on a Windows machine of its own. Your tests or agent can run anywhere that
-  reaches it, and drive the browser there.
-
-It doesn't replace a rule checker, and it covers neither VoiceOver, TalkBack nor Orca. Check the
-[limitations](docs/usage/limitations.md) first.
-
 ## What the bridge provides
 
 - **Recorded speech** from NVDA or JAWS, one entry per spoken phrase, with timestamps.
@@ -120,63 +116,28 @@ nothing else; tests and agents usually run on a second machine (any OS).
 
 ### Set up the Windows VM
 
-No Windows VM yet? [Getting a Windows VM](docs/usage/vm-setup.md#getting-a-windows-vm).
-Working from a Mac, or over Remote Desktop? See [From a Mac](docs/usage/vm-setup.md#from-a-mac) and
-[Remote Desktop](docs/usage/vm-setup.md#remote-desktop).
-
-After step 1, the [setup script](docs/usage/vm-setup.md#setup-script) can do steps 2 and 3.
-
-1. Install Node.js ≥ 22.12 (`winget install OpenJS.NodeJS.LTS`). Then open a **new** PowerShell,
-   allow the scripts `npm` starts through
-   ([why, and alternatives](docs/usage/vm-setup.md#nodejs-in-powershell)) and check the version:
-
+1. **Install Node.js ≥ 22.12**. Open a **new** PowerShell window, allow `npm` scripts to run ([why & alternatives](docs/usage/vm-setup.md#nodejs-in-powershell)), and verify the version:
    ```powershell
    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
    node -v   # v22.12.0 or newer
    ```
 
-2. In an **administrator** prompt, install and register the socket voice, and open port 5151 only
-   for the machine that runs your tests or agent or opens the web UI (`<test-machine-ip>`), because the
-   port has [no authentication](#security). Behind NAT, that address differs from the machine's usual
-   one ([per hypervisor](docs/usage/vm-setup.md#networks-per-hypervisor)). If you only use the web UI on
-   the VM itself, leave out the firewall rule:
+2. **Run the setup script:** Use the [automated setup script](docs/usage/vm-setup.md#setup-script) to register the `sscEnglish` and `sscGerman` socket voices, configure the firewall for port `5151`, and install the bridge.
 
-   ```powershell
-   npm install -g text-to-socket-engine@0.0.3
-   text-to-socket-engine-register
-   New-NetFirewallRule -DisplayName "screenreader-speech-capture" `
-     -Direction Inbound -Protocol TCP -LocalPort 5151 -Action Allow -Profile Any `
-     -RemoteAddress <test-machine-ip>
-   ```
-
-   This registers one English voice, `textToSocketVoice`. In the same prompt, replace it with the voices
-   `sscEnglish` and `sscGerman` ([commands](docs/usage/vm-setup.md#install); the setup script does this
-   for you).
-
-3. In a **normal** (non-elevated) prompt, install the bridge, pinned to a version
-   (`npm view @screenreader-speech-capture/bridge version` prints the newest), and start it:
-
-   ```powershell
-   npm i -g @screenreader-speech-capture/bridge@<version>
-   screenreader-speech-capture-bridge
-   ```
-
-   The first start downloads Playwright and Chromium in the background, which takes a few minutes.
-4. Install NVDA or JAWS and select the socket voice: NVDA lists it as
+3. Install NVDA or JAWS and select the socket voice: NVDA lists it as
    **"Text To Socket 127.0.0.1:4449 (English)"** or **"… (German)"**, JAWS as **`sscEnglish`** or
    **`sscGerman`**
    ([names](docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws),
    [steps](docs/usage/vm-setup.md#screen-reader-setup)). **The screen reader goes silent**: this
    voice produces no audio. On a machine where you rely on speech,
    [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice).
-5. Press `Insert+T` (the screen reader reads the window title) and watch the text arrive in the web
+4. Press `Insert+T` (the screen reader reads the window title) and watch the text arrive in the web
    UI at <http://localhost:5151/ui/>.
 
 The [VM setup checklist](docs/usage/vm-setup.md#checklist) numbers these steps the same way and goes
 on with preparing the VM.
 
-Something different? The [VM setup](docs/usage/vm-setup.md) has the details (a German JAWS, the
-`npm warn install-scripts` line, the VM settings for unattended runs), and
+Something different? The [VM setup](docs/usage/vm-setup.md) has the details and
 [Troubleshooting](docs/usage/troubleshooting.md) the common problems.
 
 The VM is ready. Go on with [Playwright tests](#playwright-tests), the [web UI](#web-ui) or
@@ -249,13 +210,14 @@ On the machine that runs the tests:
    npx playwright test
    ```
 
-**Your own app:** `localhost` in that browser is the VM. For a dev server on the test machine, set
-this in the config's `use` ([other ways](docs/usage/playwright-mcp.md#reaching-the-app-under-test)):
+**Testing a local dev server:** Because the browser runs inside the Windows VM, `localhost` resolves to the VM itself—not your test machine. To let the VM's browser reach a dev server running on your test machine (e.g., `localhost:3000`), forward loopback traffic in `playwright.config.ts` ([other networking options](docs/usage/playwright-mcp.md#reaching-the-app-under-test)):
 
 ```ts
-use: { baseURL: 'http://localhost:3000', speechCaptureExposeNetwork: '<loopback>' },
+use: {
+  baseURL: 'http://localhost:3000',
+  speechCaptureExposeNetwork: '<loopback>', // tunnels the VM's localhost to your test machine
+},
 ```
-
 Already have a Playwright suite with fixtures of its own, such as a login?
 [Add the speech fixture to it](docs/usage/client.md#adding-it-to-an-existing-suite).
 
@@ -277,6 +239,8 @@ that is recorded.
 **To watch a test or an agent**, just open the page. Tests with the fixture and audits by the agent
 skills start a session of their own, and the page follows it. Don't start a session meanwhile: that
 [ends theirs](docs/usage/speech-capture.md#sessions).
+
+![The web UI's Monitor page: a session of a Playwright test](docs/usage/images/web-ui-test-monitor.png)
 
 **To try a page by hand:**
 
@@ -320,14 +284,16 @@ With [Claude Code](https://claude.com/claude-code), on the machine it runs on:
 
 | Skill | What it does |
 |---|---|
-| `screenreader-audit` | Tests a workflow by keyboard with NVDA or JAWS and reports what was announced |
+| [`screenreader-audit`](docs/usage/agents.md#testing-from-a-dossier) | Tests a workflow by keyboard with NVDA or JAWS and reports what was announced |
 | [`explorative-screenreader-test`](docs/usage/agents.md#exploring-by-ear-explorative-screenreader-test) | Explores a page by ear when there is no plan yet, and proposes workflows |
 | [`dossier-author`](docs/usage/agents.md#writing-dossiers-dossier-author) | Writes down with you what a page is for and how it is used, for later audits (from the plugin `app-dossier`, installed along) |
 | [`write-playwright-tests`](docs/usage/agents.md#tests-from-an-audit-write-playwright-tests) | Turns a finished audit into Playwright tests |
 | [`evaluate-as-blind-user`](docs/usage/agents.md#judging-a-transcript-evaluate-as-blind-user) | Judges the speech of a saved run as a listener |
 
 **Another agent?** It can use the same CLI and MCP server without the skills: [Agent setup](docs/usage/agents.md#setup)
-and [Agent loop](docs/usage/agents.md#agent-loop). More: [Agent skills](docs/usage/agents.md#agent-skill).
+and [Agent loop](docs/usage/agents.md#agent-loop). More: [Agent skills](docs/usage/agents.md#agent-skills).
+
+> The skills are still under development and might change.
 
 ## Documentation
 

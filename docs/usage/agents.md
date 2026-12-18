@@ -26,7 +26,7 @@ On the agent's machine, with the [VM set up](vm-setup.md#checklist):
    claude mcp add --transport http playwright-vm http://<vm-ip>:5151/playwright-mcp
    ```
 
-3. Optional: install the [agent skills](#agent-skill).
+3. Optional: install the [agent skills](#agent-skills).
 4. Restart the agent's session, then run the [preflight](#preflight).
 
 ## Preflight
@@ -156,7 +156,7 @@ next is in the skill's
 [failure table](../../packages/client/skills/references/when-a-step-fails.md)
 ([flow](flows/agents.md#recovering-from-a-silent-step)).
 
-## Agent skill
+## Agent skills
 
 The client package folder holds an agent skill in the [Claude Code skill format](https://docs.claude.com/en/docs/claude-code/skills):
 
