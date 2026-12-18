@@ -67,11 +67,11 @@ outside the bridge's range is its `400` (`BridgeHttpError`).
 
 No time option carries a unit in its name.
 
-A `timeout` is how long the call waits for speech (`waitForReady`: for the bridge), not a limit on
-the whole call. Every request to the bridge has its own limit, mostly 10 s (input:
-[Input requests](#input-requests)), and a wait makes some besides the waiting: one read
-[before it says no](#before-a-wait-says-no), for example. To bound the call, [cancel](#cancelling)
-it.
+`waitForReady`'s `timeout` limits the call: a probe still open then is cut off (each gets at least
+1 s). A wait's `timeout` is how long it waits for speech, not a limit on the whole call. Every
+request to the bridge has its own limit, mostly 10 s (input: [Input requests](#input-requests)), and
+a wait makes some besides the waiting: one read [before it says no](#before-a-wait-says-no), for
+example. To bound the call, [cancel](#cancelling) it.
 
 ## Cancelling
 
@@ -157,7 +157,8 @@ stop();
 - `onError(error, { retrying })`: `retrying: true` for a lost connection or an
   exception thrown by a callback (the feed goes on; an `async` callback's rejection counts too,
   but the feed doesn't wait for its promise); `retrying: false` when the feed has stopped for good
-  (`IncompatibleBridgeError`, an HTTP `4xx`, an invalid bridge URL).
+  (`IncompatibleBridgeError`, an HTTP `4xx` except `408` and `429`, an invalid bridge URL). Without
+  `onError`, a feed that stops for good is warned about on the console.
 
 ## Waiting for speech that comes late
 

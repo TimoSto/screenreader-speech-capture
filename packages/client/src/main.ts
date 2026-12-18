@@ -151,7 +151,13 @@ export class SpeechCaptureClient implements SpeechCapture, NativeInput, Playwrig
       }),
     });
     const cursor = new SpeechCursor();
-    this.#service = new SpeechCaptureService({ api, clock, cursor });
+    this.#service = new SpeechCaptureService({
+      api,
+      clock,
+      cursor,
+      // Not `warnOnce`: every subscription that dies says so.
+      warn: (message) => console.warn(`screenreader-speech-capture: ${message}`),
+    });
     this.#input = new NativeInputService({
       api,
       cursor,

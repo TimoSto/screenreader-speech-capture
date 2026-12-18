@@ -125,7 +125,9 @@ export interface RecordOptions extends Pick<SilenceOptions, 'quietFor' | 'timeou
 }
 
 export interface ReadyOptions extends CallOptions {
-  /** Milliseconds. Default 120000. */
+  /**
+   * Milliseconds. Default 120000. A probe still open then is cut off; each gets at least 1 s.
+   */
   timeout?: number | undefined;
 }
 
@@ -147,7 +149,8 @@ export interface OnSpeechOptions {
    * A problem with the feed. With `retrying: true` the feed goes on: it reconnects by itself
    * (a lost connection) or the error came from one of the callbacks, thrown or, for an `async`
    * one, rejected with. With `retrying: false` it
-   * has stopped for good (`IncompatibleBridgeError`, an HTTP `4xx`, an invalid bridge URL).
+   * has stopped for good (`IncompatibleBridgeError`, an HTTP `4xx` except `408` and `429`, an
+   * invalid bridge URL); without `onError` it warns about that.
    */
   onError?: ((error: Error, info: { retrying: boolean }) => void) | undefined;
 }

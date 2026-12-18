@@ -5,6 +5,8 @@ import type { BridgeApi, SpeechFeedEvent } from '../ports/out/bridge-api.js';
 
 export interface LiveFeedDeps {
   api: Pick<BridgeApi, 'speechFeed'>;
+  /** Where a feed that stops for good is reported if nobody else listens. */
+  warn: (message: string) => void;
 }
 
 type Listener = (entry: SpeechEntry) => void;
@@ -87,6 +89,10 @@ class LiveFeed {
 
   #report(error: unknown, retrying: boolean): void {
     if (this.#signal.aborted) return;
+    if (!retrying && this.#options.onError === undefined) {
+      this.#deps.warn(`the live speech feed stopped: ${toError(error).message}`);
+      return;
+    }
     guard(
       () => this.#options.onError?.(toError(error), { retrying }),
       () => {

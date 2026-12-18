@@ -13,6 +13,7 @@ function setup(status = 'passed', markFailures = true) {
     api,
     clock: new FakeClock(),
     cursor: new SpeechCursor(),
+    warn: () => undefined,
   });
   const attachments: string[] = [];
   const testInfo: TestInfoLike = {

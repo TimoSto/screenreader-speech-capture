@@ -80,6 +80,17 @@ export class FakeClock implements Clock {
 }
 
 /**
+ * A {@link FakeClock} on which a sleep cancelled right away takes no time: for code that runs a
+ * time limit beside a request.
+ */
+export class CancellableClock extends FakeClock {
+  override async sleep(ms: number, signal?: AbortSignal): Promise<void> {
+    await new Promise((resolve) => setImmediate(resolve));
+    return super.sleep(ms, signal);
+  }
+}
+
+/**
  * Virtual time that moves only when the test calls {@link advance}: for code whose timers must not
  * fire on their own, like the live feed's watchdog, while it waits for real I/O.
  * ({@link FakeClock} lets the time jump to the end of every sleep at once.)

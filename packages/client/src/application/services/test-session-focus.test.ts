@@ -9,7 +9,12 @@ describe('TestSessionService.drainFocus', () => {
     const api = new FakeBridgeApi();
     const clock = new FakeClock();
     api.clock = clock;
-    const speech = new SpeechCaptureService({ api, clock, cursor: new SpeechCursor() });
+    const speech = new SpeechCaptureService({
+      api,
+      clock,
+      cursor: new SpeechCursor(),
+      warn: () => undefined,
+    });
     const warn = vi.fn<(message: string) => void>();
     const sessions = new TestSessionService({ speech, warn });
     return { api, clock, speech, warn, sessions };

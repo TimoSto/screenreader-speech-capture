@@ -461,6 +461,15 @@ describe('FetchBridgeApi requests', () => {
     expect((await api(fetch).status()).bridge.apiVersion).toBe('1.0');
   });
 
+  it('ends the live feed at once on a bridge of another major version', async () => {
+    const { fetch, calls } = fakeFetch(
+      () => new Response('', { headers: { 'x-sr-speech-api-version': '2.0' } }),
+    );
+    const feed = api(fetch).speechFeed({ after: 0, signal: new AbortController().signal });
+    await expect(feed.next()).rejects.toBeInstanceOf(IncompatibleBridgeError);
+    expect(calls).toHaveLength(1);
+  });
+
   it('reconnects with Last-Event-ID when the live feed goes silent', async () => {
     const clock = new ManualClock();
     const { fetch, lastEventIds, push } = openFeed();

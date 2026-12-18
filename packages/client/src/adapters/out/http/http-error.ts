@@ -21,6 +21,8 @@ function kindOf(status: number, code: string): BridgeErrorKind {
   if (code === INVALID_RESPONSE) return 'invalid-response';
   if (status === 404 || code === 'NOT_FOUND') return 'not-found';
   if (code === 'INPUT_DISABLED') return 'input-disabled';
+  // A proxy's "not now": the same request can work a moment later.
+  if (status === 408 || status === 429) return 'unavailable';
   if (status >= 400 && status < 500) return 'rejected';
   return status === 503 ? 'unavailable' : 'failed';
 }
