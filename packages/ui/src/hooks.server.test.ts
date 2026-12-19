@@ -4,7 +4,8 @@ import { handle, handleError } from './hooks.server.js';
 type Event = Parameters<typeof handle>[0]['event'];
 
 async function run(headers: Record<string, string>, fetch: typeof globalThis.fetch) {
-  const event = { request: new Request('http://ui/ui/', { headers }), fetch, locals: {} };
+  const request = new Request('http://ui/ui/', { headers });
+  const event = { request, route: { id: '/' }, fetch, locals: {} };
   await handle({
     event: event as unknown as Event,
     resolve: () => Promise.resolve(new Response('ok')),
@@ -26,6 +27,48 @@ describe('handle', () => {
     });
     await expect(locals.bridge.status()).rejects.toMatchObject({ status: 502 });
     expect(requested).toEqual([expect.stringMatching(/\/api\/v1\/status$/)]);
+  });
+});
+
+describe('writes to the API routes', () => {
+  async function status(
+    init: RequestInit,
+    { route = '/api/input/keys', url = 'http://ui:5151/ui/api/input/keys' } = {},
+  ): Promise<number> {
+    const request = new Request(url, init);
+    const event = { request, url: new URL(url), route: { id: route }, fetch, locals: {} };
+    const response = await handle({
+      event: event as unknown as Event,
+      resolve: () => Promise.resolve(new Response('ok')),
+    });
+    return response.status;
+  }
+  const json = { 'content-type': 'application/json; charset=utf-8' };
+
+  it("takes JSON from the UI's own origin and from a client that sends no Origin", async () => {
+    const own = { ...json, origin: 'http://ui:5151' };
+    expect(await status({ method: 'POST', body: '{}', headers: own })).toBe(200);
+    expect(await status({ method: 'PUT', body: '{}', headers: json })).toBe(200);
+    expect(await status({ method: 'DELETE', headers: { origin: 'http://ui:5151' } })).toBe(200);
+  });
+
+  it('refuses a foreign Origin, also without a body', async () => {
+    const headers = { ...json, origin: 'http://evil.example' };
+    expect(await status({ method: 'POST', body: '{}', headers })).toBe(403);
+    expect(await status({ method: 'POST', headers: { origin: 'null' } })).toBe(403);
+    expect(await status({ method: 'DELETE', headers: { origin: 'http://ui:8080' } })).toBe(403);
+  });
+
+  it('refuses a body that is not JSON', async () => {
+    for (const body of ['{}', new Blob(['{}'])]) {
+      expect(await status({ method: 'POST', body })).toBe(415);
+    }
+  });
+
+  it('leaves reads and pages alone', async () => {
+    const headers = { origin: 'http://evil.example' };
+    expect(await status({ method: 'GET', headers })).toBe(200);
+    expect(await status({ method: 'POST', headers }, { route: '/settings' })).toBe(200);
   });
 });
 

@@ -8,8 +8,33 @@ export const handle: Handle = ({ event, resolve }) => {
   event.locals.local = event.request.headers.get(LOCAL_HEADER) === '1';
   // Built once per request and with its `fetch`, so routes and loads share one way to the bridge.
   event.locals.bridge = bridgeApiFromEnv(event.fetch);
-  return resolve(event);
+  return refusedWrite(event) ?? resolve(event);
 };
+
+const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * Why a write to one of the BFF's routes is not taken. Such a route presses keys or changes the
+ * bridge, and the BFF calls the bridge in its own name, so the bridge can't see that a foreign page
+ * asked. SvelteKit's own CSRF check covers form bodies only, and none at all under `vite dev`.
+ * A body has to be JSON, which no page can send across origins without a preflight; an `Origin`,
+ * if any, has to be the UI's own (docs/usage/security.md#host-and-origin).
+ */
+function refusedWrite({ request, route, url }: Parameters<Handle>[0]['event']): Response | null {
+  if (route.id?.startsWith('/api/') !== true || READS.has(request.method)) return null;
+  const origin = request.headers.get('origin');
+  if (origin !== null && origin !== url.origin) {
+    return refusal(403, `Requests from origin "${origin}" are not allowed`);
+  }
+  const type = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
+  if (request.body !== null && type !== 'application/json') {
+    return refusal(415, 'The body has to be application/json');
+  }
+  return null;
+}
+
+/** As `error()` answers, which `handle` may not use for a route's request. */
+const refusal = (status: number, message: string) => Response.json({ message }, { status });
 
 /**
  * An unexpected error (`kind: 'unknown'`: not one thrown with `error()`, not SvelteKit's own such

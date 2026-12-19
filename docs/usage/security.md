@@ -75,7 +75,8 @@ bridge, or send a form to it. The bridge refuses both with `403 FORBIDDEN`:
   `/playwright-mcp` this holds for **every** request, reads and WebSocket handshakes included: a
   page may open a WebSocket to any address, and MCP answers reads with an event stream. Clients
   outside a browser (the test client, Playwright, MCP clients, `curl`) send no `Origin` and are
-  not affected.
+  not affected. The web UI's own routes (`/ui/api/…`) check writes too: a foreign `Origin` is
+  refused with `403`, a body that isn't `application/json` with `415`.
 - **Fetch site:** a page can also make the browser send a read without any `Origin`, for example
   `<img src="http://127.0.0.1:5151/api/v1/speech/wait?regex=…">`. The page never sees the answer,
   but the bridge would still do the work: a regular expression such as `(.*)*!` blocks it for
