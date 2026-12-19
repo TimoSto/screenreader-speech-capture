@@ -808,6 +808,11 @@ of the state (which counts reset when, restarting or giving up) are the domain's
 `SupervisedService` in the application holds readiness, the timers and the generations that make
 older callbacks do nothing; the processes are behind the `ProcessRunner` out-port.
 
+A failed install is retried without end, apart from the crash limit: a bridge started at logon may
+be there before the network, and restarting the bridge to try again drops the recorded speech. The
+price is that a permanent cause (a version that does not exist, no npm) is retried for ever too, at
+most every 10 minutes. The state stays `crashed`, so `failed` still means that the bridge gave up.
+
 ## Services stay where they hold a rule
 
 A service that only forwards calls has no reason to exist: `CaptureService` just passed each call

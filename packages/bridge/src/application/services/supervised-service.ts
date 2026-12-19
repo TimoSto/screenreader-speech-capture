@@ -35,8 +35,8 @@ export const READY_TIMEOUT_MS = 60_000;
 
 /**
  * Runs one child service (docs/usage/operations.md#child-service-crashes): prepare, spawn, wait for
- * its port, restart after a crash with a growing delay, give up after too many crashes in a row,
- * and end the whole process tree on stop.
+ * its port, restart after a crash with a growing delay, give up after too many crashes in a row
+ * (a failing preparation is retried without end), and end the whole process tree on stop.
  */
 export class SupervisedService implements ProcessSupervisor {
   /** The rules of the state: what follows which event, and which counts reset when. */
@@ -67,8 +67,8 @@ export class SupervisedService implements ProcessSupervisor {
   }
 
   start(): Promise<void> {
-    // Already running: nothing changes state, so waiting would never end.
-    if (this.#run.state === 'running') return Promise.resolve();
+    // Settled with nothing to start (running, or a preparation that keeps failing): don't wait.
+    if (this.#run.settled && !this.#run.startable) return Promise.resolve();
     const settled = new Promise<void>((resolve) => this.#waiters.push(resolve));
     if (this.#run.startable) this.#launch('start');
     return settled;
@@ -135,19 +135,12 @@ export class SupervisedService implements ProcessSupervisor {
     this.#launchedAt = this.#now();
     logger.info(`starting ${name} ${settings.version}`);
 
-    const failed = (how: string, error: unknown) => {
-      if (!current()) return;
-      const message = errorMessage(error);
-      const cause = `${how}: ${message}`;
-      logger.error(`${name} ${cause}`);
-      this.#crashed(null, 'failed to start', cause);
-    };
-
     const launched = runner
       .prepare(settings, abort.signal)
       .then(
         async (spawn) => {
           if (!current()) return;
+          this.#apply(this.#run.prepared());
           // If something already listens on the port (an orphan of an earlier run, another
           // program), the port check would report our child as ready while the child dies of
           // EADDRINUSE. So refuse to start.
@@ -162,10 +155,17 @@ export class SupervisedService implements ProcessSupervisor {
           }
           if (current()) this.#watch(spawn(), settings, generation, abort.signal);
         },
-        (error: unknown) => failed('could not be prepared', error),
+        (error: unknown) => {
+          if (current()) this.#prepareFailed(`could not be prepared: ${errorMessage(error)}`);
+        },
       )
       // `spawn` throws at once for some failures. Left unhandled, that would end the bridge.
-      .catch((error: unknown) => failed('could not be started', error));
+      .catch((error: unknown) => {
+        if (!current()) return;
+        const cause = `could not be started: ${errorMessage(error)}`;
+        logger.error(`${name} ${cause}`);
+        this.#crashed(null, 'failed to start', cause);
+      });
     this.#track(launched);
   }
 
@@ -239,9 +239,31 @@ export class SupervisedService implements ProcessSupervisor {
     return false;
   }
 
+  #prepareFailed(cause: string): void {
+    const { name, logger, policy } = this.#deps;
+    const failure = this.#run.prepareFailed(cause, policy);
+    if (failure === undefined) return;
+    const { run, delayMs } = failure;
+    logger.error(
+      `${name} ${cause}, attempt ${run.prepareFailuresInRow}, next in ${formatDelay(delayMs)}`,
+    );
+    this.#apply(run);
+    this.#restartAfter(delayMs);
+  }
+
+  #restartAfter(delayMs: number): void {
+    void this.#deps.clock.sleep(delayMs, this.#abort?.signal).then(
+      () => {
+        this.#launch('restart');
+      },
+      // Stopped meanwhile.
+      () => undefined,
+    );
+  }
+
   /** `what` goes to the log, `cause` to the status. */
   #crashed(code: number | null, what: string, cause = what): void {
-    const { name, logger, clock, policy } = this.#deps;
+    const { name, logger, policy } = this.#deps;
     const crash = this.#run.crashed(code, cause, this.#now(), policy);
     if (crash === undefined) return;
     const { run, decision } = crash;
@@ -258,13 +280,7 @@ export class SupervisedService implements ProcessSupervisor {
       `${name} ${what}, restart ${run.restarts + 1} in ${formatDelay(decision.delayMs)}`,
     );
     this.#apply(run);
-    void clock.sleep(decision.delayMs, this.#abort?.signal).then(
-      () => {
-        this.#launch('restart');
-      },
-      // Stopped meanwhile.
-      () => undefined,
-    );
+    this.#restartAfter(decision.delayMs);
   }
 
   #now(): number {

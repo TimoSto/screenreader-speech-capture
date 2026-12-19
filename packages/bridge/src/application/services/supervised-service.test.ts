@@ -89,15 +89,85 @@ describe('SupervisedService', () => {
     expect(service.pid()).toBeNull();
   });
 
-  it('counts a failed preparation as a crash', async () => {
-    const { service, clock, start } = setup((runner) => {
+  describe('a preparation that fails', () => {
+    const offline = (runner: FakeProcessRunner) => {
       runner.failPrepare = new Error('npm failed');
+    };
+
+    it('is tried again without end, and recovers', async () => {
+      const { service, runner, clock, logger, start } = setup(offline);
+      await start();
+      await clock.advance(60 * 60_000);
+      expect(service.status()).toMatchObject({
+        state: 'crashed',
+        exitCode: null,
+        lastError: 'could not be prepared: npm failed',
+      });
+      expect(logger.lines).toContain(
+        'error playwright could not be prepared: npm failed, attempt 1, next in 1 s',
+      );
+      runner.failPrepare = undefined;
+      await clock.advance(RESTART_POLICY.prepareMaxDelayMs + 200);
+      expect(service.status().state).toBe('running');
     });
-    await start();
-    await clock.advance(60_000);
-    expect(service.status()).toMatchObject({
-      state: 'failed',
-      lastError: 'could not be prepared: npm failed',
+
+    it('releases start() at the 5th failure, and a later start() at once', async () => {
+      const { service, runner, clock, start } = setup(offline);
+      const settled = settle((await start()).settled);
+      await clock.advance(14_999);
+      expect(settled.done).toBe(false);
+      await clock.advance(1);
+      expect(settled.done).toBe(true);
+      const again = settle(service.start());
+      await clock.advance(0);
+      expect(again.done).toBe(true);
+      expect(runner.prepared).toHaveLength(5);
+    });
+
+    it('leaves a later crash its full budget once it was stuck', async () => {
+      const { service, runner, clock, logger, start } = setup();
+      runner.opensPort = false;
+      await start();
+      for (let crash = 0; crash < 4; crash++) {
+        if (crash === 3) offline(runner);
+        runner.processes.at(-1)!.end({ code: 1 });
+        await clock.advance(30_000);
+      }
+      runner.failPrepare = undefined;
+      runner.opensPort = true;
+      // Long enough for the next attempt, too short to count as a stable run.
+      await clock.advance(10_000);
+      expect(service.status().state).toBe('running');
+      runner.processes.at(-1)!.end({ code: 1 });
+      await clock.advance(0);
+      expect(logger.lines.at(-1)).toContain('exited with code 1, restart');
+      expect(service.status().state).toBe('crashed');
+    });
+
+    it.each([
+      ['a busy port', (runner: FakeProcessRunner) => void (runner.portHeld = true)],
+      [
+        'a spawn that throws',
+        (runner: FakeProcessRunner) => void (runner.failSpawn = new Error('bad argument')),
+      ],
+    ])('leaves %s after it under the crash limit', async (_name, breakIt) => {
+      const { service, runner, clock, start } = setup(offline);
+      await start();
+      await clock.advance(60_000);
+      breakIt(runner);
+      runner.failPrepare = undefined;
+      await clock.advance(RESTART_POLICY.prepareMaxDelayMs);
+      expect(service.status().state).toBe('failed');
+    });
+
+    it('is not tried again after stop(), and a new start() launches once', async () => {
+      const { service, runner, clock, start } = setup(offline);
+      await start();
+      await service.stop();
+      await clock.advance(60_000);
+      expect(runner.prepared).toHaveLength(1);
+      await start();
+      expect(runner.prepared).toHaveLength(2);
     });
   });
 
@@ -362,6 +432,7 @@ describe('SupervisedService', () => {
       maxDelayMs: 30_000,
       stableMs: 5000,
       maxCrashesInRow: 2,
+      prepareMaxDelayMs: 4000,
     };
 
     /** Runs, crashes at once, restarts after the delay and runs again. */

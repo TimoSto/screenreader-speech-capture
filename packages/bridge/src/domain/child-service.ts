@@ -80,6 +80,11 @@ export interface RestartPolicy {
   readonly stableMs: number;
   /** This many crashes in a row and the service is `failed`. */
   readonly maxCrashesInRow: number;
+  /**
+   * Longest delay between the attempts of a preparation that keeps failing. It never gives up: the
+   * cause, such as a network that is not up yet, goes away by itself more often than not.
+   */
+  readonly prepareMaxDelayMs: number;
 }
 
 export const RESTART_POLICY: RestartPolicy = {
@@ -87,6 +92,7 @@ export const RESTART_POLICY: RestartPolicy = {
   maxDelayMs: 30_000,
   stableMs: 60_000,
   maxCrashesInRow: 5,
+  prepareMaxDelayMs: 10 * 60_000,
 };
 
 export type CrashDecision =
@@ -115,6 +121,8 @@ interface ServiceRunFields {
   readonly exitCode: number | null;
   readonly lastError: string | null;
   readonly crashesInRow: number;
+  readonly prepareFailuresInRow: number;
+  readonly prepareStuck: boolean;
   readonly runningSince: number | null;
 }
 
@@ -133,6 +141,10 @@ export class ServiceRun implements ServiceRunFields {
   readonly exitCode: number | null;
   readonly lastError: string | null;
   readonly crashesInRow: number;
+  /** Failed preparations since one last succeeded. They don't count as crashes. */
+  readonly prepareFailuresInRow: number;
+  /** As many preparations have failed as crashes make a service give up. */
+  readonly prepareStuck: boolean;
   /** When the port opened in the current run, `null` before and after. */
   readonly runningSince: number | null;
 
@@ -143,6 +155,8 @@ export class ServiceRun implements ServiceRunFields {
     this.exitCode = fields.exitCode;
     this.lastError = fields.lastError;
     this.crashesInRow = fields.crashesInRow;
+    this.prepareFailuresInRow = fields.prepareFailuresInRow;
+    this.prepareStuck = fields.prepareStuck;
     this.runningSince = fields.runningSince;
   }
 
@@ -154,6 +168,8 @@ export class ServiceRun implements ServiceRunFields {
       exitCode: null,
       lastError: null,
       crashesInRow: 0,
+      prepareFailuresInRow: 0,
+      prepareStuck: false,
       runningSince: null,
     });
   }
@@ -163,9 +179,13 @@ export class ServiceRun implements ServiceRunFields {
     return this.state === 'stopped' || this.state === 'failed';
   }
 
-  /** What a caller waiting for the service to settle is released by (a crash is not final). */
+  /**
+   * What a caller waiting for the service to settle is released by. A crash is not final, but a
+   * preparation that keeps failing is not waited for: it may take for ever.
+   */
   get settled(): boolean {
-    return this.state === 'running' || this.state === 'failed' || this.state === 'stopped';
+    if (this.state === 'crashed') return this.prepareStuck;
+    return this.state !== 'starting';
   }
 
   #with(changes: Partial<ServiceRunFields>): ServiceRun {
@@ -185,8 +205,40 @@ export class ServiceRun implements ServiceRunFields {
       exitCode: null,
       lastError: null,
       crashesInRow: 0,
+      prepareFailuresInRow: 0,
+      prepareStuck: false,
       runningSince: null,
     });
+  }
+
+  /** The preparation succeeded: what follows is the process, which counts its crashes. */
+  prepared(): ServiceRun {
+    if (this.state !== 'starting') return this;
+    return this.#with({ prepareFailuresInRow: 0, prepareStuck: false });
+  }
+
+  /**
+   * The preparation failed. It is tried again after a delay that doubles up to
+   * `prepareMaxDelayMs`, without end. Once it is stuck, the crashes before it are forgotten.
+   * `undefined` when no preparation could have failed.
+   */
+  prepareFailed(
+    cause: string,
+    policy: RestartPolicy = RESTART_POLICY,
+  ): { readonly run: ServiceRun; readonly delayMs: number } | undefined {
+    if (this.state !== 'starting') return undefined;
+    const failures = this.prepareFailuresInRow + 1;
+    const stuck = failures >= policy.maxCrashesInRow;
+    const run = this.#with({
+      state: 'crashed',
+      exitCode: null,
+      lastError: cause,
+      crashesInRow: stuck ? 0 : this.crashesInRow,
+      prepareFailuresInRow: failures,
+      prepareStuck: stuck,
+    });
+    const delayMs = Math.min(policy.baseDelayMs * 2 ** (failures - 1), policy.prepareMaxDelayMs);
+    return { run, delayMs };
   }
 
   /** The launch after the delay of a crash. The last error stays until the next start. */
@@ -202,7 +254,7 @@ export class ServiceRun implements ServiceRunFields {
   }
 
   /**
-   * The process ended, or never started. `cause` is what the status says. The decision says whether
+   * The process ended, or could not be spawned. `cause` is what the status says. The decision says whether
    * it restarts after a delay (`crashed`) or gives up (`failed`). The restart itself is counted by
    * `restarted()`, once the delay is over. `undefined` when no process could have ended: the service
    * is stopped, has given up, or waits to restart.
