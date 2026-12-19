@@ -54,6 +54,14 @@
   let startOpen = $state(false);
   let endOpen = $state(false);
   let clearAllOpen = $state(false);
+  let headingElement = $state<HTMLElement>();
+
+  // Runs again on the dialog's `closed` event, the first moment the heading can take the focus.
+  // A disabled button can't have it back, and it would fall to the page.
+  function closeClearAll(): void {
+    clearAllOpen = false;
+    if (!speechPresent) headingElement?.focus();
+  }
 
   // The question is about the session that was current when it was asked: it is withdrawn once
   // another session, or none, is current (docs/usage/web-ui.md#context-pane). Read through a
@@ -106,7 +114,15 @@
         <md-icon aria-hidden="true">{collapsed ? 'left_panel_open' : 'left_panel_close'}</md-icon>
       </md-icon-button>
     {/if}
-    <h2 id="sessions-heading" class:visually-hidden={collapsed}>Sessions</h2>
+    <!-- Takes the focus when "Clear all speech" left its button disabled (`closeClearAll`). -->
+    <h2
+      id="sessions-heading"
+      class:visually-hidden={collapsed}
+      tabindex="-1"
+      bind:this={headingElement}
+    >
+      Sessions
+    </h2>
     {#if !collapsed}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <md-icon-button
@@ -194,7 +210,7 @@
   {endedSessions}
   live={currentId !== null}
   onClear={onClearAll}
-  onClose={() => (clearAllOpen = false)}
+  onClose={closeClearAll}
 />
 
 <style>

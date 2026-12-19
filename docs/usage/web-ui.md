@@ -138,7 +138,12 @@ The main area. It shows the entries of the selected session, oldest first, newes
   while following the current session, so a confirmation never hits another one.
 - When **Clear speech** leaves its button disabled, or **Delete session** takes its button away
   with the session, the focus goes to the log's heading, which says which log is shown, instead of
-  falling to the page. After **Cancel** it goes back to the button.
+  falling to the page. After **Cancel** it goes back to the button. **Clear all speech** does the
+  same with the "Sessions" heading.
+- While a confirmed action runs, **Cancel**, Escape and a click outside don't close its dialog,
+  since the action can't be called off. It still closes when its question no longer applies. A
+  request that gets no answer is given up after 30 seconds, and the dialog says so; the action may
+  still have happened.
 
 Planned, not implemented yet *(planned, [M5](../ROADMAP.md#m5-web-ui-))*:
 

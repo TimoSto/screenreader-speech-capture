@@ -235,6 +235,16 @@ describe('SpeechLog', () => {
     await vi.waitFor(() => expect(onClear).toHaveBeenCalledOnce());
   });
 
+  it('says that the session keeps running only when clearing a session', async () => {
+    const screen = await render(SpeechLog, props({ canMark: false, canClear: true }));
+    await page.getByRole('button', { name: 'Clear speech' }).click();
+    await expect.element(page.getByText(/session keeps running/)).toBeInTheDocument();
+    await screen.rerender({ scope: 'none', heading: 'Records outside sessions' });
+    await page.getByRole('button', { name: 'Clear speech' }).click();
+    await expect.element(page.getByText(/speech of Records outside sessions/)).toBeVisible();
+    expect(page.getByText(/session keeps running/).elements()).toHaveLength(0);
+  });
+
   it('shows the message when the speech cannot be cleared', async () => {
     const onClear = vi.fn(() => Promise.reject(new Error('The bridge is not reachable')));
     await render(SpeechLog, props({ canMark: false, canClear: true, onClear }));

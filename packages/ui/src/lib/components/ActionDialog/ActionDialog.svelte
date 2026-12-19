@@ -42,9 +42,19 @@
 
   let failure = $state('');
   let busy = $state(false);
+  /** Which opening the running action belongs to. */
+  let opening = 0;
 
   $effect(() => {
     if (open) failure = '';
+  });
+
+  // The caller can withdraw the dialog while its action runs. The next question starts fresh then,
+  // and the late answer no longer touches it.
+  $effect.pre(() => {
+    if (open) return;
+    opening++;
+    busy = false;
   });
 
   async function submit(event: SubmitEvent): Promise<void> {
@@ -52,14 +62,26 @@
     if (busy || validate?.() === false) return;
     failure = '';
     busy = true;
+    const asked = opening;
     try {
       await onConfirm();
-      onClose();
+      if (asked === opening) onClose();
     } catch (cause) {
-      failure = cause instanceof Error ? cause.message : failureMessage;
+      if (asked === opening) failure = cause instanceof Error ? cause.message : failureMessage;
     } finally {
-      busy = false;
+      if (asked === opening) busy = false;
     }
+  }
+
+  // A running action can't be called off, so the dialog stays until it has answered: closed, it
+  // would let the action happen anyway and hide its failure.
+  function cancel(): void {
+    if (!busy) onClose();
+  }
+
+  /** Escape: stopped at the key, as Chromium closes on a second one despite a refused `cancel`. */
+  function holdEscape(event: KeyboardEvent): void {
+    if (busy && event.key === 'Escape') event.preventDefault();
   }
 
   /**
@@ -76,7 +98,14 @@
   }
 </script>
 
-<md-dialog {open} type={question ? 'alert' : undefined} onclosed={onClose}>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<md-dialog
+  {open}
+  type={question ? 'alert' : undefined}
+  oncancel={(event: Event) => busy && event.preventDefault()}
+  onkeydown={holdEscape}
+  onclosed={onClose}
+>
   <div slot="headline">{headline}</div>
   <!-- `none`: Chromium makes a landmark of a form, which the screen reader announces on entering
        the first field. The dialog names what it is about, as the Settings sections do. -->
@@ -93,7 +122,9 @@
   </form>
   <div slot="actions">
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <md-text-button type="button" onclick={onClose}>Cancel</md-text-button>
+    <md-text-button type="button" soft-disabled={busy ? true : undefined} onclick={cancel}>
+      Cancel
+    </md-text-button>
     <!-- Soft-disabled: a disabled button would drop the focus it has after a click. -->
     <md-text-button type="submit" form={formId} soft-disabled={busy ? true : undefined}>
       {confirmLabel}
