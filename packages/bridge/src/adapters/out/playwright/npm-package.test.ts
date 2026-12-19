@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -131,5 +131,118 @@ describe('ensureNpmPackage', () => {
 
     expect(existsSync(dead)).toBe(false);
     expect(existsSync(live)).toBe(true);
+  });
+
+  const fsError = (code: string) => Object.assign(new Error(`${code}: rename`), { code });
+  const version = () => path.join(cacheRoot, '1.2.3');
+  /** A version folder that is there but lacks the entry file. */
+  const damage = async () => {
+    await mkdir(path.join(version(), 'node_modules'), { recursive: true });
+    await writeFile(path.join(version(), 'left-over'), '');
+  };
+  /** `rename` that fails with `code` for the first `times` calls `when` picks. */
+  const failingRename = (code: string, times: number, when: (from: string) => boolean) => {
+    let left = times;
+    return (from: string, to: string) => {
+      if (when(from) && left > 0) {
+        left--;
+        return Promise.reject(fsError(code));
+      }
+      return rename(from, to);
+    };
+  };
+  const isNewInstall = (from: string) => from !== version() && !from.endsWith('-old');
+
+  it('replaces a version folder that lacks the entry', async () => {
+    await damage();
+    const { run } = fakeNpm();
+    const pkg = await ensureNpmPackage(options(run));
+    expect(existsSync(pkg.entry)).toBe(true);
+    expect(existsSync(path.join(version(), 'left-over'))).toBe(false);
+    expect(await readdir(cacheRoot)).toEqual(['1.2.3']);
+  });
+
+  it('keeps an install that appears while it sets the damaged folder aside', async () => {
+    await damage();
+    const { run, calls } = fakeNpm();
+    // "Another bridge" completes the version just before this one moves the folder away.
+    const move = async (from: string, to: string) => {
+      if (from === version()) await run('npm', ['@scope/tool@1.2.3'], { cwd: version() });
+      return rename(from, to);
+    };
+    const pkg = await ensureNpmPackage(options(run, { fs: { rename: move } }));
+    expect(existsSync(pkg.entry)).toBe(true);
+    expect(existsSync(path.join(version(), 'left-over'))).toBe(true);
+    expect(calls).toHaveLength(2);
+    expect(await readdir(cacheRoot)).toEqual(['1.2.3']);
+  });
+
+  it.each(['EPERM', 'EACCES', 'EBUSY'])('retries the rename after %s', async (code) => {
+    const { run, calls } = fakeNpm();
+    const move = failingRename(code, 2, isNewInstall);
+    const pkg = await ensureNpmPackage(
+      options(run, { fs: { rename: move }, renameDelaysMs: [0, 0] }),
+    );
+    expect(existsSync(pkg.entry)).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('gives up the rename after its last delay', async () => {
+    const { run } = fakeNpm();
+    const move = failingRename('EPERM', 3, isNewInstall);
+    await expect(
+      ensureNpmPackage(options(run, { fs: { rename: move }, renameDelaysMs: [0, 0] })),
+    ).rejects.toThrow('EPERM');
+    expect(await readdir(cacheRoot)).toEqual([]);
+  });
+
+  it('does not retry another rename error', async () => {
+    const { run } = fakeNpm();
+    const move = failingRename('ENOSPC', 1, isNewInstall);
+    await expect(
+      ensureNpmPackage(options(run, { fs: { rename: move }, renameDelaysMs: [0] })),
+    ).rejects.toThrow('ENOSPC');
+  });
+
+  it('stops waiting for a rename retry when aborted', async () => {
+    const { run } = fakeNpm();
+    const abort = new AbortController();
+    const move = () => {
+      setImmediate(() => abort.abort());
+      return Promise.reject(fsError('EPERM'));
+    };
+    await expect(
+      ensureNpmPackage(
+        options(run, {
+          fs: { rename: move },
+          renameDelaysMs: [60_000],
+          signal: abort.signal,
+        }),
+      ),
+    ).rejects.toThrow(/abort/i);
+  });
+
+  it('says so and fails when the damaged folder cannot be moved away', async () => {
+    await damage();
+    const { run } = fakeNpm();
+    const logger = new MemoryLogger();
+    const move = failingRename('EPERM', 9, (from) => from === version());
+    await expect(
+      ensureNpmPackage(options(run, { logger, fs: { rename: move }, renameDelaysMs: [0] })),
+    ).rejects.toThrow();
+    expect(logger.lines.join('\n')).toContain('could not move the damaged folder');
+  });
+
+  it('only warns about folders it cannot remove', async () => {
+    await mkdir(path.join(cacheRoot, '1.2.3.tmp-111-5'));
+    await damage();
+    const { run } = fakeNpm();
+    const logger = new MemoryLogger();
+    const remove = () => Promise.reject(fsError('EPERM'));
+    const pkg = await ensureNpmPackage(
+      options(run, { logger, fs: { rm: remove }, isAlive: () => false }),
+    );
+    expect(existsSync(pkg.entry)).toBe(true);
+    expect(logger.lines.filter((line) => line.includes('could not remove'))).not.toHaveLength(0);
   });
 });
