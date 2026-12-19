@@ -11,6 +11,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [One consumer per VM](#one-consumer-per-vm) ([#88](https://github.com/TimoSto/screenreader-speech-capture/pull/88))
 - [Child process trees are killed by the bridge, not the OS](#child-process-trees-are-killed-by-the-bridge-not-the-os) ([#130](https://github.com/TimoSto/screenreader-speech-capture/pull/130))
 - [The bridge is the single way in](#the-bridge-is-the-single-way-in) ([#114](https://github.com/TimoSto/screenreader-speech-capture/pull/114))
+- [No authentication](#no-authentication)
 - [Settings apply on the next start](#settings-apply-on-the-next-start) ([#139](https://github.com/TimoSto/screenreader-speech-capture/pull/139))
 - [A save starts from the file as it is now](#a-save-starts-from-the-file-as-it-is-now)
 - [A TCP port that can't be used is asked for, never picked](#a-tcp-port-that-cant-be-used-is-asked-for-never-picked) ([#442](https://github.com/TimoSto/screenreader-speech-capture/pull/442))
@@ -565,12 +566,12 @@ API on `http.host` (by default every interface), and MCP had its host check turn
 (`--allowed-hosts *`). The API checks `Host` and `Origin` against DNS rebinding and cross-site
 requests from the pages the VM's browser opens, but the far more powerful Playwright server
 (a browser under remote control) had no such check. Now one place applies one set of rules to all three,
-the firewall needs only one port, and the planned shared-secret token will have one place to go.
+and the firewall needs only one port.
 
 The paths are fixed, not secret. The loopback ports stay reachable from inside the VM, so a page
 in the VM's browser could still open a WebSocket to `127.0.0.1:3000` directly. A random path
-would hide that port only as long as nothing reveals it; the token is the real answer, and until
-then the bridge only claims to protect what goes through it.
+would hide that port only as long as nothing reveals it, and the bridge only claims to protect what
+goes through it.
 
 ## Cross-site reads are refused, user regexes are not limited
 
@@ -585,7 +586,7 @@ Two limits:
 
 - Browsers send `Sec-Fetch-*` only to potentially trustworthy URLs (HTTPS, loopback). On plain HTTP
   to a LAN address the header is missing and the check lets the request through, so this protects
-  loopback and nothing more; the shared-secret token is what closes the rest
+  loopback and nothing more; the rest stays open, as there is [no authentication](#no-authentication)
   ([#531](https://github.com/TimoSto/screenreader-speech-capture/issues/531)). Unit tests that set
   the header by hand can't show this, so `e2e/ui` tests the browser's own headers.
 - The rules are one per surface (`access.ts`: API, services, the UI's data routes, the UI's pages),
@@ -596,8 +597,7 @@ Two limits:
 
 The regex itself gets [no time limit](#a-waits-regex-is-not-sandboxed): that would need a worker
 or `vm` and a different failure mode for callers who write their own patterns. Whoever can still
-send one holds the input endpoints, which run programs on the VM. A token would make the regex a
-matter for authenticated callers only.
+send one holds the input endpoints, which run programs on the VM.
 
 ## The API contract is valibot schemas
 
@@ -1828,3 +1828,12 @@ ready is the app's own, and Playwright's assertions express it
 
 Look again if a suite that already waits for its app's ready state still fails without a quiet wait
 and passes with it, or if a second app needs one.
+
+## No authentication
+
+The bridge has no access token and none is planned. It is a development tool for isolated test VMs
+and networks, and the README and [Security](../usage/security.md) say what reaching its port
+allows. We don't expect anyone to run it with a token, so one would add setup to every client (the
+library, CLI, fixture, MCP and a login page in the web UI) without being used. Access is limited by
+the network: the firewall rule or a host-only network
+([#532](https://github.com/TimoSto/screenreader-speech-capture/issues/532)).
