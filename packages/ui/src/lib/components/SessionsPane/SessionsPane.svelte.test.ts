@@ -266,6 +266,17 @@ describe('SessionsPane', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(6);
   });
 
+  it('goes to the first and the last option with Home and End', async () => {
+    const onSelect = vi.fn();
+    await render(SessionsPane, props({ onSelect, onToggleCollapse: () => {} }));
+    await tabIntoList();
+    await userEvent.keyboard('{End}');
+    await expect.element(option(outside)).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    await expect.element(option(first)).toHaveFocus();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('stays one tab stop when the rows scroll and "Records outside sessions" is selected', async () => {
     const many = Array.from({ length: 20 }, (_, index) => session({ id: 20 - index }));
     const screen = await render(

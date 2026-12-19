@@ -50,6 +50,9 @@ describe('arrowNavigation', () => {
     focus('One');
     await userEvent.keyboard('{ArrowDown}');
     expect(focused()).toBe('Two');
+    // Home and End stay the page's.
+    await userEvent.keyboard('{End}{Home}');
+    expect(focused()).toBe('Two');
   });
 
   it('moves down and up across lists and stops at both ends', async () => {
