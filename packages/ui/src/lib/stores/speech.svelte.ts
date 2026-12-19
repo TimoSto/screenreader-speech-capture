@@ -9,8 +9,11 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
   let gaps = $state.raw<readonly number[]>([]);
   /** A gap that came before the next entry; the row it precedes has not arrived yet. */
   let gapPending = $state(false);
+  /** Older rows were dropped to keep the newest `MAX_ROWS`. */
+  let olderHidden = $state(false);
   let connection = $state<FeedState>('connecting');
   let close: (() => void) | null = null;
+  let shown: SessionScope | null = null;
 
   function stop(): void {
     close?.();
@@ -32,7 +35,34 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
       gapPending = false;
     }
     const next = [...entries, ...fresh];
+    if (next.length > MAX_ROWS) olderHidden = true;
     entries = next.length > MAX_ROWS ? next.slice(next.length - MAX_ROWS) : next;
+  }
+
+  function empty(): void {
+    entries = [];
+    gaps = [];
+    gapPending = false;
+    olderHidden = false;
+  }
+
+  function open(scope: SessionScope, live: boolean): () => void {
+    stop();
+    shown = scope;
+    empty();
+    connection = 'connecting';
+    close = feed.open(scope, live, {
+      onEntries: append,
+      onClear: empty,
+      onTruncated() {
+        // Nothing to mark before the first row, or twice in a row.
+        if (entries.length > 0) gapPending = true;
+      },
+      onState(state) {
+        connection = state;
+      },
+    });
+    return stop;
   }
 
   return {
@@ -45,6 +75,9 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
     get gapPending() {
       return gapPending;
     },
+    get olderHidden() {
+      return olderHidden;
+    },
     get connection() {
       return connection;
     },
@@ -54,28 +87,14 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
      * follows; an ended session is read once. After a reconnect the stream resumes where it left
      * off, and an entry seen twice is dropped. Returns the function that stops the stream.
      */
-    open(scope: SessionScope, live: boolean): () => void {
-      stop();
-      entries = [];
-      gaps = [];
-      gapPending = false;
-      connection = 'connecting';
-      close = feed.open(scope, live, {
-        onEntries: append,
-        onClear() {
-          entries = [];
-          gaps = [];
-          gapPending = false;
-        },
-        onTruncated() {
-          // Nothing to mark before the first row, or twice in a row.
-          if (entries.length > 0) gapPending = true;
-        },
-        onState(state) {
-          connection = state;
-        },
-      });
-      return stop;
+    open,
+
+    /**
+     * Opens the shown scope again, after it could not be loaded. `live` is asked anew: its session
+     * may have ended since.
+     */
+    retry(live: boolean): void {
+      if (shown !== null) open(shown, live);
     },
 
     /** Rejects with the reason; the table empties through the feed (the bridge's `clear` event). */

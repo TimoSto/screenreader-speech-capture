@@ -110,14 +110,14 @@ The main area. It shows the entries of the selected session, oldest first, newes
   shows "Connection lost, reconnecting…", which a screen reader announces, and the browser resumes with `Last-Event-ID`, so nothing
   is missed or shown twice. Once it is back, "Connected again." is announced, and goes away after a
   few seconds. If the stream is refused with an error, the browser doesn't try again:
-  the log says "The speech could not be loaded." Reload the page, or select another session and
-  back.
+  the log says "The speech could not be loaded." **Try again** loads it anew.
 - **While the log loads**, an empty one says "Loading the speech…".
 - **An ended session** can't get new entries, so it is read once with `GET /api/v1/speech?session=<id>`
   (in pages of 1000) and no stream is opened. If its entries all left the buffer, the log says so.
 - **Follow** scrolls to new entries automatically. Scrolling up pauses it, and a "Jump to latest"
   button resumes it; the button then goes away, and the focus goes to the log.
-- The log keeps the newest 5000 rows of the selected scope.
+- The log keeps the newest 5000 rows of the selected scope, and says above them when older ones are
+  left out.
 - **Add marker** (the bookmark button in the log's header) asks for a label and inserts a marker row
   (`POST /api/v1/markers`). The bridge files a marker under the current session, or outside any
   session when none is current, so the button is only shown in the current session and in "Records
