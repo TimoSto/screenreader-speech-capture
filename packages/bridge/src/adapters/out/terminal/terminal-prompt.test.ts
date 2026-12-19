@@ -1,6 +1,6 @@
 import { PassThrough } from 'node:stream';
 import { describe, expect, it } from 'vitest';
-import { TerminalPrompt } from './terminal-prompt.js';
+import { createTerminalPrompt, TerminalPrompt } from './terminal-prompt.js';
 
 function setup(options: { terminal?: boolean; signal?: AbortSignal } = {}) {
   const input = new PassThrough();
@@ -25,6 +25,23 @@ function setup(options: { terminal?: boolean; signal?: AbortSignal } = {}) {
 
 /** Lets the prompt write its question and start reading. */
 const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+describe('createTerminalPrompt', () => {
+  it.each([
+    [true, true, true],
+    [true, false, false],
+    [false, true, false],
+    [undefined, undefined, false],
+  ])('stdin a terminal: %s, stdout: %s → a prompt: %s', (stdin, stdout, prompts) => {
+    const stream = (isTTY: boolean | undefined) =>
+      Object.assign(new PassThrough(), isTTY === undefined ? {} : { isTTY });
+    const prompt = createTerminalPrompt(
+      { flush: () => Promise.resolve(), warn: () => undefined },
+      { input: stream(stdin), output: stream(stdout) },
+    );
+    expect(prompt !== undefined).toBe(prompts);
+  });
+});
 
 describe('TerminalPrompt', () => {
   it('flushes the log, asks, and resolves with the trimmed answer', async () => {

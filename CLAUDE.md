@@ -120,7 +120,9 @@ within a package (type imports and `import()` don't count). `no-restricted-impor
 `shared/rules`) also may not use the timer globals, `Date.now()` / `new Date()` / `Date()`,
 `AbortSignal.timeout`, `Math.random`, `import()`, `import.meta` or the I/O globals (`process`,
 `fetch`, `console`, `crypto`, `global`, `globalThis`, …; `innerLayerGlobals`, `innerLayerSyntax`):
-time and timers come through the `Clock` port, randomness from the composition root. In the bridge
+time and timers come through the `Clock` port, randomness from the composition root. The bridge's
+composition root (`composition/`, `main.ts`) may not use `import()`, `process` (also not as
+`node:process`), `global` or `globalThis`: what depends on the machine is decided in an adapter. In the bridge
 only `domain/config` may cast to `Config` or `CheckedConfigPatch` (`as` / `<…>`): get one from
 `mergeConfig`, `validatePatch` or `settingsOf`. `no-restricted-syntax` is set only in
 `syntaxBlocks` (a later block's list replaces an earlier one): a new selector for some folders is a

@@ -1,4 +1,5 @@
 import { TcpListener } from '../adapters/in/tcp/tcp-listener.js';
+import { createTerminalPrompt } from '../adapters/out/terminal/terminal-prompt.js';
 import type { StartupConfig } from '../application/contracts/startup-config.js';
 import type { TcpStartup } from '../application/contracts/tcp-startup.js';
 import type { RecordSpeech } from '../application/ports/in/record-speech.js';
@@ -7,7 +8,6 @@ import type { Logger } from '../application/ports/out/logger.js';
 import { TcpStartupService } from '../application/services/tcp-startup-service.js';
 import { CaptureState } from '../domain/capture-state.js';
 import type { Config, ConfigField } from '../domain/config/index.js';
-import { createOperatorPrompt } from './prompt.js';
 import { tcpStartupHints } from './startup-hints.js';
 import type { Replacements, RuntimeOptions } from './options.js';
 
@@ -50,11 +50,11 @@ export function buildTcpCapture(options: TcpCaptureOptions): {
     replacements.prompt ??
     (runtime.interactive === false
       ? undefined
-      : createOperatorPrompt(
-          (message) => logs.config.warn(message),
-          options.flush,
-          options.cancelStart,
-        ));
+      : createTerminalPrompt({
+          warn: (message) => logs.config.warn(message),
+          flush: options.flush,
+          ...(options.cancelStart === undefined ? {} : { signal: options.cancelStart }),
+        }));
   const tcpStartup = new TcpStartupService({
     listener: {
       start: (port) => tcp.start({ ...config.tcp, port }),

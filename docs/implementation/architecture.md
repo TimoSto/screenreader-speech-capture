@@ -253,6 +253,12 @@ The domain and the application also may not use the timer globals, `Date.now()` 
 (`process`, `fetch`, `performance`, `console`, `crypto`, `Buffer`, `global`, `globalThis`, …).
 Time and timers come through the `Clock` port, and randomness is passed in by the composition root,
 so tests can replace them. `shared/rules` is held to the same rules, since both cores import it.
+The bridge's composition root (`composition/`, `main.ts`) may not use `import()`, `process` (also
+not by importing `node:process`), `global` or `globalThis`. It only wires: what depends on the
+machine or the process, such as loading a native module or asking whether the console is a
+terminal, is decided in an adapter, where it has tests. `import.meta` is allowed there, to find the
+shipped UI.
+
 `shared` stays browser-safe (no Node built-ins) except `platform-paths`, `config-file` and `openapi/`.
 `tools/architecture/src/architecture.test.ts` lints snippets as files of each layer and checks
 that every rule still fires: a rule that stops matching would otherwise look like one that holds.
