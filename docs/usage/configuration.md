@@ -131,3 +131,11 @@ screenreader-speech-capture-bridge --tcp-port 5000 --save-config
 The values are checked like those of [`PUT /config`](#changing-settings), and the file's other
 settings stay. Environment variables are not saved, but the next start uses them too: a port that one
 gives to another listener is refused, and the bridge warns if one overrides a saved setting. An invalid setting exits with `2` and changes nothing.
+
+## Config UI
+
+You can also change the bridge configuration in the UI:
+
+![The web UI's Config page](images/config-ui.png)
+
+> Note that changes here might require a bridge restart.
