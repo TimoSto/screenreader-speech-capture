@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
 import '#lib/styles/global.css';
 import { expectNoAxeViolations } from '../../../test/axe.js';
+import { startNavigation } from '../../../test/app-navigation.js';
 import SpeechTest from './SpeechTest.svelte';
 
 const entry: SpeechEntryDto = {
@@ -95,6 +96,7 @@ describe('SpeechTest', () => {
 
   it.each([
     ['left the page', (screen: { unmount: () => unknown }) => screen.unmount()],
+    ['started to navigate', () => startNavigation()],
     ['chose Listen', () => button('Listen').click()],
   ])('sends nothing once the user %s while the session is checked', async (_, moveOn) => {
     let answer = (): void => {};

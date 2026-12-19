@@ -2,6 +2,7 @@
   import '@material/web/button/filled-button.js';
   import '@material/web/button/outlined-button.js';
   import '@material/web/button/text-button.js';
+  import { beforeNavigate } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { onDestroy } from 'svelte';
   import type { InputAvailabilityDto, SpeechEntryDto } from '@screenreader-speech-capture/shared';
@@ -83,6 +84,10 @@
   // The keys go to the window in front of the bridge's machine, so a send still waiting for the
   // session check is dropped once the user moved on: left the page, or chose Listen.
   let movedOn = 0;
+  // The page stays mounted while the next one loads, so leaving starts before it is destroyed.
+  beforeNavigate(() => {
+    movedOn++;
+  });
   onDestroy(() => movedOn++);
 
   function listen(): void {
