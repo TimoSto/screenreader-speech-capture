@@ -67,8 +67,8 @@ Last checked against the code on 2026-12-05:
   used (bridge 0.4.1, client 0.3.0). If they were always installed together, a single version and
   `npm version` would be enough.
 - **S7** *(open)* **DTO mapping layer** (`adapters/in/http/dto/*`, about 260 lines without tests):
-  maps field by field. It is a deliberate rule in `CLAUDE.md` and keeps the model apart from the
-  wire format; only drop it for less ceremony. Suggestion: keep.
+  maps field by field. It is a [deliberate rule](architecture.md#shared-contract) and keeps the model
+  apart from the wire format; only drop it for less ceremony. Suggestion: keep.
 
 ## Not relevant
 

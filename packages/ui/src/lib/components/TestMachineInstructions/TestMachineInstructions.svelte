@@ -115,7 +115,7 @@
   </p>
   <CommandBlock label="the skills commands" text={SKILL_COMMANDS} {onCopy} />
   <p>
-    <ExternalLink href={docs('usage/agents.md#agent-skill')}>What the skills do</ExternalLink>
+    <ExternalLink href={docs('usage/agents.md#agent-skills')}>What the skills do</ExternalLink>
   </p>
   <p>
     <ExternalLink href={docs('usage/agents.md')}>How agents use the bridge</ExternalLink>

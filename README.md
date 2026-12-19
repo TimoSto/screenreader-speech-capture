@@ -141,7 +141,7 @@ flowchart LR
   hundred MB each). All of it: [VM setup](docs/usage/vm-setup.md#requirements).
 - **No Windows at hand?** [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).
 - **Where tests or agents run:** any OS with Node.js ≥ 22 that can reach the VM's port 5151.
-- **CI Setup:** If you intent to run the tests in CI, you must ensure the screen reader's machine has a visual login session. 
+- **CI Setup:** If you intend to run the tests in CI, you must ensure the screen reader's machine has a visual login session. 
 
 ## Quick start
 
@@ -166,7 +166,7 @@ nothing else; tests and agents usually run on a second machine (any OS).
    voice produces no audio. On a machine where you rely on speech,
    [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice).
 4. Press `Insert+T` (the screen reader reads the window title) and watch the text arrive in the web
-   UI at <http://localhost:5151/ui/> (also reachable under the VMs IP address). 
+   UI at <http://localhost:5151/ui/> (also reachable under the VM's IP address). 
 
 The [VM setup checklist](docs/usage/vm-setup.md#checklist) numbers these steps the same way and goes
 on with preparing the VM.
@@ -212,7 +212,7 @@ On the machine that runs the tests:
    npm i -D @playwright/test@1.66.0
    ```
    
-    Alternatively change the bridges Playwright version to match your local one in the [config](docs/usage/configuration.md).
+    Alternatively change the bridge's Playwright version to match your local one in the [config](docs/usage/configuration.md).
 
 3. Add a config and a first test. It brings its own page, so only the VM is needed:
 
