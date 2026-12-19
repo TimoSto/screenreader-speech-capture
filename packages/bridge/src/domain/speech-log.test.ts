@@ -36,6 +36,18 @@ describe('SpeechLog', () => {
       expect(texts(log, 3)).toEqual([]);
     });
 
+    it('stamps entries with the monotonic time, and keeps that of the last speech', () => {
+      let tick = 0;
+      const log = new SpeechLog(10, 1, undefined, () => ++tick);
+      expect(log.lastSpeechTick).toBeNull();
+      log.record(line('a'));
+      log.addMarker('marker', at(0));
+      expect(log.page(0).entries.map((e) => e.receivedTick)).toEqual([1, 2]);
+      expect(log.lastSpeechTick).toBe(1);
+      log.clear();
+      expect(log.lastSpeechTick).toBe(1);
+    });
+
     it('keeps when speech was last received, whatever happens to the entry', () => {
       const log = new SpeechLog(2);
       expect(log.lastSpeechAt).toBeNull();
@@ -455,6 +467,7 @@ describe('SpeechLog', () => {
         kind: 'marker',
         text: 'step',
         receivedAt: at(3),
+        receivedTick: 0,
         source: 'api',
         voice: null,
         connectionId: null,

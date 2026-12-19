@@ -36,6 +36,7 @@ describe('SpeechService', () => {
       kind: 'speech',
       text: 'Submit, button',
       receivedAt: new Date('2026-11-07T14:00:00.250Z'),
+      receivedTick: 0,
       source: 'tcp',
       voice: 'dev',
       connectionId: 3,

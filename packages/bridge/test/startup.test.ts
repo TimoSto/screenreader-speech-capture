@@ -9,6 +9,7 @@ describe('a failed start', () => {
       now: (): Date => {
         throw new Error('no time today');
       },
+      monotonic: () => 0,
       sleep: () => Promise.resolve(),
     };
 

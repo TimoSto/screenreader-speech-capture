@@ -46,7 +46,7 @@ let clock: FakeClock;
 
 function setup(maxEntries = 100, eventLoop = new FakeEventLoop()) {
   const events = new SpeechEvents();
-  const log = speechLog(events, maxEntries);
+  const log = speechLog(events, maxEntries, 1, () => clock.monotonic());
   const speech = new SpeechService({ log, events, clock, eventLoop: new FakeEventLoop() });
   const injector = new SpeakingInjector(clock);
   const windows = new FakeWindowSystem();
@@ -380,6 +380,53 @@ describe('InputCaptureService', () => {
     void captures.pressKeys({ keys: 'h', capture: { settleMs: 300 } });
     await clock.advance(0);
     expect(injector.calls).toEqual(['tap h']);
+  });
+
+  describe.each([
+    ['forward', 3_600_000],
+    ['back', -3_600_000],
+  ])('when the system time is set %s', (_name, jump) => {
+    it('still ends quietForMs after the last speech', async () => {
+      const { captures, say } = setup();
+      const result = settle(captures.pressKeys({ keys: 'h', capture: { quietForMs: 300 } }));
+      await clock.advance(100);
+      say('one');
+      await clock.advance(100);
+      clock.jump(jump);
+      say('two');
+      await clock.advance(299);
+      expect(result.done).toBe(false);
+      await clock.advance(1);
+      expect(result.value).toMatchObject({ status: 'silent' });
+      expect(texts(result.value)).toEqual(['one', 'two']);
+    });
+
+    it('still takes the first speech, and times out on time', async () => {
+      const { captures, say } = setup();
+      const result = settle(
+        captures.pressKeys({ keys: 'h', capture: { quietForMs: 300, timeoutMs: 500 } }),
+      );
+      await clock.advance(100);
+      clock.jump(jump);
+      await clock.advance(200);
+      say('late');
+      await clock.advance(199);
+      expect(result.done).toBe(false);
+      await clock.advance(1);
+      expect(result.value).toMatchObject({ status: 'timeout' });
+      expect(texts(result.value)).toEqual(['late']);
+    });
+
+    it('still waits settleMs before the input', async () => {
+      const { captures, injector, say } = setup();
+      say('trailing');
+      clock.jump(jump);
+      void captures.pressKeys({ keys: 'h', capture: { settleMs: 300 } });
+      await clock.advance(299);
+      expect(injector.calls).toEqual([]);
+      await clock.advance(1);
+      expect(injector.calls).toEqual(['tap h']);
+    });
   });
 
   it('keeps the first entries and counts the rest', async () => {

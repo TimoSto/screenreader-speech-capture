@@ -181,8 +181,8 @@ services, so their browsers are in process trees it knows.
 
 `POST /input/keys` and `POST /input/click` take a `capture` (API 1.19); the CLI's `--capture` and
 the library's `recordKeys` / `recordClick` use it. The bridge reads the start `seq` inside the input
-queue right before the input, follows the speech after it and times the silence from the entries'
-`receivedAt` ([usage](../usage/native-input.md#capturing-the-speech-an-input-causes)).
+queue right before the input, follows the speech after it and times the silence from when the bridge
+received the entries ([usage](../usage/native-input.md#capturing-the-speech-an-input-causes)).
 
 Why: a capture is only correct if "start read" and "input sent" happen in that order with nothing
 in between, which only the bridge can guarantee. The client did it with a status read one round
@@ -193,6 +193,11 @@ is about matching with predicates; a capture has none. `record(fn)` stays in the
 the bridge doesn't send (Playwright input). `settleMs` presses after `timeoutMs` even if the speech
 didn't pause, so a chatty page can't block the input forever; the trailing speech then shows in the
 answer.
+
+The times come from a monotonic clock (`Clock.monotonic`, stamped on each entry as `receivedTick`),
+not from `receivedAt`: VMs sync their system time, and a jump would end a capture early or keep it
+waiting for as long as the jump. `receivedTick` means nothing outside the bridge's process, so the API
+leaves it out.
 
 ## Recordings consume their speech
 
@@ -538,7 +543,7 @@ the memory a replay holds is one page.
 `SpeechEvents` delivers before `publish` returns: once a wait or capture follows the live events, it
 has had every entry recorded by the time its time runs out. When the time runs out while the replay
 is paused, they finish the replay before they answer (`followUntil`). A capture then goes by the
-entries' `receivedAt`: speech from before its deadline counts and moves the deadline on, the first
+entries' `receivedTick`: speech from before its deadline counts and moves the deadline on, the first
 speech from after it ends the capture and is left out. Reading the rest in one block instead would
 hold up speech capture, which is what the pauses are for.
 

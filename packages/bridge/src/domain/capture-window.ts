@@ -1,7 +1,8 @@
 import type { SpeechEntry } from './speech-entry.js';
 
 // The timing rules of an input capture (docs/usage/native-input.md#capturing-the-speech-an-input-causes).
-// Times are in ms since the epoch.
+// Times are in ms on the monotonic clock (`SpeechEntry.receivedTick`), so setting the system time
+// doesn't move a deadline.
 
 /**
  * How a capture ended: the speech paused (`silent`), none came (`no-speech`), or it didn't pause
@@ -45,7 +46,7 @@ export class CaptureWindow {
    * reads it from the log.
    */
   onSpeech(entry: SpeechEntry): boolean {
-    const at = entry.receivedAt.getTime();
+    const at = entry.receivedTick;
     if (at > this.deadline()) return false;
     this.#lastSpeechAt = at;
     if (this.#entries.length < this.#maxEntries) this.#entries.push(entry);

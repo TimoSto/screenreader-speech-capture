@@ -63,9 +63,17 @@ function received<S extends DtoSchema>(schema: S, dto: unknown): DtoOf<S> {
   return check.value;
 }
 
+/**
+ * The bridge's entry as the client holds it. `receivedTick` is a reading of the bridge's monotonic
+ * clock, which means nothing outside the bridge, so it isn't sent.
+ */
+function clientEntryOf({ receivedTick: _, ...facts }: BridgeSpeechEntry): SpeechEntry {
+  return { ...facts, receivedAt: facts.receivedAt.toISOString() };
+}
+
 describe('the models of bridge and client describe the same facts', () => {
   it('have the same fields', () => {
-    expectTypeOf<SpeechEntry>().toEqualTypeOf<Wire<BridgeSpeechEntry>>();
+    expectTypeOf<SpeechEntry>().toEqualTypeOf<Wire<Omit<BridgeSpeechEntry, 'receivedTick'>>>();
     expectTypeOf<Session>().toEqualTypeOf<Wire<BridgeSession>>();
     expectTypeOf<ServiceStatus>().toEqualTypeOf<Wire<BridgeServiceStatus>>();
     expectTypeOf<ForegroundWindow>().toEqualTypeOf<Wire<BridgeForegroundWindow>>();
@@ -111,7 +119,7 @@ function clientStatus(model: BridgeStatus, derived: { guardKeys: boolean }): Cli
 }
 
 describe('a bridge model value reaches the client unchanged', () => {
-  const clientEntry: SpeechEntry = { ...entry, receivedAt: AT_ISO };
+  const clientEntry = clientEntryOf(entry);
   const clientSession = (endedAt: string | null = null): Session => ({
     ...session(),
     startedAt: AT_ISO,
@@ -129,7 +137,7 @@ describe('a bridge model value reaches the client unchanged', () => {
     const outside: BridgeSpeechEntry = { ...entry, sessionId: null };
     for (const value of [entry, marker, outside]) {
       const dto = received(SpeechEntrySchema, toSpeechEntryDto(value));
-      expect(toEntry(dto)).toEqual({ ...value, receivedAt: AT_ISO });
+      expect(toEntry(dto)).toEqual(clientEntryOf(value));
     }
     expect(toEntry(toSpeechEntryDto(entry))).toEqual(clientEntry);
   });

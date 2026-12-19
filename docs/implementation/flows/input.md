@@ -45,10 +45,10 @@ sequenceDiagram
     N-->>C: sent (queue free for the next input)
     C->>F: follow(after 4711)
     F-->>C: entries (replay, then live)
-    Note over C: CaptureWindow: deadline = first entry? max(last receivedAt, sentAt) + quietForMs<br/>: sentAt + firstWithinMs (capped at timeoutMs)
+    Note over C: CaptureWindow: deadline = first entry? max(last receivedTick, sentAt) + quietForMs<br/>: sentAt + firstWithinMs (capped at timeoutMs)
     C->>Clk: sleep until the deadline (re-armed on each entry)
     Note over F: time is up during a paused replay: finish the replay first.<br/>Speech received after the deadline ends the capture and is left out
-    C->>C: status from the entries' receivedAt:<br/>no-speech / silent / timeout
+    C->>C: status from the entries' receivedTick:<br/>no-speech / silent / timeout
     C-->>R: {status, startSeq, entries (first 10 000), omitted, truncated}
 ```
 

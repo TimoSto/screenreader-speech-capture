@@ -43,6 +43,18 @@ describe('SupervisedService', () => {
     ]);
   });
 
+  it('waits for the port as long as before when the system time is set meanwhile', async () => {
+    const { service, runner, clock, start } = setup((r) => (r.opensPort = false));
+    await start();
+    clock.jump(2 * READY_TIMEOUT_MS);
+    await clock.advance(1000);
+    expect(service.status().state).toBe('starting');
+    runner.opensPort = true;
+    await clock.advance(200);
+    expect(service.status().state).toBe('running');
+    expect(runner.processes).toHaveLength(1);
+  });
+
   it('does nothing when started while running', async () => {
     const { service, runner, clock, start } = setup();
     await start();

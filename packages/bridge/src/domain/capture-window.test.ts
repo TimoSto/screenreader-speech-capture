@@ -6,7 +6,9 @@ const spoken = (at: number): SpeechEntry => ({
   seq: at,
   kind: 'speech',
   text: `at ${at}`,
-  receivedAt: new Date(at),
+  // The windows go by the tick alone.
+  receivedAt: new Date(0),
+  receivedTick: at,
   source: 'tcp',
   voice: null,
   connectionId: 1,

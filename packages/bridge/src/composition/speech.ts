@@ -37,8 +37,11 @@ export interface SpeechCore {
 export function buildSpeech(options: SpeechCoreOptions): SpeechCore {
   const { config, clock, eventLoop, startedAt, log, shutdown } = options;
   const events = new SpeechEvents(options.onListenerError);
-  const speechLog = new SpeechLog(config.buffer.maxEntries, startedAt.getTime(), (event) =>
-    events.publish(event),
+  const speechLog = new SpeechLog(
+    config.buffer.maxEntries,
+    startedAt.getTime(),
+    (event) => events.publish(event),
+    () => clock.monotonic(),
   );
   new TranscriptService({
     events,

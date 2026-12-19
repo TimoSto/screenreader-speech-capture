@@ -12,6 +12,7 @@ export const entry: SpeechEntry = {
   kind: 'speech',
   text: 'OK button',
   receivedAt: AT,
+  receivedTick: 1234.5,
   source: 'tcp',
   voice: 'eloquence',
   connectionId: 2,

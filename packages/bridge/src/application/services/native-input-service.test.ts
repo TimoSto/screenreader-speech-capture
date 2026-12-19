@@ -20,6 +20,7 @@ function setup({ hang = false } = {}) {
   const log = new SpeechLog(100);
   const clock = {
     now: () => new Date(0),
+    monotonic: () => 0,
     sleep: (ms: number, signal?: AbortSignal) => {
       sleeps.push(ms);
       injector.calls.push(`sleep ${ms}`);

@@ -10,6 +10,7 @@ function entry(text: string, kind: SpeechEntry['kind'] = 'speech'): SpeechEntry 
     kind,
     text,
     receivedAt: new Date(0),
+    receivedTick: 0,
     source: 'tcp',
     voice: null,
     connectionId: 1,
