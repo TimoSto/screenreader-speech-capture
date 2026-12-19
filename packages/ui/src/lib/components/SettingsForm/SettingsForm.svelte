@@ -88,9 +88,13 @@
     }
     errors = {};
     busy = true;
+    const sent = { ...drafts };
     try {
       await onSave(result.patch);
-      drafts = {};
+      // What was typed while the save ran is not saved yet, and stays.
+      for (const path of Object.keys(sent) as SettingPath[]) {
+        if (drafts[path] === sent[path]) delete drafts[path];
+      }
       justSaved = { waited: waits };
     } catch (cause) {
       const rejection = explainRejection(cause, editable);

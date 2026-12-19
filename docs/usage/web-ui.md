@@ -195,7 +195,8 @@ itself. If one value is refused in the browser, nothing is saved and the focus m
 which a screen reader reads with the error.
 An error from the bridge is shown under the form, and what was typed stays.
 
-- After a save the form says "Saved." and, if something waits, to restart the bridge.
+- After a save the form says "Saved." and, if something waits, to restart the bridge. What was typed
+  while the save ran stays in its field, still to be saved.
 - A saved setting that isn't in use yet is marked on its field: "Restart pending, in use: …".
 - While anything waits, a box at the top lists every such change with what to know before the
   restart, also settings saved through the API that have no field here (shown by their dotted path).

@@ -133,6 +133,18 @@ describe('SettingsForm with the TCP port', () => {
     expect(onSave).toHaveBeenCalledWith({ tcp: { port: 4450 } });
   });
 
+  it('keeps what is typed while a save runs', async () => {
+    let finish = (): void => {};
+    const onSave = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    await render(SettingsForm, props({ onSave }));
+    await field().fill('4450');
+    await save().click();
+    await field().fill('4451');
+    finish();
+    await expect.element(page.getByRole('status')).toHaveTextContent('Saved.');
+    await expect.element(field()).toHaveValue('4451');
+  });
+
   it('refuses a port that is not 1 to 65535 without asking the bridge', async () => {
     const onSave = vi.fn(() => Promise.resolve());
     await render(SettingsForm, props({ onSave }));
