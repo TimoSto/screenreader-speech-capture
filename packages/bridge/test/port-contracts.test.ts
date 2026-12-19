@@ -31,7 +31,7 @@ import type { OperatorPrompt } from '../src/application/ports/out/operator-promp
 import type { ProcessRunner } from '../src/application/ports/out/process-runner.js';
 import type { ProcessTree } from '../src/application/ports/out/process-tree.js';
 import type { WindowSystem } from '../src/application/ports/out/window-system.js';
-import { CaptureState } from '../src/domain/capture-state.js';
+import { ConnectionState } from '../src/domain/connection-state.js';
 import { DEFAULT_CONFIG } from '../src/domain/config/index.js';
 import {
   FakeClock,
@@ -364,7 +364,7 @@ describe.each<[string, () => Promise<ListenerSubject>]>([
       const clock = new SystemClock();
       const tcp = new TcpListener(
         { record: () => undefined },
-        new CaptureState(() => clock.now()),
+        new ConnectionState(() => clock.now()),
         new MemoryLogger(),
         clock,
       );

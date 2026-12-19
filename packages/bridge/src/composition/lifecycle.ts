@@ -13,7 +13,7 @@ import type { ServiceName } from '../domain/child-service.js';
 import { LifecycleState } from '../domain/lifecycle-state.js';
 import type { SpeechLog } from '../domain/speech-log.js';
 import type { HttpApiPorts } from '../adapters/in/http/http-server.js';
-import type { CaptureState } from '../domain/capture-state.js';
+import type { ConnectionState } from '../domain/connection-state.js';
 import type { TcpStartup } from '../application/contracts/tcp-startup.js';
 import type { InputInjector } from '../application/ports/out/input-injector.js';
 import type { WindowSystem } from '../application/ports/out/window-system.js';
@@ -37,7 +37,7 @@ interface LifecycleOptions {
   speechLog: SpeechLog;
   supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;
   childServices: ChildServicesService;
-  captureState: CaptureState;
+  connectionState: ConnectionState;
   tcpStartup: TcpStartup;
   injector: Pick<InputInjector, 'availability'>;
   windows: Pick<WindowSystem, 'availability'>;
@@ -57,7 +57,7 @@ export function buildLifecycle(options: LifecycleOptions): {
   const state = new LifecycleState();
   const status = new StatusService({
     state,
-    capture: options.captureState,
+    capture: options.connectionState,
     log: options.speechLog,
     supervisors: options.supervisors,
     config: options.activeConfig,

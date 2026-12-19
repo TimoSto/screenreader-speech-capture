@@ -2,6 +2,10 @@
 // `bin/cli.ts` are the other entry points; they wire their driving adapter to what this exports
 // (docs/implementation/architecture.md#client-hexagonal).
 import { hostname } from 'node:os';
+import {
+  SpeechCaptureFacade,
+  type SpeechCaptureFacadeDeps,
+} from './adapters/in/library/speech-capture-facade.js';
 import { SystemClock } from './adapters/out/clock/system-clock.js';
 import { FsClientConfigStore } from './adapters/out/fs-config/fs-client-config-store.js';
 import { clientConfigFile } from './adapters/out/fs-config/paths.js';
@@ -9,35 +13,7 @@ import { FetchBridgeApi } from './adapters/out/http/fetch-bridge-api.js';
 import type { KeyWalks } from './application/ports/in/key-walks.js';
 import type { TestSessions } from './application/ports/in/test-sessions.js';
 import type { ManageClientConfig } from './application/ports/in/manage-client-config.js';
-import type { PlaywrightServer } from './application/ports/in/playwright-server.js';
-import type {
-  ClearOptions,
-  EndSessionOptions,
-  FindMarkerOptions,
-  MarkOptions,
-  GetSpeechOptions,
-  GetTextOptions,
-  OnSpeechOptions,
-  ReadyOptions,
-  Recording,
-  RecordOptions,
-  SilenceOptions,
-  SilenceResult,
-  SpeechCapture,
-  StartSessionOptions,
-  WaitOptions,
-} from './application/ports/in/speech-capture.js';
-import type {
-  ClickOptions,
-  FocusablePage,
-  InputRecording,
-  InputRecordOptions,
-  NativeInput,
-  PressKeysOptions,
-  SetFocusOptions,
-  WindowFocusClick,
-  WindowFocusRecording,
-} from './application/ports/in/native-input.js';
+import type { NativeInput } from './application/ports/in/native-input.js';
 import { ClientConfigService } from './application/services/client-config-service.js';
 import { KeyWalkService } from './application/services/key-walk-service.js';
 import {
@@ -46,17 +22,10 @@ import {
 } from './application/services/test-session-service.js';
 import { NativeInputService } from './application/services/native-input-service.js';
 import { SpeechCaptureService } from './application/services/speech-capture-service.js';
-import { playwrightEndpoint } from './domain/playwright-endpoint.js';
-import type { CallOptions } from './domain/call-options.js';
 import { SpeechCursor } from './domain/speech-cursor.js';
 import { URL_ENV } from './domain/bridge-url.js';
 import { OUTPUT_ENV } from './domain/output-format.js';
-import type { BridgeStatus } from './domain/bridge-status.js';
-import type { SessionList, StartedSession } from './domain/session.js';
 import { CLIENT_NAME_ENV, libraryClientName } from './domain/client-name.js';
-import type { FocusedWindow, InputResult, ScreenPoint } from './domain/native-input.js';
-import type { SpeechEntry } from './domain/speech-entry.js';
-import type { SpeechMatch } from './domain/text-match.js';
 
 // The config file location is public too: tools and docs point users at it.
 export { clientConfigFile } from './adapters/out/fs-config/paths.js';
@@ -130,164 +99,42 @@ export interface SpeechCaptureClientOptions {
   clientName?: string | undefined;
 }
 
+/** The services behind a `SpeechCaptureClient`. */
+function connect(options: SpeechCaptureClientOptions): SpeechCaptureFacadeDeps {
+  const env = options.env ?? process.env;
+  const config = createClientConfig(env);
+  const bridgeUrl = async () => (await config.get('url', { url: options.baseUrl })).value;
+  const clock = new SystemClock();
+  const api = new FetchBridgeApi({
+    clock,
+    baseUrl: bridgeUrl,
+    clientName: libraryClientName(options.clientName, env[CLIENT_NAME_ENV], {
+      host: hostname(),
+      pid: process.pid,
+    }),
+  });
+  const cursor = new SpeechCursor();
+  const speech = new SpeechCaptureService({
+    api,
+    clock,
+    cursor,
+    // Not `warnOnce`: every subscription that dies says so.
+    warn,
+  });
+  const input = new NativeInputService({
+    api,
+    cursor,
+    random: () => Math.random().toString(36).slice(2, 10),
+  });
+  return { speech, input, bridgeUrl };
+}
+
 /**
  * Talks to the bridge (docs/usage/client-api.md#library): `new SpeechCaptureClient()` uses the stored
  * bridge URL. The URL is resolved on the first request.
- *
- * Wraps the service instead of extending it, so the service's internals stay out of the public
- * type surface (docs/implementation/architecture.md).
  */
-export class SpeechCaptureClient implements SpeechCapture, NativeInput, PlaywrightServer {
-  readonly #service: SpeechCapture;
-  readonly #input: NativeInput;
-  readonly #resolveUrl: () => Promise<string>;
-
+export class SpeechCaptureClient extends SpeechCaptureFacade {
   constructor(options: SpeechCaptureClientOptions = {}) {
-    const env = options.env ?? process.env;
-    const config = createClientConfig(env);
-    this.#resolveUrl = async () => (await config.get('url', { url: options.baseUrl })).value;
-    const clock = new SystemClock();
-    const api = new FetchBridgeApi({
-      clock,
-      baseUrl: this.#resolveUrl,
-      clientName: libraryClientName(options.clientName, env[CLIENT_NAME_ENV], {
-        host: hostname(),
-        pid: process.pid,
-      }),
-    });
-    const cursor = new SpeechCursor();
-    this.#service = new SpeechCaptureService({
-      api,
-      clock,
-      cursor,
-      // Not `warnOnce`: every subscription that dies says so.
-      warn,
-    });
-    this.#input = new NativeInputService({
-      api,
-      cursor,
-      random: () => Math.random().toString(36).slice(2, 10),
-    });
-  }
-
-  click(point: ScreenPoint, options?: ClickOptions): Promise<InputResult> {
-    return this.#input.click(point, options);
-  }
-
-  pressKeys(keys: string | readonly string[], options?: PressKeysOptions): Promise<InputResult> {
-    return this.#input.pressKeys(keys, options);
-  }
-
-  recordClick(
-    point: ScreenPoint,
-    options?: ClickOptions & InputRecordOptions,
-  ): Promise<InputRecording> {
-    return this.#input.recordClick(point, options);
-  }
-
-  recordKeys(
-    keys: string | readonly string[],
-    options?: PressKeysOptions & InputRecordOptions,
-  ): Promise<InputRecording> {
-    return this.#input.recordKeys(keys, options);
-  }
-
-  setFocus(page: FocusablePage, options?: SetFocusOptions): Promise<void> {
-    return this.#input.setFocus(page, options);
-  }
-
-  focusWindow(geometry: unknown, options?: ClickOptions): Promise<WindowFocusClick> {
-    return this.#input.focusWindow(geometry, options);
-  }
-
-  recordFocusWindow(
-    geometry: unknown,
-    options?: ClickOptions & InputRecordOptions,
-  ): Promise<WindowFocusRecording> {
-    return this.#input.recordFocusWindow(geometry, options);
-  }
-
-  bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
-    return this.#input.bringToFront(page, options);
-  }
-
-  focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow> {
-    return this.#input.focusMcpBrowser(options);
-  }
-
-  async playwrightEndpoint(): Promise<string> {
-    return playwrightEndpoint(await this.#resolveUrl());
-  }
-
-  getSpeech(options?: GetSpeechOptions): Promise<SpeechEntry[]> {
-    return this.#service.getSpeech(options);
-  }
-
-  getText(options?: GetTextOptions): Promise<string> {
-    return this.#service.getText(options);
-  }
-
-  clear(options?: ClearOptions): Promise<void> {
-    return this.#service.clear(options);
-  }
-
-  startSession(name: string, options?: StartSessionOptions): Promise<StartedSession> {
-    return this.#service.startSession(name, options);
-  }
-
-  endSession(options?: EndSessionOptions): Promise<boolean> {
-    return this.#service.endSession(options);
-  }
-
-  deleteSession(id: number, options?: CallOptions): Promise<void> {
-    return this.#service.deleteSession(id, options);
-  }
-
-  sessions(options?: CallOptions): Promise<SessionList> {
-    return this.#service.sessions(options);
-  }
-
-  mark(label: string, options?: MarkOptions): Promise<SpeechEntry> {
-    return this.#service.mark(label, options);
-  }
-
-  findMarker(label: string, options?: FindMarkerOptions): Promise<SpeechEntry | undefined> {
-    return this.#service.findMarker(label, options);
-  }
-
-  status(options?: CallOptions): Promise<BridgeStatus> {
-    return this.#service.status(options);
-  }
-
-  waitForReady(options?: ReadyOptions): Promise<BridgeStatus> {
-    return this.#service.waitForReady(options);
-  }
-
-  waitForOutput(match: SpeechMatch, options?: WaitOptions): Promise<SpeechEntry> {
-    return this.#service.waitForOutput(match, options);
-  }
-
-  waitForSequence(matches: readonly SpeechMatch[], options?: WaitOptions): Promise<SpeechEntry[]> {
-    return this.#service.waitForSequence(matches, options);
-  }
-
-  waitForSilence(options?: SilenceOptions): Promise<SilenceResult> {
-    return this.#service.waitForSilence(options);
-  }
-
-  record<T>(fn: () => T | Promise<T>, options?: RecordOptions): Promise<Recording<T>> {
-    return this.#service.record(fn, options);
-  }
-
-  onSpeech(listener: (entry: SpeechEntry) => void, options?: OnSpeechOptions): () => void {
-    return this.#service.onSpeech(listener, options);
-  }
-
-  cursor(): number {
-    return this.#service.cursor();
-  }
-
-  setCursor(seq: number): void {
-    this.#service.setCursor(seq);
+    super(connect(options));
   }
 }

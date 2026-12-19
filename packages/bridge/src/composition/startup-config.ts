@@ -2,7 +2,7 @@ import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import type { ConfigStore } from '../application/ports/out/config-store.js';
 import type { Logger } from '../application/ports/out/logger.js';
 import type { Config } from '../domain/config/index.js';
-import type { LoadedConfig } from '../application/ports/in/load-config.js';
+import type { LoadedConfig } from '../application/ports/in/prepare-config.js';
 import type { BridgeOptions } from './options.js';
 import { openConfig } from './config-file.js';
 import type { Terminal } from '../adapters/out/log/async-console.js';

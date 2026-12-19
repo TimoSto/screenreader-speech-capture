@@ -729,7 +729,7 @@ already lived in one, and every importer (services, `adapters/common`, the compo
 
 `HttpListener` and `PortListener` (`ports/out/listener.ts`) are out-ports, although the adapters behind
 them, the TCP listener and the HTTP server, are driving adapters: what they receive goes in through
-`RecordSpeech`, `TrackCapture` and the other in-ports. The two directions are different things. An
+`RecordSpeech`, `TrackConnections` and the other in-ports. The two directions are different things. An
 in-port is how the outside calls the application; a port is out when the application calls the
 outside, and here it does: `BridgeLifecycleService` and `TcpStartupService` decide when a server
 opens, on which port, and when it closes. So the start/stop contract is an out-port, and the adapter
@@ -821,8 +821,8 @@ most every 10 minutes. The state stays `crashed`, so `failed` still means that t
 ## Services stay where they hold a rule
 
 A service that only forwards calls has no reason to exist: `CaptureService` just passed each call
-to `CaptureState` and added the time, so `CaptureState` now takes a `() => Date` and is the
-`TrackCapture` implementation itself. The other services were reviewed and stay, because each holds
+to `ConnectionState` and added the time, so `ConnectionState` now takes a `() => Date` and is the
+`TrackConnections` implementation itself. The other services were reviewed and stay, because each holds
 a rule the composition root must not hold: `BridgeLifecycleService` (startup and shutdown order,
 idempotent stop, error aggregation), `ChildServicesService` (which services the configuration
 starts, and whether one can be reached), `StatusService`, `SpeechService` (`RecordSpeech`) and the
@@ -1428,8 +1428,8 @@ never domain objects or services: a caller drives the bridge through the use cas
 does.
 
 A read goes through the use case the API uses for it. The listener and connections come from
-`status.status().tcp`, not from `CaptureState`, so the tests check what `GET /status` reports and the
-domain class can change without changing the handle. The write side (`TrackCapture`) stays with the
+`status.status().tcp`, not from `ConnectionState`, so the tests check what `GET /status` reports and the
+domain class can change without changing the handle. The write side (`TrackConnections`) stays with the
 TCP listener: no caller of `startBridge` reports capture events.
 
 ## Saving the config is a support function, not a service another service builds

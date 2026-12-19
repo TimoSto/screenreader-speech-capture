@@ -10,7 +10,7 @@ import {
   type ConfigField,
 } from '../../domain/config/index.js';
 import { AppError } from '../../domain/errors.js';
-import type { LoadedConfig } from '../ports/in/load-config.js';
+import type { LoadedConfig } from '../ports/in/prepare-config.js';
 import type { ManageConfig } from '../ports/in/manage-config.js';
 import { ConfigError } from '../ports/in/prepare-config.js';
 import { ConfigStoreError, type ConfigStore } from '../ports/out/config-store.js';

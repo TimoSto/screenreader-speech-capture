@@ -1,6 +1,6 @@
 import net from 'node:net';
 import type { RecordSpeech } from '../../../application/ports/in/record-speech.js';
-import type { TrackCapture } from '../../../application/ports/in/track-capture.js';
+import type { TrackConnections } from '../../../application/ports/in/track-connections.js';
 import type { Clock } from '../../../application/ports/out/clock.js';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Config } from '../../../domain/config/index.js';
@@ -16,7 +16,7 @@ export type TcpSettings = Config['tcp'];
  * Driving adapter for the socket voice: a TCP server that accepts any number of connections
  * and feeds each one through its own parser into `RecordSpeech`
  * (docs/implementation/tcp-capture.md#listening-and-connections). Reports its listener and
- * connections to `TrackCapture`, for the status.
+ * connections to `TrackConnections`, for the status.
  */
 export class TcpListener {
   #server: net.Server | null = null;
@@ -26,13 +26,13 @@ export class TcpListener {
   #announced = false;
 
   readonly #recordSpeech: RecordSpeech;
-  readonly #track: TrackCapture;
+  readonly #track: TrackConnections;
   readonly #logger: Logger;
   readonly #clock: Clock;
   /** When a rejected connection from an address was last logged. */
   readonly #rejectionLogged = new Map<string, number>();
 
-  constructor(recordSpeech: RecordSpeech, track: TrackCapture, logger: Logger, clock: Clock) {
+  constructor(recordSpeech: RecordSpeech, track: TrackConnections, logger: Logger, clock: Clock) {
     this.#recordSpeech = recordSpeech;
     this.#track = track;
     this.#logger = logger;

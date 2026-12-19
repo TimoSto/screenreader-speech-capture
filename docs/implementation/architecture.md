@@ -28,13 +28,13 @@ The same path as diagrams: [capture](flows/capture.md), [SSE replay](flows/sse-r
 
 ## Words with more than one meaning
 
-| Word     | Meanings in the code                                                                                                                                                                                                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| capture  | The product's job of recording speech from TCP (`CaptureState`, `TrackCapture`: the listener and its connections). The speech one input caused (`CaptureInput`, `CaptureWindow`). In the client, `SpeechCapture` is the whole speech API, and the speech one step caused is a `Recording`. |
-| record   | The bridge's `RecordSpeech` stores one line. The client's `record()` collects what a step causes.                                                                                                                                                                                          |
-| run      | One life of the bridge, from start to stop (`seq` and session ids keep rising across runs). One life of a child service (`ServiceRun`). A session's `run`: the label of the test run it belongs to. `RunCommand`: runs an install step.                                                    |
-| service  | A use case class in `application/services/`. A child service: a program the bridge starts and supervises (the Playwright server, Playwright MCP).                                                                                                                                          |
-| contract | The HTTP API's schemas in `packages/shared`. `application/contracts/`: interfaces between the bridge's services. A contract test: one set of tests that a port's real adapter and its fake both pass.                                                                                      |
+| Word     | Meanings in the code                                                                                                                                                                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| capture  | The product's job of recording speech from TCP (`ConnectionState`, `TrackConnections`: the listener and its connections). The speech one input caused (`CaptureInput`, `CaptureWindow`). In the client, `SpeechCapture` is the whole speech API, and the speech one step caused is a `Recording`. |
+| record   | The bridge's `RecordSpeech` stores one line. The client's `record()` collects what a step causes.                                                                                                                                                                                                 |
+| run      | One life of the bridge, from start to stop (`seq` and session ids keep rising across runs). One life of a child service (`ServiceRun`). A session's `run`: the label of the test run it belongs to. `RunCommand`: runs an install step.                                                           |
+| service  | A use case class in `application/services/`. A child service: a program the bridge starts and supervises (the Playwright server, Playwright MCP).                                                                                                                                                 |
+| contract | The HTTP API's schemas in `packages/shared`. `application/contracts/`: interfaces between the bridge's services. A contract test: one set of tests that a port's real adapter and its fake both pass.                                                                                             |
 
 ## Monorepo
 
@@ -231,7 +231,7 @@ already offers what a service needs, the service uses that (`BridgeLifecycleServ
   `SpeechLog` change to, with the log staying the owner of the rules
   ([decisions](decisions.md#the-speech-log-owns-the-buffer-and-session-rules)).
 - A different screen reader capture (for example an NVDA add-on instead of SAPI) is not just a new
-  driving adapter calling `RecordSpeech` and `TrackCapture`: the status and the config have one
+  driving adapter calling `RecordSpeech` and `TrackConnections`: the status and the config have one
   `tcp` listener, and `source` allows only `'tcp'`. The status would have to change first
   ([decision](decisions.md#the-socket-voice-stays-the-only-capture-source)).
 - A different input method (for example direct `SendInput` through FFI, or the hypervisor's
@@ -350,6 +350,7 @@ packages/client/src/
                        a timer, for the waits), live feed (onSpeech)
   adapters/
     in/cli/            argv → in-ports → stdout + exit code; parsing and output only
+    in/library/        SpeechCaptureFacade: the library's methods, forwarded to the in-ports
     in/playwright/     the fixture (`./playwright` subpath; fixture.ts): what TestSessions takes
                        from TestInfo, key guard, reporting; the walks run on KeyWalks, with the
                        focused element from focused-element.ts and a report step per press
@@ -379,10 +380,10 @@ call across a driven port are the port's ([decision](decisions.md#the-clients-po
 Unlike the bridge, the client is also used as a library, so the in-port interfaces are its public
 types (users can fake them in their own tests). `SpeechCapture` extends one smaller interface per
 concern ([Library](../usage/client-api.md#library)). Users don't call `main.ts` functions explicitly
-for the speech client: the public `SpeechCaptureClient` class lives in `main.ts`, implements
-`SpeechCapture` and delegates to a service built with the default adapters, so
-`new SpeechCaptureClient()` just works. It wraps the service (a private `#service` field) instead
-of extending it, so the service's internals never become public types.
+for the speech client: the public `SpeechCaptureClient` class in `main.ts` builds the services with
+the default adapters, so `new SpeechCaptureClient()` just works. Its methods come from
+`SpeechCaptureFacade` (`adapters/in/library/`), a driving adapter that forwards to the services
+instead of extending them, so their internals never become public types.
 
 ### Native input in the client
 
@@ -406,7 +407,7 @@ reloads. That is all in `NativeInputService.setFocus`; the fixture only calls it
 functions (`clickPoint(geometry, target?)`, `contentCornerPoint`) do the math, and
 `sessionOwnership` judges whose session is current when a test ends (the fixture words the report),
 so both are unit-tested without a browser or Playwright.
-`SpeechCaptureClient` forwards each method by hand to one of the two services, so its public type
+`SpeechCaptureFacade` forwards each method by hand to one of the two services, so its public type
 is exactly the two ports.
 
 ## The web UI: a SvelteKit BFF

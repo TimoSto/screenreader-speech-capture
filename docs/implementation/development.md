@@ -193,7 +193,8 @@ Checklists for the common changes. Each step links to where its rule lives.
 3. Client: `BridgeApi` (port, its promise tested in `test/bridge-api-contract.ts`) and
    `FetchBridgeApi` (checks the answer with the schema; a new answer field gets a default in
    `mappers.ts`), the service, the in-port (a part of `SpeechCapture`, or `NativeInput`),
-   `SpeechCaptureClient` in `main.ts` (forwarding by hand) and `index.ts` for new public types.
+   `SpeechCaptureFacade` (`adapters/in/library/`, forwarding by hand) and `index.ts` for new public
+   types.
    The method also goes into `FakeBridgeApi` (`test/fakes.ts`). If the web UI shows it, follow "A
    change in the web UI" below.
 4. Docs: the row in [HTTP API](../usage/http-api.md#endpoints) with "since API 1.x", the client's
