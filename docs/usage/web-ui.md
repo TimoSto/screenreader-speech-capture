@@ -296,6 +296,8 @@ arrives after **Listen**, check the [selected voice](#instructions), its port an
 [language detection](vm-setup.md#jaws-language-detection). When nothing arrives after
 **Send Insert+T** but **Listen** works, the keys don't reach the screen reader.
 
+Keys still waiting for the session check are not sent once you leave the page or choose **Listen**.
+
 Opened on the VM itself, the arrived text is hidden from the screen reader
 (see [Accessibility](#accessibility-of-the-ui-itself)). The screen reader still reads the page, and
 that speech can pass the test.

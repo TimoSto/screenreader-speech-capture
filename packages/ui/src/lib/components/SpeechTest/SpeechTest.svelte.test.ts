@@ -93,6 +93,24 @@ describe('SpeechTest', () => {
     expect(given.onSendKeys).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['left the page', (screen: { unmount: () => unknown }) => screen.unmount()],
+    ['chose Listen', () => button('Listen').click()],
+  ])('sends nothing once the user %s while the session is checked', async (_, moveOn) => {
+    let answer = (): void => {};
+    const checkSession = () =>
+      new Promise<'none'>((resolve) => {
+        answer = () => resolve('none');
+      });
+    const given = props({ checkSession });
+    const screen = await render(SpeechTest, given);
+    await button('Send Insert+T').click();
+    await moveOn(screen);
+    answer();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(given.onSendKeys).not.toHaveBeenCalled();
+  });
+
   it('shows what arrived, and announces only that it did', async () => {
     await render(SpeechTest, props({ phase: 'heard', entries: [entry] }));
     await expect.element(page.getByRole('status')).toHaveTextContent('Speech arrived.');
