@@ -6,7 +6,34 @@ Sequence diagram of a configuration change through the hexagon: the HTTP adapter
 
 **Contents**
 
-1. [PUT /config through the layers](#put-config-through-the-layers)
+1. [Loading the config at startup](#loading-the-config-at-startup)
+2. [PUT /config through the layers](#put-config-through-the-layers)
+
+## Loading the config at startup
+
+Precedence and the rules of a start are in
+[Configuration](../../usage/configuration.md). There is no log while the config is loaded, since the
+log is set up from it, so the warnings are returned and written afterwards.
+
+```mermaid
+sequenceDiagram
+    participant S as startup-config.ts<br/>(composition)
+    participant B as ConfigBootstrapService
+    participant F as FsConfigStore<br/>(config.json)
+    participant H as ListenHostCheck
+
+    S->>B: load(flags and variables)
+    B->>F: read
+    Note over B: check file and flags,<br/>defaults < file < flags,<br/>ports must differ
+    B-->>S: config and warnings (or ConfigError)
+    Note over S: open the log, write the warnings
+    S->>B: useUsableHosts(loaded)
+    B->>H: can a saved host be listened on?
+    H-->>B: the problem, if there is one
+    B-->>S: config, with the default for an unusable saved host
+```
+
+`--save-config` uses the same service (`save`) without starting the bridge.
 
 ## PUT /config through the layers
 

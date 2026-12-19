@@ -4,6 +4,38 @@ How the code is organised. Why it is written in Node.js is in [Decisions](decisi
 
 Flows: [capture](flows/capture.md), [SSE replay](flows/sse-replay.md), [native input](flows/input.md), [lifecycle](flows/lifecycle.md), [config](flows/config.md), [child services](flows/child-services.md), [web UI](flows/web-ui.md).
 
+## Follow one line through the bridge
+
+The shortest way into the code: one line the screen reader speaks, until a test sees it. Paths are
+in `packages/bridge/src/` unless they name a package.
+
+1. `adapters/in/tcp/tcp-listener.ts` reads the socket voice's bytes, `text-to-socket-parser.ts`
+   cuts them into lines, and each line goes to the in-port `RecordSpeech`.
+2. `application/services/speech-service.ts` implements it: it adds the time from the `Clock` port
+   and calls `SpeechLog.record`.
+3. `domain/speech-log.ts` gives the entry its `seq` and session, keeps it, and reports an event.
+4. `application/support/speech-events.ts` hands the event to whoever follows the log
+   (`composition/speech.ts` connects the two).
+5. A follower is a live stream (`GET /speech/stream`, `adapters/in/http/routes/speech-routes.ts` →
+   `ManageSpeech.watch`), a wait (`WaitForSpeech`) or the capture of a key press. All three use
+   `application/support/follow-log.ts`, which replays the buffer and then goes on live.
+6. The route turns the entry into the API's shape (`adapters/in/http/dto/speech.ts`, schema in
+   `packages/shared`).
+7. In `packages/client`, `adapters/out/http/` reads and checks it, and
+   `application/services/speech-wait-service.ts` compares it with what the test waits for.
+
+The same path as diagrams: [capture](flows/capture.md), [SSE replay](flows/sse-replay.md).
+
+## Words with more than one meaning
+
+| Word     | Meanings in the code                                                                                                                                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| capture  | The product's job of recording speech from TCP (`CaptureState`, `TrackCapture`: the listener and its connections). The speech one input caused (`CaptureInput`, `CaptureWindow`). In the client, `SpeechCapture` is the whole speech API, and the speech one step caused is a `Recording`. |
+| record   | The bridge's `RecordSpeech` stores one line. The client's `record()` collects what a step causes.                                                                                                                                                                                          |
+| run      | One life of the bridge, from start to stop (`seq` and session ids keep rising across runs). One life of a child service (`ServiceRun`). A session's `run`: the label of the test run it belongs to. `RunCommand`: runs an install step.                                                    |
+| service  | A use case class in `application/services/`. A child service: a program the bridge starts and supervises (the Playwright server, Playwright MCP).                                                                                                                                          |
+| contract | The HTTP API's schemas in `packages/shared`. `application/contracts/`: interfaces between the bridge's services. A contract test: one set of tests that a port's real adapter and its fake both pass.                                                                                      |
+
 ## Monorepo
 
 pnpm monorepo:
@@ -90,118 +122,26 @@ flowchart LR
     TERM --> Operator["person at the console<br/>(a TCP port that can't be used)"]
 ```
 
-```
-packages/bridge/src/
-  domain/            Pure, no I/O:
-                     SpeechLog (the buffer and the sessions, with their rules, reporting every
-                     change; speech-buffer and seq-queue are its data structures), SeqCursor (a follower's position across
-                     replay and live), SpeechEntry, SpeechEvent, Session,
-                     CaptureState (listener and connections for the status), Config (defaults,
-                     validation with `CONFIG_RULES`, merge), child services (settings, reachability, crash policy, `ServiceRun`: the state of one run, what
-                     follows a start, a crash, a restart or a stop and which counts reset),
-                     KeyChord (key-name parsing), text-match (wait matching), capture and settle
-                     windows (when a capture ends), LastSeen (what a timed-out wait answers
-                     with), availability (input / focus on or off and why), native input
-                     types (mouse button, focus target, foreground window) and which window is a
-                     target's, AppError + kinds
-  application/
-    ports/in/        driving ports (use cases): RecordSpeech, TrackCapture, ManageSpeech (list,
-                     watch, clear, mark, latest marker), WaitForSpeech, ManageSessions,
-                     SendNativeInput, CaptureInput, FocusWindow, ManageConfig,
-                     PrepareConfig (the configuration before the bridge runs), GetStatus,
-                     ServiceReachability, BridgeLifecycle, Bridge (a started bridge, as the CLI and tests see it) with
-                     BridgeNotices (the `warn` / `error` of its log the CLI uses; the out-port `Logger`
-                     satisfies it, so the in-port names no out-port)
-    ports/out/       driven ports: ConfigStore, ProcessRunner, InputInjector,
-                     WindowSystem, ProcessTree, HttpListener (the HTTP server startup opens and shutdown closes),
-                     PortListener (the TCP listener, given its port, and its
-                     PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
-                     EventLoop (gives other work a turn during a long replay),
-                     ReadyReport (tells what runs where once the bridge is ready), HostCheck (whether
-                     a host of the config can be listened on)
-    services/        use-case implementations (only depend on domain + ports): SpeechService,
-                     SessionService, WaitForSpeechService, NativeInputService,
-                     InputCaptureService, WindowFocusService, ConfigService, StatusService,
-                     ChildServicesService, BridgeLifecycleService, TcpStartupService (asks for
-                     another TCP port when the configured one can't be used), TranscriptService
-                     (speech lines to the log at debug), SupervisedService (one child service:
-                     readiness, the delay and timers of restarts, the processes; the state is
-                     the domain's `ServiceRun`)
-    contracts/       the interfaces between services, which ports and adapters may not import
-                     (decisions.md#contracts-between-services-live-in-applicationcontracts-not-in-the-ports):
-                     ProcessSupervisor, ChildServices (start, stop), ServiceProcesses (the pid of
-                     a child service), TcpStartup, StartupConfig, HookedNativeInput (input with
-                     hooks that run in the input queue, for InputCaptureService)
-    support/         helpers several services use: option checks, abort helpers (linked and
-                     shutdown signals, decisions.md#one-shutdown-signal), followLog (buffer
-                     replay then live events, paced, no gap: watch; followUntil adds the end and
-                     the timer: wait, capture), SpeechEvents (hands the speech log's
-                     changes to the followers,
-                     decisions.md#speech-events-are-part-of-the-core), InputQueue
-  adapters/
-    in/tcp/          socket listener + wire-format parsers → RecordSpeech;
-                     reports its listener and connections → TrackCapture
-    in/http/         the API, and the host of the port: server (HttpApiPorts), router,
-                     request/response helpers, access rules and error format; hands the services'
-                     paths to a PassThrough (the proxy) and every other path to a UiHandler (the
-                     web UI); the only files other driving adapters may import
-                     (decisions.md#the-http-server-hosts-the-proxy-and-the-web-ui)
-      routes/        one file per resource → driving ports
-      sse/           open SSE streams (SseHub) and the frame format
-      dto/           domain → API contract mappers, one file per resource
-    in/service-proxy/ passes /playwright and /playwright-mcp through to the child services
-                     on loopback (HTTP streams and WebSocket tunnels), handing failures to the
-                     server's error format; `service-routes.ts`: the routes (path on the
-                     bridge, upstream path, ServiceReachability for the target)
-    in/web-ui/       ui-mount: loads the SvelteKit app (dist/ui) and hands it its requests;
-                     http-with-ui: the HTTP server and the UI as one listener, the UI loaded
-                     once the server listens
-    common/net/      the child services' loopback host and their routes on the HTTP port
-                     (SERVICE_ROUTES: path and scheme, for the proxy and the ready summary),
-                     listen helper (PortUnavailableError for a port in use or not
-                     allowed, else ListenError), reachable URLs of a listener,
-                     used by in and out adapters
-    common/log/      quietOutput: a Logger that sends a child's own start lines to debug
-    common/process/  what the process, Playwright and MCP adapters agree on: ServiceLaunch (how a
-                     child service gets ready and runs; the composition root builds its runner
-                     from it) and RunCommand (runs an install step to its end)
-    common/optional/ loadOptional: an optional dependency (robotjs, koffi), or why it is missing
-    common/input/    the ExtendedKeyboard interface and the extended-key table the robotjs and win32 adapters share
-    in/cli/          flags / env → startup overrides (win over the config file)
-    out/fs-config/   config.json in %APPDATA%
-    out/process/     ProcessRunner on child processes: prepare, spawn, port check,
-                     process-tree kill (SupervisedService drives it; the run's state rules are the domain's `ServiceRun`);
-                     the runner chooses the loopback host the program binds to and probes it
-                     (port probe); also RunCommand for install steps
-    out/playwright/  the Playwright server as a ServiceLaunch (installs the configured version:
-                     `npm-package.ts`, per version into a temp folder, renamed when complete)
-    out/mcp/         Playwright MCP as a ServiceLaunch, and which of its output is its start banner
-    out/robotjs/     InputInjector on @jitsi/robotjs (mouse click, key chords)
-    out/win32/       WindowSystem and ProcessTree on koffi + user32 (top-level windows, foreground, process tree),
-                     the numpad keys robotjs can't send
-    out/input/       DisabledInputInjector, DisabledWindowSystem, DisabledProcessTree: report that they are off, with the
-                     reason (no foreground window to tell)
-    out/log/         bridge log: console + file, prefixes, colours, rotation; the startup
-                     banner and the ready summary (ReadyReport)
-    out/clock/       system clock; NodeEventLoop (a turn of the event loop, `setImmediate`)
-    out/terminal/    OperatorPrompt on the console (readline): asks and reads the answer
-    out/platform/    default file locations (config, log, Playwright cache) on shared `appDir`
-    out/net/         HostCheck by listening on the host for a moment
-  main.ts            the package's public API (startBridge, saveConfig, the forced kill, the
-                     output flush); delegates to composition/
-  composition/       the composition root, the only place adapters are wired to ports:
-                     `bridge.ts` (startBridge: the startup sequence, one stage builder per step: `startup-config.ts`
-                     loads the settings and opens the log, `lifecycle.ts` builds the status, HTTP
-                     server and lifecycle), logging, building the
-                     speech core, TCP capture, native input, the HTTP server, the supervisors,
-                     `input.ts` and `machine.ts` (the injector, and the `WindowSystem` and `ProcessTree` built
-                     from one koffi binding, or the disabled ones when robotjs / koffi didn't load; `resolveMachine` keeps the ones a test
-                     replaces); `options.ts`: `RuntimeOptions` (process settings
-                     with defaults), `Replacements` (adapters tests replace) and `BridgeOptions`.
-                     Rules belong in the services; this only constructs and connects
-  bin/cli.ts         executable: wires main.ts (startBridge, saveConfig, the forced kill, the
-                     output flush) and the process into the CLI adapter (adapters/in/cli/run.ts)
-```
+The folders of `packages/bridge/src/`, and what belongs in each. What a single class does is in its
+doc comment.
+
+| Folder                       | What belongs there                                                                                                                                                                                                                                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/`                    | The model and its rules, without I/O: the speech log with its buffer and sessions (`SpeechLog`), the config and its checks, the state of a child service's run (`ServiceRun`), when a capture or wait ends, key names, errors (`AppError`).                                                               |
+| `application/ports/in/`      | What the bridge can be asked to do, one interface per use case (`ManageSpeech`, `SendNativeInput`), and the types that go with it. A port names no out-port.                                                                                                                                              |
+| `application/ports/out/`     | What the application needs from outside: clock, config store, processes, input, windows, listeners, logger.                                                                                                                                                                                               |
+| `application/services/`      | The use cases. They depend on the domain and the ports only.                                                                                                                                                                                                                                              |
+| `application/contracts/`     | Interfaces only services use, which ports and adapters may not import ([decision](decisions.md#contracts-between-services-live-in-applicationcontracts-not-in-the-ports)).                                                                                                                                |
+| `application/support/`       | Helpers several services share, such as `followLog` (buffer replay, then live, without a gap) and `SpeechEvents` ([decision](decisions.md#speech-events-are-part-of-the-core)).                                                                                                                           |
+| `adapters/in/tcp/`           | The socket voice: listener and wire-format parsers.                                                                                                                                                                                                                                                       |
+| `adapters/in/http/`          | The API and the host of the port: `routes/` (one file per resource), `dto/` (domain to API mappers), `sse/` (open streams). Other paths go to a `PassThrough` or `UiHandler`, the only files other driving adapters may import ([decision](decisions.md#the-http-server-hosts-the-proxy-and-the-web-ui)). |
+| `adapters/in/service-proxy/` | Passes `/playwright` and `/playwright-mcp` through to the child services.                                                                                                                                                                                                                                 |
+| `adapters/in/web-ui/`        | Loads the built web UI (`dist/ui`) and hands it its requests.                                                                                                                                                                                                                                             |
+| `adapters/in/cli/`           | Flags and environment variables, and the process's signals and exit code.                                                                                                                                                                                                                                 |
+| `adapters/out/`              | One folder per technology or outside thing: `fs-config`, `process`, `playwright`, `mcp`, `robotjs`, `win32`, `input` (the disabled fallbacks), `log`, `clock`, `terminal`, `platform` (file locations), `net`.                                                                                            |
+| `adapters/common/`           | What several adapters agree on and the application doesn't use: the child services' routes and `listen`, `ServiceLaunch` and `RunCommand`, loading optional modules, quieting a child's output, the extended keys.                                                                                        |
+| `composition/`, `main.ts`    | The composition root, the only place that knows concrete adapters. `bridge.ts` is the startup sequence, with one builder file per step. It constructs and connects; rules belong in the services. `main.ts` is the package's public API.                                                                  |
+| `bin/`                       | The executable: hands `main.ts` and the process to the CLI adapter.                                                                                                                                                                                                                                       |
 
 The bridge has two lifecycle pieces, on different sides of the hexagon. `BridgeLifecycleService`
 owns what starting and stopping the bridge means (the order, the state, one shutdown). It moves the
@@ -211,6 +151,19 @@ startup settings and what starting the `HttpListener` returned: the port and the
 `adapters/in/cli/lifecycle.ts` is about the process: it turns OS signals and crashes into a call of
 `stop()`, puts a time limit on it and picks the exit code. `adapters/in/cli/run.ts` drives it: argv
 and environment to `--help`, `--save-config` or a start, and errors to exit codes.
+
+**Child services.** From the config to a running process, each class adds one thing:
+
+| Piece                                              | What it does                                                             |
+| -------------------------------------------------- | ------------------------------------------------------------------------ |
+| `ServiceLaunch` (`adapters/out/playwright`, `mcp`) | How one program is installed and started                                 |
+| `ProcessRunner` (`adapters/out/process`)           | Runs any such program: spawn, probe its port, end its process tree       |
+| `ServiceRun` (`domain/child-service.ts`)           | The rules of one run: which state follows a start, a crash or a stop     |
+| `SupervisedService`                                | One child service: acts on those rules with the runner and the clock     |
+| `ChildServicesService`                             | All child services together: start and stop, their pids and reachability |
+
+`composition/services.ts` puts them together; [the flows](flows/child-services.md) show them at
+work.
 
 **Dependency rule:** `adapters → application → domain`. The domain imports only `shared`, the application
 imports only the domain, `shared` and its own ports, and the adapters implement or call the ports. Of
@@ -496,14 +449,14 @@ rule as bridge and client, see the dependency rule above; `*.test.ts` is exempt)
 also keeps the rule that `packages/ui` never imports bridge or client code (and the bridge never
 imports the UI). `lib/core` takes the DTO types from `shared` and its values from `shared/rules`.
 
-| Layer                                                            | May import                            | Must not                                                                                                                         |
-| ---------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/core`                                                       | itself, `shared` (types), `shared/rules` | packages, Svelte/SvelteKit, other layers; `fetch`, `EventSource`, browser globals, timers, `Date.now()`, `new Date()`, `console` |
-| `lib/adapters`                                                   | core, packages                        | stores, components, routes, `lib/server`                                                                                         |
-| `lib/stores`                                                     | core, Svelte                          | adapters (injected), components, `lib/server`, SvelteKit, Node; `fetch`, `EventSource`, `localStorage`, `document`, `window`, `globalThis` and the like |
-| `lib/components`, `routes/**/*.svelte`, `+page.ts`, `+layout.ts` | stores, core, `lib/app-context.ts`                          | adapters, `lib/server`, Node, components also `routes`; the same globals, but `document` is allowed |
-| `routes/+layout.svelte`                                          | the same, and `lib/composition.ts`    | adapters, `lib/server`; the same I/O globals                                                                       |
-| `lib/server`, `*.server.ts`, `+server.ts`, `hooks.server.ts` (the BFF) | core, `shared`, SvelteKit | stores, components, adapters; `fetch` (only `locals.bridge` calls the bridge) |
+| Layer                                                                  | May import                               | Must not                                                                                                                                                |
+| ---------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/core`                                                             | itself, `shared` (types), `shared/rules` | packages, Svelte/SvelteKit, other layers; `fetch`, `EventSource`, browser globals, timers, `Date.now()`, `new Date()`, `console`                        |
+| `lib/adapters`                                                         | core, packages                           | stores, components, routes, `lib/server`                                                                                                                |
+| `lib/stores`                                                           | core, Svelte                             | adapters (injected), components, `lib/server`, SvelteKit, Node; `fetch`, `EventSource`, `localStorage`, `document`, `window`, `globalThis` and the like |
+| `lib/components`, `routes/**/*.svelte`, `+page.ts`, `+layout.ts`       | stores, core, `lib/app-context.ts`       | adapters, `lib/server`, Node, components also `routes`; the same globals, but `document` is allowed                                                     |
+| `routes/+layout.svelte`                                                | the same, and `lib/composition.ts`       | adapters, `lib/server`; the same I/O globals                                                                                                            |
+| `lib/server`, `*.server.ts`, `+server.ts`, `hooks.server.ts` (the BFF) | core, `shared`, SvelteKit                | stores, components, adapters; `fetch` (only `locals.bridge` calls the bridge)                                                                           |
 
 ### The speech table's data path
 
@@ -612,19 +565,19 @@ variables the mount sets (`UI_ENV_NAMES` there).
 
 ## The layers of the three packages
 
-| Role                              | Bridge                         | Client                         | UI                                       |
-| --------------------------------- | ------------------------------ | ------------------------------ | ---------------------------------------- |
-| Pure model                        | `domain/`                      | `domain/`                      | `lib/core/`                              |
-| Ports                             | `application/ports/`           | `application/ports/`           | the interfaces in `lib/core/`            |
-| Use cases and state               | `application/services/`        | `application/services/`        | `lib/stores/`                            |
-| Interfaces between services       | `application/contracts/`       | none                           | none                                     |
-| Helpers of the use cases          | `application/support/`         | in `application/services/`     | none                                     |
-| Driving side                      | `adapters/in/`                 | `adapters/in/`                 | `lib/components/`, the pages in `routes/` |
-| Driven side                       | `adapters/out/`                | `adapters/out/`                | `lib/adapters/`                          |
-| Helpers of both adapter sides     | `adapters/common/`             | none                           | none                                     |
-| Wiring                            | `main.ts`, `composition/`      | `main.ts`                      | `lib/composition.ts`                     |
-| Entry points                      | `bin/`                         | `bin/`, `index.ts`, `playwright.ts` | `routes/+layout.svelte`             |
-| Server side of the browser's calls | none                          | none                           | `lib/server/`, `+server.ts` |
+| Role                               | Bridge                    | Client                              | UI                                        |
+| ---------------------------------- | ------------------------- | ----------------------------------- | ----------------------------------------- |
+| Pure model                         | `domain/`                 | `domain/`                           | `lib/core/`                               |
+| Ports                              | `application/ports/`      | `application/ports/`                | the interfaces in `lib/core/`             |
+| Use cases and state                | `application/services/`   | `application/services/`             | `lib/stores/`                             |
+| Interfaces between services        | `application/contracts/`  | none                                | none                                      |
+| Helpers of the use cases           | `application/support/`    | in `application/services/`          | none                                      |
+| Driving side                       | `adapters/in/`            | `adapters/in/`                      | `lib/components/`, the pages in `routes/` |
+| Driven side                        | `adapters/out/`           | `adapters/out/`                     | `lib/adapters/`                           |
+| Helpers of both adapter sides      | `adapters/common/`        | none                                | none                                      |
+| Wiring                             | `main.ts`, `composition/` | `main.ts`                           | `lib/composition.ts`                      |
+| Entry points                       | `bin/`                    | `bin/`, `index.ts`, `playwright.ts` | `routes/+layout.svelte`                   |
+| Server side of the browser's calls | none                      | none                                | `lib/server/`, `+server.ts`               |
 
 "Shared" means only the package `packages/shared`, the contract the three meet through.
 
@@ -660,13 +613,13 @@ for the tests that bind the callers (client, UI) to it.
 
 One path from the bridge's domain to the agent's exit code:
 
-| Where | What |
-|---|---|
-| Bridge domain (`domain/errors.ts`) | `AppError(kind, message, details?)` for every expected failure. `kind` is one of `ErrorKind` (`invalid`, `not-found`, `unavailable`, `input-disabled`, `focus-failed`, `wrong-window`): the application's own words, with no protocol in them ([why](decisions.md#domain-errors-are-kinds-the-http-adapter-maps-them-to-codes)). Services and the domain throw it; `invalidField(field, …)` sets `details.field`. `details` holds only plain values; `WrongWindowError` (`domain/native-input.ts`) has typed fields instead, which `toWrongWindowDetails` maps. |
-| Bridge HTTP adapter (`adapters/in/http/errors.ts`) | `sendError` maps an `AppError` through `KIND_CODE` (an exhaustive `Record<ErrorKind, …>`) to a code of the API contract, or takes the code of the adapter's own `AccessDeniedError` (`403 FORBIDDEN`) and `BodyRefusedError`, then `ERROR_STATUS[code]` (`shared/src/errors.ts`) and the [error body](../usage/http-api.md#errors). Anything else is `500 INTERNAL` with a generic message; the stack goes only to the bridge log. A stream that already sent its headers is destroyed instead. |
-| Driven adapters | Report facts. `availability` says whether input and windows work here, and the services turn "off" into `input-disabled` (`INPUT_DISABLED`) with its reason. One adapter throws an `AppError` itself: `RobotjsInputInjector`, of the same kind, for a key that needs `koffi` (normally refused before, by `unsupportedReason`). `WindowSystem.bringToFront` returns `false` when Windows refused, and `WindowFocusService` turns that into `focus-failed` (`FOCUS_FAILED`; no such window: `not-found`). The proxy answers `unavailable` (`SERVICE_UNAVAILABLE`) for a service that isn't running. Any other thrown error stays plain and becomes `INTERNAL`. |
-| Client (`domain/errors.ts`, `adapters/out/http`) | `BridgeTransport` turns an error body into `BridgeHttpError` (`status`, `code`, `details`, and a `kind`, read off both in `http-error.ts`; services decide on the `kind` only), a failed `fetch` into `BridgeUnreachableError`, another major API version into `IncompatibleBridgeError`, a connection lost while a body arrives into `BridgeUnreachableError`, and an answer that isn't JSON or doesn't match its schema into `BridgeHttpError` `INVALID_RESPONSE`. Waits throw `SpeechTimeoutError` / `SpeechTruncatedError` with the entries seen, or the error of the [read before a "no"](../usage/client-api.md#before-a-wait-says-no). |
-| CLI (`adapters/in/cli/errors.ts`) | A table maps each error class to its JSON `type` and exit code (`UsageError`, `ClientConfigError` → 3; `BridgeUnreachableError`, `BridgeHttpError`, `IncompatibleBridgeError` → 2; anything else `InternalError` → 4). Timeouts are not errors there: commands catch them and print a result with `status` and exit 1 ([usage](../usage/client-cli.md#results-and-errors)). |
+| Where                                              | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bridge domain (`domain/errors.ts`)                 | `AppError(kind, message, details?)` for every expected failure. `kind` is one of `ErrorKind` (`invalid`, `not-found`, `unavailable`, `input-disabled`, `focus-failed`, `wrong-window`): the application's own words, with no protocol in them ([why](decisions.md#domain-errors-are-kinds-the-http-adapter-maps-them-to-codes)). Services and the domain throw it; `invalidField(field, …)` sets `details.field`. `details` holds only plain values; `WrongWindowError` (`domain/native-input.ts`) has typed fields instead, which `toWrongWindowDetails` maps.                                                                                               |
+| Bridge HTTP adapter (`adapters/in/http/errors.ts`) | `sendError` maps an `AppError` through `KIND_CODE` (an exhaustive `Record<ErrorKind, …>`) to a code of the API contract, or takes the code of the adapter's own `AccessDeniedError` (`403 FORBIDDEN`) and `BodyRefusedError`, then `ERROR_STATUS[code]` (`shared/src/errors.ts`) and the [error body](../usage/http-api.md#errors). Anything else is `500 INTERNAL` with a generic message; the stack goes only to the bridge log. A stream that already sent its headers is destroyed instead.                                                                                                                                                               |
+| Driven adapters                                    | Report facts. `availability` says whether input and windows work here, and the services turn "off" into `input-disabled` (`INPUT_DISABLED`) with its reason. One adapter throws an `AppError` itself: `RobotjsInputInjector`, of the same kind, for a key that needs `koffi` (normally refused before, by `unsupportedReason`). `WindowSystem.bringToFront` returns `false` when Windows refused, and `WindowFocusService` turns that into `focus-failed` (`FOCUS_FAILED`; no such window: `not-found`). The proxy answers `unavailable` (`SERVICE_UNAVAILABLE`) for a service that isn't running. Any other thrown error stays plain and becomes `INTERNAL`. |
+| Client (`domain/errors.ts`, `adapters/out/http`)   | `BridgeTransport` turns an error body into `BridgeHttpError` (`status`, `code`, `details`, and a `kind`, read off both in `http-error.ts`; services decide on the `kind` only), a failed `fetch` into `BridgeUnreachableError`, another major API version into `IncompatibleBridgeError`, a connection lost while a body arrives into `BridgeUnreachableError`, and an answer that isn't JSON or doesn't match its schema into `BridgeHttpError` `INVALID_RESPONSE`. Waits throw `SpeechTimeoutError` / `SpeechTruncatedError` with the entries seen, or the error of the [read before a "no"](../usage/client-api.md#before-a-wait-says-no).                 |
+| CLI (`adapters/in/cli/errors.ts`)                  | A table maps each error class to its JSON `type` and exit code (`UsageError`, `ClientConfigError` → 3; `BridgeUnreachableError`, `BridgeHttpError`, `IncompatibleBridgeError` → 2; anything else `InternalError` → 4). Timeouts are not errors there: commands catch them and print a result with `status` and exit 1 ([usage](../usage/client-cli.md#results-and-errors)).                                                                                                                                                                                                                                                                                   |
 
 As text, an expected failure is its message (`errorMessage`), and one nobody expected is logged
 with its stack (`errorDetail`); both, with `toError`, are in `shared/rules` (`rules/error-text.ts`),
@@ -684,11 +637,11 @@ something else, so long work is cut into steps and a few things are serialised o
 
 **Serialised:**
 
-| Queue | Where | Why |
-|---|---|---|
-| Input queue | `InputQueue` (a promise chain) | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` holds the queue while it waits. A request whose client left, or any at shutdown, is dropped while queued and stops between chords ([decision](decisions.md#a-client-that-gives-up-cancels-its-input)). |
-| Config updates | `ConfigService` (a promise chain) | Each `PUT /config` starts from the `saved` result of the one before and writes the file once ([flow](flows/config.md)). |
-| One speech log | `SpeechLog` (synchronous) | `seq`, session ids and the cap are assigned in one synchronous call per entry, so the order of `seq` is the order of arrival. |
+| Queue          | Where                             | Why                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Input queue    | `InputQueue` (a promise chain)    | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` holds the queue while it waits. A request whose client left, or any at shutdown, is dropped while queued and stops between chords ([decision](decisions.md#a-client-that-gives-up-cancels-its-input)). |
+| Config updates | `ConfigService` (a promise chain) | Each `PUT /config` starts from the `saved` result of the one before and writes the file once ([flow](flows/config.md)).                                                                                                                                                                                                                                                                                                                         |
+| One speech log | `SpeechLog` (synchronous)         | `seq`, session ids and the cap are assigned in one synchronous call per entry, so the order of `seq` is the order of arrival.                                                                                                                                                                                                                                                                                                                   |
 
 **Cut into steps** (so capture runs in between):
 
@@ -705,15 +658,15 @@ something else, so long work is cut into steps and a few things are serialised o
 
 **Bounds** (what one client or one sender can make the bridge hold):
 
-| What | Limit | Set in |
-|---|---|---|
-| Speech entries | `buffer.maxEntries` (default 10 000, at most 1 000 000), oldest dropped in O(1) | config, `CONFIG_LIMITS` |
-| One TCP line | `tcp.maxLineBytes` (default 16 KiB, at most 16 MiB), cut and logged | config, `CONFIG_LIMITS` |
-| Queued SSE bytes per live client | 1 MiB, plus two frames larger than that, then the stream is closed | `SSE_MAX_BUFFERED_BYTES` |
-| A replay in memory | one page (500 entries) | `REPLAY_PAGE` |
-| Entries in a wait's timeout answer | the last 1000 seen, plus `omitted` | `API_LIMITS.wait.seen` |
-| Entries in a capture answer | the first 10 000, plus `omitted` | `API_LIMITS.capture.entries` |
-| A request body | 1 MiB | `MAX_BODY_BYTES` in `request.ts` |
+| What                               | Limit                                                                           | Set in                           |
+| ---------------------------------- | ------------------------------------------------------------------------------- | -------------------------------- |
+| Speech entries                     | `buffer.maxEntries` (default 10 000, at most 1 000 000), oldest dropped in O(1) | config, `CONFIG_LIMITS`          |
+| One TCP line                       | `tcp.maxLineBytes` (default 16 KiB, at most 16 MiB), cut and logged             | config, `CONFIG_LIMITS`          |
+| Queued SSE bytes per live client   | 1 MiB, plus two frames larger than that, then the stream is closed              | `SSE_MAX_BUFFERED_BYTES`         |
+| A replay in memory                 | one page (500 entries)                                                          | `REPLAY_PAGE`                    |
+| Entries in a wait's timeout answer | the last 1000 seen, plus `omitted`                                              | `API_LIMITS.wait.seen`           |
+| Entries in a capture answer        | the first 10 000, plus `omitted`                                                | `API_LIMITS.capture.entries`     |
+| A request body                     | 1 MiB                                                                           | `MAX_BODY_BYTES` in `request.ts` |
 
 Child services (Playwright server, MCP, their browsers) are separate processes: a crash there
 never takes the event loop down, and the supervisor kills their whole tree
