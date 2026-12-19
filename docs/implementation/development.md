@@ -5,7 +5,8 @@ How to build, run and test the project without (and with) a Windows VM.
 ## Try it without Windows
 
 See speech arrive on any machine, with a fake voice instead of a screen reader. You need Git,
-Node.js ≥ 22.12 and [pnpm](https://pnpm.io/installation).
+Node.js of the version in `.nvmrc` and [pnpm](https://pnpm.io/installation). The bridge itself
+runs on Node 22.12 or later, but some build tools need a newer one.
 
 ```bash
 git clone https://github.com/TimoSto/screenreader-speech-capture.git
@@ -179,18 +180,22 @@ Checklists for the common changes. Each step links to where its rule lives.
    ([contract](decisions.md#the-api-contract-is-valibot-schemas)).
 2. Bridge, inside out: the rule in `domain/` (often `SpeechLog`), the method on an in-port in
    `application/ports/in/`, its service, then the route in `adapters/in/http/routes/` and the mapper
-   in `adapters/in/http/dto/` (covered by `contract.test.ts`). The route declares the query
+   in `adapters/in/http/dto/` (covered by `contract.test.ts`). A new in-port also goes into
+   `HttpApiPorts` (`adapters/in/http/http-server.ts`), and its service is built in
+   `composition/` (`speech.ts`, `native-input.ts`, …) and passed as `api` in `lifecycle.ts`. The route declares the query
    parameters and body schema it reads, anything else is refused
    ([decision](decisions.md#the-bridge-refuses-what-it-would-ignore)); `request-contract.test.ts`
    compares them with `openapi/spec.ts`. With `typed(schema)` as its `body`, the handler gets the
    body with its types checked (`fieldsOnly(schema)` is only for `PUT /config`, whose types the
    domain checks); ranges and formats are the service's. Expected failures throw an `AppError`
-   ([Errors](architecture.md#errors)). A new driven dependency is a new out-port, wired in `main.ts`
-   / `composition/`.
+   ([Errors](architecture.md#errors)). A new driven dependency is a new out-port, wired in
+   `composition/`.
 3. Client: `BridgeApi` (port, its promise tested in `test/bridge-api-contract.ts`) and
    `FetchBridgeApi` (checks the answer with the schema; a new answer field gets a default in
    `mappers.ts`), the service, the in-port (a part of `SpeechCapture`, or `NativeInput`),
    `SpeechCaptureClient` in `main.ts` (forwarding by hand) and `index.ts` for new public types.
+   The method also goes into `FakeBridgeApi` (`test/fakes.ts`). If the web UI shows it, follow "A
+   change in the web UI" below.
 4. Docs: the row in [HTTP API](../usage/http-api.md#endpoints) with "since API 1.x", the client's
    [functions table](../usage/client-api.md#functions), and a flow if the sequence is new.
 
@@ -201,12 +206,14 @@ output with `test/cli-output.ts`, then the [Commands](../usage/client-cli.md#com
 
 **A new bridge setting:**
 
-1. `packages/shared`: the field in its section's schema in `config.ts` (the patch schema is derived
-   from it). `Config` is also an answer, so the field is `v.optional`, its description says "Added
-   in API 1.x", and the minor `API_VERSION` goes up. Run `pnpm openapi`.
-2. Bridge: the type and default in `domain/config/`, the field in `toConfigDto`
-   (`adapters/in/http/dto/config.ts`), and a row in `SETTINGS` (`adapters/in/cli/options.ts`; the
-   environment variable is derived from the flag).
+1. `packages/shared`: a rule in `CONFIG_RULES` and a default in `CONFIG_DEFAULTS` (both in
+   `rules/config-rules.ts`). The API schemas, the patch schema and the bridge's checks are built
+   from the rule. Give it `addedIn: '1.x'`: `Config` is also an answer, so this makes the field
+   optional there and adds "Added in API 1.x" to its description. A description of its own goes to
+   `sectionOf` in `config.ts`. Bump the minor `API_VERSION` and run `pnpm openapi`.
+2. Bridge: the field's type in `ConfigSettings` (`domain/config/types.ts`), the field in
+   `toConfigDto` (`adapters/in/http/dto/config.ts`), and a row in `SETTINGS`
+   (`adapters/in/cli/options.ts`; the environment variable is derived from the flag).
 3. Web UI, if users should edit it there: in `lib/core/settings.ts`, add the path to `SettingPath`,
    define the `Setting` and list it in `SETTINGS`; then add it to a section's form in
    `routes/settings/+page.svelte`. A text that needs checking gets its parser in

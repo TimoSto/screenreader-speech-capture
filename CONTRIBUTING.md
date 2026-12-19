@@ -23,7 +23,8 @@ agree on the approach.
 
 ## Setting up
 
-You need Node.js 22.12 or later and [pnpm](https://pnpm.io/installation). You don't need Windows or
+You need the Node.js version in [`.nvmrc`](.nvmrc) and [pnpm](https://pnpm.io/installation). (The
+bridge itself runs on Node 22.12 or later, but some build tools need a newer one.) You don't need Windows or
 a screen reader for most of the work: a fake speech sender stands in for them.
 
 ```bash

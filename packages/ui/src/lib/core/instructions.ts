@@ -154,7 +154,7 @@ export function agentCliCommands(url: string, version: string | null): string {
   ].join('\n');
 }
 
-/** Claude Code's commands that install the agent skills (docs/usage/agents.md#agent-skill). */
+/** Claude Code's commands that install the agent skills (docs/usage/agents.md#agent-skills). */
 export const SKILL_COMMANDS = [
   'claude plugin marketplace add TimoSto/screenreader-speech-capture',
   'claude plugin install screenreader-speech-capture@screenreader-testing',

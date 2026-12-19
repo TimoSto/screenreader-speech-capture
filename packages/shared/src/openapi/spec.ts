@@ -59,7 +59,10 @@ the foreground window the input went to, to the answers of \`POST /input/click\`
 code. 1.33 added \`tcp.lastSpeechAt\` and the services' \`lastError\` to \`GET /status\`. 1.34 made
 \`/input/click\`, \`/input/keys\` and \`/input/focus\` put a marker into the speech log, added \`mark\` to the first two, and moved the \`startSeq\` of their captures to that
 marker. 1.35 made every \`404\` name what it didn't find in \`details\`: it added \`endpoint\` for
-an unknown WebSocket path, \`target\` for a window, and \`session: "current"\` when none is current.
+an unknown WebSocket path, \`target\` for a window, and \`session: "current"\` when none is current. 1.36 answers \`415\` to a body that isn't declared as JSON and \`413\`
+to one over 1 MiB, instead of \`400\` (an exception). 1.37 added \`level\` to markers and
+\`errorMarkers\` to sessions. 1.38 answers \`503\` instead of \`500\` to a \`PUT /config\` that
+can't read or use the config file (an exception), and 1.39 also if it can't write it.
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
 another value (error codes may: handle an unknown one by its HTTP status), and a field added to an

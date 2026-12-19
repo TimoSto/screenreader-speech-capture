@@ -22,7 +22,9 @@ export function isSupportedEncoding(label: string): boolean {
 }
 
 /**
- * What one setting may hold. `nullable` also allows `null`.
+ * What one setting may hold. `nullable` also allows `null`. `addedIn` is the API version that
+ * added the setting: every setting added after the answers were frozen has it, which makes it
+ * optional in the `Config` answer (`openapi/freeze.test.ts`).
  *
  * - `int`: a whole number from `min` to `max`.
  * - `boolean`.
@@ -40,7 +42,7 @@ export type ConfigRule = (
   | { readonly kind: 'version' }
   | { readonly kind: 'hostNames' }
   | { readonly kind: 'oneOf'; readonly values: readonly [string, ...string[]] }
-) & { readonly nullable?: true };
+) & { readonly nullable?: true; readonly addedIn?: `${number}.${number}` };
 
 /** The value a setting with `rule` holds. */
 export type ConfigRuleValue<R extends ConfigRule> =

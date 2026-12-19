@@ -1,31 +1,6 @@
 import * as v from 'valibot';
-import { KIND_SCHEMAS } from './config-kinds.js';
-import { CONFIG_RULES, type ConfigRule, type ConfigRuleValue } from './rules/config-rules.js';
-
-/** The schema of a setting with `rule`. */
-function kindSchema(rule: ConfigRule): v.GenericSchema {
-  // `rule.kind` picks the builder, so the rule is the one it takes.
-  const build = KIND_SCHEMAS[rule.kind] as (rule: ConfigRule) => v.GenericSchema;
-  return build(rule);
-}
-
-type SectionSchema<S extends Record<string, ConfigRule>> = {
-  [K in keyof S]: v.GenericSchema<ConfigRuleValue<S[K]>>;
-};
-
-/** The schemas of a section's settings, from their rules, with the descriptions given here. */
-function sectionOf<S extends Record<string, ConfigRule>>(
-  rules: S,
-  descriptions: { readonly [K in keyof S]?: string } = {},
-): SectionSchema<S> {
-  return Object.fromEntries(
-    Object.entries(rules).map(([key, rule]) => {
-      const schema = rule.nullable ? v.nullable(kindSchema(rule)) : kindSchema(rule);
-      const description = descriptions[key];
-      return [key, description === undefined ? schema : v.pipe(schema, v.description(description))];
-    }),
-  ) as SectionSchema<S>;
-}
+import { sectionOf } from './config-kinds.js';
+import { CONFIG_RULES } from './rules/config-rules.js';
 
 const sections = {
   tcp: sectionOf(CONFIG_RULES.tcp, {
