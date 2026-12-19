@@ -3,7 +3,7 @@
   import '@material/web/icon/icon.js';
   import '@material/web/iconbutton/icon-button.js';
   import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
-  import type { SessionScope } from '#lib/core/sessions.js';
+  import { OUTSIDE_SESSIONS, type SessionScope } from '#lib/core/sessions.js';
   import type { FeedState } from '#lib/core/speech.js';
   import ClearSpeechDialog from './ClearSpeechDialog.svelte';
   import DeleteSessionDialog from './DeleteSessionDialog.svelte';
@@ -290,6 +290,7 @@
 <ClearSpeechDialog
   open={clearOpen}
   {heading}
+  session={scope !== OUTSIDE_SESSIONS}
   {onClear}
   onClose={() => {
     clearOpen = false;

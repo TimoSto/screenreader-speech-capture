@@ -5,12 +5,14 @@
     open: boolean;
     /** `Checkout flow #3` */
     heading: string;
+    /** Whether the cleared speech is a session's, which goes on running. */
+    session: boolean;
     /** Rejects with a message to show; resolves when the speech is cleared. */
     onClear: () => Promise<void>;
     onClose: () => void;
   };
 
-  let { open, heading, onClear, onClose }: Props = $props();
+  let { open, heading, session, onClear, onClose }: Props = $props();
 </script>
 
 <ActionDialog
@@ -23,7 +25,8 @@
   {onClose}
 >
   <p>
-    The speech of <strong>{heading}</strong> is removed from the bridge. The session keeps running. This
-    cannot be undone.
+    The speech of <strong>{heading}</strong> is removed from the bridge.
+    {#if session}The session keeps running.{/if}
+    This cannot be undone.
   </p>
 </ActionDialog>

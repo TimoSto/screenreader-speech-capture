@@ -50,6 +50,25 @@ describe('ActionDialog', () => {
     await expect.poll(() => host().hasAttribute('soft-disabled')).toBe(false);
   });
 
+  it('stays open against Cancel and Escape while the action runs', async () => {
+    let fail = (): void => {};
+    const onConfirm = () =>
+      new Promise<void>((_, reject) => (fail = () => reject(new Error('Too late to stop'))));
+    const onClose = vi.fn();
+    await render(ActionDialog, props({ onConfirm, onClose }));
+    await confirmButton().click();
+    await page.getByRole('button', { name: 'Cancel' }).click({ force: true });
+    // Twice: Chromium closes on a second Escape when only the `cancel` event was refused.
+    await userEvent.keyboard('{Escape}');
+    await userEvent.keyboard('{Escape}');
+    fail();
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Too late to stop');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.querySelector('md-dialog')!.open).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
   it.each([
     [new Error('The bridge is not reachable'), 'The bridge is not reachable'],
     ['no error object', 'The session could not be deleted.'],

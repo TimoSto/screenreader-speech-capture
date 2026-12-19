@@ -61,4 +61,15 @@ describe('routeJson', () => {
       outsideEntries: 0,
     });
   });
+
+  it('says that the request timed out once its time limit is up', async () => {
+    const limit = new AbortController();
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    vi.stubGlobal('fetch', () => {
+      limit.abort();
+      return Promise.reject(new DOMException('aborted', 'TimeoutError'));
+    });
+    await expect(routeRequest('/ui/api/x')).rejects.toThrow('The request timed out.');
+    vi.restoreAllMocks();
+  });
 });

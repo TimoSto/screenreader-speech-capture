@@ -498,6 +498,21 @@ describe('SessionsPane', () => {
       await vi.waitFor(() => expect(onClearAll).toHaveBeenCalledTimes(1));
     });
 
+    it('moves the focus to the heading when clearing leaves the button disabled', async () => {
+      const empty = { sessions: [], currentId: null, selectedId: 'none' as const };
+      const screen = await render(
+        SessionsPane,
+        props({
+          onClearAll: () => screen.rerender({ ...empty, outsideEntries: 0 }),
+        }),
+      );
+      await page.getByTitle('Clear all speech').click();
+      await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+      await expect
+        .element(page.getByRole('heading', { name: 'Sessions', exact: true }))
+        .toHaveFocus();
+    });
+
     it('clears nothing when the question is cancelled', async () => {
       const onClearAll = vi.fn(() => Promise.resolve());
       await render(SessionsPane, props({ onClearAll }));
