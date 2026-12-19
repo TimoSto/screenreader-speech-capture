@@ -166,7 +166,7 @@ nothing else; tests and agents usually run on a second machine (any OS).
    voice produces no audio. On a machine where you rely on speech,
    [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice).
 4. Press `Insert+T` (the screen reader reads the window title) and watch the text arrive in the web
-   UI at <http://localhost:5151/ui/>.
+   UI at <http://localhost:5151/ui/> (also reachable under the VMs IP address). 
 
 The [VM setup checklist](docs/usage/vm-setup.md#checklist) numbers these steps the same way and goes
 on with preparing the VM.
@@ -174,7 +174,7 @@ on with preparing the VM.
 Something different? The [VM setup](docs/usage/vm-setup.md) has the details and
 [Troubleshooting](docs/usage/troubleshooting.md) the common problems.
 
-The VM is ready. Go on with [Playwright tests](#playwright-tests), the [web UI](#web-ui) or
+Once the VM is all setup, go on with [Playwright tests](#playwright-tests), the [web UI](#web-ui) or
 [AI agents](#ai-agents).
 
 ### Playwright tests
@@ -206,11 +206,13 @@ On the machine that runs the tests:
    means the screen reader hasn't spoken through the socket voice yet.
 
 2. Install the `@playwright/test` version that has the same major and minor version as the
-   bridge's Playwright, the first number on the `playwright` line:
+   bridge's Playwright:
 
    ```bash
    npm i -D @playwright/test@1.66.0
    ```
+   
+    Alternatively change the bridges Playwright version to match your local one in the [config](docs/usage/configuration.md).
 
 3. Add a config and a first test. It brings its own page, so only the VM is needed:
 
