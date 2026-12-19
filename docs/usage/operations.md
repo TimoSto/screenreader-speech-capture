@@ -101,11 +101,12 @@ If the Playwright server or MCP exits unexpectedly:
   `playwright: port 3000 is already in use`, instead of passing for a running service,
 - `status` shows `state: "crashed"`, the `exitCode` (`null` when it was killed by a signal or
   could not start) and `restarts` (restarts and install retries since the service was last
-  started). `lastError` says
-  in words why it last failed (since API 1.33), for example
+  started). `lastError` says in words why it last failed (since API 1.33), for example
   `port 3000 is already in use (…)` or `exited with code 1`; it stays after a successful restart,
 - after **5 crashes in a row** (without 60 seconds of stable running in between), it stops trying.
-  The state stays `"failed"` until the bridge restarts,
+  A port that stays in use ends the same way. The state stays `"failed"` until the bridge restarts:
+  there is no way to start one service again, and the restart empties the
+  [speech buffer](speech-capture.md#buffer), so fetch what you still need first,
 - the service's output is in the bridge log, line by line, and a `[bridge]` line says how it
   ended: `[bridge] ERROR playwright exited with code 1, restart 2 in 2 s`.
 
