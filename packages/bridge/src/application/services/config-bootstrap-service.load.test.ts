@@ -3,11 +3,23 @@ import { MemoryConfigStore } from '../../../test/fakes.js';
 import { ConfigStoreError, type ConfigStore } from '../ports/out/config-store.js';
 import { DEFAULT_CONFIG, type ConfigField } from '../../domain/config/index.js';
 import { ConfigError } from '../ports/in/prepare-config.js';
-import { loadConfig } from './config-loader.js';
+import { ConfigBootstrapService } from './config-bootstrap-service.js';
 
 const sources = new Map<ConfigField, string>([['http.port', '--http-port']]);
 
-describe('loadConfig', () => {
+/** `load` needs only the store. */
+const loadConfig = (
+  store: ConfigStore,
+  overrides: unknown,
+  named?: ReadonlyMap<ConfigField, string>,
+) =>
+  new ConfigBootstrapService({
+    store,
+    hostCheck: { cannotListen: () => Promise.resolve(undefined) },
+    howToFixHost: () => '',
+  }).load(overrides, named);
+
+describe('ConfigBootstrapService.load', () => {
   it('applies defaults, then the file, then the overrides', async () => {
     const store = new MemoryConfigStore({ tcp: { port: 1 }, http: { port: 2 } });
     const { config, file, pinned } = await loadConfig(store, { http: { port: 3 } }, sources);

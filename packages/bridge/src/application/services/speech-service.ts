@@ -1,6 +1,6 @@
 import { API_LIMITS, type MarkerLevel } from '@screenreader-speech-capture/shared/rules';
 import type { SessionFilter } from '../../domain/session.js';
-import type { SpeechPage } from '../../domain/speech-buffer.js';
+import type { SpeechPage } from '../../domain/speech-page.js';
 import type { SpeechEntry } from '../../domain/speech-entry.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type { CapturedSpeech, RecordSpeech } from '../ports/in/record-speech.js';

@@ -81,7 +81,7 @@ export async function startBridge(
       processes: childServices,
       shutdown: shutdown.signal,
     });
-    const { captureState, tcpStartup } = buildTcpCapture({
+    const { connectionState, tcpStartup } = buildTcpCapture({
       config,
       startupConfig: configService,
       configLocation: store.location,
@@ -108,7 +108,7 @@ export async function startBridge(
       speechLog,
       supervisors,
       childServices,
-      captureState,
+      connectionState,
       tcpStartup,
       injector,
       windows,

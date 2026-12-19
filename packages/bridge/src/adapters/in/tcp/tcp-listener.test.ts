@@ -2,7 +2,7 @@ import net from 'node:net';
 import { afterEach, expect, it } from 'vitest';
 import { FakeClock, MemoryLogger } from '../../../../test/fakes.js';
 import type { CapturedSpeech } from '../../../application/ports/in/record-speech.js';
-import { CaptureState } from '../../../domain/capture-state.js';
+import { ConnectionState } from '../../../domain/connection-state.js';
 import { PortUnavailableError } from '../../../application/ports/out/listener.js';
 import { TcpListener, type TcpSettings } from './tcp-listener.js';
 
@@ -21,7 +21,7 @@ afterEach(async () => {
 
 function listener() {
   const recorded: CapturedSpeech[] = [];
-  const state = new CaptureState(() => new Date(0));
+  const state = new ConnectionState(() => new Date(0));
   const logger = new MemoryLogger();
   const clock = new FakeClock();
   const tcp = new TcpListener(
@@ -64,7 +64,7 @@ it('stop() closes the open connections and reports the listener as not listening
   const { closed } = await connect(port);
   await tcp.stop();
   await closed;
-  expect(state.captureStatus().listener).toMatchObject({ listening: false, port });
+  expect(state.connectionStatus().listener).toMatchObject({ listening: false, port });
 });
 
 it('decodes with the configured encoding', async () => {

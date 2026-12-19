@@ -6,7 +6,7 @@ import type { RecordSpeech } from '../application/ports/in/record-speech.js';
 import type { Clock } from '../application/ports/out/clock.js';
 import type { Logger } from '../application/ports/out/logger.js';
 import { TcpStartupService } from '../application/services/tcp-startup-service.js';
-import { CaptureState } from '../domain/capture-state.js';
+import { ConnectionState } from '../domain/connection-state.js';
 import type { Config, ConfigField } from '../domain/config/index.js';
 import { tcpStartupHints } from './startup-hints.js';
 import type { Replacements, RuntimeOptions } from './options.js';
@@ -40,12 +40,12 @@ interface TcpCaptureOptions {
  * that asks for another port when the configured one can't be used.
  */
 export function buildTcpCapture(options: TcpCaptureOptions): {
-  captureState: CaptureState;
+  connectionState: ConnectionState;
   tcpStartup: TcpStartup;
 } {
   const { config, clock, logs, replacements, runtime } = options;
-  const captureState = new CaptureState(() => clock.now());
-  const tcp = new TcpListener(options.speech, captureState, logs.capture, clock);
+  const connectionState = new ConnectionState(() => clock.now());
+  const tcp = new TcpListener(options.speech, connectionState, logs.capture, clock);
   const prompt =
     replacements.prompt ??
     (runtime.interactive === false
@@ -66,5 +66,5 @@ export function buildTcpCapture(options: TcpCaptureOptions): {
     configLocation: options.configLocation,
     logger: logs.config,
   });
-  return { captureState, tcpStartup };
+  return { connectionState, tcpStartup };
 }

@@ -5,7 +5,7 @@ import type {
   WaitResultDto,
 } from '@screenreader-speech-capture/shared';
 import type { WaitResult } from '../../../../application/ports/in/wait-for-speech.js';
-import type { SpeechPage } from '../../../../domain/speech-buffer.js';
+import type { SpeechPage } from '../../../../domain/speech-page.js';
 import type { SpeechEntry } from '../../../../domain/speech-entry.js';
 
 // Each file in dto/ maps one resource of the domain model to the API contract (packages/shared).

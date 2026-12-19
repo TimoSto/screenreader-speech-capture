@@ -12,7 +12,7 @@ import {
   type SessionStats,
   type SessionSummary,
 } from './session.js';
-import type { BufferStats, SpeechPage } from './speech-buffer.js';
+import type { BufferStats, SpeechPage } from './speech-page.js';
 import type { SpeechEntry } from './speech-entry.js';
 import type { SpeechListener } from './speech-event.js';
 

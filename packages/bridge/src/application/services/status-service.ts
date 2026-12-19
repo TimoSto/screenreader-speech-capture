@@ -1,6 +1,6 @@
 import { SERVICE_NAMES, type ServiceName, type ServiceStatus } from '../../domain/child-service.js';
 import type { LifecycleState } from '../../domain/lifecycle-state.js';
-import type { CaptureState } from '../../domain/capture-state.js';
+import type { ConnectionState } from '../../domain/connection-state.js';
 import type { Config } from '../../domain/config/index.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import type { GetStatus, Status } from '../ports/in/get-status.js';
@@ -11,7 +11,7 @@ import type { WindowSystem } from '../ports/out/window-system.js';
 interface StatusServiceDeps {
   /** The bridge's state (moved on by `BridgeLifecycleService`). */
   state: Pick<LifecycleState, 'current'>;
-  capture: Pick<CaptureState, 'captureStatus'>;
+  capture: Pick<ConnectionState, 'connectionStatus'>;
   log: Pick<SpeechLog, 'stats' | 'sessions' | 'currentSession' | 'lastSpeechAt'>;
   supervisors: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'status'>>>;
   /** The active configuration, read at each use. */
@@ -37,7 +37,7 @@ export class StatusService implements GetStatus {
   status(): Status {
     const { state, capture, log, supervisors, config, version, startedAt, injector, windows } =
       this.#deps;
-    const { listener, connections } = capture.captureStatus();
+    const { listener, connections } = capture.connectionStatus();
     const { tcp } = config();
     const listed = log.sessions();
     const currentId = log.currentSession()?.id;

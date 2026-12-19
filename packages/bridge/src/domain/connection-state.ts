@@ -14,7 +14,7 @@ export interface ConnectionInfo {
 }
 
 /** What `GET /api/v1/status` reports about speech capture (`tcp`). */
-export interface CaptureStatus {
+export interface ConnectionStatus {
   /** `null` before the listener was started for the first time. */
   readonly listener: ListenerState | null;
   /** Open connections, oldest first. */
@@ -23,9 +23,9 @@ export interface CaptureStatus {
 
 /**
  * What the capture adapters reported about their listener and connections, for the status. The
- * adapters report through the `TrackCapture` port; nothing reads their internals.
+ * adapters report through the `TrackConnections` port; nothing reads their internals.
  */
-export class CaptureState {
+export class ConnectionState {
   readonly #now: () => Date;
   #listener: ListenerState | null = null;
   readonly #connections = new Map<number, ConnectionInfo>();
@@ -35,7 +35,7 @@ export class CaptureState {
     this.#now = now;
   }
 
-  captureStatus(): CaptureStatus {
+  connectionStatus(): ConnectionStatus {
     return {
       listener: this.#listener && { ...this.#listener },
       connections: [...this.#connections.values()].map((connection) => ({ ...connection })),
