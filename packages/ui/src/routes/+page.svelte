@@ -112,7 +112,7 @@
         gaps={speechStore.gaps}
         gapPending={speechStore.gapPending}
         olderHidden={speechStore.olderHidden}
-        onRetry={() => speechStore.retry()}
+        onRetry={() => speechStore.retry(isLiveScope(selectedId, list.currentId))}
         connection={speechStore.connection}
         bridgeNow={() => sessionsStore.bridgeNow()}
         {canMark}

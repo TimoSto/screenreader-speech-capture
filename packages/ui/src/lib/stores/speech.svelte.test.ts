@@ -124,9 +124,9 @@ describe('createSpeechStore', () => {
     const store = createSpeechStore(feed, api);
     const stop = store.open(1, true);
     opened[0].handlers.onState('failed');
-    store.retry();
+    store.retry(false);
     expect(opened[0].close).toHaveBeenCalled();
-    expect(opened[1]).toMatchObject({ scope: 1, live: true });
+    expect(opened[1]).toMatchObject({ scope: 1, live: false });
     expect(store.connection).toBe('connecting');
     stop();
     expect(opened[1].close).toHaveBeenCalled();

@@ -13,7 +13,7 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
   let olderHidden = $state(false);
   let connection = $state<FeedState>('connecting');
   let close: (() => void) | null = null;
-  let shown: { scope: SessionScope; live: boolean } | null = null;
+  let shown: SessionScope | null = null;
 
   function stop(): void {
     close?.();
@@ -48,7 +48,7 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
 
   function open(scope: SessionScope, live: boolean): () => void {
     stop();
-    shown = { scope, live };
+    shown = scope;
     empty();
     connection = 'connecting';
     close = feed.open(scope, live, {
@@ -89,9 +89,12 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
      */
     open,
 
-    /** Opens the shown scope again, after it could not be loaded. */
-    retry(): void {
-      if (shown !== null) open(shown.scope, shown.live);
+    /**
+     * Opens the shown scope again, after it could not be loaded. `live` is asked anew: its session
+     * may have ended since.
+     */
+    retry(live: boolean): void {
+      if (shown !== null) open(shown, live);
     },
 
     /** Rejects with the reason; the table empties through the feed (the bridge's `clear` event). */
