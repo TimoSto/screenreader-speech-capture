@@ -51,8 +51,9 @@ pnpm openapi      # regenerates docs/usage/openapi.yaml from packages/shared (sc
 
 `lint:quick` checks only the files that changed since its last run. The type-checked and the
 architecture rules also depend on other files and on the rules' own code, so it can pass where
-`pnpm lint` fails (a call whose function became async in another file, for example). Run `pnpm lint`
-before a commit.
+`pnpm lint` fails (a call whose function became async in another file, for example). CI runs
+`pnpm lint` and catches those, so `lint:quick` is enough before a commit: the full run needs about
+2 GB of memory.
 
 `format`, `format:check` and `typecheck` keep caches too, in `node_modules/.cache` (the UI's in
 `.svelte-kit`). These can be relied on: Prettier looks at one file at a time, and TypeScript follows
@@ -156,6 +157,9 @@ project and links into `docs/`.
   keeps Vitest's default.
 - **The component tests run after the node tests** (`groupOrder`), not beside them. They stay
   isolated: in a shared page they fail.
+- **The component tests use two workers** locally (`browserWorkerLimit`). Each worker is a Chromium
+  renderer that grows during the run. On a laptop with 8 threads, two instead of four lowered the
+  peak of `pnpm test` from about 1.6 to 1.2 GB, for about 12 s more.
 
 ### Coverage
 
