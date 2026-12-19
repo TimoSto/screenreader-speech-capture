@@ -11,8 +11,9 @@ export const ServiceStatusSchema = v.pipe(
     state: v.pipe(
       v.picklist(['stopped', 'starting', 'running', 'crashed', 'failed']),
       v.description(
-        '`starting` includes the install. `crashed`: it exited and restarts after a delay. ' +
-          "`failed`: 5 crashes in a row; restart the bridge (or change the service's settings).",
+        '`starting` includes the install. `crashed`: it exited, or could not be installed, and ' +
+          'is tried again after a delay. A failing install is retried without end. `failed`: 5 ' +
+          "crashes in a row; restart the bridge (or change the service's settings).",
       ),
     ),
     version: v.pipe(
@@ -23,7 +24,9 @@ export const ServiceStatusSchema = v.pipe(
     port: integer(0),
     restarts: v.pipe(
       integer(0),
-      v.description('Restarts after crashes since the service was last started.'),
+      v.description(
+        'Restarts after crashes and failed installs since the service was last started.',
+      ),
     ),
     exitCode: v.pipe(
       v.nullable(v.pipe(v.number(), v.integer())),
@@ -91,9 +94,9 @@ export const StatusSchema = v.pipe(
       state: v.pipe(
         v.picklist(BRIDGE_STATES),
         v.description(
-          '`ready`: startup finished, each enabled child service is running or has failed. It ' +
-            "doesn't say that anything works: check the services' `state` and, for the screen " +
-            'reader, `tcp`.',
+          '`ready`: startup finished, each enabled child service is running, has failed or keeps ' +
+            "failing to install (`crashed`). It doesn't say that anything works: check the " +
+            "services' `state` and, for the screen reader, `tcp`.",
         ),
       ),
       startedAt: v.pipe(

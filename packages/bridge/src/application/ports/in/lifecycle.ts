@@ -10,7 +10,7 @@ export interface BridgeLifecycle {
    * Starts the TCP listener, then the HTTP server, then the child services in the background, so
    * the API is usable during an install. Resolves once both listen; if one can't, rejects with
    * its error and leaves neither listening. The state becomes `ready` once each enabled service
-   * is running or has failed.
+   * is running, has failed or keeps failing to install.
    */
   start(): Promise<BoundPorts>;
   /**

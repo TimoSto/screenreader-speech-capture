@@ -13,7 +13,7 @@ Run them in order, and stop and help the user if one fails. `client` is short fo
    | Field | Must be | Otherwise |
    |---|---|---|
    | `input.native.available` | `true` | No `press`; `reason` says why. |
-   | `mcp.state` | `running` | Playwright MCP is disabled, restarting after a crash, or failed; `mcp.lastError` says why, if it's there. |
+   | `mcp.state` | `running` | Playwright MCP is disabled, restarting after a crash or a failed install, or failed; `mcp.lastError` says why, if it's there. |
 
    `ready` only means that startup finished, so check these fields. `input.focus.available: false`
    alone isn't a stop: use the [click fallback](click-fallback.md) instead of `client focus`.

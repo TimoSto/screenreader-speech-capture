@@ -7,8 +7,9 @@ import type { ServiceStatus } from '../../domain/child-service.js';
  */
 export interface ProcessSupervisor {
   /**
-   * Starts the service (no-op while it is starting or running). Resolves once it is `running`,
-   * `failed` after too many crashes in a row, or stopped meanwhile. Never rejects.
+   * Starts the service (no-op while it is starting, running or waiting to restart). Resolves once
+   * it is `running`, `failed` after too many crashes in a row, stopped meanwhile, or `crashed`
+   * because its preparation keeps failing (it goes on trying). Never rejects.
    */
   start(): Promise<void>;
   /** Stops it and its child processes. Resolves when they have exited. */

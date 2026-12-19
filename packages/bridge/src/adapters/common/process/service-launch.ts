@@ -20,8 +20,8 @@ export interface ListenSettings extends ResolvedSettings {
 
 /**
  * Gets the service ready to run (for example installs it) and returns its command, which must
- * listen on `settings.host`. A rejection counts as a crash. `signal` aborts when the service is
- * stopped meanwhile.
+ * listen on `settings.host`. A rejection is tried again later, without end. `signal` aborts when
+ * the service is stopped meanwhile.
  */
 export type Prepare = (settings: ListenSettings, signal: AbortSignal) => Promise<Command>;
 

@@ -285,7 +285,7 @@ export interface BridgeHealth {
   status(options?: CallOptions): Promise<BridgeStatus>;
   /**
    * Waits until the bridge answers and is `ready`. Rejects with `BridgeNotReadyError` on timeout.
-   * `ready` means startup finished, not that all works: a service may have `failed` (see its
+   * `ready` means startup finished, not that all works: a service may have `failed` or not be installed yet (see its
    * `state` and `lastError` in the answer).
    */
   waitForReady(options?: ReadyOptions): Promise<BridgeStatus>;

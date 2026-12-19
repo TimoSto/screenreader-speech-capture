@@ -34,7 +34,13 @@ describe('a supervised child process', () => {
       }),
       clock: new SystemClock(),
       logger: new MemoryLogger(),
-      policy: { baseDelayMs: 10, maxDelayMs: 40, stableMs: 60_000, maxCrashesInRow: 5 },
+      policy: {
+        baseDelayMs: 10,
+        maxDelayMs: 40,
+        stableMs: 60_000,
+        maxCrashesInRow: 5,
+        prepareMaxDelayMs: 40,
+      },
       probeIntervalMs: 10,
     });
     cleanups.push(() => service.stop());

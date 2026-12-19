@@ -15,7 +15,7 @@ The TCP listener starts first, so no speech is lost while the rest starts. If it
 used, it asks for another one on the console
 ([TCP capture](../tcp-capture.md#listening-and-connections)). The child services
 start in the background: the API already answers while they install and start, and
-`bridge.state` turns `ready` once each enabled one is running or has failed.
+`bridge.state` turns `ready` once each enabled one is running, has failed or keeps failing to install.
 
 ```mermaid
 sequenceDiagram
@@ -59,7 +59,7 @@ sequenceDiagram
     LC->>CS: startEnabled() (not awaited)
     LC-->>Main: the bound ports
     CS->>CS: each supervisor: install if needed, spawn, wait for its port
-    CS-->>LC: each one running or failed
+    CS-->>LC: each one running, failed or failing to install
     LC->>LC: state "ready", ReadyReport: log what runs where
 ```
 

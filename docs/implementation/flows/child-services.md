@@ -38,7 +38,7 @@ sequenceDiagram
     end
     S->>S: state "running", log "playwright running"
     alt prepare fails (offline, proxy)
-        N-->>S: error → counts as a crash
+        N-->>S: error → state "crashed", prepare again after a delay, without end
     else port not open in time
         S->>P: kill the process tree → counts as a crash
     end

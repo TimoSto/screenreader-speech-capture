@@ -102,7 +102,7 @@ const ServiceStatusOutput = v.object({
   port: integer(0),
   restarts: v.pipe(
     integer(0),
-    v.description('Restarts after crashes since the service was last started.'),
+    v.description('Restarts after crashes and failed installs since the service was last started.'),
   ),
   exitCode: v.pipe(
     v.nullable(v.pipe(v.number(), v.integer())),

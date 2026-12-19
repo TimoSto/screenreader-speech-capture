@@ -232,7 +232,13 @@ describe('ServiceRun', () => {
     });
 
     it('takes a policy', () => {
-      const policy = { baseDelayMs: 10, maxDelayMs: 10, stableMs: 100, maxCrashesInRow: 2 };
+      const policy = {
+        baseDelayMs: 10,
+        maxDelayMs: 10,
+        stableMs: 100,
+        maxCrashesInRow: 2,
+        prepareMaxDelayMs: 10,
+      };
       const first = crash(running, 1, 'x', 1500, policy);
       expect(first.decision).toEqual({ action: 'restart', crashesInRow: 1, delayMs: 10 });
       expect(crash(first.run.restarted(active), 1, 'x', 1500, policy).run.state).toBe('failed');
@@ -270,6 +276,54 @@ describe('ServiceRun', () => {
     it('can stop from every state', () => {
       const states = [idle, starting, running, crashed(running, 1500).run];
       for (const run of states) expect(run.stopped().state).toBe('stopped');
+    });
+  });
+
+  describe('a preparation', () => {
+    const failPreparations = (times: number, from: ServiceRun = starting) => {
+      let run = from;
+      const delays: number[] = [];
+      for (let n = 0; n < times; n++) {
+        const result = run.prepareFailed('offline')!;
+        delays.push(result.delayMs);
+        run = n === times - 1 ? result.run : result.run.restarted(active);
+      }
+      return { run, delays };
+    };
+
+    it('that fails is tried again after a delay that doubles up to 10 min, never giving up', () => {
+      const { run, delays } = failPreparations(12);
+      expect(delays.slice(0, 5)).toEqual([1000, 2000, 4000, 8000, 16_000]);
+      expect(delays.slice(-2)).toEqual([600_000, 600_000]);
+      expect(run).toMatchObject({ state: 'crashed', lastError: 'offline', exitCode: null });
+    });
+
+    it('is waited for until it has failed as often as a service may crash', () => {
+      expect(failPreparations(4).run.settled).toBe(false);
+      expect(failPreparations(5).run.settled).toBe(true);
+      // Nor during a later attempt, which may take as long as an install may.
+      expect(failPreparations(5).run.restarted(active).settled).toBe(true);
+      expect(failPreparations(5).run.restarted(active).prepared().settled).toBe(false);
+    });
+
+    it('keeps the crashes before it until it is stuck', () => {
+      const again = crashed(running, 1500).run.restarted(active);
+      expect(failPreparations(1, again).run.crashesInRow).toBe(1);
+      expect(failPreparations(5, again).run.crashesInRow).toBe(0);
+    });
+
+    it('that succeeds, or a new start, ends the count', () => {
+      const { run } = failPreparations(5);
+      for (const next of [run.restarted(active).prepared(), run.stopped().start(active)]) {
+        expect(next).toMatchObject({ prepareFailuresInRow: 0, prepareStuck: false });
+      }
+    });
+
+    it('cannot fail in a service that is not starting', () => {
+      for (const run of [idle, running, crashed(running, 1500).run]) {
+        expect(run.prepareFailed('late')).toBeUndefined();
+        expect(run.prepared()).toBe(run);
+      }
     });
   });
 

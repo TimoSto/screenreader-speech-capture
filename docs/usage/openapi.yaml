@@ -1348,7 +1348,7 @@ components:
                 - ready
                 - stopping
               type: string
-              description: "`ready`: startup finished, each enabled child service is running or has failed. It doesn't say that anything works: check the services' `state` and, for the screen reader, `tcp`."
+              description: "`ready`: startup finished, each enabled child service is running, has failed or keeps failing to install (`crashed`). It doesn't say that anything works: check the services' `state` and, for the screen reader, `tcp`."
             startedAt:
               type: string
               format: date-time
@@ -1723,7 +1723,7 @@ components:
             - crashed
             - failed
           type: string
-          description: "`starting` includes the install. `crashed`: it exited and restarts after a delay. `failed`: 5 crashes in a row; restart the bridge (or change the service's settings)."
+          description: "`starting` includes the install. `crashed`: it exited, or could not be installed, and is tried again after a delay. A failing install is retried without end. `failed`: 5 crashes in a row; restart the bridge (or change the service's settings)."
         version:
           type: string
           description: The version that runs (configured or bundled).
@@ -1735,7 +1735,7 @@ components:
         restarts:
           type: integer
           minimum: 0
-          description: Restarts after crashes since the service was last started.
+          description: Restarts after crashes and failed installs since the service was last started.
         exitCode:
           anyOf:
             - type: integer

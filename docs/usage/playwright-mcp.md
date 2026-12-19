@@ -126,7 +126,8 @@ The bridge installs what it needs automatically. Nobody has to run an install st
 
 The first start of a new version takes a minute or two. The service is `starting` meanwhile, and
 the output appears under `[playwright-server]` in the bridge log. If the install fails (offline,
-proxy), the service counts it as a crash and retries. Branded Chrome / Edge are not installed
+proxy), the service retries it without end, up to 10 minutes apart
+([Child service crashes](operations.md#child-service-crashes)). Branded Chrome / Edge are not installed
 automatically: their installers need administrator rights ([VM setup](vm-setup.md#requirements)).
 
 ## Playwright MCP
