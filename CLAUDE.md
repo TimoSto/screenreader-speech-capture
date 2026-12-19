@@ -39,7 +39,7 @@ pnpm e2e:ui              # e2e/ui (Playwright) against the built UI and bridge (
 pnpm e2e:screenreader    # e2e/screenreader against a VM with NVDA (e2e/README.md); sends real keys
                          # to that VM, not part of CI
 pnpm e2e:screenreader:ui # the same in Playwright's UI mode (still sends keys to the VM)
-pnpm lint                # eslint . (type-checked rules + architecture import rules); for CI, about 2 GB
+pnpm lint                # ESLint on everything (type-checked + architecture rules), one package after another; for CI
 pnpm lint:quick          # the same with a cache: use this one; can miss cross-file errors (CI finds them)
 pnpm format:check        # prettier (singleQuote, printWidth 100, trailingComma all)
 pnpm typecheck           # tsc --noEmit in every package
@@ -49,7 +49,7 @@ pnpm fake-speech --port 4449   # stands in for the SAPI socket voice; no Windows
 
 While working, run only what the change touches: single test files, `pnpm lint:quick`. Before a
 commit, run the full set once: `pnpm lint:quick`, `pnpm format:check`, `pnpm typecheck`, `pnpm build`
-and `pnpm test`. Don't run the full `pnpm lint` locally: it needs about 2 GB of memory, and CI runs it
+and `pnpm test`. Don't run the full `pnpm lint` locally: it needs about 1.5 GB of memory, and CI runs it
 and catches what `lint:quick` misses. For a change to Markdown only, `pnpm test` is enough (some tests read the
 skills and `docs/usage`; Prettier and ESLint skip `*.md`). Don't repeat full runs back to back: they
 load a laptop heavily.

@@ -41,7 +41,7 @@ pnpm test:coverage # the same with coverage: coverage/index.html (see Coverage b
 pnpm e2e:api      # API e2e tests against the built bridge (run `pnpm build` first)
 pnpm e2e:ui       # Playwright tests of the built UI with the built bridge (run `pnpm build` first)
 pnpm e2e:screenreader # the UI heard by a screen reader on a VM, by hand (e2e/README.md)
-pnpm lint         # ESLint on everything, without a cache
+pnpm lint         # ESLint on everything, without a cache, one package after another
 pnpm lint:quick   # the same with a cache, while working; can miss errors (see below)
 pnpm format:check # Prettier
 pnpm typecheck    # tsc / svelte-check in every package
@@ -53,7 +53,12 @@ pnpm openapi      # regenerates docs/usage/openapi.yaml from packages/shared (sc
 architecture rules also depend on other files and on the rules' own code, so it can pass where
 `pnpm lint` fails (a call whose function became async in another file, for example). CI runs
 `pnpm lint` and catches those, so `lint:quick` is enough before a commit: the full run needs about
-2 GB of memory.
+1.5 GB of memory.
+
+`pnpm lint` runs the `lint:part:*` scripts one after another, also when one fails: the type-checked
+rules load the TypeScript program of each package, and a single process would keep them all (about
+2.1 GB, for about 5 s less). `lint:part:rest` is everything the other parts don't name, so a new folder is
+linted without a change here. A package that gets its own part is also ignored in `lint:part:rest`.
 
 `format`, `format:check` and `typecheck` keep caches too, in `node_modules/.cache` (the UI's in
 `.svelte-kit`). These can be relied on: Prettier looks at one file at a time, and TypeScript follows
