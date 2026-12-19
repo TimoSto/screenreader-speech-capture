@@ -134,9 +134,9 @@ project and links into `docs/`.
   What the `BridgeApi` port promises is written once (`test/bridge-api-contract.ts`) and runs
   against the HTTP adapter on a real bridge and against the fake, so the fake can't drift from the
   bridge: a new promise of the port gets a test there.
-- **UI** *(partly done, [M5](../ROADMAP.md#m5-web-ui-))*: `lib/core` logic is unit-tested in node (`*.test.ts`). Components are tested in real Chromium with Vitest browser mode and `vitest-browser-svelte` (`*.svelte.test.ts` next to each component, in its own folder), because they use `@material/web` custom elements that jsdom does not run faithfully. They get plain props, no store or adapter. The stores (`*.svelte.test.ts`, also in Chromium, as they use runes) get fake ports. The adapters run in node against a stubbed `fetch` (`src/test/fetch.ts`) or a fake `EventSource`, the BFF's `routes/api/**` handlers (`+server.test.ts` next to each) against a fake `BridgeApi` (`src/test/route.ts`). Install the browser once with `pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium`. The bridge's `test/web-ui.test.ts` checks that the built UI is mounted. End-to-end tests of the UI against a bridge
+- **UI** _(partly done, [M5](../ROADMAP.md#m5-web-ui-))_: `lib/core` logic is unit-tested in node (`*.test.ts`). Components are tested in real Chromium with Vitest browser mode and `vitest-browser-svelte` (`*.svelte.test.ts` next to each component, in its own folder), because they use `@material/web` custom elements that jsdom does not run faithfully. They get plain props, no store or adapter. The stores (`*.svelte.test.ts`, also in Chromium, as they use runes) get fake ports. The adapters run in node against a stubbed `fetch` (`src/test/fetch.ts`) or a fake `EventSource`, the BFF's `routes/api/**` handlers (`+server.test.ts` next to each) against a fake `BridgeApi` (`src/test/route.ts`). Install the browser once with `pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium`. The bridge's `test/web-ui.test.ts` checks that the built UI is mounted. End-to-end tests of the UI against a bridge
   fed by a fake socket voice are E2E tests (below).
-- **E2E** *(partly done, [M9](../ROADMAP.md#m9-e2e-tests-))*: the built bridge and UI, tested from
+- **E2E** _(partly done, [M9](../ROADMAP.md#m9-e2e-tests-))_: the built bridge and UI, tested from
   outside; not part of `pnpm test`. See [e2e/README.md](../../e2e/README.md).
 - **Smoke test on a real VM:** NVDA + socket voice + Chrome, checking one focus announcement and one
   native screen reader command (`Insert+T`).
@@ -226,6 +226,26 @@ output with `test/cli-output.ts`, then the [Commands](../usage/client-cli.md#com
 pure logic in `lib/core`, `fetch` and SSE in `lib/adapters`, state in `lib/stores`, the server side
 in `lib/server` and `routes/api`. Follow the [web UI conventions](#web-ui-conventions), add node or
 component tests ([Testing strategy](#everyday-commands)), and run `pnpm e2e:ui` after `pnpm build`.
+
+To see every layer once, follow the marker button: `routes/+page.svelte` calls
+`speechStore.addMarker` (`lib/stores/speech.svelte.ts`), which calls the port in `lib/core/speech.ts`.
+`lib/adapters/http-speech-api.ts` implements it with a `POST /api/markers` to the UI's own server,
+where `routes/api/markers/+server.ts` checks the body and calls `lib/server/bridge-api.ts`, which
+calls the bridge ([why through the UI's server](architecture.md#the-web-ui-a-sveltekit-bff)).
+`lib/composition.ts` builds the adapters and stores. A new route's answer type goes into
+`RouteAnswers` (`lib/core/routes.ts`).
+
+**A change to an agent skill:** the skills are in `packages/client/skills/` and are not part of the
+npm package ([decision](decisions.md#the-agent-skill-is-a-claude-code-plugin-from-this-repo)). What
+several skills need is in `skills/references/`
+([decision](decisions.md#skills-share-references-at-the-plugin-root)). The dossier skill is in its
+own repository, [dev-skills](https://github.com/TimoSto/dev-skills).
+
+1. Try your change with `claude --plugin-dir packages/client/skills`, which loads the plugin from
+   your checkout for that session.
+2. Run `pnpm test packages/client/test/skill` (links between the files, and the hook scripts).
+3. Title the PR as for the client (`feat(client)` / `fix(client)`). Users get the change from
+   `main`, without waiting for that release.
 
 ## Conventions
 
@@ -334,7 +354,7 @@ takes `lit`'s); otherwise don't bundle it.
     Playwright server and Playwright MCP. It starts the built bridge with both services, waits until
     they run (`consumer/wait-ready.mjs`; the first start downloads them, cached afterwards) and runs
     the packed client's fixture (`consumer/real/real.spec.ts`): headless, `speechCaptureFocus:
-    false`, speech from a socket like the voice's, a page through `/playwright` and MCP's
+false`, speech from a socket like the voice's, a page through `/playwright` and MCP's
     `initialize` through `/playwright-mcp`. It runs the current Playwright only; a new peer-range
     floor still needs one manual run against a bridge with that `--playwright-version`,
   - `Client on Node`: the client accepts older Node versions than the bridge and the tooling, so
@@ -362,12 +382,12 @@ from the commit titles. PRs are squash-merged, so the commit title is the **PR t
 **PR titles** follow [Conventional Commits](https://www.conventionalcommits.org/):
 `type(scope[,scope…])[!]: description`. The `PR title` check fails on any other format.
 
-| Title | Effect on each package in the scope |
-| --- | --- |
-| `feat(bridge): …` | minor |
-| `fix(client): …`, `perf(…): …` | patch |
-| `<any type>(…)!: …` | major (breaking change), also from 0.x: the first `!` releases `1.0.0` (or the next [usable version](#unusable-versions)) |
-| `refactor`, `docs`, `test`, `chore`, `ci`, `build`, `revert` | no release |
+| Title                                                        | Effect on each package in the scope                                                                                       |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `feat(bridge): …`                                            | minor                                                                                                                     |
+| `fix(client): …`, `perf(…): …`                               | patch                                                                                                                     |
+| `<any type>(…)!: …`                                          | major (breaking change), also from 0.x: the first `!` releases `1.0.0` (or the next [usable version](#unusable-versions)) |
+| `refactor`, `docs`, `test`, `chore`, `ci`, `build`, `revert` | no release                                                                                                                |
 
 - Scopes: `bridge` and `client` select the packages. `shared`, `fake-speech`, `release`, `ui` and `deps`
   are allowed but release nothing (`packages/ui` ships in the bridge, so a UI change that should
