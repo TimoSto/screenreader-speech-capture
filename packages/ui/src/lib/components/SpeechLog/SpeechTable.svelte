@@ -1,7 +1,7 @@
 <script lang="ts">
   import '@material/web/icon/icon.js';
   import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
-  import { formatReceivedTime, isErrorMarker, markerParts } from '#lib/core/speech.js';
+  import { formatReceivedTime, isErrorMarker, markerParts, MAX_ROWS } from '#lib/core/speech.js';
 
   type Props = {
     /** Oldest first. */
@@ -10,11 +10,19 @@
     gaps?: readonly number[];
     /** A gap row after the last entry. */
     gapPending?: boolean;
+    /** A row before the first entry: older ones are left out of the table. */
+    olderHidden?: boolean;
     /** The bridge's clock (epoch ms), which `receivedAt` is from. */
     bridgeNow?: () => number;
   };
 
-  let { entries, gaps = [], gapPending = false, bridgeNow = Date.now }: Props = $props();
+  let {
+    entries,
+    gaps = [],
+    gapPending = false,
+    olderHidden = false,
+    bridgeNow = Date.now,
+  }: Props = $props();
 
   const helpId = $props.id();
 
@@ -56,6 +64,13 @@
     </tr>
   </thead>
   <tbody>
+    {#if olderHidden}
+      <tr class="gap">
+        <td colspan="3">
+          Older entries are not shown: the log keeps the newest {MAX_ROWS} rows.
+        </td>
+      </tr>
+    {/if}
     {#each entries as entry (entry.seq)}
       {#if gaps.includes(entry.seq)}
         {@render gap()}

@@ -111,6 +111,8 @@
         entries={speechStore.entries}
         gaps={speechStore.gaps}
         gapPending={speechStore.gapPending}
+        olderHidden={speechStore.olderHidden}
+        onRetry={() => speechStore.retry()}
         connection={speechStore.connection}
         bridgeNow={() => sessionsStore.bridgeNow()}
         {canMark}

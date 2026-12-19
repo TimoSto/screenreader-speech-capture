@@ -114,6 +114,22 @@ describe('createSpeechStore', () => {
     for (let seq = 1; seq <= MAX_ROWS + 2; seq++) opened[0].handlers.onEntries([entry(seq)]);
     expect(store.entries).toHaveLength(MAX_ROWS);
     expect(store.entries[0].seq).toBe(3);
+    expect(store.olderHidden).toBe(true);
+    opened[0].handlers.onClear();
+    expect(store.olderHidden).toBe(false);
+  });
+
+  it('opens the shown scope again on a retry', () => {
+    const { feed, api, opened } = fakes();
+    const store = createSpeechStore(feed, api);
+    const stop = store.open(1, true);
+    opened[0].handlers.onState('failed');
+    store.retry();
+    expect(opened[0].close).toHaveBeenCalled();
+    expect(opened[1]).toMatchObject({ scope: 1, live: true });
+    expect(store.connection).toBe('connecting');
+    stop();
+    expect(opened[1].close).toHaveBeenCalled();
   });
 
   it('tells the feed whether the scope is live', () => {

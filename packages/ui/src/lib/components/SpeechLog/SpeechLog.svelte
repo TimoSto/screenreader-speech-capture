@@ -27,7 +27,11 @@
     gaps?: readonly number[];
     /** A gap came after the last entry; its row shows at the end. */
     gapPending?: boolean;
+    /** Older entries were dropped from the log. */
+    olderHidden?: boolean;
     connection: FeedState;
+    /** Loads the log again after it failed. */
+    onRetry: () => void;
     /** The bridge's clock (epoch ms), to tell which rows just arrived. */
     bridgeNow?: () => number;
     /** Whether a marker added now shows up in this log (see `canAddMarker`). */
@@ -51,7 +55,9 @@
     entries,
     gaps = [],
     gapPending = false,
+    olderHidden = false,
     connection,
+    onRetry,
     bridgeNow,
     canMark,
     onAddMarker,
@@ -163,6 +169,12 @@
         : '',
   );
 
+  function retry(): void {
+    // The button goes away with the failure.
+    headingElement?.focus();
+    onRetry();
+  }
+
   function jumpToLatest(): void {
     following = true;
     scroller?.scrollTo({ top: scroller.scrollHeight });
@@ -245,7 +257,7 @@
     tabindex={local ? -1 : 0}
   >
     <!-- Always there, so its header row doesn't come and go while another scope loads. -->
-    <SpeechTable {entries} {gaps} {gapPending} {bridgeNow} />
+    <SpeechTable {entries} {gaps} {gapPending} {olderHidden} {bridgeNow} />
     <!-- After a failed read the footer says so: what the scope holds isn't known. -->
     {#if entries.length === 0 && connection !== 'failed'}
       <div class="empty">
@@ -274,6 +286,8 @@
     <p role="status" class="mono">{statusText}</p>
     {#if connection === 'failed'}
       <p role="alert" class="mono failed">The speech could not be loaded.</p>
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <md-filled-tonal-button onclick={retry}>Try again</md-filled-tonal-button>
     {/if}
     {#if !following}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->

@@ -29,6 +29,7 @@ const props = (patch: Record<string, unknown> = {}) => ({
   onClear: () => Promise.resolve(),
   canDelete: false,
   onDelete: () => Promise.resolve(),
+  onRetry: () => {},
   ...patch,
 });
 
@@ -48,6 +49,21 @@ describe('SpeechLog', () => {
     await expect.element(table.getByText('spoken 3')).toBeVisible();
     await expect.element(table.getByText('#3', { exact: true })).toBeVisible();
     await expect.element(table.getByText('step 3')).toBeVisible();
+  });
+
+  it('offers to load a failed log again, keeping the focus on the page', async () => {
+    const onRetry = vi.fn();
+    await render(SpeechLog, props({ entries: [], connection: 'failed', onRetry }));
+    await page.getByRole('button', { name: 'Try again' }).click();
+    expect(onRetry).toHaveBeenCalledOnce();
+    await expect.element(page.getByRole('heading', { level: 2 })).toHaveFocus();
+  });
+
+  it('says when older entries are left out', async () => {
+    const screen = await render(SpeechLog, props());
+    expect(page.getByText(/Older entries are not shown/).elements()).toHaveLength(0);
+    await screen.rerender({ olderHidden: true });
+    await expect.element(page.getByText(/Older entries are not shown/)).toBeVisible();
   });
 
   it('sets an error marker apart by its icon and what is read, not by colour alone', async () => {
