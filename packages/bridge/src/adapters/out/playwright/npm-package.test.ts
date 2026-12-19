@@ -222,6 +222,28 @@ describe('ensureNpmPackage', () => {
     ).rejects.toThrow(/abort/i);
   });
 
+  it('tries again to move a damaged folder that was held', async () => {
+    await damage();
+    const { run } = fakeNpm();
+    // As on Windows: the folder in the way gives EPERM, and so does moving it while it is held.
+    let held = 1;
+    const move = (from: string, to: string) => {
+      const inTheWay = isNewInstall(from) && existsSync(version());
+      if (inTheWay || (from === version() && held-- > 0)) return Promise.reject(fsError('EPERM'));
+      return rename(from, to);
+    };
+    const pkg = await ensureNpmPackage(options(run, { fs: { rename: move }, renameDelaysMs: [0] }));
+    expect(existsSync(pkg.entry)).toBe(true);
+    expect(existsSync(path.join(version(), 'left-over'))).toBe(false);
+  });
+
+  it('retries when the folder in the way is gone by the next attempt', async () => {
+    const { run } = fakeNpm();
+    const move = failingRename('ENOTEMPTY', 1, isNewInstall);
+    const pkg = await ensureNpmPackage(options(run, { fs: { rename: move }, renameDelaysMs: [0] }));
+    expect(existsSync(pkg.entry)).toBe(true);
+  });
+
   it('says so and fails when the damaged folder cannot be moved away', async () => {
     await damage();
     const { run } = fakeNpm();

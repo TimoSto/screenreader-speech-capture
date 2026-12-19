@@ -40,8 +40,12 @@ const FILES: Files = {
 
 const RENAME_DELAYS_MS: readonly number[] = [100, 300, 1000, 3000];
 
-/** What Windows answers while something, such as a virus scanner, holds a file in the folder. */
-const TRANSIENT_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
+/**
+ * Renames worth another try. Windows answers the first three while something, such as a virus
+ * scanner, holds a file in the folder; `ENOTEMPTY` and `EEXIST` say a folder is in the way, which
+ * another bridge may just be replacing.
+ */
+const RETRY_CODES = new Set(['EPERM', 'EACCES', 'EBUSY', 'ENOTEMPTY', 'EEXIST']);
 
 export interface NpmPackage {
   /** `<cacheRoot>/<version>`, the folder with `node_modules`. */
@@ -73,7 +77,7 @@ export async function ensureNpmPackage(options: EnsureNpmPackageOptions): Promis
   logger.info(`installing ${name} ${version} into ${dir}`);
   // Installed next to the target and renamed when complete, so an interrupted install leaves
   // no half-filled folder behind.
-  const tmp = `${dir}.tmp-${process.pid}-${Date.now()}`;
+  const tmp = tempFolder(dir);
   try {
     await mkdir(tmp, { recursive: true });
     await writeFile(path.join(tmp, 'package.json'), '{ "private": true }\n');
@@ -125,7 +129,7 @@ async function moveIntoPlace(
       }
       const delay = delays[waits++];
       const { code = '' } = error as NodeJS.ErrnoException;
-      if (delay === undefined || !TRANSIENT_CODES.has(code)) throw error;
+      if (delay === undefined || !RETRY_CODES.has(code)) throw error;
       await sleep(delay, undefined, options.signal ? { signal: options.signal } : {});
     }
   }
@@ -141,7 +145,7 @@ async function moveAside(
   files: Files,
   logger: Logger,
 ): Promise<boolean> {
-  const aside = `${dir}.tmp-${process.pid}-${Date.now()}-old`;
+  const aside = tempFolder(dir, '-old');
   try {
     await files.rename(dir, aside);
   } catch (error) {
@@ -169,6 +173,11 @@ async function removeFolder(folder: string, files: Files, logger: Logger): Promi
     logger.warn(`could not remove ${folder}: ${errorMessage(error)}`);
   }
 }
+
+/** A folder next to `dir` that `removeStaleTemps` recognises once this bridge is gone. */
+const tempFolder = (dir: string, suffix: '' | '-old' = '') =>
+  `${dir}.tmp-${process.pid}-${Date.now()}${suffix}`;
+const TEMP_FOLDER = /\.tmp-(\d+)-\d+(-old)?$/;
 
 function processAlive(pid: number): boolean {
   try {
@@ -198,7 +207,7 @@ async function removeStaleTemps(
     return;
   }
   for (const name of names) {
-    const match = /\.tmp-(\d+)-\d+(-old)?$/.exec(name);
+    const match = TEMP_FOLDER.exec(name);
     if (!match) continue;
     const pid = Number(match[1]);
     if (pid === process.pid || isAlive(pid)) continue;
