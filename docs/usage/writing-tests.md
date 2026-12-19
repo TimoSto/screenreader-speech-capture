@@ -48,6 +48,19 @@ pattern that the rest of the page doesn't match. Leave the setting on: your test
 with the defaults hears. A test about reading the page starts it itself (`Insert+Down`, say all), so
 it doesn't depend on the setting.
 
+An app may still be rendering after `page.goto` returns: skeleton loaders, widgets that fetch their
+content. A re-render under the screen reader's position can lose it, and a walk then lands somewhere
+else. Before the first key press, wait with Playwright for what says your app is ready, such as the
+content that comes last and then no loader left (in an iframe, through `page.frameLocator`):
+
+```ts
+await expect(page.getByRole('link', { name: 'Reports' })).toBeVisible();
+await expect(page.locator('.skeleton')).toHaveCount(0); // your app's loading markup
+```
+
+A page that has merely stopped changing may not be ready, so the package has
+[no wait for that](../implementation/decisions.md#no-wait-for-a-quiet-dom).
+
 ## Know which mode the screen reader is in
 
 On web pages, NVDA and JAWS have two modes:
