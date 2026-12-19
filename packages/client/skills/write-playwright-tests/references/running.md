@@ -16,6 +16,7 @@ you change anything:
 | The speech is right, the pattern isn't (a word in between, another order, NVDA says "number" for "#") | the test | Correct the pattern, still from the outcome. Check that it would fail on the defect. |
 | The speech of a step shows up in the next one | timing | Give that step `ANNOUNCEMENT` or `PAGE_LOAD` times. No fixed pause. |
 | The walk ends elsewhere or says nothing | mode, start or order | Start from `keys.top` or a landmark; check the mode. |
+| The walk loses its place while the page loads or re-renders | timing | Before the first key press, `await expect(…)` what shows the app is ready: the last content, then no loader. |
 | `WRONG_WINDOW`, no speech at all, `PlaywrightVersionError`, the page doesn't load | the setup | Fix nothing in the test. See [when a step fails](../../references/when-a-step-fails.md), and tell the user. |
 | The name, state or message really is missing | the page | The test found something. Keep the assertion and tell the user, with the speech. It differs from the audit: a regression, changed content or a chance result. |
 | It passes on one run and fails on the next | unknown | Compare both transcripts and find the cause. No `retries`. |

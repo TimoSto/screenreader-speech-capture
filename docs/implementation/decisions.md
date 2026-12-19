@@ -1815,3 +1815,16 @@ says what it can't judge, and findings are "likely issue" or "worth a listen", n
 judge didn't hear the run, and the page may be fine. It has no password hook, as it touches neither the VM
 nor the browser; a test pins that its tools stay that way. Whether a model keeps to these limits is a
 case for the evals ([#673](https://github.com/TimoSto/screenreader-speech-capture/issues/673)).
+
+## No wait for a quiet DOM
+
+A helper that waits until the document has changed nothing for a moment (#853) was proposed after
+walks lost their place while an app re-rendered. It isn't in the package. A quiet DOM doesn't say
+the page is ready: it may wait for the network, a CSS spinner turns without a mutation, and changes
+in a shadow root or a child frame go unseen, while a page with a clock is never quiet. It says
+nothing about the screen reader either, unlike `sayAtFocus`, which asks it. What says an app is
+ready is the app's own, and Playwright's assertions express it
+([Let the page finish loading](../usage/writing-tests.md#let-the-page-finish-loading)).
+
+Look again if a suite that already waits for its app's ready state still fails without a quiet wait
+and passes with it, or if a second app needs one.
