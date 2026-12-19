@@ -367,7 +367,7 @@ arrives, every reconnect says \`truncated\` again. The replay follows the client
 while it runs, another \`truncated\` event comes at that point, and a \`clear\` or \`session\`
 event that happens meanwhile comes between the replayed entries.
 
-A client that stops reading live events is disconnected once about 1 MiB is waiting for
+A client that stops reading live events is disconnected once more than 1 MiB is waiting for
 it. It reconnects with \`Last-Event-ID\`.
 
 \`\`\`

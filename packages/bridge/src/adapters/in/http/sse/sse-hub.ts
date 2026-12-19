@@ -4,9 +4,11 @@ export interface SseSettings {
   /** Interval of the `: ping` comment. */
   pingMs: number;
   /**
-   * A stream whose client stops reading is closed once this many bytes wait in its buffer, so
-   * a stalled client can't make the bridge buffer speech without limit. The client reconnects
-   * with `Last-Event-ID` and gets the missed entries from the speech buffer.
+   * A stream whose client stops reading is closed when a frame is to be sent while more than
+   * this many bytes still wait in its buffer, so a stalled client can't make the bridge buffer
+   * speech without limit. The client reconnects with `Last-Event-ID` and gets the missed entries
+   * from the speech buffer. A larger frame doesn't count while it is being sent: closed for its
+   * size, it would be cut off again in every replay.
    */
   maxBufferedBytes: number;
 }
@@ -45,10 +47,20 @@ export class SseHub {
     res.flushHeaders();
 
     const isOpen = () => !res.destroyed && !res.writableEnded;
+    const max = this.#settings.maxBufferedBytes;
+    // Size of the largest frame over `max` that may still be in the buffer. Without it, whatever
+    // follows such a frame at once would close the stream of a client that is reading.
+    let oversize = 0;
     const send = (frame: string) => {
       if (!isOpen()) return;
+      if (res.writableLength <= max) oversize = 0;
+      if (res.writableLength > max + oversize) {
+        res.destroy();
+        return;
+      }
       res.write(frame);
-      if (res.writableLength > this.#settings.maxBufferedBytes) res.destroy();
+      const bytes = Buffer.byteLength(frame);
+      if (bytes > max) oversize = Math.max(oversize, bytes);
     };
     const ping = setInterval(() => send(': ping\n\n'), this.#settings.pingMs);
     ping.unref();

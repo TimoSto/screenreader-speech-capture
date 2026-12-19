@@ -72,6 +72,25 @@ describe('HTTP API', () => {
     stream.close();
   });
 
+  it('streams an entry larger than the SSE buffer limit, live and replayed', async () => {
+    const bridge = await start({ tcp: { maxLineBytes: 4 * 1024 * 1024 } });
+    const live = await openStream(bridge);
+    const line = 'x'.repeat(2 * 1024 * 1024);
+    // In one chunk, so the next entry is sent while the large one still waits.
+    await send(bridge.tcpPort, `${line}\r\nfollowing\r\n`);
+    await eventually(
+      () => live.text,
+      (text) => text.includes(line) && text.includes('following'),
+    );
+    const replayed = await openStream(bridge, { 'last-event-id': '0' });
+    await eventually(
+      () => replayed.text,
+      (text) => text.includes(line),
+    );
+    live.close();
+    replayed.close();
+  });
+
   it('lists speech as DTOs and clears it, with seq counting on', async () => {
     const bridge = await start();
     await send(bridge.tcpPort, 'voice=dev\r\none\r\ntwo\r\n');

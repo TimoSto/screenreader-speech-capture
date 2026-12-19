@@ -162,7 +162,7 @@ sequenceDiagram
 
 ## A slow reader is disconnected
 
-A client that stops reading live events is cut off once about 1 MiB waits for it, so it can't
+A client that stops reading live events is cut off once more than 1 MiB waits for it, so it can't
 hold the bridge's memory. It reconnects with `Last-Event-ID` and catches up at its own speed.
 
 Details: [Runtime model](../../implementation/architecture.md#runtime-model).
@@ -178,7 +178,7 @@ sequenceDiagram
         SR->>B: speech
         Note over B: queued for this client
     end
-    Note over B: about 1 MiB waiting
+    Note over B: more than 1 MiB waiting
     B--xC: connection closed
     C->>B: GET /api/v1/speech/stream<br/>Last-Event-ID: last seq read
     B-->>C: replay at the client's speed, then live
