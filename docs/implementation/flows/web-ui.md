@@ -34,6 +34,8 @@ sequenceDiagram
     M->>M: env SR_BRIDGE_API_URL = http://127.0.0.1:port
     M->>UI: import handler.js
     UI-->>M: handler (requests waiting for it now run)
+    M-->>L: running (or failed)
+    L-->>LC: port, web UI state (off without a UI), for the ready report
 ```
 
 ## A page request

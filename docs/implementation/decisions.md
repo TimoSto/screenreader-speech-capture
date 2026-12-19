@@ -722,7 +722,7 @@ already lived in one, and every importer (services, `adapters/common`, the compo
 
 ## A server the application starts is an out-port
 
-`Listener` and `PortListener` (`ports/out/listener.ts`) are out-ports, although the adapters behind
+`HttpListener` and `PortListener` (`ports/out/listener.ts`) are out-ports, although the adapters behind
 them, the TCP listener and the HTTP server, are driving adapters: what they receive goes in through
 `RecordSpeech`, `TrackCapture` and the other in-ports. The two directions are different things. An
 in-port is how the outside calls the application; a port is out when the application calls the
@@ -732,6 +732,9 @@ implements both it and the use of the in-ports. A review proposed moving it to
 `application/contracts/` (it is used by two services only); that would leave the errors of
 [the port file](#a-ports-own-error-class-lives-in-its-port-file) behind, and `adapters/common` may
 not import `contracts/`, so it stays.
+
+Whether the web UI loaded is part of what starting the `HttpListener` returns. It is final then, only
+the ready report needs it, and `GET /status` stays as it is.
 
 ## The config file tolerates unknown settings
 

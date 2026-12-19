@@ -1,4 +1,3 @@
-import { SERVICE_ROUTES } from '../adapters/common/net/service-route.js';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import { ReadySummary } from '../adapters/out/log/ready-summary.js';
 import type { ProcessSupervisor } from '../application/contracts/process-supervisor.js';
@@ -67,7 +66,7 @@ export function buildLifecycle(options: LifecycleOptions): {
     injector: options.injector,
     windows: options.windows,
   });
-  const { http, webUi } = buildHttp({
+  const http = buildHttp({
     settings: config.http,
     ports: { ...options.api, status },
     childServices: options.childServices,
@@ -80,12 +79,9 @@ export function buildLifecycle(options: LifecycleOptions): {
     http,
     childServices: options.childServices,
     shutdown: options.shutdown,
-    readyReport: new ReadySummary(options.logger, () => ({
-      config: options.activeConfig(),
-      routes: SERVICE_ROUTES,
-      webUi,
-    })),
+    readyReport: new ReadySummary(options.logger),
     status,
+    config,
     clock: options.clock,
     logger: options.logger,
   });

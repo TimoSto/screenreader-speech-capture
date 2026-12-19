@@ -1,13 +1,23 @@
+import type { WebUiState } from '../../../domain/lifecycle-state.js';
+
+/** How the HTTP server started. */
+export interface HttpStarted {
+  /** The bound port. */
+  readonly port: number;
+  /** Whether the web UI it hosts loaded. Final: the start waits for it. */
+  readonly webUi: WebUiState;
+}
+
 /**
- * Driven port: a server the application starts at startup and stops at shutdown
+ * Driven port: the HTTP server, which the application starts at startup and stops at shutdown
  * (docs/usage/operations.md#startup, docs/usage/operations.md#shutdown). The application drives
  * its lifecycle, so it is an out-port even when the adapter behind it is a driving one that calls
  * in-ports for what it receives
  * (docs/implementation/decisions.md#a-server-the-application-starts-is-an-out-port).
  */
-export interface Listener {
-  /** Starts listening on the configured address. Resolves with the bound port. */
-  start(): Promise<number>;
+export interface HttpListener {
+  /** Starts listening on the configured address. */
+  start(): Promise<HttpStarted>;
   stop(): Promise<void>;
 }
 

@@ -4,6 +4,9 @@ export interface BoundPorts {
   readonly http: number;
 }
 
+/** The web UI on the HTTP port: `off` without a build of it, `failed` if it didn't load. */
+export type WebUiState = 'off' | 'running' | 'failed';
+
 /** The bridge's state, which the status reports. */
 export type BridgeState = 'starting' | 'ready' | 'stopping';
 

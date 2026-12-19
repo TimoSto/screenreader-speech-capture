@@ -1,4 +1,4 @@
-import type { Listener } from '../../../application/ports/out/listener.js';
+import type { HttpListener, HttpStarted } from '../../../application/ports/out/listener.js';
 import type { Config } from '../../../domain/config/index.js';
 import { bridgeApiUrl, type UiMount } from './ui-mount.js';
 
@@ -14,7 +14,7 @@ interface Server {
  * (docs/implementation/architecture.md#the-web-ui-a-sveltekit-bff). `UiMount.mount` never rejects,
  * so a UI that fails to load leaves the server running.
  */
-export class HttpWithUi implements Listener {
+export class HttpWithUi implements HttpListener {
   readonly #server: Server;
   readonly #settings: Config['http'];
   readonly #ui: Pick<UiMount, 'mount'> | undefined;
@@ -25,10 +25,10 @@ export class HttpWithUi implements Listener {
     this.#ui = ui;
   }
 
-  async start(): Promise<number> {
+  async start(): Promise<HttpStarted> {
     const port = await this.#server.start(this.#settings);
-    await this.#ui?.mount(bridgeApiUrl(this.#settings.host, port));
-    return port;
+    const url = bridgeApiUrl(this.#settings.host, port);
+    return { port, webUi: this.#ui ? await this.#ui.mount(url) : 'off' };
   }
 
   stop(): Promise<void> {

@@ -113,7 +113,7 @@ packages/bridge/src/
                      BridgeNotices (the `warn` / `error` of its log the CLI uses; the out-port `Logger`
                      satisfies it, so the in-port names no out-port)
     ports/out/       driven ports: ConfigStore, ProcessRunner, InputInjector,
-                     WindowSystem, ProcessTree, Listener (the servers startup opens and shutdown closes),
+                     WindowSystem, ProcessTree, HttpListener (the HTTP server startup opens and shutdown closes),
                      PortListener (the TCP listener, given its port, and its
                      PortUnavailableError), OperatorPrompt (asks on the console for a port), Logger, Clock,
                      EventLoop (gives other work a turn during a long replay),
@@ -206,7 +206,8 @@ packages/bridge/src/
 The bridge has two lifecycle pieces, on different sides of the hexagon. `BridgeLifecycleService`
 owns what starting and stopping the bridge means (the order, the state, one shutdown). It moves the
 state on in the domain's `LifecycleState`, which `StatusService` reads, so the status doesn't need
-the lifecycle. The lifecycle reads `GetStatus` once, for the facts of the `ReadyReport`.
+the lifecycle. For the facts of the `ReadyReport`, the lifecycle reads `GetStatus` once and adds the
+startup settings and what starting the `HttpListener` returned: the port and the web UI's state.
 `adapters/in/cli/lifecycle.ts` is about the process: it turns OS signals and crashes into a call of
 `stop()`, puts a time limit on it and picks the exit code. `adapters/in/cli/run.ts` drives it: argv
 and environment to `--help`, `--save-config` or a start, and errors to exit codes.
@@ -592,7 +593,7 @@ Once the server listens, `HttpWithUi` (`adapters/in/web-ui/http-with-ui.ts`) cal
 bound port (it can be `0` in tests). The bridge then sets `SR_BRIDGE_API_URL` to its own
 loopback address and loads `handler.js` (SvelteKit reads its environment when it loads). Until then a
 request waits; if loading fails, the error is logged and the UI answers `503` while the API keeps
-working. Before loading, it also puts its `[web-ui]` logger on `globalThis` under
+working. The ready summary then shows the web UI as failed. Before loading, it also puts its `[web-ui]` logger on `globalThis` under
 `Symbol.for('screenreader-speech-capture.ui-logger')` (`UI_LOGGER_KEY`). The UI's `serverLog()`
 (`lib/server/log.ts`) writes to it, and `handleError` in `hooks.server.ts` logs every unexpected
 error there, so those lines reach the log file and never block on the console. Without a bridge
