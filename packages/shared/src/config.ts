@@ -34,8 +34,8 @@ const sections = {
   }),
   http: sectionOf(CONFIG_RULES.http, {
     allowedHosts:
-      "Host names the API answers to besides IP addresses, `localhost` and the machine's name. " +
-      'Without port or scheme. `["*"]` accepts any name. Added in API 1.5.',
+      "Host names the API answers to besides IP addresses, `localhost`, the machine's name and " +
+      '`http.host`. Without port or scheme. `["*"]` accepts any name. Added in API 1.5.',
   }),
   playwright: sectionOf(CONFIG_RULES.playwright, {
     version: '`null` = bundled version. Otherwise an exact version like `1.66.0`.',
