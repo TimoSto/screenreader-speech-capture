@@ -659,6 +659,22 @@ const cases: Record<string, Case[]> = {
     { file: ui('lib/adapters/x.ts'), code: 'export const d = new Date();', rules: [] },
     { file: ui('lib/adapters/x.ts'), code: 'class A { private x = 1; }', rules: [SYNTAX] },
   ],
+  "the bridge's composition root only wires": [
+    ...['composition/x.ts', 'main.ts'].flatMap((file) => [
+      { file: bridge(file), code: "export const m = import('koffi');", rules: [SYNTAX] },
+      { file: bridge(file), code: 'export const p = process.platform;', rules: [GLOBALS] },
+      { file: bridge(file), code: 'export const p = globalThis.process;', rules: [GLOBALS] },
+      { file: bridge(file), code: 'export const p = global.process;', rules: [GLOBALS] },
+      { file: bridge(file), code: "import 'node:process';", rules: [IMPORTS] },
+      { file: bridge(file), code: "import 'process';", rules: [IMPORTS] },
+    ]),
+    // To find the shipped UI next to the bundle.
+    { file: bridge('composition/x.ts'), code: 'export const u = import.meta.url;', rules: [] },
+    { file: bridge('composition/x.ts'), code: "import 'node:os';", rules: [] },
+    { file: bridge('composition/x.test.ts'), code: 'export const p = process.pid;', rules: [] },
+    { file: bridge('adapters/out/x.ts'), code: 'export const p = process.platform;', rules: [] },
+    { file: bridge('adapters/out/x.ts'), code: "export const m = import('koffi');", rules: [] },
+  ],
   "the bridge's driving adapters use the out-ports clock, logger and listener only": [
     ...['clock', 'logger', 'listener'].map((port) => ({
       file: bridge('adapters/in/http/x.ts'),
@@ -738,6 +754,7 @@ describe('no-restricted-syntax', () => {
       'syntax/shared-browser',
       'syntax/bridge-core',
       'syntax/bridge-outer',
+      'syntax/bridge-composition',
     ]);
   });
 });

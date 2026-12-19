@@ -167,6 +167,22 @@ const castToCheckedConfig = {
   message:
     'Only domain/config may assert a Config or CheckedConfigPatch. Get one from mergeConfig, validatePatch or settingsOf.',
 };
+const compositionDynamicImport = {
+  selector: dynamicImport.selector,
+  message:
+    'The composition root loads nothing at run time: load an optional module in its adapter (adapters/common/optional).',
+};
+const decideInAnAdapter =
+  'The composition root does not look at the process: read it in an adapter (the machine in adapters/out/platform, the console in adapters/out/terminal).';
+/** `process`, by name and through the objects that hold it. */
+/** @type {Record<string, [string, ...unknown[]]>} */
+const compositionGlobals = {
+  'no-restricted-globals': [
+    'error',
+    ...['process', 'globalThis', 'global'].map((name) => ({ name, message: decideInAnAdapter })),
+  ],
+};
+const processModule = { regex: '^(node:)?process$', message: decideInAnAdapter };
 /** Browser-safe code: no Node-only globals. */
 /** @type {Record<string, [string, ...unknown[]]>} */
 const sharedGlobals = {
@@ -615,6 +631,14 @@ const syntaxBlock = (name, files, ignores, selectors) => ({
   rules: { 'no-restricted-syntax': ['error', ...privateMembers, ...selectors] },
 });
 
+/**
+ * The bridge's composition root only wires: what depends on the machine or the process is decided
+ * in an adapter, where it has tests.
+ */
+const compositionRoot = [
+  `packages/bridge/src/composition/**/*.${TS}`,
+  'packages/bridge/src/main.ts',
+];
 /** @type {import('eslint').Linter.Config[]} */
 const syntaxBlocks = [
   { name: 'syntax/all', rules: { 'no-restricted-syntax': ['error', ...privateMembers] } },
@@ -651,8 +675,14 @@ const syntaxBlocks = [
   syntaxBlock(
     'bridge-outer',
     [`packages/bridge/src/**/*.${TS}`],
-    ['packages/bridge/src/{domain,application}/**'],
+    ['packages/bridge/src/{domain,application}/**', ...compositionRoot],
     [castToCheckedConfig],
+  ),
+  syntaxBlock(
+    'bridge-composition',
+    compositionRoot,
+    [],
+    [compositionDynamicImport, castToCheckedConfig],
   ),
 ];
 
@@ -680,6 +710,14 @@ const architecture = [
   },
   ...perPackage('domain', [innerLayerImports], innerLayerGlobals),
   ...perPackage('application', [innerLayerImports], innerLayerGlobals),
+  {
+    files: compositionRoot,
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [processModule, otherPackage.bridge] }],
+      ...compositionGlobals,
+    },
+  },
   ...syntaxBlocks,
   {
     // shared is consumed by the UI too, so it stays free of Node built-ins. Its Node-only entries

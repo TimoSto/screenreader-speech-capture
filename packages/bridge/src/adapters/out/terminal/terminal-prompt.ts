@@ -17,6 +17,25 @@ interface TerminalPromptOptions {
   signal?: AbortSignal;
 }
 
+/** The streams of the console the process runs on. */
+interface ConsoleStreams {
+  input: NodeJS.ReadableStream & { isTTY?: boolean };
+  output: NodeJS.WritableStream & { isTTY?: boolean };
+}
+
+/**
+ * The prompt on the console, or `undefined` when nobody can answer: stdin or stdout is not a
+ * terminal (a service, CI, a test, output piped to a file).
+ */
+export function createTerminalPrompt(
+  options: Pick<TerminalPromptOptions, 'flush' | 'warn' | 'signal'>,
+  streams: ConsoleStreams = { input: process.stdin, output: process.stdout },
+): TerminalPrompt | undefined {
+  const { input, output } = streams;
+  if (input.isTTY !== true || output.isTTY !== true) return undefined;
+  return new TerminalPrompt({ ...options, input, output, terminal: true });
+}
+
 /** Answers that quit instead of naming a port. */
 const QUIT = new Set(['', 'q', 'quit', 'exit']);
 
