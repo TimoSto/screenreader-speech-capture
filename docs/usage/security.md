@@ -67,7 +67,7 @@ point a domain of its own at the bridge (DNS rebinding) and so read the API like
 bridge, or send a form to it. The bridge refuses both with `403 FORBIDDEN`:
 
 - **Host:** the API only answers requests whose `Host` header is an IP address, `localhost`, this
-  machine's name (`os.hostname()`, also without its domain), or a name in
+  machine's name (`os.hostname()`, also without its domain), the name in `http.host`, or a name in
   [`http.allowedHosts`](configuration.md) (`--allowed-hosts`). Clients that reach the bridge
   through another DNS name need it there. `["*"]` turns the check off.
 - **Origin:** `POST`, `PUT` and `DELETE` requests that carry an `Origin` header must come from the

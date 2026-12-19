@@ -147,6 +147,10 @@ describe('the UI handler data paths', () => {
     for (const path of ['/ui/api', '/ui/api/speech/stream']) {
       expect(handler.isDataPath(path)).toBe(true);
     }
+    for (const path of ['/ui/%61pi/status', '/%75i/api/speech']) {
+      expect(handler.isDataPath(path), path).toBe(true);
+    }
+    expect(handler.isDataPath('/ui/%E0%A4%A')).toBe(false);
     for (const path of ['/', '/ui/', '/ui/settings', '/ui/api-docs', '/ui/_app/immutable/a.js']) {
       expect(handler.isDataPath(path)).toBe(false);
     }

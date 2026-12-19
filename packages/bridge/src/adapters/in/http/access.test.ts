@@ -5,6 +5,7 @@ import {
   type AccessOptions,
   type AccessRules,
   accessFor,
+  allowedHostsFor,
   checkAccess,
   surfaceOf,
 } from './access.js';
@@ -180,5 +181,17 @@ describe('checkAccess', () => {
       expect(accessFor('ui-page').crossSite).toBe('navigations');
       expect(accessFor('service').strictOrigin).toBe(true);
     });
+  });
+});
+
+describe('allowedHostsFor', () => {
+  it('accepts the name in http.host besides http.allowedHosts', () => {
+    const allowedHosts = allowedHostsFor({ host: 'Bridge.lab.example', allowedHosts: ['other'] });
+    expect(refusal(request({ host: 'bridge.lab.example:5151' }), { allowedHosts })).toBeUndefined();
+    expect(refusal(request({ host: 'bridge:5151' }), { allowedHosts })).toBeDefined();
+  });
+
+  it('does not take a host of * as "any name"', () => {
+    expect(allowedHostsFor({ host: '*', allowedHosts: [] })).toEqual([]);
   });
 });

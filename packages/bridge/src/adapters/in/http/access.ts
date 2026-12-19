@@ -142,6 +142,20 @@ function hostAllowed(hostname: string, { allowedHosts, ownHostnames }: AccessRul
 }
 
 /**
+ * `http.allowedHosts` plus `http.host` itself: whoever listens on a name means it to be used, and
+ * the web UI's BFF calls the API by it.
+ */
+export function allowedHostsFor({
+  host,
+  allowedHosts,
+}: {
+  host: string;
+  allowedHosts: readonly string[];
+}): readonly string[] {
+  return host === '*' ? allowedHosts : [...allowedHosts, host];
+}
+
+/**
  * The machine's names as given, plus their first label (`win-vm` for `win-vm.lab.example`). No
  * other suffixes: a page could register `win-vm.example.com` for itself.
  */
