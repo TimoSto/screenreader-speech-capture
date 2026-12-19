@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../test/fakes.js';
 import { LifecycleState } from '../../domain/lifecycle-state.js';
 import type { ServiceStatus } from '../../domain/child-service.js';
+import { DEFAULT_CONFIG } from '../../domain/config/index.js';
 import type { AppError } from '../../domain/errors.js';
 import type { Status } from '../ports/in/get-status.js';
-import type { Listener } from '../ports/out/listener.js';
+import type { HttpListener } from '../ports/out/listener.js';
 import type { ReadyFacts } from '../ports/out/ready-report.js';
 import { BridgeLifecycleService } from './bridge-lifecycle-service.js';
 
@@ -58,14 +59,18 @@ function setup(fail: Failures = {}) {
       ? Promise.reject(new Error(`${part} failed`))
       : Promise.resolve();
   };
-  const listener = (part: Part, port: number): Listener => ({
-    start: () => run('start', part).then(() => port),
-    stop: () => run('stop', part),
-  });
+  const tcp = {
+    start: () => run('start', 'tcp').then(() => 4449),
+    stop: () => run('stop', 'tcp'),
+  };
+  const http: HttpListener = {
+    start: () => run('start', 'http').then(() => ({ port: 5151, webUi: 'failed' })),
+    stop: () => run('stop', 'http'),
+  };
   const lifecycle = new BridgeLifecycleService({
     state,
-    tcp: listener('tcp', 4449),
-    http: listener('http', 5151),
+    tcp,
+    http,
     childServices: {
       startEnabled: () => {
         calls.push('start services');
@@ -79,6 +84,7 @@ function setup(fail: Failures = {}) {
     },
     readyReport: { ready: (facts) => void reported.push(facts) },
     status: { status: () => status },
+    config: { ...DEFAULT_CONFIG, mcp: { ...DEFAULT_CONFIG.mcp, enabled: false } },
     clock: { now: () => new Date(STARTED_AT.getTime() + 1600) },
     logger,
   });
@@ -133,8 +139,13 @@ describe('BridgeLifecycleService', () => {
     expect(state.current()).toBe('ready');
     expect(reported).toEqual([
       {
-        ports: { tcp: 4449, http: 5151 },
-        services: status.services,
+        tcp: { host: '127.0.0.1', port: 4449, encoding: 'utf-8' },
+        http: { host: DEFAULT_CONFIG.http.host, port: 5151 },
+        webUi: 'failed',
+        services: {
+          playwright: { ...status.services.playwright, enabled: true },
+          mcp: { ...status.services.mcp, enabled: false },
+        },
         nativeInput: status.input.native,
         tookMs: 1600,
       },
@@ -187,7 +198,10 @@ describe('BridgeLifecycleService', () => {
     const lifecycle = new BridgeLifecycleService({
       state: new LifecycleState(),
       tcp: { start: () => Promise.resolve(4449), stop: () => Promise.resolve() },
-      http: { start: () => Promise.resolve(5151), stop: () => Promise.resolve() },
+      http: {
+        start: () => Promise.resolve({ port: 5151, webUi: 'off' }),
+        stop: () => Promise.resolve(),
+      },
       childServices: { startEnabled: () => Promise.resolve(), stopAll: () => Promise.resolve() },
       shutdown: { abort: () => undefined },
       readyReport: {
@@ -196,6 +210,7 @@ describe('BridgeLifecycleService', () => {
         },
       },
       status: { status: () => status },
+      config: DEFAULT_CONFIG,
       clock: { now: () => STARTED_AT },
       logger,
     });

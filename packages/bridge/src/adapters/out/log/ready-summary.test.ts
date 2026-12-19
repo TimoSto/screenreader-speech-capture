@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import type { ServiceStatus } from '../../../domain/child-service.js';
-import { DEFAULT_CONFIG, mergeConfig, validatePatch } from '../../../domain/config/index.js';
 import { ReadySummary, readySummary } from './ready-summary.js';
 
-const service = (state: ServiceStatus['state'], version: string): ServiceStatus => ({
+const service = (state: ServiceStatus['state'], version: string, enabled = true) => ({
+  enabled,
   state,
   version,
   port: 1,
@@ -14,17 +14,10 @@ const service = (state: ServiceStatus['state'], version: string): ServiceStatus 
 });
 
 const base = {
-  routes: {
-    playwright: { path: '/playwright', scheme: 'ws' },
-    mcp: { path: '/playwright-mcp', scheme: 'http' },
-  } as const,
-  config: mergeConfig(
-    DEFAULT_CONFIG,
-    validatePatch({ http: { host: '127.0.0.1' }, tcp: { host: '127.0.0.1' } }),
-  ),
-  ports: { tcp: 4449, http: 5151 },
+  tcp: { host: '127.0.0.1', port: 4449, encoding: 'utf-8' },
+  http: { host: '127.0.0.1', port: 5151 },
   tookMs: 2345,
-  webUi: false,
+  webUi: 'off' as const,
 };
 
 describe('readySummary', () => {
@@ -50,7 +43,7 @@ describe('readySummary', () => {
   it('names the web UI when it is served', () => {
     const text = readySummary({
       ...base,
-      webUi: true,
+      webUi: 'running',
       services: {
         playwright: service('running', '1.65.0'),
         mcp: service('running', '0.0.85'),
@@ -59,6 +52,31 @@ describe('readySummary', () => {
     });
     expect(text.split('\n')[1]).toMatch(/^ {2}Web UI +http:\/\/127\.0\.0\.1:5151$/);
     expect(text).toMatch(/\n {2}HTTP API +http:\/\/127\.0\.0\.1:5151\n/);
+  });
+
+  it('shows a web UI that failed to load as failed, without its URL', () => {
+    const text = readySummary({
+      ...base,
+      webUi: 'failed',
+      services: {
+        playwright: service('running', '1.65.0'),
+        mcp: service('running', '0.0.85'),
+      },
+      nativeInput: { available: false, reason: 'not here' },
+    });
+    expect(text.split('\n')[1]).toMatch(/^ {2}Web UI +FAILED, see the log above$/);
+  });
+
+  it('says so when a service is disabled', () => {
+    const text = readySummary({
+      ...base,
+      services: {
+        playwright: service('stopped', '1.65.0', false),
+        mcp: service('running', '0.0.85'),
+      },
+      nativeInput: { available: false, reason: 'not here' },
+    });
+    expect(text).toMatch(/off \(disabled in the config\)/);
   });
 
   it('says so when a service failed or native input is off', () => {
@@ -76,15 +94,11 @@ describe('readySummary', () => {
 });
 
 describe('ReadySummary', () => {
-  it('logs the summary, with the settings in use when the bridge is ready', () => {
+  it('logs the summary', () => {
     const logger = new MemoryLogger();
-    let webUi = false;
-    const { routes, config, ports, tookMs } = base;
-    const report = new ReadySummary(logger, () => ({ routes, config, webUi }));
-    webUi = true;
-    report.ready({
-      ports,
-      tookMs,
+    new ReadySummary(logger).ready({
+      ...base,
+      webUi: 'running',
       services: { playwright: service('running', '1'), mcp: service('running', '1') },
       nativeInput: { available: true, backend: 'robotjs' },
     });

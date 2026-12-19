@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { start } from './helpers.js';
+import { captureLog, logged, start } from './helpers.js';
 
 // The real UI is built by `pnpm build` (packages/ui). Here a stand-in handler shows how the
 // bridge mounts it.
@@ -25,7 +25,12 @@ describe('web UI', () => {
   it('does not keep the bridge from starting when it fails to load', async () => {
     const dir = mkdtempSync(`${tmpdir()}/ui-`);
     writeFileSync(`${dir}/handler.js`, `throw new Error('ui broke');`);
-    const bridge = await start({}, { uiDir: pathToFileURL(`${dir}/`) });
+    const log = captureLog();
+    const bridge = await start({}, { uiDir: pathToFileURL(`${dir}/`), sinks: log.sinks });
+    // The last row of the summary, so the ones above it are there too.
+    await logged(log.lines, 'native input');
+    const row = log.lines.find((line) => line.includes('Web UI'));
+    expect(row).toMatch(/Web UI +FAILED, see the log above$/);
     const at = (path: string) => fetch(`http://127.0.0.1:${bridge.httpPort}${path}`);
     expect((await at('/api/v1/status')).status).toBe(200);
     expect((await at('/ui/')).status).toBe(503);

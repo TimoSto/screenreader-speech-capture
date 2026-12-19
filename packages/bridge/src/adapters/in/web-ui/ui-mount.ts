@@ -11,6 +11,7 @@ import {
 } from '@screenreader-speech-capture/shared';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import { AppError } from '../../../domain/errors.js';
+import type { WebUiState } from '../../../domain/lifecycle-state.js';
 import { hostPort, isOwnAddress, isWildcard } from '../../common/net/reachable-urls.js';
 import type { UiHandler } from '../http/ui-handler.js';
 
@@ -28,9 +29,9 @@ export interface UiMount {
   /**
    * Points the BFF at the bridge's own HTTP API and loads the SvelteKit server. SvelteKit reads
    * its environment when it loads, so this comes after the port is known. Never rejects: a
-   * failure is logged, the API keeps working and the UI answers 503.
+   * failure is logged and resolves with `failed`, the API keeps working and the UI answers 503.
    */
-  mount(apiUrl: string): Promise<void>;
+  mount(apiUrl: string): Promise<Exclude<WebUiState, 'off'>>;
 }
 
 /**
@@ -88,9 +89,11 @@ export function createUiMount(dir: URL, logger: Logger): UiMount | undefined {
         if (typeof module.handler !== 'function') throw new Error('handler.js has no `handler`');
         settle.resolve(module.handler as NodeHandler);
         logger.debug(`web UI loaded from ${file.pathname}`);
+        return 'running';
       } catch (error) {
         logger.error(`web UI failed to start: ${errorMessage(error)}`);
         settle.reject(error);
+        return 'failed';
       }
     },
   };

@@ -19,9 +19,9 @@ function fakes() {
     },
   };
   const ui = {
-    mount: (apiUrl: string) => {
+    mount: (apiUrl: string): Promise<'running' | 'failed'> => {
       calls.push(`mount ${apiUrl}`);
-      return Promise.resolve();
+      return Promise.resolve('running');
     },
   };
   return { calls, server, ui, listening: (port: number) => listening(port) };
@@ -33,14 +33,14 @@ describe('HttpWithUi', () => {
     const started = new HttpWithUi(server, SETTINGS, ui).start();
     expect(calls).toEqual(['start 0.0.0.0:5151']);
     listening(6000);
-    await expect(started).resolves.toBe(6000);
+    await expect(started).resolves.toEqual({ port: 6000, webUi: 'running' });
     expect(calls).toEqual(['start 0.0.0.0:5151', 'mount http://127.0.0.1:6000']);
   });
 
   it('is started only once the UI has loaded', async () => {
     const { server, ui, listening } = fakes();
     let loaded!: () => void;
-    ui.mount = () => new Promise<void>((resolve) => (loaded = resolve));
+    ui.mount = () => new Promise((resolve) => (loaded = () => resolve('running')));
     let started = false;
     const start = new HttpWithUi(server, SETTINGS, ui).start().then(() => (started = true));
     listening(6000);
@@ -55,8 +55,16 @@ describe('HttpWithUi', () => {
     const { calls, server, listening } = fakes();
     const started = new HttpWithUi(server, SETTINGS).start();
     listening(5151);
-    await expect(started).resolves.toBe(5151);
+    await expect(started).resolves.toEqual({ port: 5151, webUi: 'off' });
     expect(calls).toEqual(['start 0.0.0.0:5151']);
+  });
+
+  it('reports a UI that failed to load', async () => {
+    const { server, ui, listening } = fakes();
+    ui.mount = () => Promise.resolve('failed');
+    const started = new HttpWithUi(server, SETTINGS, ui).start();
+    listening(6000);
+    await expect(started).resolves.toEqual({ port: 6000, webUi: 'failed' });
   });
 
   it('does not mount the UI if the server fails to start', async () => {

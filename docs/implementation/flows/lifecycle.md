@@ -55,7 +55,7 @@ sequenceDiagram
     LC->>HTTP: start (config.http)
     Note over LC,HTTP: a failure here stops the TCP listener,<br/>then is reported the same way
     Note over HTTP: answers now, state "starting"
-    Note over HTTP: then loads the web UI (a failure is only logged)
+    Note over HTTP: then loads the web UI (a failure is logged and shown in the ready report)
     LC->>CS: startEnabled() (not awaited)
     LC-->>Main: the bound ports
     CS->>CS: each supervisor: install if needed, spawn, wait for its port

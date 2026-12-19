@@ -1,11 +1,12 @@
 import { errorDetail } from '@screenreader-speech-capture/shared/rules';
-import type { BoundPorts } from '../../domain/lifecycle-state.js';
+import type { Config } from '../../domain/config/index.js';
+import type { BoundPorts, WebUiState } from '../../domain/lifecycle-state.js';
 import type { GetStatus } from '../ports/in/get-status.js';
 import type { BridgeLifecycle } from '../ports/in/lifecycle.js';
 import type { ChildServices } from '../contracts/child-services.js';
 import type { TcpStartup } from '../contracts/tcp-startup.js';
 import type { Clock } from '../ports/out/clock.js';
-import type { Listener } from '../ports/out/listener.js';
+import type { HttpListener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ReadyReport } from '../ports/out/ready-report.js';
 import { shuttingDown } from '../support/abort.js';
@@ -17,7 +18,7 @@ interface BridgeLifecycleServiceDeps {
   /** Starts and stops speech capture on the TCP port. */
   tcp: TcpStartup;
   /** The HTTP server. Started once the web UI, if there is one, has loaded or failed to. */
-  http: Listener;
+  http: HttpListener;
   childServices: ChildServices;
   /**
    * Aborted when the shutdown begins: the services that listen to its signal end their pending
@@ -28,6 +29,8 @@ interface BridgeLifecycleServiceDeps {
   readyReport: ReadyReport;
   /** Where the facts of the ready report come from. */
   status: GetStatus;
+  /** The settings the bridge started with, which the ready report shows. */
+  config: Pick<Config, 'http' | 'playwright' | 'mcp'>;
   clock: Pick<Clock, 'now'>;
   /** `[bridge]` log. */
   logger: Logger;
@@ -47,25 +50,30 @@ export class BridgeLifecycleService implements BridgeLifecycle {
   }
 
   async start(): Promise<BoundPorts> {
-    const ports = await this.#listen();
+    const { ports, webUi } = await this.#listen();
     const { childServices, state, logger } = this.#deps;
     // Not awaited: an install takes a while, and the API answers meanwhile.
     childServices
       .startEnabled()
       .then(() => {
         // Not once a shutdown has begun.
-        if (state.markReady()) this.#reportReady(ports);
+        if (state.markReady()) this.#reportReady(ports, webUi);
       })
       .catch((error: unknown) => logger.error(`ready report failed: ${errorDetail(error)}`));
     return ports;
   }
 
-  #reportReady(ports: BoundPorts): void {
-    const { readyReport, status, clock } = this.#deps;
-    const { bridge, services, input } = status.status();
+  #reportReady(ports: BoundPorts, webUi: WebUiState): void {
+    const { readyReport, status, config, clock } = this.#deps;
+    const { bridge, tcp, services, input } = status.status();
     readyReport.ready({
-      ports,
-      services,
+      tcp: { host: tcp.host, port: ports.tcp, encoding: tcp.encoding },
+      http: { host: config.http.host, port: ports.http },
+      webUi,
+      services: {
+        playwright: { ...services.playwright, enabled: config.playwright.enabled },
+        mcp: { ...services.mcp, enabled: config.mcp.enabled },
+      },
       nativeInput: input.native,
       tookMs: clock.now().getTime() - bridge.startedAt.getTime(),
     });
@@ -77,11 +85,12 @@ export class BridgeLifecycleService implements BridgeLifecycle {
   }
 
   /** TCP first, so no speech is lost while the rest starts. It stops again if HTTP fails. */
-  async #listen(): Promise<BoundPorts> {
+  async #listen(): Promise<{ ports: BoundPorts; webUi: WebUiState }> {
     const { tcp, http, logger } = this.#deps;
     const tcpPort = await tcp.start();
     try {
-      return { tcp: tcpPort, http: await http.start() };
+      const { port, webUi } = await http.start();
+      return { ports: { tcp: tcpPort, http: port }, webUi };
     } catch (error) {
       // The HTTP error is why the bridge doesn't start: a failing stop must not replace it.
       await tcp.stop().catch((failed: unknown) => {

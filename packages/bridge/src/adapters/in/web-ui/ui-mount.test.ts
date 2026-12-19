@@ -24,7 +24,8 @@ describe('mount', () => {
        export const handler = () => {};`,
     );
     const logger = new MemoryLogger();
-    await createUiMount(pathToFileURL(`${dir}/`), logger)!.mount('http://127.0.0.1:1');
+    const mount = createUiMount(pathToFileURL(`${dir}/`), logger)!;
+    await expect(mount.mount('http://127.0.0.1:1')).resolves.toBe('running');
     expect((globalThis as Record<symbol, unknown>)[UI_LOGGER_KEY]).toBe(logger);
     expect(logger.lines).toContain('error from the app');
   });
@@ -38,7 +39,7 @@ describe('mount', () => {
     const logger = new MemoryLogger();
     const ui = createUiMount(pathToFileURL(`${dir}/`), logger)!;
     // The start of the bridge relies on this: it would leave its listeners open otherwise.
-    await expect(ui.mount('http://127.0.0.1:1')).resolves.toBeUndefined();
+    await expect(ui.mount('http://127.0.0.1:1')).resolves.toBe('failed');
     expect(logger.lines).toContain(`error web UI failed to start: ${why}`);
     const req = { url: '/ui/', headers: {} } as http.IncomingMessage;
     await expect(ui.handler.handle(req, {} as http.ServerResponse)).rejects.toMatchObject({

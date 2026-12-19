@@ -176,7 +176,14 @@ The block after `ready in …` is the summary of what runs where, and the one pl
 On `0.0.0.0` (the default `--http-host`) it lists the machine's IPv4 addresses, then `localhost`. Use
 its URLs: the `Web UI` row (first, when the web UI is served) to open the [web UI](web-ui.md) in a browser, the `HTTP API` row for the client's [bridge URL](client.md#bridge-url), the `Playwright server` row (`ws://`) as the `wsEndpoint`, the
 `Playwright MCP` row for MCP clients. A row reads `off (disabled in the config)` for a disabled
-service and `FAILED, see the log above` for one that did not start. Native input shows `off` when
+service and `FAILED, see the log above` for one that did not start. The `Web UI` row reads the same
+if the web UI did not load; `/ui/` then answers `503`:
+
+```
+[bridge]            2026-11-07T14:03:11.624Z INFO    Web UI             FAILED, see the log above
+```
+
+Native input shows `off` when
 robotjs could not be loaded (a `WARN` line gives the reason).
 
 These are `debug`, so `--log-level debug` shows them: the `listening on …` lines of the TCP and
