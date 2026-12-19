@@ -2,7 +2,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { playwright } from '@vitest/browser-playwright';
 import { fileURLToPath } from 'node:url';
 import { defineProject } from 'vitest/config';
-import { workerLimit } from '../../vitest.shared.js';
+import { browserWorkerLimit } from '../../vitest.shared.js';
 
 // Component tests run in real Chromium (Vitest browser mode), because the components use
 // `@material/web` custom elements, which jsdom and happy-dom don't run faithfully.
@@ -24,7 +24,7 @@ export default defineProject({
   },
   // Files stay isolated: they share the page's document and custom elements otherwise.
   test: {
-    ...workerLimit,
+    ...browserWorkerLimit,
     name: 'ui-components',
     // After the node tests, not beside them: both at once load every core.
     sequence: { groupOrder: 1 },
