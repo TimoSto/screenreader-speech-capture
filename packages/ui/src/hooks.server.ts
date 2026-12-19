@@ -15,8 +15,9 @@ const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
  * Why a write to one of the BFF's routes is not taken. Such a route presses keys or changes the
- * bridge, and the BFF calls the bridge in its own name, so the bridge can't see that a foreign page
- * asked. SvelteKit's own CSRF check covers form bodies only, and none at all under `vite dev`.
+ * bridge, and the BFF calls the API in its own name, so the API can't see that a foreign page
+ * asked. The hosting bridge checks `Origin` itself; `vite dev` and a UI server on its own don't,
+ * and SvelteKit's own CSRF check covers form bodies only, and none at all under `vite dev`.
  * A body has to be JSON, which no page can send across origins without a preflight; an `Origin`,
  * if any, has to be the UI's own (docs/usage/security.md#host-and-origin).
  */
