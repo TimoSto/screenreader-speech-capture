@@ -37,6 +37,16 @@ export const READY_TIMEOUT_MS = 60_000;
  * Runs one child service (docs/usage/operations.md#child-service-crashes): prepare, spawn, wait for
  * its port, restart after a crash with a growing delay, give up after too many crashes in a row
  * (a failing preparation is retried without end), and end the whole process tree on stop.
+ *
+ * One launch goes: `prepare` → port check → `spawn` → wait for the port → running. A crash on the
+ * way or later waits a delay and launches again. `ServiceRun` says which state that is; this class
+ * holds what belongs to the processes:
+ *
+ * - `#generation`: every launch and stop raises it. A callback compares it with the number it
+ *   started with and does nothing if they differ, so a late answer of an old launch has no effect.
+ * - `#abort`: ends the current launch's preparation, port wait and restart delay.
+ * - `#pending`: kills and launches still under way, which `stop` waits for.
+ * - `#waiters`: the callers of `start`, released once the run is settled.
  */
 export class SupervisedService implements ProcessSupervisor {
   /** The rules of the state: what follows which event, and which counts reset when. */

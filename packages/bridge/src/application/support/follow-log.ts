@@ -54,6 +54,17 @@ export interface FollowOptions {
  * unless it only cleared another scope. Returns a function that stops it; calling it again does
  * nothing.
  *
+ * A follow is in one of three states:
+ *
+ * - replaying: `step` reads the log from the cursor, page by page. It may pause (the reader's pace,
+ *   or to give other work a turn). Entries published meanwhile are ignored, the replay will read
+ *   them. Without `since` this state is skipped.
+ * - live: the replay reached the end of the log. Published entries go to the listener.
+ * - stopped: by the returned function or a listener that threw. Nothing more is delivered.
+ *
+ * `onCaughtUp` comes first, when the replay is past what was buffered at the start; `onLive` when
+ * the state becomes live, which is later if speech arrived meanwhile.
+ *
  * Without `since` (`null`) no entry is replayed; the first event is `position`, the log's
  * `headSeq`, so a stream that drops before its first entry still has a cursor to reconnect with. A
  * `since` from another run is a gap: the log reports it as `truncated`. For a `since` above
