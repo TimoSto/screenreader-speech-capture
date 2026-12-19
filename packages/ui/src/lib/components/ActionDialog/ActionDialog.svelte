@@ -42,9 +42,19 @@
 
   let failure = $state('');
   let busy = $state(false);
+  /** Which opening the running action belongs to. */
+  let opening = 0;
 
   $effect(() => {
     if (open) failure = '';
+  });
+
+  // The caller can withdraw the dialog while its action runs. The next question starts fresh then,
+  // and the late answer no longer touches it.
+  $effect.pre(() => {
+    if (open) return;
+    opening++;
+    busy = false;
   });
 
   async function submit(event: SubmitEvent): Promise<void> {
@@ -52,13 +62,14 @@
     if (busy || validate?.() === false) return;
     failure = '';
     busy = true;
+    const asked = opening;
     try {
       await onConfirm();
-      onClose();
+      if (asked === opening) onClose();
     } catch (cause) {
-      failure = cause instanceof Error ? cause.message : failureMessage;
+      if (asked === opening) failure = cause instanceof Error ? cause.message : failureMessage;
     } finally {
-      busy = false;
+      if (asked === opening) busy = false;
     }
   }
 

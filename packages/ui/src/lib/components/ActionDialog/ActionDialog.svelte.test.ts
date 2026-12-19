@@ -69,6 +69,31 @@ describe('ActionDialog', () => {
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  it('stays open against a click outside while the action runs', async () => {
+    const onClose = vi.fn();
+    await render(ActionDialog, props({ onClose, onConfirm: () => new Promise<void>(() => {}) }));
+    await confirmButton().click();
+    // The backdrop's clicks land on the `<dialog>` itself.
+    document.querySelector('md-dialog')!.shadowRoot!.querySelector('dialog')!.click();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.querySelector('md-dialog')!.open).toBe(true);
+  });
+
+  it('starts fresh when withdrawn while busy, and ignores the late answer', async () => {
+    let fail = (): void => {};
+    const onConfirm = () =>
+      new Promise<void>((_, reject) => (fail = () => reject(new Error('Too late'))));
+    const screen = await render(ActionDialog, props({ onConfirm }));
+    await confirmButton().click();
+    await screen.rerender({ open: false });
+    await screen.rerender({ open: true });
+    await expect.poll(() => host().hasAttribute('soft-disabled')).toBe(false);
+    fail();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(page.getByRole('alert').elements()).toHaveLength(0);
+  });
+
   it.each([
     [new Error('The bridge is not reachable'), 'The bridge is not reachable'],
     ['no error object', 'The session could not be deleted.'],

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import { routeJson, routeRequest } from './route-request.js';
 
 const json = (body: unknown, status = 200) =>
@@ -62,14 +62,20 @@ describe('routeJson', () => {
     });
   });
 
-  it('says that the request timed out once its time limit is up', async () => {
+  it('gives up after 30 s and says so', async () => {
     const limit = new AbortController();
-    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
-    vi.stubGlobal('fetch', () => {
-      limit.abort();
-      return Promise.reject(new DOMException('aborted', 'TimeoutError'));
-    });
-    await expect(routeRequest('/ui/api/x')).rejects.toThrow('The request timed out.');
-    vi.restoreAllMocks();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    onTestFinished(() => timeout.mockRestore());
+    vi.stubGlobal(
+      'fetch',
+      (_url: string, init: RequestInit) =>
+        new Promise((_, reject) =>
+          init.signal?.addEventListener('abort', () => reject(new Error('aborted'))),
+        ),
+    );
+    const request = routeRequest('/ui/api/x');
+    limit.abort();
+    await expect(request).rejects.toThrow('The request timed out.');
+    expect(timeout).toHaveBeenCalledWith(30_000);
   });
 });
