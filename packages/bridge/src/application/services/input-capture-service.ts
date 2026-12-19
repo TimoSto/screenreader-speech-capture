@@ -19,7 +19,7 @@ import { intOption } from '../support/int-option.js';
 
 interface InputCaptureServiceDeps {
   input: HookedNativeInput;
-  log: Pick<SpeechLog, 'page' | 'headSeq' | 'lastSpeechAt'>;
+  log: Pick<SpeechLog, 'page' | 'headSeq' | 'lastSpeechTick'>;
   events: Pick<SpeechEvents, 'subscribe'>;
   clock: Clock;
   /** Gets a turn now and then while a lot of speech is read from the log (`followLog`). */
@@ -54,7 +54,7 @@ function parseOptions(options: CaptureOptions): Options {
  * (docs/usage/native-input.md#capturing-the-speech-an-input-causes). The start `seq` is read in the
  * input queue right before the input is sent, after the input's marker, so neither earlier speech
  * nor speech caused by other input gets into the capture. Silence is timed from the entries'
- * `receivedAt` (the bridge's clock), not from when a client got them.
+ * `receivedTick` (the bridge's monotonic clock), not from when a client got them.
  */
 export class InputCaptureService implements CaptureInput {
   readonly #deps: InputCaptureServiceDeps;
@@ -108,7 +108,11 @@ export class InputCaptureService implements CaptureInput {
    * wait: it goes by when speech was received, not by what the buffer holds.
    */
   async #settle(options: Options, signal: AbortSignal): Promise<void> {
-    const window = new SettleWindow(this.#now(), options, this.#deps.log.lastSpeechAt?.getTime());
+    const window = new SettleWindow(
+      this.#now(),
+      options,
+      this.#deps.log.lastSpeechTick ?? undefined,
+    );
     if (window.settled) return;
     await this.#follow(
       null,
@@ -116,7 +120,7 @@ export class InputCaptureService implements CaptureInput {
       () => window.deadline(),
       (event) => {
         if (event.type !== 'entry' || event.entry.kind !== 'speech') return undefined;
-        window.onSpeech(event.entry.receivedAt.getTime());
+        window.onSpeech(event.entry.receivedTick);
         return 'rearm';
       },
     );
@@ -171,6 +175,6 @@ export class InputCaptureService implements CaptureInput {
   }
 
   #now(): number {
-    return this.#deps.clock.now().getTime();
+    return this.#deps.clock.monotonic();
   }
 }

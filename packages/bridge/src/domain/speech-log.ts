@@ -25,7 +25,7 @@ export interface SpeechLine {
   readonly receivedAt: Date;
 }
 
-type SpeechDraft = Omit<SpeechEntry, 'seq' | 'sessionId'>;
+type SpeechDraft = Omit<SpeechEntry, 'seq' | 'sessionId' | 'receivedTick'>;
 
 /** What starting a session did: the session it ended (if one was current), and the new one. */
 export interface SessionStart {
@@ -62,6 +62,7 @@ export class SpeechLog {
   readonly #runStart: number;
   #nextSeq: number;
   #lastSpeechAt: Date | null = null;
+  #lastSpeechTick: number | null = null;
   /** Highest `seq` dropped because the buffer was full, since the last clear. */
   #droppedUpToSeq = 0;
   /** The same per session id (`null`: entries outside sessions), for a session's `truncated`. */
@@ -76,15 +77,23 @@ export class SpeechLog {
   #lastSessionId: number;
 
   readonly #onEvent: SpeechListener;
+  readonly #tick: () => number;
 
   /**
    * @param runStartedAt When the run started, in milliseconds: the first `seq` and session id come from it.
    * @param onEvent Gets every change (the composition root publishes it on `SpeechEvents`).
+   * @param tick The monotonic time, for the entries' `receivedTick`.
    */
-  constructor(maxEntries: number, runStartedAt = 1, onEvent: SpeechListener = () => {}) {
+  constructor(
+    maxEntries: number,
+    runStartedAt = 1,
+    onEvent: SpeechListener = () => {},
+    tick: () => number = () => 0,
+  ) {
     // Where the run's `seq` starts is a contract rule (`shared/rules`), applied here.
     const runStart = firstSeqOfRun(runStartedAt);
     this.#onEvent = onEvent;
+    this.#tick = tick;
     this.#maxEntries = maxEntries;
     this.#runStart = runStart;
     this.#nextSeq = runStart;
@@ -105,6 +114,11 @@ export class SpeechLog {
    */
   get lastSpeechAt(): Date | null {
     return this.#lastSpeechAt;
+  }
+
+  /** The `receivedTick` of the same entry as `lastSpeechAt`. */
+  get lastSpeechTick(): number | null {
+    return this.#lastSpeechTick;
   }
 
   /** Stores a speech line as it came in the current session (if any), and returns it. */
@@ -144,6 +158,7 @@ export class SpeechLog {
       ...draft,
       seq: this.#nextSeq++,
       sessionId: this.#currentId,
+      receivedTick: this.#tick(),
     };
     this.#entries.push(entry);
     let own = this.#bySession.get(entry.sessionId);
@@ -153,7 +168,10 @@ export class SpeechLog {
     }
     own.push(entry);
     if (entry.level === 'error') this.#countError(entry.sessionId, 1);
-    if (entry.kind === 'speech') this.#lastSpeechAt = entry.receivedAt;
+    if (entry.kind === 'speech') {
+      this.#lastSpeechAt = entry.receivedAt;
+      this.#lastSpeechTick = entry.receivedTick;
+    }
     this.#trim();
     this.#onEvent({ type: 'entry', entry });
     return entry;

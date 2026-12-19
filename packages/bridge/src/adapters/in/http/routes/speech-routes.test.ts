@@ -21,6 +21,7 @@ const broken: WatchEvent = {
     kind: 'speech',
     text: 'x',
     receivedAt: new Date(Number.NaN),
+    receivedTick: 0,
     source: 'tcp',
     voice: null,
     connectionId: 1,

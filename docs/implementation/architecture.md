@@ -317,7 +317,7 @@ be required to build or start it:
   `settleMs` of silence if asked, and `onSend` reads the start `seq` right before the input goes
   out ([decision](decisions.md#captures-of-native-input-run-on-the-bridge)). After the input it follows
   the log with `followUntil`, and the domain's `CaptureWindow` times the silence from the entries'
-  `receivedAt` on the `Clock`, at the earliest from when the last key was sent.
+  `receivedTick` (the `Clock`'s monotonic time), at the earliest from when the last key was sent.
 - `NativeInputService` reads the foreground window from the `WindowSystem` out-port in that queue,
   after `beforeInject` and before the first chord, and answers with it. A failed read is logged and
   left out: it never fails the input

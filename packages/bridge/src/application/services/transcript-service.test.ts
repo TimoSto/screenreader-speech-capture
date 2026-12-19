@@ -10,6 +10,7 @@ const entry = (kind: SpeechEntry['kind'], text: string): SpeechEntry => ({
   kind,
   text,
   receivedAt: new Date(0),
+  receivedTick: 0,
   source: kind === 'speech' ? 'tcp' : 'api',
   voice: null,
   connectionId: kind === 'speech' ? 1 : null,

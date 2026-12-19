@@ -72,6 +72,7 @@ For each line, the TCP listener calls `RecordSpeech` with the text, the connecti
 `connectionId`. `RecordSpeech`:
 
 - assigns the next `seq` and takes `receivedAt` from the clock when the line is complete (the engine sends no timestamps of its own),
+  along with the monotonic `receivedTick`, which [captures](decisions.md#captures-of-native-input-run-on-the-bridge) are timed by,
 - stores the entry in the buffer, which reports it through `SpeechEvents` (SSE stream, waiting
   `wait` requests, UI).
 

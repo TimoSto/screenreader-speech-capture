@@ -8,6 +8,7 @@ const entry: SpeechEntry = {
   kind: 'speech',
   text: 'OK button',
   receivedAt: new Date('2026-01-02T03:04:05.000Z'),
+  receivedTick: 0,
   source: 'tcp',
   voice: 'JAWS',
   connectionId: 1,

@@ -283,8 +283,9 @@ export class SupervisedService implements ProcessSupervisor {
     this.#restartAfter(decision.delayMs);
   }
 
+  /** Only for durations, which must not change when the system time is set. */
   #now(): number {
-    return this.#deps.clock.now().getTime();
+    return this.#deps.clock.monotonic();
   }
 }
 

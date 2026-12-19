@@ -178,16 +178,28 @@ const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 /** Virtual time: a `sleep` ends only when the test moves the clock past it with `advance`. */
 export class FakeClock implements Clock {
-  #now: number;
+  /** The monotonic time, which the sleeps go by. */
+  #tick = 0;
+  /** What the date is ahead of it. */
+  #offset: number;
   /** Pending sleeps, in the order they were started. */
   readonly #timers = new Set<{ at: number; fire: () => void }>();
 
   constructor(start = new Date(0)) {
-    this.#now = start.getTime();
+    this.#offset = start.getTime();
   }
 
   now(): Date {
-    return new Date(this.#now);
+    return new Date(this.#offset + this.#tick);
+  }
+
+  monotonic(): number {
+    return this.#tick;
+  }
+
+  /** Sets the system time `ms` ahead (or back), as a time sync does: no time passes. */
+  jump(ms: number): void {
+    this.#offset += ms;
   }
 
   sleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -201,7 +213,7 @@ export class FakeClock implements Clock {
         reject(signal!.reason as Error);
       };
       const timer = {
-        at: this.#now + ms,
+        at: this.#tick + ms,
         fire: () => {
           signal?.removeEventListener('abort', onAbort);
           resolve();
@@ -217,23 +229,28 @@ export class FakeClock implements Clock {
    * what each one wakes run before the next.
    */
   async advance(ms: number): Promise<void> {
-    const target = this.#now + ms;
+    const target = this.#tick + ms;
     for (;;) {
       await flush();
       // A stable sort: sleeps due at the same time end in the order they were started.
       const [due] = [...this.#timers].filter((t) => t.at <= target).sort((a, b) => a.at - b.at);
       if (!due) break;
       this.#timers.delete(due);
-      this.#now = Math.max(this.#now, due.at);
+      this.#tick = Math.max(this.#tick, due.at);
       due.fire();
     }
-    this.#now = target;
+    this.#tick = target;
   }
 }
 
 /** A speech log that publishes its changes on `events`, as the composition root wires it. */
-export function speechLog(events: SpeechEvents, maxEntries = 100, runStartedAt = 1): SpeechLog {
-  return new SpeechLog(maxEntries, runStartedAt, (event) => events.publish(event));
+export function speechLog(
+  events: SpeechEvents,
+  maxEntries = 100,
+  runStartedAt = 1,
+  tick?: () => number,
+): SpeechLog {
+  return new SpeechLog(maxEntries, runStartedAt, (event) => events.publish(event), tick);
 }
 
 /** Resolves when `signal` aborts (at once if it already has), never rejects. */

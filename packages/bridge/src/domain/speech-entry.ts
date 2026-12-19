@@ -10,6 +10,11 @@ export interface SpeechEntry {
   readonly kind: 'speech' | 'marker';
   readonly text: string;
   readonly receivedAt: Date;
+  /**
+   * When it was received on the bridge's monotonic clock, in ms: for durations, which `receivedAt`
+   * gets wrong when the system time is set. Means nothing outside the bridge, so the API leaves it out.
+   */
+  readonly receivedTick: number;
   readonly source: 'tcp' | 'api';
   readonly voice: string | null;
   readonly connectionId: number | null;

@@ -4,6 +4,16 @@ import { SystemClock } from './system-clock.js';
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
+describe('SystemClock.monotonic', () => {
+  it('goes on evenly when the system time is set', async () => {
+    const clock = new SystemClock();
+    const start = clock.monotonic();
+    vi.setSystemTime(Date.now() - 3_600_000);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(clock.monotonic() - start).toBe(100);
+  });
+});
+
 describe('SystemClock.sleep', () => {
   it('resolves after the time, on the timers Vitest fakes', async () => {
     let done = false;

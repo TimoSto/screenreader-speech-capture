@@ -53,6 +53,7 @@ export function epochClock(): Clock {
       offset ??= now - 1;
       return new Date(now - offset);
     },
+    monotonic: () => new SystemClock().monotonic(),
     sleep: (ms, signal) => new SystemClock().sleep(ms, signal),
   };
 }

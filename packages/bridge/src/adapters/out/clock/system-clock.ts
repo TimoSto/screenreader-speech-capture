@@ -5,6 +5,10 @@ export class SystemClock implements Clock {
     return new Date();
   }
 
+  monotonic(): number {
+    return performance.now();
+  }
+
   /** On the global `setTimeout`, so Vitest's fake timers drive it in tests. */
   sleep(ms: number, signal?: AbortSignal): Promise<void> {
     return new Promise((resolve, reject) => {
