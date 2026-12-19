@@ -54,7 +54,7 @@ The ports of `tcp`, `http` and the enabled child services (`playwright`, `mcp`) 
 the child services need a real port (`1`–`65535`, not `0`): the bridge refuses such a
 configuration at start and in `PUT /config` (`INVALID_REQUEST`, naming the second setting).
 `log` is explained in [Operations](operations.md#logging). `http.allowedHosts` lists host names
-the API answers to besides IP addresses, `localhost` and the machine's name, see
+the API answers to besides IP addresses, `localhost`, the machine's name and `http.host`, see
 [Host and origin](security.md#host-and-origin).
 
 ## Changing settings

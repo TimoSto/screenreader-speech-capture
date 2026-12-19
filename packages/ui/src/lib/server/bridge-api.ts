@@ -195,9 +195,13 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
           signal,
         });
       } catch (cause) {
+        if (!signal.aborted) {
+          warnSparingly(`GET /speech/stream: not reachable: ${errorMessage(cause)}`);
+        }
         error(502, `The bridge is not reachable: ${errorMessage(cause)}`);
       }
       if (!response.ok || response.body === null) {
+        warnSparingly(`GET /speech/stream: refused with ${response.status}`);
         // Unread, the body would hold the bridge connection until it is garbage collected, and
         // `EventSource` retries every few seconds while the bridge refuses.
         await response.body?.cancel().catch(() => undefined);

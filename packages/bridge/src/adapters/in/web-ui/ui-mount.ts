@@ -52,8 +52,10 @@ export function createUiMount(dir: URL, logger: Logger): UiMount | undefined {
   loaded.catch(() => undefined);
 
   const ui: UiHandler = {
-    isDataPath: (pathname) =>
-      UI_DATA_PATHS.some((base) => pathname === base || pathname.startsWith(`${base}/`)),
+    isDataPath: (pathname) => {
+      const path = decoded(pathname);
+      return UI_DATA_PATHS.some((base) => path === base || path.startsWith(`${base}/`));
+    },
     handle: async (req, res) => {
       // The app lives under /ui (its SvelteKit base path); the bare address leads there.
       if (new URL(req.url ?? '/', 'http://localhost').pathname === '/') {
@@ -97,6 +99,18 @@ export function createUiMount(dir: URL, logger: Logger): UiMount | undefined {
       }
     },
   };
+}
+
+/**
+ * A path as SvelteKit routes it: `/ui/%61pi/status` reaches the status route. One that can't be
+ * decoded stays as it is; SvelteKit answers it with no route.
+ */
+function decoded(pathname: string): string {
+  try {
+    return pathname.split('%25').map(decodeURI).join('%25');
+  } catch {
+    return pathname;
+  }
 }
 
 /**

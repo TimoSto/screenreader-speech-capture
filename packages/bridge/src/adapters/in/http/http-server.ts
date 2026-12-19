@@ -14,7 +14,14 @@ import type { WaitForSpeech } from '../../../application/ports/in/wait-for-speec
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Config } from '../../../domain/config/index.js';
 import { AppError } from '../../../domain/errors.js';
-import { type AccessOptions, accessFor, checkAccess, isApiPath, surfaceOf } from './access.js';
+import {
+  type AccessOptions,
+  accessFor,
+  allowedHostsFor,
+  checkAccess,
+  isApiPath,
+  surfaceOf,
+} from './access.js';
 import { listen } from '../../common/net/listen.js';
 import { describeListener } from '../../common/net/reachable-urls.js';
 import { sendError, sendSocketError } from './errors.js';
@@ -139,7 +146,7 @@ export class HttpServer {
     const port = await listen(server, settings.host, settings.port);
     server.on('error', (error) => this.#deps.logger.error(`HTTP server error: ${error.message}`));
     this.#server = server;
-    this.#allowedHosts = settings.allowedHosts;
+    this.#allowedHosts = allowedHostsFor(settings);
     // `debug` only: the ready summary (adapters/out/log/ready-summary.ts) logs the same URLs.
     // On 0.0.0.0 these lines name the addresses clients can use
     // (docs/usage/operations.md#line-format).

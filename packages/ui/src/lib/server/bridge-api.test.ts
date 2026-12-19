@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import { UI_LOGGER_KEY } from '@screenreader-speech-capture/shared';
 import { createBridgeApi } from './bridge-api.js';
 import { configWith } from '../../test/config.js';
@@ -267,6 +267,27 @@ describe('createBridgeApi', () => {
     await expect(
       api.openSpeechStream(null, null, new AbortController().signal),
     ).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('logs a stream that is refused or cannot be opened, but not one the browser gave up', async () => {
+    const lines: string[] = [];
+    const key = Symbol.for('screenreader-speech-capture.ui-logger');
+    const globals = globalThis as Record<symbol, unknown>;
+    globals[key] = { error: () => {}, warn: (line: string) => lines.push(line) };
+    onTestFinished(() => {
+      delete globals[key];
+    });
+    const open = async (fetch: typeof globalThis.fetch, signal = new AbortController().signal) => {
+      const api = createBridgeApi('http://bridge', fetch);
+      await expect(api.openSpeechStream(null, null, signal)).rejects.toBeDefined();
+    };
+    await open(() => Promise.resolve(new Response('', { status: 403 })));
+    await open(() => Promise.reject(new Error('stream down')));
+    await open(() => Promise.reject(new Error('gave up')), AbortSignal.abort());
+    expect(lines).toEqual([
+      'GET /speech/stream: refused with 403',
+      'GET /speech/stream: not reachable: stream down',
+    ]);
   });
 
   it('reads a page of a session with since and limit', async () => {
