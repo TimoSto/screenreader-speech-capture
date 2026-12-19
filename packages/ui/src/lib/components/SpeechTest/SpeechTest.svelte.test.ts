@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
 import '#lib/styles/global.css';
 import { expectNoAxeViolations } from '../../../test/axe.js';
+import { startNavigation } from '../../../test/app-navigation.js';
 import SpeechTest from './SpeechTest.svelte';
 
 const entry: SpeechEntryDto = {
@@ -91,6 +92,25 @@ describe('SpeechTest', () => {
     expect(given.onSendKeys).not.toHaveBeenCalled();
     await button('Send').click();
     expect(given.onSendKeys).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['left the page', (screen: { unmount: () => unknown }) => screen.unmount()],
+    ['started to navigate', () => startNavigation()],
+    ['chose Listen', () => button('Listen').click()],
+  ])('sends nothing once the user %s while the session is checked', async (_, moveOn) => {
+    let answer = (): void => {};
+    const checkSession = () =>
+      new Promise<'none'>((resolve) => {
+        answer = () => resolve('none');
+      });
+    const given = props({ checkSession });
+    const screen = await render(SpeechTest, given);
+    await button('Send Insert+T').click();
+    await moveOn(screen);
+    answer();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(given.onSendKeys).not.toHaveBeenCalled();
   });
 
   it('shows what arrived, and announces only that it did', async () => {

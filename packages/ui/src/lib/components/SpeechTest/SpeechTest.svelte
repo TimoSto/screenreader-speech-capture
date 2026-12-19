@@ -2,7 +2,9 @@
   import '@material/web/button/filled-button.js';
   import '@material/web/button/outlined-button.js';
   import '@material/web/button/text-button.js';
+  import { beforeNavigate } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { onDestroy } from 'svelte';
   import type { InputAvailabilityDto, SpeechEntryDto } from '@screenreader-speech-capture/shared';
   import ExternalLink from '#lib/components/ExternalLink/ExternalLink.svelte';
   import ScreenReaderLink from '#lib/components/ScreenReaderLink/ScreenReaderLink.svelte';
@@ -79,11 +81,28 @@
   // On the bridge's machine the progress is not announced: its speech would pass the check.
   const announced = $derived(outcome !== '' ? outcome : local ? '' : progress);
 
+  // The keys go to the window in front of the bridge's machine, so a send still waiting for the
+  // session check is dropped once the user moved on: left the page, or chose Listen.
+  let movedOn = 0;
+  // The page stays mounted while the next one loads, so leaving starts before it is destroyed.
+  beforeNavigate(() => {
+    movedOn++;
+  });
+  onDestroy(() => movedOn++);
+
+  function listen(): void {
+    if (busy) return;
+    movedOn++;
+    onListen();
+  }
+
   async function send(): Promise<void> {
     if (cannotSend || asking) return;
     asking = true;
+    const before = movedOn;
     try {
       const session = await checkSession();
+      if (movedOn !== before) return;
       if (session === 'none') {
         onSendKeys();
       } else {
@@ -110,13 +129,7 @@
 <!-- Soft-disabled: a disabled button would drop the focus it has after a click. -->
 <div class="actions">
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <md-filled-button
-    type="button"
-    soft-disabled={busy ? true : undefined}
-    onclick={() => {
-      if (!busy) onListen();
-    }}
-  >
+  <md-filled-button type="button" soft-disabled={busy ? true : undefined} onclick={listen}>
     Listen
   </md-filled-button>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->

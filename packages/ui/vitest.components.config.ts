@@ -9,12 +9,16 @@ import { workerLimit } from '../../vitest.shared.js';
 // Needs the browser once: `pnpm exec playwright install chromium`.
 export default defineProject({
   plugins: [svelte({ compilerOptions: { runes: true } })],
-  // SvelteKit's runtime isn't loaded here, so `$app/paths` is a stub.
+  // SvelteKit's runtime isn't loaded here, so `$app/paths` and `$app/navigation` are stubs.
   resolve: {
     alias: [
       {
         find: '$app/paths',
         replacement: fileURLToPath(new URL('./src/test/app-paths.ts', import.meta.url)),
+      },
+      {
+        find: '$app/navigation',
+        replacement: fileURLToPath(new URL('./src/test/app-navigation.ts', import.meta.url)),
       },
     ],
   },
