@@ -288,7 +288,7 @@ skills start a session of their own, and the page follows it. Don't start a sess
 
 ![The web UI's Monitor page: a session with four captured phrases and their times](docs/usage/images/web-ui-monitor.png)
 
-Search, export and sending keys from the UI are *(planned, [M5](docs/ROADMAP.md#m5-web-ui-))*.
+Search, export and sending keys from the UI are planned ([M5](docs/ROADMAP.md#m5-web-ui-)).
 More: [Web UI](docs/usage/web-ui.md).
 
 ### AI agents
