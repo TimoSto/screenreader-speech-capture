@@ -87,6 +87,8 @@ and agent tasks apart.
   sessions.
 - The **collapse** button shrinks the pane to a narrow strip with only the start/end button (the
   clear button is hidden then), and gives the room to the log. The browser remembers the choice.
+- The list is one Tab stop: the arrow keys move through it, **Home** and **End** go to its first and
+  last row, and Space or Enter selects.
 - A session whose entries all left the capped buffer disappears from the list.
 - While the list can't be read, the pane says "The bridge is not reachable." and keeps the last
   list it read.
