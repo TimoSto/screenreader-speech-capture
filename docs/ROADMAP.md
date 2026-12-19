@@ -428,7 +428,6 @@ Steps:
 
 ### Later
 
-- [ ] Optional shared-secret auth token
 - [ ] Optional persistent storage (for example SQLite), so sessions survive a bridge restart
 - [ ] Maybe: detect the VM's ANSI code page from the registry (`tcp.encoding=auto`), so VMs with
   another code page or the "Use Unicode UTF-8" setting work without `--tcp-encoding`

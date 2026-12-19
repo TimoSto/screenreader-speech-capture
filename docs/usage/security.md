@@ -24,7 +24,8 @@ npm install scripts are off, so no other package and no command line text gets i
 
 Use it only on isolated test VMs or networks, such as a host-only virtual network, and limit the
 [firewall rule](vm-setup.md#firewall) to the machines that need the port. The connection is plain
-HTTP. An optional shared-secret token is on the roadmap.
+HTTP, and there will be
+[no access token](../implementation/decisions.md#no-authentication).
 
 **The recorded speech can contain secrets:** whatever the screen reader reads from a page, and typed
 text where typing echo is on. It stays in the bridge's buffer, and the Playwright fixture
@@ -93,9 +94,8 @@ LAN address or a host name (the normal remote setup) a cross-site read without `
 a `no-cors` request) **is not stopped**. What it can cost is work on the bridge, such as the
 regular expression above or an open event stream. It can't read an answer, and no read changes
 anything. `POST`, `PUT`, `DELETE` and WebSocket handshakes don't depend on the header: browsers
-always send `Origin` with them. The planned shared-secret token closes the rest. Until then, keep
-the bridge on a network where no browser opens untrusted pages, and don't use a browser on the
-VM for them.
+always send `Origin` with them. Nothing in the bridge closes this gap: keep it on a network where
+no browser opens untrusted pages, and don't use a browser on the VM for them.
 
 ## The Playwright server and MCP on their loopback ports
 
@@ -111,8 +111,7 @@ ports directly, and what they check themselves differs:
   a call, because the browser's CORS preflight for a JSON request is refused, but that comes from
   the transport, not from a check of the server.
 
-That is a known limit. The planned shared-secret token doesn't cover these ports, since a page
-reaches them without the bridge; a random path for the Playwright server is planned
+That is a known limit. A random path for the Playwright server is planned
 ([#446](https://github.com/TimoSto/screenreader-speech-capture/issues/446)).
 
 ## The web UI's Content Security Policy
