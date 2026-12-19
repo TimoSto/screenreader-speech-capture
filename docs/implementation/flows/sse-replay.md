@@ -81,7 +81,7 @@ sequenceDiagram
         end
         Note over F: no promise: go on
     end
-    Note over Res: live: more than 1 MiB queued for this client<br/>→ res.destroy(), the client reconnects with Last-Event-ID
+    Note over Res: live: next frame while more than 1 MiB is queued<br/>→ res.destroy(), the client reconnects with Last-Event-ID
 ```
 
 ## Entries dropped during a replay

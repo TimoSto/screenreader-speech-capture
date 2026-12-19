@@ -54,6 +54,41 @@ describe('SseHub', () => {
     expect(res.written).toEqual([': ping\n\n', ': ping\n\n']);
   });
 
+  it('sends a frame larger than the buffer limit to a client that has read the rest', () => {
+    const { res, send } = open(new SseHub({ pingMs: 100_000, maxBufferedBytes: 10 }));
+    send('a frame of more than ten bytes');
+    expect(res.destroyed).toBe(false);
+    expect(res.written).toEqual(['a frame of more than ten bytes']);
+  });
+
+  it('does not count a large frame against the client while it is being sent', () => {
+    const { res, send } = open(new SseHub({ pingMs: 100_000, maxBufferedBytes: 10 }));
+    send('a frame of more than ten bytes');
+    send('next');
+    vi.advanceTimersByTime(100_000);
+    expect(res.destroyed).toBe(false);
+    expect(res.written).toEqual(['a frame of more than ten bytes', 'next', ': ping\n\n']);
+  });
+
+  it('closes a stalled stream once more than the limit waits behind a large frame', () => {
+    const { res, send } = open(new SseHub({ pingMs: 100_000, maxBufferedBytes: 10 }));
+    send('twenty bytes of text');
+    send('12345678901');
+    send('one more than the limit and the large frame');
+    expect(res.destroyed).toBe(true);
+    expect(res.written).toEqual(['twenty bytes of text', '12345678901']);
+  });
+
+  it('takes the allowance back once the large frame has been read', () => {
+    const { res, send } = open(new SseHub({ pingMs: 100_000, maxBufferedBytes: 10 }));
+    send('twenty bytes of text');
+    res.writableLength = 0;
+    send('12345');
+    send('678901');
+    send('x');
+    expect(res.destroyed).toBe(true);
+  });
+
   it('closes a stream whose client stops reading once the buffer limit is passed', async () => {
     const onClose = vi.fn();
     const { res, send } = open(new SseHub({ pingMs: 100_000, maxBufferedBytes: 10 }), onClose);
@@ -61,8 +96,9 @@ describe('SseHub', () => {
     send('67890');
     expect(res.destroyed).toBe(false);
     send('x');
-    expect(res.destroyed).toBe(true);
+    expect(res.destroyed).toBe(false);
     send('dropped');
+    expect(res.destroyed).toBe(true);
     expect(res.written).toEqual(['12345', '67890', 'x']);
     await Promise.resolve();
     expect(onClose).toHaveBeenCalledOnce();

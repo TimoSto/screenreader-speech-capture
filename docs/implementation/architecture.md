@@ -697,8 +697,9 @@ something else, so long work is cut into steps and a few things are serialised o
   (`setImmediate`). A reader can pause it as well with its own `pace`, called after each entry: for
   SSE, `SseHub.pace` waits for `drain` while the client hasn't read what was written
   ([flow](flows/sse-replay.md), [decision](decisions.md#the-sse-replay-follows-the-reader)).
-- A live SSE client that stops reading is destroyed once more than 1 MiB is queued for it
-  (`SSE_MAX_BUFFERED_BYTES`); it reconnects with `Last-Event-ID`.
+- A live SSE client that stops reading is destroyed when a frame is to be sent while more than
+  1 MiB is still queued for it (`SSE_MAX_BUFFERED_BYTES`); it reconnects with `Last-Event-ID`. A
+  frame over 1 MiB, from a long TCP line, doesn't count while it is being sent.
 - A wait's `regex` runs synchronously on each entry and is not sandboxed: a catastrophic pattern
   blocks the loop ([decision](decisions.md#a-waits-regex-is-not-sandboxed)).
 
@@ -708,7 +709,7 @@ something else, so long work is cut into steps and a few things are serialised o
 |---|---|---|
 | Speech entries | `buffer.maxEntries` (default 10 000, at most 1 000 000), oldest dropped in O(1) | config, `CONFIG_LIMITS` |
 | One TCP line | `tcp.maxLineBytes` (default 16 KiB, at most 16 MiB), cut and logged | config, `CONFIG_LIMITS` |
-| Queued SSE bytes per live client | 1 MiB, then the stream is closed | `SSE_MAX_BUFFERED_BYTES` |
+| Queued SSE bytes per live client | 1 MiB, plus two frames larger than that, then the stream is closed | `SSE_MAX_BUFFERED_BYTES` |
 | A replay in memory | one page (500 entries) | `REPLAY_PAGE` |
 | Entries in a wait's timeout answer | the last 1000 seen, plus `omitted` | `API_LIMITS.wait.seen` |
 | Entries in a capture answer | the first 10 000, plus `omitted` | `API_LIMITS.capture.entries` |
