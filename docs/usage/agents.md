@@ -43,7 +43,7 @@ Stop and report instead of auditing when the answer shows one of these:
 | Field | Must be | Otherwise |
 |---|---|---|
 | `input.native.available` | `true` | No `press`: no keyboard operation or screen reader commands; `reason` says why ([Native input](native-input.md#capturing-the-speech-an-input-causes)). |
-| `mcp.state` | `running` | Playwright MCP is disabled, restarting after a crash, or failed; `mcp.lastError` says why, if it's there ([Operations](operations.md#child-service-crashes)). |
+| `mcp.state` | `running` | Playwright MCP is disabled, restarting after a crash or a failed install, or failed; `mcp.lastError` says why, if it's there ([Operations](operations.md#child-service-crashes)). |
 
 [`ready` only means that startup finished](operations.md#startup), so check these fields.
 `input.focus.available: false` alone is no reason to stop: use the click fallback

@@ -1348,7 +1348,7 @@ components:
                 - ready
                 - stopping
               type: string
-              description: "`ready`: startup finished, each enabled child service is running or has failed. It doesn't say that anything works: check the services' `state` and, for the screen reader, `tcp`."
+              description: "`ready`: startup finished, each enabled child service is running, has failed or keeps failing to install (`crashed`). It doesn't say that anything works: check the services' `state` and, for the screen reader, `tcp`."
             startedAt:
               type: string
               format: date-time

@@ -301,7 +301,9 @@ describe('ServiceRun', () => {
     it('is waited for until it has failed as often as a service may crash', () => {
       expect(failPreparations(4).run.settled).toBe(false);
       expect(failPreparations(5).run.settled).toBe(true);
-      expect(failPreparations(5).run.restarted(active).settled).toBe(false);
+      // Nor during a later attempt, which may take as long as an install may.
+      expect(failPreparations(5).run.restarted(active).settled).toBe(true);
+      expect(failPreparations(5).run.restarted(active).prepared().settled).toBe(false);
     });
 
     it('keeps the crashes before it until it is stuck', () => {

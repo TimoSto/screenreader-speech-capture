@@ -150,7 +150,7 @@ export function deriveCheckRows(status: StatusDto): CheckRow[] {
       running: ['ok', `Running, version ${version}`],
       starting: ['neutral', `Starting, version ${version}`],
       stopped: ['neutral', 'Off'],
-      crashed: ['warning', `Crashed, version ${version}. It restarts by itself.`],
+      crashed: ['warning', `Not running, version ${version}. The bridge keeps trying.`],
       failed: ['warning', `Failed, version ${version}`],
     }[state] as [CheckTone, string];
     return row(id, label, tone, words, {

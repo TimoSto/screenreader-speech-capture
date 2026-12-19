@@ -94,9 +94,9 @@ export const StatusSchema = v.pipe(
       state: v.pipe(
         v.picklist(BRIDGE_STATES),
         v.description(
-          '`ready`: startup finished, each enabled child service is running or has failed. It ' +
-            "doesn't say that anything works: check the services' `state` and, for the screen " +
-            'reader, `tcp`.',
+          '`ready`: startup finished, each enabled child service is running, has failed or keeps ' +
+            "failing to install (`crashed`). It doesn't say that anything works: check the " +
+            "services' `state` and, for the screen reader, `tcp`.",
         ),
       ),
       startedAt: v.pipe(

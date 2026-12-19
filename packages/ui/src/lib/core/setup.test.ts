@@ -107,7 +107,7 @@ describe('deriveCheckRows', () => {
     ['running', 'ok', 'Running, version 1.65.0'],
     ['starting', 'neutral', 'Starting, version 1.65.0'],
     ['stopped', 'neutral', 'Off'],
-    ['crashed', 'warning', 'Crashed, version 1.65.0. It restarts by itself.'],
+    ['crashed', 'warning', 'Not running, version 1.65.0. The bridge keeps trying.'],
     ['failed', 'warning', 'Failed, version 1.65.0'],
   ] as const)('shows a %s service', (state, tone, words) => {
     const playwright = { ...statusWith().playwright, state };

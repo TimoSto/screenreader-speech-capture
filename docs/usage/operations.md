@@ -35,7 +35,7 @@ first step of a CI job.
 
 `ready` means that startup finished, not that everything works:
 
-- A child service may have `failed`, or crashed since: check `playwright.state` and `mcp.state`,
+- A child service may have `failed`, not be installed yet, or have crashed since: check `playwright.state` and `mcp.state`,
   and [`lastError`](#child-service-crashes) for the reason.
 - It says nothing about the screen reader. The socket voice
   [connects with its first words](speech-capture.md#wire-format), so make the screen reader speak

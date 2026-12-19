@@ -184,8 +184,8 @@ export class ServiceRun implements ServiceRunFields {
    * preparation that keeps failing is not waited for: it may take for ever.
    */
   get settled(): boolean {
-    if (this.state === 'crashed') return this.prepareStuck;
-    return this.state !== 'starting';
+    if (this.state === 'crashed' || this.state === 'starting') return this.prepareStuck;
+    return true;
   }
 
   #with(changes: Partial<ServiceRunFields>): ServiceRun {
@@ -254,10 +254,10 @@ export class ServiceRun implements ServiceRunFields {
   }
 
   /**
-   * The process ended, or could not be spawned. `cause` is what the status says. The decision says whether
-   * it restarts after a delay (`crashed`) or gives up (`failed`). The restart itself is counted by
-   * `restarted()`, once the delay is over. `undefined` when no process could have ended: the service
-   * is stopped, has given up, or waits to restart.
+   * The process ended, or could not be spawned. `cause` is what the status says. The decision says
+   * whether it restarts after a delay (`crashed`) or gives up (`failed`). The restart itself is
+   * counted by `restarted()`, once the delay is over. `undefined` when no process could have ended:
+   * the service is stopped, has given up, or waits to restart.
    */
   crashed(
     code: number | null,
