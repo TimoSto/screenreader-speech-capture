@@ -1,10 +1,10 @@
 # Child service flows
 
 Sequence diagrams of how `SupervisedService` (`application/services`, on the `ProcessRunner` that
-`adapters/out/process` implements) runs the Playwright server and Playwright MCP: prepare (install),
+`adapters/out/process` implements) runs the Playwright server: prepare (install),
 spawn, wait for the port, restart after a crash. The behaviour is described in
 [Operations → Child service crashes](../../usage/operations.md#child-service-crashes) and
-[Remote Playwright & MCP → Install](../../usage/playwright-mcp.md#install).
+[Remote Playwright → Install](../../usage/playwright-server.md#install).
 
 **Contents**
 
@@ -18,13 +18,13 @@ spawn, wait for the port, restart after a crash. The behaviour is described in
 start, a download only when missing). The service is `running` once its port accepts connections,
 at most 60 s after the spawn.
 
-Details: [Install](../../usage/playwright-mcp.md#install).
+Details: [Install](../../usage/playwright-server.md#install).
 
 ```mermaid
 sequenceDiagram
     participant S as SupervisedService
     participant N as npm-package /<br/>playwright-installer
-    participant P as Child process<br/>(playwright run-server / mcp cli.js)
+    participant P as Child process<br/>(playwright run-server)
 
     S->>S: state "starting", log "starting playwright 1.66.1"
     S->>N: prepare(settings)

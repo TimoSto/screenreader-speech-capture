@@ -194,7 +194,8 @@ export function choice<T extends string>(
 ): T | undefined {
   const found = allowed.find((one) => one === value);
   if (value !== undefined && found === undefined) {
-    const list = `${allowed.slice(0, -1).join(', ')} or ${allowed.at(-1)}`;
+    const list =
+      allowed.length === 1 ? allowed[0] : `${allowed.slice(0, -1).join(', ')} or ${allowed.at(-1)}`;
     throw new UsageError(`--${name} must be ${list}, got "${value}".`);
   }
   return found;

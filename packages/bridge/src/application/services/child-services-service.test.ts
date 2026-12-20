@@ -14,7 +14,6 @@ const config = (patch: ConfigPatch = {}) => mergeConfig(DEFAULT_CONFIG, validate
 function setup(patch: ConfigPatch = {}) {
   const supervisors: Record<ServiceName, FakeProcessSupervisor> = {
     playwright: new FakeProcessSupervisor(),
-    mcp: new FakeProcessSupervisor(),
   };
   const services = new ChildServicesService({ supervisors, config: config(patch) });
   return { services, supervisors };
@@ -24,16 +23,21 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('ChildServicesService', () => {
   it('starts only the enabled services and resolves once they settled', async () => {
-    const { services, supervisors } = setup({ mcp: { enabled: false } });
+    const { services, supervisors } = setup();
     let done = false;
     void services.startEnabled().then(() => (done = true));
     expect(supervisors.playwright.calls).toEqual(['start']);
-    expect(supervisors.mcp.calls).toEqual([]);
     await flush();
     expect(done).toBe(false);
     supervisors.playwright.settle();
     await flush();
     expect(done).toBe(true);
+  });
+
+  it('starts no disabled service', async () => {
+    const { services, supervisors } = setup({ playwright: { enabled: false } });
+    await services.startEnabled();
+    expect(supervisors.playwright.calls).toEqual([]);
   });
 
   it('resolves a start that is still pending once the services are stopped', async () => {
@@ -49,24 +53,27 @@ describe('ChildServicesService', () => {
     const { services, supervisors } = setup();
     supervisors.playwright.failStop = true;
     await expect(services.stopAll()).rejects.toThrow('cannot stop');
-    expect(supervisors.mcp.calls).toEqual(['stop']);
+    expect(supervisors.playwright.calls).toEqual(['stop']);
   });
 
   it('tells where a service is reached, or why it is not', () => {
     const { services, supervisors } = setup();
     supervisors.playwright.state = 'running';
     expect(services.reachability('playwright')).toEqual({ port: 3000 });
-    expect(services.reachability('mcp')).toEqual({
-      unavailable: 'Playwright MCP is not running (state: stopped)',
+    supervisors.playwright.state = 'stopped';
+    expect(services.reachability('playwright')).toEqual({
+      unavailable: 'Playwright server is not running (state: stopped)',
     });
-    const { services: withoutMcp } = setup({ mcp: { enabled: false } });
-    expect(withoutMcp.reachability('mcp')).toEqual({ unavailable: 'Playwright MCP is disabled' });
+    const { services: without } = setup({ playwright: { enabled: false } });
+    expect(without.reachability('playwright')).toEqual({
+      unavailable: 'Playwright server is disabled',
+    });
   });
 
-  it("gives each service's process id", () => {
+  it("gives a service's process id", () => {
     const { services, supervisors } = setup();
-    supervisors.mcp.processId = 100;
-    expect(services.pid('mcp')).toBe(100);
     expect(services.pid('playwright')).toBeNull();
+    supervisors.playwright.processId = 100;
+    expect(services.pid('playwright')).toBe(100);
   });
 });

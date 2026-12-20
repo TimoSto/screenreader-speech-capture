@@ -50,8 +50,6 @@ export interface Replacements {
   prompt?: OperatorPrompt;
   /** Replaces the Playwright install and `run-server` command. */
   playwrightLaunch?: Prepare;
-  /** Replaces the MCP Chromium install and command. */
-  mcpLaunch?: Prepare;
 }
 
 export interface BridgeOptions {

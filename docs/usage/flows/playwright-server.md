@@ -1,24 +1,22 @@
-# Playwright & MCP flows
+# Playwright flows
 
-Sequence diagrams of the remote browser: tests through the Playwright server, agents through
-Playwright MCP, both reached through the bridge's HTTP port. Details:
-[Remote Playwright & MCP](../playwright-mcp.md).
+Sequence diagrams of the remote browser: tests through the Playwright server, reached through the bridge's HTTP port. Details:
+[Remote Playwright](../playwright-server.md).
 
 **Contents**
 
 1. [A test connects to the Playwright server](#a-test-connects-to-the-playwright-server)
 2. [A test with the fixture, step by step](#a-test-with-the-fixture-step-by-step)
 3. [A test with the Playwright fixture](#a-test-with-the-playwright-fixture)
-4. [An agent drives the browser through MCP](#an-agent-drives-the-browser-through-mcp)
-5. [A service that isn't running](#a-service-that-isnt-running)
-6. [Host and origin on the passthrough](#host-and-origin-on-the-passthrough)
+4. [A service that isn't running](#a-service-that-isnt-running)
+5. [Host and origin on the passthrough](#host-and-origin-on-the-passthrough)
 
 ## A test connects to the Playwright server
 
 The bridge passes `/playwright` through to the Playwright server on `127.0.0.1:3000`. The browser
 must be headed, or the screen reader has no window to read.
 
-Details: [Playwright server](../playwright-mcp.md#playwright-server).
+Details: [Playwright server](../playwright-server.md#playwright-server).
 
 ```mermaid
 sequenceDiagram
@@ -92,7 +90,7 @@ sequenceDiagram
 ## A test with the Playwright fixture
 
 The fixture checks that its Playwright matches the bridge's
-([Version](../playwright-mcp.md#version)), connects through the bridge, brings the browser to the front (the bridge finds the
+([Version](../playwright-server.md#version)), connects through the bridge, brings the browser to the front (the bridge finds the
 window by a title marker; where it can't, a native click on the page content, then a reload), moves
 the cursor past what that said, and wraps every test in a session. Details: [Playwright fixture](../client.md#playwright-fixture),
 [Bringing the browser to the front](../native-input.md#bringing-the-browser-to-the-front).
@@ -137,39 +135,6 @@ sequenceDiagram
     Note over F: a failure of any of these is a warning,<br/>never a failed test
 ```
 
-## An agent drives the browser through MCP
-
-Playwright MCP runs in HTTP mode on `127.0.0.1:8931`; the bridge passes `/playwright-mcp` through.
-The agent brings MCP's browser to the front with the CLI, selects the tab through MCP so keyboard
-focus is in the page ([why](../native-input.md#bringing-the-browser-to-the-front)), operates it with
-native keys and reads the speech with the CLI. The whole loop (also markers, and typing through
-MCP) is in the [agent flows](agents.md#the-agent-loop). Details:
-[Agents](../agents.md#agent-loop).
-
-```mermaid
-sequenceDiagram
-    participant A as AI agent
-    participant B as Bridge :5151
-    participant MCP as Playwright MCP<br/>127.0.0.1:8931
-    participant Br as Browser (isolated profile)
-    participant SR as NVDA / JAWS<br/>+ socket voice
-
-    A->>B: MCP over HTTP: POST /playwright-mcp (browser_navigate)
-    B->>MCP: same request, loopback Host
-    MCP->>Br: open headed Chromium, go to url
-    A->>B: CLI: focus (POST /api/v1/input/focus {"target": "mcp"})
-    Note over Br: the foreground window: the screen reader reads it
-    A->>B: POST /playwright-mcp (browser_tabs select)
-    B->>MCP: same request
-    MCP->>Br: bringToFront(): keyboard focus into the page
-    A->>B: CLI: press Insert+Tab --capture (check: speech names the page)
-    A->>B: CLI: press Tab --capture (POST /api/v1/input/keys)
-    B->>Br: native Tab
-    Br-->>SR: focus change
-    SR->>B: "Email, edit" (TCP :4449)
-    B-->>A: the speech the key caused
-```
-
 ## A service that isn't running
 
 While a service is disabled, starting (installing), crashed or failed, its path answers
@@ -201,10 +166,10 @@ stricter `Origin` check: a request from a web page with a foreign `Origin` is re
 sequenceDiagram
     participant P as Web page in some browser
     participant B as Bridge :5151
-    participant MCP as Playwright MCP
+    participant PW as Playwright server
 
-    P->>B: POST /playwright-mcp (Origin: https://evil.example)
-    B-->>P: 403 FORBIDDEN (never reaches MCP)
-    P->>B: GET /playwright-mcp (Host: name not in allowedHosts)
+    P->>B: WebSocket /playwright (Origin: https://evil.example)
+    B-->>P: 403 FORBIDDEN (never reaches the server)
+    P->>B: GET /playwright (Host: name not in allowedHosts)
     B-->>P: 403 FORBIDDEN
 ```

@@ -238,7 +238,7 @@ jobs:
           npx tsc -p tsconfig.json
           npx playwright test --list
 
-  # The one job that installs, starts and proxies the real Playwright server and Playwright MCP, and
+  # The one job that installs, starts and proxies the real Playwright server, and
   # runs the client's fixture for real (headless, no native input). Speech comes from a socket.
   # The downloads are cached (docs/implementation/development.md#ci--releases).
   playwright-real:
@@ -262,7 +262,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm --filter @screenreader-speech-capture/client pack --pack-destination "$RUNNER_TEMP/pack"
-      # The bridge's installs of Playwright and its browser, and Playwright MCP's browser.
+      # The bridge's installs of Playwright and its browser.
       - uses: actions/cache@v4
         with:
           path: |
@@ -287,7 +287,7 @@ jobs:
           npm install --no-audit --no-fund "$RUNNER_TEMP"/pack/*.tgz \
             "@playwright/test@$playwright" "typescript@$typescript" "@types/node@$types"
           npx tsc -p tsconfig.json
-      - name: Wait for the Playwright server and Playwright MCP
+      - name: Wait for the Playwright server
         run: node "$RUNNER_TEMP/consumer/wait-ready.mjs"
       - name: Run the fixture
         run: cd "$RUNNER_TEMP/consumer" && npx playwright test -c playwright.real.config.ts
@@ -319,7 +319,7 @@ jobs:
       - name: Start the bridge
         run: |
           node packages/bridge/dist/cli.mjs \
-            --tcp-host 127.0.0.1 --http-host 127.0.0.1 --no-playwright --no-mcp \
+            --tcp-host 127.0.0.1 --http-host 127.0.0.1 --no-playwright \
             --config "$RUNNER_TEMP/bridge.json" --bridge-log "$RUNNER_TEMP/bridge.log" \
             > "$RUNNER_TEMP/bridge.out" 2>&1 &
       - run: |

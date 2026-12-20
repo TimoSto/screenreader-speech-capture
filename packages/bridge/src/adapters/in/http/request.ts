@@ -196,6 +196,7 @@ function typeMessage(issue: v.BaseIssue<unknown>): string {
       if (typeof issue.input !== 'string') return 'must be a string';
       // `expected` is `("left" | "right" | "middle")`.
       const names = Array.from(issue.expected!.matchAll(/"([^"]*)"/g), (match) => match[1]);
+      if (names.length === 1) return `must be ${names[0]}`;
       return `must be ${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
     }
     case 'union':

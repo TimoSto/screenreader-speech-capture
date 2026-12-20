@@ -15,22 +15,25 @@ describe('deriveChips', () => {
   it('shows service versions, and crashed or failed as a warning', () => {
     const s = status();
     expect(byId(s).playwright).toMatchObject({ text: 'Playwright 1.65.0', tone: 'ok' });
-    s.mcp.state = 'crashed';
-    expect(byId(s).mcp).toMatchObject({ text: 'MCP 0.0.85 · crashed', tone: 'warning' });
-    s.mcp.state = 'failed';
-    expect(byId(s).mcp?.text).toBe('MCP 0.0.85 · failed');
+    s.playwright.state = 'crashed';
+    expect(byId(s).playwright).toMatchObject({
+      text: 'Playwright 1.65.0 · crashed',
+      tone: 'warning',
+    });
+    s.playwright.state = 'failed';
+    expect(byId(s).playwright?.text).toBe('Playwright 1.65.0 · failed');
   });
 
   it('keeps a starting service neutral, with a red (down) dot', () => {
     const s = status();
     s.playwright.state = 'starting';
     expect(byId(s).playwright).toMatchObject({ tone: 'neutral', dot: 'hollow', down: true });
-    expect(byId(s).mcp?.down).toBeUndefined();
+    s.playwright.state = 'running';
+    expect(byId(s).playwright?.down).toBeUndefined();
   });
 
   it('has no chip for a stopped service, and none for the session', () => {
     const s = status({ session: { current: { id: 7 }, count: 1 } as StatusDto['session'] });
-    s.mcp.state = 'stopped';
     expect(Object.keys(byId(s))).toEqual(['playwright']);
     s.playwright.state = 'stopped';
     expect(deriveChips(s, true)).toEqual([]);
@@ -54,8 +57,10 @@ describe('refreshResult', () => {
 
   it('names the problems after it', () => {
     const s = status();
-    s.mcp.state = 'failed';
-    expect(refreshResult(deriveChips(s, true), true)).toBe('Bridge connected. MCP 0.0.85, failed.');
+    s.playwright.state = 'failed';
+    expect(refreshResult(deriveChips(s, true), true)).toBe(
+      'Bridge connected. Playwright 1.65.0, failed.',
+    );
   });
 
   it('says when the bridge is still unreachable', () => {

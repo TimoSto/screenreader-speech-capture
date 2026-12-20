@@ -520,45 +520,39 @@ describe('native input', () => {
     expect(JSON.parse(result.stdout)).toEqual({ pressed: true, window });
   });
 
-  it.each([
-    { target: 'mcp', args: ['--target', 'mcp'] },
-    { target: 'playwright', args: [] },
-  ] as const)(
-    "focus brings the $target browser's window to the front",
-    async ({ target, args }) => {
-      const dir = await mkdtemp(path.join(os.tmpdir(), 'sr-focus-'));
-      onTestFinished(() => rm(dir, { recursive: true, force: true }));
-      const pidFile = path.join(dir, 'service.pid');
-      const windows = new FakeWindowSystem();
-      const b = await start(
-        { [target]: { enabled: true, port: await freePort() } },
-        {
-          windowSystem: windows,
-          [`${target}Launch`]: ({ port }: { port: number }) =>
-            Promise.resolve({
-              command: process.execPath,
-              args: [FAKE_SERVICE, '--port', String(port), '--pid', pidFile],
-            }),
-        },
-      );
-      const url = `http://127.0.0.1:${b.httpPort}`;
-      const sr = new SpeechCaptureClient({ baseUrl: url, env });
-      await eventually(
-        () => sr.status(),
-        (status) => status[target].state === 'running',
-      );
-      const pid = Number(await readFile(pidFile, 'utf8'));
-      windows.addWindow(pid, 'Shop - Chromium');
+  it("focus brings the Playwright server's browser to the front", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'sr-focus-'));
+    onTestFinished(() => rm(dir, { recursive: true, force: true }));
+    const pidFile = path.join(dir, 'service.pid');
+    const windows = new FakeWindowSystem();
+    const b = await start(
+      { playwright: { enabled: true, port: await freePort() } },
+      {
+        windowSystem: windows,
+        playwrightLaunch: ({ port }: { port: number }) =>
+          Promise.resolve({
+            command: process.execPath,
+            args: [FAKE_SERVICE, '--port', String(port), '--pid', pidFile],
+          }),
+      },
+    );
+    const url = `http://127.0.0.1:${b.httpPort}`;
+    const sr = new SpeechCaptureClient({ baseUrl: url, env });
+    await eventually(
+      () => sr.status(),
+      (status) => status.playwright.state === 'running',
+    );
+    const pid = Number(await readFile(pidFile, 'utf8'));
+    windows.addWindow(pid, 'Shop - Chromium');
 
-      const result = await cli(['focus', ...args, '--json', '--url', url]);
-      expect(result.code).toBe(EXIT.ok);
-      expect(JSON.parse(result.stdout)).toEqual({
-        focused: true,
-        window: { title: 'Shop - Chromium', pid },
-      });
-      expect(windows.focused).toHaveLength(1);
-    },
-  );
+    const result = await cli(['focus', '--json', '--url', url]);
+    expect(result.code).toBe(EXIT.ok);
+    expect(JSON.parse(result.stdout)).toEqual({
+      focused: true,
+      window: { title: 'Shop - Chromium', pid },
+    });
+    expect(windows.focused).toHaveLength(1);
+  });
 
   it('the CLI exits 2 on INPUT_DISABLED', async () => {
     const b = await start({}, { inputInjector: new DisabledInputInjector('no robotjs') });

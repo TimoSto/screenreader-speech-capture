@@ -73,7 +73,7 @@ ${globalOptions()}
 Typical use (one session per task, then per step):
   session start "audit checkout"   once per task; reads then see only this session
   focus                            once, and again when focus moved: brings the browser to
-                                   the front (of the Playwright server; --target mcp: MCP's;
+                                   the front (of the Playwright server;
                                    without window support: focus --script / --geometry)
   press h --capture --json         a screen reader command and the speech it caused
   walk Tab --until Submit --json   Tab until a control says Submit, with what each said

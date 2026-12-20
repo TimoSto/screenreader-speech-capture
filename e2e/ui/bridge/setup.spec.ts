@@ -16,7 +16,6 @@ test('the check shows the listener, the services that are off and a voice once i
   );
   await expect(row('Voice connected')).toContainText('None yet');
   await expect(row('Playwright server')).toContainText('Off');
-  await expect(row('Playwright MCP')).toContainText('Off');
 
   // It stays connected, like the voice of a running screen reader.
   const voice = await connectVoice(bridge.tcpPort, { voice: 'e2e' });
@@ -76,12 +75,12 @@ test("the instructions use the bridge's values", async ({ page, bridge }) => {
   await expect(
     page.getByText(`German: NVDA lists it as ${name} (German), JAWS as sscGerman.`),
   ).toBeVisible();
-  // Both services are off, so there is nothing to copy for them.
+  // The service is off, so there is nothing to copy for it.
   await expect(page.getByText('The Playwright server is off.')).toBeVisible();
-  await expect(page.getByText('Playwright MCP is off.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copy the test packages command' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Copy the MCP add command' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Copy the MCP configuration' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Copy the agent Playwright command' })).toHaveCount(
+    0,
+  );
 
   await page.getByRole('link', { name: 'Turn on the Playwright server in Settings.' }).click();
 

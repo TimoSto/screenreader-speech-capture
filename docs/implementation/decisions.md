@@ -18,6 +18,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The config file tolerates unknown settings](#the-config-file-tolerates-unknown-settings) ([#330](https://github.com/TimoSto/screenreader-speech-capture/pull/330))
 - [A speech line is cut at 16 KiB by default](#a-speech-line-is-cut-at-16-kib-by-default) ([#529](https://github.com/TimoSto/screenreader-speech-capture/pull/529))
 - [The bridge supervises Playwright and installs its version](#the-bridge-supervises-playwright-and-installs-its-version) ([#459](https://github.com/TimoSto/screenreader-speech-capture/pull/459))
+- [Playwright MCP was removed](#playwright-mcp-was-removed) ([#942](https://github.com/TimoSto/screenreader-speech-capture/issues/942))
 - [One shutdown signal](#one-shutdown-signal) ([#350](https://github.com/TimoSto/screenreader-speech-capture/pull/350))
 - [The bridge has no web framework](#the-bridge-has-no-web-framework) ([#498](https://github.com/TimoSto/screenreader-speech-capture/pull/498))
 - [The log file is written synchronously](#the-log-file-is-written-synchronously) ([#525](https://github.com/TimoSto/screenreader-speech-capture/pull/525))
@@ -123,8 +124,8 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 
 The bridge is written in **TypeScript on Node.js**:
 
-1. **Playwright server and Playwright MCP are Node programs.** Whatever language the bridge is in,
-   Node has to be on the VM. The bridge runs them as supervised child processes and can install
+1. **The Playwright server is a Node program.** Whatever language the bridge is in,
+   Node has to be on the VM. The bridge runs it as a supervised child process and can install
    exactly the Playwright version a client needs and start its `run-server`.
 2. **One language end to end.** The bridge, the shared API contract, the client and the SvelteKit
    UI are all TypeScript in one pnpm monorepo.
@@ -146,20 +147,20 @@ So the bridge has no locks, leases or per-client state:
   one, whoever started it.
 - Tests that use the screen reader run serially (`workers: 1`). Parallel runs use several VMs,
   each with its own bridge ([Limitations](../usage/limitations.md#scale-and-parallelism)).
-- The Playwright server, Playwright MCP and the web UI share the same screen reader. Use one at a
+- The Playwright server's browsers and the web UI share the same screen reader. Use one at a
   time.
 
 ## The bridge focuses browser windows it started
 
-`POST /input/focus` (API 1.21) brings a window of Playwright MCP's or the Playwright server's
+`POST /input/focus` (API 1.21) brings a window of the Playwright server's
 browsers to the front natively, instead of a click computed from the page's geometry
 ([usage](../usage/native-input.md#bringing-the-browser-to-the-front)). The CLI's `focus` and the
 client's `setFocus` / fixture use it first; the click stays as the fallback.
 
 Why: the click guessed the title bar from `outerHeight - innerHeight` and `devicePixelRatio`, which
 breaks with other display scaling or a maximised window, and an agent needed three tool calls
-(`focus --script` → MCP `browser_evaluate` → `focus --geometry`). The bridge supervises both
-services, so their browsers are in process trees it knows.
+(`focus --script` → MCP `browser_evaluate` → `focus --geometry`). The bridge supervises the
+server, so its browsers are in a process tree it knows.
 
 - **koffi, not PowerShell.** The Win32 calls (`EnumWindows`, `SetForegroundWindow`, …) run in
   process through koffi, an FFI library with prebuilt binaries, in about a millisecond. A
@@ -570,12 +571,11 @@ between replayed entries, and entries dropped meanwhile get a second `truncated`
 
 ## The bridge is the single way in
 
-The Playwright server and Playwright MCP listen on `127.0.0.1`, and clients reach them through
-the bridge's HTTP port, on `/playwright` and `/playwright-mcp`. Before, they listened next to the
-API on `http.host` (by default every interface), and MCP had its host check turned off
-(`--allowed-hosts *`). The API checks `Host` and `Origin` against DNS rebinding and cross-site
+The Playwright server listens on `127.0.0.1`, and clients reach it through the bridge's HTTP
+port, on `/playwright`. Before, it listened next to the API on `http.host` (by default every
+interface). The API checks `Host` and `Origin` against DNS rebinding and cross-site
 requests from the pages the VM's browser opens, but the far more powerful Playwright server
-(a browser under remote control) had no such check. Now one place applies one set of rules to all three,
+(a browser under remote control) had no such check. Now one place applies one set of rules to both,
 and the firewall needs only one port.
 
 The paths are fixed, not secret. The loopback ports stay reachable from inside the VM, so a page
@@ -811,7 +811,7 @@ A slow pattern is the author's to fix.
 
 ## The bridge supervises Playwright and installs its version
 
-Supervising the Playwright server and Playwright MCP stays part of the bridge, although it captures
+Supervising the Playwright server stays part of the bridge, although it captures
 no speech, and so does installing the configured Playwright version: a Playwright client needs a
 server of its own version, so a fixed bundled server would shut out every other client. The rules
 of the state (which counts reset when, restarting or giving up) are the domain's `ServiceRun`;
@@ -1138,7 +1138,7 @@ installed and type-checked in CI and was run against a bridge on that version; l
 harmless, raising it breaks projects. The ceiling is the next major, so a new minor needs no client
 release; it is untested until CI's second version moves there.
 
-That the two ends match is checked at run time ([Version](../usage/playwright-mcp.md#version)), and
+That the two ends match is checked at run time ([Version](../usage/playwright-server.md#version)), and
 only to explain: Playwright's server refuses a mismatch anyway. So the fixture skips the check
 when it can't read the status (an older bridge it still works with would fail the schema), and never
 fails a connection that would have worked.
@@ -1169,7 +1169,7 @@ This only reports. Refusing keys for another window than an expected one came la
 ## Keys can require a browser, not a window
 
 `POST /input/keys` takes an [`expectedTarget`](../usage/native-input.md#requiring-a-target-window)
-(API 1.32), `mcp` or `playwright`, and sends a chord only while the window in front belongs to that
+(API 1.32), `playwright`, and sends a chord only while the window in front belongs to that
 service's process tree.
 
 - **A service, not a process id or title.** The bridge supervises both browsers' parents; a caller
@@ -1244,7 +1244,7 @@ the application, and no adapter may use them. So they have their own folder,
 
 For a new interface: if an adapter or the composition root drives it, it is a port in `ports/in`;
 if only services use it, it goes in `contracts/`. If only adapters use it, it goes in
-`adapters/common`: `RunCommand` and `ServiceLaunch` are what the process, Playwright and MCP adapters
+`adapters/common`: `RunCommand` and `ServiceLaunch` are what the process and Playwright adapters
 agree on, and sat in `ports/out` although no service knows them. A shared object with one implementation and no
 fake, like the `InputQueue`, is a helper in `support/`.
 
@@ -1304,8 +1304,8 @@ most of the adapter would stay custom with any framework:
 Against a saving of about 90 lines, a framework's defaults would change the contract and need
 overriding one by one: HEAD runs the GET handler (it would open an SSE stream or a wait), a body on GET is ignored,
 errors have the framework's shape, and a cross-site request may be parsed before it is refused.
-Fastify also brings 48 packages into a process that sends native input; the bridge's only runtime
-dependency is `@playwright/mcp`.
+Fastify also brings 48 packages into a process that sends native input; the bridge has no required
+runtime dependency.
 
 Reconsider if routes need path parameters or a middleware chain, or access grows into real
 authentication. Try `find-my-way` for routing alone before a full framework, and keep the request
@@ -1880,3 +1880,17 @@ allows. We don't expect anyone to run it with a token, so one would add setup to
 library, CLI, fixture, MCP and a login page in the web UI) without being used. Access is limited by
 the network: the firewall rule or a host-only network
 ([#532](https://github.com/TimoSto/screenreader-speech-capture/issues/532)).
+
+## Playwright MCP was removed
+
+The bridge ran `@playwright/mcp` as a second child service, so that an agent could drive the VM's
+browser. The agent skills moved to the Playwright CLI, which connects to the Playwright server like
+a test does, and nothing else in the project used MCP. Removing it (API 1.40) drops the bridge's
+only required runtime dependency, its second Playwright and Chromium, and a path to remote-control a
+browser.
+
+It went in one step, without stubs for the old fields, flags and targets: versions below 1.0.0 promise
+no compatibility. So a client up to 0.16 can't read the status of such a bridge and must be updated
+with it, and a start script must drop `--no-mcp` and `--mcp-port`. The major API version stays 1, an
+exception to [the frozen answers](#the-enums-of-api-answers-are-frozen): the new client works with
+older bridges.

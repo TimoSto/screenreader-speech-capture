@@ -4,15 +4,15 @@
 control of the VM, through the Playwright server and the input API.
 
 There is **no authentication**. The bridge's HTTP port (`5151`) is the only one
-reached from other machines: the API and the [Playwright server and MCP](playwright-mcp.md),
-which the bridge passes through on `/playwright` and `/playwright-mcp`. Anyone who can reach it
+reached from other machines: the API and the [Playwright server](playwright-server.md),
+which the bridge passes through on `/playwright`. Anyone who can reach it
 can:
 
 - read what the screen reader said and change the configuration,
 - **run programs on the VM**, through the native input endpoints: keys and clicks reach the real
   desktop, so typing into the Run dialog is enough. The input endpoints are what makes access to
   the port equal to control of the VM,
-- control a browser through the Playwright server and MCP: pages, cookies and logins of that
+- control a browser through the Playwright server: pages, cookies and logins of that
   browser, and local files through `file://` URLs. The Playwright server drops the launch options
   `args` and `executablePath` a client sends (the bridge doesn't start it with `--unsafe`), so it
   doesn't run programs by itself.
@@ -71,16 +71,15 @@ bridge, or send a form to it. The bridge refuses both with `403 FORBIDDEN`:
   [`http.allowedHosts`](configuration.md) (`--allowed-hosts`). Clients that reach the bridge
   through another DNS name need it there. `["*"]` turns the check off.
 - **Origin:** `POST`, `PUT` and `DELETE` requests that carry an `Origin` header must come from the
-  bridge's own address (`http://<host>:<port>`, as in their `Host` header). On `/playwright` and
-  `/playwright-mcp` this holds for **every** request, reads and WebSocket handshakes included: a
-  page may open a WebSocket to any address, and MCP answers reads with an event stream. Clients
-  outside a browser (the test client, Playwright, MCP clients, `curl`) send no `Origin` and are
-  not affected. The web UI's own routes (`/ui/api/…`) check writes too: a foreign `Origin` is
-  refused with `403`, a body that isn't `application/json` with `415`.
+  bridge's own address (`http://<host>:<port>`, as in their `Host` header). On `/playwright` this
+  holds for **every** request, reads and WebSocket handshakes included: a page may open a
+  WebSocket to any address. Clients outside a browser (the test client, Playwright, `curl`) send no
+  `Origin` and are not affected. The web UI's own routes (`/ui/api/…`) check writes too: a foreign
+  `Origin` is refused with `403`, a body that isn't `application/json` with `415`.
 - **Fetch site:** a page can also make the browser send a read without any `Origin`, for example
   `<img src="http://127.0.0.1:5151/api/v1/speech/wait?regex=…">`. The page never sees the answer,
   but the bridge would still do the work: a regular expression such as `(.*)*!` blocks it for
-  minutes. So the API, `/playwright`, `/playwright-mcp` and the web UI's data routes (`/ui/api/…`)
+  minutes. So the API, `/playwright` and the web UI's data routes (`/ui/api/…`)
   refuse every request whose `Sec-Fetch-Site` header is `cross-site` or
   `same-site`. The UI's data routes need their own rule: its server calls the API itself, so the
   API never sees the browser's headers. `same-site` counts too, because ports don't: a page on
@@ -98,19 +97,14 @@ anything. `POST`, `PUT`, `DELETE` and WebSocket handshakes don't depend on the h
 always send `Origin` with them. Nothing in the bridge closes this gap: keep it on a network where
 no browser opens untrusted pages, and don't use a browser on the VM for them.
 
-## The Playwright server and MCP on their loopback ports
+## The Playwright server on its loopback port
 
-The Playwright server and MCP listen on `127.0.0.1` (ports `3000` and `8931`), so other machines can
-only reach them through the bridge and its checks. A page in the VM's own browser can reach those
-ports directly, and what they check themselves differs:
-
-- **Playwright server (`run-server`):** `Host` and a WebSocket's `Origin` must be `localhost`,
-  `127.0.0.1` or `[::1]`, on any port. A page from another site gets `403`; a page from a loopback
-  origin (the app under test, any local dev server, or a page injected into one) can drive a
-  browser, `file://` URLs included. It can't set `args` or `executablePath`.
-- **MCP:** only the `Host` check. It doesn't check `Origin`. A page on another site can't complete
-  a call, because the browser's CORS preflight for a JSON request is refused, but that comes from
-  the transport, not from a check of the server.
+The Playwright server (`run-server`) listens on `127.0.0.1` (port `3000`), so other machines can
+only reach it through the bridge and its checks. A page in the VM's own browser can reach that port
+directly. The server checks that `Host` and a WebSocket's `Origin` are `localhost`, `127.0.0.1` or
+`[::1]`, on any port. A page from another site gets `403`; a page from a loopback origin (the app
+under test, any local dev server, or a page injected into one) can drive a browser, `file://` URLs
+included. It can't set `args` or `executablePath`.
 
 That is a known limit. A random path for the Playwright server is planned
 ([#446](https://github.com/TimoSto/screenreader-speech-capture/issues/446)).

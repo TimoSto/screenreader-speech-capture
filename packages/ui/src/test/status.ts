@@ -26,7 +26,6 @@ const DEFAULTS: StatusDto = {
   },
   buffer: { size: 0, maxEntries: 10000, firstSeq: null, lastSeq: null },
   playwright: service,
-  mcp: { ...service, version: '0.0.85', port: 8931 },
   session: { current: null, count: 0 },
   input: {
     native: { available: true, backend: 'robotjs', reason: null },

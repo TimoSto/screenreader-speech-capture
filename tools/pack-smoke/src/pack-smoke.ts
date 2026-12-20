@@ -71,7 +71,7 @@ try {
       script,
       ...['--tcp-host', '127.0.0.1', '--tcp-port', '0'],
       ...['--http-host', '127.0.0.1', '--http-port', '0'],
-      ...['--no-playwright', '--no-mcp'],
+      ...['--no-playwright'],
       ...['--config', join(dir, 'config.json')],
       ...['--bridge-log', join(dir, 'bridge.log')],
     ],

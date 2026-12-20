@@ -11,7 +11,6 @@ import net from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { SystemClock } from '../src/adapters/out/clock/system-clock.js';
 import { DisabledWindowSystem } from '../src/adapters/out/input/disabled-window-system.js';
-import { bundledMcp } from '../src/adapters/out/mcp/playwright-mcp.js';
 import type { Bridge } from '../src/main.js';
 import { RecordingInputInjector } from './fakes.js';
 import { eventually, logged, send, start, testConfig, api, captureLog, json } from './helpers.js';
@@ -540,14 +539,6 @@ describe('HTTP API', () => {
         state: 'stopped',
         version: '1.66.1',
         port: 3000,
-        restarts: 0,
-        exitCode: null,
-        lastError: null,
-      },
-      mcp: {
-        state: 'stopped',
-        version: bundledMcp().version,
-        port: 8931,
         restarts: 0,
         exitCode: null,
         lastError: null,

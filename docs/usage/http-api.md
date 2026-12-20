@@ -79,7 +79,7 @@ of these answers `400 INVALID_REQUEST` ([Errors](#errors)), and nothing is done:
 
 The `message` of an unknown parameter or field names the ones the endpoint takes. An unknown
 endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
-([Playwright server and MCP](#playwright-server-and-mcp), the web UI).
+([Playwright server](#playwright-server), the web UI).
 
 ## Endpoints
 
@@ -96,11 +96,11 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 | `DELETE /api/v1/sessions?session=<id>` | Delete an ended session and its entries (`204`, since API 1.16). `400` for the current session (end it first) and for `current` or `none`, `404` for an id this run never gave out. A session of this run that is already gone is not an error. Sends no event. |
 | `GET /api/v1/sessions` | `{ "sessions": [...], "currentId": 7, "outsideEntries": 12 }`: the sessions that still have entries in the buffer, plus the current one, newest first. `currentId` is `null` when no session is current. `outsideEntries` counts the entries in the buffer outside any session, the ones `session=none` reads (since API 1.15). |
 | `POST /api/v1/input/click` `{ "x": 640, "y": 12, "button": "left" }` | Native mouse click at screen coordinates (physical pixels), [marked in the speech log](native-input.md#markers-in-the-speech-log) unless `"mark": false` (since API 1.34). See [Native input](native-input.md). `200 { "window": { "title", "pid" } }`, the [window that was in front](native-input.md#which-window-received-the-input) (since API 1.31; before, `204`); when the body has `capture` also the speech it caused (since API 1.19, see [Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes)). |
-| `POST /api/v1/input/focus` `{ "target": "mcp" \| "playwright", "title": "sr-focus-…" }` | Bring a window of a browser the bridge started to the front (since API 1.21): the front-most window of Playwright MCP's or the Playwright server's process tree, with `title` one whose title contains it. `200 { "title", "pid" }`; `404` no such window; `409 INPUT_DISABLED` (not Windows, `koffi` missing) or `FOCUS_FAILED`. See [Bringing the browser to the front](native-input.md#bringing-the-browser-to-the-front). A focus that worked is [marked in the speech log](native-input.md#markers-in-the-speech-log) (since API 1.34). |
-| `POST /api/v1/input/keys` `{ "keys": "Insert+T" \| ["h", "h"], "delayMs": 50 }` | Native key presses: one chord, or a sequence with `delayMs` between them. Answer, `capture` and `mark` as for `click`. With `"expectedTarget": "mcp" \| "playwright"` (since API 1.32) a chord is only sent while a window of that browser is in front, else `409 WRONG_WINDOW` ([Requiring a target window](native-input.md#requiring-a-target-window)). |
+| `POST /api/v1/input/focus` `{ "target": "playwright", "title": "sr-focus-…" }` | Bring a window of a browser the bridge started to the front (since API 1.21): the front-most window of the Playwright server's process tree, with `title` one whose title contains it. `200 { "title", "pid" }`; `404` no such window; `409 INPUT_DISABLED` (not Windows, `koffi` missing) or `FOCUS_FAILED`. See [Bringing the browser to the front](native-input.md#bringing-the-browser-to-the-front). A focus that worked is [marked in the speech log](native-input.md#markers-in-the-speech-log) (since API 1.34). |
+| `POST /api/v1/input/keys` `{ "keys": "Insert+T" \| ["h", "h"], "delayMs": 50 }` | Native key presses: one chord, or a sequence with `delayMs` between them. Answer, `capture` and `mark` as for `click`. With `"expectedTarget": "playwright"` (since API 1.32) a chord is only sent while a window of that browser is in front, else `409 WRONG_WINDOW` ([Requiring a target window](native-input.md#requiring-a-target-window)). |
 | `GET /api/v1/config` / `PUT /api/v1/config` | Read or update the configuration. `PUT` takes any subset as `application/json`, saves it to the config file and answers with the configuration the next start will use; `GET` answers with the one in use, and `GET ?view=saved` (since API 1.18) with the one the next start will use, so a client can tell a setting that is saved but not applied yet (it differs between the two views). A saved setting takes effect on the next start of the bridge. See [Changing settings](configuration.md#changing-settings). |
 | `GET /api/v1/config/overrides` | The settings a flag or environment variable sets (since API 1.18): `{ "overrides": { "tcp.port": "--tcp-port" } }`, empty if none. They win over the config file on every start, so saving them has no effect. |
-| `GET /api/v1/status` | Bridge and API version, when the bridge started (`startedAt`), state (`starting` / `ready` / `stopping`; `ready` means [startup finished](operations.md#startup), not that everything works), TCP connections, when speech last arrived (`tcp.lastSpeechAt`, since 1.33), buffer size, Playwright / MCP process state, versions and last error (`lastError`, since 1.33), current session, whether native input and focus work on this machine (`input`, since 1.24). |
+| `GET /api/v1/status` | Bridge and API version, when the bridge started (`startedAt`), state (`starting` / `ready` / `stopping`; `ready` means [startup finished](operations.md#startup), not that everything works), TCP connections, when speech last arrived (`tcp.lastSpeechAt`, since 1.33), buffer size, Playwright server's process state, version and last error (`lastError`, since 1.33), current session, whether native input and focus work on this machine (`input`, since 1.24). |
 
 `GET /api/v1/status` example:
 
@@ -122,7 +122,6 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
   },
   "buffer": { "size": 120, "maxEntries": 10000, "firstSeq": 223, "lastSeq": 342 },
   "playwright": { "state": "running", "version": "1.66.1", "port": 3000, "restarts": 0, "exitCode": null, "lastError": null },
-  "mcp": { "state": "running", "version": "0.0.86", "port": 8931, "restarts": 1, "exitCode": 1, "lastError": "exited with code 1" },
   "session": { "current": { "id": 7, "name": "checkout test", "run": null, "client": null, "startedAt": "2026-11-07T14:02:55.000Z", "endedAt": null, "startSeq": 339, "firstSeq": 340, "lastSeq": 342, "entries": 3, "errorMarkers": 0 }, "count": 12 },
   "input": {
     "native": { "available": true, "backend": "robotjs", "reason": null },
@@ -131,13 +130,13 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 }
 ```
 
-## Playwright server and MCP
+## Playwright server
 
-The HTTP port also leads to the Playwright server (`ws://<bridge>:5151/playwright`) and Playwright
-MCP (`http://<bridge>:5151/playwright-mcp`), outside `/api/v1`. The bridge passes those requests
-through, with the access rules of the API plus a stricter `Origin` check, and answers
-`503 SERVICE_UNAVAILABLE` while a service is disabled or not running. See
-[Remote Playwright & MCP](playwright-mcp.md).
+The HTTP port also leads to the Playwright server (`ws://<bridge>:5151/playwright`), outside
+`/api/v1`. The bridge passes those requests through, with the access rules of the API plus a
+stricter `Origin` check, and answers `503 SERVICE_UNAVAILABLE` while the server is disabled or not
+running. See
+[Remote Playwright](playwright-server.md).
 
 ## Clients
 
@@ -211,7 +210,7 @@ status.
   [cancel input whose client left](native-input.md#when-the-client-gives-up), 1.31 made the
   input endpoints answer `200` instead of `204` without `capture`, 1.36 answers `415` to a
   body that isn't declared as JSON and `413` to one over 1 MiB, instead of `400`, and 1.38 answers
-  `503` instead of `500` to a `PUT /config` that can't use the config file (1.39 also if it can't write it). So a bridge from 1.25 on answers `400` to a parameter or field
+  `503` instead of `500` to a `PUT /config` that can't use the config file (1.39 also if it can't write it). 1.40 removed Playwright MCP, and with it `mcp` from the status, the config and the browser targets: a client up to 0.16 refuses that status, so update it with the bridge. So a bridge from 1.25 on answers `400` to a parameter or field
   of a later minor version, instead of silently leaving it out. A bridge before 1.25 does leave it
   out: it answers success and does what it would without it (so a `DELETE /speech?session=` before
   1.17 wipes the whole buffer).
@@ -223,7 +222,7 @@ status.
   | `SpeechEntry.kind` | `speech`, `marker` |
   | `SpeechEntry.source` | `tcp`, `api` |
   | `Status.bridge.state` | `starting`, `ready`, `stopping` |
-  | `ServiceStatus.state` (`playwright`, `mcp`) | `stopped`, `starting`, `running`, `crashed`, `failed` |
+  | `ServiceStatus.state` (`playwright`) | `stopped`, `starting`, `running`, `crashed`, `failed` |
   | `InputCapture.status` | `silent`, `no-speech`, `timeout` |
   | `Config.log.level` | `error`, `warn`, `info`, `debug` |
   | `WaitResult.matched` | `true`, `false` |

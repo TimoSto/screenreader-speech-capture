@@ -5,7 +5,6 @@ import {
   explainRejection,
   isPending,
   LOG_LEVEL,
-  MCP_ENABLED,
   PLAYWRIGHT_ENABLED,
   PLAYWRIGHT_VERSION,
   readSetting,
@@ -160,7 +159,7 @@ describe('explainRejection', () => {
   });
 
   it('leaves it to the form when no field of it is named', () => {
-    const cause = rejected('mcp.port', 'port 5151 is already used by http.port');
+    const cause = rejected('playwright.port', 'port 5151 is already used by http.port');
     expect(explainRejection(cause, form).field).toBeNull();
   });
 
@@ -196,7 +195,7 @@ describe('an on / off setting', () => {
 describe('turning a service on or off', () => {
   const context = { runningPlaywright: null };
 
-  it.each([PLAYWRIGHT_ENABLED, MCP_ENABLED])('says what each way means ($label)', (setting) => {
+  it.each([PLAYWRIGHT_ENABLED])('says what each way means ($label)', (setting) => {
     expect(setting.describe(false, context)).toBe('Off');
     expect(setting.consequence(true, false)[0]).toContain('installs what is missing');
     expect(setting.consequence(false, true)[0]).toContain("can't connect");

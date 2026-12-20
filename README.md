@@ -63,7 +63,7 @@ A third-party voice for SAPI 5, the Windows speech interface that screen readers
 audio device. The bridge listens on that port, records everything it says with timestamps and
 exposes the recording through an **HTTP API** and a **web UI**.
 
-The bridge also starts a **Playwright server** and **Playwright MCP**, so remote test runners and
+The bridge also starts a **Playwright server**, so remote test runners and
 AI agents can open a browser *on the same machine where the screen reader is running*,
 interact with a page, and then check what the screen reader announced. For keys that the screen
 reader itself must see (its own commands), the bridge can send **native OS input**.
@@ -88,18 +88,15 @@ flowchart LR
         Bridge["bridge (this project)<br/>HTTP API + UI :5151"]
         Input["native input<br/>(#64;jitsi/robotjs, koffi:<br/>keys, clicks, window focus)"]
         PWS["Playwright server<br/>(loopback)"]
-        MCP["Playwright MCP<br/>(loopback)"]
         Browser["Browser<br/>(Chrome, Edge, ...)"]
 
         SR -- "SAPI 5" --> Voice
         Voice -- "TCP :4449" --> Bridge
         Bridge -- "supervises, passes through" --> PWS
-        Bridge -- "supervises, passes through" --> MCP
         Bridge --> Input
         Input -- "OS mouse / keys" --> SR
         Input -- "OS mouse / keys" --> Browser
         PWS -- drives --> Browser
-        MCP -- drives --> Browser
         SR -. reads .-> Browser
     end
 
@@ -118,7 +115,7 @@ flowchart LR
     CLI -- "HTTP / SSE" --> Bridge
     Viewer -- "web UI /ui (HTTP / SSE)" --> Bridge
     Lib -- "WebSocket /playwright" --> Bridge
-    Agent -- "MCP over HTTP /playwright-mcp" --> Bridge
+    Agent -- "Playwright CLI: WebSocket /playwright" --> Bridge
 ```
 
 </details>
@@ -129,7 +126,7 @@ flowchart LR
 - **HTTP API + live stream** to read, wait for and clear the recorded speech. For scripts of your own,
   the [client](packages/client/README.md) package has a [TypeScript library](docs/usage/client-api.md) and a
   [CLI](docs/usage/client-cli.md).
-- **Remote browser** on the screen reader's machine through a Playwright server and Playwright MCP.
+- **Remote browser** on the screen reader's machine through a Playwright server.
 - **Native input** for screen reader commands (`Insert+T`, browse mode `H`) that Playwright can't send.
 
 ## Requirements
@@ -198,7 +195,6 @@ On the machine that runs the tests:
    buffer     4 of 10000 entries (seq 1796235127159-1796235127162)
    session    none current, 0 in the buffer
    playwright 1.66.1 running, port 3000
-   mcp        0.0.86 running, port 8931
    input      keys/clicks on (robotjs), focus on (koffi)
    ```
 
@@ -246,7 +242,7 @@ On the machine that runs the tests:
    npx playwright test
    ```
 
-**Testing a local dev server:** Because the browser runs inside the Windows VM, `localhost` resolves to the VM itself—not your test machine. To let the VM's browser reach a dev server running on your test machine (e.g., `localhost:3000`), forward loopback traffic in `playwright.config.ts` ([other networking options](docs/usage/playwright-mcp.md#reaching-the-app-under-test)):
+**Testing a local dev server:** Because the browser runs inside the Windows VM, `localhost` resolves to the VM itself—not your test machine. To let the VM's browser reach a dev server running on your test machine (e.g., `localhost:3000`), forward loopback traffic in `playwright.config.ts` ([other networking options](docs/usage/playwright-server.md#reaching-the-app-under-test)):
 
 ```ts
 use: {
@@ -326,7 +322,7 @@ With [Claude Code](https://claude.com/claude-code), on the machine it runs on:
 | [`write-playwright-tests`](docs/usage/agents.md#tests-from-an-audit-write-playwright-tests) | Turns a finished audit into Playwright tests |
 | [`evaluate-as-blind-user`](docs/usage/agents.md#judging-a-transcript-evaluate-as-blind-user) | Judges the speech of a saved run as a listener |
 
-**Another agent?** It can use the same CLI, with the Playwright CLI or the bridge's MCP server, without the skills: [Agent setup](docs/usage/agents.md#setup)
+**Another agent?** It can use the same CLI, with the Playwright CLI, without the skills: [Agent setup](docs/usage/agents.md#setup)
 and [Agent loop](docs/usage/agents.md#agent-loop). More: [Agent skills](docs/usage/agents.md#agent-skills).
 
 > The skills are still under development and might change.

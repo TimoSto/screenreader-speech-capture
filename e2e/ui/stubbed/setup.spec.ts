@@ -35,20 +35,15 @@ test('the check warns about a listener that is down and input that is not availa
   await expect(page.getByText('Checked: 3 warnings.')).toBeVisible();
 });
 
-test('the check shows a service that runs and warns about one that failed', async ({
-  page,
-  stub,
-}) => {
-  stub.setServices('running', 'failed');
+test('the check warns about a service that failed', async ({ page, stub }) => {
+  stub.setPlaywright('failed');
 
   await open(page, './setup');
 
-  await expect(row(page, 'Playwright server')).toContainText('Running, version 1.65.1');
-  await expect(row(page, 'Playwright server')).not.toContainText('Warning');
-  await expect(row(page, 'Playwright MCP')).toContainText('Warning: Failed, version 0.0.86');
+  await expect(row(page, 'Playwright server')).toContainText('Warning: Failed, version 1.65.1');
 });
 
-test('the instructions give the commands for Playwright and MCP while they are on', async ({
+test('the instructions give the Playwright commands while the server is on', async ({
   page,
   stub,
 }) => {
@@ -56,7 +51,6 @@ test('the instructions give the commands for Playwright and MCP while they are o
   stub.status = {
     ...status,
     playwright: { ...status.playwright, state: 'running', version: '1.62.0' },
-    mcp: { ...status.mcp, state: 'running' },
   };
 
   await open(page, './setup/instructions');
@@ -68,10 +62,11 @@ test('the instructions give the commands for Playwright and MCP while they are o
     ),
   ).toBeVisible();
   // Opened over loopback, the address is the bridge's own host (which one depends on the machine).
-  await expect(page.getByText(/"url": "http:\/\/[^<"]+:5151\/playwright-mcp"/)).toBeVisible();
+  await expect(page.getByText('npm i -g playwright@1.62.0')).toBeVisible();
   await expect(page.getByText('<vm-ip>')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Copy the test packages command' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Copy the MCP add command' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Copy the MCP configuration' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Copy the agent Playwright command' }),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: /^Turn on .* in Settings\.$/ })).toHaveCount(0);
 });

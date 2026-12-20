@@ -26,7 +26,6 @@ describe('readySummary', () => {
       ...base,
       services: {
         playwright: service('running', '1.65.0'),
-        mcp: service('running', '0.0.85'),
       },
       nativeInput: { available: true, backend: 'robotjs' },
     });
@@ -35,7 +34,6 @@ describe('readySummary', () => {
       expect.stringMatching(/^ {2}speech capture +127\.0\.0\.1:4449 \(/),
       expect.stringMatching(/^ {2}HTTP API +http:\/\/127\.0\.0\.1:5151$/),
       expect.stringMatching(/ws:\/\/127\.0\.0\.1:5151\/playwright \(1\.65\.0\)$/),
-      expect.stringMatching(/http:\/\/127\.0\.0\.1:5151\/playwright-mcp \(0\.0\.85\)$/),
       expect.stringMatching(/^ {2}native input +robotjs$/),
     ]);
   });
@@ -46,7 +44,6 @@ describe('readySummary', () => {
       webUi: 'running',
       services: {
         playwright: service('running', '1.65.0'),
-        mcp: service('running', '0.0.85'),
       },
       nativeInput: { available: false, reason: 'not here' },
     });
@@ -60,7 +57,6 @@ describe('readySummary', () => {
       webUi: 'failed',
       services: {
         playwright: service('running', '1.65.0'),
-        mcp: service('running', '0.0.85'),
       },
       nativeInput: { available: false, reason: 'not here' },
     });
@@ -72,7 +68,6 @@ describe('readySummary', () => {
       ...base,
       services: {
         playwright: service('stopped', '1.65.0', false),
-        mcp: service('running', '0.0.85'),
       },
       nativeInput: { available: false, reason: 'not here' },
     });
@@ -84,7 +79,6 @@ describe('readySummary', () => {
       ...base,
       services: {
         playwright: service('failed', '1.65.0'),
-        mcp: service('running', '0.0.85'),
       },
       nativeInput: { available: false, reason: 'not here' },
     });
@@ -99,7 +93,7 @@ describe('ReadySummary', () => {
     new ReadySummary(logger).ready({
       ...base,
       webUi: 'running',
-      services: { playwright: service('running', '1'), mcp: service('running', '1') },
+      services: { playwright: service('running', '1') },
       nativeInput: { available: true, backend: 'robotjs' },
     });
     expect(logger.lines).toHaveLength(1);

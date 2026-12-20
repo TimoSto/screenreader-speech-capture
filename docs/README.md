@@ -21,7 +21,7 @@ that order; the [Glossary](usage/glossary.md) explains the terms.
 | [NVDA and JAWS](usage/nvda-and-jaws.md) | Where JAWS speaks, moves or waits differently from NVDA, recorded: their words in English and German, page load, say all, keys, lists, tables |
 | [Example tests](../examples/playwright) | A runnable Playwright project with the fixture |
 | [Native input](usage/native-input.md) | Real clicks and key presses: when Playwright input isn't enough |
-| [Remote Playwright & MCP](usage/playwright-mcp.md) | The Playwright server and Playwright MCP run by the bridge |
+| [Remote Playwright](usage/playwright-server.md) | The Playwright server run by the bridge |
 | [Agents](usage/agents.md) | Agent loop with the CLI, agent skills (partly planned) |
 | [App dossiers](usage/dossiers.md) | What the skills know about an app, how they use it, and what stays on your machine |
 | [Web UI](usage/web-ui.md) | Sessions, live log, settings (partly planned), setup page, actions (planned) |
@@ -42,7 +42,7 @@ Sequence diagrams of the use cases, each file with its own contents list.
 | [Live feed (SSE)](usage/flows/sse.md) | Subscribe, reconnect (also across restarts), session / clear events, how the client waits |
 | [Cursor](usage/flows/cursor.md) | Which speech a wait or recording sees: the trap of unconsumed speech, `mark` and `since`, concurrent calls |
 | [Truncation](usage/flows/truncation.md) | Speech dropped from the full buffer: errors, flags and events in the API, library and CLI |
-| [Playwright & MCP](usage/flows/playwright-mcp.md) | Tests through the Playwright server, the fixture step by step, agents through MCP, `503` |
+| [Playwright](usage/flows/playwright-server.md) | Tests through the Playwright server, the fixture step by step, `503` |
 | [Native input](usage/flows/native-input.md) | Foreground window, screen reader commands, input not available |
 | [Agents](usage/flows/agents.md) | Preflight, the CLI agent loop, recovering from a silent step, `tail` |
 

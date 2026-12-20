@@ -76,7 +76,7 @@ example. To bound the call, [cancel](#cancelling) it.
 ## Cancelling
 
 Every function that talks to the bridge takes a `signal` (an `AbortSignal`) in its options;
-`deleteSession`, `sessions`, `mark`, `status`, `bringToFront`, `focusBrowser` and `focusMcpBrowser` take
+`deleteSession`, `sessions`, `mark`, `status`, `bringToFront` and `focusBrowser` take
 `{ signal }` as an extra last argument. When it aborts, the call ends at once and rejects with the
 signal's reason:
 
@@ -111,16 +111,15 @@ await sr.waitForOutput('Saved', { timeout: 30_000, signal: AbortSignal.timeout(4
 | `findMarker(label, { session? })` | `SpeechEntry \| undefined` | The newest marker with this label, in `session` (an id, `'current'` or `'active'`) or in all entries. For a step marked in another process. `undefined` if there is none, also when it was dropped or cleared. |
 | `setFocus(page, { target?, reload? })` | `void` | Make the page's browser window the OS foreground window. Without `target`, the bridge brings it forward if it started the browser (`bringToFront`), then the page's own `bringToFront()` (if it has one) moves the keyboard focus into it; otherwise, and with `target`, a native click (on the title bar, or the centre of the `target` locator). With `reload: true` (not with `target`) the click goes to the top-left corner of the page content and the page is reloaded, as the fixture does. See [Native input](native-input.md). |
 | `bringToFront(page)` | `{ title, pid } \| null` | Ask the bridge to bring the page's window to the front, found by a marker in `document.title` ([how](native-input.md#bringing-the-browser-to-the-front)). `null` when the bridge can't (a browser it didn't start, not on Windows). Throws `BridgeHttpError` `FOCUS_FAILED` when Windows refused. |
-| `focusBrowser(target)` | `{ title, pid }` | Bring the front-most window of a [browser the bridge started](native-input.md#bringing-the-browser-to-the-front) to the front: `'mcp'` (Playwright MCP's) or `'playwright'` (the Playwright server's). `NOT_FOUND` before that browser is open. |
-| `focusMcpBrowser()` | `{ title, pid }` | `focusBrowser('mcp')`. Deprecated: Playwright MCP is going away ([#942](https://github.com/TimoSto/screenreader-speech-capture/issues/942)). |
+| `focusBrowser(target)` | `{ title, pid }` | Bring the front-most window of a [browser the bridge started](native-input.md#bringing-the-browser-to-the-front) to the front: `'playwright'` (the Playwright server's). `NOT_FOUND` before that browser is open. |
 | `focusWindow(geometry, { button?, mark? })` | `{ point, window? }` | `setFocus` for a browser you have no page of: `geometry` is what evaluating `READ_GEOMETRY_SCRIPT` (exported) in its page returned. Clicks the middle of the title bar and returns that `point`. `FocusError` if `geometry` isn't such a result, before anything is sent. The CLI's `focus --geometry`. |
 | `recordFocusWindow(geometry, { button?, mark?, firstWithin?, quietFor?, timeout?, settle? })` | `{ point, status, entries, text, truncated, startSeq, window? }` | `focusWindow` plus the speech the click caused, like `recordClick`. Its `SpeechTimeoutError` has the `point` too. |
 | `click({ x, y }, { button?, mark? })` | `{ window? }` | Native click at screen coordinates in physical pixels, [marked in the speech log](native-input.md#markers-in-the-speech-log) unless `mark: false`. `window` is the [window that was in front](native-input.md#which-window-received-the-input) before it. |
-| `pressKeys(keys, { delay?, expectedTarget?, mark? })` | `{ window? }` | Native key presses, for screen reader commands (`'Insert+T'`, `['h', 'h']`). `window`: as for `click`, the window that got the keys unless that changed during the call. With `expectedTarget` `'mcp'` or `'playwright'` (API 1.32) a chord is only sent while a window of [that browser is in front](native-input.md#requiring-a-target-window), else `BridgeHttpError` `WRONG_WINDOW`; `'any'` (the library's default) requires nothing. |
+| `pressKeys(keys, { delay?, expectedTarget?, mark? })` | `{ window? }` | Native key presses, for screen reader commands (`'Insert+T'`, `['h', 'h']`). `window`: as for `click`, the window that got the keys unless that changed during the call. With `expectedTarget` `'playwright'` (API 1.32) a chord is only sent while a window of [that browser is in front](native-input.md#requiring-a-target-window), else `BridgeHttpError` `WRONG_WINDOW`; `'any'` (the library's default) requires nothing. |
 | `recordKeys(keys, { delay?, expectedTarget?, mark?, firstWithin?, quietFor?, timeout?, settle? })` | `{ status, entries, text, truncated, startSeq, window? }` | `pressKeys` plus the speech it caused, recorded by the bridge ([Capturing the speech an input causes](native-input.md#capturing-the-speech-an-input-causes)): like `record(() => pressKeys(keys))` with the same defaults, but the start is taken right before the keys and the silence is timed where the speech arrives. `settle` ms (default 0) first waits for that much silence. `status` is `silent` (speech came and paused) or `no-speech`. Throws `SpeechTimeoutError` like `record`. Moves the cursor to the end of the recording, like `record`. |
 | `recordClick({ x, y }, { button?, mark?, firstWithin?, quietFor?, timeout?, settle? })` | `{ status, entries, text, truncated, startSeq, window? }` | The same for a click. |
 | `onSpeech(cb, { since?, includeMarkers?, onSession?, onClear?, onTruncated?, onError? })` | `() => void` | Subscribe to the live feed (see [Live feed](#live-feed)). `cb` gets every new speech entry as the bridge receives it. Returns an unsubscribe function. |
-| `status()` | `BridgeStatus` | Bridge health (TCP connections, Playwright/MCP state, versions, whether native input and focus work, and `input.guardKeys`: whether the bridge can send keys only while its browser is in front, `expectedTarget: 'playwright'`). |
+| `status()` | `BridgeStatus` | Bridge health (TCP connections, Playwright state and version, whether native input and focus work, and `input.guardKeys`: whether the bridge can send keys only while its browser is in front, `expectedTarget: 'playwright'`). |
 | `waitForReady({ timeout? })` | `BridgeStatus` | Wait until the bridge answers and is `ready` (default `timeout` 120000 ms). Throws `BridgeNotReadyError` on timeout. `ready` means [startup finished](operations.md#startup), not that every service works. |
 | `playwrightEndpoint()` | `Promise<string>` | WebSocket URL of the bridge's Playwright server, for `browserType.connect()`. |
 
@@ -164,7 +163,7 @@ stop();
 
 ## Waiting for speech that comes late
 
-After an action the library didn't send, for example through Playwright MCP, the screen reader may
+After an action the library didn't send, for example through the Playwright CLI, the screen reader may
 not have started talking when the next call runs, so quiet counted from that call proves nothing.
 `since` or `firstWithin` make `waitForSilence` wait for speech first:
 
@@ -241,5 +240,5 @@ that was partly sent.
 | `FocusError` | `setFocus`: the page didn't report its window geometry, or the `target` element has no bounding box (not visible). `focusWindow` / `recordFocusWindow`: `geometry` isn't a window geometry. |
 | `SayAtFocusError` | Playwright fixture only: no answer of `sayAtFocus` said every pattern. `key`, `say`, `asks` (what each ask said, and whether its speech didn't pause), `cause` ([Asking for the focus](client.md#asking-for-the-focus)). |
 | `KeyWalkError` | Playwright fixture only: `walkKeys`, `walkTo` or `expectWalk` ended at a press that said nothing, timed out or failed, `walkKeys` or `walkTo` didn't reach `until`, or a stop of `expectWalk` wasn't met (`mismatch`). `failure`, `steps` (the steps so far), `press`, `entries`, `focused`, `label`, `missing`, `checkError`, `reason`, `cause` ([Walking with a key](client.md#walking-with-a-key), [Asserting a walk](client.md#asserting-a-walk)). |
-| `PlaywrightVersionError` | Playwright fixture only: another major or minor Playwright than the bridge's server (`serverVersion`, `localVersion`; see [Version](playwright-mcp.md#version)). |
+| `PlaywrightVersionError` | Playwright fixture only: another major or minor Playwright than the bridge's server (`serverVersion`, `localVersion`; see [Version](playwright-server.md#version)). |
 | `ClientConfigError` | Invalid bridge URL or client config file, or a config file that can't be read or written. |

@@ -716,14 +716,6 @@ export class FakeBridgeApi implements BridgeApi {
         exitCode: null,
         lastError: null,
       },
-      mcp: {
-        state: 'stopped',
-        version: '0.0.85',
-        port: 8931,
-        restarts: 0,
-        exitCode: null,
-        lastError: null,
-      },
       session: {
         current: this.#current ? this.#view(this.#current) : null,
         count: this.#listed().length,

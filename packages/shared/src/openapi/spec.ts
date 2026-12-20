@@ -62,7 +62,9 @@ marker. 1.35 made every \`404\` name what it didn't find in \`details\`: it adde
 an unknown WebSocket path, \`target\` for a window, and \`session: "current"\` when none is current. 1.36 answers \`415\` to a body that isn't declared as JSON and \`413\`
 to one over 1 MiB, instead of \`400\` (an exception). 1.37 added \`level\` to markers and
 \`errorMarkers\` to sessions. 1.38 answers \`503\` instead of \`500\` to a \`PUT /config\` that
-can't read or use the config file (an exception), and 1.39 also if it can't write it.
+can't read or use the config file (an exception), and 1.39 also if it can't write it. 1.40
+removed Playwright MCP: \`mcp\` is gone from the status, the config and the targets of
+\`/input/focus\` and \`/input/keys\` (an exception: a client up to 0.16 refuses such a status).
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
 another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -611,7 +613,7 @@ dropped from the full buffer or cleared.
       tags: ['input'],
       operationId: 'focusWindow',
       summary: 'Bring a browser window to the front',
-      description: `Makes a window of a browser the bridge started (Playwright MCP's, or one the Playwright server launched for a test) the foreground window, so the screen reader reads it and native keys reach it (since 1.21, \`docs/usage/native-input.md#bringing-the-browser-to-the-front\`). The bridge looks for visible top-level windows of the service's process tree, front to back; with \`title\`, only one whose title contains it (it waits up to ${API_LIMITS.input.focusTitleWaitMs / 1000} seconds for the title, which the browser updates a moment after \`document.title\` changes). Runs in the input queue (since 1.26, not if the client closed the connection before its turn). Since 1.34, a focus that worked puts a marker into the speech log (\`docs/usage/native-input.md#markers-in-the-speech-log\`). Windows only. The body must be sent as \`application/json\`.
+      description: `Makes a window of a browser the bridge started (one the Playwright server launched) the foreground window, so the screen reader reads it and native keys reach it (since 1.21, \`docs/usage/native-input.md#bringing-the-browser-to-the-front\`). The bridge looks for visible top-level windows of the service's process tree, front to back; with \`title\`, only one whose title contains it (it waits up to ${API_LIMITS.input.focusTitleWaitMs / 1000} seconds for the title, which the browser updates a moment after \`document.title\` changes). Runs in the input queue (since 1.26, not if the client closed the connection before its turn). Since 1.34, a focus that worked puts a marker into the speech log (\`docs/usage/native-input.md#markers-in-the-speech-log\`). Windows only. The body must be sent as \`application/json\`.
 `,
       requestBody: {
         required: true,
@@ -648,9 +650,9 @@ dropped from the full buffer or cleared.
               example: {
                 error: {
                   code: 'NOT_FOUND',
-                  message: 'Playwright MCP is not running',
+                  message: 'The Playwright server is not running',
                   details: {
-                    target: 'mcp',
+                    target: 'playwright',
                   },
                 },
               },
@@ -1128,9 +1130,9 @@ export const RESPONSES = {
           error: {
             code: 'WRONG_WINDOW',
             message:
-              '0 of 1 chords sent: the window in front ("Windows PowerShell", pid 812) does not belong to the browser of Playwright MCP',
+              '0 of 1 chords sent: the window in front ("Windows PowerShell", pid 812) does not belong to the browser of the Playwright server',
             details: {
-              expectedTarget: 'mcp',
+              expectedTarget: 'playwright',
               sentChords: 0,
               totalChords: 1,
               window: { title: 'Windows PowerShell', pid: 812 },

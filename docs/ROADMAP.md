@@ -37,7 +37,8 @@ GitHub issues. This file only tracks milestones.
 
 - [x] Supervisor for the Playwright server with selectable version, process-tree kill, restart backoff
 - [x] Supervisor for Playwright MCP (`--isolated`, auto-installed Chromium),
-      `mcp` in status (API 1.2)
+      `mcp` in status (API 1.2). Removed again in API 1.40
+      ([why](implementation/decisions.md#playwright-mcp-was-removed))
 - [x] Sessions API: `POST /sessions`, `POST /sessions/end`, `GET /sessions`, `sessionId` on
       entries, `session` filter on speech / wait / stream, SSE `session` event, `session` in status
       (API 1.3)
@@ -87,7 +88,7 @@ GitHub issues. This file only tracks milestones.
       its package ([the web UI](implementation/architecture.md#the-web-ui-a-sveltekit-bff))
 - [x] ESLint hexagon rules for `packages/ui` (components must not call `fetch`; the rule that the
       UI imports no bridge or client code exists)
-- [x] Status chips: Playwright and MCP, bridge unreachable with a refresh button, status read on load (through the BFF)
+- [x] Status chips: Playwright, bridge unreachable with a refresh button, status read on load (through the BFF)
 - [x] Navigation rail (Monitor `/ui/`, Settings `/ui/settings`, Setup `/ui/setup`)
 - [x] A "Page not found" page for addresses no page has, with a link back to Monitor
 - [x] Context pane: sessions (newest first, follow the current one, new / end session dialogs, selection in `?session=`; the list is still polled every 3 s; the speech table has an SSE feed, the list could use its `session` events)
@@ -102,7 +103,7 @@ GitHub issues. This file only tracks milestones.
       ignores `prefers-color-scheme`
 - [x] Settings: TCP port field (saved on the bridge, "restart necessary" notice, read-only when a flag sets it)
 - [x] Settings: Playwright version field (same pattern; empty means the bundled version)
-- [x] Settings: text encoding, speech buffer size, Playwright server and MCP on / off, log level;
+- [x] Settings: text encoding, speech buffer size, Playwright server on / off, log level;
       pending restarts in one summary (the other settings stay flags and config file)
 - [x] Setup page: check (status rows, speech test by hand or with `Insert+T`)
 - [x] Setup page: instructions (socket voice, screen reader, connecting the test machine)
@@ -132,12 +133,12 @@ GitHub issues. This file only tracks milestones.
 
 - [x] CI: Windows runner (Linux CI exists since M1). Build, tests and API e2e run on it, with the
       real koffi and robotjs modules (read-only) and the Ctrl+Break shutdown. The job `Real Playwright` runs there too: a bridge start with the
-      Playwright server and Playwright MCP
+      Playwright server
 - [x] Releases from PR titles (independent versions, tags as the source of truth), manual npm
       publish from CI (stable from main, previews from branches)
 - [x] Smoke test on a real VM (NVDA + socket voice + Chrome), with [VM setup](usage/vm-setup.md)'s
       steps and [setup script](usage/vm-setup.md#setup-script) followed on a fresh VM
-- [x] Check on a real VM that `POST /input/focus` (koffi) brings the MCP and test browsers to the
+- [x] Check on a real VM that `POST /input/focus` (koffi) brings the Playwright server's browsers to the
       front with NVDA running
 
 ### M8 Own SAPI voice (Rust) ⬜
@@ -211,7 +212,7 @@ Steps:
           stops the start with exit code `2`
   - `status.test.ts`: `GET /status`
     - [x] Versions (package and API), `ready`, listener, buffer, current session, `input` present;
-          Playwright and MCP `stopped`
+          Playwright `stopped`
     - [x] A connected voice appears in `tcp.connections`, with `lastSpeechAt`, and leaves it
   - `http.test.ts`: rules of every request
     - [x] The API version header on answers, errors and the stream
@@ -219,7 +220,7 @@ Steps:
           body that isn't JSON (`400` with the field)
     - [x] A foreign `Host` (sent with `node:http`, `fetch` can't) or `Origin` is `403`;
           `--allowed-hosts` admits a name
-    - [x] `/playwright` and `/playwright-mcp` answer `503` while disabled
+    - [x] `/playwright` answers `503` while disabled
   - `lifecycle.test.ts`: the process
     - [x] `SIGTERM` answers a pending wait with `503`, ends streams, closes both ports and exits
           with `0` (on Windows with Ctrl+Break, logged as `SIGBREAK`)
@@ -231,10 +232,10 @@ Steps:
           unless `--console-speech`
   - [x] Native input against a recording fake of robotjs
         ([no native input](../e2e/README.md#rules)): keys with and without capture, click, focus
-  - Not here: running Playwright and MCP services, which need downloads. The CI job
+  - Not here: running the Playwright server, which needs downloads. The CI job
     `Real Playwright` does (below)
   - [x] CI job `Real Playwright` (Linux and Windows): the built bridge with its real Playwright
-        server and Playwright MCP, and the client's fixture run for real
+        server, and the client's fixture run for real
         (`packages/client/test/consumer/real/`)
 - [x] UI tests against the real bridge (`e2e/ui/bridge/`)
   - [x] CI job `E2E UI`, on the `dist` that the `Build` job uploads (Playwright report on failure)
@@ -267,7 +268,7 @@ Steps:
 - [x] UI tests against the stubbed bridge (`e2e/ui/stubbed/`)
   - [x] Harness: the stub bridge (`support/stub-bridge.ts`) and its fixtures
   - `status.spec.ts`: the status chips
-    - [x] Playwright and MCP starting, running, crashed, failed and off
+    - [x] Playwright starting, running, crashed, failed and off
   - `unreachable.spec.ts`: no bridge
     - [x] Every page opens and says so, and recovers once the bridge answers; the refresh button
           reads the status again
@@ -280,7 +281,7 @@ Steps:
     - [x] A refused save shows it under the form and keeps what was typed
   - `setup.spec.ts`: states of the Setup page
     - [x] No listener, input or focus not available (with the reason), services running or failed
-    - [x] The instructions for the test machine with Playwright and MCP on
+    - [x] The instructions for the test machine with Playwright on
   - `speech-test.spec.ts`: **Send Insert+T**, only here
     - [x] A marker, then the keys; only speech after the marker counts
     - [x] It asks first while a session runs; off without native input; refused keys and silence
@@ -440,8 +441,8 @@ Steps:
   `CapsLock`, and does JAWS see `Insert+T`? Check on a real VM in the M7 smoke test.
 - **Foreground lock:** does the Alt tap / `AttachThreadInput` sequence of `POST /input/focus` bring
   the browser forward reliably on Windows 10/11 with NVDA and JAWS running? Check on the VM (M7).
-- **Default versions:** `DEFAULT_PLAYWRIGHT_VERSION` (1.66.1) and the `@playwright/mcp`
-  dependency (0.0.86) are both pinned. Still open: how often to update them.
+- **Default versions:** `DEFAULT_PLAYWRIGHT_VERSION` (1.66.1) is pinned.
+  Still open: how often to update it.
 - **Windows job object:** tie the child services to the bridge's process, so a hard kill of the
   bridge ends them too (see [Shutdown](usage/operations.md#shutdown)).
 - **JAWS in CI:** license the VM, or reset a snapshot before each run (demo mode stops after 40 minutes)?

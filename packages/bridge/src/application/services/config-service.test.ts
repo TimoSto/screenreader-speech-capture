@@ -52,13 +52,13 @@ describe('ConfigService', () => {
       pinned: ['buffer.maxEntries'],
     });
 
-    const next = await config.update({ mcp: { port: 9000 } });
+    const next = await config.update({ playwright: { port: 9000 } });
 
-    expect(next.mcp.port).toBe(9000);
+    expect(next.playwright.port).toBe(9000);
     expect(next.buffer.maxEntries).toBe(50);
-    expect(config.get().mcp.port).toBe(8931);
-    expect(store.saved).toEqual({ log: { level: 'debug' }, mcp: { port: 9000 } });
-    expect(logger.lines).toEqual(['info mcp.port: 8931 → 9000 on the next start']);
+    expect(config.get().playwright.port).toBe(3000);
+    expect(store.saved).toEqual({ log: { level: 'debug' }, playwright: { port: 9000 } });
+    expect(logger.lines).toEqual(['info playwright.port: 3000 → 9000 on the next start']);
   });
 
   it('logs what the store warns about while saving', async () => {
@@ -78,7 +78,7 @@ describe('ConfigService', () => {
       hostCheck: new FakeHostCheck(),
     });
 
-    await config.update({ mcp: { port: 9000 } });
+    await config.update({ playwright: { port: 9000 } });
 
     expect(logger.lines).toContain('warn kept the broken file');
   });
@@ -96,13 +96,13 @@ describe('ConfigService', () => {
       hostCheck: new FakeHostCheck(),
     });
 
-    await config.update({ mcp: { port: 9000 } });
+    await config.update({ playwright: { port: 9000 } });
     await config.update({ log: { level: 'warn' } });
 
     expect(store.saved).toEqual({
       log: { level: 'warn', colour: false },
       auth: { token: 'x' },
-      mcp: { port: 9000 },
+      playwright: { port: 9000 },
     });
     await expect(config.update({ auth: {} })).rejects.toMatchObject({
       details: { field: 'auth' },
@@ -145,18 +145,18 @@ describe('ConfigService', () => {
     });
     store.failSave = false;
     // The failed update is not part of the next one.
-    expect((await config.update({ mcp: { port: 1 } })).buffer.maxEntries).toBe(10000);
-    expect(logger.lines).toEqual(['info mcp.port: 8931 → 1 on the next start']);
+    expect((await config.update({ playwright: { port: 1 } })).buffer.maxEntries).toBe(10000);
+    expect(logger.lines).toEqual(['info playwright.port: 3000 → 1 on the next start']);
   });
 
   it('runs one update at a time, each starting from the one before', async () => {
     const { config } = setup();
     const results = await Promise.all([
-      config.update({ mcp: { port: 1 } }),
+      config.update({ playwright: { port: 1 } }),
       config.update({ buffer: { maxEntries: 5 } }),
-      config.update({ mcp: { port: 2 } }),
+      config.update({ playwright: { port: 2 } }),
     ]);
-    expect(results.map((c) => [c.mcp.port, c.buffer.maxEntries])).toEqual([
+    expect(results.map((c) => [c.playwright.port, c.buffer.maxEntries])).toEqual([
       [1, 10000],
       [1, 5],
       [2, 5],
@@ -166,19 +166,19 @@ describe('ConfigService', () => {
   it('keeps working after a failed update', async () => {
     const { config } = setup();
     await expect(config.update({ nope: {} })).rejects.toThrow(AppError);
-    expect((await config.update({ mcp: { port: 1 } })).mcp.port).toBe(1);
+    expect((await config.update({ playwright: { port: 1 } })).playwright.port).toBe(1);
   });
 
   it('warns when a flag or env var overrides the saved setting on the next start', async () => {
     const { config, store, logger } = setup({
-      overrides: { mcp: { port: 5000 } },
-      pinned: ['mcp.port'],
+      overrides: { playwright: { port: 5000 } },
+      pinned: ['playwright.port'],
     });
-    const next = await config.update({ mcp: { port: 4450 } });
-    expect(next.mcp.port).toBe(4450);
-    expect(store.saved).toEqual({ mcp: { port: 4450 } });
+    const next = await config.update({ playwright: { port: 4450 } });
+    expect(next.playwright.port).toBe(4450);
+    expect(store.saved).toEqual({ playwright: { port: 4450 } });
     expect(logger.lines).toEqual([
-      'warn mcp.port: saved to memory:config.json, but --mcp.port overrides it on the next start',
+      'warn playwright.port: saved to memory:config.json, but --playwright.port overrides it on the next start',
     ]);
   });
 
@@ -197,12 +197,12 @@ describe('ConfigService', () => {
     const { config, store } = setup({ file: { log: { level: 'debug' } } });
     store.saved = { log: { level: 'debug' }, tcp: { port: 5000 }, auth: { token: 'x' } } as never;
 
-    const next = await config.update({ mcp: { port: 9000 } });
+    const next = await config.update({ playwright: { port: 9000 } });
 
     expect(store.saved).toEqual({
       log: { level: 'debug' },
       tcp: { port: 5000 },
-      mcp: { port: 9000 },
+      playwright: { port: 9000 },
       auth: { token: 'x' },
     });
     expect(next.tcp.port).toBe(5000);
@@ -221,28 +221,28 @@ describe('ConfigService', () => {
     const { config, store } = setup({ overrides: { tcp: { port: 7000 } }, pinned: ['tcp.port'] });
     store.saved = { tcp: { port: 5000 } };
 
-    const next = await config.update({ mcp: { port: 9000 } });
+    const next = await config.update({ playwright: { port: 9000 } });
 
     expect(next.tcp.port).toBe(7000);
-    expect(store.saved).toEqual({ tcp: { port: 5000 }, mcp: { port: 9000 } });
+    expect(store.saved).toEqual({ tcp: { port: 5000 }, playwright: { port: 9000 } });
   });
 
   it('refuses to save over a file that is not valid now, and writes nothing', async () => {
     const { config, store } = setup();
     store.saved = { tcp: { port: -1 } };
 
-    await expect(config.update({ mcp: { port: 9000 } })).rejects.toMatchObject({
+    await expect(config.update({ playwright: { port: 9000 } })).rejects.toMatchObject({
       kind: 'unavailable',
       message: expect.stringContaining('tcp.port: must be a whole number') as string,
     });
     expect(store.saved).toEqual({ tcp: { port: -1 } });
-    expect((await config.getSaved()).mcp.port).toBe(8931);
+    expect((await config.getSaved()).playwright.port).toBe(3000);
   });
 
   it('says why when the file cannot be read', async () => {
     const { config, store } = setup();
     store.failLoad = true;
-    await expect(config.update({ mcp: { port: 9000 } })).rejects.toMatchObject({
+    await expect(config.update({ playwright: { port: 9000 } })).rejects.toMatchObject({
       kind: 'unavailable',
       message: 'Cannot read the config file memory:config.json: locked',
     });
@@ -252,7 +252,7 @@ describe('ConfigService', () => {
     const { config, store } = setup();
     const bug = new TypeError('a bug');
     store.load = () => Promise.reject(bug);
-    await expect(config.update({ mcp: { port: 9000 } })).rejects.toBe(bug);
+    await expect(config.update({ playwright: { port: 9000 } })).rejects.toBe(bug);
   });
 
   it('rejects a changed host this machine cannot listen on, naming the field', async () => {
@@ -275,7 +275,7 @@ describe('ConfigService', () => {
     const hostCheck = new FakeHostCheck(['0.0.0.0']);
     const { config } = setup({ hostCheck });
 
-    await config.update({ http: { host: DEFAULT_CONFIG.http.host }, mcp: { port: 9000 } });
+    await config.update({ http: { host: DEFAULT_CONFIG.http.host }, playwright: { port: 9000 } });
 
     expect(hostCheck.checked).toEqual([]);
   });
@@ -293,14 +293,17 @@ describe('ConfigService', () => {
   });
 
   it('shows an edit of the file made while the bridge runs', async () => {
-    const { config, store } = setup({ overrides: { mcp: { port: 7000 } }, pinned: ['mcp.port'] });
+    const { config, store } = setup({
+      overrides: { playwright: { port: 7000 } },
+      pinned: ['playwright.port'],
+    });
     expect((await config.getSaved()).tcp.port).toBe(4449);
 
-    store.saved = { tcp: { port: 5000 }, mcp: { port: 6000 } };
+    store.saved = { tcp: { port: 5000 }, playwright: { port: 6000 } };
 
     const saved = await config.getSaved();
     expect(saved.tcp.port).toBe(5000);
-    expect(saved.mcp.port).toBe(7000);
+    expect(saved.playwright.port).toBe(7000);
     expect(config.get().tcp.port).toBe(4449);
   });
 

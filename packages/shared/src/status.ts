@@ -131,7 +131,6 @@ export const StatusSchema = v.pipe(
       lastSeq: v.nullable(integer(1)),
     }),
     playwright: ServiceStatusSchema,
-    mcp: ServiceStatusSchema,
     session: v.pipe(
       v.object({
         current: v.nullable(SessionSchema),
@@ -157,8 +156,8 @@ export const StatusSchema = v.pipe(
     ),
   }),
   v.description(
-    '`GET /status`. `playwright` since API 1.1, `mcp` since 1.2, `session` since 1.3, `input` since ' +
-      '1.24, `tcp.lastSpeechAt` and the services’ `lastError` since 1.33.',
+    '`GET /status`. `playwright` since API 1.1, `session` since 1.3, `input` since 1.24, ' +
+      '`tcp.lastSpeechAt` and `playwright.lastError` since 1.33.',
   ),
 );
 

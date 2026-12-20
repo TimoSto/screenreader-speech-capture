@@ -12,19 +12,16 @@ describe('splitUnknownSettings', () => {
       splitUnknownSettings({
         tcp: { port: 1, keepAlive: true },
         auth: { token: 'x' },
-        // No setting of this bridge either: the MCP version is the bundled one.
-        mcp: { version: '0.0.85' },
         theme: 'dark',
       }),
     ).toEqual({
-      known: { tcp: { port: 1 }, mcp: {} },
+      known: { tcp: { port: 1 } },
       unknown: {
         tcp: { keepAlive: true },
         auth: { token: 'x' },
-        mcp: { version: '0.0.85' },
         theme: 'dark',
       },
-      names: ['tcp.keepAlive', 'auth', 'mcp.version', 'theme'],
+      names: ['tcp.keepAlive', 'auth', 'theme'],
     });
   });
 

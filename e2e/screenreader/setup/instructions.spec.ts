@@ -1,6 +1,6 @@
 // Following the setup instructions (docs/ROADMAP.md#m9-e2e-tests-, `instructions.spec.ts`). In
-// front of the bridge under test, which listens on loopback only and runs without Playwright and
-// MCP: the page shows both kinds of warning.
+// front of the bridge under test, which listens on loopback only and runs without
+// Playwright: the page shows both kinds of warning.
 import { expect, openAndListen, PAGE_LOAD, test } from '../harness/fixtures.js';
 import { tabTo, toHeading } from '../harness/keys.js';
 import { button } from '../harness/ui.js';
@@ -130,27 +130,16 @@ test('the warnings are read where they apply, with their link', async ({
     words: "The bridge only listens on its own machine, so other machines can't connect.",
   });
 
-  // A service that is off: under its own heading, with the link that turns it on.
-  for (const { heading, off, link } of [
-    {
-      heading: 'Playwright tests',
-      off: 'The Playwright server is off.',
-      link: 'Turn on the Playwright server in Settings.',
-    },
-    {
-      heading: 'AI agents',
-      off: 'Playwright MCP is off.',
-      link: 'Turn on Playwright MCP in Settings.',
-    },
-  ]) {
-    await toHeading({ recordKeys, walkTo, keys }, { words: heading });
-    const read = await walkKeys(pageKeys.down, { until: { words: link }, max: 3 });
-    expect(read, heading).toSay([{ words: off }, { words: link }]);
-  }
+  // The server that is off: under its heading, with the link that turns it on.
+  const off = 'The Playwright server is off.';
+  const turnOn = 'Turn on the Playwright server in Settings.';
+  await toHeading({ recordKeys, walkTo, keys }, { words: 'Playwright tests' });
+  const read = await walkKeys(pageKeys.down, { until: { words: turnOn }, max: 3 });
+  expect(read).toSay([{ words: off }, { words: turnOn }]);
 
   // The link leads to Settings, whose title is announced. The link key puts the cursor on it.
   const link = await recordKeys(keys.nextLink);
-  expect(link).toSay({ words: 'Turn on Playwright MCP in Settings.' });
+  expect(link).toSay({ words: turnOn });
   const opened = await speech.record(async () => {
     await recordKeys(pageKeys.enter);
     await expect(page).toHaveURL(/\/settings$/);

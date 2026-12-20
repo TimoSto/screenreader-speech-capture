@@ -51,7 +51,7 @@ function setup(maxEntries = 100, eventLoop = new FakeEventLoop()) {
   const injector = new SpeakingInjector(clock);
   const windows = new FakeWindowSystem();
   const logger = new MemoryLogger();
-  const processes = { pid: (name: 'mcp' | 'playwright') => (name === 'mcp' ? 100 : null) };
+  const processes = { pid: () => 100 };
   const shutdown = new AbortController();
   const input = new NativeInputService({
     injector,

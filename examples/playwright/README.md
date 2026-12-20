@@ -31,7 +31,7 @@ They run with NVDA and JAWS.
 
 `@playwright/test` is pinned to `1.66.1`, the bridge's default Playwright version. A bridge started
 with another `--playwright-version` needs the same major and minor here
-([Version](../../docs/usage/playwright-mcp.md#version)).
+([Version](../../docs/usage/playwright-server.md#version)).
 
 ## What they show
 

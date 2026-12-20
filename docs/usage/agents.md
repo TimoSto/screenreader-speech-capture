@@ -1,8 +1,8 @@
 # Agents
 
-How AI agents use the bridge: the CLI, the agent skills, the Playwright CLI and Playwright MCP.
+How AI agents use the bridge: the CLI, the agent skills and the Playwright CLI.
 
-> **Partly planned.** The CLI loop, native input, the agent skills and Playwright MCP work today. `install-skill` and the subagents come with [M6](../ROADMAP.md#m6-agents-).
+> **Partly planned.** The CLI loop, native input and the agent skills work today. `install-skill` and the subagents come with [M6](../ROADMAP.md#m6-agents-).
 
 Flows: [Agents](flows/agents.md).
 
@@ -20,7 +20,7 @@ On the agent's machine, with the [VM set up](vm-setup.md#checklist):
    ```
 
 2. Install Playwright, with the major and minor version of the bridge's
-   [Playwright server](playwright-mcp.md#version) (`playwright.version` in `status --json`). Its
+   [Playwright server](playwright-server.md#version) (`playwright.version` in `status --json`). Its
    command line client drives the browser on the VM; no browser download is needed here:
 
    ```bash
@@ -29,18 +29,6 @@ On the agent's machine, with the [VM set up](vm-setup.md#checklist):
 
 3. Optional: install the [agent skills](#agent-skills).
 4. Run the [preflight](#preflight).
-
-An agent without a shell for the Playwright CLI can drive the browser through the bridge's
-[Playwright MCP](playwright-mcp.md#playwright-mcp) instead; the skills don't use it. In Claude Code
-(this project only; `--scope user` for all), then restart the session:
-
-```bash
-claude mcp add --transport http playwright-vm http://<vm-ip>:5151/playwright-mcp
-```
-
-With it, read `mcp` for `playwright` below, use `focus --target mcp` and `--expect mcp`, and
-MCP's browser tools in place of the Playwright CLI's commands. Any other Playwright MCP offers the
-same tool names but drives a browser the screen reader may never read.
 
 ## Preflight
 
@@ -72,7 +60,7 @@ npx --no-install playwright cli attach --endpoint="ws://<vm-ip>:5151/playwright?
 npx --no-install playwright cli goto about:blank -s=sr
 ```
 
-`launch-options` is `{"headless":false}`: a [headless browser](playwright-mcp.md#playwright-server)
+`launch-options` is `{"headless":false}`: a [headless browser](playwright-server.md#playwright-server)
 has no window for the screen reader to read. Detaching ends the browser and its sign-in.
 
 Then prove the whole chain once: `focus --target playwright`, then

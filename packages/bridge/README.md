@@ -2,7 +2,7 @@
 
 Capture what a screen reader says (JAWS / NVDA via a SAPI 5 socket voice) and expose it over HTTP for automated tests.
 
-The bridge runs on a Windows VM next to the screen reader. It receives the speech on a TCP port (default 4449), records it, and serves it over an HTTP API with a live SSE feed (default 5151). It also supervises a Playwright server and Playwright MCP, and can send native mouse and keyboard input.
+The bridge runs on a Windows VM next to the screen reader. It receives the speech on a TCP port (default 4449), records it, and serves it over an HTTP API with a live SSE feed (default 5151). It also supervises a Playwright server, and can send native mouse and keyboard input.
 
 ## Quick start
 
@@ -24,7 +24,7 @@ Follow the [setup checklist](https://github.com/TimoSto/screenreader-speech-capt
 
 | Port | What |
 |---|---|
-| `5151` (HTTP, all interfaces) | The HTTP API (`/api/v1`), the web UI (`/ui/`), the Playwright server (`/playwright`) and Playwright MCP (`/playwright-mcp`) |
+| `5151` (HTTP, all interfaces) | The HTTP API (`/api/v1`), the web UI (`/ui/`) and the Playwright server (`/playwright`) |
 | `4449` (TCP, loopback) | The socket voice's speech |
 
 `screenreader-speech-capture-bridge --help` lists the options; they can also be set by environment

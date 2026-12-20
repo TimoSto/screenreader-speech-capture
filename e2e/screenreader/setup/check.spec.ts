@@ -23,7 +23,7 @@ function tabInStatus(keys: Keys, until: SayPattern) {
 }
 
 /**
- * A VM with a voice connected, native input through robotjs, window focus missing and MCP failed:
+ * A VM with a voice connected, native input through robotjs, window focus missing and the Playwright server failed:
  * rows that are fine, one with a library link, and two warnings.
  */
 function mixedStatus(stub: StubBridge) {
@@ -38,7 +38,7 @@ function mixedStatus(stub: StubBridge) {
       native: { available: true, backend: 'robotjs', reason: null },
       focus: { available: false, backend: 'koffi', reason: 'only on Windows' },
     },
-    mcp: { ...status.mcp, state: 'failed' },
+    playwright: { ...status.playwright, state: 'failed' },
   };
 }
 
@@ -61,8 +61,7 @@ stubbedTest(
       ['Voice connected', '1 connection (voice ssc English)'],
       ['Native input', 'Available', 'robotjs'],
       ['Window focus', 'Warning', 'Not available: only on Windows', 'koffi'],
-      ['Playwright server', 'Off'],
-      ['Playwright MCP', 'Warning', 'Failed, version 0.0.86'],
+      ['Playwright server', 'Warning', 'Failed, version 1.65.1'],
     ]) {
       expect(read, row[0]).toSayInOrder(row.map((part) => ({ words: part })));
     }
@@ -76,8 +75,12 @@ stubbedTest(
     expect(koffi).toSay(onGitHub('koffi'));
     const help = await recordKeys(pageKeys.tab);
     expect(help).toSay({ words: 'Bringing the browser to the front (help for Window focus)' });
-    const services = await walkTo(pageKeys.tab, { words: 'help for Playwright MCP' }, { max: 3 });
-    expect(services).toSay({ words: 'Child services (help for Playwright MCP)' });
+    const services = await walkTo(
+      pageKeys.tab,
+      { words: 'help for Playwright server' },
+      { max: 3 },
+    );
+    expect(services).toSay({ words: 'Child services (help for Playwright server)' });
   },
 );
 

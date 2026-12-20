@@ -7,7 +7,7 @@ import { statusWith } from '../../../test/status.js';
 import { expectNoAxeViolations } from '../../../test/axe.js';
 import TestMachineInstructions from './TestMachineInstructions.svelte';
 
-const { playwright, mcp } = statusWith();
+const { playwright } = statusWith();
 
 const props = (
   patch: Partial<ComponentProps<typeof TestMachineInstructions>> = {},
@@ -17,7 +17,6 @@ const props = (
   loopbackOnly: false,
   httpPort: 5151,
   playwright,
-  mcp,
   version: '0.9.0',
   onCopy: vi.fn(() => Promise.resolve(true)),
   ...patch,
@@ -31,22 +30,17 @@ describe('TestMachineInstructions', () => {
     await render(TestMachineInstructions, props({ onCopy }));
     await copy('the client commands').click();
     await copy('the test packages command').click();
-    await copy('the MCP add command').click();
-    await copy('the MCP configuration').click();
+    await copy('the agent Playwright command').click();
     const copied = onCopy.mock.calls.map(([text]) => text);
     expect(copied[0]).toContain('config set url http://win-vm:5151');
     expect(copied[1]).toContain('@playwright/test@1.65.0');
-    expect(copied[2]).toBe(
-      'claude mcp add --transport http playwright-vm http://win-vm:5151/playwright-mcp',
-    );
-    expect(copied[3]).toContain('"type": "http"');
-    expect(copied[3]).toContain('"http://win-vm:5151/playwright-mcp"');
+    expect(copied[2]).toBe('npm i -g playwright@1.65.0');
   });
 
-  it('shows the agent CLI and skills commands, also with MCP off', async () => {
+  it('shows the agent CLI and skills commands, also with the server off', async () => {
     const onCopy = vi.fn<(text: string) => Promise<boolean>>(() => Promise.resolve(true));
-    const stopped = { ...mcp, state: 'stopped' as const };
-    await render(TestMachineInstructions, props({ onCopy, mcp: stopped }));
+    const stopped = { ...playwright, state: 'stopped' as const };
+    await render(TestMachineInstructions, props({ onCopy, playwright: stopped }));
     await copy('the agent CLI commands').click();
     await copy('the skills commands').click();
     const copied = onCopy.mock.calls.map(([text]) => text);
@@ -82,24 +76,19 @@ describe('TestMachineInstructions', () => {
 
   it('points to the settings for a service that is off', async () => {
     const stopped = { ...playwright, state: 'stopped' as const };
-    await render(TestMachineInstructions, props({ playwright: stopped, mcp: stopped }));
+    await render(TestMachineInstructions, props({ playwright: stopped }));
     expect(copy('the test packages command').elements()).toHaveLength(0);
-    expect(copy('the MCP add command').elements()).toHaveLength(0);
-    expect(copy('the MCP configuration').elements()).toHaveLength(0);
+    expect(copy('the agent Playwright command').elements()).toHaveLength(0);
     // Each link names its service: in a list of links, out of context, they are told apart.
     await expect
       .element(page.getByRole('link', { name: 'Turn on the Playwright server in Settings.' }))
       .toBeVisible();
-    await expect
-      .element(page.getByRole('link', { name: 'Turn on Playwright MCP in Settings.' }))
-      .toBeVisible();
   });
 
   it('leaves out the version while the status is unknown', async () => {
-    await render(TestMachineInstructions, props({ playwright: null, mcp: null }));
+    await render(TestMachineInstructions, props({ playwright: null }));
     expect(copy('the test packages command').elements()).toHaveLength(0);
-    await expect.element(copy('the MCP add command')).toBeInTheDocument();
-    await expect.element(copy('the MCP configuration')).toBeInTheDocument();
+    expect(copy('the agent Playwright command').elements()).toHaveLength(0);
   });
 
   it('has no axe violations', async () => {

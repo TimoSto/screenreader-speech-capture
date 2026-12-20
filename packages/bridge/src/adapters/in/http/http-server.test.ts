@@ -161,7 +161,6 @@ describe('HttpServer', () => {
         const route: PassThroughRoute = {
           name: 'test',
           path: '/ws',
-          scheme: 'ws',
           forward: () => undefined,
           upgrade: (_req, socket) => hold(socket),
         };
@@ -323,31 +322,24 @@ describe('HttpServer', () => {
      * Answers `/svc` itself and records what the server hands it. `throws`: fails before anything
      * is sent; `fails`: hands the failure to the server's callback.
      */
-    function fakeProxy(scheme: 'ws' | 'http', failure?: 'throws' | 'fails') {
+    function fakeProxy(failure?: 'throws' | 'fails') {
       const calls: string[] = [];
       const unavailable = new AppError('unavailable', 'svc is not running');
-      const base = {
+      const route: PassThroughRoute = {
         name: 'svc',
         path: '/svc',
-        forward: (...[, res, url, fail]: Parameters<PassThroughRoute['forward']>) => {
+        forward: (_req, res, url, fail) => {
           if (failure === 'throws') throw unavailable;
           if (failure === 'fails') return fail(unavailable);
           calls.push(`forward ${url.pathname}${url.search}`);
           res.end('from svc');
         },
+        upgrade: (_req, socket, _head, _url, fail) => {
+          if (failure === 'fails') return fail(unavailable);
+          calls.push('upgrade');
+          socket.end('HTTP/1.1 101 Switching Protocols\r\n\r\n');
+        },
       };
-      const route: PassThroughRoute =
-        scheme === 'http'
-          ? { ...base, scheme }
-          : {
-              ...base,
-              scheme,
-              upgrade: (_req, socket, _head, _url, fail) => {
-                if (failure === 'fails') return fail(unavailable);
-                calls.push('upgrade');
-                socket.end('HTTP/1.1 101 Switching Protocols\r\n\r\n');
-              },
-            };
       const proxy: PassThrough = {
         routes: [route],
         match: (pathname) => (pathname === route.path ? route : undefined),
@@ -356,17 +348,17 @@ describe('HttpServer', () => {
     }
 
     it('hands its paths to the proxy before the UI, and logs where they are', async () => {
-      const { proxy, calls } = fakeProxy('http');
+      const { proxy, calls } = fakeProxy();
       const { http, logger } = server(ui, proxy);
       const port = await http.start(settings);
       expect(await (await fetch(`http://127.0.0.1:${port}/svc?a=1`)).text()).toBe('from svc');
       expect(await (await fetch(`http://127.0.0.1:${port}/svc/x`)).text()).toBe('ui /svc/x');
       expect(calls).toEqual(['forward /svc?a=1']);
-      expect(logger.lines).toContain(`debug svc at http://127.0.0.1:${port}/svc`);
+      expect(logger.lines).toContain(`debug svc at ws://127.0.0.1:${port}/svc`);
     });
 
     it('checks access first: a foreign origin never reaches the proxy', async () => {
-      const { proxy, calls } = fakeProxy('http');
+      const { proxy, calls } = fakeProxy();
       const { http } = server(undefined, proxy);
       const port = await http.start(settings);
       // A safe method too: the services refuse a foreign origin for every method.
@@ -380,7 +372,7 @@ describe('HttpServer', () => {
     it.each(['throws', 'fails'] as const)(
       'answers what forward %s as an API error',
       async (failure) => {
-        const { proxy } = fakeProxy('http', failure);
+        const { proxy } = fakeProxy(failure);
         const { http } = server(undefined, proxy);
         const port = await http.start(settings);
         const res = await fetch(`http://127.0.0.1:${port}/svc`);
@@ -401,19 +393,13 @@ describe('HttpServer', () => {
       return raw;
     }
 
-    it('passes a WebSocket handshake on only for a ws route', async () => {
-      const ws = fakeProxy('ws');
+    it('passes a WebSocket handshake on only for its paths', async () => {
+      const ws = fakeProxy();
       const withWs = server(undefined, ws.proxy);
       const wsPort = await withWs.http.start(settings);
       expect(await handshake(wsPort, '/svc')).toMatch(/^HTTP\/1\.1 101/);
       expect(await handshake(wsPort, '/other')).toMatch(/^HTTP\/1\.1 404/);
       expect(ws.calls).toEqual(['upgrade']);
-
-      const plain = fakeProxy('http');
-      const withHttp = server(undefined, plain.proxy);
-      const httpPort = await withHttp.http.start(settings);
-      expect(await handshake(httpPort, '/svc')).toMatch(/^HTTP\/1\.1 404/);
-      expect(plain.calls).toEqual([]);
     });
 
     it('destroys the socket of an open tunnel when it stops', async () => {
@@ -421,7 +407,6 @@ describe('HttpServer', () => {
       const route: PassThroughRoute = {
         name: 'svc',
         path: '/svc',
-        scheme: 'ws',
         forward: () => undefined,
         // Keeps the socket open, like a tunnel: only the server can end it.
         upgrade: (_req, socket) => {
@@ -458,8 +443,8 @@ describe('HttpServer', () => {
       const route: PassThroughRoute = {
         name: 'svc',
         path: '/svc',
-        scheme: 'http',
-        // Stays open, like MCP's event stream.
+        upgrade: () => undefined,
+        // Stays open, like an event stream.
         forward: (_req, res) => {
           answer = res;
           res.writeHead(200, { 'content-type': 'text/event-stream' });
@@ -484,7 +469,7 @@ describe('HttpServer', () => {
     });
 
     it('refuses a request to pass through that comes in while it stops', async () => {
-      const { proxy, calls } = fakeProxy('http');
+      const { proxy, calls } = fakeProxy();
       let release: (() => void) | undefined;
       const busy: UiHandler = {
         handle: (_req, res) => {
@@ -513,7 +498,7 @@ describe('HttpServer', () => {
     });
 
     it('answers a failed upgrade on the socket as an API error', async () => {
-      const { proxy } = fakeProxy('ws', 'fails');
+      const { proxy } = fakeProxy('fails');
       const { http } = server(undefined, proxy);
       const port = await http.start(settings);
       const answer = await handshake(port, '/svc');

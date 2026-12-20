@@ -90,7 +90,7 @@ export interface SpeechCaptureWorkerOptions {
   /**
    * Playwright's `exposeNetwork` for the connection to the bridge's Playwright server: hosts of
    * the test machine the browser on the VM may reach, such as `'<loopback>'` for a dev server on
-   * `localhost` (docs/usage/playwright-mcp.md#reaching-the-app-under-test). Default: none.
+   * `localhost` (docs/usage/playwright-server.md#reaching-the-app-under-test). Default: none.
    */
   speechCaptureExposeNetwork: string | undefined;
 }

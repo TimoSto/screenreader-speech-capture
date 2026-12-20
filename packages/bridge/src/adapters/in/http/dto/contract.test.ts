@@ -105,7 +105,7 @@ const cases: [string, DtoSchema, unknown][] = [
   ['config overrides', ConfigOverridesSchema, toConfigOverridesDto({ 'tcp.port': '--tcp-port' })],
 ];
 
-const stopped = { expectedTarget: 'mcp', sentChords: 1, totalChords: 2 } as const;
+const stopped = { expectedTarget: 'playwright', sentChords: 1, totalChords: 2 } as const;
 const other = { title: 'Windows PowerShell', pid: 812 };
 
 describe('HTTP answers match the API contract', () => {

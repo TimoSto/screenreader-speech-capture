@@ -161,7 +161,7 @@ export interface NativeInput {
    */
   setFocus(page: FocusablePage, options?: SetFocusOptions): Promise<void>;
   /**
-   * `setFocus` for a browser the client has no page of, for example Playwright MCP's: clicks the
+   * `setFocus` for a browser the client has no page of: clicks the
    * middle of the title bar of the window whose geometry the page reported, the result of
    * evaluating `READ_GEOMETRY_SCRIPT` in it (`focus --script` prints it as a function). Rejects
    * with `FocusError` when `geometry` isn't such a result, before anything is sent.
@@ -182,12 +182,10 @@ export interface NativeInput {
    */
   bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null>;
   /**
-   * Brings the front-most window of a browser the bridge started to the front: Playwright MCP's
-   * (`mcp`) or the Playwright server's (`playwright`, which any client of the server shares).
+   * Brings the front-most window of a browser the bridge started to the front: the Playwright
+   * server's (`playwright`, which any client of the server shares).
    * Rejects with `BridgeHttpError` `NOT_FOUND` (that service isn't running, or has no browser
    * yet), `INPUT_DISABLED` or `FOCUS_FAILED`.
    */
   focusBrowser(target: BrowserTarget, options?: CallOptions): Promise<FocusedWindow>;
-  /** @deprecated Playwright MCP is going away (#942). Use `focusBrowser`. */
-  focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow>;
 }

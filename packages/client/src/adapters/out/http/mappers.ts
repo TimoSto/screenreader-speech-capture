@@ -123,7 +123,6 @@ export const toStatus = ({
   tcp,
   buffer,
   playwright,
-  mcp,
   session,
   input,
 }: StatusDto): BridgeStatus => ({
@@ -148,7 +147,6 @@ export const toStatus = ({
     lastSeq: buffer.lastSeq,
   },
   playwright: toServiceStatus(playwright),
-  mcp: toServiceStatus(mcp),
   session: {
     current: session.current === null ? null : toSession(session.current),
     count: session.count,

@@ -5,10 +5,9 @@
   import ExternalLink from '#lib/components/ExternalLink/ExternalLink.svelte';
   import {
     agentCliCommands,
+    agentPlaywrightCommand,
     clientCommands,
     firewallCommand,
-    mcpAddCommand,
-    mcpClientConfig,
     playwrightInstall,
     SKILL_COMMANDS,
     type BridgeAddress,
@@ -22,15 +21,13 @@
     /** `http.host` keeps other machines out. */
     loopbackOnly: boolean;
     httpPort: number;
-    /** The services as the status has them; `null` until known. */
+    /** The Playwright server as the status has it; `null` until known. */
     playwright: ServiceStatusDto | null;
-    mcp: ServiceStatusDto | null;
     version: string | null;
     onCopy: (text: string) => Promise<boolean>;
   };
 
-  let { address, local, loopbackOnly, httpPort, playwright, mcp, version, onCopy }: Props =
-    $props();
+  let { address, local, loopbackOnly, httpPort, playwright, version, onCopy }: Props = $props();
 
   const docs = (path: string) => docsUrl(version, path);
 </script>
@@ -99,19 +96,17 @@
     text={agentCliCommands(address.url, version)}
     {onCopy}
   />
-  {#if mcp?.state === 'stopped'}
-    <p>
-      Playwright MCP is off. <a href={resolve('/settings')}>Turn on Playwright MCP in Settings.</a>
-    </p>
-  {:else}
-    <p>In Claude Code, add the bridge's MCP server:</p>
-    <CommandBlock label="the MCP add command" text={mcpAddCommand(address.url)} {onCopy} />
-    <p>Or point another MCP client's configuration at the bridge:</p>
-    <CommandBlock label="the MCP configuration" text={mcpClientConfig(address.url)} {onCopy} />
+  {#if playwright !== null && playwright.state !== 'stopped'}
+    <p>Install Playwright there too, in the bridge's version, to drive the browser on the VM:</p>
+    <CommandBlock
+      label="the agent Playwright command"
+      text={agentPlaywrightCommand(playwright.version)}
+      {onCopy}
+    />
   {/if}
   <p>
     Install the agent skills as a Claude Code plugin, then restart the session. The plugin installs
-    neither the CLI nor the MCP server.
+    neither the CLI nor Playwright.
   </p>
   <CommandBlock label="the skills commands" text={SKILL_COMMANDS} {onCopy} />
   <p>

@@ -9,9 +9,8 @@ import {
   INSTALL_VOICE,
   VOICE_VERSION,
   listensOnLoopbackOnly,
-  mcpAddCommand,
   SKILL_COMMANDS,
-  mcpClientConfig,
+  agentPlaywrightCommand,
   playwrightInstall,
   voiceSetup,
   DEFAULT_TCP_PORT,
@@ -155,16 +154,8 @@ describe('commands for the test machine', () => {
     expect(firewallCommand(5151)).toMatch(/ -Profile Any `\n {2}-RemoteAddress <test-machine-ip>$/);
   });
 
-  it('adds the proxied path with Claude Code, as agents.md has it', () => {
-    const command = mcpAddCommand('http://<vm-ip>:5151');
-    expect(command).toBe(
-      'claude mcp add --transport http playwright-vm http://<vm-ip>:5151/playwright-mcp',
-    );
-    const agents = readFileSync(
-      new URL('../../../../../docs/usage/agents.md', import.meta.url),
-      'utf8',
-    ).replaceAll('\r\n', '\n');
-    expect(agents).toContain(command);
+  it("installs the agent's Playwright in the bridge's version", () => {
+    expect(agentPlaywrightCommand('1.65.0')).toBe('npm i -g playwright@1.65.0');
   });
 
   it('installs the CLI pinned to a release, unpinned otherwise', () => {
@@ -182,12 +173,6 @@ describe('commands for the test machine', () => {
       'utf8',
     ).replaceAll('\r\n', '\n');
     expect(agents).toContain(SKILL_COMMANDS);
-  });
-
-  it('points an MCP client at the proxied path', () => {
-    expect(JSON.parse(mcpClientConfig('http://win-vm:5151'))).toEqual({
-      mcpServers: { 'playwright-vm': { type: 'http', url: 'http://win-vm:5151/playwright-mcp' } },
-    });
   });
 });
 

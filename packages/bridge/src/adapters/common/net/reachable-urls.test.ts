@@ -43,15 +43,15 @@ it('describes a wildcard listener by its address and where to reach it', () => {
   expect(describeListener('http', '0.0.0.0', 5151, '', { lo: interfaces.lo })).toBe(
     '0.0.0.0:5151, reachable at http://localhost:5151',
   );
-  expect(describeListener('http', '::', 8931, '/mcp', { lo: interfaces.lo })).toBe(
-    '[::]:8931, reachable at http://localhost:8931/mcp',
+  expect(describeListener('http', '::', 8931, '/svc', { lo: interfaces.lo })).toBe(
+    '[::]:8931, reachable at http://localhost:8931/svc',
   );
 });
 
 it('describes a listener on one address by its URL, with the path', () => {
   expect(describeListener('ws', '127.0.0.1', 3000, '', interfaces)).toBe('ws://127.0.0.1:3000');
-  expect(describeListener('http', '127.0.0.1', 8931, '/mcp', interfaces)).toBe(
-    'http://127.0.0.1:8931/mcp',
+  expect(describeListener('http', '127.0.0.1', 8931, '/svc', interfaces)).toBe(
+    'http://127.0.0.1:8931/svc',
   );
 });
 

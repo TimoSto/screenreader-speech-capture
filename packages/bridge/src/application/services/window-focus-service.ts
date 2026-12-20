@@ -51,8 +51,9 @@ export class WindowFocusService implements FocusWindow {
       throw invalidField('title', `must be 1 to ${API_LIMITS.input.focusTitleLength} characters`);
     }
     // Read again for every look at the windows: the service may restart while this waits.
+    const { service } = known;
     const rootPid = () => {
-      const pid = this.#deps.processes.pid(known.service);
+      const pid = this.#deps.processes.pid(service);
       if (pid === null) {
         throw new AppError('not-found', `${capitalize(known.name)} is not running`, { target });
       }

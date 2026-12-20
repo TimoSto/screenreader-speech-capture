@@ -72,8 +72,8 @@ describe('assertDistinctPorts', () => {
   });
 
   it('names the second field that reuses a port', () => {
-    const clash = mergeConfig(DEFAULT_CONFIG, validatePatch({ mcp: { port: 3000 } }));
-    expect(fieldOf(() => assertDistinctPorts(clash))).toBe('mcp.port');
+    const clash = mergeConfig(DEFAULT_CONFIG, validatePatch({ playwright: { port: 4449 } }));
+    expect(fieldOf(() => assertDistinctPorts(clash))).toBe('playwright.port');
     const withBridge = mergeConfig(DEFAULT_CONFIG, validatePatch({ playwright: { port: 5151 } }));
     expect(fieldOf(() => assertDistinctPorts(withBridge))).toBe('playwright.port');
   });
@@ -90,7 +90,7 @@ describe('assertDistinctPorts', () => {
   it('ignores a disabled service', () => {
     const config = mergeConfig(
       DEFAULT_CONFIG,
-      validatePatch({ mcp: { port: 3000, enabled: false } }),
+      validatePatch({ playwright: { port: 4449, enabled: false } }),
     );
     expect(() => assertDistinctPorts(config)).not.toThrow();
   });

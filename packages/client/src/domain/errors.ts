@@ -297,7 +297,7 @@ export class IncompatibleBridgeError extends Error {
 
 /**
  * The Playwright fixture runs another Playwright than the bridge's server, which would refuse it
- * (docs/usage/playwright-mcp.md#version).
+ * (docs/usage/playwright-server.md#version).
  */
 export class PlaywrightVersionError extends Error {
   override name = 'PlaywrightVersionError';

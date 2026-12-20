@@ -90,7 +90,7 @@ describe('sendError', () => {
     // A field the domain might get later must not reach the API by itself.
     const front = window && { ...window, handle: 42 };
     const error = new WrongWindowError('1 of 2 chords sent: no', {
-      expectedTarget: 'mcp',
+      expectedTarget: 'playwright',
       sentChords: 1,
       totalChords: 2,
       window: front,
@@ -99,7 +99,7 @@ describe('sendError', () => {
       error: {
         code: 'WRONG_WINDOW',
         message: '1 of 2 chords sent: no',
-        details: { expectedTarget: 'mcp', sentChords: 1, totalChords: 2, ...sent },
+        details: { expectedTarget: 'playwright', sentChords: 1, totalChords: 2, ...sent },
       },
     });
   });

@@ -281,7 +281,7 @@ const cases: Record<string, Case[]> = {
       rules: [LAYERS],
     },
     {
-      file: bridge('adapters/out/mcp/x.ts'),
+      file: bridge('adapters/out/playwright/x.ts'),
       code: "import '../process/child-process-runner.js';",
       rules: [LAYERS],
     },

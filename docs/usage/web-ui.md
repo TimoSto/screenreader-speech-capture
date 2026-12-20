@@ -4,7 +4,7 @@ The web UI served by the bridge, for people watching, driving and configuring it
 
 > **Partly implemented ([M5](../ROADMAP.md#m5-web-ui-)).** Working today: the status chips, the [context pane](#context-pane) (sessions), the [live log](#live-log) with
 > markers, clear and delete, the wipe of all speech, on the [Settings](#settings) page the color theme, the TCP port, the
-> text encoding, the speech buffer size, the Playwright server and its version, Playwright MCP and the
+> text encoding, the speech buffer size, the Playwright server and its version and the
 > log level, and the [Setup](#setup) page.
 > The rest of this page is design and marked *(planned)*: the status panel, the actions panel and the
 > service state on the Settings page.
@@ -37,7 +37,7 @@ narrow screens, are *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
 
 ## Status
 
-**Status chips** in the header of every page show the Playwright server and Playwright MCP with
+**Status chips** in the header of every page show the Playwright server with
 their versions. A chip turns amber when its service is `crashed` or `failed`; a service that is
 disabled has no chip. When the bridge doesn't answer, a red **Bridge unreachable** chip and a
 refresh button take their place. A screen reader reads the state with the chips; after a refresh
@@ -51,7 +51,7 @@ Selecting the status chips opens the **status panel** *(planned, [M5](../ROADMAP
 - bridge version, API version and state,
 - TCP listener (host, port, encoding) and each open connection with its voice and connect time,
 - buffer fill (`size` / `maxEntries`, `firstSeq`–`lastSeq`),
-- Playwright server and MCP: state, version, port, restarts, last exit code,
+- Playwright server: state, version, port, restarts, last exit code,
 - native input: whether the last action was refused with `INPUT_DISABLED`,
 - the current session and the number of sessions.
 
@@ -232,15 +232,13 @@ the system's `prefers-color-scheme`.
 - **Speech buffer size:** how many entries the [buffer](speech-capture.md#buffer) keeps (default
   10 000), a whole number from 1 to 1 000 000.
 
-### Playwright and MCP
+### Playwright
 
-- **Playwright server:** a checkbox for [the server](playwright-mcp.md) tests connect to
+- **Playwright server:** a checkbox for [the server](playwright-server.md) tests connect to
   (`playwright.enabled`, on by default). While it is off, tests can't use a browser on the VM.
-- **Playwright version** of the [Playwright server](playwright-mcp.md#version): an exact version like
+- **Playwright version** of the [Playwright server](playwright-server.md#version): an exact version like
   `1.66.1`, or empty for the bundled one (`null`). Its number is under the field while the bundled one
   runs. Whether the version exists is only found out on the next start: the service then fails.
-- **Playwright MCP:** a checkbox for [the MCP server](playwright-mcp.md) AI agents connect to
-  (`mcp.enabled`, on by default). It brings its own Playwright, so the version above doesn't change it.
 
 ### Bridge log
 
@@ -252,13 +250,13 @@ the system's `prefers-color-scheme`.
 The rest of the [configuration](configuration.md) is set with a flag, a variable or the config file.
 `http.host`, `http.port`, `http.allowedHosts` and `tcp.host` could cut people off from the UI or
 weaken its protection ([why](../implementation/decisions.md#the-settings-page-saves-by-section-and-leaves-access-settings-out));
-`log.consoleSpeech` can start a speech feedback loop; the ports of the Playwright server and MCP,
+`log.consoleSpeech` can start a speech feedback loop; the port of the Playwright server,
 `log.file` and `tcp.maxLineBytes` are rarely needed.
 
 ### Service state *(planned, [M5](../ROADMAP.md#m5-web-ui-))*
 
-The state and version of the Playwright server and MCP (from `status`) in their section. They are
-turned on and off with their checkboxes; there are no start / stop buttons.
+The state and version of the Playwright server (from `status`) in its section. It is
+turned on and off with its checkbox; there are no start / stop buttons.
 
 ## Setup
 
@@ -280,7 +278,7 @@ One row each, read when the page opens and again with **Check again** (the page 
 | Speech listener, with the port and encoding | the bridge doesn't listen |
 | Voice connected, with the number of connections and the voices | never: the voice only [connects with its first words](speech-capture.md#wire-format) |
 | Native input and Window focus | not available, with the reason |
-| Playwright server and Playwright MCP | crashed or failed (starting and off are not warnings) |
+| Playwright server | crashed or failed (starting and off are not warnings) |
 
 A row that isn't fine links to what helps: the screen reader steps under [Instructions](#instructions),
 or the docs. The library behind native input
@@ -322,11 +320,9 @@ one-off topics are links to the docs.
   doesn't send to (`tcp.port`, `tcp.host`), also the command that adds a voice for it.
 - **Screen reader:** selecting that voice in NVDA or JAWS, which makes the screen reader silent.
 - **Test machine:** the [client's bridge URL](client.md#bridge-url), the test packages with the
-  bridge's [Playwright version](playwright-mcp.md#version), the agent's global CLI install, the
-  `claude mcp add` command, the
-  [MCP client entry](playwright-mcp.md#playwright-mcp) and the [skills](agents.md#agent-skills)
-  plugin commands. A service that is off points to
-  [Settings](#playwright-and-mcp) instead. The URL is the page's own address. Opened as `localhost`
+  bridge's [Playwright version](playwright-server.md#version), the agent's global CLI install, the
+  agent's Playwright install and the [skills](agents.md#agent-skills) plugin commands. A service that is off points to
+  [Settings](#playwright) instead. The URL is the page's own address. Opened as `localhost`
   or another loopback address, it is the bridge's own host (the address `http.host` names, or the
   machine's first external IPv4 address for a wildcard, `localhost` if there is none) and HTTP port;
   `<vm-ip>` to fill in only remains while the host is unknown. Opened on

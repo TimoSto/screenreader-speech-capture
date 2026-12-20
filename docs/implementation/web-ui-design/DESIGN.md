@@ -96,7 +96,7 @@ text of more than one line still moves what follows when the field appears.
 - Logo tile (44 px, radius 14, `primary`), title (title-large), mono subline:
   `host:port · bridge <version> · API <apiVersion> · <state>`.
 - Status chips (`ul` labelled "Bridge status"; visually hidden text in each item carries the state
-  in words, and the visible part is `aria-hidden`): `Playwright <version>`, `MCP <version>[ · crashed|failed]`, `Session #<id>` with live dot /
+  in words, and the visible part is `aria-hidden`): `Playwright <version>`, `Session #<id>` with live dot /
   `No session` (neutral, hollow dot, before the first session). There is no voice (SAPI) chip and no Input chip: native
   input unavailability shows only in the Actions panel. Without an answer from the bridge the
   chips keep the last known values but turn neutral with a red dot. A service that is starting or
@@ -105,13 +105,13 @@ text of more than one line still moves what follows when the field appears.
   load and again only when the refresh button is clicked (no polling); a hidden `role="status"`
   region speaks only problems.
 - Bar color: `error-container` when no voice has connected, `warning-container` when Playwright or
-  MCP is `crashed`/`failed`, else `surface-container`.
+  the Playwright server is `crashed`/`failed`, else `surface-container`.
 - No voice also shows a banner under the bar (`role="alert"`): what to do + "Open setup".
 
 ### Status side sheet
 
 Modal side sheet from the right (400 px, `surface-container-low`). One card per area with a key /
-value list: Bridge, TCP listener (+ connections), Buffer, Playwright server, Playwright MCP, Native
+value list: Bridge, TCP listener (+ connections), Buffer, Playwright server, Native
 input (result of the last input request), Sessions. Same data as `GET /api/v1/status`.
 
 ### Navigation rail
@@ -152,7 +152,7 @@ this browser and applies at once, and the rest applies after a restart.
   480px wide). This follows the form's width, not a screen breakpoint, and there is never a third
   column. Save, Revert and the messages stay below.
 - Settings that belong together share a column, stacked: the Playwright version under its server's
-  checkbox, beside the MCP checkbox. So Tab goes down a column before it moves to the next.
+  checkbox. So Tab goes down a column before it moves to the next.
 - Below 600px the pane's padding shrinks.
 
 ### Sessions pane
@@ -239,17 +239,17 @@ inserts a marker first…"). Segmented button with four tabs:
    `Insert+Down`. They use the Send after value of the Keys tab.
 3. **Click:** X / Y fields (physical pixels), segmented Left / Right / Middle, explanation,
    Send after chips, filled button "Set focus (click)" (`POST /api/v1/input/click`).
-4. **Playwright:** info row (MCP endpoint, isolated Chromium, hint to click after switching
+4. **Playwright:** info row (Playwright server, hint to click after switching
    browsers), filter chips Navigate / Click / Type / Press key / Snapshot, fields for the chosen
-   action (URL; element description + ref; text; key), filled button "Run `browser_*`", and a
-   result card (mono, max 180 px, scrolls) with the MCP response. See
+   action (URL; element description + ref; text; key), filled button "Run", and a
+   result card (mono, max 180 px, scrolls) with the answer. See
    [Open questions](#open-questions).
 
 - Native input unavailable: `GET /status` has no input flag, so the UI only learns it when a request
   answers `409 INPUT_DISABLED` (robotjs couldn't be loaded, for example not on Windows). From then
   on: an `error-container` note at the top of Keys / Presets / Click, their controls disabled, the
   Actions panel stays disabled (there is no status chip for input). Playwright is unaffected.
-- MCP not running: the Playwright info row turns `warning-container` with the reason, and the run
+- Playwright server not running: the Playwright info row turns `warning-container` with the reason, and the run
   button is disabled.
 - **Delayed send:** an `inverse-surface` card with a big countdown, "Sending <keys>. Switch to the
   window under test now." and Cancel.
@@ -300,7 +300,7 @@ sessions started from the UI are attributed.
 | Wipe | `DELETE /api/v1/speech` |
 | Keys / Presets | `POST /api/v1/input/keys` `{ keys, delayMs }` (marker `ui: <keys>` first) |
 | Click | `POST /api/v1/input/click` `{ x, y, button }` (marker `ui: click x,y button` first) |
-| Playwright | Playwright MCP through the bridge proxy `http://127.0.0.1:<port>/playwright-mcp`, `tools/call` `browser_navigate` / `browser_click` / `browser_type` / `browser_press_key` / `browser_snapshot` (marker `mcp: <tool> …` first). `503` while MCP isn't running. |
+| Playwright | No endpoint yet, see [Open questions](#open-questions) (marker `playwright: <action> …` first) |
 
 - "Live" means: the session's `endedAt` is `null`. Reading the list again keeps it current.
 - Copy / export work on the visible (filtered) rows; export names the file
@@ -333,9 +333,8 @@ sessions started from the UI are attributed.
 ## Open questions
 
 1. **Playwright actions:** the bridge has no `/api/v1` endpoint for them. Option A: the BFF becomes
-   an MCP client of `/playwright-mcp` over loopback (new UI port `BrowserApi`; no CORS issue, since
-   the browser only talks to the BFF; needs an MCP client in `packages/ui` and MCP's `--isolated`
-   session handling). Option B: a small `/api/v1/browser/*` endpoint in the bridge, so the UI stays
+   a client of the Playwright server over loopback (new UI port `BrowserApi`; needs Playwright in
+   `packages/ui`). Option B: a small `/api/v1/browser/*` endpoint in the bridge, so the UI stays
    a client of the versioned API only. The mockup is agnostic.
 2. **Input availability:** without an input flag in `/status`, the Actions panel can't show
    "unavailable" before the first try. Worth adding `input.available` back to the status DTO?

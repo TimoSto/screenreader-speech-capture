@@ -8,7 +8,7 @@ function majorMinor(version: string): string | undefined {
 /**
  * Throws {@link PlaywrightVersionError} if Playwright's server (on `server`) would refuse a client
  * on `local`: major and minor must match, the patch may differ
- * (docs/usage/playwright-mcp.md#version).
+ * (docs/usage/playwright-server.md#version).
  */
 export function checkPlaywrightVersion(server: string, local: string): void {
   const [theirs, ours] = [majorMinor(server), majorMinor(local)];

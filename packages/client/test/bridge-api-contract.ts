@@ -76,7 +76,7 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       ['listSessions', (api, call) => api.listSessions(call)],
       ['click', (api, call) => api.click({ x: 1, y: 2 }, call)],
       ['pressKeys', (api, call) => api.pressKeys({ keys: 'a' }, call)],
-      ['focusWindow', (api, call) => api.focusWindow({ target: 'mcp' }, call)],
+      ['focusWindow', (api, call) => api.focusWindow({ target: 'playwright' }, call)],
       ['captureClick', (api, call) => api.captureClick({ x: 1, y: 2, capture }, call)],
       ['captureKeys', (api, call) => api.captureKeys({ keys: 'a', capture }, call)],
     ])('%s rejects with the reason of a signal that has aborted', async (_, run) => {
@@ -504,7 +504,9 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
 
     it('finds no window of a browser that is not running', async () => {
       const subject = await setup();
-      await expect(subject.api().focusWindow({ target: 'mcp' })).rejects.toMatchObject(notFound);
+      await expect(subject.api().focusWindow({ target: 'playwright' })).rejects.toMatchObject(
+        notFound,
+      );
     });
   });
 }

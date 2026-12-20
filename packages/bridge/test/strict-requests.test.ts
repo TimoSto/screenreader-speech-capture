@@ -137,7 +137,7 @@ describe('strict requests', () => {
     ['/input/keys?delayMs=100', { keys: 'a' }, 'delayMs'],
     ['/input/click', { x: 1, y: 1, window: 'Chrome' }, 'window'],
     ['/input/click', { x: 1, y: 1, capture: { settle: 1 } }, 'capture.settle'],
-    ['/input/focus', { target: 'mcp', name: 'x' }, 'name'],
+    ['/input/focus', { target: 'playwright', name: 'x' }, 'name'],
   ])('sends no input for %s with %j', async (path, body, field) => {
     const { bridge, inputInjector, windowSystem } = await safeBridge();
     expectRefused(await call(bridge, 'POST', path, json(body)), field);

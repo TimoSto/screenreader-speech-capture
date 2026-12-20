@@ -225,8 +225,8 @@ export const KeysRequestSchema = v.pipe(
     expectedTarget: v.pipe(
       v.optional(v.picklist(FOCUS_TARGETS)),
       v.description(
-        'Only send the keys while a window of this browser is in front: `mcp` (Playwright MCP) ' +
-          'or `playwright` (the Playwright server). Checked before every chord; otherwise, and ' +
+        'Only send the keys while a window of this browser is in front: `playwright` (the ' +
+          'Playwright server). Checked before every chord; otherwise, and ' +
           'where the bridge cannot tell, `409 WRONG_WINDOW` and no further chord is sent ' +
           '(docs/usage/native-input.md#requiring-a-target-window). Added in API 1.32.',
       ),
@@ -244,9 +244,7 @@ export const FocusRequestSchema = v.pipe(
   v.strictObject({
     target: v.pipe(
       v.picklist(FOCUS_TARGETS),
-      v.description(
-        'Whose browser: `mcp` (Playwright MCP) or `playwright` (the Playwright server, for tests).',
-      ),
+      v.description('Whose browser: `playwright` (the Playwright server).'),
     ),
     title: v.pipe(
       v.optional(

@@ -79,7 +79,7 @@ const LIBRARY_REPOS = new Map([
   ['koffi', 'https://github.com/Koromix/koffi'],
 ]);
 
-export type CheckRowId = 'listener' | 'voice' | 'input' | 'focus' | 'playwright' | 'mcp';
+export type CheckRowId = 'listener' | 'voice' | 'input' | 'focus' | 'playwright';
 /** `neutral`: nothing wrong, but nothing to confirm either (yet). */
 export type CheckTone = 'ok' | 'warning' | 'neutral';
 
@@ -185,6 +185,5 @@ export function deriveCheckRows(status: StatusDto): CheckRow[] {
       path: 'usage/native-input.md#bringing-the-browser-to-the-front',
     }),
     service('playwright', 'Playwright server', status.playwright),
-    service('mcp', 'Playwright MCP', status.mcp),
   ];
 }

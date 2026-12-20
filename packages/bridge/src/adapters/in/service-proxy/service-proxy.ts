@@ -8,11 +8,11 @@ import type { ServiceRoute } from '../../common/net/service-route.js';
 import { AppError } from '../../../domain/errors.js';
 import type { FailRequest, PassThrough, PassThroughRoute } from '../http/pass-through.js';
 
-/** A child service the bridge passes through on its HTTP port (docs/usage/playwright-mcp.md). */
+/** A child service the bridge passes through on its HTTP port (docs/usage/playwright-server.md). */
 export interface ProxyRoute extends ServiceRoute {
   /** For log lines and errors, for example `playwright`. */
   readonly name: string;
-  /** The path on the child service the request goes to, for example `/mcp`. */
+  /** The path on the child service the request goes to. */
   readonly upstreamPath: string;
   /** The child's port on {@link CHILD_HOST} while it runs, otherwise why it can't be reached. */
   target(): Reachability;
@@ -34,8 +34,7 @@ const HOP_BY_HOP = new Set([
 /**
  * Driving adapter that passes requests on to the child services, on the HTTP server's port
  * (docs/usage/security.md#host-and-origin: the access check runs before, in `HttpServer`). Plain
- * requests are streamed both ways, so MCP's event streams work; a WebSocket upgrade becomes a
- * tunnel between the two sockets.
+ * requests are streamed both ways; a WebSocket upgrade becomes a tunnel between the two sockets.
  */
 export class ServiceProxy implements PassThrough {
   readonly #logger: Logger;
@@ -82,7 +81,7 @@ export class ServiceProxy implements PassThrough {
         if (!HOP_BY_HOP.has(name)) back[name] = value;
       }
       res.writeHead(answer.statusCode ?? 502, back);
-      // Event streams (MCP) must reach the client at once, not when a buffer is full.
+      // An event stream must reach the client at once, not when a buffer is full.
       res.flushHeaders();
       // Not `answer.pipe(res)`: a service that dies mid-answer would leave the client waiting.
       // `pipeline` destroys `res` then, so the cut-off answer doesn't look complete. No log line:
@@ -152,16 +151,10 @@ export class ServiceProxy implements PassThrough {
 
   /** The service's route as the server sees it, its calls bound to the service. */
   #bind(service: ProxyRoute): PassThroughRoute {
-    const base = {
+    return {
       name: service.name,
       path: service.path,
-      forward: (...args: Parameters<PassThroughRoute['forward']>) =>
-        this.#forward(service, ...args),
-    };
-    if (service.scheme === 'http') return { ...base, scheme: 'http' };
-    return {
-      ...base,
-      scheme: 'ws',
+      forward: (...args) => this.#forward(service, ...args),
       upgrade: (...args) => this.#upgrade(service, ...args),
     };
   }

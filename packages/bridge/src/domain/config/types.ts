@@ -24,11 +24,6 @@ export interface ConfigSettings {
     readonly port: number;
     readonly version: string | null;
   };
-  /** No version: the bridge runs the `@playwright/mcp` it depends on. */
-  readonly mcp: {
-    readonly enabled: boolean;
-    readonly port: number;
-  };
   readonly buffer: { readonly maxEntries: number };
   readonly log: {
     readonly level: LogLevel;

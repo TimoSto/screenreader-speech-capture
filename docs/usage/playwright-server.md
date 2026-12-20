@@ -1,29 +1,28 @@
-# Remote Playwright & MCP
+# Remote Playwright
 
-The Playwright server and Playwright MCP that the bridge runs and supervises.
+The Playwright server that the bridge runs and supervises.
 
-Flows: [Playwright & MCP](flows/playwright-mcp.md).
+Flows: [Playwright](flows/playwright-server.md).
 
-Both listen on `127.0.0.1` only. Clients reach them through the bridge's HTTP port (`5151`), on
-fixed paths:
+It listens on `127.0.0.1` only. Clients reach it through the bridge's HTTP port (`5151`), on a
+fixed path:
 
 | Service | URL |
 |---|---|
 | Playwright server | `ws://my-test-vm:5151/playwright` |
-| Playwright MCP | `http://my-test-vm:5151/playwright-mcp` |
 
 The bridge passes the requests on unchanged, apart from the path and the `Host` header:
 
 - The same [Host and origin](security.md#host-and-origin) rules apply as for the API. A name that
   isn't an IP address needs `http.allowedHosts`. A request from a web page with a foreign `Origin`
   is refused, even a read.
-- A service that is disabled or not running yet answers `503 SERVICE_UNAVAILABLE`, in the API's
+- A server that is disabled or not running yet answers `503 SERVICE_UNAVAILABLE`, in the API's
   [error format](http-api.md#errors).
-- If a service ends in the middle of an answer, the bridge closes the connection. The client gets
+- If the server ends in the middle of an answer, the bridge closes the connection. The client gets
   an error instead of waiting.
 
-The bridge log's startup lines list the URLs ([Line format](operations.md#line-format)). The shared
-contract exports the paths as `PLAYWRIGHT_PATH` and `PLAYWRIGHT_MCP_PATH`.
+The bridge log's startup lines list the URL ([Line format](operations.md#line-format)). The shared
+contract exports the path as `PLAYWRIGHT_PATH`.
 
 ## Playwright server
 
@@ -79,9 +78,6 @@ the test machine:
 
 An app on the public internet or in a network the VM reaches needs neither.
 
-The [MCP browser](#playwright-mcp) has no tunnel: an agent opens the app at an address the VM
-reaches (the second way).
-
 ### Version
 
 Playwright's server only accepts a client with the same **major and minor** version
@@ -93,7 +89,7 @@ Playwright's server only accepts a client with the same **major and minor** vers
 - Without it, the bridge uses its bundled default (`DEFAULT_PLAYWRIGHT_VERSION`, currently
   `1.66.1`).
 - `GET /api/v1/status` reports the version that runs.
-- The web UI's [Settings](web-ui.md#playwright-and-mcp) page can set it too, and turn the server
+- The web UI's [Settings](web-ui.md#playwright) page can set it too, and turn the server
   on and off.
 
 The client package accepts `@playwright/test` **1.62.0 or later** (below 2) as its peer dependency,
@@ -129,61 +125,3 @@ the output appears under `[playwright-server]` in the bridge log. If the install
 proxy), the service retries it without end, up to 10 minutes apart
 ([Child service crashes](operations.md#child-service-crashes)). Branded Chrome / Edge are not installed
 automatically: their installers need administrator rights ([VM setup](vm-setup.md#requirements)).
-
-## Playwright MCP
-
-The bridge runs [`@playwright/mcp`](https://github.com/microsoft/playwright-mcp) in HTTP mode as a
-second supervised child service (same restarts and process-tree kill as the Playwright server):
-
-```
-node <bridge>/node_modules/@playwright/mcp/cli.js
-  --port 8931 --host 127.0.0.1 --browser chromium --isolated
-```
-
-- MCP's own host check stays on (it accepts loopback names only): the bridge sends it a loopback
-  `Host` and does the check for the clients' host names itself.
-- `--browser chromium`: Playwright's Chromium (Chrome for Testing), which the bridge installs. MCP's
-  default would be branded Chrome. The browser is headed, so the screen reader can read it.
-- `--isolated`: every MCP session gets a fresh browser profile in memory. Nothing (cookies,
-  logins) carries over between sessions, and several clients don't fight over one profile on disk.
-
-Point an MCP client at the bridge's `/playwright-mcp` path (streamable HTTP). In Claude Code's
-`.mcp.json` format ([the command for it](agents.md#setup)):
-
-```json
-{
-  "mcpServers": {
-    "playwright-vm": {
-      "type": "http",
-      "url": "http://my-test-vm:5151/playwright-mcp"
-    }
-  }
-}
-```
-
-An agent can then drive the browser through MCP and read the screen reader output through the
-CLI or the HTTP API above.
-
-> The MCP browser and a browser started by a test through the Playwright server are **separate
-> windows**. The screen reader reads whichever is in the foreground, so use only one at a time.
-> After switching, bring the right one to the front with the CLI's `focus`
-> ([Bringing the browser to the front](native-input.md#bringing-the-browser-to-the-front)).
-
-### MCP version
-
-`@playwright/mcp` is a dependency of the bridge, pinned to an exact version (`packages/bridge/
-package.json`). A new MCP version comes with a new bridge release; it can't be configured. Unlike the
-Playwright server, MCP has no client that must match its version: clients speak MCP over HTTP.
-MCP brings its own Playwright, independent of `--playwright-version`. `GET /api/v1/status` reports
-the version that runs. MCP can be turned on and off on the web UI's
-[Settings](web-ui.md#playwright-and-mcp) page.
-
-### MCP install
-
-The package arrives with the bridge (`npm i -g @screenreader-speech-capture/bridge`). Only **the
-Chromium of MCP's Playwright** is installed at runtime, on every start:
-`cli.js install-browser --no-shell chromium`. It downloads only when that build is missing, into
-`%LOCALAPPDATA%\ms-playwright` like the [Playwright server's](#install). It can be a different
-build than the Playwright server's, so the first start may download a second Chromium.
-
-The output appears under `[playwright-mcp]` in the bridge log.

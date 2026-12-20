@@ -7,14 +7,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A bridge that runs on a Windows VM next to JAWS/NVDA. A third-party SAPI 5 voice
 (`text-to-socket-engine`) sends the screen reader's speech to a TCP port (default 4449); the bridge
 records it and exposes it over an HTTP API + SSE (default 5151) for automated tests and AI agents.
-The docs in `docs/` describe the full planned design (UI, client, Playwright/MCP supervisors, native
+The docs in `docs/` describe the full planned design (UI, client, the Playwright supervisor, native
 input); much of it is **not implemented yet**. Check `docs/ROADMAP.md` for what exists — currently
 `packages/bridge`, `packages/shared` and `tools/fake-speech` are real (M1 capture core), and
 `packages/client` has the M2 library, version check, CLI and SSE live feed (`onSpeech` / `tail`).
-The bridge also supervises the Playwright server and Playwright MCP (M3: `SupervisedService` in the
+The bridge also supervises the Playwright server (M3: `SupervisedService` in the
 application supervises, its run state is the domain's `ServiceRun`, on the processes of `adapters/out/process`, `adapters/out/playwright`
-installs (per version, with npm) and runs the configured Playwright version, `adapters/out/mcp` runs the `@playwright/mcp`
-dependency). Native input (M4) is real too: `NativeInputService` + `InputInjector` port in the
+installs (per version, with npm) and runs the configured Playwright version; Playwright MCP was
+removed, see `docs/implementation/decisions.md`). Native input (M4) is real too: `NativeInputService` + `InputInjector` port in the
 bridge (robotjs adapter, optional dependency, `DisabledInputInjector` fallback), `NativeInput` in
 the client. M5 has started: `packages/ui` is a SvelteKit BFF (adapter-node) that the bridge mounts on
 its HTTP port and ships in `dist/ui` (`adapters/in/web-ui/ui-mount.ts`); the Monitor (sessions and
@@ -26,8 +26,8 @@ pnpm monorepo, Node >= 22.12 (CI uses `.nvmrc`).
 
 ```bash
 pnpm install
-pnpm dev                 # bridge in watch mode, on loopback without Playwright and MCP
-pnpm dev:full            # the same with the bridge's own defaults (all interfaces, both services)
+pnpm dev                 # bridge in watch mode, on loopback without Playwright
+pnpm dev:full            # the same with the bridge's own defaults (all interfaces, Playwright)
 pnpm dev:ui              # the UI's Vite dev server; its BFF calls the bridge on 127.0.0.1:5151
                          # (override with SR_BRIDGE_API_URL in the shell or packages/ui/.env.local)
 pnpm test                # all Vitest projects (packages/*/vitest.config.ts, tools/*/vitest.config.ts)
@@ -87,9 +87,9 @@ details in `docs/implementation/architecture.md`). The bridge:
   `SpeechLog` publishes, wired in `composition/`; adapters may not import it).
 - `adapters/in/` (tcp, http, service-proxy, web-ui, cli; `HttpServer` hosts the proxy and the UI
   on its port through its `PassThrough` and `UiHandler` interfaces), `adapters/out/` (fs-config, log, clock, terminal,
-  process, playwright, mcp, input, robotjs, win32, platform, net) and `adapters/common/` (net: addresses both sides use; input: the
-  extended-key table robotjs and win32 share; process: `RunCommand` and `ServiceLaunch`, which process, playwright and mcp share;
-  optional: `loadOptional`, with which robotjs and win32 load their native module; log: `quietOutput`, which demotes noisy lines of the Playwright server and MCP).
+  process, playwright, input, robotjs, win32, platform, net) and `adapters/common/` (net: addresses both sides use; input: the
+  extended-key table robotjs and win32 share; process: `RunCommand` and `ServiceLaunch`, which process and playwright share;
+  optional: `loadOptional`, with which robotjs and win32 load their native module; log: `quietOutput`, which demotes noisy lines of the Playwright server).
 - The composition root: `main.ts` (a thin `startBridge`) plus `composition/` (logging,
   building the speech core, TCP capture, native input, the HTTP server, supervisors). It is the **only** place that knows concrete adapters and services, and it holds no
   rules: the start/stop state machine, with the order of startup and shutdown, is
@@ -177,7 +177,7 @@ shows the ones in use).
 - UI components (`packages/ui/src/lib/components/<Name>/`) have `*.svelte.test.ts` tests that run in Chromium via Vitest browser mode (project `ui-components`, `vitest.components.config.ts`); needs `playwright install chromium` once. Pure logic in `lib/core` uses plain node tests.
 - Unit tests sit next to the source (`src/**/*.test.ts`) and use in-memory fakes of driven ports
   (`packages/bridge/test/fakes.ts`).
-- Test bridges run with `playwright`/`mcp` disabled (`testOverrides`), so nothing is installed.
+- Test bridges run with `playwright` disabled (`testOverrides`), so nothing is installed.
   Service tests pass `playwrightLaunch` to run `test/fixtures/fake-service.mjs` instead.
 - Integration tests in `packages/bridge/test/` start a real bridge (real TCP + HTTP sockets,
   temp config dir) via helpers in `test/helpers.ts`. The client's `test/bridge.test.ts` reuses
@@ -188,7 +188,7 @@ shows the ones in use).
 ## Docs conventions
 
 `docs/` holds `ROADMAP.md`, the index `README.md` (list every page there) and two folders:
-`usage/` (setting up, the HTTP API, client, Playwright/MCP, agents, operations: for people who use
+`usage/` (setting up, the HTTP API, client, Playwright, agents, operations: for people who use
 the bridge) and `implementation/` (architecture, decisions, development, internals: for
 contributors). Each has a `flows/` folder of mermaid sequence diagrams, grouped by topic; every
 flow file starts with a contents list linking to its diagrams, and each diagram links to the prose

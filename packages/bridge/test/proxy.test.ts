@@ -1,7 +1,6 @@
-// The bridge passes the Playwright server and Playwright MCP through on its HTTP port
-// (docs/usage/playwright-mcp.md). Fake child services in HTTP mode show what arrives at them.
+// The bridge passes the Playwright server through on its HTTP port
+// (docs/usage/playwright-server.md). A fake child service in HTTP mode shows what arrives at it.
 import {
-  PLAYWRIGHT_MCP_PATH,
   PLAYWRIGHT_PATH,
   type ErrorBodyDto,
   type StatusDto,
@@ -14,27 +13,13 @@ import type { Bridge } from '../src/main.js';
 import { eventually, freePorts, start, api, json } from './helpers.js';
 import { fakeLaunch } from './processes.js';
 
-/** What arrived at the fake MCP. */
-interface Seen {
-  method: string;
-  url: string;
-  headers: Record<string, string>;
-  body: string;
-}
-
-/** A bridge with both services running as fakes. */
+/** A bridge with the Playwright server running as a fake. */
 async function startWithServices() {
-  const [playwright, mcp] = await freePorts(2);
-  const ports = { playwright: playwright!, mcp: mcp! };
+  const [playwright] = await freePorts(1);
+  const ports = { playwright: playwright! };
   const bridge = await start(
-    {
-      playwright: { enabled: true, port: ports.playwright },
-      mcp: { enabled: true, port: ports.mcp },
-    },
-    {
-      playwrightLaunch: fakeLaunch({ args: ['--http'] }),
-      mcpLaunch: fakeLaunch({ args: ['--http'] }),
-    },
+    { playwright: { enabled: true, port: ports.playwright } },
+    { playwrightLaunch: fakeLaunch({ args: ['--http'] }) },
   );
   await eventually(
     async () => json<StatusDto>(await fetch(api(bridge, '/status'))),
@@ -42,8 +27,6 @@ async function startWithServices() {
   );
   return { bridge, ports };
 }
-
-const url = (bridge: Bridge, route: string) => `http://127.0.0.1:${bridge.httpPort}${route}`;
 
 /** A plain request with exactly these headers (`fetch` won't send a foreign `Host`). */
 async function request(
@@ -90,37 +73,6 @@ async function upgrade(bridge: Bridge, route: string, extra: Record<string, stri
 }
 
 describe('service proxy', () => {
-  it('passes MCP requests on to /mcp with the query, body and a loopback Host', async () => {
-    const { bridge, ports } = await startWithServices();
-    const response = await fetch(url(bridge, `${PLAYWRIGHT_MCP_PATH}?x=1`), {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        origin: `http://127.0.0.1:${bridge.httpPort}`,
-      },
-      body: '{"jsonrpc":"2.0"}',
-    });
-    expect(response.status).toBe(200);
-    const seen = (await response.json()) as Seen;
-    expect(seen).toMatchObject({ method: 'POST', url: '/mcp?x=1', body: '{"jsonrpc":"2.0"}' });
-    expect(seen.headers.host).toBe(`127.0.0.1:${ports.mcp}`);
-    expect(seen.headers['content-type']).toBe('application/json');
-    // Checked by the bridge, so not passed on: MCP may check it against its own address.
-    expect(seen.headers.origin).toBeUndefined();
-  });
-
-  it('streams an MCP event stream through as it comes', async () => {
-    const { bridge } = await startWithServices();
-    const controller = new AbortController();
-    const response = await fetch(url(bridge, PLAYWRIGHT_MCP_PATH), { signal: controller.signal });
-    expect(response.headers.get('content-type')).toBe('text/event-stream');
-    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
-    // The fake keeps the stream open: the first event arrives without the response ending.
-    const { value } = await reader.read();
-    expect(value).toMatch(/^data: \{"method":"GET","url":"\/mcp"/);
-    controller.abort();
-  });
-
   it('tunnels a WebSocket to the Playwright server at / and echoes both ways', async () => {
     const { bridge, ports } = await startWithServices();
     const { statusLine, headers, socket } = await upgrade(bridge, `${PLAYWRIGHT_PATH}?a=b`, {
@@ -138,9 +90,9 @@ describe('service proxy', () => {
   it('refuses a foreign Host and a foreign Origin, also for reads and WebSockets', async () => {
     const { bridge } = await startWithServices();
     const own = `127.0.0.1:${bridge.httpPort}`;
-    const host = await request(bridge, PLAYWRIGHT_MCP_PATH, { host: 'evil.example' });
+    const host = await request(bridge, PLAYWRIGHT_PATH, { host: 'evil.example' });
     expect(host.status).toBe(403);
-    const origin = await request(bridge, PLAYWRIGHT_MCP_PATH, {
+    const origin = await request(bridge, PLAYWRIGHT_PATH, {
       host: own,
       origin: 'http://evil.example',
     });
@@ -155,10 +107,6 @@ describe('service proxy', () => {
 
   it('answers 503 for a disabled service, and 404 for a WebSocket elsewhere', async () => {
     const bridge = await start();
-    const mcp = await fetch(url(bridge, PLAYWRIGHT_MCP_PATH), { method: 'POST', body: '{}' });
-    expect(mcp.status).toBe(503);
-    expect(((await mcp.json()) as ErrorBodyDto).error.message).toBe('Playwright MCP is disabled');
-
     const ws = await upgrade(bridge, PLAYWRIGHT_PATH);
     expect(ws.statusLine).toBe('HTTP/1.1 503 Service Unavailable');
     expect((JSON.parse(ws.rest) as ErrorBodyDto).error.message).toBe(
@@ -172,16 +120,6 @@ describe('service proxy', () => {
       endpoint: 'GET /api/v1/speech/stream',
     });
     elsewhere.socket.destroy();
-  });
-
-  it('breaks off an open MCP event stream when the bridge stops', async () => {
-    const { bridge } = await startWithServices();
-    const response = await fetch(url(bridge, `${PLAYWRIGHT_MCP_PATH}?stream`));
-    const reader = response.body!.getReader();
-    await reader.read();
-    const broken = expect(reader.read()).rejects.toThrow();
-    await bridge.stop();
-    await broken;
   });
 
   it('closes open WebSocket tunnels when the bridge stops', async () => {

@@ -24,9 +24,8 @@ export function testOverrides(patch: unknown = {}): CheckedConfigPatch {
     validatePatch({
       tcp: { port: 0 },
       http: { host: '127.0.0.1', port: 0 },
-      // No real Playwright or MCP install in tests; service tests enable them with a fake launch.
+      // No real Playwright install in tests; service tests enable them with a fake launch.
       playwright: { enabled: false },
-      mcp: { enabled: false },
     }),
     validatePatch(patch),
   );
@@ -79,7 +78,6 @@ export async function start(
     Replacements,
     | 'sinks'
     | 'playwrightLaunch'
-    | 'mcpLaunch'
     | 'clock'
     | 'inputInjector'
     | 'windowSystem'

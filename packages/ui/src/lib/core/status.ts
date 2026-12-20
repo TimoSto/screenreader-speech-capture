@@ -5,7 +5,7 @@ export interface StatusApi {
   fetch(): Promise<StatusDto>;
 }
 
-export type ChipId = 'playwright' | 'mcp' | 'bridge';
+export type ChipId = 'playwright' | 'bridge';
 export type ChipTone = 'ok' | 'error' | 'warning' | 'neutral';
 
 export type Chip = {
@@ -38,10 +38,9 @@ export function deriveChips(status: StatusDto | null, reachable: boolean): Chip[
     ];
   }
   if (status === null) return [];
-  return [
-    serviceChip('playwright', 'Playwright', status.playwright),
-    serviceChip('mcp', 'MCP', status.mcp),
-  ].filter((chip): chip is Chip => chip !== null);
+  return [serviceChip('playwright', 'Playwright', status.playwright)].filter(
+    (chip): chip is Chip => chip !== null,
+  );
 }
 
 function serviceChip(id: ChipId, name: string, service: ServiceStatusDto): Chip | null {

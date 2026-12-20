@@ -113,14 +113,6 @@ const statusDto = (apiVersion = '1.4'): StatusDto => ({
     exitCode: null,
     lastError: null,
   },
-  mcp: {
-    state: 'stopped',
-    version: '0.0.1',
-    port: 8931,
-    restarts: 0,
-    exitCode: null,
-    lastError: null,
-  },
   session: { current: sessionDto, count: 1 },
   input: {
     native: { available: true, backend: 'robotjs', reason: null },
@@ -282,23 +274,23 @@ describe('FetchBridgeApi requests', () => {
     const { fetch, calls } = fakeFetch(() => json({}));
     const bridge = api(fetch);
     await bridge
-      .pressKeys({ keys: 'a', expectedTarget: 'mcp', mark: false })
+      .pressKeys({ keys: 'a', expectedTarget: 'playwright', mark: false })
       .catch(() => undefined);
     await bridge.click({ x: 1, y: 2, mark: false }).catch(() => undefined);
     await bridge
-      .captureKeys({ keys: 'a', expectedTarget: 'mcp', capture: {} })
+      .captureKeys({ keys: 'a', expectedTarget: 'playwright', capture: {} })
       .catch(() => undefined);
     expect(calls.map(({ method, url, body }) => [method, url, body])).toEqual([
       [
         'POST',
         'http://vm:5151/api/v1/input/keys',
-        { keys: 'a', expectedTarget: 'mcp', mark: false },
+        { keys: 'a', expectedTarget: 'playwright', mark: false },
       ],
       ['POST', 'http://vm:5151/api/v1/input/click', { x: 1, y: 2, mark: false }],
       [
         'POST',
         'http://vm:5151/api/v1/input/keys',
-        { keys: 'a', expectedTarget: 'mcp', capture: {} },
+        { keys: 'a', expectedTarget: 'playwright', capture: {} },
       ],
     ]);
   });
@@ -397,11 +389,11 @@ describe('FetchBridgeApi requests', () => {
   it('maps when speech last arrived and why a service failed', async () => {
     const dto = statusDto();
     dto.tcp.lastSpeechAt = null;
-    dto.mcp.lastError = 'exited with code 1';
+    dto.playwright.lastError = 'exited with code 1';
     const { fetch } = fakeFetch(() => json(dto));
     const status = await api(fetch).status();
     expect(status.tcp.lastSpeechAt).toBeNull();
-    expect(status.mcp.lastError).toBe('exited with code 1');
+    expect(status.playwright.lastError).toBe('exited with code 1');
   });
 
   it('checks the version header of every answer before its body, errors included', async () => {
@@ -759,7 +751,7 @@ describe('FetchBridgeApi input requests', () => {
     ],
     [
       'a focus',
-      (b) => b.focusWindow({ target: 'mcp' }),
+      (b) => b.focusWindow({ target: 'playwright' }),
       () => json({ title: 'x', pid: 1 }),
       BASE + 2000,
     ],
@@ -838,7 +830,7 @@ describe('FetchBridgeApi input requests', () => {
 
   it.each<[string, (bridge: FetchBridgeApi) => Promise<unknown>]>([
     ['a read', (b) => b.status()],
-    ['a focus', (b) => b.focusWindow({ target: 'mcp' })],
+    ['a focus', (b) => b.focusWindow({ target: 'playwright' })],
   ])('says nothing about input for %s', async (_name, request) => {
     const { fetch } = fakeFetch(() => Promise.reject(failed(socket('UND_ERR_SOCKET'))));
     const error = await failure(api(fetch), request);
@@ -854,7 +846,7 @@ describe('FetchBridgeApi with a bridge that cannot focus', () => {
   it('leaves what a proxy answers alone', async () => {
     const { fetch, calls } = fakeFetch(() => new Response('<html>', { status: 404 }));
     const error = await api(fetch)
-      .focusWindow({ target: 'mcp' })
+      .focusWindow({ target: 'playwright' })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(BridgeHttpError);
     expect((error as BridgeHttpError).code).toBe('HTTP_ERROR');

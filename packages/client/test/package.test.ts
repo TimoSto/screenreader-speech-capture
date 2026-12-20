@@ -1,5 +1,5 @@
 // The versions the package, the bridge and CI name must agree: Playwright
-// (docs/usage/playwright-mcp.md#version) and Node.
+// (docs/usage/playwright-server.md#version) and Node.
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PLAYWRIGHT_VERSION } from '../../bridge/src/adapters/out/playwright/playwright-server.js';

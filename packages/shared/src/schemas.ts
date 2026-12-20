@@ -4,8 +4,6 @@ import {
   ConfigOverridesSchema,
   ConfigPatchSchema,
   ConfigSchema,
-  McpConfigPatchSchema,
-  McpConfigSchema,
   ServiceConfigPatchSchema,
   ServiceConfigSchema,
 } from './config.js';
@@ -71,8 +69,6 @@ export const API_SCHEMAS: Record<string, GenericSchema> = {
   ServiceStatus: ServiceStatusSchema,
   ServiceConfigPatch: ServiceConfigPatchSchema,
   ServiceConfig: ServiceConfigSchema,
-  McpConfigPatch: McpConfigPatchSchema,
-  McpConfig: McpConfigSchema,
   AllowedHosts: AllowedHostsSchema,
   ErrorCode: ErrorCodeSchema,
   ErrorBody: ErrorBodySchema,
