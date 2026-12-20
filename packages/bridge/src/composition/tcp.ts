@@ -45,7 +45,7 @@ export function buildTcpCapture(options: TcpCaptureOptions): {
 } {
   const { config, clock, logs, replacements, runtime } = options;
   const connectionState = new ConnectionState(() => clock.now());
-  const tcp = new TcpListener(options.speech, connectionState, logs.capture, clock);
+  const tcp = new TcpListener(config.tcp, options.speech, connectionState, logs.capture, clock);
   const prompt =
     replacements.prompt ??
     (runtime.interactive === false
@@ -56,10 +56,7 @@ export function buildTcpCapture(options: TcpCaptureOptions): {
           ...(options.cancelStart === undefined ? {} : { signal: options.cancelStart }),
         }));
   const tcpStartup = new TcpStartupService({
-    listener: {
-      start: (port) => tcp.start({ ...config.tcp, port }),
-      stop: () => tcp.stop(),
-    },
+    listener: tcp,
     config: options.startupConfig,
     hints: tcpStartupHints(options.configLocation, options.pinned.get('tcp.port')),
     ...(prompt === undefined ? {} : { prompt }),

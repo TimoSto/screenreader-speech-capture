@@ -1,14 +1,14 @@
 import { getEventListeners } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
-import { SpeechLog } from '../../domain/speech-log.js';
 import {
   FakeProcessTree,
   FakeWindowSystem,
   MemoryLogger,
   RecordingInputInjector,
   windowId,
+  silentSpeechLog,
 } from '../../../test/fakes.js';
-import { shuttingDown } from '../support/abort.js';
+import { shuttingDown } from '../../domain/errors.js';
 import { InputQueue } from '../support/input-queue.js';
 import { MODIFIER_HOLD_MS, NativeInputService } from './native-input-service.js';
 
@@ -17,7 +17,7 @@ function setup({ hang = false } = {}) {
   const injector = new RecordingInputInjector();
   const sleeps: number[] = [];
   const logger = new MemoryLogger();
-  const log = new SpeechLog(100);
+  const log = silentSpeechLog(100);
   const clock = {
     now: () => new Date(0),
     monotonic: () => 0,

@@ -248,9 +248,19 @@ export function speechLog(
   events: SpeechEvents,
   maxEntries = 100,
   runStartedAt = 1,
-  tick?: () => number,
+  tick: () => number = () => 0,
 ): SpeechLog {
   return new SpeechLog(maxEntries, runStartedAt, (event) => events.publish(event), tick);
+}
+
+/** A speech log for a test that follows no changes and needs no monotonic time. */
+export function silentSpeechLog(maxEntries: number, runStartedAt = 1): SpeechLog {
+  return new SpeechLog(
+    maxEntries,
+    runStartedAt,
+    () => {},
+    () => 0,
+  );
 }
 
 /** Resolves when `signal` aborts (at once if it already has), never rejects. */
@@ -274,8 +284,10 @@ export class FakeProcessSupervisor implements ProcessSupervisor {
     return new Promise((resolve) => this.#settle.push(resolve));
   }
 
+  /** Settles a pending `start`, as the port promises, also when the stop fails. */
   stop(): Promise<void> {
     this.calls.push('stop');
+    this.settle();
     return this.failStop ? Promise.reject(new Error('cannot stop')) : Promise.resolve();
   }
 

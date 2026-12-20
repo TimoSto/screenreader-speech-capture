@@ -363,16 +363,15 @@ describe.each<[string, () => Promise<ListenerSubject>]>([
     async () => {
       const clock = new SystemClock();
       const tcp = new TcpListener(
+        { ...DEFAULT_CONFIG.tcp, host: '127.0.0.1' },
         { record: () => undefined },
         new ConnectionState(() => clock.now()),
         new MemoryLogger(),
         clock,
       );
       onTestFinished(() => tcp.stop());
-      const settings = { ...DEFAULT_CONFIG.tcp, host: '127.0.0.1' };
       return {
-        // As the composition root wires it (composition/tcp.ts).
-        listener: { start: (port) => tcp.start({ ...settings, port }), stop: () => tcp.stop() },
+        listener: tcp,
         busy: await busyPort(),
         free: await freePort(),
       };
