@@ -196,12 +196,12 @@ describe('createSpeechStore', () => {
     const store = createSpeechStore(feed, api);
     store.open(3, true);
     opened[0].handlers.onTruncated();
-    expect(store.gapPending).toBe(false);
     opened[0].handlers.onEntries([entry(1)]);
+    expect(store.gaps).toEqual([1]);
     opened[0].handlers.onTruncated();
     expect(store.gapPending).toBe(true);
     opened[0].handlers.onEntries([entry(9)]);
-    expect(store.gaps).toEqual([9]);
+    expect(store.gaps).toEqual([1, 9]);
     expect(store.gapPending).toBe(false);
     opened[0].handlers.onClear();
     expect(store.gaps).toEqual([]);
