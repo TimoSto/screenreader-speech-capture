@@ -28,7 +28,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client checks only the major API version](#the-client-checks-only-the-major-api-version) ([#103](https://github.com/TimoSto/screenreader-speech-capture/pull/103))
 - [The client checks the API version on every answer](#the-client-checks-the-api-version-on-every-answer) ([#224](https://github.com/TimoSto/screenreader-speech-capture/pull/224))
 - [The enums of API answers are frozen](#the-enums-of-api-answers-are-frozen) ([#328](https://github.com/TimoSto/screenreader-speech-capture/pull/328))
-- [Requests longer than fetch waits use `node:http`](#requests-longer-than-fetch-waits-use-nodehttp) ([#919](https://github.com/TimoSto/screenreader-speech-capture/pull/919))
+- [Requests longer than fetch waits use `node:http`](#requests-longer-than-fetch-waits-use-nodehttp) ([#920](https://github.com/TimoSto/screenreader-speech-capture/pull/920))
 - [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
 - [Speech matchers check a finished recording](#speech-matchers-check-a-finished-recording) ([#729](https://github.com/TimoSto/screenreader-speech-capture/issues/729))
 - [A walk's `until` follows the rules of `say`](#a-walks-until-follows-the-rules-of-say) ([#730](https://github.com/TimoSto/screenreader-speech-capture/issues/730))
