@@ -13,7 +13,7 @@ const sections = {
       '`http.host`. Without port or scheme. `["*"]` accepts any name. Added in API 1.5.',
   }),
   playwright: sectionOf(CONFIG_RULES.playwright, {
-    version: '`null` = bundled version. Otherwise an exact version like `1.66.0`.',
+    version: '`null` = bundled version. Otherwise an exact version like `1.66.1`.',
   }),
   mcp: sectionOf(CONFIG_RULES.mcp),
   buffer: sectionOf(CONFIG_RULES.buffer),
