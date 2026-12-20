@@ -110,7 +110,7 @@ describe('TcpStartupService', () => {
     expect(prompt.asked).toEqual([4449, 4449, 4449, 4449, 4449, 4449]);
     expect(store.saved).toEqual({ log: { level: 'debug' }, tcp: { port: 6002 } });
     expect(config.get().tcp.port).toBe(6002);
-    expect(config.getSaved().tcp.port).toBe(6002);
+    expect((await config.getSaved()).tcp.port).toBe(6002);
     expect(logger.lines).toEqual([
       'warn Cannot listen on :4449: in use',
       'warn port 0 picks another port on every start, but the voice needs a fixed one',
@@ -143,7 +143,7 @@ describe('TcpStartupService', () => {
     store.failSave = true;
     await expect(service.start()).resolves.toBe(6002);
     expect(config.get().tcp.port).toBe(6002);
-    expect(config.getSaved().tcp.port).toBe(4449);
+    expect((await config.getSaved()).tcp.port).toBe(4449);
     expect(logger.lines).toContain(
       'warn tcp.port 6002 could not be saved (Cannot write the config file memory:config.json: disk full): start with --tcp-port 6002 next time',
     );

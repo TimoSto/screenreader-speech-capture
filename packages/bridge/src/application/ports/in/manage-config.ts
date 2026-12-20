@@ -4,11 +4,12 @@ export interface ManageConfig {
   /** The configuration in use. It doesn't change while the bridge runs. */
   get(): Config;
   /**
-   * The configuration the next start will use: the one loaded at the start with every update since
-   * on top. A saved host the bridge replaced for this run is still the saved one here. An updated
-   * setting shows its saved value, also if a flag or variable overrides it (see `overrides`).
+   * The configuration the next start will use: the config file as it is now, with the flags and
+   * variables of this start on top. A saved host the bridge replaced for this run is still the
+   * saved one here. If the file can't be read or is invalid, resolves with what was last read or
+   * saved.
    */
-  getSaved(): Config;
+  getSaved(): Promise<Config>;
   /**
    * The settings a flag or an environment variable sets, by dotted path (`tcp.port`), with what
    * sets each (`--tcp-port`). They win over the config file on every start.
