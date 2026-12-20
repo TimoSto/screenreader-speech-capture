@@ -1,16 +1,8 @@
-import { AppError } from '../../domain/errors.js';
-
 /** The error an aborted signal ends a pending request with: its reason, if that is an error. */
 export function abortReason(signal: AbortSignal): Error {
   const reason: unknown = signal.reason;
   return reason instanceof Error ? reason : new Error('The request was aborted');
 }
-
-/**
- * The reason of the bridge's shutdown signal, which pending requests (waits, captures, input) end
- * with.
- */
-export const shuttingDown = () => new AppError('unavailable', 'The bridge is shutting down');
 
 /**
  * The signal of one request: aborts with the reason of the first of `signals` that aborts, or at

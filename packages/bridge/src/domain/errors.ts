@@ -23,6 +23,12 @@ export class AppError extends Error {
   }
 }
 
+/**
+ * The bridge is shutting down: the reason of its shutdown signal, which pending requests (waits,
+ * captures, input) end with, and the answer to a request that comes too late.
+ */
+export const shuttingDown = () => new AppError('unavailable', 'The bridge is shutting down');
+
 /** `invalid` for one field. */
 export function invalidField(field: string, message: string): AppError {
   return new AppError('invalid', `${field}: ${message}`, { field });

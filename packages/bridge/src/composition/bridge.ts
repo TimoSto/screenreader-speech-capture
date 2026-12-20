@@ -6,12 +6,15 @@ import type { Bridge } from '../application/ports/in/run-bridge.js';
 import { StartupError } from '../application/ports/out/listener.js';
 import { ChildServicesService } from '../application/services/child-services-service.js';
 import { ConfigService } from '../application/services/config-service.js';
+import { LifecycleState } from '../domain/lifecycle-state.js';
+import { buildHttp } from './http.js';
 import { buildLifecycle } from './lifecycle.js';
 import { buildNativeInput } from './native-input.js';
 import type { BridgeOptions } from './options.js';
 import { createSupervisors } from './services.js';
 import { buildSpeech } from './speech.js';
 import { loadStartupConfig } from './startup-config.js';
+import { buildStatus } from './status.js';
 import { createProcessResources, type ProcessResources } from './process-resources.js';
 import { buildTcpCapture } from './tcp.js';
 
@@ -95,25 +98,36 @@ export async function startBridge(
       cancelStart: options.cancelStart,
     });
 
-    const { status, lifecycle } = buildLifecycle({
+    const state = new LifecycleState();
+    const status = buildStatus({
       version: options.version,
-      config,
-      activeConfig: () => configService.get(),
-      clock,
       startedAt,
-      log,
-      logger: bridgeLogger,
-      runtime,
-      shutdown,
+      activeConfig: () => configService.get(),
+      state,
       speechLog,
       supervisors,
-      childServices,
       connectionState,
-      tcpStartup,
       injector,
       windows,
+    });
+    const http = buildHttp({
+      settings: config.http,
+      ports: { speech, waits, status, config: configService, sessions, input, captures, focus },
+      childServices,
+      runtime,
+      log,
+    });
+    const lifecycle = buildLifecycle({
+      state,
+      tcp: tcpStartup,
+      http,
+      childServices,
       inputQueue: queue,
-      api: { speech, waits, config: configService, sessions, input, captures, focus },
+      shutdown,
+      status,
+      config,
+      clock,
+      logger: bridgeLogger,
     });
     const ports = await lifecycle.start();
 

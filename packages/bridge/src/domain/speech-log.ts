@@ -86,9 +86,9 @@ export class SpeechLog {
    */
   constructor(
     maxEntries: number,
-    runStartedAt = 1,
-    onEvent: SpeechListener = () => {},
-    tick: () => number = () => 0,
+    runStartedAt: number,
+    onEvent: SpeechListener,
+    tick: () => number,
   ) {
     // Where the run's `seq` starts is a contract rule (`shared/rules`), applied here.
     const runStart = firstSeqOfRun(runStartedAt);

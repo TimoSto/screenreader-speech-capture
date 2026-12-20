@@ -4,7 +4,7 @@ import { getEventListeners } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, speechLog, settle, FakeEventLoop } from '../../../test/fakes.js';
 import type { AppError } from '../../domain/errors.js';
-import { shuttingDown } from '../support/abort.js';
+import { shuttingDown } from '../../domain/errors.js';
 import { REPLAY_BATCH } from '../support/follow-log.js';
 import { SpeechService } from './speech-service.js';
 import { WaitForSpeechService } from './wait-for-speech-service.js';

@@ -19,12 +19,13 @@ afterEach(async () => {
   for (const close of cleanup.splice(0)) await close();
 });
 
-function listener() {
+function listener(overrides: Partial<TcpSettings> = {}) {
   const recorded: CapturedSpeech[] = [];
   const state = new ConnectionState(() => new Date(0));
   const logger = new MemoryLogger();
   const clock = new FakeClock();
   const tcp = new TcpListener(
+    settings(overrides),
     { record: (speech) => void recorded.push(speech) },
     state,
     logger,
@@ -54,13 +55,13 @@ async function busyPort(): Promise<number> {
 
 it('refuses a second start', async () => {
   const { tcp } = listener();
-  await tcp.start(settings());
-  await expect(tcp.start(settings())).rejects.toThrow('already running');
+  await tcp.start(0);
+  await expect(tcp.start(0)).rejects.toThrow('already running');
 });
 
 it('stop() closes the open connections and reports the listener as not listening', async () => {
   const { tcp, state } = listener();
-  const port = await tcp.start(settings());
+  const port = await tcp.start(0);
   const { closed } = await connect(port);
   await tcp.stop();
   await closed;
@@ -68,8 +69,8 @@ it('stop() closes the open connections and reports the listener as not listening
 });
 
 it('decodes with the configured encoding', async () => {
-  const { tcp, recorded } = listener();
-  const port = await tcp.start(settings({ encoding: 'windows-1252' }));
+  const { tcp, recorded } = listener({ encoding: 'windows-1252' });
+  const port = await tcp.start(0);
   const { socket } = await connect(port);
   socket.end(Buffer.from([0x4d, 0xe4, 0x72, 0x7a, 0x0d, 0x0a]));
   await expect.poll(() => recorded.map((speech) => speech.text)).toEqual(['März']);
@@ -77,14 +78,12 @@ it('decodes with the configured encoding', async () => {
 
 it('rejects a port that is in use', async () => {
   const { tcp } = listener();
-  await expect(tcp.start(settings({ port: await busyPort() }))).rejects.toBeInstanceOf(
-    PortUnavailableError,
-  );
+  await expect(tcp.start(await busyPort())).rejects.toBeInstanceOf(PortUnavailableError);
 });
 
 it('closes a connection that sends an HTTP request and records nothing of it', async () => {
   const { tcp, recorded, logger } = listener();
-  const port = await tcp.start(settings());
+  const port = await tcp.start(0);
   const { socket, closed } = await connect(port);
   socket.write('POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 8\r\n\r\ninjected');
   await closed;
@@ -94,7 +93,7 @@ it('closes a connection that sends an HTTP request and records nothing of it', a
 
 it('warns once per address and minute about rejected connections', async () => {
   const { tcp, logger, clock } = listener();
-  const port = await tcp.start(settings());
+  const port = await tcp.start(0);
   const rejectOne = async () => {
     const { socket, closed } = await connect(port);
     socket.write('GET / HTTP/1.1\r\n\r\n');
@@ -113,7 +112,7 @@ it('warns once per address and minute about rejected connections', async () => {
 
 it('closes a connection that starts with a TLS handshake', async () => {
   const { tcp, recorded } = listener();
-  const port = await tcp.start(settings());
+  const port = await tcp.start(0);
   const { socket, closed } = await connect(port);
   socket.write(Buffer.from([0x16, 0x03, 0x01, 0x00, 0x05, 0x01, 0x00, 0x00, 0x01, 0x00, 0x0a]));
   await closed;

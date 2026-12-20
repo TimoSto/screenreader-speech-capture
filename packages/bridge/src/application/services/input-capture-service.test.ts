@@ -15,7 +15,7 @@ import {
 import type { AppError } from '../../domain/errors.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { InputCaptureResult } from '../ports/in/capture-input.js';
-import { shuttingDown } from '../support/abort.js';
+import { shuttingDown } from '../../domain/errors.js';
 import { InputCaptureService } from './input-capture-service.js';
 import { REPLAY_BATCH } from '../support/follow-log.js';
 import { InputQueue } from '../support/input-queue.js';

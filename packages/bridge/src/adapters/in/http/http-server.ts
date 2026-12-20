@@ -13,7 +13,7 @@ import type { ManageSpeech } from '../../../application/ports/in/manage-speech.j
 import type { WaitForSpeech } from '../../../application/ports/in/wait-for-speech.js';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Config } from '../../../domain/config/index.js';
-import { AppError } from '../../../domain/errors.js';
+import { AppError, shuttingDown } from '../../../domain/errors.js';
 import {
   type AccessOptions,
   accessFor,
@@ -234,7 +234,7 @@ export class HttpServer {
 
   /** A request on a connection that was still busy when `stop()` began: too late to pass it on. */
   #refuseWhileStopping(): void {
-    if (this.#server === null) throw new AppError('unavailable', 'The bridge is shutting down');
+    if (this.#server === null) throw shuttingDown();
   }
 
   /**

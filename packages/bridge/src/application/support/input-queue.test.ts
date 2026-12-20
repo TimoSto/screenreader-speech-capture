@@ -1,7 +1,7 @@
 import { getEventListeners } from 'node:events';
 import { describe, expect, it } from 'vitest';
 import { MemoryLogger } from '../../../test/fakes.js';
-import { shuttingDown } from './abort.js';
+import { shuttingDown } from '../../domain/errors.js';
 import { InputQueue } from './input-queue.js';
 
 function setup() {

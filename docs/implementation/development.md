@@ -191,7 +191,7 @@ Checklists for the common changes. Each step links to where its rule lives.
    `application/ports/in/`, its service, then the route in `adapters/in/http/routes/` and the mapper
    in `adapters/in/http/dto/` (covered by `contract.test.ts`). A new in-port also goes into
    `HttpApiPorts` (`adapters/in/http/http-server.ts`), and its service is built in
-   `composition/` (`speech.ts`, `native-input.ts`, …) and passed as `api` in `lifecycle.ts`. The route declares the query
+   `composition/` (`speech.ts`, `native-input.ts`, …) and passed as `api` to `buildHttp` in `bridge.ts`. The route declares the query
    parameters and body schema it reads, anything else is refused
    ([decision](decisions.md#the-bridge-refuses-what-it-would-ignore)); `request-contract.test.ts`
    compares them with `openapi/spec.ts`. With `typed(schema)` as its `body`, the handler gets the

@@ -6,8 +6,8 @@ import {
   MemoryLogger,
   RecordingInputInjector,
   settle,
+  silentSpeechLog,
 } from '../../../test/fakes.js';
-import { SpeechLog } from '../../domain/speech-log.js';
 import { InputQueue } from '../support/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
 import { TITLE_WAIT, WindowFocusService } from './window-focus-service.js';
@@ -36,7 +36,7 @@ function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
   };
   const { signal: shutdown } = new AbortController();
   const queue = new InputQueue({ shutdown, logger });
-  const log = new SpeechLog(100);
+  const log = silentSpeechLog(100);
   const input = new NativeInputService({
     injector,
     windows,
