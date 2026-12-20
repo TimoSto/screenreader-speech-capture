@@ -1887,7 +1887,7 @@ The bridge ran `@playwright/mcp` as a second child service, so that an agent cou
 browser. The agent skills moved to the Playwright CLI, which connects to the Playwright server like
 a test does, and nothing else in the project used MCP. Removing it (API 1.40) drops the bridge's
 only required runtime dependency, its second Playwright and Chromium, and a path to remote-control a
-browser. Anyone who wants MCP tools can run a Playwright MCP of their own against the server.
+browser.
 
 It went in one step, without stubs for the old fields, flags and targets: versions below 1.0.0 promise
 no compatibility. So a client up to 0.16 can't read the status of such a bridge and must be updated
