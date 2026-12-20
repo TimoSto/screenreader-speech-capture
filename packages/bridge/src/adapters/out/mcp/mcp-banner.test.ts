@@ -24,4 +24,12 @@ describe('mcpBanner', () => {
     ]);
     expect(inner.lines.filter((l) => l.startsWith('debug '))).toHaveLength(5);
   });
+
+  it('ends a banner whose last line never comes, so later warnings show again', () => {
+    const banner = mcpBanner();
+    expect(banner('Listening on http://127.0.0.1:8931')).toBe(true);
+    const rest = Array.from({ length: 30 }, (_, i) => banner(`line ${i}`));
+    expect(rest.filter(Boolean)).toHaveLength(19);
+    expect(rest.at(-1)).toBe(false);
+  });
 });
