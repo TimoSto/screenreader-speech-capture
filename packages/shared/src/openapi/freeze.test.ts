@@ -65,6 +65,7 @@ const FROZEN_REQUIRED = {
   InputCapture: ['entries', 'omitted', 'startSeq', 'status', 'truncated'],
   ForegroundWindow: ['pid', 'title'],
   FocusedWindow: ['pid', 'title'],
+  WrongWindowDetails: ['expectedTarget', 'sentChords', 'totalChords'],
   Session: SESSION,
   StartSessionResponse: [...SESSION, 'replaced'].sort(),
   EndSessionResponse: ['ended'],

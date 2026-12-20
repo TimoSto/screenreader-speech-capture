@@ -1104,7 +1104,25 @@ export const RESPONSES = {
     content: {
       'application/json': {
         schema: {
-          $ref: '#/components/schemas/ErrorBody',
+          allOf: [
+            {
+              $ref: '#/components/schemas/ErrorBody',
+            },
+            {
+              type: 'object',
+              properties: {
+                error: {
+                  type: 'object',
+                  // Only `WRONG_WINDOW` has details here.
+                  properties: {
+                    details: {
+                      $ref: '#/components/schemas/WrongWindowDetails',
+                    },
+                  },
+                },
+              },
+            },
+          ],
         },
         example: {
           error: {

@@ -98,6 +98,28 @@ export const InputResultSchema = v.pipe(
 /** `POST /api/v1/input/click` and `POST /api/v1/input/keys` without `capture`. */
 export type InputResultDto = v.InferOutput<typeof InputResultSchema>;
 
+export const WrongWindowDetailsSchema = v.pipe(
+  v.object({
+    expectedTarget: v.pipe(v.string(), v.description("The request's `expectedTarget`.")),
+    sentChords: v.pipe(
+      integer(0),
+      v.description('How many chords were sent before the bridge stopped.'),
+    ),
+    totalChords: v.pipe(integer(1), v.description('How many chords the request had.')),
+    window: v.pipe(
+      v.optional(v.nullable(ForegroundWindowSchema)),
+      v.description(
+        'The window that was in front instead. `null`: no window was in front. Missing: the ' +
+          'bridge could not tell.',
+      ),
+    ),
+  }),
+  v.description('The `error.details` of `WRONG_WINDOW`. Added in API 1.32.'),
+);
+
+/** The `error.details` of `409 WRONG_WINDOW` from `POST /api/v1/input/keys`. */
+export type WrongWindowDetailsDto = v.InferOutput<typeof WrongWindowDetailsSchema>;
+
 export const INPUT_CAPTURE_STATUSES = ['silent', 'no-speech', 'timeout'] as const;
 
 export const InputCaptureSchema = v.pipe(

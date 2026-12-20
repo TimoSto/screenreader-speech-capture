@@ -785,7 +785,15 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorBody'
+            allOf:
+              - $ref: '#/components/schemas/ErrorBody'
+              - type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      details:
+                        $ref: '#/components/schemas/WrongWindowDetails'
           example:
             error:
               code: WRONG_WINDOW
@@ -1135,6 +1143,30 @@ components:
         - title
         - pid
       description: The window `POST /input/focus` brought to the front. Added in API 1.21.
+    WrongWindowDetails:
+      type: object
+      properties:
+        expectedTarget:
+          type: string
+          description: The request's `expectedTarget`.
+        sentChords:
+          type: integer
+          minimum: 0
+          description: How many chords were sent before the bridge stopped.
+        totalChords:
+          type: integer
+          minimum: 1
+          description: How many chords the request had.
+        window:
+          anyOf:
+            - $ref: '#/components/schemas/ForegroundWindow'
+            - type: 'null'
+          description: 'The window that was in front instead. `null`: no window was in front. Missing: the bridge could not tell.'
+      required:
+        - expectedTarget
+        - sentChords
+        - totalChords
+      description: The `error.details` of `WRONG_WINDOW`. Added in API 1.32.
     Session:
       type: object
       properties:

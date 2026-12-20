@@ -19,6 +19,7 @@ import {
   InputCaptureSchema,
   InputResultSchema,
   KeysRequestSchema,
+  WrongWindowDetailsSchema,
 } from './input.js';
 import {
   EndSessionResponseSchema,
@@ -56,6 +57,7 @@ export const API_SCHEMAS: Record<string, GenericSchema> = {
   ForegroundWindow: ForegroundWindowSchema,
   FocusRequest: FocusRequestSchema,
   FocusedWindow: FocusedWindowSchema,
+  WrongWindowDetails: WrongWindowDetailsSchema,
   Session: SessionSchema,
   StartSessionResponse: StartSessionResponseSchema,
   EndSessionResponse: EndSessionResponseSchema,
