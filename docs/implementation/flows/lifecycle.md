@@ -66,8 +66,9 @@ sequenceDiagram
 ## Shutdown
 
 On `SIGINT`, `SIGBREAK`, `SIGHUP`, `SIGTERM` or a crash, `stop()` runs once. Each part stops even
-if the one before failed; the child services go last and their whole process tree is killed. A
-crash while the bridge still starts doesn't run `stop()`: it is logged and the process exits.
+if the one before failed. The child services' whole process tree is killed; last it waits for the
+input queue, so a chord being sent is completed. A crash while the bridge still starts doesn't run
+`stop()`: it is logged and the process exits.
 
 Details: [Shutdown](../../usage/operations.md#shutdown).
 
