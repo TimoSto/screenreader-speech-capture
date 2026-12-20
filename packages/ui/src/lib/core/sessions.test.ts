@@ -59,6 +59,14 @@ describe('describeSession', () => {
     expect(describeSession(session(), 0).failed).toBe(false);
   });
 
+  it('gives the visible line in full, leaving out what the row does not show', () => {
+    const now = Date.parse('2026-11-12T09:00:12.000Z');
+    const plain = describeSession(session({ run: null, entries: 1 }), now);
+    expect(plain.line).toBe('12 s · 1 entry · #7');
+    const failed = describeSession(session({ run: 'nightly-42', errorMarkers: 1 }), now);
+    expect(failed.line).toBe('failed · nightly-42 · 12 s · 3 entries · #7');
+  });
+
   it('measures an ended session up to its end and leaves out a missing run', () => {
     const meta = describeSession(
       session({ run: null, entries: 1, endedAt: '2026-11-12T09:03:12.000Z' }),

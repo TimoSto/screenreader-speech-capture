@@ -43,6 +43,8 @@ export type SessionMeta = {
   entries: string;
   /** It holds an error marker (a failed test). */
   failed: boolean;
+  /** The visible line in full, for the tooltip: the row cuts the run and the id off. */
+  line: string;
   /**
    * The facts as a sentence, for the screen reader. A live session's leaves out the duration and
    * the entries: it is part of the row's name, which a screen reader reads again whenever it
@@ -69,12 +71,16 @@ export function describeSession(session: SessionDto, now: number): SessionMeta {
     // Last: the number is long (it starts at the bridge's start time) and says the least.
     `Session ${session.id}`,
   ];
+  const number = `#${session.id}`;
+  // In the order the row shows them.
+  const line = [failed ? 'failed' : null, session.run, duration, entries, number];
   return {
-    id: `#${session.id}`,
+    id: number,
     run: session.run,
     duration,
     entries,
     failed,
+    line: line.filter((part) => part !== null).join(' · '),
     spoken: parts.filter((part) => part !== null).join(', '),
   };
 }
