@@ -156,8 +156,18 @@ const cases: Record<string, Case[]> = {
     },
     {
       file: bridge('adapters/common/net/x.ts'),
-      code: "import '../../../application/ports/out/x.js';",
+      code: "import '../../../application/ports/out/logger.js';",
       rules: [],
+    },
+    {
+      file: bridge('adapters/common/net/x.ts'),
+      code: "import '../../../application/ports/out/listener.js';",
+      rules: [],
+    },
+    {
+      file: bridge('adapters/common/net/x.ts'),
+      code: "import '../../../application/ports/out/config-store.js';",
+      rules: [LAYERS],
     },
     {
       file: bridge('adapters/common/net/x.ts'),
@@ -670,7 +680,8 @@ const cases: Record<string, Case[]> = {
     ]),
     // To find the shipped UI next to the bundle.
     { file: bridge('composition/x.ts'), code: 'export const u = import.meta.url;', rules: [] },
-    { file: bridge('composition/x.ts'), code: "import 'node:os';", rules: [] },
+    { file: bridge('composition/x.ts'), code: "import 'node:os';", rules: [IMPORTS] },
+    { file: bridge('composition/x.ts'), code: "import 'os';", rules: [IMPORTS] },
     { file: bridge('composition/x.test.ts'), code: 'export const p = process.pid;', rules: [] },
     { file: bridge('adapters/out/x.ts'), code: 'export const p = process.platform;', rules: [] },
     { file: bridge('adapters/out/x.ts'), code: "export const m = import('koffi');", rules: [] },
