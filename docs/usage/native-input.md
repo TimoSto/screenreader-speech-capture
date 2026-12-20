@@ -287,12 +287,17 @@ from the full buffer.
 Why on the bridge, not in the client:
 
 - **The start is exact.** The bridge reads the newest `seq` inside the input queue, right before the
-  input. No other input, and no speech that arrived before the input, gets into the capture; a
-  client would read it one round trip earlier.
+  input. Speech that arrived before the input is left out, also that of input queued before it;
+  speech of earlier input that arrives later is not (use `settleMs`). A client would read the
+  `seq` one round trip earlier.
 - **Silence is timed where the speech arrives**, from when the bridge received it, so network jitter
   on the way to the client doesn't look like a pause or like speech. Setting the VM's system time
   during a capture (a time sync) doesn't change when it ends, only the entries' `receivedAt`.
 - **One request** instead of a status read, the input, a live feed and a read.
+
+Input requested **after** it is not held back: the queue is free again once the input is sent, not
+when the capture ends. Speech such input causes while the capture runs is part of the capture, so
+don't send other input until the answer is there.
 
 `settleMs` holds the input queue while it waits, so other input waits too. A client that gives up
 ends the capture and cancels the input that isn't sent yet
