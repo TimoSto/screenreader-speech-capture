@@ -44,6 +44,29 @@ describe('patientFetch', () => {
     await expect(patientFetch(url, post())).resolves.toMatchObject({ status: 204 });
   });
 
+  it('sends a header the way fetch does, also with a body outside ASCII', async () => {
+    const url = await serve((request, response) => {
+      response.end(String(request.headers['x-name']));
+    });
+    const init = { ...post(), headers: { 'x-name': 'Jürgen' } };
+    const [patient, plain] = await Promise.all([patientFetch(url, init), fetch(url, init)]);
+    await expect(patient.text()).resolves.toBe(await plain.text());
+  });
+
+  it('fails, not crashes, on a status a Response cannot have', async () => {
+    const url = await serve((_request, response) => response.writeHead(999).end());
+    await expect(patientFetch(url, post())).rejects.toThrow('fetch failed');
+  });
+
+  it('fails when the server switches protocols instead of answering', async () => {
+    const url = await serve((request) => {
+      request.socket.end(
+        'HTTP/1.1 101 Switching Protocols\r\nUpgrade: x\r\nConnection: Upgrade\r\n\r\n',
+      );
+    });
+    await expect(patientFetch(url, post())).rejects.toThrow('fetch failed');
+  });
+
   it('rejects with the reason of its signal', async () => {
     const stop = new AbortController();
     const url = await serve(() => stop.abort(new Error('gave up')));
@@ -73,6 +96,16 @@ describe('BridgeTransport with a request longer than fetch waits', () => {
     await transport.send('POST', '/input/keys', { timeoutMs: 300_000 });
     await transport.send('POST', '/input/keys', long);
     expect(used).toEqual(['fetch', 'long']);
+  });
+
+  it('uses node:http for it by default', async () => {
+    // `fetch` names its mode in a header; `node:http` sends none.
+    const url = await serve((request, response) => {
+      response.end(String(request.headers['sec-fetch-mode']));
+    });
+    const transport = new BridgeTransport({ baseUrl: () => Promise.resolve(url) });
+    const response = await transport.request('POST', '/input/keys', long);
+    await expect(response.text()).resolves.toBe('undefined');
   });
 
   it('knows that nothing was sent when the connection is refused', async () => {
