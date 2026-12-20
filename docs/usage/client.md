@@ -749,7 +749,7 @@ A test that types into another window, such as the screen reader's elements list
 
 #### Sessions and the transcript
 
-The session is named after the test's title path and carries one [`run` label](#run-label) per
+The session is named after the test's title path (cut to 1000 characters) and carries one [`run` label](#run-label) per
 Playwright run. The fixture doesn't clear the buffer, so earlier tests stay visible in the
 [web UI](web-ui.md#context-pane). The transcript holds the session's speech and its markers
 (`[marker] keys: Tab`), among them [those of native input](native-input.md#markers-in-the-speech-log).
