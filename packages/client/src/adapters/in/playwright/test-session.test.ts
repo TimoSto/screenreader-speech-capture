@@ -10,7 +10,7 @@ import {
   KeyWalkError,
 } from '../../../domain/errors.js';
 import { SpeechCursor } from '../../../domain/speech-cursor.js';
-import { failureLabel, withTestSession, type TestInfoLike } from './test-session.js';
+import { failureLabel, sessionName, withTestSession, type TestInfoLike } from './test-session.js';
 
 function setup(status = 'passed', markFailures = true) {
   const api = new FakeBridgeApi();
@@ -44,6 +44,15 @@ function setup(status = 'passed', markFailures = true) {
   const current = async () => (await api.listSessions()).currentId;
   return { api, testInfo, attachments, warnings, run, current };
 }
+
+describe('sessionName', () => {
+  it('joins the title path and cuts it to the limit of a session name', () => {
+    expect(sessionName(['', 'a.spec.ts', 'works'])).toBe('a.spec.ts › works');
+    const long = sessionName(['a.spec.ts', 'x'.repeat(2000)]);
+    expect(long).toHaveLength(1000);
+    expect(long.endsWith('x…')).toBe(true);
+  });
+});
 
 describe('failureLabel', () => {
   const label = (status: string, ...messages: (string | undefined)[]) =>
