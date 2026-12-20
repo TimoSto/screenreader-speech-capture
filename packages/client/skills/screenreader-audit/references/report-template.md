@@ -12,10 +12,10 @@ count of findings per severity>
 
 ## Steps
 ### 1. <action> — PASS | FAIL | UNCLEAR | OPEN | NOT RUN
-- Input: <the move (route, or Tab route) and its `press <keys>` with the number of presses, or the MCP tool for typing; note a `browser_click` used to get past a keyboard failure>
+- Input: <the move (route, or Tab route) and its `press <keys>` with the number of presses, or `fill` for typing; note a Playwright `click` used to get past a keyboard failure>
 - Expected: <the announcement from the agreed plan> (<outcome it follows from, and the outcome's source>)
 - Heard (seq 41-44; capture status, if captured: silent | no-speech | timeout): "<exact text from the bridge>"
-- Evidence: <DOM/snapshot detail from MCP, e.g. button has no accessible name>
+- Evidence: <DOM/snapshot detail from the Playwright CLI, e.g. button has no accessible name>
 - Findings: <F1, F2, or none>
 
 ## Page findings

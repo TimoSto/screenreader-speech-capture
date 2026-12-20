@@ -10,7 +10,7 @@ terminal.
 **A key that only moves or reads** (`Tab`, arrows, screen reader commands): focus and key.
 
 ```bash
-screenreader-speech-capture-client focus && screenreader-speech-capture-client press Tab --expect mcp --capture --settle 500 --json
+screenreader-speech-capture-client focus --target playwright && screenreader-speech-capture-client press Tab --expect playwright --capture --settle 500 --json
 ```
 
 If the speech names the browser's menu, toolbar, tabs or address bar,
@@ -23,7 +23,7 @@ is only known once the key is sent.
 when the screen reader names the control.
 
 ```bash
-screenreader-speech-capture-client focus && screenreader-speech-capture-client press Insert+Tab --expect mcp --capture --settle 500 --json | grep -F '<name to role>' && screenreader-speech-capture-client press Enter --expect mcp --capture --settle 500 --json
+screenreader-speech-capture-client focus --target playwright && screenreader-speech-capture-client press Insert+Tab --expect playwright --capture --settle 500 --json | grep -F '<name to role>' && screenreader-speech-capture-client press Enter --expect playwright --capture --settle 500 --json
 ```
 
 For `<name to role>`, copy what the screen reader said for the control, from its name through its

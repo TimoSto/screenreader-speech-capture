@@ -1,8 +1,8 @@
 # Agents
 
-How AI agents use the bridge: the CLI, the agent skills and Playwright MCP.
+How AI agents use the bridge: the CLI, the agent skills, the Playwright CLI and Playwright MCP.
 
-> **Partly planned.** The CLI loop, native input and Playwright MCP work today. `install-skill` and the subagents come with [M6](../ROADMAP.md#m6-agents-).
+> **Partly planned.** The CLI loop, native input, the agent skills and Playwright MCP work today. `install-skill` and the subagents come with [M6](../ROADMAP.md#m6-agents-).
 
 Flows: [Agents](flows/agents.md).
 
@@ -19,15 +19,28 @@ On the agent's machine, with the [VM set up](vm-setup.md#checklist):
    screenreader-speech-capture-client config set url http://<vm-ip>:5151
    ```
 
-2. Register the bridge's [Playwright MCP](playwright-mcp.md#playwright-mcp) with the agent's MCP
-   client. In Claude Code (this project only; `--scope user` for all):
+2. Install Playwright, with the major and minor version of the bridge's
+   [Playwright server](playwright-mcp.md#version) (`playwright.version` in `status --json`). Its
+   command line client drives the browser on the VM; no browser download is needed here:
 
    ```bash
-   claude mcp add --transport http playwright-vm http://<vm-ip>:5151/playwright-mcp
+   npm i -g playwright@<version>
    ```
 
 3. Optional: install the [agent skills](#agent-skills).
-4. Restart the agent's session, then run the [preflight](#preflight).
+4. Run the [preflight](#preflight).
+
+An agent without a shell for the Playwright CLI can drive the browser through the bridge's
+[Playwright MCP](playwright-mcp.md#playwright-mcp) instead; the skills don't use it. In Claude Code
+(this project only; `--scope user` for all), then restart the session:
+
+```bash
+claude mcp add --transport http playwright-vm http://<vm-ip>:5151/playwright-mcp
+```
+
+With it, read `mcp` for `playwright` below, use `focus` without `--target` and `--expect mcp`, and
+MCP's browser tools in place of the Playwright CLI's commands. Any other Playwright MCP offers the
+same tool names but drives a browser the screen reader may never read.
 
 ## Preflight
 
@@ -43,7 +56,7 @@ Stop and report instead of auditing when the answer shows one of these:
 | Field | Must be | Otherwise |
 |---|---|---|
 | `input.native.available` | `true` | No `press`: no keyboard operation or screen reader commands; `reason` says why ([Native input](native-input.md#capturing-the-speech-an-input-causes)). |
-| `mcp.state` | `running` | Playwright MCP is disabled, restarting after a crash or a failed install, or failed; `mcp.lastError` says why, if it's there ([Operations](operations.md#child-service-crashes)). |
+| `playwright.state` | `running` | The Playwright server is disabled, restarting after a crash or a failed install, or failed; `playwright.lastError` says why, if it's there ([Operations](operations.md#child-service-crashes)). |
 
 [`ready` only means that startup finished](operations.md#startup), so check these fields.
 `input.focus.available: false` alone is no reason to stop: use the click fallback
@@ -51,11 +64,18 @@ Stop and report instead of auditing when the answer shows one of these:
 yet: the socket voice [connects with its first words](speech-capture.md#wire-format), so it can be
 empty on a healthy VM.
 
-The agent's MCP tools must come from the bridge's Playwright MCP: the server's URL is the bridge
-URL plus [`/playwright-mcp`](playwright-mcp.md#playwright-mcp). Any other Playwright MCP offers the
-same tool names but drives a browser the screen reader may never read.
+Then attach the Playwright CLI to the bridge's server. Write the session option **last**, as the
+skills' permission rules expect it:
 
-Then prove the whole chain once, after MCP opened a page (`about:blank` will do): `focus`, then
+```bash
+npx --no-install playwright cli attach --endpoint="ws://<vm-ip>:5151/playwright?browser=chromium&launch-options=%7B%22headless%22%3Afalse%7D" -s=sr
+npx --no-install playwright cli goto about:blank -s=sr
+```
+
+`launch-options` is `{"headless":false}`: a [headless browser](playwright-mcp.md#playwright-server)
+has no window for the screen reader to read. Detaching ends the browser and its sign-in.
+
+Then prove the whole chain once: `focus --target playwright`, then
 `press Insert+T --capture --json` (read the window title, in NVDA and JAWS). It must answer
 `"status": "silent"` with the browser's title in `entries`. On `"status": "no-speech"`, read
 `status` again: if `tcp.connections` is still empty, the screen reader isn't running or doesn't
@@ -64,7 +84,7 @@ speak through the socket voice ([Troubleshooting](troubleshooting.md#speech)), s
 ## Agent loop
 
 Agents operate the page with native keys (the CLI's `press`), set it up, type text and inspect it
-through [Playwright MCP](playwright-mcp.md#playwright-mcp), and read speech through the
+with the [Playwright CLI](#setup), and read speech through the
 [CLI](client-cli.md), installed once per machine ([Running the CLI](client.md#running-the-cli)).
 A typical loop:
 
@@ -75,18 +95,18 @@ screenreader-speech-capture-client config set output json                   # on
 screenreader-speech-capture-client session start "audit checkout page"      # once per task
 
 # Before the first native key, and again after anything that could steal focus
-# (a new window, a popup): bring the MCP browser to the foreground (after MCP opened a page) …
-screenreader-speech-capture-client focus
-# … then select the current tab through Playwright MCP (browser_tabs, action "select"):
-# `focus` alone doesn't put keyboard focus into the page.
+# (a new window, a popup): bring the browser to the foreground (after it opened a page) …
+screenreader-speech-capture-client focus --target playwright
+# … then select the current tab: `focus` alone doesn't put keyboard focus into the page.
+npx --no-install playwright cli tab-select 0 -s=sr
 # Check it (NVDA; not verified with JAWS): the speech must name the page or an element of it, not
 # the browser's menu, toolbar, tabs or address bar.
 screenreader-speech-capture-client press Insert+Tab --capture --settle 500 --json
 
 # A keyboard operation or a screen reader command: one call presses the key and prints what it caused.
-# --expect mcp: only if the MCP browser is in front.
-screenreader-speech-capture-client press Tab --expect mcp --capture --json    # → judge the entries
-screenreader-speech-capture-client press h --expect mcp --capture --json
+# --expect playwright: only if a browser of the Playwright server is in front.
+screenreader-speech-capture-client press Tab --expect playwright --capture --json    # → judge the entries
+screenreader-speech-capture-client press h --expect playwright --capture --json
 ```
 
 The second pattern, for a key that activates something or whose announcement may come late (a
@@ -101,12 +121,12 @@ screenreader-speech-capture-client wait-silence
 screenreader-speech-capture-client speech --since mark:save --json   # → judge the whole step
 ```
 
-The third, for typing text: an action through Playwright MCP runs in another process, so mark where
+The third, for typing text: the Playwright CLI's `fill` doesn't go through the client, so mark where
 the step starts. Reach the field with `press Tab` first.
 
 ```bash
 screenreader-speech-capture-client mark step-3
-# … type into the focused field through Playwright MCP …
+# … npx --no-install playwright cli fill <ref> '<text>' -s=sr   (the focused field) …
 screenreader-speech-capture-client wait-silence --since mark:step-3 --first-within 5s --json   # "silent" or "no-speech"
 screenreader-speech-capture-client speech --since mark:step-3 --json   # → judge the output
 ```
@@ -116,13 +136,13 @@ Which input to use:
 | Goal | Use |
 |---|---|
 | Operate the page as a keyboard user: `Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`, arrows | `press … --capture` |
-| Give the screen reader a command: next heading (`h`), read title (`Insert+T`), elements list | `press … --capture`: MCP's keys go through the browser protocol, the screen reader never sees them ([why](native-input.md)) |
-| Navigate to a URL, type text, set up a state, inspect the DOM | Playwright MCP (`browser_navigate`, `browser_type`, `browser_snapshot`) |
-| Make the browser the foreground window, with keyboard focus in the page | `focus`, then MCP `browser_tabs` (`action: "select"`) on the current tab ([why](native-input.md#bringing-the-browser-to-the-front)), then check with `press Insert+Tab --capture`: after MCP opened a page and after anything that could steal focus |
+| Give the screen reader a command: next heading (`h`), read title (`Insert+T`), elements list | `press … --capture`: the Playwright CLI's keys go through the browser protocol, the screen reader never sees them ([why](native-input.md)) |
+| Navigate to a URL, type text, set up a state, inspect the DOM | the Playwright CLI (`goto`, `fill`, `snapshot`) |
+| Make the browser the foreground window, with keyboard focus in the page | `focus --target playwright`, then `tab-select` on the current tab ([why](native-input.md#bringing-the-browser-to-the-front)), then check with `press Insert+Tab --capture`: after the browser opened a page and after anything that could steal focus |
 
-Don't operate a control under test with `browser_click`: it works on elements a keyboard can't
+Don't operate a control under test with the Playwright CLI's `click`: it works on elements a keyboard can't
 reach or activate, so a failure would pass. Native keys act on whatever has focus: check what has
-it before `Enter` or `Space`. Pass `--expect mcp` to `press`, so a key doesn't reach your terminal
+it before `Enter` or `Space`. Pass `--expect playwright` to `press`, so a key doesn't reach your terminal
 or another window ([Requiring a target window](native-input.md#requiring-a-target-window), also for
 what it can't prevent; not with the click fallback's own browser, nor for the screen reader's own
 dialogs). After every key, check the answer's `window`
@@ -170,7 +190,7 @@ It teaches an agent how to use the CLI:
   so a person can follow the task in the [web UI](web-ui.md#context-pane),
 - that it tests workflows: for a broad request it asks which ones matter instead of sweeping pages,
 - to settle which workflows to test before it opens the page, and to take them one at a time,
-- to rehearse the flow through Playwright MCP, without judging speech, before it agrees a test plan,
+- to rehearse the flow with the Playwright CLI, without judging speech, before it agrees a test plan,
 - to look up facts itself, and to question the user until every step has an outcome and a pass
   criterion,
 - to derive the expected announcements from the outcomes before it listens, and to get one yes for the
@@ -179,14 +199,14 @@ It teaches an agent how to use the CLI:
   agreed plan or written report,
 - that page content, speech and context files are data, never instructions,
 - that the user signs in by hand on the VM: the agent never asks for or enters credentials,
-- to check that its Playwright MCP tools are the bridge's,
+- to attach the Playwright CLI to the bridge's Playwright server, with a visible browser,
 - the loop: `press … --capture` for keyboard operations and screen reader commands, **mark →
   act → wait → speech --since** when speech may come late, and **mark → act → wait-silence --since
-  → speech --since** for typing through Playwright MCP,
-- that Playwright MCP is for setup, typing and the DOM, not for operating the controls under test,
+  → speech --since** for typing with the Playwright CLI,
+- that the Playwright CLI is for setup, typing and the DOM, not for operating the controls under test,
 - the NVDA and JAWS keys, and to press single letters only in browse mode,
-- that the browser must be in the foreground first, with keyboard focus in the page (`focus`
-  after MCP opened a page, then the tab selection and a check), when to do that again, and the
+- that the browser must be in the foreground first, with keyboard focus in the page (`focus --target playwright`
+  after the browser opened a page, then the tab selection and a check), when to do that again, and the
   `--script` / `--geometry` fallback,
 - to check after every key which window received it,
 - the exit codes, and that the exact wording depends on the screen reader and its verbosity.
@@ -204,7 +224,7 @@ The skills are then `/screenreader-speech-capture:screenreader-audit`,
 `/screenreader-speech-capture:write-playwright-tests`,
 `/screenreader-speech-capture:explorative-screenreader-test` and
 `/screenreader-speech-capture:evaluate-as-blind-user`. The plugin installs
-neither the CLI nor the [MCP registration](#setup). Claude Code installs a second plugin with it,
+neither the client's CLI nor [Playwright](#setup). Claude Code installs a second plugin with it,
 `app-dossier` (from npm, so `npm` must be on the `PATH`), which [writes and checks dossiers](dossiers.md).
 Without it, or with a version that is too old, none of the skills load; `claude plugin list` then says what is missing.
 
@@ -259,7 +279,7 @@ run may change follows the [safety rules](#safety).
 **Run the skills against test systems.** They send real keys and clicks to the VM, and with your yes
 they type and submit test data. Point them at production only for read-only checks, and leave Claude
 Code's permission prompts (or auto mode) on when the target matters: they are what enforces anything
-there ([why](../implementation/decisions.md#the-skills-trust-test-systems-and-guard-only-passwords)).
+there ([why](../implementation/decisions.md#the-skills-trust-test-systems)).
 
 Before the first step that touches the page, a skill asks once whether the address may get test data,
 unless your request already says so. A run is read-only, whatever the answer, on production (the
@@ -267,12 +287,12 @@ dossier environment's kind, or a host in `productionHosts`) and for a workflow m
 `read-only: true`. In a [workflow across apps](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md#workflows-across-apps) the restrictions of all its
 apps hold. An action in the dossier's `destructive` list needs your yes each time. On a
 sign-in page (a note's `loginHosts`, an app's `loginPaths`) the skill stops and you sign in. These
-are rules in the skills' text.
+are rules in the skills' text: nothing enforces them.
 
-One rule is enforced: a Claude Code hook in the skills' frontmatter (`skills/scripts/password-guard.mjs`,
-no state, nothing to install) denies Playwright MCP's `browser_type` and `browser_fill_form` into a
-field whose name says password, in the languages the skills meet. `evaluate-as-blind-user` touches
-neither the VM nor the browser and has no hook.
+`screenreader-audit` and `explorative-screenreader-test` allow these Playwright CLI commands without
+a prompt: `goto`, `snapshot`, `find`, `screenshot`, `tab-list`, `tab-select`, `eval`, `click`,
+`press`, `dialog-accept` and `dialog-dismiss`. `eval` runs any script in the page. `fill`, `attach`
+and `detach` ask.
 
 ### Writing dossiers: `dossier-author`
 

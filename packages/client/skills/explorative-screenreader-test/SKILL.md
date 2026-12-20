@@ -5,7 +5,7 @@ description: |-
 
   Skip for checking a page or running workflows against a plan (screenreader-audit), writing a dossier with the user (dossier-author), writing Playwright tests (write-playwright-tests), and VoiceOver, TalkBack or Orca.
 argument-hint: '[page-url] [dossier-folder app page]'
-allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client status:*), Bash(screenreader-speech-capture-client config get:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client text:*), Bash(screenreader-speech-capture-client wait:*), Bash(screenreader-speech-capture-client wait-silence:*), Bash(screenreader-speech-capture-client tail:*), Bash(screenreader-speech-capture-client session list:*), Bash(app-dossier validate:*), Bash(app-dossier format:*), Bash(screenreader-speech-capture-client session start:*), Bash(screenreader-speech-capture-client session end:*), Bash(screenreader-speech-capture-client mark:*), Bash(screenreader-speech-capture-client press:*), Bash(screenreader-speech-capture-client click:*), Bash(screenreader-speech-capture-client focus:*), mcp__playwright-vm__browser_snapshot, mcp__playwright-vm__browser_navigate, mcp__playwright-vm__browser_evaluate, mcp__playwright-vm__browser_tabs, mcp__playwright-vm__browser_take_screenshot, mcp__playwright-vm__browser_wait_for, mcp__playwright-vm__browser_click, mcp__playwright-vm__browser_press_key, mcp__playwright-vm__browser_handle_dialog
+allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client status:*), Bash(screenreader-speech-capture-client config get:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client text:*), Bash(screenreader-speech-capture-client wait:*), Bash(screenreader-speech-capture-client wait-silence:*), Bash(screenreader-speech-capture-client tail:*), Bash(screenreader-speech-capture-client session list:*), Bash(app-dossier validate:*), Bash(app-dossier format:*), Bash(screenreader-speech-capture-client session start:*), Bash(screenreader-speech-capture-client session end:*), Bash(screenreader-speech-capture-client mark:*), Bash(screenreader-speech-capture-client press:*), Bash(screenreader-speech-capture-client click:*), Bash(screenreader-speech-capture-client focus:*), Bash(npx --no-install playwright cli goto:*), Bash(npx --no-install playwright cli snapshot:*), Bash(npx --no-install playwright cli find:*), Bash(npx --no-install playwright cli screenshot:*), Bash(npx --no-install playwright cli tab-list:*), Bash(npx --no-install playwright cli tab-select:*), Bash(npx --no-install playwright cli eval:*), Bash(npx --no-install playwright cli click:*), Bash(npx --no-install playwright cli press:*), Bash(npx --no-install playwright cli dialog-accept:*), Bash(npx --no-install playwright cli dialog-dismiss:*)
 hooks:
   Stop:
     - hooks:
@@ -21,13 +21,6 @@ hooks:
           args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
           async: true
           timeout: 15
-  PreToolUse:
-    - matcher: 'mcp__.*__browser_(type|fill_form)'
-      hooks:
-        - type: command
-          command: node
-          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/password-guard.mjs']
-          timeout: 10
 ---
 
 # Exploring a page by ear
@@ -57,7 +50,7 @@ These hold for the whole task. After a context compaction, read a reference agai
 - **Act only within the run's depth** ([depth](references/exploring.md#depth)). It is set in Step 2 and
   only the user can widen it.
 - One thing drives the screen reader at a time: one session, one browser in front.
-- Don't change the bridge config, install packages, or touch the user's MCP or CLI settings without
+- Don't change the bridge config, install packages, or touch the user's CLI settings without
   asking.
 - **The dossier folder is shared.** You add new `draft: true` workflows and entries in `questions.md`
   (create it if the app has none), nothing else. Speech, addresses, test data and names of real people stay out of it.
@@ -65,7 +58,8 @@ These hold for the whole task. After a context compaction, read a reference agai
 ## Step 0: Preflight
 
 Follow [the preflight checks](../references/preflight.md) (read them first) and prove the whole chain:
-a broken setup makes every silence look like the page.
+a broken setup makes every silence look like the page. The browser is driven with
+the Playwright CLI: read [using the browser](../references/browser.md) before the first command.
 
 ## Step 1: Find the starting point
 
@@ -142,7 +136,7 @@ the depth didn't allow it, and the reason is noted.
    [proposals](references/report-template.md#proposals) says, and the open points into `questions.md`.
    Run `app-dossier validate '<folder>' --json` until it says `valid`. Then read your files once more
    for speech, addresses, test data and names from the tree, and take them out.
-4. In the chat: the outline in two or three lines, the tasks explored, the files you wrote, the data you
+4. `detach`, unless the user wants the browser kept. In the chat: the outline in two or three lines, the tasks explored, the files you wrote, the data you
    created, what you heard that someone should look at, and where the report is. Say that a person
    accepts a draft by deleting its `draft: true` line, that `screenreader-audit` can then test it, and
    that `dossier-author` can start a dossier from the report. Leave committing and sharing to the user.

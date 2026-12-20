@@ -8,7 +8,7 @@ entry's `seq`.
 **Move or read** (`Tab`, `Shift+Tab`, arrows, screen reader commands):
 
 ```bash
-screenreader-speech-capture-client press Tab --expect mcp --capture --json
+screenreader-speech-capture-client press Tab --expect playwright --capture --json
 # → {"status": "silent", "entries": [{"seq": 4712, "text": "Email, edit, required", …}],
 #    "window": {"title": "Sign up - Google Chrome", "pid": 4242}, …}
 ```
@@ -24,7 +24,7 @@ sequence (`press h h Insert+Down`), one argument with `+` a chord.
 control). One call instead of a `press` per key:
 
 ```bash
-screenreader-speech-capture-client walk h --until 'Payment' --words --max 15 --expect mcp --json
+screenreader-speech-capture-client walk h --until 'Payment' --words --max 15 --expect playwright --json
 # → {"walked": true, "steps": [{"text": "Delivery, heading, level 2", "startSeq": 4730, …},
 #    {"text": "Payment, heading, level 2", "startSeq": 4733, …}]}
 ```
@@ -39,7 +39,7 @@ the first step that says `--until` (case ignored; `--words` for whole words, `--
   anything else that acts: those are one `press` each, with a marker.
 - **Letter keys only in browse mode** (JAWS: virtual cursor). In focus mode a walk types its letter
   again and again: [browse mode and focus mode](screen-reader-keys.md#browse-mode-and-focus-mode).
-- **Always `--expect mcp`**: it checks the window before every key.
+- **Always `--expect playwright`**: it checks the window before every key.
 - A walk can't tell that it wrapped around or left the page for the browser's own controls: read the
   steps before you go on, and keep `--max` small near a control that must not be reached.
 
@@ -48,7 +48,7 @@ error, a toast, a page load). Mark first, so you can read again without pressing
 
 ```bash
 screenreader-speech-capture-client mark step-4
-screenreader-speech-capture-client press Enter --expect mcp --capture --json   # the immediate speech
+screenreader-speech-capture-client press Enter --expect playwright --capture --json   # the immediate speech
 screenreader-speech-capture-client wait 'saved' --since mark:step-4 --normalize --timeout 15000 --json   # the expected announcement
 screenreader-speech-capture-client wait-silence --json                     # let the rest finish; exit 1 = speech didn't pause
 screenreader-speech-capture-client speech --since mark:step-4 --json       # everything the step said: judge this
@@ -60,12 +60,13 @@ disagree: quick keys move the screen reader's reading position, which `Enter` ac
 the page's focus, which `Tab` goes on from. Near such an action, reach the control with `Tab` so both
 name it.
 
-**Type text** (Playwright MCP; also for setting up a state). Reach the field with `press Tab`, then
-`browser_type` into that same field, with `submit` off: `Enter` is a step of its own.
+**Type text** (the Playwright CLI; also for setting up a state). Reach the field with `press Tab`,
+then `fill <ref> '<text>'` that same field ([using the browser](browser.md)), without `--submit`:
+`Enter` is a step of its own.
 
 ```bash
-screenreader-speech-capture-client mark step-3                             # before the action: MCP runs in another process
-# … MCP browser_type …
+screenreader-speech-capture-client mark step-3                             # before the action: fill doesn't go through the client
+# … fill …
 screenreader-speech-capture-client wait-silence --since mark:step-3 --first-within 5000 --json
 screenreader-speech-capture-client speech --since mark:step-3 --json
 ```
@@ -92,7 +93,7 @@ load first, then press `Control` to stop the speech and `Control+Home` to start 
 **Speech starting with "Claude needs you"** is this plugin's desktop notification, if you run on the same
 machine as the screen reader. It isn't the page's speech: don't judge it.
 
-**The keyboard is part of the test.** Don't operate a control under test with `browser_click` or
-`browser_press_key`: a `div` with only a click handler works that way and fails every keyboard
+**The keyboard is part of the test.** Don't operate a control under test with the Playwright CLI's
+`click` or `press`: a `div` with only a click handler works that way and fails every keyboard
 user. If the keyboard can't reach or activate a control, the step fails. You may then click it to
 reach the next step; say so in the report.

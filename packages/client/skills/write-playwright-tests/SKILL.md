@@ -21,13 +21,6 @@ hooks:
           args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
           async: true
           timeout: 15
-  PreToolUse:
-    - matcher: 'mcp__.*__browser_(type|fill_form)'
-      hooks:
-        - type: command
-          command: node
-          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/password-guard.mjs']
-          timeout: 10
 ---
 
 # Writing screen reader tests from an audit

@@ -76,8 +76,8 @@ are the count.
 
 ### Typing into the find dialog
 
-The find dialog is the screen reader's own window ("Find", NVDA German "Suchen"), so `browser_type`
-can't reach it, and `press --expect mcp` refuses to send keys to it. Type there only with the user's
+The find dialog is the screen reader's own window ("Find", NVDA German "Suchen"), so `fill`
+can't reach it, and `press --expect playwright` refuses to send keys to it. Type there only with the user's
 yes for this move, given with the plan:
 
 1. Open it with `press … --capture` (no `--expect`) and check that the speech and `window` name the

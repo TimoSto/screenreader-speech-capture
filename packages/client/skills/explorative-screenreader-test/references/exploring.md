@@ -54,7 +54,7 @@ loaded. Walk one key at a time with [`client walk`](../../references/speech.md),
    with table navigation, to hear the headers.
 5. **Form fields**, the form field key.
 6. **Tab**, through the focusable elements. `Control+Home` moves the reading position, not the page's
-   focus, and the first `Tab` can skip the first control. So start on a freshly loaded page (`browser_navigate` to the same address, wait for silence, `Control`),
+   focus, and the first `Tab` can skip the first control. So start on a freshly loaded page (`goto` the same address, wait for silence, `Control`),
 and check
    that the first stop is the first control the screenshot shows; if not, `Shift+Tab` back to it and
    note that.
@@ -63,11 +63,11 @@ A walk ends when the speech repeats its first stop, after 40 presses, when the s
 there is no next one (NVDA "no next …"; JAWS wraps to the top), or when `Tab` leaves the page for the
 browser's own controls (a tab strip, a toolbar button: the window stays the same).
 
-- **A letter key, NVDA:** `walk h --until 'no next heading' --max 40 --expect mcp --json`, with the words of
+- **A letter key, NVDA:** `walk h --until 'no next heading' --max 40 --expect playwright --json`, with the words of
   [its program language](../../references/screen-reader-phrasing.md). `end-not-reached` then means
   the page has more than 40.
-- **A letter key, JAWS**, which says no end: `walk h --max 40 --expect mcp --json`, and cut the steps where they repeat.
-- **`Tab`:** `walk Tab --max 10 --expect mcp --json`, again only while the last steps are still on the page and new. A
+- **A letter key, JAWS**, which says no end: `walk h --max 40 --expect playwright --json`, and cut the steps where they repeat.
+- **`Tab`:** `walk Tab --max 10 --expect playwright --json`, again only while the last steps are still on the page and new. A
   walk doesn't stop by itself at the browser's controls.
 
 After `Tab` left the page,
@@ -104,13 +104,13 @@ each step:
 2. **Move and read** with `press … --capture`; **activate** and **type** as
    [pressing keys and reading speech](../../references/speech.md) says, with a marker before, so late
    speech is caught.
-3. After every step whose outcome may go into a proposal, take a screenshot (`browser_take_screenshot`
-   without a `filename`: the bridge's browser saves on the VM, and a path on your side is refused):
+3. After every step whose outcome may go into a proposal, take a screenshot (`screenshot`,
+   [using the browser](../../references/browser.md)):
    **what happened** comes from what is visible, never from the speech or the tree. That includes where
    focus is after a `Tab`: the focus outline in the screenshot. Note the step for the report's *Task
    logs*: the move with its keys and number of presses, what is visible afterwards, the speech heard
    (with `seq`).
-   `browser_type` fills a field at once, so no typing echo is heard: `no-speech` after it is expected,
+   `fill` fills a field at once, so no typing echo is heard: `no-speech` after it is expected,
    not a finding.
 4. Keep going until the task's goal is reached or the depth stops you. Note where it stopped you.
 
