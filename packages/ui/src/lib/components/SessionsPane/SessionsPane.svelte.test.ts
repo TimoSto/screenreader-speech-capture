@@ -196,6 +196,13 @@ describe('SessionsPane', () => {
     expect(meta[1]).toContain('12 entries');
   });
 
+  // The row cuts the run and the id off, and ListItem cannot title its subtitle.
+  it('has the full meta line as its tooltip', async () => {
+    await render(SessionsPane, props());
+    const titles = [...document.querySelectorAll('.meta')].map((el) => el.getAttribute('title'));
+    expect(titles).toEqual(['agent-2026-11-12 · 4 s · 4 entries · #7', '7 s · 12 entries · #6']);
+  });
+
   it('toggles the header button between play and stop with the live session', async () => {
     await render(SessionsPane, props({ currentId: null }));
     expect(page.getByTitle('Start a session').elements()).toHaveLength(1);

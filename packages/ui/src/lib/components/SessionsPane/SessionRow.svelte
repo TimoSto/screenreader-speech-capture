@@ -19,7 +19,7 @@
 </script>
 
 {#snippet subtitle()}
-  <span class="meta">
+  <span class="meta" title={meta.line}>
     {#if live}<span class="dot"></span>{/if}
     <!-- Not colour alone: the icon and the word. The name says "failed" (aria-hidden here, as
          everything visible in the row). -->
