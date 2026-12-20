@@ -95,6 +95,19 @@ describe('TextToSocketParser', () => {
       expect(out).toEqual(['rejected:http']);
     });
 
+    it.each(['POST /', 'OPTIONS *'])('rejects a request whose first line is cut: %s…', (start) => {
+      const { out, parser, push } = setup('utf-8', 64);
+      push(`${start}${'a'.repeat(100)} HTTP/1.1\r\nHost: x\r\n\r\ninjected\r\n`);
+      parser.end();
+      expect(out).toEqual(['rejected:http']);
+    });
+
+    it('records a cut first line that is not a request', () => {
+      const { out, push } = setup('utf-8', 8);
+      push('OK button, pressed\r\n');
+      expect(out).toEqual(['cut:8', 'OK butto']);
+    });
+
     it('rejects a TLS record', () => {
       const { out, parser, push } = setup();
       push([0x16, 0x03, 0x01, 0x02, 0x00, 0x01, 0x00, 0x01, 0xfc, 0x03, 0x03]);

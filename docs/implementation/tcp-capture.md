@@ -55,8 +55,9 @@ Per connection, the `text-to-socket` parser:
    the voice header and not recorded. Otherwise it is speech, and `voice` stays `null`. The one
    exception is a connection that is not a voice at all: if it starts with a TLS record (bytes
    `0x16 0x03`) or its first line, without a header, is an HTTP request line
-   (`^[A-Z]+ \S+ HTTP/\d(\.\d)?$`, which includes `PRI * HTTP/2.0` and WebSocket handshakes), the
-   listener closes it without an answer and records nothing of it. That keeps a web page in the
+   (`^[A-Z]+ \S+ HTTP/\d(\.\d)?$`, which includes `PRI * HTTP/2.0` and WebSocket handshakes; for a
+   first line that was cut (step 5), a method and a path, `^[A-Z]+ [/*]`, since its `HTTP/…` never
+   arrives), the listener closes it without an answer and records nothing of it. That keeps a web page in the
    VM's browser from sending text to the port
    ([security](../usage/security.md#anyone-on-the-vm-can-fake-speech)). It logs one warning per
    remote address and minute, so a page can't flood the log. A header-less voice whose very first

@@ -19,6 +19,11 @@ const CR = 0x0d;
 const HEADER = /^voice=(\S.*)$/;
 /** The first line of an HTTP request (also `PRI * HTTP/2.0`, a WebSocket handshake's `GET`). */
 const HTTP_REQUEST_LINE = /^[A-Z]+ \S+ HTTP\/\d(\.\d)?$/;
+/**
+ * The same line cut before its `HTTP/…` could arrive: a method and a path (or `*`). A browser
+ * sends a URL of any length, so a long one must not get past {@link HTTP_REQUEST_LINE}.
+ */
+const CUT_HTTP_REQUEST_LINE = /^[A-Z]+ [/*]/;
 /** A TLS record: handshake (0x16), then the major version 3. */
 const TLS_RECORD = [0x16, 0x03];
 
@@ -94,8 +99,7 @@ export class TextToSocketParser {
     }
     this.#pending.push(bytes.subarray(0, room));
     this.#pendingBytes += room;
-    this.#events.lineCut(this.#maxLineBytes);
-    this.#emit();
+    this.#emit(true);
     this.#discarding = true;
   }
 
@@ -107,7 +111,8 @@ export class TextToSocketParser {
     this.#emit();
   }
 
-  #emit(): void {
+  /** `cut`: the line was longer than `maxLineBytes`, and this is its start. */
+  #emit(cut = false): void {
     let bytes = Buffer.concat(this.#pending, this.#pendingBytes);
     this.#pending = [];
     this.#pendingBytes = 0;
@@ -119,13 +124,15 @@ export class TextToSocketParser {
 
     const header = isFirst ? HEADER.exec(text) : null;
     if (header) {
+      if (cut) this.#events.lineCut(this.#maxLineBytes);
       this.#events.header(header[1]!.trim());
       return;
     }
-    if (isFirst && HTTP_REQUEST_LINE.test(text)) {
+    if (isFirst && (cut ? CUT_HTTP_REQUEST_LINE : HTTP_REQUEST_LINE).test(text)) {
       this.#reject('http');
       return;
     }
+    if (cut) this.#events.lineCut(this.#maxLineBytes);
     if (text.trim() === '') return;
     this.#events.line(text);
   }
