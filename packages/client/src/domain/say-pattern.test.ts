@@ -96,6 +96,10 @@ describe('count and find', () => {
     expect(normalized('x').count('')).toBe(0);
   });
 
+  it('ends on an empty match before a character of two code units', () => {
+    expect(normalized(/x*/u).count('a😀')).toBe(3);
+  });
+
   it('counts an empty match once per place', () => {
     expect(normalized(/(?:)/).count('ab')).toBe(3);
   });
