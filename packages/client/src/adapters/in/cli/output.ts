@@ -165,7 +165,10 @@ const bridgeStatusEntries = {
   input: v.pipe(
     v.object({
       native: v.pipe(InputAvailabilityOutput, v.description('`press`, `click`.')),
-      focus: v.pipe(InputAvailabilityOutput, v.description('`focus` without options.')),
+      focus: v.pipe(
+        InputAvailabilityOutput,
+        v.description('`focus` without --script and --geometry.'),
+      ),
       guardKeys: v.pipe(
         v.boolean(),
         v.description(
@@ -405,7 +408,7 @@ export const CLI_OUTPUT = {
       window: v.pipe(
         v.object({ title: v.string(), pid: v.number() }),
         v.description(
-          "Without options: Playwright MCP's browser window the bridge brought forward.",
+          'Without --script and --geometry: the browser window the bridge brought forward.',
         ),
       ),
     }),

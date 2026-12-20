@@ -37,6 +37,7 @@ export const OPTIONS = {
   until: { type: 'string' },
   words: { type: 'boolean' },
   expect: { type: 'string' },
+  target: { type: 'string' },
   'no-mark': { type: 'boolean' },
   error: { type: 'boolean' },
   capture: { type: 'boolean' },

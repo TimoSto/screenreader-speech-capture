@@ -1,5 +1,6 @@
 import type { CallOptions } from '../../../domain/call-options.js';
 import type {
+  BrowserTarget,
   ElementBox,
   ExpectedTarget,
   FocusedWindow,
@@ -181,9 +182,12 @@ export interface NativeInput {
    */
   bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null>;
   /**
-   * Brings Playwright MCP's browser window to the front. Rejects with
-   * `BridgeHttpError` `NOT_FOUND` (MCP not running, or no browser yet), `INPUT_DISABLED` or
-   * `FOCUS_FAILED`.
+   * Brings the front-most window of a browser the bridge started to the front: Playwright MCP's
+   * (`mcp`) or the Playwright server's (`playwright`, which any client of the server shares).
+   * Rejects with `BridgeHttpError` `NOT_FOUND` (that service isn't running, or has no browser
+   * yet), `INPUT_DISABLED` or `FOCUS_FAILED`.
    */
+  focusBrowser(target: BrowserTarget, options?: CallOptions): Promise<FocusedWindow>;
+  /** `focusBrowser('mcp')`. */
   focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow>;
 }

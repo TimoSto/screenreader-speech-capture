@@ -76,7 +76,7 @@ example. To bound the call, [cancel](#cancelling) it.
 ## Cancelling
 
 Every function that talks to the bridge takes a `signal` (an `AbortSignal`) in its options;
-`deleteSession`, `sessions`, `mark`, `status`, `bringToFront` and `focusMcpBrowser` take
+`deleteSession`, `sessions`, `mark`, `status`, `bringToFront`, `focusBrowser` and `focusMcpBrowser` take
 `{ signal }` as an extra last argument. When it aborts, the call ends at once and rejects with the
 signal's reason:
 
@@ -111,7 +111,8 @@ await sr.waitForOutput('Saved', { timeout: 30_000, signal: AbortSignal.timeout(4
 | `findMarker(label, { session? })` | `SpeechEntry \| undefined` | The newest marker with this label, in `session` (an id, `'current'` or `'active'`) or in all entries. For a step marked in another process. `undefined` if there is none, also when it was dropped or cleared. |
 | `setFocus(page, { target?, reload? })` | `void` | Make the page's browser window the OS foreground window. Without `target`, the bridge brings it forward if it started the browser (`bringToFront`), then the page's own `bringToFront()` (if it has one) moves the keyboard focus into it; otherwise, and with `target`, a native click (on the title bar, or the centre of the `target` locator). With `reload: true` (not with `target`) the click goes to the top-left corner of the page content and the page is reloaded, as the fixture does. See [Native input](native-input.md). |
 | `bringToFront(page)` | `{ title, pid } \| null` | Ask the bridge to bring the page's window to the front, found by a marker in `document.title` ([how](native-input.md#bringing-the-browser-to-the-front)). `null` when the bridge can't (a browser it didn't start, not on Windows). Throws `BridgeHttpError` `FOCUS_FAILED` when Windows refused. |
-| `focusMcpBrowser()` | `{ title, pid }` | Bring Playwright MCP's browser window to the front. `NOT_FOUND` before MCP opened its browser. |
+| `focusBrowser(target)` | `{ title, pid }` | Bring the front-most window of a [browser the bridge started](native-input.md#bringing-the-browser-to-the-front) to the front: `'mcp'` (Playwright MCP's) or `'playwright'` (the Playwright server's). `NOT_FOUND` before that browser is open. |
+| `focusMcpBrowser()` | `{ title, pid }` | `focusBrowser('mcp')`. |
 | `focusWindow(geometry, { button?, mark? })` | `{ point, window? }` | `setFocus` for a browser you have no page of: `geometry` is what evaluating `READ_GEOMETRY_SCRIPT` (exported) in its page returned. Clicks the middle of the title bar and returns that `point`. `FocusError` if `geometry` isn't such a result, before anything is sent. The CLI's `focus --geometry`. |
 | `recordFocusWindow(geometry, { button?, mark?, firstWithin?, quietFor?, timeout?, settle? })` | `{ point, status, entries, text, truncated, startSeq, window? }` | `focusWindow` plus the speech the click caused, like `recordClick`. Its `SpeechTimeoutError` has the `point` too. |
 | `click({ x, y }, { button?, mark? })` | `{ window? }` | Native click at screen coordinates in physical pixels, [marked in the speech log](native-input.md#markers-in-the-speech-log) unless `mark: false`. `window` is the [window that was in front](native-input.md#which-window-received-the-input) before it. |

@@ -1,5 +1,6 @@
 import { CAPTURE_DEFAULTS } from '../../domain/capture-defaults.js';
 import {
+  type BrowserTarget,
   clickPoint,
   contentCornerPoint,
   focusMarker,
@@ -124,8 +125,12 @@ export class NativeInputService implements NativeInput {
     return { ...(await this.recordClick(point, options)), point };
   }
 
+  async focusBrowser(target: BrowserTarget, options?: CallOptions): Promise<FocusedWindow> {
+    return this.#deps.api.focusWindow({ target }, options);
+  }
+
   async focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow> {
-    return this.#deps.api.focusWindow({ target: 'mcp' }, options);
+    return this.focusBrowser('mcp', options);
   }
 
   async bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {

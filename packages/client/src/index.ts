@@ -50,6 +50,7 @@ export type {
 } from './application/ports/in/native-input.js';
 export {
   type ElementBox,
+  type BrowserTarget,
   type ExpectedTarget,
   type FocusedWindow,
   type ForegroundWindow,
