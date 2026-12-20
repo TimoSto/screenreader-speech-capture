@@ -173,7 +173,7 @@ const compositionDynamicImport = {
     'The composition root loads nothing at run time: load an optional module in its adapter (adapters/common/optional).',
 };
 const decideInAnAdapter =
-  'The composition root does not look at the process: read it in an adapter (the machine in adapters/out/platform, the console in adapters/out/terminal).';
+  'The composition root does not look at the process or the machine: read it in an adapter (the machine in adapters/out/platform, the console in adapters/out/terminal).';
 /** `process`, by name and through the objects that hold it. */
 /** @type {Record<string, [string, ...unknown[]]>} */
 const compositionGlobals = {
