@@ -10,13 +10,10 @@ is newer: see [Changes from web-ui.md](#changes-from-web-uimd). Written against 
 |---|---|
 | `DESIGN.md` | This spec: layout, components, states, behavior, API mapping. |
 | `tokens.css` | MD3 color roles (light / dark), type scale, shape, layout and behavior tokens as CSS variables. Use as-is in the app. |
-| `mockup/monitor.html` | Clickable mockup of the Monitor page. Open it in a browser or WebStorm's preview. Fake data, fake speech every few seconds. The **Mockup state** box (bottom left) or URL params (`?dark=1&voiceConnected=0&inputEnabled=0&mcpState=crashed&simulateSpeech=0`; `inputEnabled=0` shows the state after a `409 INPUT_DISABLED`) switch the bridge states. |
-| `mockup/design-system.html` | Tokens and component specimens. |
-| `monitor.png`, `monitor-dark-input-unavailable.png`, `design-system.png` | Screenshots: Monitor light, Monitor dark with native input unavailable, design system. |
-| `mockup/*.dc.html` | Source of the design canvas (needs the canvas runtime, not viewable on their own). `monitor.html` contains the same markup and logic. |
+| `monitor.png`, `monitor-dark-input-unavailable.png`, `design-system.png` | Screenshots of the mockup the design was drawn in: Monitor light, Monitor dark with native input unavailable, design system. |
+| `settings-themes.png` | The same for the color themes, with the contrast ratios. |
 
-The mockup is a reference, not code to copy: it is one HTML file with inline styles and a fake
-data layer. Build the real UI the way [the architecture](../architecture.md#the-web-ui-a-sveltekit-bff)
+The mockup itself is gone: the UI in `packages/ui` replaced it. Build the UI the way [the architecture](../architecture.md#the-web-ui-a-sveltekit-bff)
 describes: `packages/ui`, a SvelteKit BFF; the browser talks only to the BFF, the BFF calls the public
 API over loopback; core / adapters / stores / components layers.
 
@@ -26,8 +23,8 @@ API over loopback; core / adapters / stores / components layers.
   running) and `warning` (crashed, truncated). All roles are in `tokens.css`. Four themes
   (light, dark, high contrast, dark high contrast; the last two add 2px outlines, a thicker focus
   ring and a left edge on new log rows) are chosen on the Settings page (`data-theme` on `<html>`,
-  remembered in `localStorage`). The app starts light and ignores `prefers-color-scheme`. Mockup:
-  `mockup/settings.html` ([screenshot](settings-themes.png)), with the contrast ratios.
+  remembered in `localStorage`). The app starts light and ignores `prefers-color-scheme`
+  ([screenshot](settings-themes.png), with the contrast ratios).
 - **Tokens:** names follow @material/web (`--md-sys-color-*`, `--md-sys-typescale-*`, `--md-sys-shape-corner-*`,
   `--md-sys-state-*`, `--md-sys-motion-*`), so its components could use the theme as-is. What MD3 does not
   define is prefixed `--app-` (success, warning, layout, mono font). The full 15-style type scale is
@@ -37,7 +34,7 @@ API over loopback; core / adapters / stores / components layers.
   key names, endpoints, ids). Self-host both fonts: the VM may have no internet.
 - **Elevation is tonal.** Panes differ by surface container level, not shadows. Only dialogs, the
   snackbar and the "n new" button have a shadow.
-- **Icons:** Material Symbols (outlined, weight 400, 20–24 px). The mockup uses inline SVG
+- **Icons:** Material Symbols (outlined, weight 400, 20–24 px). The screenshots show
   look-alikes.
 - **State is color + words.** Every status dot carries a label. No information by color alone.
 
@@ -342,6 +339,6 @@ sessions started from the UI are attributed.
    a client of the versioned API only. The mockup is agnostic.
 2. **Input availability:** without an input flag in `/status`, the Actions panel can't show
    "unavailable" before the first try. Worth adding `input.available` back to the status DTO?
-3. **Setup page** is not designed yet. The Settings mockup (`mockup/settings.html`) shows only the
+3. **Setup page** is not designed yet. The [Settings screenshot](settings-themes.png) shows only the
    color theme; the TCP port field follows the notes above and was built straight from them.
 4. **Narrow screens** (drawer + modal Actions sheet) are only described, not drawn.
