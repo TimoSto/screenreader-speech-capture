@@ -71,7 +71,7 @@ export async function startBridge(
       hostCheck,
     });
     const childServices = new ChildServicesService({ supervisors, config });
-    const { injector, windows, input, captures, focus } = await buildNativeInput({
+    const { injector, windows, input, captures, focus, queue } = await buildNativeInput({
       replacements,
       log,
       clock,
@@ -112,6 +112,7 @@ export async function startBridge(
       tcpStartup,
       injector,
       windows,
+      inputQueue: queue,
       api: { speech, waits, config: configService, sessions, input, captures, focus },
     });
     const ports = await lifecycle.start();

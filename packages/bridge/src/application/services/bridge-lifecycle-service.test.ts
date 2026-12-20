@@ -39,7 +39,7 @@ const status: Status = {
   },
 };
 
-type Part = 'tcp' | 'http' | 'services';
+type Part = 'tcp' | 'http' | 'services' | 'input';
 
 interface Failures {
   start?: Part[];
@@ -78,6 +78,7 @@ function setup(fail: Failures = {}) {
       },
       stopAll: () => run('stop', 'services'),
     },
+    inputQueue: { drain: () => run('stop', 'input') },
     shutdown: {
       abort: (reason: AppError) =>
         void calls.push(`end requests ${reason.kind} while ${state.current()}`),
@@ -162,6 +163,7 @@ describe('BridgeLifecycleService', () => {
       'stop http',
       'stop tcp',
       'stop services',
+      'stop input',
     ]);
   });
 
@@ -203,6 +205,7 @@ describe('BridgeLifecycleService', () => {
         stop: () => Promise.resolve(),
       },
       childServices: { startEnabled: () => Promise.resolve(), stopAll: () => Promise.resolve() },
+      inputQueue: { drain: () => Promise.resolve() },
       shutdown: { abort: () => undefined },
       readyReport: {
         ready: () => {
