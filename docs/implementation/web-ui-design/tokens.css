@@ -3,7 +3,7 @@
  * Seed #415F91. Names follow @material/web (--md-sys-*, --md-ref-*), so its components pick the theme up.
  * --app-* tokens (success, warning, layout, mono font) are extensions that MD3 does not define.
  * Theme: light by default, dark with prefers-color-scheme, forced with [data-theme="light"|"dark"] on <html>.
- * Visual reference: mockup/monitor.html, mockup/design-system.html. Spec: DESIGN.md.
+ * Spec: docs/implementation/web-ui-design/DESIGN.md.
  */
 
 :root {

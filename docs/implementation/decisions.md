@@ -935,7 +935,7 @@ that, but the header shows it only when there is something to recover from.
 
 ## The speech table is a real `<table>`
 
-The mockup draws the rows as a `div` grid with an `aria-hidden` column header. A `<table>` with
+The design's mockup drew the rows as a `div` grid with an `aria-hidden` column header. A `<table>` with
 `<th scope="col">` gives screen reader users (this tool's users) row and column navigation, so the UI uses
 one. The time and seq columns are as wide as their text (`seq` is a 13-digit number). In a narrow log the
 seq column goes out of sight, but not out of the table: its contents are visually hidden and its cells
