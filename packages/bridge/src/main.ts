@@ -1,5 +1,5 @@
-// In-process entry for the CLI and the tests, which delegates to the composition root in composition/
-// (the only place that knows the concrete adapters, docs/implementation/architecture.md).
+// In-process entry for the CLI and the tests. It delegates to the composition root in
+// composition/ (the only place that knows the concrete adapters, docs/implementation/architecture.md).
 import { startBridge as composeBridge } from './composition/bridge.js';
 import type { BridgeOptions } from './composition/options.js';
 import { openConfig } from './composition/config-file.js';
