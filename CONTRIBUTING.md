@@ -5,6 +5,8 @@ bug reports, ideas, documentation fixes and code.
 
 The maintainer is [@TimoSto](https://github.com/TimoSto).
 
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Reporting bugs and suggesting features
 
 Check [Troubleshooting](docs/usage/troubleshooting.md), [Limitations](docs/usage/limitations.md)
