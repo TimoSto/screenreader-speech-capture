@@ -383,7 +383,8 @@ export class FakeBridgeApi implements BridgeApi {
     const found = this.allSessions.find((s) => s.id === id);
     if (!found) {
       // Already deleted or forgotten: nothing to do. An id never given out is unknown.
-      if (id >= 1 && id <= this.#lastSessionId) return Promise.resolve();
+      const firstId = this.reusesSessionIds ? 1 : this.#runStart;
+      if (id >= firstId && id <= this.#lastSessionId) return Promise.resolve();
       return Promise.reject(httpError(404, 'NOT_FOUND', `Session ${id} does not exist`));
     }
     if (found.id === this.#current?.id) {
