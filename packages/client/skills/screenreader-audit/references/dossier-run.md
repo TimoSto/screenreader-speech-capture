@@ -66,7 +66,7 @@ an outdated file, and only the user knows which. What the page does today never 
 on its own.
 
 With a yes to its changes, set up the start state as the workflow's
-`## Setup and reset` says, before the rehearsal and again before the run if the rehearsal used it up. Use MCP, not the screen reader's keys: it
+`## Setup and reset` says, before the rehearsal and again before the run if the rehearsal used it up. Use the Playwright CLI, not the screen reader's keys: it
 isn't part of the test. Reset after the rehearsal and after the run, and remove only what this run created.
 What needs a person or an account you don't have, ask the user to do. Say in the report what is left behind.
 

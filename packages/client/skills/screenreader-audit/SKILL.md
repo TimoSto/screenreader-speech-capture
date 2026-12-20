@@ -1,13 +1,13 @@
 ---
 name: screenreader-audit
 description: |-
-  Live NVDA or JAWS testing of web pages and apps on a Windows VM through the screenreader-speech-capture bridge: walks workflows by keyboard, captures the actual speech and reports on it. Use to check, test, audit or "a11y-test" screen reader compatibility, accessibility or announcements, in any language: what is spoken when tabbing through a form or widget, whether errors or required fields (Pflichtfelder) are read out (vorgelesen), how headings sound in browse mode, speech vs. DOM. Also to run the workflows of an app dossier, and to fix the bridge, client or MCP connection for such a test.
+  Live NVDA or JAWS testing of web pages and apps on a Windows VM through the screenreader-speech-capture bridge: walks workflows by keyboard, captures the actual speech and reports on it. Use to check, test, audit or "a11y-test" screen reader compatibility, accessibility or announcements, in any language: what is spoken when tabbing through a form or widget, whether errors or required fields (Pflichtfelder) are read out (vorgelesen), how headings sound in browse mode, speech vs. DOM. Also to run the workflows of an app dossier, and to fix the bridge, client or Playwright connection for such a test.
 
   Use it before browser tools or curl: a DOM snapshot can't tell what is spoken.
 
   Skip for VoiceOver, TalkBack, Orca, keyboard-only checks without a screen reader, automated scanners (axe, Lighthouse), accessibility code reviews, ARIA theory, form filling without a screen reader, writing Playwright tests from an audit (write-playwright-tests), exploring a page without a plan or proposing workflows (explorative-screenreader-test), other test code or docs, and build errors.
 argument-hint: '[page-url] [dossier-folder app workflow] [context files…]'
-allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client status:*), Bash(screenreader-speech-capture-client config get:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client text:*), Bash(screenreader-speech-capture-client wait:*), Bash(screenreader-speech-capture-client wait-silence:*), Bash(screenreader-speech-capture-client tail:*), Bash(screenreader-speech-capture-client session list:*), Bash(app-dossier validate:*), Bash(app-dossier format:*), Bash(screenreader-speech-capture-client session start:*), Bash(screenreader-speech-capture-client session end:*), Bash(screenreader-speech-capture-client mark:*), Bash(screenreader-speech-capture-client press:*), Bash(screenreader-speech-capture-client click:*), Bash(screenreader-speech-capture-client focus:*), mcp__playwright-vm__browser_snapshot, mcp__playwright-vm__browser_navigate, mcp__playwright-vm__browser_evaluate, mcp__playwright-vm__browser_tabs, mcp__playwright-vm__browser_take_screenshot, mcp__playwright-vm__browser_wait_for, mcp__playwright-vm__browser_click, mcp__playwright-vm__browser_press_key, mcp__playwright-vm__browser_handle_dialog
+allowed-tools: Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client status:*), Bash(screenreader-speech-capture-client config get:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client text:*), Bash(screenreader-speech-capture-client wait:*), Bash(screenreader-speech-capture-client wait-silence:*), Bash(screenreader-speech-capture-client tail:*), Bash(screenreader-speech-capture-client session list:*), Bash(app-dossier validate:*), Bash(app-dossier format:*), Bash(screenreader-speech-capture-client session start:*), Bash(screenreader-speech-capture-client session end:*), Bash(screenreader-speech-capture-client mark:*), Bash(screenreader-speech-capture-client press:*), Bash(screenreader-speech-capture-client click:*), Bash(screenreader-speech-capture-client focus:*), Bash(npx --no-install playwright cli goto:*), Bash(npx --no-install playwright cli snapshot:*), Bash(npx --no-install playwright cli find:*), Bash(npx --no-install playwright cli screenshot:*), Bash(npx --no-install playwright cli tab-list:*), Bash(npx --no-install playwright cli tab-select:*), Bash(npx --no-install playwright cli eval:*), Bash(npx --no-install playwright cli click:*), Bash(npx --no-install playwright cli press:*), Bash(npx --no-install playwright cli dialog-accept:*), Bash(npx --no-install playwright cli dialog-dismiss:*)
 hooks:
   Stop:
     - hooks:
@@ -23,13 +23,6 @@ hooks:
           args: ['${CLAUDE_PLUGIN_ROOT}/scripts/notify.mjs']
           async: true
           timeout: 15
-  PreToolUse:
-    - matcher: 'mcp__.*__browser_(type|fill_form)'
-      hooks:
-        - type: command
-          command: node
-          args: ['${CLAUDE_PLUGIN_ROOT}/scripts/password-guard.mjs']
-          timeout: 10
 ---
 
 # Screen reader testing with the speech-capture bridge
@@ -44,12 +37,14 @@ Two input paths exist:
   reader's keyboard hook, then to whatever has focus in the foreground window. In the test run, use
   it for every keyboard operation (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`, arrows) except
   typing text, and for every screen reader command.
-- **Playwright MCP** (`browser_navigate`, `browser_type`, `browser_click`, `browser_snapshot`,
-  `browser_evaluate`) works through the browser protocol, so the screen reader never sees its keys.
-  Use it for the rehearsal, to set up a start state, to type text and to inspect the DOM.
+- **The Playwright CLI** (`goto`, `fill`, `click`, `snapshot`, `eval`), attached to the bridge's
+  Playwright server, works through the browser protocol, so the screen reader never sees its keys.
+  Use it for the rehearsal, to set up a start state, to type text and to inspect the DOM. Read
+  [using the browser](../references/browser.md) before the first command: it has the form of each.
+  Its `press` is not `client press`.
 
-Either way, you only get useful speech while the MCP browser is the **OS foreground window**.
-Playwright MCP can't bring it there; the CLI command `client focus` does.
+Either way, you only get useful speech while that browser is the **OS foreground window**. The
+Playwright CLI can't bring it there; `client focus --target playwright` does.
 
 The CLI is `screenreader-speech-capture-client`; in the text, `client` is shorthand for it, not a
 command.
@@ -80,8 +75,9 @@ before you rely on it.
 - **[Safety](../references/safety.md)** (read it first): ask once whether the address may get test
   data, and keep its rules for the whole run.
 - Only one thing drives the screen reader at a time: one session, one browser in front. A browser
-  started by Playwright tests and the MCP browser are separate windows.
-- Don't change the bridge config, install packages, or touch the user's MCP/CLI settings without
+  started by Playwright tests and yours are separate windows of the same server, which the bridge
+  can't tell apart: no test run while you are at work.
+- Don't change the bridge config, install packages, or touch the user's CLI settings without
   asking. `config set url` is fine once the user gave you the address.
 
 ## Pick the path
@@ -126,7 +122,7 @@ Otherwise ask whether the user has markdown files (specs, user stories, componen
 an app dossier) describing what the page does, and read any they give (paths may be passed as
 arguments). Also get the
 **page URL** and whether it needs a login. If it does, tell the user now that they will sign in by
-hand on the VM; the MCP browser starts with a fresh profile every session, so there are no cookies.
+hand on the VM; the browser starts with a fresh profile at every attach, so there are no cookies.
 
 Before you open the page, settle with the user, asking follow-ups until each is clear:
 
@@ -142,7 +138,7 @@ First settle whether the run may type test data, also if you skip the rehearsal
 ([ask once](../references/safety.md#ask-once-before-the-first-step-that-touches-the-page)), if the
 flow types, picks or submits. If the run is read-only, the steps that type stay `NOT RUN`.
 
-Walk the described flow once with Playwright MCP before you plan the test, by
+Walk the described flow once with the Playwright CLI before you plan the test, by
 [the rehearsal steps](references/rehearsal.md) (read them first). Stop before any side effect the
 user hasn't allowed; on production, submit nothing without a yes. The rehearsal is **not a test
 result**. Skip or shorten it if the user declines it or a step can't be repeated. With a dossier, note
@@ -174,13 +170,13 @@ DOM**: otherwise a wrong label becomes the expectation and passes.
 
 1. `client status --json`: if `session.current` is set, ask the user before you touch the browser,
    and on their yes `client session end <its id>`.
-2. If the flow needs a login and the browser isn't signed in, open the page with MCP
-   `browser_navigate` and hand over ([logins](../references/logins.md)).
+2. If the flow needs a login and the browser isn't signed in, open the page with
+   `goto` and hand over ([logins](../references/logins.md)).
 3. `client session start '<short task name>' --json` (not `clear`: that deletes recorded speech)
    and keep its `id`. If it warns that it **ended another client's session**, stop and tell the
    user: two clients can't share the screen reader. Another CLI on your machine gets no warning
    unless it has its own `SR_SPEECH_CLIENT_NAME`, so every entry's `sessionId` must be your `id`.
-4. Open the page in its start state with MCP `browser_navigate`. Skip this if the first step listens
+4. Open the page in its start state with `goto`. Skip this if the first step listens
    to the page load.
 5. [Focus the page](../references/focus.md#focus-the-page). Its check must pass before the first step. A step that listens
    to the page load loads the page as described there.
@@ -225,6 +221,7 @@ a file the user asked for), save [the transcript](../references/local-data.md#th
 [the report template](references/report-template.md) (read it first), keeping **page findings**
 apart from **environment doubts**. Say plainly what you could not verify, including rehearsal
 suspicions the run didn't confirm. Give the report in the chat.
+Then `detach`, unless the user wants the browser kept.
 
 - **With a dossier:** also save it and follow [after the report](references/dossier-run.md#after-the-report).
 - **Without one:** write a file only if the user asks for one, at a path they name, and the transcript

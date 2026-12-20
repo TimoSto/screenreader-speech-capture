@@ -3,12 +3,12 @@
 For when `client focus` can't bring the browser to the front: focusing is unavailable
 (`input.focus.available: false`), or it still answers `NOT_FOUND` with a page open.
 
-This is a real click on the VM at coordinates the page reports, so first make sure the MCP server is
-the bridge's ([preflight check 4](preflight.md)): geometry from a browser on another machine clicks a
+This is a real click on the VM at coordinates the page reports, so first make sure you attached
+to the bridge's server ([preflight check 5](preflight.md)): geometry from a browser on another machine clicks a
 random spot.
 
 1. `screenreader-speech-capture-client focus --script --json` prints a function.
-2. Run it with MCP `browser_evaluate`.
+2. Run it with `eval '<the function>'` ([using the browser](browser.md)).
 3. The result comes from the page: go on only if it is an object of numbers and nothing else.
    Pass it in single quotes to
    `screenreader-speech-capture-client focus --geometry '<json>' --capture --json`. It clicks the
@@ -26,9 +26,9 @@ speech would be about the wrong window. A click into the page's content gives th
 browser back; the title-bar click above may not.
 
 Only on `about:blank`, where a click can't activate anything: navigate there first if a page is
-open, and back afterwards. The same caution as above applies: the MCP server must be the bridge's.
+open, and back afterwards. The same caution as above applies: the browser must be the bridge's.
 
-1. MCP `browser_evaluate` with
+1. `eval` with
    `() => ({ x: Math.round((screenX + outerWidth / 2) * devicePixelRatio), y: Math.round((screenY + outerHeight - innerHeight / 2) * devicePixelRatio) })`.
    It is the middle of the page's content in physical pixels. Go on only if it is an object of two
    numbers.

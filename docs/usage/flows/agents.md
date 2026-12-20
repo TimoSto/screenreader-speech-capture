@@ -1,6 +1,6 @@
 # Agent flows
 
-Sequence diagrams of an AI agent working with the bridge through the CLI and Playwright MCP.
+Sequence diagrams of an AI agent working with the bridge through the client CLI and the Playwright CLI.
 Details: [Agents](../agents.md), [CLI reference](../client-cli.md).
 
 **Contents**
@@ -14,8 +14,8 @@ Details: [Agents](../agents.md), [CLI reference](../client-cli.md).
 
 Before the first step, the agent checks that the setup can work at all, so it doesn't take silence
 for a finding. `status --wait-ready` waits for the bridge's startup; the answer says whether
-Playwright MCP runs (`mcp`) and whether native input and focus work (`input`). One captured screen
-reader command, with the bridge's own Playwright MCP, then proves the whole chain. Only after that
+the Playwright server runs (`playwright`) and whether native input and focus work (`input`). One captured screen
+reader command, in a browser of the bridge's own server, then proves the whole chain. Only after that
 speech does an empty `tcp.connections` mean that the screen reader isn't connected. Details:
 [Preflight](../agents.md#preflight).
 
@@ -28,13 +28,12 @@ sequenceDiagram
 
     A->>CLI: status --wait-ready --json
     CLI->>B: GET /api/v1/status (until bridge.state "ready")
-    B-->>CLI: {"bridge": {"state": "ready"}, "tcp": {"connections": []}, "mcp": {"state": "running"}, "input": {…}}
+    B-->>CLI: {"bridge": {"state": "ready"}, "tcp": {"connections": []}, "playwright": {"state": "running", "version": "1.66.1"}, "input": {…}}
     CLI-->>A: {"status": "ready", …}, exit 0 (or 1: "not-ready")
-    Note over A: stop and report if input.native is unavailable<br/>or mcp isn't running (no voice connection yet is fine)
-    Note over A: the MCP server's URL must be the bridge's /playwright-mcp
-    A->>B: MCP: browser_navigate about:blank (/playwright-mcp)
-    A->>CLI: focus
-    CLI->>B: POST /api/v1/input/focus {"target": "mcp"}
+    Note over A: stop and report if input.native is unavailable<br/>or playwright isn't running (no voice connection yet is fine)
+    A->>B: Playwright CLI: attach, goto about:blank (/playwright)
+    A->>CLI: focus --target playwright
+    CLI->>B: POST /api/v1/input/focus {"target": "playwright"}
     B-->>CLI: {"title": "about:blank - Chromium", "pid": 4242}
     A->>CLI: press Insert+T --capture --json
     CLI->>B: POST /api/v1/input/keys {"keys": "Insert+T", "capture": {}}
@@ -42,7 +41,7 @@ sequenceDiagram
         SR->>B: connect with the first words, "about:blank - Chromium" (TCP :4449)
         B-->>CLI: {"status": "silent", "entries": […]}
         CLI-->>A: {"pressed": true, "status": "silent", "entries": [{"text": "about:blank - Chromium", …}], …}
-        Note over A: the screen reader hears native keys<br/>and reads the MCP browser: start the task
+        Note over A: the screen reader hears native keys<br/>and reads the browser: start the task
     else nothing is said
         CLI-->>A: {"pressed": true, "status": "no-speech", "entries": [], …}
         A->>CLI: status --json
@@ -53,12 +52,12 @@ sequenceDiagram
 
 ## The agent loop
 
-One session per task, `focus` and a tab selection through MCP so native keys reach the page in the
-MCP browser, a check with `Insert+Tab` that they do, then per step one of three
+One session per task, `focus` and a tab selection through the Playwright CLI so native keys reach
+the page, a check with `Insert+Tab` that they do, then per step one of three
 patterns: `press … --capture` (a keyboard operation or screen reader command: one call acts and
 prints the speech it caused), **mark → press → wait → wait-silence → speech --since** (a key that
 activates something, or speech that may come late), or **mark → act → wait-silence --since →
-speech --since** (typing through Playwright MCP, which runs in another process). A CLI call has no
+speech --since** (typing with the Playwright CLI, which doesn't go through the client). A CLI call has no
 memory, so the marker is the step's starting point: `--since mark:<label>` finds it again by its
 label, in the current session (`session=active`). The exit codes let the agent branch without
 parsing output. Details: [Agent loop](../agents.md#agent-loop).
@@ -68,21 +67,21 @@ sequenceDiagram
     participant A as AI agent
     participant CLI as client CLI
     participant B as Bridge :5151
-    participant MCP as Playwright MCP
+    participant PW as Playwright server
     participant SR as NVDA / JAWS<br/>+ socket voice
 
     A->>CLI: session start "audit checkout page"
     CLI->>B: POST /api/v1/sessions
     CLI-->>A: session id 7, exit 0
-    A->>B: MCP: browser_navigate (/playwright-mcp)
-    B->>MCP: passthrough (MCP opens its browser)
-    A->>CLI: focus
-    CLI->>B: POST /api/v1/input/focus {"target": "mcp"}
-    Note over B: finds the window of MCP's browser,<br/>brings it to the front
+    A->>B: Playwright CLI: attach, goto (/playwright)
+    B->>PW: passthrough (the server opens a browser)
+    A->>CLI: focus --target playwright
+    CLI->>B: POST /api/v1/input/focus {"target": "playwright"}
+    Note over B: finds the window of the server's browser,<br/>brings it to the front
     B-->>CLI: {"title": "Checkout - Chromium", "pid": 4242}
     Note over SR: the browser is the foreground window
-    A->>B: MCP: browser_tabs select (/playwright-mcp)
-    B->>MCP: passthrough
+    A->>B: Playwright CLI: tab-select (/playwright)
+    B->>PW: passthrough
     Note over SR: keyboard focus is in the page
     A->>CLI: press Insert+Tab --capture --settle 500 --json
     CLI->>B: POST /api/v1/input/keys {"keys": "Insert+Tab", "capture": {"settleMs": 500}}
@@ -116,8 +115,8 @@ sequenceDiagram
             CLI-->>A: {"entries": […], "truncated": false}
         else typing text
             A->>CLI: mark step-3
-            A->>B: MCP: browser_type (/playwright-mcp)
-            B->>MCP: passthrough
+            A->>B: Playwright CLI: fill (/playwright)
+            B->>PW: passthrough
             SR->>B: speech, if any (TCP :4449)
             A->>CLI: wait-silence --since mark:step-3 --first-within 5s
             CLI->>B: GET /api/v1/markers/latest?label=step-3&session=active
@@ -156,18 +155,18 @@ sequenceDiagram
     Note over B: nothing within 2000 ms (firstWithinMs)
     B-->>CLI: {"status": "no-speech", "entries": []}
     CLI-->>A: {"pressed": true, "status": "no-speech", "entries": []}, exit 0
-    A->>CLI: focus
-    CLI->>B: POST /api/v1/input/focus {"target": "mcp"}
+    A->>CLI: focus --target playwright
+    CLI->>B: POST /api/v1/input/focus {"target": "playwright"}
     alt window found
         B-->>CLI: 200 {"title", "pid"}
-        A->>B: MCP: browser_tabs select (/playwright-mcp)
+        A->>B: Playwright CLI: tab-select (/playwright)
         A->>CLI: press h --capture --json
         SR->>B: "Shipping, heading level 2"
         CLI-->>A: {"status": "silent", "entries": […]}
-    else MCP hasn't opened its browser yet
+    else no browser of the server is open
         B-->>CLI: 404 NOT_FOUND
         CLI-->>A: {"error": {"type": "BridgeHttpError", "code": "NOT_FOUND", …}}, exit 2
-        Note over A: navigate with MCP first, then focus<br/>(still NOT_FOUND: check the MCP server's URL)
+        Note over A: goto a page first, then focus<br/>(still NOT_FOUND: attach again)
     else Windows refused (locked or disconnected desktop)
         B-->>CLI: 409 FOCUS_FAILED
         CLI-->>A: error object, exit 2

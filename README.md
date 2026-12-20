@@ -297,13 +297,13 @@ With [Claude Code](https://claude.com/claude-code), on the machine it runs on:
 
 1. In the project folder you start Claude Code in, install the client's CLI
    (`npm view @screenreader-speech-capture/client version` prints the newest) and point it at the VM,
-   register the bridge's Playwright MCP (for this folder only; `--scope user` for all) and install the
-   skills:
+   install Playwright with the major and minor version of the bridge's server (`playwright.version` in
+   `screenreader-speech-capture-client status --json`) and install the skills:
 
    ```bash
    npm i -g @screenreader-speech-capture/client@<version>
    screenreader-speech-capture-client config set url http://<vm-ip>:5151
-   claude mcp add --transport http playwright-vm http://<vm-ip>:5151/playwright-mcp
+   npm i -g playwright@<version>
    claude plugin marketplace add TimoSto/screenreader-speech-capture
    claude plugin install screenreader-speech-capture@screenreader-testing
    ```
@@ -326,7 +326,7 @@ With [Claude Code](https://claude.com/claude-code), on the machine it runs on:
 | [`write-playwright-tests`](docs/usage/agents.md#tests-from-an-audit-write-playwright-tests) | Turns a finished audit into Playwright tests |
 | [`evaluate-as-blind-user`](docs/usage/agents.md#judging-a-transcript-evaluate-as-blind-user) | Judges the speech of a saved run as a listener |
 
-**Another agent?** It can use the same CLI and MCP server without the skills: [Agent setup](docs/usage/agents.md#setup)
+**Another agent?** It can use the same CLI, with the Playwright CLI or the bridge's MCP server, without the skills: [Agent setup](docs/usage/agents.md#setup)
 and [Agent loop](docs/usage/agents.md#agent-loop). More: [Agent skills](docs/usage/agents.md#agent-skills).
 
 > The skills are still under development and might change.

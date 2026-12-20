@@ -46,7 +46,7 @@ Judge each step immediately against the agreed plan:
   the environment are ruled out.
 
 Cross-check: after a Tab, compare the announcement with the focused element's accessible name and
-role from an MCP snapshot (`document.activeElement` shows *where* focus is). A mismatch between DOM
+role from a `snapshot` (`document.activeElement` shows *where* focus is). A mismatch between DOM
 and speech is the most valuable kind of finding.
 
 Interrupted speech is recorded too, so treat very short, quickly replaced announcements with care.

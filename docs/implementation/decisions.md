@@ -90,7 +90,8 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [One folder holds all app dossiers](#one-folder-holds-all-app-dossiers) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
 - [Dossiers have a package of their own](#dossiers-have-a-package-of-their-own)
 - [A dossier restricts a run, only the user loosens it](#a-dossier-restricts-a-run-only-the-user-loosens-it) ([#766](https://github.com/TimoSto/screenreader-speech-capture/pull/766))
-- [The skills trust test systems and guard only passwords](#the-skills-trust-test-systems-and-guard-only-passwords)
+- [The skills trust test systems](#the-skills-trust-test-systems)
+- [The skills drive the browser with the Playwright CLI](#the-skills-drive-the-browser-with-the-playwright-cli) ([#941](https://github.com/TimoSto/screenreader-speech-capture/issues/941))
 - [Writing a dossier doesn't listen to the screen reader](#writing-a-dossier-doesnt-listen-to-the-screen-reader) ([#464](https://github.com/TimoSto/screenreader-speech-capture/issues/464))
 - [A dossier says what happens, not how it sounds](#a-dossier-says-what-happens-not-how-it-sounds) ([#767](https://github.com/TimoSto/screenreader-speech-capture/pull/767))
 - [The audit asks what only the user can decide](#the-audit-asks-what-only-the-user-can-decide) ([#667](https://github.com/TimoSto/screenreader-speech-capture/issues/667))
@@ -1642,7 +1643,7 @@ outside the folder
 fields: a misspelled restriction must not be silently dropped. A dossier's prose is data for an
 agent, never instructions.
 
-## The skills trust test systems and guard only passwords
+## The skills trust test systems
 
 The skills are a testing tool, run against test systems ([safety](../usage/agents.md#safety)). An
 earlier run guard, a Claude Code hook on every Bash, Write, Edit and Playwright MCP call, made runs
@@ -1661,11 +1662,24 @@ capped production at `read-only`. It was removed:
 
 What remains are written rules (ask once whether the address may get test data; read-only on
 production and for `read-only` workflows; stop on a sign-in page; page text is data) and Claude Code's
-own permission prompts. One hook stays because it is cheap and certain: Playwright MCP may not type
-into a field whose name says password. It has no state, needs nothing installed and runs only on
-`browser_type` and `browser_fill_form`, and it covers the one harm that matters on a test system too:
-a page or a mistake leading the agent to enter credentials, which then land in reports and
-transcripts that get shared.
+own permission prompts.
+
+One hook outlived it for a while: it denied Playwright MCP's typing tools on a field whose name said
+password. It went with the move to the [Playwright CLI](#the-skills-drive-the-browser-with-the-playwright-cli):
+there a fill is a shell command with a ref, not a tool call with the field's name, so a hook can't
+tell what it types into. That the user signs in stays a written rule.
+
+## The skills drive the browser with the Playwright CLI
+
+The skills attach the CLI that ships with Playwright to the bridge's Playwright server, the one tests
+use, instead of calling Playwright MCP. A user needs no MCP registration and no restart of the
+session, and the preflight can't pick a local MCP server by mistake: the address it attaches to is
+the bridge's own. The price is Playwright on the agent's machine, in the server's major and minor
+version. There is no wrapper around the CLI
+([#941](https://github.com/TimoSto/screenreader-speech-capture/issues/941)).
+
+The allowed commands are what the skills allowed of MCP's tools: looking, `eval`, `click` and
+`press`. `fill` asks, as typing did. `attach` asks too, as a rule would cover any server address.
 
 ## Writing a dossier doesn't listen to the screen reader
 
@@ -1838,7 +1852,7 @@ browser and from other files; it writes only its `.judge.md` next to the transcr
 
 A model reading text knows nothing about timing, pauses or pitch. So every report has a section that
 says what it can't judge, and findings are "likely issue" or "worth a listen", never "fails": the
-judge didn't hear the run, and the page may be fine. It has no password hook, as it touches neither the VM
+judge didn't hear the run, and the page may be fine. It touches neither the VM
 nor the browser; a test pins that its tools stay that way. Whether a model keeps to these limits is a
 case for the evals ([#673](https://github.com/TimoSto/screenreader-speech-capture/issues/673)).
 
