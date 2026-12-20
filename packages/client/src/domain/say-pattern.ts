@@ -69,14 +69,10 @@ export function compileSay(pattern: SayPattern, normalize: boolean): SayTest | u
   return {
     pattern,
     test: (text) => find(text, 0) !== undefined,
+    // `matchAll` moves on from an empty match by a whole character, also one of two code units.
     count: (text) => {
-      let count = 0;
-      for (let at = find(text, 0); at !== undefined;) {
-        count += 1;
-        // An empty match moves on one character, so it counts once per place.
-        at = find(text, at.end === at.start ? at.end + 1 : at.end);
-      }
-      return count;
+      regExp.lastIndex = 0;
+      return [...prepare(text).matchAll(regExp)].length;
     },
     find,
   };
