@@ -328,6 +328,8 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       await expect(api.deleteSession(two.id)).rejects.toMatchObject(invalid);
       await expect(api.deleteSession(two.id + 100)).rejects.toMatchObject(notFound);
       await api.deleteSession(one.id);
+      // Again: there is nothing left to delete, which is not an error.
+      await api.deleteSession(one.id);
       expect(texts((await readAll(api.readSpeech({ since: 0 }))).entries)).toEqual(['second']);
       expect((await api.listSessions()).sessions.map((s) => s.id)).toEqual([two.id]);
     });
@@ -412,6 +414,22 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       await api.startSession({ name: 'two' });
       await subject.speak('second');
       await vi.waitFor(() => expect(feed.heard()).toEqual(['first', 'more']));
+    });
+
+    it("keeps another scope's clear from a session's feed", async () => {
+      const subject = await setup();
+      const api = subject.api();
+      const one = await api.startSession({ name: 'one' });
+      await subject.speak('first');
+      const feed = follow(api, { after: 0, session: one.id });
+      await vi.waitFor(() => expect(feed.heard()).toEqual(['first']));
+      await api.endSession();
+      await api.startSession({ name: 'two' });
+      await api.clear('current');
+      // A clear of everything reaches the feed, and marks that the one before would have arrived.
+      await api.clear();
+      await vi.waitFor(() => expect(feed.events.at(-1)).toEqual({ type: 'clear' }));
+      expect(feed.events.filter((e) => e.type === 'clear')).toHaveLength(1);
     });
 
     it('refuses the session of nobody instead of trying again', async () => {
