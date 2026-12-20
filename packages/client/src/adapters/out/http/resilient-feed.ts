@@ -27,7 +27,7 @@ class Backoff {
 
 /**
  * The port's `speechFeed` over single connections: reconnects with `Last-Event-ID` and backoff, so
- * nothing is lost, also when the connection drops before the first entry (the bridge's `position`
+ * no entry is lost, also when the connection drops before the first entry (the bridge's `position`
  * event is the cursor then).
  */
 export async function* resilientFeed(
