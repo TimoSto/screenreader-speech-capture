@@ -115,8 +115,9 @@ describe('HTTP answers match the API contract', () => {
     ['a window that could not be told', undefined],
   ])('details of WRONG_WINDOW with %s', (_, window) => {
     const dto = toWrongWindowDetails(new WrongWindowError('stopped', { ...stopped, window }));
-    expect(checkDto(WrongWindowDetailsSchema, dto)).toMatchObject({ ok: true });
-    // The whole object: the check would not notice a renamed optional field.
+    // The check drops fields the schema doesn't name, so a renamed one would be missing here.
+    expect(checkDto(WrongWindowDetailsSchema, dto)).toStrictEqual({ ok: true, value: dto });
+    // The whole object: the check would not notice a field renamed in the mapper.
     expect(dto).toStrictEqual(window === undefined ? stopped : { ...stopped, window });
   });
 

@@ -1100,7 +1100,7 @@ export const RESPONSES = {
   },
   KeysRefused: {
     description:
-      '`INPUT_DISABLED`: native input is not available (see the `InputDisabled` response of `POST /input/click`). `WRONG_WINDOW` (since 1.32, only with `expectedTarget`): a window of that browser was not in front, or the bridge could not tell. `error.details` holds `expectedTarget`, `sentChords` and `totalChords` (the chords before `sentChords` were sent), and `window` (`null`: none in front) when it was read.',
+      '`INPUT_DISABLED`: native input is not available (see the `InputDisabled` response of `POST /input/click`). `WRONG_WINDOW` (since 1.32, only with `expectedTarget`): a window of that browser was not in front, or the bridge could not tell.',
     content: {
       'application/json': {
         schema: {

@@ -110,7 +110,7 @@ export const WrongWindowDetailsSchema = v.pipe(
       v.optional(v.nullable(ForegroundWindowSchema)),
       v.description(
         'The window that was in front instead. `null`: no window was in front. Missing: the ' +
-          'bridge could not tell.',
+          'bridge read no window.',
       ),
     ),
   }),

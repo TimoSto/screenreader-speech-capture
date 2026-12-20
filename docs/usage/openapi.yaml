@@ -781,7 +781,7 @@ components:
               code: INPUT_DISABLED
               message: 'Native input is not available: @jitsi/robotjs could not be loaded'
     KeysRefused:
-      description: '`INPUT_DISABLED`: native input is not available (see the `InputDisabled` response of `POST /input/click`). `WRONG_WINDOW` (since 1.32, only with `expectedTarget`): a window of that browser was not in front, or the bridge could not tell. `error.details` holds `expectedTarget`, `sentChords` and `totalChords` (the chords before `sentChords` were sent), and `window` (`null`: none in front) when it was read.'
+      description: '`INPUT_DISABLED`: native input is not available (see the `InputDisabled` response of `POST /input/click`). `WRONG_WINDOW` (since 1.32, only with `expectedTarget`): a window of that browser was not in front, or the bridge could not tell.'
       content:
         application/json:
           schema:
@@ -1161,7 +1161,7 @@ components:
           anyOf:
             - $ref: '#/components/schemas/ForegroundWindow'
             - type: 'null'
-          description: 'The window that was in front instead. `null`: no window was in front. Missing: the bridge could not tell.'
+          description: 'The window that was in front instead. `null`: no window was in front. Missing: the bridge read no window.'
       required:
         - expectedTarget
         - sentChords
