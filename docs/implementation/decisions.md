@@ -334,6 +334,9 @@ patch, so a later edit of the file (by hand, `--save-config`, `setup-vm.ps1`) wa
 `PUT`. Now each save reads the file again inside the queue and applies the patch to it. If the file
 is invalid then, the save is refused instead of overwriting what the user may be fixing.
 
+`GET /config?view=saved` reads the file again too. It does not fail on an invalid file but answers
+with the last good settings: the Settings page reads all views together, so an error would blank it.
+
 A host is checked on save by listening on it (port 0) and closing at once: syntax can't tell an
 address of this machine from another one, and a bad `http.host` stops the next start with no API
 left to fix it. Only a host the patch changes is checked, so a save that leaves it alone never

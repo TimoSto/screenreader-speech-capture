@@ -206,7 +206,7 @@ describe('ConfigService', () => {
       auth: { token: 'x' },
     });
     expect(next.tcp.port).toBe(5000);
-    expect(config.getSaved().tcp.port).toBe(5000);
+    expect((await config.getSaved()).tcp.port).toBe(5000);
     expect(config.get().tcp.port).toBe(4449);
   });
 
@@ -236,7 +236,7 @@ describe('ConfigService', () => {
       message: expect.stringContaining('tcp.port: must be a whole number') as string,
     });
     expect(store.saved).toEqual({ tcp: { port: -1 } });
-    expect(config.getSaved().mcp.port).toBe(8931);
+    expect((await config.getSaved()).mcp.port).toBe(8931);
   });
 
   it('says why when the file cannot be read', async () => {
@@ -286,17 +286,52 @@ describe('ConfigService', () => {
       replaced: { http: { host: '0.0.0.0' } },
     });
     expect(config.get().http.host).toBe('0.0.0.0');
-    expect(config.getSaved().http.host).toBe('203.0.113.9');
+    expect((await config.getSaved()).http.host).toBe('203.0.113.9');
 
     await config.update({ log: { level: 'debug' } });
-    expect(config.getSaved().http.host).toBe('203.0.113.9');
+    expect((await config.getSaved()).http.host).toBe('203.0.113.9');
   });
 
-  it('uses a patch now without saving it', () => {
+  it('shows an edit of the file made while the bridge runs', async () => {
+    const { config, store } = setup({ overrides: { mcp: { port: 7000 } }, pinned: ['mcp.port'] });
+    expect((await config.getSaved()).tcp.port).toBe(4449);
+
+    store.saved = { tcp: { port: 5000 }, mcp: { port: 6000 } };
+
+    const saved = await config.getSaved();
+    expect(saved.tcp.port).toBe(5000);
+    expect(saved.mcp.port).toBe(7000);
+    expect(config.get().tcp.port).toBe(4449);
+  });
+
+  it('shows the last settings read while the file is invalid or unreadable', async () => {
+    const { config, store, logger } = setup();
+    store.saved = { tcp: { port: 5000 } };
+    await config.getSaved();
+
+    store.saved = { tcp: { port: -1 } };
+    expect((await config.getSaved()).tcp.port).toBe(5000);
+    store.failLoad = true;
+    expect((await config.getSaved()).tcp.port).toBe(5000);
+
+    expect(logger.lines).toEqual([
+      expect.stringContaining('tcp.port: must be a whole number'),
+      'warn Cannot read the config file memory:config.json: locked; the saved view shows the last settings that could be read',
+    ]);
+  });
+
+  it('passes on a failure to read that is not about the file', async () => {
+    const { config, store } = setup();
+    const bug = new TypeError('a bug');
+    store.load = () => Promise.reject(bug);
+    await expect(config.getSaved()).rejects.toBe(bug);
+  });
+
+  it('uses a patch now without saving it', async () => {
     const { config, store } = setup();
     config.use({ tcp: { port: 4450 } });
     expect(config.get().tcp.port).toBe(4450);
-    expect(config.getSaved().tcp.port).toBe(4449);
+    expect((await config.getSaved()).tcp.port).toBe(4449);
     expect(store.saved).toBeUndefined();
   });
 
@@ -304,7 +339,7 @@ describe('ConfigService', () => {
     const { config, logger } = setup();
     config.use({ tcp: { port: 4450 } });
     await config.update({ tcp: { port: 4450 } });
-    expect(config.getSaved().tcp.port).toBe(4450);
+    expect((await config.getSaved()).tcp.port).toBe(4450);
     expect(logger.lines).toEqual([]);
   });
 });
