@@ -57,8 +57,10 @@ it('POST /input/click moves the mouse there and clicks', async () => {
   ]);
 });
 
-it('POST /input/focus answers NOT_FOUND while no browser service runs', async () => {
+it('POST /input/focus refuses while no browser service runs', async () => {
   const bridge = await startTestBridge();
 
-  await expectError(await focusRequest(bridge, { target: 'mcp' }), 404, 'NOT_FOUND');
+  // The test bridge can't manage windows on any OS (support/native-input-hooks.mjs switches koffi
+  // off), and that is checked before the service.
+  await expectError(await focusRequest(bridge, { target: 'mcp' }), 409, 'INPUT_DISABLED');
 });
