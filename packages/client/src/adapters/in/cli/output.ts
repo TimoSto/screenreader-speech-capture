@@ -400,7 +400,9 @@ export const CLI_OUTPUT = {
     v.object({
       script: v.pipe(
         v.string(),
-        v.description("With --script: the function to run with Playwright MCP's browser_evaluate."),
+        v.description(
+          "With --script: the function to run in the page, such as with the Playwright CLI's eval.",
+        ),
       ),
     }),
     v.object({

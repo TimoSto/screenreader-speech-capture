@@ -38,7 +38,7 @@ An agent without a shell for the Playwright CLI can drive the browser through th
 claude mcp add --transport http playwright-vm http://<vm-ip>:5151/playwright-mcp
 ```
 
-With it, read `mcp` for `playwright` below, use `focus` without `--target` and `--expect mcp`, and
+With it, read `mcp` for `playwright` below, use `focus --target mcp` and `--expect mcp`, and
 MCP's browser tools in place of the Playwright CLI's commands. Any other Playwright MCP offers the
 same tool names but drives a browser the screen reader may never read.
 

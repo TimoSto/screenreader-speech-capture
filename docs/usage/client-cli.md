@@ -189,15 +189,16 @@ whole entry with `--json`. `mark --error` inserts an error marker, as the Playwr
 for a [failed test](client.md#sessions-and-the-transcript) (`#4713 [error marker] Test failed: …`;
 API 1.37).
 
-`focus` brings the browser Playwright MCP drives to the foreground, for
+`focus` brings the browser of the bridge's Playwright server to the foreground, for
 [native input](native-input.md): the bridge finds the window of the browser it started and brings
 it to the front ([how](native-input.md#bringing-the-browser-to-the-front)), and the command prints
-`{ "focused": true, "window": { "title", "pid" } }`. Before MCP opened its browser that is
-`NOT_FOUND` (exit `2`). `--target playwright` brings forward the browser of the bridge's
-Playwright server instead (`--target mcp` is the default). It is the front-most window of all the
-server's browsers: while a test run uses the same server, that can be a test's window. For a browser the bridge didn't start, or a bridge without window support,
+`{ "focused": true, "window": { "title", "pid" } }`. While no browser is open that is
+`NOT_FOUND` (exit `2`). It is the front-most window of all the
+server's browsers: while a test run uses the same server, that can be a test's window.
+`--target mcp` brings forward the browser Playwright MCP drives instead (the default up to client
+0.16). For a browser the bridge didn't start, or a bridge without window support,
 there is the click fallback: `focus --script` prints the function `setFocus`
-evaluates (`{ "script": "() => ({…})" }` with `--json`). Run it with MCP's `browser_evaluate` and
+evaluates (`{ "script": "() => ({…})" }` with `--json`). Run it in the page (the Playwright CLI's `eval`) and
 pass its result to `focus --geometry '<json>'`, which clicks the middle of the window's title bar,
 like `setFocus(page)`, and prints `{ "focused": true, "point": { "x": …, "y": … } }`. A value that
 isn't that object is a usage error (exit `3`).
