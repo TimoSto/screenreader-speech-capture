@@ -16,9 +16,18 @@ export interface TestInfoLike {
   attach(name: string, options: { body: string; contentType: string }): Promise<void>;
 }
 
-/** Name of a test's session: the non-empty parts of its title path (file and titles). */
+/**
+ * Name of a test's session: the non-empty parts of its title path (file and titles). Cut to the
+ * name limit: the bridge refuses a longer one.
+ */
 export function sessionName(titlePath: readonly string[]): string {
-  return titlePath.filter((part) => part !== '').join(' › ');
+  return cut(titlePath.filter((part) => part !== '').join(' › '), API_LIMITS.sessionLabelLength);
+}
+
+/** `text`, or its start and `…` if it is longer than `limit`. Never half of a two-unit character. */
+function cut(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  return `${text.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, '')}…`;
 }
 
 /**
@@ -38,9 +47,7 @@ export function failureLabel(testInfo: Pick<TestInfoLike, 'status' | 'errors'>):
     headline === undefined ? `Test ${outcome}` : `Test ${outcome}: ${headline.trim()}`,
     ...details,
   ].join('\n');
-  return label.length <= API_LIMITS.markerLength
-    ? label
-    : `${label.slice(0, API_LIMITS.markerLength - 1)}…`;
+  return cut(label, API_LIMITS.markerLength);
 }
 
 /** Where a list starts that the marker leaves out: Playwright's or a walk's steps, or what was said. */
