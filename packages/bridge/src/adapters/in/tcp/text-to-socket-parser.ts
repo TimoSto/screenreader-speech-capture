@@ -124,6 +124,7 @@ export class TextToSocketParser {
 
     const header = isFirst ? HEADER.exec(text) : null;
     if (header) {
+      if (cut) this.#events.lineCut(this.#maxLineBytes);
       this.#events.header(header[1]!.trim());
       return;
     }
