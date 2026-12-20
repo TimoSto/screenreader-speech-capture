@@ -4,6 +4,7 @@ import {
   OPTIONS,
   UsageError,
   checkOptions,
+  choice,
   expectArgs,
   optionalInt,
   scope,
@@ -109,4 +110,14 @@ describe('scope', () => {
 
 it('every global option is a known option', () => {
   for (const { option } of GLOBAL_OPTIONS) expect(Object.hasOwn(OPTIONS, option)).toBe(true);
+});
+
+describe('choice', () => {
+  it.each([
+    [['a'], 'a'],
+    [['a', 'b'], 'a or b'],
+    [['a', 'b', 'c'], 'a, b or c'],
+  ])('names the allowed values %j', (allowed, list) => {
+    expect(() => choice('target', 'x', allowed)).toThrow(`--target must be ${list}, got "x".`);
+  });
 });

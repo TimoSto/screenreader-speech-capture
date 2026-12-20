@@ -34,9 +34,7 @@ const HOP_BY_HOP = new Set([
 /**
  * Driving adapter that passes requests on to the child services, on the HTTP server's port
  * (docs/usage/security.md#host-and-origin: the access check runs before, in `HttpServer`). Plain
- * requests are streamed both ways;
- * a WebSocket upgrade becomes a
- * tunnel between the two sockets.
+ * requests are streamed both ways; a WebSocket upgrade becomes a tunnel between the two sockets.
  */
 export class ServiceProxy implements PassThrough {
   readonly #logger: Logger;
@@ -153,16 +151,10 @@ export class ServiceProxy implements PassThrough {
 
   /** The service's route as the server sees it, its calls bound to the service. */
   #bind(service: ProxyRoute): PassThroughRoute {
-    const base = {
+    return {
       name: service.name,
       path: service.path,
-      forward: (...args: Parameters<PassThroughRoute['forward']>) =>
-        this.#forward(service, ...args),
-    };
-    if (service.scheme === 'http') return { ...base, scheme: 'http' };
-    return {
-      ...base,
-      scheme: 'ws',
+      forward: (...args) => this.#forward(service, ...args),
       upgrade: (...args) => this.#upgrade(service, ...args),
     };
   }

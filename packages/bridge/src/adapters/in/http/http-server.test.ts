@@ -498,7 +498,7 @@ describe('HttpServer', () => {
     });
 
     it('answers a failed upgrade on the socket as an API error', async () => {
-      const { proxy } = fakeProxy('ws', 'fails');
+      const { proxy } = fakeProxy('fails');
       const { http } = server(undefined, proxy);
       const port = await http.start(settings);
       const answer = await handshake(port, '/svc');

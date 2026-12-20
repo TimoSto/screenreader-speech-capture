@@ -28,8 +28,6 @@ async function startWithServices() {
   return { bridge, ports };
 }
 
-const url = (bridge: Bridge, route: string) => `http://127.0.0.1:${bridge.httpPort}${route}`;
-
 /** A plain request with exactly these headers (`fetch` won't send a foreign `Host`). */
 async function request(
   bridge: Bridge,
