@@ -163,8 +163,10 @@ class FakeStream {
     this.#session = session;
   }
 
-  push(event: StreamEvent): void {
+  /** `cleared`: the only scope a `clear` wiped, which a feed of another session doesn't get. */
+  push(event: StreamEvent, cleared?: number | null): void {
     if (this.ended) return; // the connection is gone
+    if (this.#session !== undefined && cleared !== undefined && cleared !== this.#session) return;
     const other = this.#session !== undefined && event.type === 'entry';
     if (other && event.entry.sessionId !== this.#session) return;
     this.queue.push(event);
@@ -300,7 +302,7 @@ export class FakeBridgeApi implements BridgeApi {
         return Promise.reject(httpError(400, 'INVALID_REQUEST', 'only the current session'));
       }
       this.entries = this.entries.filter((e) => e.sessionId !== id);
-      this.emit({ type: 'clear' });
+      this.emit({ type: 'clear' }, id);
       return Promise.resolve();
     }
     this.entries = [];
@@ -379,7 +381,11 @@ export class FakeBridgeApi implements BridgeApi {
     const failure = this.#fail(call);
     if (failure) return failure;
     const found = this.allSessions.find((s) => s.id === id);
-    if (!found) return Promise.reject(httpError(404, 'NOT_FOUND', `Session ${id} does not exist`));
+    if (!found) {
+      // Already deleted or forgotten: nothing to do. An id never given out is unknown.
+      if (id >= 1 && id <= this.#lastSessionId) return Promise.resolve();
+      return Promise.reject(httpError(404, 'NOT_FOUND', `Session ${id} does not exist`));
+    }
     if (found.id === this.#current?.id) {
       return Promise.reject(
         httpError(400, 'INVALID_REQUEST', 'the current session cannot be deleted'),
@@ -587,9 +593,9 @@ export class FakeBridgeApi implements BridgeApi {
   }
 
   /** Sends `event` to every open live feed. */
-  emit(event: SpeechFeedEvent): void {
+  emit(event: SpeechFeedEvent, cleared?: number | null): void {
     if (this.stalled && event.type === 'entry') return;
-    for (const stream of this.#streams) stream.push(event);
+    for (const stream of this.#streams) stream.push(event, cleared);
   }
 
   /** The bridge stops answering: open feeds drop and every call rejects as unreachable. */
