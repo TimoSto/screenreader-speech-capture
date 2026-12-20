@@ -134,8 +134,8 @@ const FOCUS_BROWSER: HelpLine = {
   usage: 'focus [--target <target>]',
   description: [
     'Bring the window of a browser the bridge started to the front, before',
-    "press (Windows): --target mcp (default), Playwright MCP's, or",
-    "playwright, the Playwright server's",
+    "press (Windows): --target playwright (default), the Playwright server's,",
+    "or mcp, Playwright MCP's",
   ],
 };
 
@@ -143,13 +143,13 @@ const FOCUS: HelpLine = {
   usage: `focus (--script | --geometry <json>) ${CAPTURE_USAGE}`,
   description: [
     'The fallback for a browser the bridge did not start: run the --script',
-    "function with Playwright MCP's browser_evaluate and pass its result as",
+    "function in its page (the Playwright CLI's eval) and pass its result as",
     '--geometry; clicks the middle of the title bar;',
     ...CAPTURE_HELP,
   ],
 };
 
-/** What MCP's `browser_evaluate` runs: the same script `setFocus` evaluates in the page. */
+/** What the caller runs in the page: the same script `setFocus` evaluates in the page. */
 export const FOCUS_SCRIPT = `() => ${READ_GEOMETRY_SCRIPT}`;
 
 export const focus: Command = {
@@ -169,7 +169,7 @@ export const focus: Command = {
       if (CAPTURE_OPTIONS.some((option) => values[option] !== undefined)) {
         throw new UsageError('--capture and its options go with --geometry.');
       }
-      const window = await input().focusBrowser(target ?? 'mcp');
+      const window = await input().focusBrowser(target ?? 'playwright');
       out('focus', { focused: true, window }, `Focused "${window.title}"`);
       return EXIT.ok;
     }

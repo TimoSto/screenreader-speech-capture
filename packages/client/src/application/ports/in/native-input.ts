@@ -188,6 +188,6 @@ export interface NativeInput {
    * yet), `INPUT_DISABLED` or `FOCUS_FAILED`.
    */
   focusBrowser(target: BrowserTarget, options?: CallOptions): Promise<FocusedWindow>;
-  /** `focusBrowser('mcp')`. */
+  /** @deprecated Playwright MCP is going away (#942). Use `focusBrowser`. */
   focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow>;
 }

@@ -521,8 +521,8 @@ describe('native input', () => {
   });
 
   it.each([
-    { target: 'mcp', args: [] },
-    { target: 'playwright', args: ['--target', 'playwright'] },
+    { target: 'mcp', args: ['--target', 'mcp'] },
+    { target: 'playwright', args: [] },
   ] as const)(
     "focus brings the $target browser's window to the front",
     async ({ target, args }) => {

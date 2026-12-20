@@ -106,6 +106,7 @@ export class SpeechCaptureFacade implements SpeechCapture, NativeInput, Playwrig
     return this.#input.focusBrowser(target, options);
   }
 
+  /** @deprecated Playwright MCP is going away (#942). Use `focusBrowser`. */
   focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow> {
     return this.#input.focusMcpBrowser(options);
   }

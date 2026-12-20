@@ -77,12 +77,12 @@ All functions: [Functions](https://github.com/TimoSto/screenreader-speech-captur
 npm i -g @screenreader-speech-capture/client@<version>
 screenreader-speech-capture-client config set output json
 screenreader-speech-capture-client session start "audit checkout page"
-screenreader-speech-capture-client focus                    # the Playwright MCP browser to the front
+screenreader-speech-capture-client focus                    # the browser to the front
 screenreader-speech-capture-client press h --capture        # a screen reader command and what it said
 screenreader-speech-capture-client --help --json            # every command with its JSON Schema
 ```
 
-Agents drive the browser through Playwright MCP at `http://my-test-vm:5151/playwright-mcp`. The
+Agents drive the browser with the Playwright CLI, attached to `ws://my-test-vm:5151/playwright`. The
 loop, exit codes and recovery are in [Agents](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/agents.md).
 
 ## Compatibility
