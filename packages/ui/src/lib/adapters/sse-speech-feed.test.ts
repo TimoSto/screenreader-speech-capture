@@ -175,8 +175,8 @@ describe('SseSpeechFeed.listen', () => {
 });
 
 describe('SseSpeechFeed, ended session', () => {
-  const page = (entries: SpeechEntryDto[], hasMore: boolean) =>
-    new Response(JSON.stringify({ entries, hasMore }), {
+  const page = (entries: SpeechEntryDto[], hasMore: boolean, truncated = false) =>
+    new Response(JSON.stringify({ entries, hasMore, truncated }), {
       headers: { 'content-type': 'application/json' },
     });
 
@@ -196,6 +196,14 @@ describe('SseSpeechFeed, ended session', () => {
       '/ui/api/speech?session=7&since=2&limit=1000',
     ]);
     expect(calls).toEqual(['state connecting', 'entries 1,2', 'entries 3', 'state ended']);
+  });
+
+  it('reports entries the session lost before the page that follows them', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(page([entry(4)], false, true)));
+    const { h, calls } = handlers();
+    feed.open(7, false, h);
+    await settle();
+    expect(calls).toEqual(['state connecting', 'truncated', 'entries 4', 'state ended']);
   });
 
   it('stops on an empty page that claims more', async () => {
