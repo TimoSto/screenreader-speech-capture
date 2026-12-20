@@ -119,7 +119,7 @@ describe('WindowFocusService', () => {
     expect(windows.focused).toEqual([]);
   });
 
-  it('refuses at once where windows can not be managed, once the service runs', async () => {
+  it('refuses at once where windows can not be managed, whether the service runs or not', async () => {
     const { windows, service } = setup({ playwright: null });
     windows.addWindow(101, 'Checkout - Chromium');
     windows.availability = { available: false, reason: 'only on Windows' };
@@ -128,7 +128,7 @@ describe('WindowFocusService', () => {
       message: "Windows can't be brought to the front: only on Windows",
     });
     await expect(service.focus({ target: 'playwright' })).rejects.toMatchObject({
-      kind: 'not-found',
+      kind: 'input-disabled',
     });
     expect(windows.focused).toEqual([]);
   });

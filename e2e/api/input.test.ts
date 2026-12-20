@@ -57,8 +57,14 @@ it('POST /input/click moves the mouse there and clicks', async () => {
   ]);
 });
 
-it('POST /input/focus answers NOT_FOUND while no browser service runs', async () => {
+it('POST /input/focus refuses while no browser service runs', async () => {
   const bridge = await startTestBridge();
+  // Windows are managed only on Windows; elsewhere the request is refused before the service is
+  // looked at.
+  const [status, code] =
+    process.platform === 'win32'
+      ? ([404, 'NOT_FOUND'] as const)
+      : ([409, 'INPUT_DISABLED'] as const);
 
-  await expectError(await focusRequest(bridge, { target: 'mcp' }), 404, 'NOT_FOUND');
+  await expectError(await focusRequest(bridge, { target: 'mcp' }), status, code);
 });
