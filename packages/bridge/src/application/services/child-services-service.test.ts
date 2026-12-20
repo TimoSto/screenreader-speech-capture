@@ -36,6 +36,15 @@ describe('ChildServicesService', () => {
     expect(done).toBe(true);
   });
 
+  it('resolves a start that is still pending once the services are stopped', async () => {
+    const { services } = setup();
+    let done = false;
+    void services.startEnabled().then(() => (done = true));
+    await services.stopAll();
+    await flush();
+    expect(done).toBe(true);
+  });
+
   it('stops all services, even if one fails, then rethrows', async () => {
     const { services, supervisors } = setup();
     supervisors.playwright.failStop = true;

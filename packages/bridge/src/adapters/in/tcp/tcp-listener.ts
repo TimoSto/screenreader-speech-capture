@@ -1,6 +1,7 @@
 import net from 'node:net';
 import type { RecordSpeech } from '../../../application/ports/in/record-speech.js';
 import type { TrackConnections } from '../../../application/ports/in/track-connections.js';
+import type { PortListener } from '../../../application/ports/out/listener.js';
 import type { Clock } from '../../../application/ports/out/clock.js';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Config } from '../../../domain/config/index.js';
@@ -18,13 +19,14 @@ export type TcpSettings = Config['tcp'];
  * (docs/implementation/tcp-capture.md#listening-and-connections). Reports its listener and
  * connections to `TrackConnections`, for the status.
  */
-export class TcpListener {
+export class TcpListener implements PortListener {
   #server: net.Server | null = null;
   readonly #sockets = new Set<net.Socket>();
   #nextConnectionId = 1;
   /** Only the first connection is news; a voice that reconnects per phrase would flood the log. */
   #announced = false;
 
+  readonly #settings: TcpSettings;
   readonly #recordSpeech: RecordSpeech;
   readonly #track: TrackConnections;
   readonly #logger: Logger;
@@ -32,7 +34,15 @@ export class TcpListener {
   /** When a rejected connection from an address was last logged. */
   readonly #rejectionLogged = new Map<string, number>();
 
-  constructor(recordSpeech: RecordSpeech, track: TrackConnections, logger: Logger, clock: Clock) {
+  /** The port in `settings` is replaced by the one `start` is given. */
+  constructor(
+    settings: TcpSettings,
+    recordSpeech: RecordSpeech,
+    track: TrackConnections,
+    logger: Logger,
+    clock: Clock,
+  ) {
+    this.#settings = settings;
     this.#recordSpeech = recordSpeech;
     this.#track = track;
     this.#logger = logger;
@@ -40,8 +50,9 @@ export class TcpListener {
   }
 
   /** Starts listening. Resolves with the bound port (useful with port 0). */
-  async start(settings: TcpSettings): Promise<number> {
+  async start(requested: number): Promise<number> {
     if (this.#server) throw new Error('TCP listener is already running');
+    const settings = { ...this.#settings, port: requested };
     const server = net.createServer((socket) => this.#accept(socket, settings));
     const port = await listen(server, settings.host, settings.port);
     server.on('error', (error) => this.#logger.error(`TCP listener error: ${error.message}`));

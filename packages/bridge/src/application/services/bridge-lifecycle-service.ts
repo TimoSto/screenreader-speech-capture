@@ -1,4 +1,5 @@
 import { errorDetail } from '@screenreader-speech-capture/shared/rules';
+import { shuttingDown } from '../../domain/errors.js';
 import type { Config } from '../../domain/config/index.js';
 import type { BoundPorts, WebUiState } from '../../domain/lifecycle-state.js';
 import type { GetStatus } from '../ports/in/get-status.js';
@@ -9,7 +10,6 @@ import type { Clock } from '../ports/out/clock.js';
 import type { HttpListener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ReadyReport } from '../ports/out/ready-report.js';
-import { shuttingDown } from '../support/abort.js';
 import type { InputQueue } from '../support/input-queue.js';
 import type { LifecycleState } from '../../domain/lifecycle-state.js';
 
