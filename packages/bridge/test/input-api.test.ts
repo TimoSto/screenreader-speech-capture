@@ -190,7 +190,10 @@ describe('native input API', () => {
   });
 
   it('POST /input/focus checks the body and answers 404 when the service is not running', async () => {
-    const bridge = await start({}, { inputInjector: new RecordingInputInjector() });
+    const bridge = await start(
+      {},
+      { inputInjector: new RecordingInputInjector(), windowSystem: new FakeWindowSystem() },
+    );
     const bad = await post(bridge, '/input/focus', { target: 'firefox' });
     expect(bad.status).toBe(400);
     expect(await bad.json()).toMatchObject({ error: { details: { field: 'target' } } });

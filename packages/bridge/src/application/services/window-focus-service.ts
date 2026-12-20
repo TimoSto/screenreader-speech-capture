@@ -58,8 +58,9 @@ export class WindowFocusService implements FocusWindow {
       }
       return pid;
     };
-    rootPid();
     requireAvailable(this.#deps.windows.availability, "Windows can't be brought to the front");
+    // A stopped service is refused at once, not only when the queue gets to the request.
+    rootPid();
 
     return this.#deps.queue.exclusive(async (stop) => {
       const window = await this.#find(rootPid, title, stop);
