@@ -878,7 +878,7 @@ has no effect until the flag or variable is removed. A UI shows these fields as 
 environment variables, as in use. It does not change while the bridge runs. \`view=saved\` answers
 with the configuration the next start will use, as \`PUT\` does (since 1.18): the config file as it
 is now, with the flags and environment variables of this start on top. While the file can't be read
-or is invalid, it answers with what was last read or saved. A setting that differs between the two needs a restart; one
+or has an invalid setting, it answers with what was last read or saved. A setting that differs between the two needs a restart; one
 listed by \`GET /config/overrides\` is still overridden then.
 `,
       parameters: [

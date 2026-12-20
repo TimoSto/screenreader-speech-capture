@@ -40,7 +40,8 @@ sequenceDiagram
 (At start, a saved host that can't be bound is replaced by its default for that run, with a
 warning: [Decisions](../decisions.md#a-saved-host-that-cannot-be-bound-falls-back-to-its-default).)
 
-Updates run one at a time (a queue in `ConfigService`). Each one reads the config file again and
+Updates, and reads of the saved view, run one at a time (a queue in `ConfigService`); such a read
+refreshes `saved` from the file. Each update reads the config file again and
 saves on top of it, so edits made meanwhile stay; an invalid file refuses the save. A changed host
 is checked by listening on it (`HostCheck`). The file is saved first, so a write error changes
 nothing. The configuration in use never changes while the bridge runs: `ConfigService` keeps a

@@ -6,7 +6,8 @@ export interface ManageConfig {
   /**
    * The configuration the next start will use: the config file as it is now, with the flags and
    * variables of this start on top. A saved host the bridge replaced for this run is still the
-   * saved one here. If the file can't be read or is invalid, resolves with what was last read or
+   * saved one here. If the file can't be read or has an
+   * invalid setting, resolves with what was last read or
    * saved.
    */
   getSaved(): Promise<Config>;

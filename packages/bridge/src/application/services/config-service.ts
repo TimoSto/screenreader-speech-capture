@@ -63,7 +63,7 @@ export class ConfigService implements ManageConfig, StartupConfig {
   }
 
   getSaved(): Promise<Config> {
-    // In the queue: not between the read and the write of an update.
+    // In the queue: a read that overlaps an update must not put the old settings back into #saved.
     return this.#enqueue(async () => {
       const { store, logger, loaded } = this.#deps;
       try {
