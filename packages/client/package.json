@@ -2,6 +2,20 @@
   "name": "@screenreader-speech-capture/client",
   "version": "0.0.0-dev",
   "description": "Test client for the screenreader-speech-capture bridge: library, Playwright fixture and CLI.",
+  "keywords": [
+    "screen-reader",
+    "screenreader",
+    "nvda",
+    "jaws",
+    "accessibility",
+    "a11y",
+    "accessibility-testing",
+    "e2e-testing",
+    "playwright",
+    "playwright-fixture",
+    "test-automation",
+    "cli"
+  ],
   "license": "MIT",
   "type": "module",
   "engines": {
