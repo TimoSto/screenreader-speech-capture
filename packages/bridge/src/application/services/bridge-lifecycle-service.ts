@@ -10,6 +10,7 @@ import type { HttpListener } from '../ports/out/listener.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { ReadyReport } from '../ports/out/ready-report.js';
 import { shuttingDown } from '../support/abort.js';
+import type { InputQueue } from '../support/input-queue.js';
 import type { LifecycleState } from '../../domain/lifecycle-state.js';
 
 interface BridgeLifecycleServiceDeps {
@@ -20,6 +21,8 @@ interface BridgeLifecycleServiceDeps {
   /** The HTTP server. Started once the web UI, if there is one, has loaded or failed to. */
   http: HttpListener;
   childServices: ChildServices;
+  /** The native input, waited for so that no key is left held down. */
+  inputQueue: Pick<InputQueue, 'drain'>;
   /**
    * Aborted when the shutdown begins: the services that listen to its signal end their pending
    * requests, which answer before the HTTP server closes their connections.
@@ -101,15 +104,21 @@ export class BridgeLifecycleService implements BridgeLifecycle {
   }
 
   async #shutdown(reason: string | undefined): Promise<void> {
-    const { state, shutdown, tcp, http, childServices, logger } = this.#deps;
+    const { state, shutdown, tcp, http, childServices, inputQueue, logger } = this.#deps;
     state.beginStopping();
     logger.info(reason === undefined ? 'stopping' : `stopping (${reason})`);
     // Pending waits, captures and input answer 503 before the HTTP server closes their connections.
     shutdown.abort(shuttingDown());
-    // Each part stops even if the one before it failed. The child services go last; their whole
-    // process tree is killed.
+    // Each part stops even if the one before it failed. The child services' whole process tree is
+    // killed. Last, the input: a chord being sent is completed, and its client may be gone, so
+    // no open request waits for it.
     const errors: unknown[] = [];
-    for (const stop of [() => http.stop(), () => tcp.stop(), () => childServices.stopAll()]) {
+    for (const stop of [
+      () => http.stop(),
+      () => tcp.stop(),
+      () => childServices.stopAll(),
+      () => inputQueue.drain(),
+    ]) {
       try {
         await stop();
       } catch (error) {

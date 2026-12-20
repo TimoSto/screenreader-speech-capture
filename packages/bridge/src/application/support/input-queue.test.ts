@@ -37,6 +37,23 @@ describe('InputQueue', () => {
     expect(calls).toEqual(['a', 'b']);
   });
 
+  it('drains once the queued tasks have ended, failed ones too', async () => {
+    const { queue } = setup();
+    const first = pending();
+    const running = queue.exclusive(async () => {
+      await first.task();
+      throw new Error('failed');
+    });
+    let drained = false;
+    const drain = queue.drain().then(() => (drained = true));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(drained).toBe(false);
+    first.end();
+    await expect(running).rejects.toThrow('failed');
+    await drain;
+    expect(drained).toBe(true);
+  });
+
   it('never runs a task whose signal aborted while queued, and logs what stays unsent', async () => {
     const { queue, logger } = setup();
     const first = pending();

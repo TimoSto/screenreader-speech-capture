@@ -21,6 +21,11 @@ export class InputQueue {
     this.#deps = deps;
   }
 
+  /** Resolves once the tasks queued so far have ended, failed ones too. */
+  async drain(): Promise<void> {
+    await this.#tail;
+  }
+
   /**
    * Runs `task` after the input already queued; nothing queued later starts before it ends. If
    * `signal` aborts or the bridge shuts down first, `task` never runs and the call rejects with

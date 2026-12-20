@@ -8,6 +8,7 @@ import type { Logger } from '../application/ports/out/logger.js';
 import { BridgeLifecycleService } from '../application/services/bridge-lifecycle-service.js';
 import type { ChildServicesService } from '../application/services/child-services-service.js';
 import { StatusService } from '../application/services/status-service.js';
+import type { InputQueue } from '../application/support/input-queue.js';
 import type { Config } from '../domain/config/index.js';
 import type { ServiceName } from '../domain/child-service.js';
 import { LifecycleState } from '../domain/lifecycle-state.js';
@@ -37,6 +38,7 @@ interface LifecycleOptions {
   speechLog: SpeechLog;
   supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;
   childServices: ChildServicesService;
+  inputQueue: InputQueue;
   connectionState: ConnectionState;
   tcpStartup: TcpStartup;
   injector: Pick<InputInjector, 'availability'>;
@@ -78,6 +80,7 @@ export function buildLifecycle(options: LifecycleOptions): {
     tcp: options.tcpStartup,
     http,
     childServices: options.childServices,
+    inputQueue: options.inputQueue,
     shutdown: options.shutdown,
     readyReport: new ReadySummary(options.logger),
     status,

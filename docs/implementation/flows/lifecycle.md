@@ -66,8 +66,9 @@ sequenceDiagram
 ## Shutdown
 
 On `SIGINT`, `SIGBREAK`, `SIGHUP`, `SIGTERM` or a crash, `stop()` runs once. Each part stops even
-if the one before failed; the child services go last and their whole process tree is killed. A
-crash while the bridge still starts doesn't run `stop()`: it is logged and the process exits.
+if the one before failed. The child services' whole process tree is killed; last it waits for the
+input queue, so a chord being sent is completed. A crash while the bridge still starts doesn't run
+`stop()`: it is logged and the process exits.
 
 Details: [Shutdown](../../usage/operations.md#shutdown).
 
@@ -80,6 +81,7 @@ sequenceDiagram
     participant TCP as TcpListener
     participant CS as ChildServicesService
     participant OS as OS process tree
+    participant Q as InputQueue
 
     Sig->>LC: stop("SIGINT")
     LC->>LC: state "stopping", log "stopping (SIGINT)"
@@ -89,6 +91,7 @@ sequenceDiagram
     LC->>CS: stopAll()
     CS->>OS: Windows: taskkill /T /F /PID<br/>Linux/macOS: SIGTERM to the group, SIGKILL after 3 s
     Note over CS,OS: waits for the trees of running installs<br/>and crashed services too
+    LC->>Q: drain() (a chord being sent is completed,<br/>no key stays held down)
     LC-->>Sig: done (log "stopped")
     Sig->>Sig: flush console, exit 0 (1 if a step failed)
     Note over Sig: a step hangs: exit 1 after 10 s<br/>a second signal: exit 1 at once

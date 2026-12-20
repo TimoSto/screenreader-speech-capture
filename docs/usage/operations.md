@@ -58,9 +58,11 @@ Ctrl+Break (`e2e/support/ctrl-break-host.mjs`). The bridge:
    5 seconds. On Linux and macOS each service runs in its own process group, which gets `SIGTERM`
    and, 3 seconds later, `SIGKILL`. A process that is still running after that is logged as an
    error (`could not end the process`), and a forced exit tries again,
-3. writes any buffered console output. The log file is written line by line as it goes, so it is
+3. waits until a key chord that is being sent is completed, so no key stays held down on the
+   desktop,
+4. writes any buffered console output. The log file is written line by line as it goes, so it is
    always complete,
-4. exits with code `0` (or `1` if something failed on the way).
+5. exits with code `0` (or `1` if something failed on the way).
 
 If a shutdown step hangs, the bridge exits anyway after 10 seconds with code `1`. A second signal
 while it stops (Ctrl+C again) exits at once with code `1`. A signal that arrives while the bridge

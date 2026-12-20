@@ -33,6 +33,7 @@ export interface NativeInput {
   input: NativeInputService;
   captures: InputCaptureService;
   focus: WindowFocusService;
+  queue: InputQueue;
 }
 
 /**
@@ -75,5 +76,5 @@ export async function buildNativeInput(options: NativeInputOptions): Promise<Nat
     log: speechLog,
     logger,
   });
-  return { injector, windows, input, captures, focus };
+  return { injector, windows, input, captures, focus, queue };
 }
