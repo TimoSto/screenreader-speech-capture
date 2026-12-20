@@ -69,7 +69,7 @@ export function compileSay(pattern: SayPattern, normalize: boolean): SayTest | u
   return {
     pattern,
     test: (text) => find(text, 0) !== undefined,
-    // `matchAll` moves on from an empty match by a whole character, also one of two code units.
+    // `matchAll` moves on from an empty match by a whole character: with the `u` flag, that can be two code units.
     count: (text) => {
       regExp.lastIndex = 0;
       return [...prepare(text).matchAll(regExp)].length;
