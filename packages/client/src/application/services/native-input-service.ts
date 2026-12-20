@@ -206,9 +206,8 @@ function inputTime(name: string, ms: number | undefined): number | undefined {
 
 /**
  * The bridge's answer as a recording. A `timeout` answer throws `SpeechTimeoutError`, as `record()`
- * does.
+ * does, with the click's `point` if there was one.
  */
-/** The recording of a capture; a timeout rejects, with the click's `point` if there was one. */
 function recording(
   capture: InputCapture,
   options: InputRecordOptions,

@@ -21,10 +21,7 @@ process.on('unhandledRejection', crash);
 const stdoutClosed = closedPipe(process.stdout);
 closedPipe(process.stderr);
 
-/**
- * One client for the speech and the input commands of a call, so a command that uses both checks
- * the bridge's version once.
- */
+/** One client per bridge URL, shared by the speech and the input commands of a call. */
 const clients = new Map<string | undefined, SpeechCaptureClient>();
 function client(url: string | undefined): SpeechCaptureClient {
   let found = clients.get(url);
