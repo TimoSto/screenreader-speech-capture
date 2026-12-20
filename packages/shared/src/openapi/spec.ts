@@ -360,7 +360,8 @@ entry is replayed too. Every entry that follows has a higher \`seq\`. Clients th
 know the event ignore it.
 
 A reconnect with \`Last-Event-ID\` first gets the buffered entries after that \`seq\`, then
-the live ones, with nothing missed or repeated in between. If some of the missed entries
+the live ones, with no entry missed or repeated in between (a \`clear\` sent while
+disconnected is not repeated). If some of the missed entries
 were already dropped because the buffer was full, a \`truncated\` event with \`data: {}\`
 comes before them. \`seq\` keeps rising across bridge restarts, so a reconnect goes on into the
 new run, also with a \`truncated\` event first (since API 1.29): what the old run still recorded

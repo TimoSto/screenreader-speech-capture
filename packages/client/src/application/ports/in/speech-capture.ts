@@ -141,7 +141,7 @@ export interface OnSpeechOptions {
   includeMarkers?: boolean | undefined;
   /** A session started or ended (`endedAt` is set when it ended). */
   onSession?: ((session: Session) => void) | undefined;
-  /** The bridge's buffer was cleared. */
+  /** The bridge's buffer was cleared. Not called for a clear sent while disconnected. */
   onClear?: (() => void) | undefined;
   /** Some entries of a replay are missing: dropped from the full buffer, or a restart. */
   onTruncated?: (() => void) | undefined;

@@ -150,7 +150,7 @@ stop();
   before a restart.
 - It doesn't move the [cursor](client.md#the-cursor): waits work the same with or without a feed.
 - A lost connection is reconnected by itself (after 250 ms, doubling up to 5 s), and the bridge
-  replays what was missed, so no entry is lost or repeated while the bridge runs. A clear is not
+  replays what was missed, so no entry still in the buffer is missed or repeated. A clear is not
   replayed: `onClear` doesn't fire for one sent while disconnected. After a bridge
   restart the feed goes on from the new bridge's first entry and calls `onTruncated`. This also holds when the connection drops before the first
   entry: the bridge's `position` event gives the feed its first cursor. If no data, not even the bridge's
