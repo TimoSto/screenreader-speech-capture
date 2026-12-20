@@ -81,7 +81,7 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
   the bridge doesn't exit: see [A saved host that can't be bound](#a-saved-host-that-cant-be-bound).
 - Updates run one at a time, and every setting that differs from the one in use is logged under
   `[config]` as `tcp.port: 4449 → 4450 on the next start`.
-- `GET /api/v1/config?view=saved` reads what the next start will use (the answer of `PUT`, also after a reload), and `GET /api/v1/config/overrides` lists the settings a flag or variable sets, which the file can't change. A setting that differs between `GET` and `GET ?view=saved` is waiting for a restart.
+- `GET /api/v1/config?view=saved` reads what the next start will use: the config file as it is now, so also an edit by hand or by `--save-config`, with the flags and variables of this start on top. While the file can't be read or has an invalid setting, it shows what was last read or saved, and the log says why. `GET /api/v1/config/overrides` lists the settings a flag or variable sets, which the file can't change. A setting that differs between `GET` and `GET ?view=saved` is waiting for a restart.
 - A flag or variable still wins on the next start. The log warns: `[config] WARN tcp.port: saved
   to …\config.json, but --tcp-port overrides it on the next start`.
 - The one setting that changes at once: a TCP port entered at startup because the configured one

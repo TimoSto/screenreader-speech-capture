@@ -5,7 +5,7 @@ import { CONFIG_LIMITS, EXACT_VERSION_PATTERN } from '@screenreader-speech-captu
 export interface ConfigState {
   /** What runs now. It doesn't change while the bridge runs. */
   active: ConfigDto;
-  /** What the next start will use: `active` with every saved update on top. */
+  /** What the next start will use: the config file as it is now, with the flags and variables on top. */
   saved: ConfigDto;
   /**
    * Settings a flag or environment variable sets, by dotted path (`tcp.port`), with what sets each

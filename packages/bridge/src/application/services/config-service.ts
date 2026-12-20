@@ -4,6 +4,7 @@ import {
   mergeConfig,
   sameSetting,
   showSetting,
+  startConfig,
   validatePatch,
   type CheckedConfigPatch,
   type Config,
@@ -44,7 +45,7 @@ interface ConfigServiceDeps {
  */
 export class ConfigService implements ManageConfig, StartupConfig {
   #active: Config;
-  /** What the next start uses: the loaded configuration with every update since on top. */
+  /** What the next start uses, as of the last time the config file was read or saved. */
   #saved: Config;
   #queue: Promise<unknown> = Promise.resolve();
 
@@ -61,8 +62,19 @@ export class ConfigService implements ManageConfig, StartupConfig {
     return this.#active;
   }
 
-  getSaved(): Config {
-    return this.#saved;
+  getSaved(): Promise<Config> {
+    // In the queue: a read that overlaps an update must not put the old settings back into #saved.
+    return this.#enqueue(async () => {
+      const { store, logger, loaded } = this.#deps;
+      try {
+        const { file } = await readConfigFile(store);
+        this.#saved = startConfig(file, loaded.overrides);
+      } catch (error) {
+        if (!(error instanceof ConfigError)) throw error;
+        logger.warn(`${error.message}; the saved view shows the last settings that could be read`);
+      }
+      return this.#saved;
+    });
   }
 
   overrides(): Readonly<Record<string, string>> {
@@ -85,7 +97,7 @@ export class ConfigService implements ManageConfig, StartupConfig {
     this.#active = mergeConfig(this.#active, validatePatch(patch));
   }
 
-  /** One at a time: a second update starts from the result of the first. */
+  /** One read or update at a time: each starts from the result of the one before. */
   #enqueue<T>(run: () => Promise<T>): Promise<T> {
     const result = this.#queue.then(run);
     this.#queue = result.catch(() => undefined);

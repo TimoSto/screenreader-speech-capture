@@ -16,12 +16,12 @@ interface ConfigRoutesDeps {
  */
 export function configRoutes(router: Router, { config }: ConfigRoutesDeps): void {
   router
-    .add('GET', '/config', { query: ['view'] }, ({ res, url }) => {
+    .add('GET', '/config', { query: ['view'] }, async ({ res, url }) => {
       const view = url.searchParams.get('view') ?? 'active';
       if (view !== 'active' && view !== 'saved') {
         throw invalidField('view', 'must be active or saved');
       }
-      sendJson(res, 200, toConfigDto(view === 'saved' ? config.getSaved() : config.get()));
+      sendJson(res, 200, toConfigDto(view === 'saved' ? await config.getSaved() : config.get()));
     })
     .add('GET', '/config/overrides', {}, ({ res }) => {
       sendJson(res, 200, toConfigOverridesDto(config.overrides()));
