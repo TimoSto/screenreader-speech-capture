@@ -37,10 +37,9 @@ pnpm fake-speech --port 4449      # in a second terminal: sends speech to the br
 pnpm dev:ui                       # for the web UI, in a third one: http://localhost:5173/ui/
 ```
 
-`pnpm dev` keeps the unauthenticated API on `127.0.0.1` and leaves out Playwright and Playwright
-MCP. A flag you add wins: `pnpm dev --http-host 0.0.0.0` lets other machines connect.
+`pnpm dev` keeps the unauthenticated API on `127.0.0.1` and leaves out Playwright. A flag you add wins: `pnpm dev --http-host 0.0.0.0` lets other machines connect.
 `pnpm dev:full` starts the bridge with its own defaults: on all network interfaces, installing and
-starting Playwright and MCP. With either, native input may be on: the CLI's `press` and `click` and
+starting Playwright. With either, native input may be on: the CLI's `press` and `click` and
 the input endpoints then send
 [real keys and clicks to your desktop](docs/usage/native-input.md#when-input-is-not-available).
 

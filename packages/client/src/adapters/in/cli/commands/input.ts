@@ -90,9 +90,9 @@ const PRESS: HelpLine = {
 const PRESS_EXPECT: HelpLine = {
   usage: 'press <keys...> --expect <target>',
   description: [
-    "Send each key only while that browser's window is in front: mcp",
-    '(Playwright MCP) or playwright (API 1.32); otherwise exits 2, and the',
-    'error says how many keys were sent',
+    "Send each key only while that browser's window is in front: playwright",
+    '(API 1.32); otherwise exits 2, and the error says how many keys were',
+    'sent',
   ],
 };
 
@@ -135,7 +135,6 @@ const FOCUS_BROWSER: HelpLine = {
   description: [
     'Bring the window of a browser the bridge started to the front, before',
     "press (Windows): --target playwright (default), the Playwright server's,",
-    "or mcp, Playwright MCP's",
   ],
 };
 

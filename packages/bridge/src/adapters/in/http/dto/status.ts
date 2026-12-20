@@ -34,7 +34,6 @@ export function toStatusDto({ bridge, tcp, buffer, services, session, input }: S
   // here until it is added, with the contract: exposing a service is an API change.
   const children = {
     playwright: toServiceStatusDto(services.playwright),
-    mcp: toServiceStatusDto(services.mcp),
   } satisfies Record<ServiceName, ServiceStatusDto>;
   return {
     bridge: {
@@ -63,7 +62,6 @@ export function toStatusDto({ bridge, tcp, buffer, services, session, input }: S
       lastSeq: buffer.lastSeq,
     },
     playwright: children.playwright,
-    mcp: children.mcp,
     session: {
       current: session.current === null ? null : toSessionDto(session.current),
       count: session.count,

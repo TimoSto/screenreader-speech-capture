@@ -44,14 +44,14 @@ const SETTINGS: readonly Setting[] = [
     field: 'http.host',
     kind: 'string',
     arg: '<addr>',
-    description: 'Interface for HTTP, the way in to Playwright and MCP too',
+    description: 'Interface for HTTP, the way in to Playwright too',
   },
   {
     flag: 'http-port',
     field: 'http.port',
     kind: 'integer',
     arg: '<n>',
-    description: 'HTTP API, web UI, Playwright server and MCP',
+    description: 'HTTP API, web UI and Playwright server',
   },
   {
     flag: 'allowed-hosts',
@@ -75,19 +75,11 @@ const SETTINGS: readonly Setting[] = [
     description: 'Playwright version of the server (default: bundled)',
   },
   {
-    flag: 'mcp-port',
-    field: 'mcp.port',
-    kind: 'integer',
-    arg: '<n>',
-    description: 'Internal loopback port of Playwright MCP',
-  },
-  {
     flag: 'no-playwright',
     field: 'playwright.enabled',
     kind: 'off',
     description: "Don't start the Playwright server",
   },
-  { flag: 'no-mcp', field: 'mcp.enabled', kind: 'off', description: "Don't start Playwright MCP" },
   {
     flag: 'log-level',
     field: 'log.level',
@@ -276,7 +268,7 @@ export function helpText(): string {
     ...rows.map(([left, right]) => `  ${left!.padEnd(width)}${right}`),
     '',
     'Each setting, and --config, can also be set as an environment variable: SR_SPEECH_ plus the',
-    'name in upper snake case, for example SR_SPEECH_TCP_PORT=4450 or SR_SPEECH_NO_MCP=1. Flags',
+    'name in upper snake case, for example SR_SPEECH_TCP_PORT=4450 or SR_SPEECH_NO_PLAYWRIGHT=1. Flags',
     'win over the environment, which wins over the config file. See docs/usage/configuration.md.',
     '',
   ].join('\n');

@@ -87,10 +87,10 @@ describe('NativeInputService', () => {
 
   it('hands on the expected target of keys, and none for `any`', async () => {
     const { api, service } = setup();
-    await service.pressKeys('a', { expectedTarget: 'mcp' });
+    await service.pressKeys('a', { expectedTarget: 'playwright' });
     await service.recordKeys('b', { expectedTarget: 'playwright', firstWithin: 0 });
     await service.pressKeys('c', { expectedTarget: 'any' });
-    expect(api.calls).toEqual(['keys a expect=mcp', 'keys b expect=playwright', 'keys c']);
+    expect(api.calls).toEqual(['keys a expect=playwright', 'keys b expect=playwright', 'keys c']);
   });
 
   it('hands on the window the bridge names for input', async () => {
@@ -178,18 +178,11 @@ describe('NativeInputService', () => {
   it('setFocus does not click when Windows refused: FOCUS_FAILED propagates', async () => {
     const { api, service } = setup();
     const page = new FakePage(geometry);
-    await service.focusMcpBrowser().catch(() => undefined); // passes the version check
+    await service.focusBrowser('playwright').catch(() => undefined); // passes the version check
     api.failures = [httpError(409, 'FOCUS_FAILED', 'refused')];
     await expect(service.setFocus(page)).rejects.toMatchObject({ code: 'FOCUS_FAILED' });
     expect(api.calls.filter((call) => call.startsWith('click'))).toEqual([]);
     expect(page.title).toBe('Checkout');
-  });
-
-  it("focusMcpBrowser brings MCP's browser to the front", async () => {
-    const { api, service } = setup();
-    api.windows = [{ target: 'mcp', pid: 9, titleOf: () => 'Shop - Chromium' }];
-    await expect(service.focusMcpBrowser()).resolves.toEqual({ title: 'Shop - Chromium', pid: 9 });
-    expect(api.calls).toEqual(['focus mcp']);
   });
 
   it("focusBrowser brings the Playwright server's browser to the front", async () => {

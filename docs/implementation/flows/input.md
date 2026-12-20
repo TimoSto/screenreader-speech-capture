@@ -71,7 +71,7 @@ Details: [Bringing the browser to the front](../../usage/native-input.md#bringin
 sequenceDiagram
     participant R as focus route
     participant W as WindowFocusService
-    participant Sup as Supervisor<br/>(mcp / playwright)
+    participant Sup as Supervisor<br/>(playwright)
     participant N as InputQueue
     participant WS as WindowSystem<br/>(win32 on koffi)
 

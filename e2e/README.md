@@ -86,7 +86,7 @@ flowchart LR
   test -. "prepares and reads" .-> files
 ```
 
-`support/bridge-process.ts` starts the CLI with `--no-playwright --no-mcp`, loopback hosts, port `0`
+`support/bridge-process.ts` starts the CLI with `--no-playwright`, loopback hosts, port `0`
 for both listeners, and a temporary `--config` and `--bridge-log`. It drops the shell's
 `SR_SPEECH_*` variables, and reads the two ports from the bridge's start summary, which also tells
 that the bridge is ready.

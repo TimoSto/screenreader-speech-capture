@@ -58,7 +58,7 @@ export const status = (current: Status['session']['current']): Status => ({
     lastSpeechAt: AT,
   },
   buffer: { size: 2, maxEntries: 10, firstSeq: 3, lastSeq: 4 },
-  services: { playwright: service('running'), mcp: service('crashed') },
+  services: { playwright: service('running') },
   session: { current, count: 1 },
   input: {
     native: { available: true, backend: 'robotjs' },

@@ -67,14 +67,6 @@ function status(overrides: Partial<BridgeStatus> = {}): BridgeStatus {
       exitCode: null,
       lastError: null,
     },
-    mcp: {
-      state: 'stopped',
-      version: '0.0.85',
-      port: 8931,
-      restarts: 0,
-      exitCode: null,
-      lastError: null,
-    },
     session: { current: null, count: 0 },
     input: {
       native: { available: true, backend: 'robotjs', reason: null },
@@ -157,7 +149,6 @@ describe('formatStatus', () => {
         'buffer     0 of 10000 entries (empty)',
         'session    none current, 0 in the buffer',
         'playwright 1.65.0 stopped, port 3000',
-        'mcp        0.0.85 stopped, port 8931',
         'input      keys/clicks on (robotjs), focus off (only on Windows)',
       ].join('\n'),
     );
@@ -166,26 +157,15 @@ describe('formatStatus', () => {
   it("prints a service's restarts and last error, on one line", () => {
     const text = formatStatus(
       status({
-        mcp: {
-          state: 'failed',
-          version: '0.0.85',
-          port: 8931,
-          restarts: 4,
-          exitCode: null,
-          lastError: 'could not be prepared: npm failed\n  more',
-        },
         playwright: {
           state: 'running',
           version: '1.65.0',
           port: 3000,
           restarts: 1,
           exitCode: 1,
-          lastError: 'exited with code 1',
+          lastError: 'exited with\n  code 1',
         },
       }),
-    );
-    expect(text.split('\n')).toContain(
-      'mcp        0.0.85 failed, port 8931, 4 restarts, last error: could not be prepared: npm failed more',
     );
     expect(text.split('\n')).toContain(
       'playwright 1.65.0 running, port 3000, 1 restart, last error: exited with code 1',

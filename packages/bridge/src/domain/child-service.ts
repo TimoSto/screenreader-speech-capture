@@ -2,14 +2,13 @@
 import type { Config } from './config/index.js';
 
 /** The child services, by the config section each follows. */
-export type ServiceName = 'playwright' | 'mcp';
+export type ServiceName = 'playwright';
 
-export const SERVICE_NAMES: readonly ServiceName[] = ['playwright', 'mcp'];
+export const SERVICE_NAMES: readonly ServiceName[] = ['playwright'];
 
 /** How the services are named in log lines and errors. */
 export const SERVICE_TITLES: Readonly<Record<ServiceName, string>> = {
   playwright: 'Playwright server',
-  mcp: 'Playwright MCP',
 };
 
 /**
@@ -22,16 +21,10 @@ export interface ServiceSettings {
   readonly version: string | null;
 }
 
-/**
- * A service's settings from the config: the Playwright server in the configured version, MCP in
- * the bundled one.
- */
+/** A service's settings from the config. */
 export function serviceSettings(name: ServiceName, config: Config): ServiceSettings {
-  if (name === 'playwright') {
-    const { port, version } = config.playwright;
-    return { port, version };
-  }
-  return { port: config.mcp.port, version: null };
+  const { port, version } = config[name];
+  return { port, version };
 }
 
 /** The settings with the version resolved (the configured one or the default). */

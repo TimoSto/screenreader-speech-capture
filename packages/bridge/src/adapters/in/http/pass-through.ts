@@ -8,7 +8,12 @@ import type { ServiceRoute } from '../../common/net/service-route.js';
  */
 export type FailRequest = (error: unknown) => void;
 
-interface RouteBase extends Pick<ServiceRoute, 'path'> {
+/**
+ * A path the HTTP server passes through to a service instead of answering it, with what does so
+ * bound to it: the server can only forward a request to the route it matched. Clients reach it with
+ * a WebSocket; plain requests go on too.
+ */
+export interface PassThroughRoute extends ServiceRoute {
   /** For log lines and errors, for example `playwright`. */
   readonly name: string;
   /**
@@ -19,16 +24,6 @@ interface RouteBase extends Pick<ServiceRoute, 'path'> {
    * request when `res` closes: nothing else tells it that the server is stopping.
    */
   forward(req: http.IncomingMessage, res: http.ServerResponse, url: URL, fail: FailRequest): void;
-}
-
-/** A route clients reach with plain requests only (Playwright MCP). */
-export interface HttpPassThroughRoute extends RouteBase {
-  readonly scheme: 'http';
-}
-
-/** A route clients reach with a WebSocket (the Playwright server); plain requests go on too. */
-export interface WsPassThroughRoute extends RouteBase {
-  readonly scheme: 'ws';
   /**
    * Turns a WebSocket handshake into a tunnel. May throw before anything is sent; a failure
    * before the tunnel is up goes to `fail`.
@@ -47,14 +42,7 @@ export interface WsPassThroughRoute extends RouteBase {
 }
 
 /**
- * A path the HTTP server passes through to a service instead of answering it, with what does so
- * bound to it: the server can only forward a request to the route it matched, and only a `ws`
- * route takes a WebSocket handshake.
- */
-export type PassThroughRoute = HttpPassThroughRoute | WsPassThroughRoute;
-
-/**
- * Paths the HTTP server passes through instead of answering (docs/usage/playwright-mcp.md). The
+ * Paths the HTTP server passes through instead of answering (docs/usage/playwright-server.md). The
  * server matches a path and checks access (docs/usage/security.md#host-and-origin) before it calls
  * the route.
  */

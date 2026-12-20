@@ -29,14 +29,12 @@ it('GET /status reports the versions, the listener and an idle bridge', async ()
     // Whether they work depends on the machine.
     input: { native: { available: flag }, focus: { available: flag } },
   });
-  for (const service of [status.playwright, status.mcp]) {
-    expect(service).toMatchObject({
-      state: 'stopped',
-      restarts: 0,
-      exitCode: null,
-      lastError: null,
-    });
-  }
+  expect(status.playwright).toMatchObject({
+    state: 'stopped',
+    restarts: 0,
+    exitCode: null,
+    lastError: null,
+  });
 });
 
 it('GET /status reports the buffer and the current session', async () => {

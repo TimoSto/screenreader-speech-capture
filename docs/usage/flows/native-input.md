@@ -41,7 +41,7 @@ sequenceDiagram
 ## Bring the browser to the front
 
 The screen reader follows the OS foreground window, which `page.bringToFront()` doesn't change. If
-the bridge started the browser (its Playwright server or MCP), it finds the window by a title
+the bridge started the browser (its Playwright server), it finds the window by a title
 marker and brings it forward itself; then `page.bringToFront()` moves the keyboard focus from the
 browser's toolbar into the page. Otherwise the client computes a click point and the bridge
 clicks there. Details: [Bringing the browser to the front](../native-input.md#bringing-the-browser-to-the-front).
@@ -121,12 +121,12 @@ sequenceDiagram
 
     C->>B: GET /api/v1/status
     B-->>C: X-SR-Speech-Api-Version: 1.32
-    C->>B: POST /api/v1/input/keys {"keys": ["Tab", "Enter"], "expectedTarget": "mcp"}
-    B->>OS: foreground window, process tree of Playwright MCP
+    C->>B: POST /api/v1/input/keys {"keys": ["Tab", "Enter"], "expectedTarget": "playwright"}
+    B->>OS: foreground window, process tree of the Playwright server
     OS-->>B: the window is in the tree
     B->>OS: Tab
     Note over B: pause delayMs
-    B->>OS: foreground window, process tree of Playwright MCP
+    B->>OS: foreground window, process tree of the Playwright server
     OS-->>B: another window took the foreground
     B-->>C: 409 WRONG_WINDOW {sentChords: 1, totalChords: 2, window}
     Note over C,OS: Enter is not sent

@@ -150,7 +150,6 @@ describe('SpeechCaptureClient with a signal', () => {
     setFocus: (sr, signal) => sr.setFocus(page(), { signal }),
     bringToFront: (sr, signal) => sr.bringToFront(page(), { signal }),
     focusBrowser: (sr, signal) => sr.focusBrowser('playwright', { signal }),
-    focusMcpBrowser: (sr, signal) => sr.focusMcpBrowser({ signal }),
     focusWindow: (sr, signal) => sr.focusWindow(geometry, { signal }),
     recordFocusWindow: (sr, signal) => sr.recordFocusWindow(geometry, { signal }),
   };

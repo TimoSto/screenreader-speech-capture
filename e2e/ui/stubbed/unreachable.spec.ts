@@ -29,7 +29,7 @@ test('the monitor says that the bridge is gone, and reads it again once it answe
   await refresh(page).click();
   await expect(said).toHaveText('Bridge still unreachable.');
 
-  stub.status = { ...stub.status, mcp: { ...stub.status.mcp, state: 'running' } };
+  stub.setPlaywright('running');
   stub.sessions = {
     sessions: [
       {
@@ -52,7 +52,7 @@ test('the monitor says that the bridge is gone, and reads it again once it answe
   await refresh(page).click();
 
   await expect(page.getByRole('list', { name: 'Bridge status' })).toContainText(
-    'MCP 0.0.86, running',
+    'Playwright 1.65.1, running',
   );
   await expect(unreachable(page)).toHaveCount(0);
   await expect(refresh(page)).toHaveCount(0);

@@ -31,7 +31,7 @@ describe('checkTarget', () => {
   const front = { pid: 3, title: 'Cart - Chromium' };
 
   it('allows the window in front when it is of the target tree', () => {
-    expect(checkTarget('mcp', { state: 'in-front', window: front, tree })).toEqual({
+    expect(checkTarget('playwright', { state: 'in-front', window: front, tree })).toEqual({
       ok: true,
       window: front,
     });
@@ -59,7 +59,7 @@ describe('checkTarget', () => {
       { pid: 1, title: 'Other' },
     ],
   ])('refuses when %s', (_what, facts, reason, window) => {
-    const verdict = checkTarget('mcp', facts);
+    const verdict = checkTarget('playwright', facts);
     expect(verdict.ok).toBe(false);
     expect('reason' in verdict ? verdict.reason : '').toMatch(reason);
     expect('window' in verdict ? verdict.window : undefined).toEqual(window);
@@ -135,7 +135,7 @@ describe('keySequence', () => {
 
 describe('parseTarget', () => {
   it('maps a target to the service holding its browser', () => {
-    expect(parseTarget('target', 'mcp')).toBe(BROWSER_TARGETS.mcp);
+    expect(parseTarget('target', 'playwright')).toBe(BROWSER_TARGETS.playwright);
     expect(parseTarget('target', 'playwright').service).toBe('playwright');
   });
 

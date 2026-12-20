@@ -52,8 +52,6 @@ describe('validatePatch', () => {
     [{ buffer: { maxEntries: 0 } }, 'buffer.maxEntries'],
     [{ playwright: { enabled: 'yes' } }, 'playwright.enabled'],
     [{ playwright: { port: 0 } }, 'playwright.port'],
-    [{ mcp: { port: 0 } }, 'mcp.port'],
-    [{ mcp: { version: '0.0.85' } }, 'mcp.version'],
   ])('rejects %j (field %s)', (patch, field) => {
     expect(fieldOf(patch)).toBe(field);
   });
@@ -100,13 +98,13 @@ describe('validatePatch', () => {
       http: { port: 65_535 },
       buffer: { maxEntries: 1_000_000 },
     },
-    { playwright: { port: 1, version: '1.57.0-beta-1' }, mcp: { port: 1 } },
-    { playwright: { port: 65_535, version: null }, mcp: { port: 65_535 } },
+    { playwright: { port: 1, version: '1.57.0-beta-1' } },
+    { playwright: { port: 65_535, version: null } },
     { http: { host: '::', allowedHosts: ['*', 'a', 'vm-1.example.test'] } },
     { http: { allowedHosts: [] } },
     { tcp: { host: 'localhost', encoding: 'windows-1252' }, playwright: { enabled: false } },
     { tcp: { encoding: 'shift_jis' } },
-    { mcp: { enabled: false }, log: { level: 'error', file: null, consoleSpeech: true } },
+    { log: { level: 'error', file: null, consoleSpeech: true } },
     { log: { level: 'warn', file: 'bridge.log' } },
     { log: { level: 'info' } },
     { log: { level: 'debug' } },

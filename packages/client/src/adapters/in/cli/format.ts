@@ -84,7 +84,7 @@ function serviceText({ state, version, port, restarts, lastError }: ServiceStatu
 }
 
 export function formatStatus(status: BridgeStatus): string {
-  const { bridge, tcp, buffer, session, playwright, mcp, input } = status;
+  const { bridge, tcp, buffer, session, playwright, input } = status;
   const connections = tcp.connections.length;
   const range =
     buffer.firstSeq === null
@@ -103,7 +103,6 @@ export function formatStatus(status: BridgeStatus): string {
     ['buffer', `${buffer.size} of ${buffer.maxEntries} entries (${range})`],
     ['session', `${current}, ${session.count} in the buffer`],
     ['playwright', serviceText(playwright)],
-    ['mcp', serviceText(mcp)],
     ['input', `keys/clicks ${availability(input.native)}, focus ${availability(input.focus)}`],
   ];
   return rows.map(([label, text]) => `${label.padEnd(10)} ${text}`).join('\n');

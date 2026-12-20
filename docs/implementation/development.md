@@ -13,7 +13,7 @@ git clone https://github.com/TimoSto/screenreader-speech-capture.git
 cd screenreader-speech-capture
 pnpm install
 pnpm build
-node packages/bridge/dist/cli.mjs --http-host 127.0.0.1 --no-playwright --no-mcp
+node packages/bridge/dist/cli.mjs --http-host 127.0.0.1 --no-playwright
 ```
 
 In a second terminal, in the same folder:
@@ -25,7 +25,7 @@ node packages/client/dist/cli.mjs tail --since 0     # Ctrl+C ends it
 
 `tail` prints the two phrases, each after its `seq` number, and the web UI at
 <http://localhost:5151/ui/> shows them too. No screen reader is involved, and the flags leave out
-Playwright and MCP. `--http-host 127.0.0.1` keeps the unauthenticated API off your network. Where
+Playwright. `--http-host 127.0.0.1` keeps the unauthenticated API off your network. Where
 native input loads on your machine, the input endpoints and the CLI's `press` and `click` send
 **real keys and clicks to your desktop**.
 
@@ -33,8 +33,8 @@ native input loads on your machine, the input endpoints and the CLI's `press` an
 
 ```bash
 pnpm install
-pnpm dev          # bridge (watch) on loopback, without Playwright and MCP; see below
-pnpm dev:full     # bridge (watch) with its own defaults: all interfaces, Playwright and MCP
+pnpm dev          # bridge (watch) on loopback, without Playwright; see below
+pnpm dev:full     # bridge (watch) with its own defaults: all interfaces, Playwright
 pnpm dev:ui       # the web UI's Vite dev server; its BFF calls the bridge at http://127.0.0.1:5151 (SR_BRIDGE_API_URL)
 pnpm test         # unit + integration tests
 pnpm test:coverage # the same with coverage: coverage/index.html (see Coverage below)
@@ -67,9 +67,9 @@ the imports. Only an upgrade of `prettier-plugin-svelte` goes unnoticed: delete
 next check takes longer. CI starts without caches. `typecheck` goes through the packages one by one,
 to keep the load low.
 
-`pnpm dev` passes `--http-host 127.0.0.1 --no-playwright --no-mcp`, which keeps the
+`pnpm dev` passes `--http-host 127.0.0.1 --no-playwright`, which keeps the
 unauthenticated API off your network. A flag you add wins (`pnpm dev --http-host 0.0.0.0`); as no
-flag turns Playwright or MCP back on, use `pnpm dev:full` for them
+flag turns Playwright back on, use `pnpm dev:full` for it
 ([Security](../usage/security.md)). These flags also win over your config file, and
 `--save-config` would save them. With either script, native input can be on and act on your desktop
 ([Try it without Windows](#try-it-without-windows)).
@@ -109,8 +109,8 @@ project and links into `docs/`.
 - **Bridge integration:** `packages/bridge/test/*.test.ts` start a real bridge (real TCP and HTTP
   sockets, temporary config dir) through `test/helpers.ts`. `startBridge` takes `replacements`
   and `runtime` (`composition/options.ts`): fake clock, recording input injector and window system, short SSE
-  ping, a temp Playwright dir. Test bridges run with Playwright and MCP off (`testOverrides`); the
-  service tests pass `playwrightLaunch` / `mcpLaunch` to run `test/fixtures/fake-service.mjs`
+  ping, a temp Playwright dir. Test bridges run with Playwright off (`testOverrides`); the
+  service tests pass `playwrightLaunch` to run `test/fixtures/fake-service.mjs`
   instead, so nothing is installed. The robotjs adapter is tested with a fake robotjs module here.
   The real native modules (koffi bindings, robotjs) are checked by `*.windows.test.ts` files next to
   the adapters. They run only on Windows (`describe.runIf`), read-only: nothing is typed, clicked or
@@ -361,11 +361,10 @@ takes `lit`'s); otherwise don't bundle it.
     example's `devDependencies`, `DEFAULT_PLAYWRIGHT_VERSION` and the job's second version
     (`packages/client/test/package.test.ts` checks that they agree),
   - `Real Playwright` (Linux and Windows): the one job that installs, starts and proxies the real
-    Playwright server and Playwright MCP. It starts the built bridge with both services, waits until
-    they run (`consumer/wait-ready.mjs`; the first start downloads them, cached afterwards) and runs
+    Playwright server. It starts the built bridge with it, waits until
+    it runs (`consumer/wait-ready.mjs`; the first start downloads them, cached afterwards) and runs
     the packed client's fixture (`consumer/real/real.spec.ts`): headless, `speechCaptureFocus:
-false`, speech from a socket like the voice's, a page through `/playwright` and MCP's
-    `initialize` through `/playwright-mcp`. It runs the current Playwright only; a new peer-range
+false`, speech from a socket like the voice's, and a page through `/playwright`. It runs the current Playwright only; a new peer-range
     floor still needs one manual run against a bridge with that `--playwright-version`,
   - `Client on Node`: the client accepts older Node versions than the bridge and the tooling, so
     the same packed client is installed and type-checked on the latest release of each line from its

@@ -59,7 +59,7 @@ interface HttpServerDeps extends HttpApiPorts {
   /** This machine's names, accepted as `Host` like `localhost`. Default: none. */
   hostnames?: readonly string[];
   /**
-   * Child services passed through on their own paths (docs/usage/playwright-mcp.md). Default: none.
+   * Child services passed through on their own paths (docs/usage/playwright-server.md). Default: none.
    */
   passThrough?: PassThrough;
   /** The web UI, for everything outside the API and the proxied paths. Default: none (404). */
@@ -90,7 +90,7 @@ const SERVER_OPTIONS: http.ServerOptions & {
 export class HttpServer {
   #server: http.Server | null = null;
   readonly #upgradeSockets = new Set<Duplex>();
-  /** The open answers of passed-through requests; MCP's event stream stays open for long. */
+  /** The open answers of passed-through requests. */
   readonly #passedThrough = new Set<http.ServerResponse>();
   #allowedHosts: readonly string[] = [];
   readonly #router = new Router(API_PREFIX);
@@ -155,7 +155,7 @@ export class HttpServer {
       this.#deps.logger.debug(`web UI at ${describeListener('http', settings.host, port)}`);
     }
     for (const route of this.#deps.passThrough?.routes ?? []) {
-      const at = describeListener(route.scheme, settings.host, port, route.path);
+      const at = describeListener('ws', settings.host, port, route.path);
       this.#deps.logger.debug(`${route.name} at ${at}`);
     }
     return port;
@@ -238,7 +238,7 @@ export class HttpServer {
   }
 
   /**
-   * A WebSocket handshake: only the services' `ws` paths take one (the Playwright server). Every
+   * A WebSocket handshake: only the services' paths take one (the Playwright server). Every
    * refusal is answered on the socket in the API's error format.
    */
   #upgrade(req: http.IncomingMessage, socket: Duplex, head: Buffer): void {
@@ -246,7 +246,7 @@ export class HttpServer {
       this.#refuseWhileStopping();
       const url = parseUrl(req.url);
       const route = this.#deps.passThrough?.match(url.pathname);
-      if (route?.scheme !== 'ws') {
+      if (!route) {
         throw new AppError('not-found', `No WebSocket endpoint at ${url.pathname}`, {
           endpoint: `GET ${url.pathname}`,
         });

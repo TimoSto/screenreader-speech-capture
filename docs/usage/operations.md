@@ -17,10 +17,10 @@ The bridge starts in this order:
    another one and saves it, or exits when nobody can answer (see
    [TCP capture](../implementation/tcp-capture.md#listening-and-connections)).
 3. **HTTP server** (API + UI).
-4. **Child services**: Playwright server and Playwright MCP, if enabled. They start in the
-   background, so the API already answers meanwhile. If the configured Playwright version or a
-   service's Chromium is not installed yet, it is installed first, which can take a minute or two
-   ([Install](playwright-mcp.md#install)). A service is `running` once its port accepts
+4. **Child services**: the Playwright server, if enabled. It starts in the
+   background, so the API already answers meanwhile. If the configured Playwright version or its
+   Chromium is not installed yet, it is installed first, which can take a minute or two
+   ([Install](playwright-server.md#install)). A service is `running` once its port accepts
    connections (at most 60 seconds after its process started, or it counts as a crash).
 
 A start that fails for any other reason than an invalid setting exits with code `1`. The reason is
@@ -35,7 +35,7 @@ first step of a CI job.
 
 `ready` means that startup finished, not that everything works:
 
-- A child service may have `failed`, not be installed yet, or have crashed since: check `playwright.state` and `mcp.state`,
+- A child service may have `failed`, not be installed yet, or have crashed since: check `playwright.state`,
   and [`lastError`](#child-service-crashes) for the reason.
 - It says nothing about the screen reader. The socket voice
   [connects with its first words](speech-capture.md#wire-format), so make the screen reader speak
@@ -50,7 +50,7 @@ Ctrl+Break (`e2e/support/ctrl-break-host.mjs`). The bridge:
 
 1. stops accepting new HTTP and TCP connections and ends open SSE streams, `wait` requests and
    input requests (they get `503`; a key sequence sends no further chord). Connections to the
-   Playwright server and Playwright MCP are broken off,
+   Playwright server are broken off,
 2. stops the child services and **kills their whole process tree**, and waits until that is done,
    also for an install that is still running and for what a crashed service left behind. On
    Windows, killing a process does not kill its children, so without this the browsers started by
@@ -89,7 +89,7 @@ Limits on Windows:
 
 ## Child service crashes
 
-If the Playwright server or MCP exits unexpectedly:
+If the Playwright server exits unexpectedly:
 
 - the bridge kills what is left of its process tree and restarts it with a growing delay (1 s,
   2 s, 4 s, … up to 30 s),
@@ -166,15 +166,12 @@ always starts in the same column:
 [bridge]            2026-11-07T14:03:10.002Z INFO  log     level info, file C:\Users\test\AppData\Local\screenreader-speech-capture\logs\bridge.log
 [bridge]            2026-11-07T14:03:10.002Z INFO  speech text is logged at debug
 [bridge]            2026-11-07T14:03:10.050Z INFO  starting playwright 1.66.1
-[bridge]            2026-11-07T14:03:10.050Z INFO  starting mcp 0.0.86
 [bridge]            2026-11-07T14:03:11.497Z INFO  playwright running (1.4s)
-[bridge]            2026-11-07T14:03:11.623Z INFO  mcp running (1.6s)
 [bridge]            2026-11-07T14:03:11.624Z INFO  ready in 1.6s
 [bridge]            2026-11-07T14:03:11.624Z INFO    Web UI             http://192.168.122.57:5151, http://localhost:5151
 [bridge]            2026-11-07T14:03:11.624Z INFO    speech capture     127.0.0.1:4449 (windows-1252)
 [bridge]            2026-11-07T14:03:11.624Z INFO    HTTP API           http://192.168.122.57:5151, http://localhost:5151
 [bridge]            2026-11-07T14:03:11.624Z INFO    Playwright server  ws://192.168.122.57:5151/playwright, ws://localhost:5151/playwright (1.66.1)
-[bridge]            2026-11-07T14:03:11.624Z INFO    Playwright MCP     http://192.168.122.57:5151/playwright-mcp, http://localhost:5151/playwright-mcp (0.0.86)
 [bridge]            2026-11-07T14:03:11.624Z INFO    native input       robotjs
 [speech-capture]    2026-11-07T14:03:12.345Z INFO  connection 1 opened
 [native-input]      2026-11-07T14:03:15.100Z INFO  keys Insert+T
@@ -183,8 +180,7 @@ always starts in the same column:
 
 The block after `ready in …` is the summary of what runs where, and the one place with the URLs.
 On `0.0.0.0` (the default `--http-host`) it lists the machine's IPv4 addresses, then `localhost`. Use
-its URLs: the `Web UI` row (first, when the web UI is served) to open the [web UI](web-ui.md) in a browser, the `HTTP API` row for the client's [bridge URL](client.md#bridge-url), the `Playwright server` row (`ws://`) as the `wsEndpoint`, the
-`Playwright MCP` row for MCP clients. A row reads `off (disabled in the config)` for a disabled
+its URLs: the `Web UI` row (first, when the web UI is served) to open the [web UI](web-ui.md) in a browser, the `HTTP API` row for the client's [bridge URL](client.md#bridge-url), the `Playwright server` row (`ws://`) as the `wsEndpoint`. A row reads `off (disabled in the config)` for a disabled
 service and `FAILED, see the log above` for one that did not start. The `Web UI` row reads the same
 if the web UI did not load; `/ui/` then answers `503`:
 
@@ -197,7 +193,7 @@ robotjs could not be loaded (a `WARN` line gives the reason).
 
 These are `debug`, so `--log-level debug` shows them: the `listening on …` lines of the TCP and
 HTTP listeners and the URL of each proxied path (the summary has the same addresses), the
-`Listening on …` lines of the child services and the start banner of MCP (loopback ports only the
+`Listening on …` line of the Playwright server (a loopback port only the
 bridge uses), the Chromium check before each start, and every `connection … opened` after the
 first (a voice that reconnects for every phrase).
 
@@ -213,11 +209,10 @@ overwrites another). Only the bridge's own colours remain.
 | `[config]` | grey | Loading and changing the configuration |
 | `[speech-capture]` | green | TCP listener: connections, cut lines, received lines (`debug`, file only, see above) |
 | `[http-api]` | blue | HTTP server and requests (`debug`), SSE clients |
-| `[service-proxy]` | bright magenta | Requests to the Playwright server or Playwright MCP that the bridge could not pass on |
+| `[service-proxy]` | bright magenta | Requests to the Playwright server that the bridge could not pass on |
 | `[web-ui]` | bright cyan | The web UI (errors only: it failed to start, or its server code hit an unexpected error, logged with the path but never the query) |
 | `[native-input]` | magenta | Clicks and key presses |
 | `[playwright-server]` | cyan | Output of the Playwright server child process |
-| `[playwright-mcp]` | bright blue | Output of the Playwright MCP child process |
 
 Levels have their own colours: `ERROR` red, `WARN` yellow, `INFO` default, `DEBUG` grey. Red and
 yellow are not used for prefixes, so errors and warnings stand out.

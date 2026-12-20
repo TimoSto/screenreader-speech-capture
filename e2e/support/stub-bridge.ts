@@ -90,7 +90,6 @@ function idleStatus(): StatusDto {
     },
     buffer: { size: 0, maxEntries: 10_000, firstSeq: null, lastSeq: null },
     playwright: { ...OFF },
-    mcp: { ...OFF, version: '0.0.86', port: 8931 },
     session: { current: null, count: 0 },
     input: {
       native: { available: true, backend: 'robotjs', reason: null },
@@ -104,7 +103,6 @@ function defaultConfig(): ConfigDto {
     tcp: { host: '127.0.0.1', port: 4449, encoding: 'windows-1252', maxLineBytes: 16_384 },
     http: { host: '0.0.0.0', port: 5151, allowedHosts: [] },
     playwright: { enabled: false, port: 3000, version: null },
-    mcp: { enabled: false, port: 8931 },
     buffer: { maxEntries: 10_000 },
     log: { level: 'info', file: null, consoleSpeech: false },
   };
@@ -142,8 +140,8 @@ export interface StubBridge {
   readonly url: string;
   /** What `GET /status` answers. Starts as an idle, healthy bridge. */
   status: StatusDto;
-  /** Puts Playwright and MCP (by default the same as Playwright) into these states; the rest of `status` stays. */
-  setServices(playwright: ServiceStatusDto['state'], mcp?: ServiceStatusDto['state']): void;
+  /** Puts the Playwright server into this state; the rest of `status` stays. */
+  setPlaywright(state: ServiceStatusDto['state']): void;
   /** What `GET /sessions` answers. Starts without any. */
   sessions: SessionListDto;
   /** The requests received, oldest first. */
@@ -318,11 +316,10 @@ export async function startStubBridge(): Promise<StubBridge> {
     set status(next) {
       status = checked(StatusSchema, next);
     },
-    setServices: (playwright, mcp = playwright) => {
+    setPlaywright: (state) => {
       status = checked(StatusSchema, {
         ...status,
-        playwright: { ...status.playwright, state: playwright },
-        mcp: { ...status.mcp, state: mcp },
+        playwright: { ...status.playwright, state },
       });
     },
     get sessions() {

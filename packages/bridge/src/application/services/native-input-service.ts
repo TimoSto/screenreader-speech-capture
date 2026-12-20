@@ -180,8 +180,8 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     text: string,
   ): Promise<ForegroundWindow> {
     const { processes, logger } = this.#deps;
-    const root = processes.pid(BROWSER_TARGETS[target].service);
-    const verdict = checkTarget(target, await this.#factsOf(root));
+    const { service } = BROWSER_TARGETS[target];
+    const verdict = checkTarget(target, await this.#factsOf(processes.pid(service)));
     if (verdict.ok) return verdict.window;
     const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
     logger.warn(`${text}: ${done}: ${verdict.reason}`);

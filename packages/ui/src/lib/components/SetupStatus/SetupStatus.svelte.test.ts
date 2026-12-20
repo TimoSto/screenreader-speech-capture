@@ -21,7 +21,7 @@ describe('SetupStatus', () => {
   it('says every state in words, and a warning as one', async () => {
     await render(SetupStatus, props());
     const items = page.getByRole('listitem').elements();
-    expect(items).toHaveLength(6);
+    expect(items).toHaveLength(5);
     expect(items[0].textContent).toContain('Listening on port 4449 (windows-1252)');
     expect(items[2].textContent).toContain('Warning: Not available: only on Windows');
   });
@@ -65,7 +65,7 @@ describe('SetupStatus', () => {
       .element(page.getByRole('alert'))
       .toHaveTextContent('The bridge is not reachable. This is the last state that was read.');
     await expect.element(page.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    expect(page.getByRole('listitem').elements()).toHaveLength(6);
+    expect(page.getByRole('listitem').elements()).toHaveLength(5);
   });
 
   it('has no axe violations', async () => {

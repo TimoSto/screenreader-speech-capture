@@ -2,7 +2,7 @@
 import path from 'node:path';
 import type { ListenSettings, Prepare } from '../src/adapters/common/process/service-launch.js';
 
-/** Stands in for the Playwright server and Playwright MCP (see the file for its flags). */
+/** Stands in for the Playwright server (see the file for its flags). */
 export const FAKE_SERVICE = path.resolve(import.meta.dirname, 'fixtures/fake-service.mjs');
 
 /** Whether a process with `pid` exists. */

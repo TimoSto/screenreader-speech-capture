@@ -101,7 +101,6 @@ function clientStatus(model: BridgeStatus, derived: { guardKeys: boolean }): Cli
       lastSpeechAt: tcp.lastSpeechAt?.toISOString() ?? null,
     },
     playwright: { ...services.playwright },
-    mcp: { ...services.mcp },
     session: {
       ...sessions,
       current: sessions.current && {

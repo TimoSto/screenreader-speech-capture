@@ -226,12 +226,12 @@ describe('typedBody', () => {
   const capture = { quietForMs: 100, firstWithinMs: 0, timeoutMs: 0, settleMs: 0 };
 
   it.each([
-    ['focus', FocusRequestSchema, { target: 'mcp', title: 't' }],
+    ['focus', FocusRequestSchema, { target: 'playwright', title: 't' }],
     ['click', ClickRequestSchema, { x: 1, y: 2, button: 'left', mark: false, capture }],
     [
       'keys',
       KeysRequestSchema,
-      { keys: ['a'], delayMs: 0, expectedTarget: 'mcp', mark: false, capture },
+      { keys: ['a'], delayMs: 0, expectedTarget: 'playwright', mark: false, capture },
     ],
     ['session', StartSessionRequestSchema, { name: 'n', run: 'r' }],
     ['marker', MarkerRequestSchema, { label: 'l', level: 'error' }],
@@ -258,7 +258,7 @@ describe('typedBody', () => {
     [ClickRequestSchema, { ...click, x: Infinity }, 'x', 'must be a number'],
     [ClickRequestSchema, { ...click, button: 'up' }, 'button', 'must be left, right or middle'],
     [ClickRequestSchema, { ...click, button: null }, 'button', 'must be a string'],
-    [FocusRequestSchema, { target: 'x' }, 'target', 'must be mcp or playwright'],
+    [FocusRequestSchema, { target: 'x' }, 'target', 'must be playwright'],
     [KeysRequestSchema, { keys: ['a', 1] }, 'keys', 'must be a string or an array of strings'],
     [ClickRequestSchema, { ...click, capture: [] }, 'capture', 'must be an object'],
     [ClickRequestSchema, { ...click, capture: null }, 'capture', 'must be an object'],

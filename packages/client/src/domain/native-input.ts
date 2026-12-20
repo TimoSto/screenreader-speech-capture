@@ -9,7 +9,7 @@ export interface ScreenPoint {
 
 export type MouseButton = (typeof MOUSE_BUTTONS)[number];
 
-/** Whose browser the bridge brings to the front: Playwright MCP's, or one of the Playwright server. */
+/** Whose browser the bridge brings to the front: one of the Playwright server. */
 export type BrowserTarget = (typeof FOCUS_TARGETS)[number];
 
 /** Whose browser must be in front for keys to be sent. */

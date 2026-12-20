@@ -16,7 +16,7 @@ interface ChildServicesServiceDeps {
   config: Pick<Config, ServiceName>;
 }
 
-/** Runs the Playwright server and Playwright MCP as the configuration says. */
+/** Runs the Playwright server as the configuration says. */
 export class ChildServicesService implements ChildServices, ServiceProcesses, ServiceReachability {
   readonly #deps: ChildServicesServiceDeps;
 

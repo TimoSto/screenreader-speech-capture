@@ -12,27 +12,22 @@ import { InputQueue } from '../support/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
 import { TITLE_WAIT, WindowFocusService } from './window-focus-service.js';
 
-const MCP = 100;
-const SERVER = 200;
+const SERVER = 100;
 
 let clock: FakeClock;
 
-function setup(pids: { mcp?: number | null; playwright?: number | null } = {}) {
+function setup(pids: { playwright?: number | null } = {}) {
   const windows = new FakeWindowSystem();
-  // MCP → its Chrome (101) → a Chrome child (102); the Playwright server → two browsers.
+  // The Playwright server → a browser (101) → its child (102); 501 is below a restarted server.
   const processTree = new FakeProcessTree([
-    [101, MCP],
+    [101, SERVER],
     [102, 101],
-    [201, SERVER],
-    [202, SERVER],
+    [501, 500],
   ]);
   const logger = new MemoryLogger();
   const injector = new RecordingInputInjector();
   const processes = {
-    pid: (name: 'mcp' | 'playwright') => {
-      const pid = pids[name];
-      return pid === undefined ? (name === 'mcp' ? MCP : SERVER) : pid;
-    },
+    pid: () => (pids.playwright === undefined ? SERVER : pids.playwright),
   };
   const { signal: shutdown } = new AbortController();
   const queue = new InputQueue({ shutdown, logger });
@@ -70,7 +65,7 @@ describe('WindowFocusService', () => {
     const opened = new Promise<void>((resolve) => (open = resolve));
     const earlier = input.pressKeys({ keys: 'a' }, { beforeInject: () => opened });
     const client = new AbortController();
-    const result = settle(service.focus({ target: 'mcp', signal: client.signal }));
+    const result = settle(service.focus({ target: 'playwright', signal: client.signal }));
     client.abort(new Error('the client hung up'));
     open();
     await earlier;
@@ -84,13 +79,12 @@ describe('WindowFocusService', () => {
     let open!: () => void;
     const opened = new Promise<void>((resolve) => (open = resolve));
     const earlier = input.pressKeys({ keys: 'a' }, { beforeInject: () => opened });
-    const queued = service.focus({ target: 'mcp' });
-    // The fake's other tree stands in for the one of the restarted service.
-    pids.mcp = SERVER;
-    windows.addWindow(201, 'After the restart - Chromium');
+    const queued = service.focus({ target: 'playwright' });
+    pids.playwright = 500;
+    windows.addWindow(501, 'After the restart - Chromium');
     open();
     await earlier;
-    await expect(queued).resolves.toMatchObject({ pid: 201 });
+    await expect(queued).resolves.toMatchObject({ pid: 501 });
   });
 
   it('says so when the service stopped while the request was queued', async () => {
@@ -98,18 +92,20 @@ describe('WindowFocusService', () => {
     let open!: () => void;
     const opened = new Promise<void>((resolve) => (open = resolve));
     const earlier = input.pressKeys({ keys: 'a' }, { beforeInject: () => opened });
-    const queued = settle(service.focus({ target: 'mcp' }));
-    pids.mcp = null;
+    const queued = settle(service.focus({ target: 'playwright' }));
+    pids.playwright = null;
     open();
     await earlier;
     await clock.advance(0);
-    expect(queued.error).toMatchObject({ message: 'Playwright MCP is not running' });
+    expect(queued.error).toMatchObject({ message: 'The Playwright server is not running' });
   });
 
   it('stops looking for the title when the client leaves, and focuses nothing', async () => {
     const { windows, service } = setup();
     const client = new AbortController();
-    const result = settle(service.focus({ target: 'mcp', title: 'marker', signal: client.signal }));
+    const result = settle(
+      service.focus({ target: 'playwright', title: 'marker', signal: client.signal }),
+    );
     await clock.advance(TITLE_WAIT.pollMs);
     client.abort(new Error('the client hung up'));
     await clock.advance(0);
@@ -123,7 +119,7 @@ describe('WindowFocusService', () => {
     const { windows, service } = setup({ playwright: null });
     windows.addWindow(101, 'Checkout - Chromium');
     windows.availability = { available: false, reason: 'only on Windows' };
-    await expect(service.focus({ target: 'mcp' })).rejects.toMatchObject({
+    await expect(service.focus({ target: 'playwright' })).rejects.toMatchObject({
       kind: 'input-disabled',
       message: "Windows can't be brought to the front: only on Windows",
     });
@@ -136,16 +132,18 @@ describe('WindowFocusService', () => {
   it('marks a focus that worked, without the window title', async () => {
     const { windows, service, marked } = setup();
     windows.addWindow(101, 'marker-1234 - Chromium');
-    await service.focus({ target: 'mcp', title: 'marker-1234' });
-    expect(marked()).toEqual(['focus: mcp']);
+    await service.focus({ target: 'playwright', title: 'marker-1234' });
+    expect(marked()).toEqual(['focus: playwright']);
   });
 
   it('marks nothing when no window is focused', async () => {
     const { windows, service, marked } = setup();
-    await expect(service.focus({ target: 'mcp' })).rejects.toMatchObject({ kind: 'not-found' });
+    await expect(service.focus({ target: 'playwright' })).rejects.toMatchObject({
+      kind: 'not-found',
+    });
     windows.addWindow(101, 'Checkout - Chromium');
     windows.refuse = true;
-    await expect(service.focus({ target: 'mcp' })).rejects.toMatchObject({
+    await expect(service.focus({ target: 'playwright' })).rejects.toMatchObject({
       kind: 'focus-failed',
     });
     expect(marked()).toEqual([]);
@@ -154,43 +152,42 @@ describe('WindowFocusService', () => {
   it("brings the front-most window of the target's tree to the front", async () => {
     const { windows, service, logger } = setup();
     windows.addWindow(999, 'Editor');
-    windows.addWindow(201, 'Test page - Chromium');
-    const mcp = windows.addWindow(101, 'Checkout - Chromium');
-    windows.addWindow(102, 'Older MCP window - Chromium');
-    await expect(service.focus({ target: 'mcp' })).resolves.toEqual({
+    const front = windows.addWindow(101, 'Checkout - Chromium');
+    windows.addWindow(102, 'Older window - Chromium');
+    await expect(service.focus({ target: 'playwright' })).resolves.toEqual({
       title: 'Checkout - Chromium',
       pid: 101,
     });
-    expect(windows.focused).toEqual([mcp]);
-    expect(logger.lines).toContain('debug focus mcp: "Checkout - Chromium" (pid 101)');
+    expect(windows.focused).toEqual([front]);
+    expect(logger.lines).toContain('debug focus playwright: "Checkout - Chromium" (pid 101)');
   });
 
   it('ignores windows without a title', async () => {
     const { windows, service } = setup();
     windows.addWindow(101, '');
     windows.addWindow(102, 'Page - Chromium');
-    await expect(service.focus({ target: 'mcp' })).resolves.toMatchObject({ pid: 102 });
+    await expect(service.focus({ target: 'playwright' })).resolves.toMatchObject({ pid: 102 });
   });
 
   it("picks the window with the title marker among the server's browsers", async () => {
     const { windows, service } = setup();
-    windows.addWindow(201, 'Other test - Chromium');
-    windows.addWindow(202, 'sr-focus-abc - Chromium');
+    windows.addWindow(101, 'Other test - Chromium');
+    windows.addWindow(102, 'sr-focus-abc - Chromium');
     await expect(service.focus({ target: 'playwright', title: 'sr-focus-abc' })).resolves.toEqual({
       title: 'sr-focus-abc - Chromium',
-      pid: 202,
+      pid: 102,
     });
   });
 
   it('waits for a title the browser sets late', async () => {
     const { windows, service } = setup();
-    const window = windows.addWindow(201, 'Loading - Chromium');
+    const window = windows.addWindow(101, 'Loading - Chromium');
     const result = settle(service.focus({ target: 'playwright', title: 'sr-focus-x' }));
     await clock.advance(300);
     expect(result.done).toBe(false);
     windows.windows = [{ ...window, title: 'sr-focus-x - Chromium' }];
     await clock.advance(TITLE_WAIT.pollMs);
-    expect(result.value).toEqual({ title: 'sr-focus-x - Chromium', pid: 201 });
+    expect(result.value).toEqual({ title: 'sr-focus-x - Chromium', pid: 101 });
   });
 
   it('answers NOT_FOUND when the marker never shows up', async () => {
@@ -203,16 +200,12 @@ describe('WindowFocusService', () => {
   });
 
   it('answers NOT_FOUND when the service is not running or has no window', async () => {
-    await expect(setup({ mcp: null }).service.focus({ target: 'mcp' })).rejects.toMatchObject({
+    await expect(
+      setup({ playwright: null }).service.focus({ target: 'playwright' }),
+    ).rejects.toMatchObject({
       kind: 'not-found',
-      message: 'Playwright MCP is not running',
-      details: { target: 'mcp' },
-    });
-    await expect(setup().service.focus({ target: 'mcp' })).rejects.toMatchObject({
-      kind: 'not-found',
-      message:
-        'Playwright MCP has no browser window yet (it opens its browser on the first browser tool call)',
-      details: { target: 'mcp' },
+      message: 'The Playwright server is not running',
+      details: { target: 'playwright' },
     });
     await expect(setup().service.focus({ target: 'playwright' })).rejects.toMatchObject({
       message:
@@ -224,7 +217,7 @@ describe('WindowFocusService', () => {
     const { windows, service } = setup();
     windows.addWindow(101, 'Page - Chromium');
     windows.refuse = true;
-    await expect(service.focus({ target: 'mcp' })).rejects.toMatchObject({
+    await expect(service.focus({ target: 'playwright' })).rejects.toMatchObject({
       kind: 'focus-failed',
     });
   });
@@ -235,7 +228,7 @@ describe('WindowFocusService', () => {
       kind: 'invalid',
       details: { field: 'target' },
     });
-    await expect(service.focus({ target: 'mcp', title: '' })).rejects.toMatchObject({
+    await expect(service.focus({ target: 'playwright', title: '' })).rejects.toMatchObject({
       details: { field: 'title' },
     });
   });
@@ -251,7 +244,7 @@ describe('WindowFocusService', () => {
       return tap(key);
     };
     const keys = input.pressKeys({ keys: 'h' });
-    const focused = service.focus({ target: 'mcp' }).then(() => order.push('focus'));
+    const focused = service.focus({ target: 'playwright' }).then(() => order.push('focus'));
     await clock.advance(10);
     await Promise.all([keys, focused]);
     expect(order).toEqual(['key h', 'focus']);

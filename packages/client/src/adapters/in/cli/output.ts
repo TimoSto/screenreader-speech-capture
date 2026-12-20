@@ -160,7 +160,6 @@ const bridgeStatusEntries = {
     lastSeq: nullableInteger(1),
   }),
   playwright: ServiceStatusOutput,
-  mcp: ServiceStatusOutput,
   session: v.object({ current: v.nullable(SessionOutput), count: integer(0) }),
   input: v.pipe(
     v.object({

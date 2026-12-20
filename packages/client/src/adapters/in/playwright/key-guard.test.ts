@@ -20,7 +20,7 @@ describe('keyGuard', () => {
     expect(bridge.asked.count).toBe(1);
   });
 
-  it.each(['any', 'mcp'] as const)('keeps what a call says (%s)', async (expectedTarget) => {
+  it.each(['any', 'playwright'] as const)('keeps what a call says (%s)', async (expectedTarget) => {
     const bridge = speech();
     expect(await keyGuard(bridge, true)({ expectedTarget })).toEqual({ expectedTarget });
     expect(bridge.asked.count).toBe(0);

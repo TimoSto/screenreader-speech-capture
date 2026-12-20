@@ -31,7 +31,7 @@ const status: Status = {
     lastSpeechAt: null,
   },
   buffer: { size: 0, maxEntries: 100, firstSeq: null, lastSeq: null },
-  services: { playwright: service, mcp: { ...service, state: 'failed' } },
+  services: { playwright: service },
   session: { current: null, count: 0 },
   input: {
     native: { available: true, backend: 'fake' },
@@ -85,7 +85,7 @@ function setup(fail: Failures = {}) {
     },
     readyReport: { ready: (facts) => void reported.push(facts) },
     status: { status: () => status },
-    config: { ...DEFAULT_CONFIG, mcp: { ...DEFAULT_CONFIG.mcp, enabled: false } },
+    config: DEFAULT_CONFIG,
     clock: { now: () => new Date(STARTED_AT.getTime() + 1600) },
     logger,
   });
@@ -145,7 +145,6 @@ describe('BridgeLifecycleService', () => {
         webUi: 'failed',
         services: {
           playwright: { ...status.services.playwright, enabled: true },
-          mcp: { ...status.services.mcp, enabled: false },
         },
         nativeInput: status.input.native,
         tookMs: 1600,

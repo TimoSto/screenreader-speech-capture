@@ -984,10 +984,10 @@ describe('native input commands', () => {
 
   it('press --expect hands on the target, with and without --capture', async () => {
     const fake = fakeSpeech();
-    await cli(['press', 'Enter', '--expect', 'mcp'], fake);
+    await cli(['press', 'Enter', '--expect', 'playwright'], fake);
     await cli(['press', 'h', '--expect', 'playwright', '--capture', '--first-within', '0'], fake);
     expect(fake.api.calls.filter((call) => call.startsWith('keys'))).toEqual([
-      'keys Enter expect=mcp',
+      'keys Enter expect=playwright',
       'keys h expect=playwright',
     ]);
   });
@@ -995,9 +995,9 @@ describe('native input commands', () => {
   it('press rejects an unknown --expect before sending anything', async () => {
     const fake = fakeSpeech();
     expect((await cli(['press', 'a', '--expect', 'editor'], fake)).code).toBe(EXIT.usage);
-    expect((await cli(['click', '--x', '1', '--y', '1', '--expect', 'mcp'], fake)).code).toBe(
-      EXIT.usage,
-    );
+    expect(
+      (await cli(['click', '--x', '1', '--y', '1', '--expect', 'playwright'], fake)).code,
+    ).toBe(EXIT.usage);
     expect(fake.api.calls).toEqual([]);
   });
 
@@ -1176,19 +1176,14 @@ describe('native input commands', () => {
     expect(fake.api.calls.filter((call) => call.startsWith('click'))).toEqual([]);
   });
 
-  it.each(['mcp', 'playwright'] as const)(
-    'focus --target %s focuses that browser',
-    async (target) => {
-      const fake = fakeSpeech();
-      fake.api.windows = [
-        { target: 'mcp', pid: 9, titleOf: () => 'mcp' },
-        { target: 'playwright', pid: 10, titleOf: () => 'playwright' },
-      ];
-      const result = await cli(['focus', '--target', target, '--json'], fake);
-      expect(JSON.parse(result.stdout)).toMatchObject({ window: { title: target } });
-      expect(fake.api.calls).toEqual([`focus ${target}`]);
-    },
-  );
+  it('focus --target playwright focuses that browser, and any other target is a usage error', async () => {
+    const fake = fakeSpeech();
+    fake.api.windows = [{ target: 'playwright', pid: 10, titleOf: () => 'Shop' }];
+    const result = await cli(['focus', '--target', 'playwright', '--json'], fake);
+    expect(JSON.parse(result.stdout)).toMatchObject({ window: { title: 'Shop' } });
+    expect((await cli(['focus', '--target', 'editor'], fake)).code).toBe(EXIT.usage);
+    expect(fake.api.calls).toEqual(['focus playwright']);
+  });
 
   it('focus without options exits 2 when the server has no browser window', async () => {
     const result = await cli(['focus'], fakeSpeech());

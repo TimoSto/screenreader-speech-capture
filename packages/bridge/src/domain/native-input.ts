@@ -11,7 +11,7 @@ import { type KeyChord, parseKeyChord } from './key-chord.js';
 
 export type MouseButton = (typeof MOUSE_BUTTONS)[number];
 
-/** Whose browser: Playwright MCP's, or one the Playwright server launched for a test. */
+/** Whose browser: one the Playwright server launched. */
 export type FocusTarget = (typeof FOCUS_TARGETS)[number];
 
 /** The foreground window: the one native input goes to. */
@@ -52,11 +52,6 @@ export interface TargetService {
 }
 
 export const BROWSER_TARGETS: Readonly<Record<FocusTarget, TargetService>> = {
-  mcp: {
-    service: 'mcp',
-    name: SERVICE_TITLES.mcp,
-    firstWindow: 'it opens its browser on the first browser tool call',
-  },
   playwright: {
     service: 'playwright',
     name: `the ${SERVICE_TITLES.playwright}`,
@@ -143,8 +138,7 @@ export class WrongWindowError extends AppError {
 
 /** The browser a request names in `field`; `invalid` for any other value. */
 export function parseTarget(field: string, value: string): TargetService {
-  if (!Object.hasOwn(BROWSER_TARGETS, value))
-    throw invalidField(field, 'must be mcp or playwright');
+  if (!Object.hasOwn(BROWSER_TARGETS, value)) throw invalidField(field, 'must be playwright');
   return BROWSER_TARGETS[value as FocusTarget];
 }
 

@@ -42,7 +42,7 @@ const check: PageStructure = {
     { name: 'Status', level: 2 },
     { name: 'Speech test', level: 2 },
   ],
-  // The bridge under test runs without native input, Playwright and MCP
+  // The bridge under test runs without native input and Playwright
   // (support/bridge-process.ts, support/no-native-input.mjs, which gives the reason "switched off
   // for the screen reader tests"). Why window focus isn't available depends on the test machine's
   // platform: it isn't listed.
@@ -72,10 +72,6 @@ const check: PageStructure = {
     'Off',
     'Child services',
     'help for Playwright server',
-    'Playwright MCP',
-    'Off',
-    'Child services',
-    'help for Playwright MCP',
     'Check again',
     'Speech test',
     'Checks that what the screen reader says reaches the bridge',
@@ -96,7 +92,6 @@ const check: PageStructure = {
     helpLink('Troubleshooting', 'Native input'),
     helpLink('Bringing the browser to the front', 'Window focus'),
     helpLink('Child services', 'Playwright server'),
-    helpLink('Child services', 'Playwright MCP'),
     { role: 'button', name: 'Check again' },
     { role: 'button', name: 'Listen' },
     // NVDA says "Insert plus T": the name is found by a pattern, and its words before the "+" heard.
@@ -113,7 +108,6 @@ const check: PageStructure = {
       { name: 'Troubleshooting (help for Native input)' },
       { name: 'Bringing the browser to the front (help for Window focus)' },
       { name: 'Child services (help for Playwright server)' },
-      { name: 'Child services (help for Playwright MCP)' },
     ],
     buttons: [
       { name: 'Check again' },
@@ -199,11 +193,9 @@ const instructions: PageStructure = {
     'Turn on the Playwright server in Settings',
     'Set up the tests with the test client',
     'AI agents',
-    'Playwright MCP is off',
-    'Turn on Playwright MCP in Settings',
     'How agents use the bridge',
   ],
-  // Playwright and MCP are off on the bridge under test, so each has a link to Settings.
+  // The Playwright server is off on the bridge under test, so it has a link to Settings.
   tabStops: [
     ...tabLinks('Instructions'),
     { role: 'button', name: 'Copy the install commands' },
@@ -218,7 +210,6 @@ const instructions: PageStructure = {
     { role: 'button', name: 'Copy the client commands' },
     { role: 'link', name: 'Turn on the Playwright server in Settings.' },
     { role: 'link', name: 'Set up the tests with the test client' },
-    { role: 'link', name: 'Turn on Playwright MCP in Settings.' },
     { role: 'link', name: 'How agents use the bridge' },
   ],
   // The rail's Setup link goes to the Check page: not "same page" here.
@@ -236,7 +227,6 @@ const instructions: PageStructure = {
       { name: 'Screen reader licensing' },
       { name: 'Turn on the Playwright server in Settings.' },
       { name: 'Set up the tests with the test client' },
-      { name: 'Turn on Playwright MCP in Settings.' },
       { name: 'How agents use the bridge' },
     ],
     buttons: [

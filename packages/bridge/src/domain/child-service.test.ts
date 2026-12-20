@@ -48,8 +48,8 @@ describe('reachability', () => {
     expect(reachability('playwright', { state: 'stopped', port: 3000 }, false)).toEqual({
       unavailable: 'Playwright server is disabled',
     });
-    expect(reachability('mcp', { state: 'starting', port: 8931 }, true)).toEqual({
-      unavailable: 'Playwright MCP is not running (state: starting)',
+    expect(reachability('playwright', { state: 'starting', port: 3000 }, true)).toEqual({
+      unavailable: 'Playwright server is not running (state: starting)',
     });
   });
 });
@@ -59,7 +59,6 @@ describe('serviceSettings', () => {
     DEFAULT_CONFIG,
     validatePatch({
       playwright: { port: 3100, version: '1.66.0' },
-      mcp: { port: 8900 },
     }),
   );
 
@@ -67,13 +66,6 @@ describe('serviceSettings', () => {
     expect(serviceSettings('playwright', config)).toEqual({
       port: 3100,
       version: '1.66.0',
-    });
-  });
-
-  it('runs MCP in the bundled version', () => {
-    expect(serviceSettings('mcp', config)).toEqual({
-      port: 8900,
-      version: null,
     });
   });
 });

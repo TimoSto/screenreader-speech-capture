@@ -60,7 +60,7 @@ describe('native input API', () => {
       const bridge = await start({}, { inputInjector, windowSystem });
       const res = await post(bridge, '/input/keys', {
         keys: 'Enter',
-        expectedTarget: 'mcp',
+        expectedTarget: 'playwright',
         ...extra,
       });
       expect(res.status).toBe(409);
@@ -68,7 +68,7 @@ describe('native input API', () => {
       expect(await res.json()).toMatchObject({
         error: {
           code: 'WRONG_WINDOW',
-          details: { expectedTarget: 'mcp', sentChords: 0, totalChords: 1 },
+          details: { expectedTarget: 'playwright', sentChords: 0, totalChords: 1 },
         },
       });
       expect(inputInjector.calls).toEqual([]);
@@ -79,7 +79,7 @@ describe('native input API', () => {
     ['/input/keys', { keys: 'a', expectedTarget: 'editor' }, 'expectedTarget'],
     ['/input/keys', { keys: 'a', expectedTarget: null }, 'expectedTarget'],
     // A click goes to the window at its point: no guard there.
-    ['/input/click', { x: 1, y: 1, expectedTarget: 'mcp' }, 'expectedTarget'],
+    ['/input/click', { x: 1, y: 1, expectedTarget: 'playwright' }, 'expectedTarget'],
     ['/input/click', { x: 'a', y: 1 }, 'x'],
     ['/input/click', { x: 1, y: 1, button: 'back' }, 'button'],
     ['/input/keys', { keys: 'Hyper+T' }, 'keys'],
@@ -202,10 +202,10 @@ describe('native input API', () => {
       title: 'x'.repeat(201),
     });
     expect(longTitle.status).toBe(400);
-    const res = await post(bridge, '/input/focus', { target: 'mcp' });
+    const res = await post(bridge, '/input/focus', { target: 'playwright' });
     expect(res.status).toBe(404);
     expect(await res.json()).toMatchObject({
-      error: { code: 'NOT_FOUND', message: 'Playwright MCP is not running' },
+      error: { code: 'NOT_FOUND', message: 'The Playwright server is not running' },
     });
   });
 });

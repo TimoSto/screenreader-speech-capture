@@ -15,7 +15,6 @@ const sections = {
   playwright: sectionOf(CONFIG_RULES.playwright, {
     version: '`null` = bundled version. Otherwise an exact version like `1.66.1`.',
   }),
-  mcp: sectionOf(CONFIG_RULES.mcp),
   buffer: sectionOf(CONFIG_RULES.buffer),
   log: sectionOf(CONFIG_RULES.log, {
     file: 'Bridge log file, `null` = default path.',
@@ -27,16 +26,10 @@ export const AllowedHostsSchema = sections.http.allowedHosts;
 
 export const ServiceConfigSchema = v.object(sections.playwright);
 
-export const McpConfigSchema = v.pipe(
-  v.object(sections.mcp),
-  v.description('No `version`: the bridge runs its bundled `@playwright/mcp`.'),
-);
-
 const configEntries = {
   tcp: v.object(sections.tcp),
   http: v.object(sections.http),
   playwright: ServiceConfigSchema,
-  mcp: McpConfigSchema,
   buffer: v.object(sections.buffer),
   log: v.object(sections.log),
 };
@@ -76,14 +69,12 @@ const patchOf = <T extends v.ObjectEntries>(entries: T) =>
   );
 
 export const ServiceConfigPatchSchema = patchOf(ServiceConfigSchema.entries);
-export const McpConfigPatchSchema = patchOf(sections.mcp);
 
 export const ConfigPatchSchema = v.pipe(
   v.strictObject({
     tcp: v.optional(patchOf(sections.tcp)),
     http: v.optional(patchOf(sections.http)),
     playwright: v.optional(ServiceConfigPatchSchema),
-    mcp: v.optional(McpConfigPatchSchema),
     buffer: v.optional(patchOf(sections.buffer)),
     log: v.optional(patchOf(sections.log)),
   }),

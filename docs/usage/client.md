@@ -40,13 +40,13 @@ For Playwright tests against a bridge on a VM ([VM setup](vm-setup.md#checklist)
    Its first start installs Playwright and Chromium, which takes a few minutes.
 5. Install `@playwright/test` at the bridge's Playwright version: the `playwright` line of
    `status`. Major and minor must match; the patch may differ
-   ([Version](playwright-mcp.md#version)): `npm i -D @playwright/test@<playwright-version>`.
+   ([Version](playwright-server.md#version)): `npm i -D @playwright/test@<playwright-version>`.
    Don't install browsers on the test machine: the browser runs on the VM.
 6. `playwright.config.ts`: `workers: 1`, and `channel: 'chrome'` or `'msedge'` if those are installed on
    the VM ([Playwright fixture](#playwright-fixture)).
 7. `localhost` in the browser is the VM, not the test machine. For a dev server on the test
    machine, set `speechCaptureExposeNetwork: '<loopback>'`
-   ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)).
+   ([Reaching the app under test](playwright-server.md#reaching-the-app-under-test)).
 8. Import `test` and `expect` from `@screenreader-speech-capture/client/playwright` instead of
    `@playwright/test`. The [example project](../../examples/playwright) has all of this. With tests
    and fixtures of your own, see [Adding it to an existing suite](#adding-it-to-an-existing-suite).
@@ -224,7 +224,7 @@ export default defineConfig({
 ### What the fixture does for you
 
 - **Connects** `page` to the bridge's Playwright server
-  ([Remote Playwright & MCP](playwright-mcp.md)) with `headless: false`, so the browser opens
+  ([Remote Playwright](playwright-server.md)) with `headless: false`, so the browser opens
   visibly on the VM, where the screen reader runs. Before it connects, it checks that your
   Playwright matches the bridge's, and fails with `PlaywrightVersionError` if not.
 - **Focuses the browser window** before each test, so native keys reach the page. Then it waits
@@ -243,7 +243,7 @@ It also provides the [native input](native-input.md) as fixtures: `click`, `pres
 `sayAtFocus` to [ask for the focus](#asking-for-the-focus).
 Each of them except `click` and `pressKeys` is a [step in the report](#steps-in-the-report).
 
-Diagram: [A test with the fixture, step by step](flows/playwright-mcp.md#a-test-with-the-fixture-step-by-step).
+Diagram: [A test with the fixture, step by step](flows/playwright-server.md#a-test-with-the-fixture-step-by-step).
 
 ### Fixture options
 
@@ -252,7 +252,7 @@ Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })
 | Option | Default | What it does |
 |---|---|---|
 | `speechCaptureUrl` | Not set: the [Bridge URL](#bridge-url) order applies | The bridge's URL. |
-| `speechCaptureExposeNetwork` | Not set | Playwright's `exposeNetwork`: hosts of the test machine the VM's browser may reach, such as `'<loopback>'` ([Reaching the app under test](playwright-mcp.md#reaching-the-app-under-test)). |
+| `speechCaptureExposeNetwork` | Not set | Playwright's `exposeNetwork`: hosts of the test machine the VM's browser may reach, such as `'<loopback>'` ([Reaching the app under test](playwright-server.md#reaching-the-app-under-test)). |
 | `speechCaptureFocus` | `true` | Focus the browser window before each test. Set `false` where the bridge has no native input. With `false`, a test that doesn't use `page` opens no browser page. |
 | `speechCaptureGuard` | `true` | Send the keys of `pressKeys` / `recordKeys` only while the bridge's browser is in front ([Keys and the target window](#keys-and-the-target-window)). |
 | `speechCaptureRecordDefaults` | `{}`: the bridge's times | The times (`firstWithin`, `quietFor`, `timeout`, `settle`) of `recordKeys`, `recordClick` and the walks where a call gives none of its own, such as `{ firstWithin: 5000, quietFor: 1500 }` ([Default timings](#default-timings)). |
@@ -802,11 +802,11 @@ A CI job that runs screen reader tests against a VM, in this order:
 2. Set `SR_SPEECH_URL=http://<vm>:5151` in the job's environment ([Bridge URL](#bridge-url)).
 3. Wait for the bridge: `npx @screenreader-speech-capture/client status --wait-ready` (exit `1`: not
    ready in time, `2`: not reachable). `ready` only means [startup finished](operations.md#startup):
-   its output shows whether the child services run (`playwright`, `mcp`) and whether native input
+   its output shows whether the Playwright server runs (`playwright`) and whether native input
    works (`input`). An empty `tcp.connections` is normal until the screen reader has
    [spoken](speech-capture.md#wire-format).
 4. Run Playwright with `workers: 1` and a Playwright version that matches the bridge's
-   ([Version](playwright-mcp.md#version)). The fixture starts a session per test with one `run`
+   ([Version](playwright-server.md#version)). The fixture starts a session per test with one `run`
    label for the whole run ([Run label](#run-label)).
 5. Keep the Playwright report as a job artifact: every test has its speech transcript attached
    (`speechCaptureAttach`).

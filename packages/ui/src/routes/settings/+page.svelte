@@ -7,7 +7,6 @@
   import {
     BUFFER_SIZE,
     LOG_LEVEL,
-    MCP_ENABLED,
     PLAYWRIGHT_ENABLED,
     PLAYWRIGHT_VERSION,
     TCP_PORT,
@@ -96,10 +95,10 @@
     </section>
 
     <section class="part" aria-labelledby="playwright-heading">
-      <h2 id="playwright-heading">Playwright and MCP</h2>
+      <h2 id="playwright-heading">Playwright</h2>
       <SettingsForm
-        name="Playwright and MCP"
-        settings={[[PLAYWRIGHT_ENABLED, PLAYWRIGHT_VERSION], MCP_ENABLED]}
+        name="Playwright"
+        settings={[[PLAYWRIGHT_ENABLED, PLAYWRIGHT_VERSION]]}
         active={configStore.active}
         saved={configStore.saved}
         overrides={configStore.overrides}

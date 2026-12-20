@@ -17,8 +17,8 @@ out:
 So the bridge has three native-input endpoints:
 
 - **`POST /api/v1/input/focus`** brings a browser window to the front, so the screen reader reads
-  it. It works for browsers the bridge started: Playwright MCP's, and those its Playwright server
-  launched for tests. See [Bringing the browser to the front](#bringing-the-browser-to-the-front).
+  it. It works for browsers the bridge started: those its Playwright server
+  launched. See [Bringing the browser to the front](#bringing-the-browser-to-the-front).
 - **`POST /api/v1/input/click`** does a real mouse click at screen coordinates. A click also makes a
   window the foreground window: the fallback for browsers the bridge didn't start.
 - **`POST /api/v1/input/keys`** sends real key presses, for screen reader commands.
@@ -52,7 +52,7 @@ How each of them focuses:
   Otherwise the client clicks the title bar.
 - The fixture's own `setFocus()` is `setFocus(page, { reload: true })`. Its fallback is a click on
   the top-left corner of the page content, then a reload.
-- An agent (Playwright MCP) runs the CLI's [`focus`](client-cli.md#commands) without options.
+- An agent runs the CLI's [`focus`](client-cli.md#commands) without options.
   `focus --script` / `--geometry` is the click fallback.
 
 ## Key names
@@ -93,12 +93,12 @@ any key is sent, and the other keys keep working.
 ## Bringing the browser to the front
 
 `POST /api/v1/input/focus` makes a window of a browser the bridge started the foreground window,
-without a click. The body is `{ "target": "mcp" | "playwright", "title"?: "…" }`. Since API 1.21.
+without a click. The body is `{ "target": "playwright", "title"?: "…" }`. Since API 1.21.
 
 How it works:
 
-1. The bridge supervises Playwright MCP and the Playwright server, so it knows their process ids.
-   The browsers they launch are processes below them.
+1. The bridge supervises the Playwright server, so it knows its process id.
+   The browsers it launches are processes below it.
 2. It lists the visible top-level windows, front to back, and keeps those owned by a process of
    that tree that have a title. With `title`, only the ones whose title contains it.
 3. It restores the window if it is minimised and makes it the foreground window. Windows only lets
@@ -117,11 +117,9 @@ toolbar. So `setFocus(page)` and the [fixture](client.md#playwright-fixture) als
 `page.bringToFront()`, which moves the keyboard focus into the page.
 
 The CLI's `focus` (for agents) can't do that: it has no page. Afterwards, an agent selects the
-current tab with Playwright MCP's `browser_tabs` (`action: "select"`), which calls
-`page.bringToFront()`.
+current tab with the Playwright CLI (`tab-select`), which calls `page.bringToFront()`.
 
-**Which window.** MCP usually has one browser window: without `title`, the front-most one of its
-tree. The Playwright server can run several browsers at once, each with several windows. So
+**Which window.** Without `title`, it is the front-most one of the server's tree. The server can run several browsers at once, each with several windows. So
 `setFocus(page)` and the fixture put a unique marker into `document.title` for a moment
 (`sr-focus-<random>`). The browser shows it in the window title, and the client sends it as
 `title`. The bridge waits up to 2 seconds for it to show up. Then the client puts the page title
@@ -137,7 +135,7 @@ announced.
 
 | Answer | When | The client |
 |---|---|---|
-| `404 NOT_FOUND` | The service isn't running. Or MCP hasn't opened its browser yet: it does on its first browser tool call. Or no window has `title`: a browser the bridge didn't start. `details.target` is the request's (since API 1.35). | Falls back to the click. |
+| `404 NOT_FOUND` | The service isn't running. Or the server has no headed browser open yet. Or no window has `title`: a browser the bridge didn't start. `details.target` is the request's (since API 1.35). | Falls back to the click. |
 | `409 INPUT_DISABLED` | Not on Windows, or the optional dependency [`koffi`](https://koffi.dev/) could not be loaded or used. It calls the Win32 functions. | Falls back to the click. |
 | `409 FOCUS_FAILED` | Windows refused, for example on a locked desktop. | Reports an error. |
 
@@ -186,18 +184,17 @@ without [`capture`](#capturing-the-speech-an-input-causes). Since API 1.32.
 
 ```bash
 curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' \
-  -d '{"keys":"Enter","expectedTarget":"mcp"}'
+  -d '{"keys":"Enter","expectedTarget":"playwright"}'
 # the terminal is in front → 409 {"error":{"code":"WRONG_WINDOW","message":"0 of 1 chords sent: …",
-#   "details":{"expectedTarget":"mcp","sentChords":0,"totalChords":1,
+#   "details":{"expectedTarget":"playwright","sentChords":0,"totalChords":1,
 #              "window":{"title":"Windows PowerShell","pid":812}}}}
 ```
 
 | `expectedTarget` | The window in front must belong to |
 |---|---|
-| `mcp` | the process tree of Playwright MCP (the browser agents drive) |
-| `playwright` | the process tree of the Playwright server (the browsers of tests) |
+| `playwright` | the process tree of the Playwright server (the browsers of tests and agents) |
 
-The bridge supervises both services, so the caller needs no process id. The tree is the one
+The bridge supervises the server, so the caller needs no process id. The tree is the one
 [`focus`](#bringing-the-browser-to-the-front) searches. The window's process may be any process of
 that tree, so a browser's dialogs count, even one a child process of the browser owns.
 
@@ -311,7 +308,7 @@ ends the capture and cancels the input that isn't sent yet
   client corrects for `devicePixelRatio`. Browser zoom and multi-monitor setups can still move the
   click point.
 - Native input goes to whatever window is in the foreground. After anything that could steal
-  focus, such as a new window, a dialog or the MCP browser, call `setFocus` (CLI: `focus`) again.
+  focus, such as a new window or a dialog, call `setFocus` (CLI: `focus`) again.
   Check [which window received the input](#which-window-received-the-input).
 - With NVDA, `Insert` works as a held modifier through robotjs. Not verified on a real VM yet
   ([M7](../ROADMAP.md#m7-distribution-)): `CapsLock` as a held modifier, the
@@ -330,7 +327,7 @@ into it for the input it sends and the windows it focuses (since API 1.34):
 |---|---|
 | `POST /input/keys` | `keys: Tab`, one per request: `keys: h h Insert+Down` |
 | `POST /input/click` | `click: left 640,12` |
-| `POST /input/focus` | `focus: mcp` or `focus: playwright`, never the window title |
+| `POST /input/focus` | `focus: playwright`, never the window title |
 
 - **Before the input.** The marker is added in the input queue right before the first chord or the
   click, after `settleMs` and every check. A focus is marked once it worked, ahead of the speech it
@@ -346,8 +343,8 @@ into it for the input it sends and the windows it focuses (since API 1.34):
   without `includeMarkers` skip them. A long sequence's label is cut at 1000 characters.
 - The typed keys are readable in the log, the [web UI](web-ui.md) and test transcripts.
 
-Input that doesn't go through the bridge, such as Playwright's `page.keyboard` or the browser tools
-of Playwright MCP, isn't marked.
+Input that doesn't go through the bridge, such as Playwright's `page.keyboard` or the Playwright CLI,
+isn't marked.
 
 ## When input is not available
 

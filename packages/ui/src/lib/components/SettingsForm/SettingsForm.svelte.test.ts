@@ -5,7 +5,6 @@ import { SettingRejected } from '#lib/core/config.js';
 import {
   BUFFER_SIZE,
   LOG_LEVEL,
-  MCP_ENABLED,
   PLAYWRIGHT_ENABLED,
   PLAYWRIGHT_VERSION,
   TCP_PORT,
@@ -457,7 +456,7 @@ describe('SettingsForm with the port and the buffer size', () => {
 describe('SettingsForm with a checkbox', () => {
   const props = (patch: Record<string, unknown> = {}) =>
     form({
-      name: 'Playwright and MCP',
+      name: 'Playwright',
       settings: [PLAYWRIGHT_ENABLED, PLAYWRIGHT_VERSION],
       active: configWith(),
       saved: configWith(),
@@ -465,7 +464,7 @@ describe('SettingsForm with a checkbox', () => {
     });
 
   const server = () => page.getByRole('checkbox', { name: 'Playwright server' });
-  const saveBoth = () => page.getByRole('button', { name: 'Save Playwright and MCP settings' });
+  const saveBoth = () => page.getByRole('button', { name: 'Save Playwright settings' });
   const off = configWith({ playwright: { enabled: false } });
 
   it('is named, described and shows the saved state', async () => {
@@ -496,7 +495,7 @@ describe('SettingsForm with a checkbox', () => {
   it('goes back on Revert', async () => {
     await render(SettingsForm, props());
     await server().click();
-    await page.getByRole('button', { name: 'Revert Playwright and MCP settings' }).click();
+    await page.getByRole('button', { name: 'Revert Playwright settings' }).click();
     await expect.element(server()).toBeChecked();
   });
 
@@ -539,47 +538,6 @@ describe('SettingsForm with a checkbox', () => {
   it.each([true, false])('has no axe violations (checked: %s)', async (enabled) => {
     const config = configWith({ playwright: { enabled } });
     const { container } = await render(SettingsForm, props({ active: config, saved: config }));
-    await expectNoAxeViolations(container);
-  });
-});
-
-describe('SettingsForm with the Playwright server and MCP', () => {
-  const props = (patch: Record<string, unknown> = {}) =>
-    form({
-      name: 'Playwright and MCP',
-      settings: [PLAYWRIGHT_ENABLED, PLAYWRIGHT_VERSION, MCP_ENABLED],
-      active: configWith(),
-      saved: configWith(),
-      ...patch,
-    });
-
-  const mcp = () => page.getByRole('checkbox', { name: 'Playwright MCP' });
-  const saveAll = () => page.getByRole('button', { name: 'Save Playwright and MCP settings' });
-
-  it('saves both services and the version in one patch', async () => {
-    const onSave = vi.fn(() => Promise.resolve());
-    await render(SettingsForm, props({ onSave }));
-    await page.getByRole('checkbox', { name: 'Playwright server' }).click();
-    await page.getByRole('textbox', { name: 'Playwright version' }).fill('1.64.0');
-    await mcp().click();
-    await saveAll().click();
-    expect(onSave).toHaveBeenCalledWith({
-      playwright: { enabled: false, version: '1.64.0' },
-      mcp: { enabled: false },
-    });
-  });
-
-  it('keeps the other settings editable when a flag turns MCP off', async () => {
-    const off = configWith({ mcp: { enabled: false } });
-    const overrides = { 'mcp.enabled': '--no-mcp' };
-    await render(SettingsForm, props({ active: off, saved: off, overrides }));
-    await expect.element(page.getByText('--no-mcp')).toBeInTheDocument();
-    expect(page.getByRole('checkbox').elements()).toHaveLength(1);
-    await expect.element(saveAll()).toBeInTheDocument();
-  });
-
-  it('has no axe violations', async () => {
-    const { container } = await render(SettingsForm, props());
     await expectNoAxeViolations(container);
   });
 });
@@ -633,7 +591,7 @@ describe('SettingsForm layout', () => {
   const box = (path: string) =>
     document.querySelector(`[data-setting="${path}"]`)!.getBoundingClientRect();
   const capture = [TCP_PORT, TEXT_ENCODING, BUFFER_SIZE];
-  const services = [[PLAYWRIGHT_ENABLED, PLAYWRIGHT_VERSION], MCP_ENABLED];
+  const services = [[PLAYWRIGHT_ENABLED, PLAYWRIGHT_VERSION], BUFFER_SIZE];
 
   it('puts two fields side by side when there is room', async () => {
     await renderAt(720, capture);
@@ -661,11 +619,11 @@ describe('SettingsForm layout', () => {
     await renderAt(720, services);
     const server = box('playwright.enabled');
     const version = box('playwright.version');
-    const mcp = box('mcp.enabled');
+    const next = box('buffer.maxEntries');
     expect(version.top).toBeGreaterThan(server.bottom);
     expect(version.left).toBe(server.left);
-    expect(mcp.top).toBe(server.top);
-    expect(mcp.left).toBeGreaterThan(version.right);
+    expect(next.top).toBeLessThan(version.top);
+    expect(next.left).toBeGreaterThan(version.right);
   });
 
   it('tabs through a cell before the next one', async () => {
@@ -675,12 +633,12 @@ describe('SettingsForm layout', () => {
     await userEvent.tab();
     expect(focusedSetting()).toBe('playwright.version');
     await userEvent.tab();
-    expect(focusedSetting()).toBe('mcp.enabled');
+    expect(focusedSetting()).toBe('buffer.maxEntries');
   });
 
   it('places the text under a checkbox like the supporting text of a text field', async () => {
     await renderAt(720, services);
-    const input = document.querySelector<HTMLInputElement>('[data-setting="mcp.enabled"]')!;
+    const input = document.querySelector<HTMLInputElement>('[data-setting="playwright.enabled"]')!;
     const help = document.getElementById(input.getAttribute('aria-describedby')!)!;
     const range = document.createRange();
     range.selectNodeContents(help);

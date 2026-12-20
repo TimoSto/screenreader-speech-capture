@@ -52,7 +52,6 @@
     loopbackOnly={data.http !== null && listensOnLoopbackOnly(data.http.host)}
     {httpPort}
     playwright={status?.playwright ?? null}
-    mcp={status?.mcp ?? null}
     version={status?.bridge.version ?? null}
     onCopy={copy}
   />

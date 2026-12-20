@@ -62,5 +62,5 @@ it('POST /input/focus refuses while no browser service runs', async () => {
 
   // The test bridge can't manage windows on any OS (support/native-input-hooks.mjs switches koffi
   // off), and that is checked before the service.
-  await expectError(await focusRequest(bridge, { target: 'mcp' }), 409, 'INPUT_DISABLED');
+  await expectError(await focusRequest(bridge, { target: 'playwright' }), 409, 'INPUT_DISABLED');
 });

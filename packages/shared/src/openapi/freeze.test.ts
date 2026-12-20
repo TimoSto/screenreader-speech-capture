@@ -23,7 +23,6 @@ const REQUESTS = new Set([
   'StartSessionRequest',
   'ConfigPatch',
   'ServiceConfigPatch',
-  'McpConfigPatch',
 ]);
 
 /** Error codes may grow: clients take any code (`AnyErrorBodySchema`). */
@@ -70,7 +69,7 @@ const FROZEN_REQUIRED = {
   StartSessionResponse: [...SESSION, 'replaced'].sort(),
   EndSessionResponse: ['ended'],
   SessionList: ['currentId', 'outsideEntries', 'sessions'],
-  Status: ['bridge', 'buffer', 'input', 'mcp', 'playwright', 'session', 'tcp'],
+  Status: ['bridge', 'buffer', 'input', 'playwright', 'session', 'tcp'],
   'Status.bridge': ['apiVersion', 'startedAt', 'state', 'version'],
   'Status.tcp': ['connections', 'encoding', 'host', 'lastSpeechAt', 'listening', 'port'],
   'Status.tcp.connections[]': ['connectedAt', 'id', 'voice'],
@@ -79,7 +78,7 @@ const FROZEN_REQUIRED = {
   'Status.input': ['focus', 'native'],
   'Status.input.native': AVAILABILITY,
   'Status.input.focus': AVAILABILITY,
-  Config: ['buffer', 'http', 'log', 'mcp', 'playwright', 'tcp'],
+  Config: ['buffer', 'http', 'log', 'playwright', 'tcp'],
   'Config.tcp': ['encoding', 'host', 'maxLineBytes', 'port'],
   'Config.http': ['allowedHosts', 'host', 'port'],
   'Config.buffer': ['maxEntries'],
@@ -88,7 +87,6 @@ const FROZEN_REQUIRED = {
   InputAvailability: AVAILABILITY,
   ServiceStatus: ['exitCode', 'lastError', 'port', 'restarts', 'state', 'version'],
   ServiceConfig: ['enabled', 'port', 'version'],
-  McpConfig: ['enabled', 'port'],
   ErrorBody: ['error'],
   'ErrorBody.error': ['code', 'message'],
   'WaitResult(0)': ['entry', 'matched'],

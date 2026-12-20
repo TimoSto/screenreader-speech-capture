@@ -1,6 +1,6 @@
 /**
  * What a program that runs as a child service tells the process runner
- * (docs/usage/playwright-mcp.md). The Playwright and MCP adapters produce it; the runner consumes it.
+ * (docs/usage/playwright-server.md). The Playwright adapter produces it; the runner consumes it.
  */
 import type { ResolvedSettings } from '../../../domain/child-service.js';
 

@@ -34,17 +34,17 @@ describe('ServiceProxy.forward', () => {
       }),
     );
     const proxy = new ServiceProxy(
-      [{ name: 'mcp', path: '/mcp', upstreamPath: '/', scheme: 'http', target: () => ({ port }) }],
+      [{ name: 'svc', path: '/svc', upstreamPath: '/', target: () => ({ port }) }],
       new MemoryLogger(),
     );
     const front = await listening(
       http.createServer((req, res) => {
-        proxy.match('/mcp')!.forward(req, res, new URL('http://x/mcp'), (error) => {
+        proxy.match('/svc')!.forward(req, res, new URL('http://x/svc'), (error) => {
           throw error;
         });
       }),
     );
-    const response = await fetch(`http://127.0.0.1:${front}/mcp`);
+    const response = await fetch(`http://127.0.0.1:${front}/svc`);
     const reader = response.body!.getReader();
     await reader.read();
 
@@ -61,21 +61,21 @@ describe('ServiceProxy.forward', () => {
     await new Promise<void>((resolve) => closed.close(() => resolve()));
     const logger = new MemoryLogger();
     const proxy = new ServiceProxy(
-      [{ name: 'mcp', path: '/mcp', upstreamPath: '/', scheme: 'http', target: () => ({ port }) }],
+      [{ name: 'svc', path: '/svc', upstreamPath: '/', target: () => ({ port }) }],
       logger,
     );
     const failed = new Promise<unknown>((resolve) => {
       const front = http.createServer((req, res) => {
-        proxy.match('/mcp')!.forward(req, res, new URL('http://x/mcp'), (error) => {
+        proxy.match('/svc')!.forward(req, res, new URL('http://x/svc'), (error) => {
           res.end();
           resolve(error);
         });
       });
-      void listening(front).then((at) => fetch(`http://127.0.0.1:${at}/mcp`));
+      void listening(front).then((at) => fetch(`http://127.0.0.1:${at}/svc`));
     });
 
-    expect(await failed).toMatchObject({ kind: 'unavailable', message: /^mcp did not answer/ });
-    expect(logger.lines.some((line) => line.startsWith('warn mcp: request failed'))).toBe(true);
+    expect(await failed).toMatchObject({ kind: 'unavailable', message: /^svc did not answer/ });
+    expect(logger.lines.some((line) => line.startsWith('warn svc: request failed'))).toBe(true);
   });
 
   it('does not blame the service when the client leaves before the answer', async () => {
@@ -83,17 +83,17 @@ describe('ServiceProxy.forward', () => {
     const port = await listening(http.createServer((req) => void (service = req.socket)));
     const logger = new MemoryLogger();
     const proxy = new ServiceProxy(
-      [{ name: 'mcp', path: '/mcp', upstreamPath: '/', scheme: 'http', target: () => ({ port }) }],
+      [{ name: 'svc', path: '/svc', upstreamPath: '/', target: () => ({ port }) }],
       logger,
     );
     const failures: unknown[] = [];
     const front = await listening(
       http.createServer((req, res) => {
-        proxy.match('/mcp')!.forward(req, res, new URL('http://x/mcp'), (e) => failures.push(e));
+        proxy.match('/svc')!.forward(req, res, new URL('http://x/svc'), (e) => failures.push(e));
       }),
     );
     const client = new AbortController();
-    const answer = fetch(`http://127.0.0.1:${front}/mcp`, { signal: client.signal });
+    const answer = fetch(`http://127.0.0.1:${front}/svc`, { signal: client.signal });
     await vi.waitFor(() => expect(service).toBeDefined());
 
     client.abort();
@@ -109,25 +109,25 @@ describe('ServiceProxy.forward', () => {
     const proxy = new ServiceProxy(
       [
         {
-          name: 'mcp',
-          path: '/mcp',
+          name: 'svc',
+          path: '/svc',
           upstreamPath: '/',
-          scheme: 'http',
-          target: () => ({ unavailable: 'mcp is stopped' }),
+
+          target: () => ({ unavailable: 'svc is stopped' }),
         },
       ],
       new MemoryLogger(),
     );
     const call = () =>
       proxy
-        .match('/mcp')!
+        .match('/svc')!
         .forward(
           {} as http.IncomingMessage,
           {} as http.ServerResponse,
-          new URL('http://x/mcp'),
+          new URL('http://x/svc'),
           () => undefined,
         );
-    expect(call).toThrow('mcp is stopped');
+    expect(call).toThrow('svc is stopped');
   });
 });
 
@@ -135,12 +135,12 @@ describe('ServiceProxy.upgrade', () => {
   /** A tunnel to a service on `port`, whose client is `client`. */
   function tunnel(port: number, client: PassThrough, fail: (error: unknown) => void) {
     const proxy = new ServiceProxy(
-      [{ name: 'pw', path: '/pw', upstreamPath: '/', scheme: 'ws', target: () => ({ port }) }],
+      [{ name: 'pw', path: '/pw', upstreamPath: '/', target: () => ({ port }) }],
       new MemoryLogger(),
     );
     const req = { method: 'GET', rawHeaders: ['Upgrade', 'websocket'] } as http.IncomingMessage;
     const route = proxy.match('/pw');
-    if (route?.scheme !== 'ws') throw new Error('/pw is not a ws route');
+    if (!route) throw new Error('/pw is no route');
     route.upgrade(req, client, Buffer.alloc(0), new URL('http://x/pw'), fail);
   }
 
@@ -185,7 +185,7 @@ describe('ServiceProxy.upgrade', () => {
     const accepted: net.Socket[] = [];
     const port = await listening(net.createServer((socket) => accepted.push(socket)));
     const proxy = new ServiceProxy(
-      [{ name: 'pw', path: '/pw', upstreamPath: '/', scheme: 'ws', target: () => ({ port }) }],
+      [{ name: 'pw', path: '/pw', upstreamPath: '/', target: () => ({ port }) }],
       new MemoryLogger(),
     );
     // Like a client that keeps its side open: it only closes when the proxy destroys it.
@@ -193,7 +193,7 @@ describe('ServiceProxy.upgrade', () => {
     const req = { method: 'GET', rawHeaders: ['Upgrade', 'websocket'] } as http.IncomingMessage;
 
     const route = proxy.match('/pw');
-    if (route?.scheme !== 'ws') throw new Error('/pw is not a ws route');
+    if (!route) throw new Error('/pw is no route');
     const failures: unknown[] = [];
     route.upgrade(req, client, Buffer.alloc(0), new URL('http://x/pw'), (e) => failures.push(e));
     await vi.waitFor(() => expect(accepted).toHaveLength(1));

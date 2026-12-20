@@ -88,8 +88,7 @@ steps that count.
 
 - **One screen reader, one foreground window per VM.** Tests that use the screen reader run
   serially (`workers: 1`). To run in parallel, use several VMs, each with its own bridge.
-- **The MCP browser and test browsers share the screen.** Use only one at a time
-  ([Remote Playwright & MCP](playwright-mcp.md#playwright-mcp)).
+- **An agent's browser and test browsers share the screen.** Use only one at a time.
 - **Memory only.** Speech is kept in memory and lost on restart. If you need a record, save it
   before that: read it with [`GET /speech`](http-api.md#endpoints) or the CLI's
   [`speech --json`](client-cli.md), or use the

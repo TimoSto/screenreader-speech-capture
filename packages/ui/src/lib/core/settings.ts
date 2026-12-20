@@ -22,7 +22,6 @@ export type SettingPath =
   | 'buffer.maxEntries'
   | 'playwright.enabled'
   | 'playwright.version'
-  | 'mcp.enabled'
   | 'log.level';
 
 export type SettingValue = string | number | boolean | null;
@@ -242,16 +241,6 @@ export function buildPatch(
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, patch };
 }
 
-export const MCP_ENABLED: Setting<boolean> = {
-  ...onOff,
-  path: 'mcp.enabled',
-  label: 'Playwright MCP',
-  help: () => 'AI agents connect to it to drive a browser on the VM.',
-  consequence: (saved) => [
-    saved ? INSTALLS : "AI agents can't connect to a browser through it while it is off.",
-  ],
-};
-
 /** What each level of the bridge log holds. */
 const LEVELS: Record<LogLevel, string> = {
   error: 'errors only',
@@ -284,7 +273,6 @@ export const SETTINGS: readonly Setting[] = [
   BUFFER_SIZE,
   PLAYWRIGHT_ENABLED,
   PLAYWRIGHT_VERSION,
-  MCP_ENABLED,
   LOG_LEVEL,
 ];
 

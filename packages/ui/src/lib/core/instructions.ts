@@ -1,8 +1,4 @@
-import {
-  CONFIG_DEFAULTS,
-  HOST_NAME_PATTERN,
-  PLAYWRIGHT_MCP_PATH,
-} from '@screenreader-speech-capture/shared/rules';
+import { CONFIG_DEFAULTS, HOST_NAME_PATTERN } from '@screenreader-speech-capture/shared/rules';
 
 // The short setup steps of the Setup page, filled with the bridge's live values. Their home is
 // docs/usage/vm-setup.md (a test checks the commands against it).
@@ -165,18 +161,12 @@ export function playwrightInstall(version: string): string {
   return `npm i -D --save-exact @screenreader-speech-capture/client @playwright/test@${version} @types/node`;
 }
 
-/** The name the bridge's Playwright MCP gets in an MCP client (docs/usage/agents.md#setup). */
-const MCP_SERVER_NAME = 'playwright-vm';
-
-/** Claude Code's command that adds the bridge's Playwright MCP. */
-export function mcpAddCommand(url: string): string {
-  return `claude mcp add --transport http ${MCP_SERVER_NAME} ${url}${PLAYWRIGHT_MCP_PATH}`;
-}
-
-/** The entry of an MCP client's configuration for the bridge's Playwright MCP. */
-export function mcpClientConfig(url: string): string {
-  const server = { type: 'http', url: `${url}${PLAYWRIGHT_MCP_PATH}` };
-  return JSON.stringify({ mcpServers: { [MCP_SERVER_NAME]: server } }, null, 2);
+/**
+ * Playwright on the agent's machine, in the bridge's version: its command line client drives the
+ * browser on the VM (docs/usage/agents.md#setup).
+ */
+export function agentPlaywrightCommand(version: string): string {
+  return `npm i -g playwright@${version}`;
 }
 
 /** Puts text on the viewer's clipboard. */

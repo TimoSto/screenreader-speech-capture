@@ -3,7 +3,6 @@ import {
   API_PREFIX,
   API_VERSION,
   API_VERSION_HEADER,
-  PLAYWRIGHT_MCP_PATH,
   PLAYWRIGHT_PATH,
 } from '@screenreader-speech-capture/shared';
 import { expect, it } from 'vitest';
@@ -132,11 +131,7 @@ it('refuses a read that another site makes the browser send (<img src>), on ever
   // The slow pattern never runs: the check comes first.
   const wait = `${bridge.url}${API_PREFIX}/speech/wait?regex=${encodeURIComponent('(.*)*!')}`;
 
-  for (const url of [
-    wait,
-    `${bridge.url}${PLAYWRIGHT_PATH}`,
-    `${bridge.url}${PLAYWRIGHT_MCP_PATH}`,
-  ]) {
+  for (const url of [wait, `${bridge.url}${PLAYWRIGHT_PATH}`]) {
     const error = await expectError(await request(url, { headers }), 403, 'FORBIDDEN');
     expect(error.details).toEqual({ fetchSite: 'cross-site' });
   }
@@ -146,17 +141,15 @@ it('refuses a read that another site makes the browser send (<img src>), on ever
   expect(own.status).toBe(200);
 });
 
-it('refuses even a read from a foreign Origin on the paths of the services', async () => {
+it('refuses even a read from a foreign Origin on the path of the Playwright server', async () => {
   const bridge = await startTestBridge();
 
-  for (const path of [PLAYWRIGHT_PATH, PLAYWRIGHT_MCP_PATH]) {
-    const headers = { origin: FOREIGN_ORIGIN };
-    const response = await request(`${bridge.url}${path}`, { headers });
-    await expectError(response, 403, 'FORBIDDEN');
-  }
+  const headers = { origin: FOREIGN_ORIGIN };
+  const response = await request(`${bridge.url}${PLAYWRIGHT_PATH}`, { headers });
+  await expectError(response, 403, 'FORBIDDEN');
 });
 
-it('answers /playwright and /playwright-mcp with 503 while the services are disabled', async () => {
+it('answers /playwright with 503 while the server is disabled', async () => {
   const bridge = await startTestBridge();
   const webSocket = {
     connection: 'Upgrade',
@@ -169,8 +162,6 @@ it('answers /playwright and /playwright-mcp with 503 while the services are disa
     await request(`${bridge.url}${PLAYWRIGHT_PATH}`),
     // What a Playwright client sends.
     await request(`${bridge.url}${PLAYWRIGHT_PATH}`, { headers: webSocket }),
-    // What an MCP client sends.
-    await request(`${bridge.url}${PLAYWRIGHT_MCP_PATH}`, { method: 'POST' }),
   ];
 
   for (const response of answers) {

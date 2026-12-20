@@ -10,19 +10,15 @@ import { pageKeys } from '../harness/page-keys.js';
 
 type State = ServiceStatusDto['state'];
 
-/** Puts Playwright and MCP into these states; returns what their chips say. */
-function services(stub: StubBridge, playwright: State, mcp: State) {
-  stub.setServices(playwright, mcp);
-  const { status } = stub;
-  return {
-    playwright: `Playwright ${status.playwright.version}, ${playwright}`,
-    mcp: `MCP ${status.mcp.version}, ${mcp}`,
-  };
+/** Puts the Playwright server into this state; returns what its chip says. */
+function services(stub: StubBridge, playwright: State) {
+  stub.setPlaywright(playwright);
+  return { playwright: `Playwright ${stub.status.playwright.version}, ${playwright}` };
 }
 
 /** The words of the header's status: its chips, its button and the results of a refresh. */
 const STATUS_WORDS =
-  /\b(Playwright|MCP|Bridge (unreachable|connected|still unreachable)|Refresh status)\b/i;
+  /\b(Playwright|Bridge (unreachable|connected|still unreachable)|Refresh status)\b/i;
 
 const refresh = (page: Page) => page.getByRole('button', { name: 'Refresh status' });
 
@@ -46,7 +42,7 @@ test('each chip is read once, with name, version and state', async ({
   stub,
   keys,
 }) => {
-  const chips = services(stub, 'running', 'failed');
+  const chips = services(stub, 'running');
   await openAndListen(page, speech, './');
   await recordKeys(keys.top);
   const read = await recordKeys(keys.sayAll, { ...PAGE_LOAD, timeout: 60_000 });
@@ -60,7 +56,7 @@ test('while all is well, loading and changing pages say nothing about the status
   recordKeys,
   stub,
 }) => {
-  const chips = services(stub, 'running', 'running');
+  const chips = services(stub, 'running');
   // Loading reads the page, chips included: each once, and nothing more of the status.
   const loaded = await openAndListen(page, speech, './');
   for (const chip of Object.values(chips)) expect(loaded).toSay({ words: chip }, { times: 1 });
@@ -78,7 +74,7 @@ test('a crashed or failed service is announced once, and not again on the next p
   recordKeys,
   stub,
 }) => {
-  const chips = services(stub, 'crashed', 'failed');
+  const chips = services(stub, 'crashed');
   const loaded = await openAndListen(page, speech, './');
   for (const chip of Object.values(chips)) expect(loaded).toSay({ words: chip }, { times: 1 });
 

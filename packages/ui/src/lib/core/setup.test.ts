@@ -28,7 +28,6 @@ describe('deriveCheckRows', () => {
       'input',
       'focus',
       'playwright',
-      'mcp',
     ]);
   });
 

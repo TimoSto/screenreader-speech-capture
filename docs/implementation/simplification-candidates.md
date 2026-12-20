@@ -22,9 +22,9 @@ Last checked against the code on 2026-12-05:
 - The bridge process itself is lean: a few MB of heap, a bundle of about 250 KB, plain
   `node:http` / `node:net`, no web framework. The speech buffer holds 10,000 entries by default
   (about 3 MB for typical lines).
-- `playwright.enabled` and `mcp.enabled` default to `true`
-  (`packages/bridge/src/domain/config/defaults.ts`). Starting the bridge therefore starts two more
-  Node processes, plus Chromium once a client connects: roughly 100-300 MB or more.
+- `playwright.enabled` defaults to `true`
+  (`packages/bridge/src/domain/config/defaults.ts`). Starting the bridge therefore starts one more
+  Node process, plus Chromium once a client connects: roughly 100-300 MB or more.
 - The configurable maxima allow far more than any screen reader produces: `maxEntries` up to
   1,000,000 and `maxLineBytes` up to 16 MB (`packages/shared/src/rules/limits.ts`). There is no
   total-bytes cap on the speech log: the defaults (10,000 lines of up to 16 KiB) bound it to about
@@ -53,10 +53,10 @@ Last checked against the code on 2026-12-05:
 
 ## Open
 
-- **S1** *(open, needs a decision)* Default `playwright.enabled` and `mcp.enabled` to `false`. Needs
+- **S1** *(open, needs a decision)* Default `playwright.enabled` to `false`. Needs
   docs and test updates and a breaking-change PR title (`fix(bridge)!:`). Still the largest memory
-  saving, but not a quick win: a default install would lose `/playwright` and `/playwright-mcp`
-  until they are switched on. `pnpm dev` already starts without both; that covers development only.
+  saving, but not a quick win: a default install would lose `/playwright`
+  until it is switched on. `pnpm dev` already starts without it; that covers development only.
 
 ## Needs a decision (largest payoff, highest risk)
 

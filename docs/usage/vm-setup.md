@@ -175,8 +175,8 @@ On the Windows machine or VM that runs the screen reader:
 | Node.js ≥ 22.12 | Includes `npx`. The bridge doesn't start on older versions. (The [client](client.md) on your own machine needs only Node ≥ 22.) |
 | JAWS **or** NVDA | Both can use SAPI 5 voices. JAWS without a license runs in 40-minute demo mode (see [Running on the VM](#running-on-the-vm)). |
 | [`text-to-socket-engine`](https://www.npmjs.com/package/text-to-socket-engine) | The SAPI 5 voice that forwards speech text over TCP. Registering it needs an administrator prompt (see [Socket voice setup](#socket-voice-setup)). |
-| Playwright browsers | Playwright's Chromium is installed automatically ([Install](playwright-mcp.md#install)). Branded Chrome / Edge are recommended; install them yourself (their installers need administrator rights). |
-| Internet access on the first start | The bridge installs the configured Playwright version from the npm registry and downloads Chromium for the Playwright server and for MCP (possibly two builds, a few hundred MB each). Behind a proxy, set npm's proxy settings and `HTTPS_PROXY`. Later starts need no network. |
+| Playwright browsers | Playwright's Chromium is installed automatically ([Install](playwright-server.md#install)). Branded Chrome / Edge are recommended; install them yourself (their installers need administrator rights). |
+| Internet access on the first start | The bridge installs the configured Playwright version from the npm registry and downloads Chromium for the Playwright server (a few hundred MB). Behind a proxy, set npm's proxy settings and `HTTPS_PROXY`. Later starts need no network. |
 | [`@jitsi/robotjs`](https://www.npmjs.com/package/@jitsi/robotjs) | Native keys and clicks. An **optional** dependency with prebuilt Windows binaries, installed with the bridge; no build tools needed. Without it the bridge still runs, and the input endpoints answer `INPUT_DISABLED`. |
 | [`koffi`](https://koffi.dev/) | Bringing a browser window to the front (`focus`, `setFocus`), naming the [window that received input](native-input.md#which-window-received-the-input) and the keys [numpad Enter and Divide](native-input.md#numpad-keys). Also **optional** and installed with the bridge, prebuilt. Without it clients fall back to a native click, and those two keys answer `INPUT_DISABLED`. |
 
@@ -230,7 +230,7 @@ screenreader-speech-capture-bridge
 `npm view @screenreader-speech-capture/bridge version` prints the newest version (also on the
 [npm page](https://www.npmjs.com/package/@screenreader-speech-capture/bridge)). The first start
 installs Playwright and Chromium in the background, which takes a few minutes (the bridge log shows
-`[playwright-server]` and `[playwright-mcp]` output; `status --wait-ready --timeout 10m` waits
+`[playwright-server]` output; `status --wait-ready --timeout 10m` waits
 for it), and prints the URLs it can be reached at. A global install, not `npx`: `npx` looks the package up on every start and picks up new versions
 without notice. The `npm warn install-scripts` line is expected
 ([below](#the-install-scripts-warning)).
@@ -511,7 +511,7 @@ npx -y @screenreader-speech-capture/client@<version> status --url http://<vm-ip>
 ```
 
 It should show at least one voice connection (`tcp.connections`), native input and focus as
-available (`input`), and the Playwright server and MCP as `running` once their first install is
+available (`input`), and the Playwright server as `running` once its first install is
 done. A native key press through the bridge checks the whole chain, keyboard hook included:
 
 ```bash
@@ -547,7 +547,7 @@ npm warn install-scripts   @jitsi/robotjs@0.6.24 (install: node-gyp-build)
 ```
 
 It is expected and harmless. `@jitsi/robotjs` is the only dependency with an install script
-(`node-gyp-build`); Playwright and `@playwright/mcp` have none, so they don't show up. npm only
+(`node-gyp-build`); Playwright has none, so they don't show up. npm only
 warns that a future version will block such scripts by default. The script still runs, and the
 package ships prebuilt Windows binaries that load either way, so native input works. To silence
 the warning, allow the script: `npm i -g --allow-scripts=@jitsi/robotjs @screenreader-speech-capture/bridge@<version>`
@@ -677,7 +677,7 @@ Don't wait for Windows to ask. The "Allow access" prompt often doesn't appear:
 - it appears only once per program path, so a new Node or `npx` path is blocked without a prompt.
 
 In an **administrator** PowerShell, open the HTTP port, the only one reached remotely: the
-Playwright server and MCP are reached through it, and they and the speech TCP port stay on
+Playwright server is reached through it, and it and the speech TCP port stay on
 loopback. `-Profile Any` includes the *Public* profile, which Windows usually uses for a
 hypervisor's virtual network:
 

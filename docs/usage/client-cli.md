@@ -67,9 +67,8 @@ npx @screenreader-speech-capture/client text [--since <seq>] [--separator <s>] [
 npx @screenreader-speech-capture/client wait "Submit, button" [--regex] [--normalize] [--timeout 5s] [--since <seq>] [--session <id|current> | --all]
 npx @screenreader-speech-capture/client wait-silence [--since <seq>] [--first-within <time>] [--quiet-for 500ms] [--timeout 10s]
 npx @screenreader-speech-capture/client mark "before tab"   # prints "#<seq> [marker] before tab"; later: --since "mark:before tab"
-npx @screenreader-speech-capture/client focus                # bring Playwright MCP's browser to the front
-npx @screenreader-speech-capture/client focus --target playwright   # … or the Playwright server's
-npx @screenreader-speech-capture/client focus --script       # fallback: the function to run with Playwright MCP's browser_evaluate
+npx @screenreader-speech-capture/client focus                # bring the Playwright server's browser to the front
+npx @screenreader-speech-capture/client focus --script       # fallback: the function to run in the page
 npx @screenreader-speech-capture/client focus --geometry '<its JSON result>' [--capture]   # … then click the browser's title bar
 npx @screenreader-speech-capture/client click --x 640 --y 12  # native click (negative: --x=-5)
 npx @screenreader-speech-capture/client press "Insert+T"      # native keys, several args = sequence (--delay <time>)
@@ -195,8 +194,7 @@ it to the front ([how](native-input.md#bringing-the-browser-to-the-front)), and 
 `{ "focused": true, "window": { "title", "pid" } }`. While no browser is open that is
 `NOT_FOUND` (exit `2`). It is the front-most window of all the
 server's browsers: while a test run uses the same server, that can be a test's window.
-`--target mcp` brings forward the browser Playwright MCP drives instead (the default up to client
-0.16). For a browser the bridge didn't start, or a bridge without window support,
+For a browser the bridge didn't start, or a bridge without window support,
 there is the click fallback: `focus --script` prints the function `setFocus`
 evaluates (`{ "script": "() => ({…})" }` with `--json`). Run it in the page (the Playwright CLI's `eval`) and
 pass its result to `focus --geometry '<json>'`, which clicks the middle of the window's title bar,
@@ -206,7 +204,7 @@ isn't that object is a usage error (exit `3`).
 The bridge [marks the input of `press` and `click`](native-input.md#markers-in-the-speech-log) in
 the speech log; `--no-mark` turns that off for the call.
 
-`press --expect mcp` (or `playwright`) sends a key only while that browser's window is in front
+`press --expect playwright` sends a key only while that browser's window is in front
 ([Requiring a target window](native-input.md#requiring-a-target-window)). Otherwise it exits with
 `2`, code `WRONG_WINDOW`, and the message says how many keys of the sequence were sent.
 

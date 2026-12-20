@@ -1,6 +1,6 @@
 // The Settings page's fields, saving and the changes that wait for a restart
 // (docs/ROADMAP.md#m9-e2e-tests-, `settings/fields.spec.ts`). The settings are the bridge under
-// test's. Its harness turns Playwright and MCP off with flags, so their checkboxes and a refusal
+// test's. Its harness turns Playwright off with a flag, so their checkboxes and a refusal
 // are the stub's.
 import { getConfig, updateConfig } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';

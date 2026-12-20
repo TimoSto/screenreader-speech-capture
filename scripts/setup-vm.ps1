@@ -56,7 +56,6 @@ $MinimumNode = [version]'22.12.0'
 $DefaultTcpPort = 4449
 $HttpPort = 5151
 $PlaywrightPort = 3000
-$McpPort = 8931
 $VoiceHost = '127.0.0.1'
 # A setup has one socket voice per language, whatever port they send to, with the id ssc<Language>
 # (sscEnglish, sscGerman): JAWS lists the id and reads only the first language of a voice.
@@ -271,7 +270,7 @@ function ConvertTo-Port([string]$Text, [int]$Default) {
   if (-not [int]::TryParse($Text, [ref]$port) -or $port -lt 1 -or $port -gt 65535) {
     throw "'$Text' is not a port (1 to 65535)."
   }
-  if (@($HttpPort, $PlaywrightPort, $McpPort) -contains $port) {
+  if (@($HttpPort, $PlaywrightPort) -contains $port) {
     throw "The bridge already uses port $port for something else."
   }
   $port

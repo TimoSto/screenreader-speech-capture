@@ -33,7 +33,7 @@ The same path as diagrams: [capture](flows/capture.md), [SSE replay](flows/sse-r
 | capture  | The product's job of recording speech from TCP (`ConnectionState`, `TrackConnections`: the listener and its connections). The speech one input caused (`CaptureInput`, `CaptureWindow`). In the client, `SpeechCapture` is the whole speech API, and the speech one step caused is a `Recording`. |
 | record   | The bridge's `RecordSpeech` stores one line. The client's `record()` collects what a step causes.                                                                                                                                                                                                 |
 | run      | One life of the bridge, from start to stop (`seq` and session ids keep rising across runs). One life of a child service (`ServiceRun`). A session's `run`: the label of the test run it belongs to. `RunCommand`: runs an install step.                                                           |
-| service  | A use case class in `application/services/`. A child service: a program the bridge starts and supervises (the Playwright server, Playwright MCP).                                                                                                                                                 |
+| service  | A use case class in `application/services/`. A child service: a program the bridge starts and supervises (the Playwright server).                                                                                                                                                 |
 | contract | The HTTP API's schemas in `packages/shared`. `application/contracts/`: interfaces between the bridge's services. A contract test: one set of tests that a port's real adapter and its fake both pass.                                                                                             |
 
 ## Monorepo
@@ -75,7 +75,7 @@ flowchart LR
     subgraph IN["Driving adapters"]
         TCP["in/tcp<br/>socket listener + parser"]
         HTTP["in/http<br/>REST + SSE, hosts the port"]
-        PROXY["in/service-proxy<br/>Playwright + MCP pass-through"]
+        PROXY["in/service-proxy<br/>Playwright pass-through"]
         WEBUI["in/web-ui<br/>SvelteKit app (BFF)"]
         CLI["in/cli<br/>flags / env"]
     end
@@ -88,7 +88,7 @@ flowchart LR
 
     subgraph OUT["Driven adapters"]
         CFG["out/fs-config<br/>config.json"]
-        SUP["out/process, out/playwright, out/mcp<br/>child processes + installs"]
+        SUP["out/process, out/playwright<br/>child processes + installs"]
         ROBOT["out/robotjs<br/>InputInjector"]
         WIN["out/win32<br/>WindowSystem (koffi)"]
         OFF["out/input<br/>disabled fallbacks"]
@@ -100,7 +100,7 @@ flowchart LR
     Voice["socket voice"] --> TCP
     Client["HTTP clients / browsers"] --> HTTP
     User["command line"] --> CLI
-    HTTP -- "/playwright, /playwright-mcp" --> PROXY
+    HTTP -- "/playwright" --> PROXY
     HTTP -- "other paths" --> WEBUI
     WEBUI -- "API over loopback" --> HTTP
     PROXY --> Children["child services<br/>(loopback)"]
@@ -135,10 +135,10 @@ doc comment.
 | `application/support/`       | Helpers several services share, such as `followLog` (buffer replay, then live, without a gap) and `SpeechEvents` ([decision](decisions.md#speech-events-are-part-of-the-core)).                                                                                                                           |
 | `adapters/in/tcp/`           | The socket voice: listener and wire-format parsers.                                                                                                                                                                                                                                                       |
 | `adapters/in/http/`          | The API and the host of the port: `routes/` (one file per resource), `dto/` (domain to API mappers), `sse/` (open streams). Other paths go to a `PassThrough` or `UiHandler`, the only files other driving adapters may import ([decision](decisions.md#the-http-server-hosts-the-proxy-and-the-web-ui)). |
-| `adapters/in/service-proxy/` | Passes `/playwright` and `/playwright-mcp` through to the child services.                                                                                                                                                                                                                                 |
+| `adapters/in/service-proxy/` | Passes `/playwright` through to the Playwright server.                                                                                                                                                                                                                                 |
 | `adapters/in/web-ui/`        | Loads the built web UI (`dist/ui`) and hands it its requests.                                                                                                                                                                                                                                             |
 | `adapters/in/cli/`           | Flags and environment variables, and the process's signals and exit code.                                                                                                                                                                                                                                 |
-| `adapters/out/`              | One folder per technology or outside thing: `fs-config`, `process`, `playwright`, `mcp`, `robotjs`, `win32`, `input` (the disabled fallbacks), `log`, `clock`, `terminal`, `platform` (file locations, host names), `net`.                                                                                |
+| `adapters/out/`              | One folder per technology or outside thing: `fs-config`, `process`, `playwright`, `robotjs`, `win32`, `input` (the disabled fallbacks), `log`, `clock`, `terminal`, `platform` (file locations, host names), `net`.                                                                                |
 | `adapters/common/`           | What several adapters agree on and the application doesn't use: the child services' routes and `listen`, `ServiceLaunch` and `RunCommand`, loading optional modules, quieting a child's output, the extended keys.                                                                                        |
 | `composition/`, `main.ts`    | The composition root, the only place that knows concrete adapters. `bridge.ts` is the startup sequence, with one builder file per step. It constructs and connects; rules belong in the services. `main.ts` is the in-process entry for the CLI and the tests.                                            |
 | `bin/`                       | The executable: hands `main.ts` and the process to the CLI adapter.                                                                                                                                                                                                                                       |
@@ -156,7 +156,7 @@ and environment to `--help`, `--save-config` or a start, and errors to exit code
 
 | Piece                                              | What it does                                                             |
 | -------------------------------------------------- | ------------------------------------------------------------------------ |
-| `ServiceLaunch` (`adapters/out/playwright`, `mcp`) | How one program is installed and started                                 |
+| `ServiceLaunch` (`adapters/out/playwright`) | How one program is installed and started                                 |
 | `ProcessRunner` (`adapters/out/process`)           | Runs any such program: spawn, probe its port, end its process tree       |
 | `ServiceRun` (`domain/child-service.ts`)           | The rules of one run: which state follows a start, a crash or a stop     |
 | `SupervisedService`                                | One child service: acts on those rules with the runner and the clock     |
@@ -546,7 +546,7 @@ dependencies: all UI dependencies are dev dependencies, so `adapter-node` bundle
 At start `createUiMount` (`adapters/in/web-ui/ui-mount.ts`) checks for `ui/handler.js` next to the
 bundled `cli.mjs`. If it is there, the composition root passes its `UiHandler` to `HttpServer`; if not
 (running from source, as in tests), there is no UI and the paths answer `404`. `HttpServer` sends a request to the UI when it is
-not the API (`/api/v1…`) and no proxied service (`/playwright`, `/playwright-mcp`) claims it. The
+not the API (`/api/v1…`) and no proxied service (`/playwright`) claims it. The
 Host and origin checks run first, so they cover the UI too. The API `Router` is unchanged.
 
 Once the server listens, `HttpWithUi` (`adapters/in/web-ui/http-with-ui.ts`) calls `mount` with the
@@ -669,6 +669,6 @@ something else, so long work is cut into steps and a few things are serialised o
 | Entries in a capture answer        | the first 10 000, plus `omitted`                                                | `API_LIMITS.capture.entries`     |
 | A request body                     | 1 MiB                                                                           | `MAX_BODY_BYTES` in `request.ts` |
 
-Child services (Playwright server, MCP, their browsers) are separate processes: a crash there
+Child services (the Playwright server and its browsers) are separate processes: a crash there
 never takes the event loop down, and the supervisor kills their whole tree
 ([decision](decisions.md#child-process-trees-are-killed-by-the-bridge-not-the-os)).

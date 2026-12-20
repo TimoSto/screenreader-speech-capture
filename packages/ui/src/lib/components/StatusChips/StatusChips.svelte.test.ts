@@ -15,11 +15,11 @@ const chips: Chip[] = [
     description: 'Playwright 1.65.0, running',
   },
   {
-    id: 'mcp',
-    text: 'MCP 0.0.85',
+    id: 'bridge',
+    text: 'Bridge 0.9.0',
     tone: 'neutral',
     dot: 'hollow',
-    description: 'MCP 0.0.85, stopped',
+    description: 'Bridge 0.9.0, stopped',
     down: true,
   },
 ];
@@ -38,7 +38,10 @@ describe('StatusChips', () => {
   it('lists one chip per entry, with its description as the text to read', async () => {
     await render(StatusChips, { chips, announcement: '' });
     await expect.element(page.getByRole('list', { name: 'Bridge status' })).toBeInTheDocument();
-    expect(items().map(spokenText)).toEqual(['Playwright 1.65.0, running', 'MCP 0.0.85, stopped']);
+    expect(items().map(spokenText)).toEqual([
+      'Playwright 1.65.0, running',
+      'Bridge 0.9.0, stopped',
+    ]);
   });
 
   it('shows the short text, hidden from screen readers and as the tooltip', async () => {
@@ -50,16 +53,16 @@ describe('StatusChips', () => {
 
   it('marks only down chips', async () => {
     await render(StatusChips, { chips, announcement: '' });
-    const [playwright, mcp] = items();
-    expect(mcp.classList.contains('down')).toBe(true);
+    const [playwright, bridge] = items();
+    expect(bridge.classList.contains('down')).toBe(true);
     expect(playwright.classList.contains('down')).toBe(false);
   });
 
   it('speaks the announcement through a status region, and nothing when it is empty', async () => {
     const screen = await render(StatusChips, { chips, announcement: '' });
     await expect.element(page.getByRole('status')).toHaveTextContent('');
-    await screen.rerender({ chips, announcement: 'MCP 0.0.85, failed.' });
-    await expect.element(page.getByRole('status')).toHaveTextContent('MCP 0.0.85, failed.');
+    await screen.rerender({ chips, announcement: 'Bridge 0.9.0, failed.' });
+    await expect.element(page.getByRole('status')).toHaveTextContent('Bridge 0.9.0, failed.');
   });
 
   it('renders no list without chips', async () => {

@@ -19,7 +19,6 @@ export function mergeConfig(base: Config, patch: CheckedConfigPatch): Config {
     tcp: mergeSection(base.tcp, patch.tcp),
     http: mergeSection(base.http, patch.http),
     playwright: mergeSection(base.playwright, patch.playwright),
-    mcp: mergeSection(base.mcp, patch.mcp),
     buffer: mergeSection(base.buffer, patch.buffer),
     log: mergeSection(base.log, patch.log),
   };
@@ -90,7 +89,6 @@ export function assertDistinctPorts(config: Config, changed?: ConfigField): void
     ['http.port', config.http.port],
   ];
   if (config.playwright.enabled) listeners.push(['playwright.port', config.playwright.port]);
-  if (config.mcp.enabled) listeners.push(['mcp.port', config.mcp.port]);
   listeners.sort(([a], [b]) => Number(a === changed) - Number(b === changed));
   for (const [field, value] of listeners) {
     const other = used.get(value);

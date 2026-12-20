@@ -93,8 +93,8 @@ test(
   'a narrow or zoomed window says the same as a wide one, the log without its seq column',
   readsSameWhenNarrow(monitor),
 );
-stubbedTest.describe('with Playwright and MCP running', () => {
-  stubbedTest.beforeEach(({ stub }) => stub.setServices('running'));
+stubbedTest.describe('with Playwright running', () => {
+  stubbedTest.beforeEach(({ stub }) => stub.setPlaywright('running'));
   stubbedTest(
     'a narrow or zoomed window says the same as a wide one, the status chips only a dot',
     // The chip shows the service's name and version; narrow, only its dot is left.

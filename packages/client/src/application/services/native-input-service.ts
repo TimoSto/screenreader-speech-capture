@@ -129,10 +129,6 @@ export class NativeInputService implements NativeInput {
     return this.#deps.api.focusWindow({ target }, options);
   }
 
-  async focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow> {
-    return this.focusBrowser('mcp', options);
-  }
-
   async bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
     // Checked before the page's title is changed.
     options?.signal?.throwIfAborted();

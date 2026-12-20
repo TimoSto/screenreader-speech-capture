@@ -174,7 +174,7 @@ settings and the same screen reader state.
   ([Default timings](client.md#default-timings)), and consider whether the page needs to change
   that often: the delay hits the screen reader's users too.
 - **Check the bridge first.** In CI, `status --wait-ready` before the run, and look at its
-  `playwright`, `mcp` and `input` lines ([Running in CI](client.md#running-in-ci)).
+  `playwright` and `input` lines ([Running in CI](client.md#running-in-ci)).
 - **Read the transcript of a failure.** The fixture attaches each test's speech to the report, and a
   `SpeechTimeoutError` lists what was said instead, which usually shows whether the wording, the
   focus or the mode was wrong. A `KeyWalkError` lists every step of the walk so far, and for

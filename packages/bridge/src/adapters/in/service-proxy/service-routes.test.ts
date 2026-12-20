@@ -11,14 +11,11 @@ describe('serviceRoutes', () => {
         return { port: name === 'playwright' ? 3000 : 8931 };
       },
     });
-    expect(
-      routes.map(({ name, path, scheme, upstreamPath }) => ({ name, path, scheme, upstreamPath })),
-    ).toEqual([
-      { name: 'Playwright server', path: '/playwright', scheme: 'ws', upstreamPath: '/' },
-      { name: 'Playwright MCP', path: '/playwright-mcp', scheme: 'http', upstreamPath: '/mcp' },
+    expect(routes.map(({ name, path, upstreamPath }) => ({ name, path, upstreamPath }))).toEqual([
+      { name: 'Playwright server', path: '/playwright', upstreamPath: '/' },
     ]);
     expect(asked).toEqual([]);
-    expect(routes.map((route) => route.target())).toEqual([{ port: 3000 }, { port: 8931 }]);
-    expect(asked).toEqual(['playwright', 'mcp']);
+    expect(routes.map((route) => route.target())).toEqual([{ port: 3000 }]);
+    expect(asked).toEqual(['playwright']);
   });
 });

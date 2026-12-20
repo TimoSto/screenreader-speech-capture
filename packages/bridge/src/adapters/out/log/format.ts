@@ -10,8 +10,7 @@ export type LogPrefix =
   | 'service-proxy'
   | 'web-ui'
   | 'native-input'
-  | 'playwright-server'
-  | 'playwright-mcp';
+  | 'playwright-server';
 
 const ESC = '\u001b[';
 const RESET = `${ESC}0m`;
@@ -25,7 +24,6 @@ const PREFIX_COLOURS: Record<LogPrefix, string> = {
   'web-ui': `${ESC}96m`, // bright cyan
   'native-input': `${ESC}35m`, // magenta
   'playwright-server': `${ESC}36m`, // cyan
-  'playwright-mcp': `${ESC}94m`, // bright blue
 };
 
 const LEVEL_COLOURS: Record<LogLevel, string | null> = {

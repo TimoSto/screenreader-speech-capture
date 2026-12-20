@@ -72,10 +72,10 @@ describe('BridgeStatus', () => {
 
   it('says that the bridge answers again, with its problems', async () => {
     const status = statusWith();
-    status.mcp.state = 'failed';
+    status.playwright.state = 'failed';
     await renderRefreshing({ reachable: true, status });
     await refresh().click();
-    await expect.element(said()).toHaveTextContent('Bridge connected. MCP 0.0.85, failed.');
+    await expect.element(said()).toHaveTextContent('Bridge connected. Playwright 1.65.0, failed.');
   });
 
   it('keeps the focus in the status when the refresh button goes away', async () => {

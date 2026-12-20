@@ -114,7 +114,7 @@ function command(
     args: [
       ...['--tcp-host', '127.0.0.1', ...(tcpPort === 'flag' ? ['--tcp-port', '0'] : [])],
       ...['--http-host', '127.0.0.1', '--http-port', '0'],
-      ...['--no-playwright', '--no-mcp'],
+      ...['--no-playwright'],
       ...['--config', files.configFile],
       ...['--bridge-log', files.logFile],
       ...args,
@@ -190,7 +190,7 @@ async function launch(files: Files, options: BridgeOptions): Promise<BridgeProce
 }
 
 /**
- * Starts the built bridge on free loopback ports, without Playwright and MCP, with a config file
+ * Starts the built bridge on free loopback ports, without Playwright, with a config file
  * and a log of its own. Native input is a recording fake, or off: nothing reaches this machine.
  */
 export async function startBridge(options: BridgeOptions = {}): Promise<BridgeProcess> {

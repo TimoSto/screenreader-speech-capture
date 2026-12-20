@@ -4,7 +4,7 @@ How the client's read position decides which speech a call sees. The cursor is t
 entry the client consumed, and calls look at the entries after it. The rules are in
 [Test client → The cursor](../client.md#the-cursor). The requests behind a wait or a recording are in
 the [live feed flows](sse.md#how-the-client-waits), what the Playwright fixture consumes before a
-test in [A test with the Playwright fixture](playwright-mcp.md#a-test-with-the-playwright-fixture).
+test in [A test with the Playwright fixture](playwright-server.md#a-test-with-the-playwright-fixture).
 
 **Contents**
 

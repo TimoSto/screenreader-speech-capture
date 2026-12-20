@@ -35,9 +35,9 @@ export function readySummary(facts: ReadyFacts): string {
     ['HTTP API', httpUrls],
   );
   for (const name of SERVICE_NAMES) {
-    const { path, scheme } = SERVICE_ROUTES[name];
+    const { path } = SERVICE_ROUTES[name];
     const { enabled, state, version } = services[name];
-    const urls = reachableUrls(scheme, http.host, http.port)
+    const urls = reachableUrls('ws', http.host, http.port)
       .map((url) => `${url}${path}`)
       .join(', ');
     let value: string;

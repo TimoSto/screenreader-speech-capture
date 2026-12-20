@@ -33,7 +33,7 @@ interface BridgeLifecycleServiceDeps {
   /** Where the facts of the ready report come from. */
   status: GetStatus;
   /** The settings the bridge started with, which the ready report shows. */
-  config: Pick<Config, 'http' | 'playwright' | 'mcp'>;
+  config: Pick<Config, 'http' | 'playwright'>;
   clock: Pick<Clock, 'now'>;
   /** `[bridge]` log. */
   logger: Logger;
@@ -75,7 +75,6 @@ export class BridgeLifecycleService implements BridgeLifecycle {
       webUi,
       services: {
         playwright: { ...services.playwright, enabled: config.playwright.enabled },
-        mcp: { ...services.mcp, enabled: config.mcp.enabled },
       },
       nativeInput: input.native,
       tookMs: clock.now().getTime() - bridge.startedAt.getTime(),

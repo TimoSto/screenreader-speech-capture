@@ -13,8 +13,7 @@
     "a11y",
     "accessibility-testing",
     "e2e-testing",
-    "playwright",
-    "mcp"
+    "playwright"
   ],
   "license": "MIT",
   "type": "module",
@@ -29,7 +28,7 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "dev": "tsx watch src/bin/cli.ts --http-host 127.0.0.1 --no-playwright --no-mcp",
+    "dev": "tsx watch src/bin/cli.ts --http-host 127.0.0.1 --no-playwright",
     "dev:full": "tsx watch src/bin/cli.ts",
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typecheck.tsbuildinfo"
   },
@@ -49,9 +48,6 @@
     "type": "git",
     "url": "git+https://github.com/TimoSto/screenreader-speech-capture.git",
     "directory": "packages/bridge"
-  },
-  "dependencies": {
-    "@playwright/mcp": "0.0.86"
   },
   "optionalDependencies": {
     "@jitsi/robotjs": "0.6.24",

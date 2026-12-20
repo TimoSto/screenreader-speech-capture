@@ -13,7 +13,7 @@ export interface RunOptions {
 
 /**
  * Runs a program to its end, for an install step. Rejects if it fails. The process adapter provides
- * it, and the Playwright and MCP adapters use it.
+ * it, and the Playwright adapter uses it.
  */
 export type RunCommand = (
   command: string,

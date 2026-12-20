@@ -21,10 +21,7 @@ describe('parseCli', () => {
         '3001',
         '--playwright-version',
         '1.56.1',
-        '--mcp-port',
-        '8932',
         '--no-playwright',
-        '--no-mcp',
         '--log-level',
         'debug',
         '--bridge-log',
@@ -39,12 +36,10 @@ describe('parseCli', () => {
       tcp: { host: '127.0.0.2', port: 4450, encoding: 'utf-8' },
       http: { host: '127.0.0.1', port: 5152, allowedHosts: ['a.example', 'b.example'] },
       playwright: { port: 3001, version: '1.56.1', enabled: false },
-      mcp: { port: 8932, enabled: false },
       log: { level: 'debug', file: '/tmp/b.log', consoleSpeech: true },
     });
     expect(options.configFile).toBe('/tmp/c.json');
     expect(options.sources.get('tcp.port')).toBe('--tcp-port');
-    expect(options.sources.get('mcp.enabled')).toBe('--no-mcp');
   });
 
   it('reads SR_SPEECH_* variables, and flags win over them', () => {
@@ -53,14 +48,12 @@ describe('parseCli', () => {
       SR_SPEECH_HTTP_HOST: '127.0.0.1',
       SR_SPEECH_HTTP_PORT: '5152',
       SR_SPEECH_ALLOWED_HOSTS: '*',
-      SR_SPEECH_NO_MCP: '1',
       SR_SPEECH_CONSOLE_SPEECH: 'true',
       SR_SPEECH_CONFIG: '/etc/sr.json',
     });
     expect(options.overrides).toEqual({
       tcp: { port: 4451 },
       http: { host: '127.0.0.1', port: 5152, allowedHosts: ['*'] },
-      mcp: { enabled: false },
       log: { consoleSpeech: true },
     });
     expect(options.sources.get('tcp.port')).toBe('--tcp-port');
@@ -69,7 +62,7 @@ describe('parseCli', () => {
   });
 
   it('treats a switch variable that is off or empty as not set', () => {
-    const options = parseCli([], { SR_SPEECH_NO_MCP: '0', SR_SPEECH_CONSOLE_SPEECH: '' });
+    const options = parseCli([], { SR_SPEECH_NO_PLAYWRIGHT: '0', SR_SPEECH_CONSOLE_SPEECH: '' });
     expect(options.overrides).toEqual({});
     expect(options.sources.size).toBe(0);
   });
@@ -117,7 +110,7 @@ describe('parseCli', () => {
   it.each([
     [['--tcp-port', 'abc'], {}, '--tcp-port: must be a whole number'],
     [[], { SR_SPEECH_HTTP_PORT: '-1' }, 'SR_SPEECH_HTTP_PORT: must be a whole number'],
-    [[], { SR_SPEECH_NO_MCP: 'maybe' }, 'SR_SPEECH_NO_MCP: must be 1 or 0'],
+    [[], { SR_SPEECH_NO_PLAYWRIGHT: 'maybe' }, 'SR_SPEECH_NO_PLAYWRIGHT: must be 1 or 0'],
     [['--nope'], {}, "Unknown option '--nope'"],
     [['extra'], {}, 'extra'],
   ])('rejects %j %j, naming the flag or variable', (argv, env, message) => {
@@ -171,7 +164,6 @@ describe('helpText', () => {
   it('lists every flag with its argument', () => {
     const help = helpText();
     expect(help).toContain('--tcp-port <n>');
-    expect(help).toContain('--no-mcp');
     expect(help).toContain('--config <path>');
     expect(help).toContain('SR_SPEECH_TCP_PORT');
     expect(help).toContain('--http-host <addr>');
@@ -186,7 +178,6 @@ describe('helpText', () => {
     expect(line('tcp-port')).toContain(`(default ${DEFAULT_CONFIG.tcp.port})`);
     expect(line('tcp-encoding')).toContain(`(default ${DEFAULT_CONFIG.tcp.encoding})`);
     expect(line('http-host')).toContain(`(default ${DEFAULT_CONFIG.http.host})`);
-    expect(line('mcp-port')).toContain(`(default ${DEFAULT_CONFIG.mcp.port})`);
     expect(line('log-level')).toContain(`(default ${DEFAULT_CONFIG.log.level})`);
     // Nothing to show: no value (`null`), an empty list.
     expect(line('playwright-version')).toContain('(default: bundled)');
