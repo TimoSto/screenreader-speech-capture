@@ -17,6 +17,7 @@ import {
 import { causeText } from './cause-text.js';
 import { parseBody } from './check-body.js';
 import { httpError } from './http-error.js';
+import { FETCH_HEADERS_TIMEOUT_MS, patientFetch } from './patient-fetch.js';
 
 /** A request that gets no answer in this time fails as unreachable (the bridge answers at once). */
 export const REQUEST_TIMEOUT_MS = 10_000;
@@ -40,11 +41,17 @@ export interface BridgeTransportOptions {
   /** Sent as `X-SR-Speech-Client` with every request, so the bridge can tell clients apart. */
   clientName?: string | undefined;
   fetch?: typeof fetch;
+  /**
+   * Sends the requests that may take longer than `fetch` waits. Default: `fetch` above if given,
+   * else over `node:http`.
+   */
+  longFetch?: typeof patientFetch;
 }
 
 /**
- * One request to the bridge over `fetch`, with what every request needs: the URL, the client's
- * name, a time limit, the check of the API version, and errors as the domain knows them.
+ * One request to the bridge over `fetch` (`node:http` for a very long one), with what every
+ * request needs: the URL, the client's name, a time limit, the check of the API version, and errors
+ * as the domain knows them.
  */
 export class BridgeTransport {
   #baseUrl: Promise<string> | undefined;
@@ -114,10 +121,15 @@ export class BridgeTransport {
       ...(clientName === undefined ? {} : { [CLIENT_HEADER]: clientName }),
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     };
-    const timeout = options.signal ?? AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS);
+    const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
+    const timeout = options.signal ?? AbortSignal.timeout(timeoutMs);
+    const send =
+      timeoutMs > FETCH_HEADERS_TIMEOUT_MS
+        ? (this.#options.longFetch ?? this.#options.fetch ?? patientFetch)
+        : (this.#options.fetch ?? fetch);
     let response: Response;
     try {
-      response = await (this.#options.fetch ?? fetch)(`${base}${API_PREFIX}${path}`, {
+      response = await send(`${base}${API_PREFIX}${path}`, {
         method,
         signal: cancel === undefined ? timeout : AbortSignal.any([timeout, cancel]),
         headers,

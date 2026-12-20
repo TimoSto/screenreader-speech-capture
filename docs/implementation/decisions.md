@@ -28,6 +28,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client checks only the major API version](#the-client-checks-only-the-major-api-version) ([#103](https://github.com/TimoSto/screenreader-speech-capture/pull/103))
 - [The client checks the API version on every answer](#the-client-checks-the-api-version-on-every-answer) ([#224](https://github.com/TimoSto/screenreader-speech-capture/pull/224))
 - [The enums of API answers are frozen](#the-enums-of-api-answers-are-frozen) ([#328](https://github.com/TimoSto/screenreader-speech-capture/pull/328))
+- [Requests longer than fetch waits use `node:http`](#requests-longer-than-fetch-waits-use-nodehttp) ([#920](https://github.com/TimoSto/screenreader-speech-capture/pull/920))
 - [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
 - [Speech matchers check a finished recording](#speech-matchers-check-a-finished-recording) ([#729](https://github.com/TimoSto/screenreader-speech-capture/issues/729))
 - [A walk's `until` follows the rules of `say`](#a-walks-until-follows-the-rules-of-say) ([#730](https://github.com/TimoSto/screenreader-speech-capture/issues/730))
@@ -1096,7 +1097,8 @@ The cost: an older client, which gives up after 10 seconds, now gets part of a l
 all of it used to arrive after it reported failure; so does a script that stops waiting
 (`curl --max-time`). It changed behaviour in a minor API version (1.26), accepted because input that
 arrives unannounced is worse than input that visibly stops. Requests over 5 minutes hit the limit of
-`fetch`; a second transport for them wasn't worth it.
+`fetch`; a second transport for them wasn't worth it then, and the client
+[got one later](#requests-longer-than-fetch-waits-use-nodehttp).
 
 ## One shutdown signal
 
@@ -1108,6 +1110,17 @@ listener before any rejected request goes on. A request combines it with its cli
 through `linkSignals`, which takes its listeners off again when the request ends. Not
 `AbortSignal.any`: against a signal that lives as long as the bridge, it kept memory for every
 request (Node 25.9: about 18 MB more heap per 100,000 signals; own listeners, removed: flat).
+
+## Requests longer than fetch waits use `node:http`
+
+Node's `fetch` gives up when an answer's headers take 300 s, whatever the request's signal allows.
+The bridge answers an input request once it is done, which for a long capture or key sequence can
+be later. The client sends a request whose timeout is over 300 s with `node:http`, which only its
+signal ends.
+
+Rejected: a lower maximum (breaks the API for long captures); headers sent before the answer (the
+status code couldn't tell of a later failure); `undici` with its own timeouts (a new dependency of
+the published client).
 
 ## Playwright is a peer dependency with a range
 

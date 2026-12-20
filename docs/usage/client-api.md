@@ -214,10 +214,13 @@ gives no verdict, and the other calls report it
 | With a capture | `timeout`, and as long again with `settle` |
 | `focus` | 2 s for the window title |
 
+A request whose timeout is over 300 s goes over `node:http`, because `fetch` gives up then
+([why](../implementation/decisions.md#requests-longer-than-fetch-waits-use-nodehttp)). Unlike `fetch`, it
+ignores a proxy set for `fetch`, so it needs a direct route to the bridge, follows no redirect and
+has no 10 s limit for connecting.
+
 A client that gives up cancels what the bridge hasn't sent
-([When the client gives up](native-input.md#when-the-client-gives-up)). Node's `fetch` gives up on
-an answer after 5 minutes whatever the timeout, so an input request that takes longer fails there and
-the rest of it isn't sent: split such a sequence into several requests.
+([When the client gives up](native-input.md#when-the-client-gives-up)).
 
 A `BridgeUnreachableError` from keys or a click has `inputMayHaveBeenSent: true` unless no
 connection was made: **check what happened before sending them again**. A `BridgeHttpError` with a
