@@ -1176,6 +1176,20 @@ describe('native input commands', () => {
     expect(fake.api.calls.filter((call) => call.startsWith('click'))).toEqual([]);
   });
 
+  it.each(['mcp', 'playwright'] as const)(
+    'focus --target %s focuses that browser',
+    async (target) => {
+      const fake = fakeSpeech();
+      fake.api.windows = [
+        { target: 'mcp', pid: 9, titleOf: () => 'mcp' },
+        { target: 'playwright', pid: 10, titleOf: () => 'playwright' },
+      ];
+      const result = await cli(['focus', '--target', target, '--json'], fake);
+      expect(JSON.parse(result.stdout)).toMatchObject({ window: { title: target } });
+      expect(fake.api.calls).toEqual([`focus ${target}`]);
+    },
+  );
+
   it('focus without options exits 2 when MCP has no browser window', async () => {
     const result = await cli(['focus'], fakeSpeech());
     expect(result.code).toBe(EXIT.bridge);
@@ -1228,6 +1242,9 @@ describe('native input commands', () => {
 
   it.each([
     [['focus', '--capture']],
+    [['focus', '--target', 'firefox']],
+    [['focus', '--target', 'playwright', '--script']],
+    [['focus', '--target', 'playwright', '--geometry', '{}']],
     [['focus', '--quiet-for', '100']],
     [['focus', '--script', '--geometry', '{}']],
     [['focus', '--script', '--capture']],

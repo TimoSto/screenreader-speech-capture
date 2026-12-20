@@ -73,7 +73,8 @@ ${globalOptions()}
 Typical use (one session per task, then per step):
   session start "audit checkout"   once per task; reads then see only this session
   focus                            once, and again when focus moved: brings the MCP browser
-                                   to the front (fallback: focus --script / --geometry)
+                                   to the front (--target playwright: the Playwright server's;
+                                   fallback for MCP's: focus --script / --geometry)
   press h --capture --json         a screen reader command and the speech it caused
   walk Tab --until Submit --json   Tab until a control says Submit, with what each said
   mark step-2                      before an action in another tool (Playwright MCP)

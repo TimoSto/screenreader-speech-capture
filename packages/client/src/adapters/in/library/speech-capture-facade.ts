@@ -34,7 +34,12 @@ import type {
 import type { CallOptions } from '../../../domain/call-options.js';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
 import type { SessionList, StartedSession } from '../../../domain/session.js';
-import type { FocusedWindow, InputResult, ScreenPoint } from '../../../domain/native-input.js';
+import type {
+  BrowserTarget,
+  FocusedWindow,
+  InputResult,
+  ScreenPoint,
+} from '../../../domain/native-input.js';
 import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import type { SpeechMatch } from '../../../domain/text-match.js';
 
@@ -95,6 +100,10 @@ export class SpeechCaptureFacade implements SpeechCapture, NativeInput, Playwrig
 
   bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
     return this.#input.bringToFront(page, options);
+  }
+
+  focusBrowser(target: BrowserTarget, options?: CallOptions): Promise<FocusedWindow> {
+    return this.#input.focusBrowser(target, options);
   }
 
   focusMcpBrowser(options?: CallOptions): Promise<FocusedWindow> {

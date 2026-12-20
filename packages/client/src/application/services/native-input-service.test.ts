@@ -192,6 +192,13 @@ describe('NativeInputService', () => {
     expect(api.calls).toEqual(['focus mcp']);
   });
 
+  it("focusBrowser brings the Playwright server's browser to the front", async () => {
+    const { api, service } = setup();
+    api.windows = [{ target: 'playwright', pid: 10, titleOf: () => 'Shop - Chromium' }];
+    await expect(service.focusBrowser('playwright')).resolves.toMatchObject({ pid: 10 });
+    expect(api.calls).toEqual(['focus playwright']);
+  });
+
   it('setFocus clicks the title bar from the page geometry', async () => {
     const { api, service } = setup();
     const page = new FakePage(geometry);

@@ -130,11 +130,12 @@ export const press: Command = {
   },
 };
 
-const FOCUS_MCP: HelpLine = {
-  usage: 'focus',
+const FOCUS_BROWSER: HelpLine = {
+  usage: 'focus [--target <target>]',
   description: [
-    "Bring Playwright MCP's browser window to the front, before press: the",
-    'bridge finds the window of the browser it started (Windows)',
+    'Bring the window of a browser the bridge started to the front, before',
+    "press (Windows): --target mcp (default), Playwright MCP's, or",
+    "playwright, the Playwright server's",
   ],
 };
 
@@ -152,11 +153,15 @@ const FOCUS: HelpLine = {
 export const FOCUS_SCRIPT = `() => ${READ_GEOMETRY_SCRIPT}`;
 
 export const focus: Command = {
-  options: ['script', 'geometry', ...CAPTURE_OPTIONS],
-  help: [FOCUS_MCP, FOCUS],
+  options: ['target', 'script', 'geometry', ...CAPTURE_OPTIONS],
+  help: [FOCUS_BROWSER, FOCUS],
   async run(args, ctx) {
     const { values, input, out } = ctx;
     expectArgs(args, 0, FOCUS.usage);
+    const target = choice('target', values.target, FOCUS_TARGETS);
+    if (target !== undefined && (values.script || values.geometry !== undefined)) {
+      throw new UsageError('--target goes without --script and --geometry.');
+    }
     if (values.script && values.geometry !== undefined) {
       throw new UsageError(`Usage: ${NAME} ${FOCUS.usage}`);
     }
@@ -164,7 +169,7 @@ export const focus: Command = {
       if (CAPTURE_OPTIONS.some((option) => values[option] !== undefined)) {
         throw new UsageError('--capture and its options go with --geometry.');
       }
-      const window = await input().focusMcpBrowser();
+      const window = await input().focusBrowser(target ?? 'mcp');
       out('focus', { focused: true, window }, `Focused "${window.title}"`);
       return EXIT.ok;
     }
