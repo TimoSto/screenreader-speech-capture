@@ -1628,6 +1628,9 @@ from it too, and neither writing nor checking one needs the bridge or the client
   version that has what the skills call.
 - **The skills read the format with `app-dossier format`.** A plugin can't link to another plugin's files, and a
   copy here would drift from the validator.
+- **What both plugins need lives in `app-dossier`**, and this repo keeps what needs the bridge. The
+  skills read how to use the Playwright CLI and how the user signs in with `app-dossier guide`. The
+  notification script has to be a file in each plugin, so a test compares it with the published one.
 - **The folder's path and the addresses are in `app-dossier`'s settings**, so that nobody is asked for them twice.
 - **This repo's marketplace lists it too**, from npm. A dependency is looked up in the marketplace of the plugin
   that needs it. Depending on the `dev-skills` marketplace instead would stop all skills for everyone who

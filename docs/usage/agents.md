@@ -248,7 +248,7 @@ its turn with a question, opened a question dialog, or needs a permission. A tur
 question doesn't notify. It shows the question, or the tool
 that needs the permission. It is made for Linux, macOS and Windows, but so far tried on Linux only.
 
-To turn it off, set `SR_SPEECH_NOTIFY` to `off` (or `0`, `false`, `no`) in the environment Claude Code starts in, or under `env` in its
+To turn it off, set `SR_SPEECH_NOTIFY` (or `APP_DOSSIER_NOTIFY`, `app-dossier`'s own switch) to `off` (or `0`, `false`, `no`) in the environment Claude Code starts in, or under `env` in its
 `settings.json`.
 
 - It stays on until the session ends or you run `/clear`, so also for questions that have nothing to do
