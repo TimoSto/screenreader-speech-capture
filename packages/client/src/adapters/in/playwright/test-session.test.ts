@@ -51,6 +51,7 @@ describe('sessionName', () => {
     const long = sessionName(['a.spec.ts', 'x'.repeat(2000)]);
     expect(long).toHaveLength(1000);
     expect(long.endsWith('x…')).toBe(true);
+    expect(sessionName([`${'x'.repeat(998)}😀${'x'.repeat(10)}`])).toBe(`${'x'.repeat(998)}…`);
   });
 });
 

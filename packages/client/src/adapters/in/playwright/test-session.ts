@@ -24,9 +24,10 @@ export function sessionName(titlePath: readonly string[]): string {
   return cut(titlePath.filter((part) => part !== '').join(' › '), API_LIMITS.sessionLabelLength);
 }
 
-/** `text`, or its start and `…` if it is longer than `limit`. */
+/** `text`, or its start and `…` if it is longer than `limit`. Never half of a two-unit character. */
 function cut(text: string, limit: number): string {
-  return text.length <= limit ? text : `${text.slice(0, limit - 1)}…`;
+  if (text.length <= limit) return text;
+  return `${text.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, '')}…`;
 }
 
 /**
