@@ -1,7 +1,7 @@
 // Shows a desktop notification when Claude waits for the user. The skills' frontmatter runs it as a
 // Claude Code hook, with the hook's input as JSON on stdin. It must never disturb the run: whatever
-// fails here, it prints nothing and exits 0. SR_SPEECH_NOTIFY=off turns it off.
-// Usage and limits: docs/usage/agents.md#notifications
+// fails here, it prints nothing and exits 0. APP_DOSSIER_NOTIFY=off turns it off, and so does
+// SR_SPEECH_NOTIFY=off, the switch of the screen reader skills, which have the same hook.
 import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { text } from 'node:stream/consumers';
@@ -13,10 +13,10 @@ import { pathToFileURL } from 'node:url';
 const MAX_BODY = 200;
 const TIMEOUT_MS = 10_000;
 
-/** The start of every title; skills/references/speech.md tells the agent not to judge it. */
+/** The start of every title. */
 export const TITLE = 'Claude needs you';
 
-/** The values of an `SR_SPEECH_*` switch that turn it off (docs/usage/configuration.md). */
+/** The values of a switch that turn it off. */
 const OFF = ['0', 'false', 'no', 'off'];
 
 /** A question mark that ends a sentence, not one inside a URL. */
@@ -117,7 +117,8 @@ function bodyFor(input) {
  * @returns {Notification | undefined}
  */
 export function notificationFor(input, env) {
-  if (OFF.includes(env.SR_SPEECH_NOTIFY?.trim().toLowerCase() ?? '')) return undefined;
+  const switches = [env.APP_DOSSIER_NOTIFY, env.SR_SPEECH_NOTIFY];
+  if (switches.some((value) => OFF.includes(value?.trim().toLowerCase() ?? ''))) return undefined;
   const fields = asRecord(input);
   const body = bodyFor(fields);
   if (!body) return undefined;
@@ -141,8 +142,8 @@ $ErrorActionPreference = 'Stop'
 [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
 $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
 $texts = $xml.GetElementsByTagName('text')
-[void]$texts.Item(0).AppendChild($xml.CreateTextNode($env:SR_SPEECH_NOTIFY_TITLE))
-[void]$texts.Item(1).AppendChild($xml.CreateTextNode($env:SR_SPEECH_NOTIFY_BODY))
+[void]$texts.Item(0).AppendChild($xml.CreateTextNode($env:APP_DOSSIER_NOTIFY_TITLE))
+[void]$texts.Item(1).AppendChild($xml.CreateTextNode($env:APP_DOSSIER_NOTIFY_BODY))
 $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($xml))
 `;
@@ -165,7 +166,7 @@ export function commandFor(platform, { title, body }) {
         '-EncodedCommand',
         Buffer.from(POWERSHELL_SCRIPT, 'utf16le').toString('base64'),
       ],
-      env: { SR_SPEECH_NOTIFY_TITLE: title, SR_SPEECH_NOTIFY_BODY: body },
+      env: { APP_DOSSIER_NOTIFY_TITLE: title, APP_DOSSIER_NOTIFY_BODY: body },
     };
   }
   if (platform === 'darwin') {

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { access, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -108,7 +109,7 @@ describe('commandFor', () => {
   it('passes the text to PowerShell in the environment', () => {
     const windows = commandFor('win32', { title, body });
     expect(windows.command).toBe('powershell.exe');
-    expect(windows.env).toEqual({ SR_SPEECH_NOTIFY_TITLE: title, SR_SPEECH_NOTIFY_BODY: body });
+    expect(windows.env).toEqual({ APP_DOSSIER_NOTIFY_TITLE: title, APP_DOSSIER_NOTIFY_BODY: body });
     expect(windows.args).toEqual(commandFor('win32', { title: '', body: '' }).args);
     const script = Buffer.from(windows.args.at(-1)!, 'base64').toString('utf16le');
     for (const name of Object.keys(windows.env!)) expect(script).toContain(`$env:${name})`);
@@ -128,6 +129,17 @@ describe('the script', () => {
       expect(run).toMatchObject({ status: 0, stdout: '', stderr: '' });
     },
   );
+});
+
+describe('the script', () => {
+  // app-dossier holds it (docs/implementation/decisions.md#dossiers-have-a-package-of-their-own). A
+  // plugin can't reach another one's files, so this is a copy: change it there, then copy it here.
+  it('is the one of app-dossier', async () => {
+    const published = createRequire(import.meta.url).resolve('app-dossier/package.json');
+    expect(await readFile(join(root, 'scripts/notify.mjs'), 'utf8')).toBe(
+      await readFile(join(dirname(published), 'scripts/notify.mjs'), 'utf8'),
+    );
+  });
 });
 
 describe("the skills' hooks", () => {
