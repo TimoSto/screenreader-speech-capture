@@ -155,7 +155,7 @@ Planned, not implemented yet *(planned, [M5](../ROADMAP.md#m5-web-ui-))*:
 - The gap to the previous entry and a `voice` / `connectionId` badge when there are several voices.
 
 A log shows a dashed **gap row** ("Entries missing here") where the bridge reported
-`truncated`: entries dropped from a full buffer, or lost to a clear or a bridge restart while the
+`truncated`: entries dropped from a full buffer, or lost to a bridge restart while the
 connection was down. It stands above the first row when the log's first entries are gone. The rows
 above it stay; the ones the bridge no longer has are not shown.
 
