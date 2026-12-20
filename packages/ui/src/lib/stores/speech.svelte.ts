@@ -54,9 +54,9 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
     close = feed.open(scope, live, {
       onEntries: append,
       onClear: empty,
+      // Also before the first row: the scope's first entries left the buffer.
       onTruncated() {
-        // Nothing to mark before the first row, or twice in a row.
-        if (entries.length > 0) gapPending = true;
+        gapPending = true;
       },
       onState(state) {
         connection = state;

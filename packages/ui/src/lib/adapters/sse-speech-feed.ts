@@ -120,12 +120,14 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
           since: String(since),
           limit: String(PAGE_SIZE),
         });
-        const { entries, hasMore } = await routeJson<RouteAnswers['GET /api/speech']>(
+        const { entries, hasMore, truncated } = await routeJson<RouteAnswers['GET /api/speech']>(
           `${this.#speechUrl}?${query}`,
           {
             signal: abort.signal,
           },
         );
+        // The gap comes before this page: entries between it and `since` left the buffer.
+        if (truncated) handlers.onTruncated();
         handlers.onEntries(entries);
         const last = entries.at(-1);
         if (!hasMore || last === undefined) return;
