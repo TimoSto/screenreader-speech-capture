@@ -49,8 +49,9 @@ export interface BridgeTransportOptions {
 }
 
 /**
- * One request to the bridge over `fetch` (`node:http` for a very long one), with what every request needs: the URL, the client's
- * name, a time limit, the check of the API version, and errors as the domain knows them.
+ * One request to the bridge over `fetch` (`node:http` for a very long one), with what every
+ * request needs: the URL, the client's name, a time limit, the check of the API version, and errors
+ * as the domain knows them.
  */
 export class BridgeTransport {
   #baseUrl: Promise<string> | undefined;

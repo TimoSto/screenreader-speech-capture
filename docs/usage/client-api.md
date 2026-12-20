@@ -215,8 +215,9 @@ gives no verdict, and the other calls report it
 | `focus` | 2 s for the window title |
 
 A request whose timeout is over 300 s goes over `node:http`, because `fetch` gives up then
-([why](../implementation/decisions.md#requests-longer-than-fetch-waits-use-nodehttp)). A proxy set
-for `fetch` does not apply to it.
+([why](../implementation/decisions.md#requests-longer-than-fetch-waits-use-nodehttp)). Unlike `fetch`, it
+ignores a proxy set for `fetch`, so it needs a direct route to the bridge, follows no redirect and
+has no 10 s limit for connecting.
 
 A client that gives up cancels what the bridge hasn't sent
 ([When the client gives up](native-input.md#when-the-client-gives-up)).
