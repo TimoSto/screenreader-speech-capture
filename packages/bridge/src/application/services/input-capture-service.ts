@@ -52,9 +52,10 @@ function parseOptions(options: CaptureOptions): Options {
 /**
  * Native input that records the speech it causes
  * (docs/usage/native-input.md#capturing-the-speech-an-input-causes). The start `seq` is read in the
- * input queue right before the input is sent, after the input's marker, so neither earlier speech
- * nor speech caused by other input gets into the capture. Silence is timed from the entries'
- * `receivedTick` (the bridge's monotonic clock), not from when a client got them.
+ * input queue right before the input is sent, after the input's marker, so no speech that arrived
+ * before the input gets into the capture. Input requested later is not held back, and its speech
+ * does. Silence is timed from the entries' `receivedTick` (the bridge's monotonic clock), not from
+ * when a client got them.
  */
 export class InputCaptureService implements CaptureInput {
   readonly #deps: InputCaptureServiceDeps;

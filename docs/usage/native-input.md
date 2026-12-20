@@ -287,8 +287,9 @@ from the full buffer.
 Why on the bridge, not in the client:
 
 - **The start is exact.** The bridge reads the newest `seq` inside the input queue, right before the
-  input. No speech that arrived before the input gets into the capture, not even from input queued
-  before it; a client would read it one round trip earlier.
+  input. Speech that arrived before the input is left out, also that of input queued before it;
+  speech of earlier input that arrives later is not (use `settleMs`). A client would read the
+  `seq` one round trip earlier.
 - **Silence is timed where the speech arrives**, from when the bridge received it, so network jitter
   on the way to the client doesn't look like a pause or like speech. Setting the VM's system time
   during a capture (a time sync) doesn't change when it ends, only the entries' `receivedAt`.
