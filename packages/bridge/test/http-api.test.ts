@@ -538,7 +538,7 @@ describe('HTTP API', () => {
       buffer: { size: 1, maxEntries: 10000, firstSeq: 1, lastSeq: 1 },
       playwright: {
         state: 'stopped',
-        version: '1.66.0',
+        version: '1.66.1',
         port: 3000,
         restarts: 0,
         exitCode: null,

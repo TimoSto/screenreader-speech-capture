@@ -44,7 +44,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/core": "0.18.5",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@screenreader-speech-capture/notices": "workspace:*",
     "@screenreader-speech-capture/shared": "workspace:*",
     "@valibot/to-json-schema": "1.8.0",

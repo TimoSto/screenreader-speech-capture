@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typecheck.tsbuildinfo"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@screenreader-speech-capture/client": "workspace:*",
     "@screenreader-speech-capture/shared": "workspace:*",
     "vitest": "5.1.2"

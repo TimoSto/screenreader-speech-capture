@@ -89,9 +89,9 @@ Playwright's server only accepts a client with the same **major and minor** vers
 
 - Set `--playwright-version` (or `playwright.version` in the config) to your test project's
   `@playwright/test` / `playwright` version.
-- It must be an exact version like `1.66.0`, not a range or a tag.
+- It must be an exact version like `1.66.1`, not a range or a tag.
 - Without it, the bridge uses its bundled default (`DEFAULT_PLAYWRIGHT_VERSION`, currently
-  `1.66.0`).
+  `1.66.1`).
 - `GET /api/v1/status` reports the version that runs.
 - The web UI's [Settings](web-ui.md#playwright-and-mcp) page can set it too, and turn the server
   on and off.
