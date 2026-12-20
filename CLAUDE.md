@@ -106,7 +106,7 @@ re-exports it). Only `main.ts` knows the client's driven adapters; `playwright.t
 `eslint.config.js` enforces the layers with three rules. `architecture/layers` (a local rule in
 `tools/architecture/src/layers-rule.js`) resolves every relative and `#lib` import (and `require`, and type-level `import('…')`) and allows only
 the folders listed for the file's layer: domain → domain; application → domain, application; ports →
-domain, ports; `in`/`out` adapters → domain, ports (driven adapters and `adapters/common`: out-ports only;
+domain, ports; `in`/`out` adapters → domain, ports (driven adapters: out-ports only; `adapters/common`: of the out-ports `listener` and `logger`;
 the bridge's driving adapters: in-ports and the out-ports `clock`, `logger` and `listener`; the client's: in-ports only),
 their own folder, `adapters/common` (plus
 `sharedDrivingAdapters`: the files of another driving
@@ -123,7 +123,7 @@ within a package (type imports and `import()` don't count). `no-restricted-impor
 `fetch`, `console`, `crypto`, `global`, `globalThis`, …; `innerLayerGlobals`, `innerLayerSyntax`):
 time and timers come through the `Clock` port, randomness from the composition root. The bridge's
 composition root (`composition/`, `main.ts`) may not use `import()`, `process` (also not as
-`node:process`), `global` or `globalThis`: what depends on the machine is decided in an adapter. In the bridge
+`node:process`), `global`, `globalThis` or `node:os`: what depends on the machine is decided in an adapter. In the bridge
 only `domain/config` may cast to `Config` or `CheckedConfigPatch` (`as` / `<…>`): get one from
 `mergeConfig`, `validatePatch` or `settingsOf`. `no-restricted-syntax` is set only in
 `syntaxBlocks` (a later block's list replaces an earlier one): a new selector for some folders is a

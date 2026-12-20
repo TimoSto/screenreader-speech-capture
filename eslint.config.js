@@ -183,6 +183,8 @@ const compositionGlobals = {
   ],
 };
 const processModule = { regex: '^(node:)?process$', message: decideInAnAdapter };
+/** What `os` tells is about the machine too. */
+const osModule = { regex: '^(node:)?os$', message: decideInAnAdapter };
 /** Browser-safe code: no Node-only globals. */
 /** @type {Record<string, [string, ...unknown[]]>} */
 const sharedGlobals = {
@@ -314,8 +316,13 @@ const hexagonLayers = [
   ),
   hexagonLayer(
     `adapters/common/**/*.${TS}`,
-    ['domain', 'application/ports/out', 'adapters/common'],
-    'Helpers both kinds of adapter use (listen, reachable URLs) import no adapter and no in-port.',
+    [
+      'domain',
+      'application/ports/out/listener.ts',
+      'application/ports/out/logger.ts',
+      'adapters/common',
+    ],
+    'Helpers both kinds of adapter use (listen, reachable URLs) import no adapter, no in-port and, of the out-ports, only listener and logger.',
   ),
   hexagonLayer(
     `{main,composition/**/*}.${TS}`,
@@ -714,7 +721,10 @@ const architecture = [
     files: compositionRoot,
     ignores: ['**/*.test.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [processModule, otherPackage.bridge] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [processModule, osModule, otherPackage.bridge] },
+      ],
       ...compositionGlobals,
     },
   },

@@ -1,8 +1,8 @@
-import { hostname } from 'node:os';
 import { type HttpApiPorts, HttpServer } from '../adapters/in/http/http-server.js';
 import { ServiceProxy } from '../adapters/in/service-proxy/service-proxy.js';
 import { HttpWithUi } from '../adapters/in/web-ui/http-with-ui.js';
 import { createUiMount } from '../adapters/in/web-ui/ui-mount.js';
+import { machineHostnames } from '../adapters/out/platform/hostnames.js';
 import type { BridgeLog } from '../adapters/out/log/bridge-log.js';
 import type { HttpListener } from '../application/ports/out/listener.js';
 import type { Config } from '../domain/config/index.js';
@@ -29,7 +29,7 @@ export function buildHttp(options: HttpOptions): HttpListener {
   const server = new HttpServer({
     ...options.ports,
     logger: log.for('http-api'),
-    hostnames: [hostname()],
+    hostnames: machineHostnames(),
     passThrough: new ServiceProxy(serviceRoutes(options.childServices), log.for('service-proxy')),
     ...(ui ? { ui: ui.handler } : {}),
     ...(runtime.ssePingMs === undefined ? {} : { pingMs: runtime.ssePingMs }),
