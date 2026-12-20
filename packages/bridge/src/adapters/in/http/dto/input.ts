@@ -6,6 +6,7 @@ import type {
   InputCaptureDto,
   InputResultDto,
   KeysRequestDto,
+  WrongWindowDetailsDto,
 } from '@screenreader-speech-capture/shared';
 import type {
   CaptureOptions,
@@ -55,7 +56,7 @@ export function toInputCaptureDto(result: InputCaptureResult): InputCaptureDto {
 }
 
 /** The `error.details` of `WRONG_WINDOW` (docs/usage/native-input.md#requiring-a-target-window). */
-export function toWrongWindowDetails(error: WrongWindowError) {
+export function toWrongWindowDetails(error: WrongWindowError): WrongWindowDetailsDto {
   const { expectedTarget, sentChords, totalChords } = error;
   return { expectedTarget, sentChords, totalChords, ...toInputResultDto(error) };
 }

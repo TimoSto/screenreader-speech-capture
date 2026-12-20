@@ -19,12 +19,19 @@ import {
   StartSessionResponseSchema,
   StatusSchema,
   WaitResultSchema,
+  WrongWindowDetailsSchema,
 } from '@screenreader-speech-capture/shared';
 import { describe, expect, it } from 'vitest';
 import { entry, session, status } from '../../../../../test/dto-fixtures.js';
 import { DEFAULT_CONFIG } from '../../../../domain/config/index.js';
+import { WrongWindowError } from '../../../../domain/native-input.js';
 import { toConfigDto, toConfigOverridesDto } from './config.js';
-import { toFocusedWindowDto, toInputCaptureDto, toInputResultDto } from './input.js';
+import {
+  toFocusedWindowDto,
+  toInputCaptureDto,
+  toInputResultDto,
+  toWrongWindowDetails,
+} from './input.js';
 import {
   toEndSessionResponseDto,
   toSessionDto,
@@ -98,7 +105,22 @@ const cases: [string, DtoSchema, unknown][] = [
   ['config overrides', ConfigOverridesSchema, toConfigOverridesDto({ 'tcp.port': '--tcp-port' })],
 ];
 
+const stopped = { expectedTarget: 'mcp', sentChords: 1, totalChords: 2 } as const;
+const other = { title: 'Windows PowerShell', pid: 812 };
+
 describe('HTTP answers match the API contract', () => {
+  it.each([
+    ['another window in front', other],
+    ['no window in front', null],
+    ['a window that could not be told', undefined],
+  ])('details of WRONG_WINDOW with %s', (_, window) => {
+    const dto = toWrongWindowDetails(new WrongWindowError('stopped', { ...stopped, window }));
+    // The check drops fields the schema doesn't name, so a renamed one would be missing here.
+    expect(checkDto(WrongWindowDetailsSchema, dto)).toStrictEqual({ ok: true, value: dto });
+    // The whole object: the check would not notice a field renamed in the mapper.
+    expect(dto).toStrictEqual(window === undefined ? stopped : { ...stopped, window });
+  });
+
   it.each(cases)('%s', (_, schema, dto) => {
     expect(checkDto(schema, dto)).toMatchObject({ ok: true });
   });
