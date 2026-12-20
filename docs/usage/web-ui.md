@@ -110,7 +110,8 @@ The main area. It shows the entries of the selected session, oldest first, newes
 - **The current session and "Records outside sessions"** show what is in the buffer, then follow new
   speech over SSE (`GET /api/v1/speech/stream`, through the UI's own relay). A dropped connection
   shows "Connection lost, reconnecting…", which a screen reader announces, and the browser resumes with `Last-Event-ID`, so nothing
-  is missed or shown twice. Once it is back, "Connected again." is announced, and goes away after a
+  is missed or shown twice. A clear by another client during the drop is not replayed, so its rows
+  stay until the log is opened again. Once it is back, "Connected again." is announced, and goes away after a
   few seconds. If the stream is refused with an error, the browser doesn't try again:
   the log says "The speech could not be loaded." **Try again** loads it anew.
 - **While the log loads**, an empty one says "Loading the speech…".
