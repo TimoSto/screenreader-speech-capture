@@ -58,7 +58,7 @@ sequenceDiagram
 
     C->>R: PUT /api/v1/config {"buffer": {...}, "tcp": {"port": 4450}}
     R->>CS: update(patch) (queued)
-    CS->>F: load() (the file as it is now; invalid → 503)
+    CS->>F: load() (the file as it is now; invalid → 409)
     CS->>CS: validatePatch (invalid → 400, nothing changed)
     CS->>CS: saved = mergeConfig(next start, patch), assertDistinctPorts
     CS->>CS: HostCheck: listen on a changed host (fails → 400)

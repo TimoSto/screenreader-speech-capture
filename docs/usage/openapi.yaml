@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: screenreader-speech-capture bridge API
-  version: '1.40'
+  version: '1.41'
   summary: Capture what a screen reader says and read it over HTTP.
   description: |
     REST + Server-Sent Events API of the bridge. `info.version` is the API version that
@@ -58,7 +58,9 @@ info:
     `errorMarkers` to sessions. 1.38 answers `503` instead of `500` to a `PUT /config` that
     can't read or use the config file (an exception), and 1.39 also if it can't write it. 1.40
     removed Playwright MCP: `mcp` is gone from the status, the config and the targets of
-    `/input/focus` and `/input/keys` (an exception: a client up to 0.16 refuses such a status).
+    `/input/focus` and `/input/keys` (an exception: a client up to 0.16 refuses such a status). 1.41 added the
+    `CONFIG_FILE_INVALID` error code: `PUT /config` answers `409` with it instead of `503` when the
+    config file can't be used or written (an exception).
 
     Bridge and clients are released separately. Within a major version, an enum in an answer never gets
     another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -657,8 +659,8 @@ paths:
         start. A flag or environment variable still wins then (the bridge log warns about it).
 
         The patch is applied to the config file as it is now, so changes made to the file since the start
-        stay. A file that can't be read or is invalid (since 1.38), or can't be written (since 1.39), refuses the save:
-        `503` with the reason, before `500` without one. A changed `tcp.host` or
+        stay. A file that can't be read or is invalid, or can't be written, refuses the save:
+        `409 CONFIG_FILE_INVALID` with the reason (since 1.41; `503` before). A changed `tcp.host` or
         `http.host` must be an address this machine can listen on (`400` naming the field otherwise).
 
         The body must be `application/json` (`400` with `field: content-type` otherwise).
@@ -693,12 +695,19 @@ paths:
                   message: 'tcp.port: port 5151 is already used by http.port'
                   details:
                     field: tcp.port
-        '503':
-          description: The config file can't be read or has an invalid setting (since 1.38), or can't be written (since 1.39). The message says why.
+        '409':
+          description: The config file can't be read, is not valid JSON, has an invalid setting or can't be written (since 1.41). The message says why. Sending the request again fails until the cause is fixed.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+              example:
+                error:
+                  code: CONFIG_FILE_INVALID
+                  message: "Invalid setting in the config file C:\\Users\\me\\config.json: tcp.port: must be a whole number from 0 to 65535"
+                  details:
+                    file: C:\Users\me\config.json
+                    field: tcp.port
 components:
   parameters:
     Since:
@@ -1378,7 +1387,7 @@ components:
               type: string
               description: '`<major>.<minor>` of this API.'
               examples:
-                - '1.40'
+                - '1.41'
             state:
               enum:
                 - starting
@@ -1835,6 +1844,7 @@ components:
         - INPUT_DISABLED
         - FOCUS_FAILED
         - WRONG_WINDOW
+        - CONFIG_FILE_INVALID
         - SERVICE_UNAVAILABLE
         - PAYLOAD_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -1861,7 +1871,7 @@ components:
             - message
       required:
         - error
-      description: 'Body of every error response. HTTP status per code: `INVALID_REQUEST` 400, `FORBIDDEN` 403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `WRONG_WINDOW` 409 (since 1.32), `NOT_FOUND` 404 (`details` names what was not found: `endpoint` for an unknown one (since 1.28; WebSocket since 1.35), `session` (an `id`, or `current` since 1.35) or `target` of a window (since 1.35)), `PAYLOAD_TOO_LARGE` 413 and `UNSUPPORTED_MEDIA_TYPE` 415 (both since 1.36, `details.field` `body` / `content-type`), `SERVICE_UNAVAILABLE` 503, `INTERNAL` 500.'
+      description: 'Body of every error response. HTTP status per code: `INVALID_REQUEST` 400, `FORBIDDEN` 403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `WRONG_WINDOW` 409 (since 1.32), `CONFIG_FILE_INVALID` 409 (since 1.41; `details.file`, and `details.field` for an invalid setting in it), `NOT_FOUND` 404 (`details` names what was not found: `endpoint` for an unknown one (since 1.28; WebSocket since 1.35), `session` (an `id`, or `current` since 1.35) or `target` of a window (since 1.35)), `PAYLOAD_TOO_LARGE` 413 and `UNSUPPORTED_MEDIA_TYPE` 415 (both since 1.36, `details.field` `body` / `content-type`), `SERVICE_UNAVAILABLE` 503, `INTERNAL` 500.'
     WaitResult:
       oneOf:
         - type: object

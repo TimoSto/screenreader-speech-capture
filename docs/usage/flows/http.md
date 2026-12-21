@@ -169,6 +169,8 @@ sequenceDiagram
     C->>B: PUT /api/v1/config {"buffer": {"maxEntries": 50000}, "tcp": {"port": 4450}}
     alt a value is invalid or a setting unknown
         B-->>C: 400 INVALID_REQUEST, details.field (nothing changed)
+    else the config file can't be used or written
+        B-->>C: 409 CONFIG_FILE_INVALID, details.file (nothing changed)
     else valid
         B->>F: save the file's settings + the patch
         Note over B: the running bridge keeps its settings,<br/>the next start uses them

@@ -106,7 +106,8 @@ export class ConfigService implements ManageConfig, StartupConfig {
 
   /**
    * Saves `patch` (see {@link saveConfigPatch}) and remembers what the next start will use. A file
-   * the bridge can't read or write is something the caller can correct, so the error says why.
+   * the bridge can't read, use or write fails until someone fixes it, so the error is not
+   * `unavailable`: it names the file, the invalid setting if there is one, and says why.
    */
   async #save(patch: unknown): Promise<CheckedConfigPatch> {
     const { store, logger, hostCheck, loaded } = this.#deps;
@@ -124,7 +125,11 @@ export class ConfigService implements ManageConfig, StartupConfig {
       return changes;
     } catch (error) {
       if (error instanceof ConfigError || error instanceof ConfigStoreError) {
-        throw new AppError('unavailable', error.message);
+        const field = error instanceof ConfigError ? error.field : undefined;
+        throw new AppError('config-file', error.message, {
+          file: store.location,
+          ...(field === undefined ? {} : { field }),
+        });
       }
       throw error;
     }

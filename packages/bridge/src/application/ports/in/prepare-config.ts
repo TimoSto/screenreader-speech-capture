@@ -8,6 +8,15 @@ import type {
 /** A setting from flags, the environment or the config file is invalid. Nothing was started. */
 export class ConfigError extends Error {
   override readonly name = 'ConfigError';
+
+  constructor(
+    message: string,
+    options?: ErrorOptions,
+    /** The invalid setting (`tcp.port`), if the error is about one. */
+    readonly field?: string,
+  ) {
+    super(message, options);
+  }
 }
 
 /** The configuration of a start, and what to say and keep about where it came from. */

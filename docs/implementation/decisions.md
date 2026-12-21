@@ -715,7 +715,8 @@ that is more than these three lines (an error class, a kind) stays in the hexago
 `AppError` used to carry the API's wire codes (`INVALID_REQUEST`, `NOT_FOUND`, …), pinned to
 `ERROR_CODES` by a type test. The domain and application then spoke the HTTP API's language, and a
 second driving adapter would have inherited its vocabulary and its versioning. Now they raise a
-`kind` (`invalid`, `not-found`, `unavailable`, `input-disabled`, `focus-failed`, `wrong-window`) and
+`kind` (`invalid`, `not-found`, `unavailable`, `input-disabled`, `focus-failed`, `wrong-window`,
+`config-file`) and
 `adapters/in/http/errors.ts` maps it with `KIND_CODE`, an exhaustive record, so a new kind fails
 `pnpm typecheck` until it has a code. The wire format did not change. `details` (`field`, `target`,
 `session`) is still the body's shape, so its type allows only plain values. An error that carries a
@@ -735,11 +736,18 @@ it: `StartupError` and its subclass `PortUnavailableError` in `ports/out/listene
 `ConfigError` (an invalid setting before anything starts) in `ports/in/prepare-config.ts`. They are
 not model rules. `StartupError` only says how a start failure is logged (without a stack), and
 `ConfigError` is the failure of preparing a start. While the bridge runs, the same broken file is an
-expected failure of `ManageConfig.update`, so `ConfigService` turns it into an `unavailable`
-`AppError` with its message. [#595](https://github.com/TimoSto/screenreader-speech-capture/pull/595)
+expected failure of `ManageConfig.update`, so `ConfigService` turns it into a `config-file`
+`AppError` with its message, the file and, if one is invalid, the setting.
+[#595](https://github.com/TimoSto/screenreader-speech-capture/pull/595)
 had moved both into `domain/errors.ts` to keep classes out of port files, but `PortUnavailableError`
 already lived in one, and every importer (services, `adapters/common`, the composition root, through
 `main.ts` the CLI) may import ports.
+
+It was `unavailable` (`503`) until
+[#950](https://github.com/TimoSto/screenreader-speech-capture/issues/950): clients retry that, and
+retrying can't fix a file. The HTTP code is `CONFIG_FILE_INVALID` (`409`, not `400`: the request is
+fine). An unwritable file shares it: the caller does the same, fix the file on the bridge's machine,
+and the message says which it is.
 
 ## A server the application starts is an out-port
 

@@ -20,6 +20,7 @@ export const KIND_CODE: Record<ErrorKind, ApiErrorCode> = {
   'input-disabled': 'INPUT_DISABLED',
   'focus-failed': 'FOCUS_FAILED',
   'wrong-window': 'WRONG_WINDOW',
+  'config-file': 'CONFIG_FILE_INVALID',
 };
 
 /**

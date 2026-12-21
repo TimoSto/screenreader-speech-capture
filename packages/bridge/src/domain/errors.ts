@@ -3,7 +3,13 @@
  * the HTTP adapter to the codes of the API contract (`adapters/in/http/errors.ts`).
  */
 export type ErrorKind =
-  'invalid' | 'not-found' | 'input-disabled' | 'focus-failed' | 'wrong-window' | 'unavailable';
+  | 'invalid'
+  | 'not-found'
+  | 'input-disabled'
+  | 'focus-failed'
+  | 'wrong-window'
+  | 'config-file'
+  | 'unavailable';
 
 /**
  * An expected error of a stable kind, for example a bad request. `details` names what it is about

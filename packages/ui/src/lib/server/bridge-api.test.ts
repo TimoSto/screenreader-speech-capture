@@ -202,6 +202,30 @@ describe('createBridgeApi', () => {
         body: { message: 'tcp.port: the port is already in use', field: 'tcp.port' },
       });
     });
+
+    it('names no form field for an invalid config file', async () => {
+      const message = 'Invalid setting in the config file config.json: tcp.port: out of range';
+      const api = createBridgeApi(
+        'http://bridge',
+        fakeFetch(() =>
+          json(
+            {
+              error: {
+                code: 'CONFIG_FILE_INVALID',
+                message,
+                details: { file: 'config.json', field: 'tcp.port' },
+              },
+            },
+            409,
+          ),
+        ),
+      );
+      await expect(api.updateConfig({ tcp: { port: 80 } })).rejects.toMatchObject({
+        status: 409,
+        body: { message },
+      });
+      await expect(api.updateConfig({})).rejects.not.toHaveProperty('body.field');
+    });
   });
 
   it('deletes a session with a DELETE and accepts the empty 204 answer', async () => {

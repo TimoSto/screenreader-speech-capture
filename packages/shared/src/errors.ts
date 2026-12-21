@@ -8,6 +8,7 @@ export const ERROR_CODES = [
   'INPUT_DISABLED',
   'FOCUS_FAILED',
   'WRONG_WINDOW',
+  'CONFIG_FILE_INVALID',
   'SERVICE_UNAVAILABLE',
   'PAYLOAD_TOO_LARGE',
   'UNSUPPORTED_MEDIA_TYPE',
@@ -23,6 +24,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   INPUT_DISABLED: 409,
   FOCUS_FAILED: 409,
   WRONG_WINDOW: 409,
+  CONFIG_FILE_INVALID: 409,
   SERVICE_UNAVAILABLE: 503,
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
@@ -45,7 +47,8 @@ export const ErrorBodySchema = v.pipe(
   v.description(
     'Body of every error response. HTTP status per code: `INVALID_REQUEST` 400, `FORBIDDEN` ' +
       '403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `WRONG_WINDOW` 409 (since ' +
-      '1.32), `NOT_FOUND` 404 (`details` names what was not found: `endpoint` for an unknown ' +
+      '1.32), `CONFIG_FILE_INVALID` 409 (since 1.41; `details.file`, and `details.field` for an ' +
+      'invalid setting in it), `NOT_FOUND` 404 (`details` names what was not found: `endpoint` for an unknown ' +
       'one (since 1.28; WebSocket since 1.35), `session` (an `id`, or `current` since 1.35) or ' +
       '`target` of a window (since 1.35)), `PAYLOAD_TOO_LARGE` 413 and `UNSUPPORTED_MEDIA_TYPE` 415 (both since 1.36, ' +
       '`details.field` `body` / `content-type`), `SERVICE_UNAVAILABLE` 503, `INTERNAL` 500.',

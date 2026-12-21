@@ -54,10 +54,11 @@ describe('PUT /api/v1/config', () => {
     store.saved = { tcp: { port: -1 } };
 
     const response = await put(bridge, '/config', { buffer: { maxEntries: 5 } });
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(409);
     expect((await json<ErrorBodyDto>(response)).error).toMatchObject({
-      code: 'SERVICE_UNAVAILABLE',
+      code: 'CONFIG_FILE_INVALID',
       message: expect.stringContaining('tcp.port: must be a whole number') as string,
+      details: { file: 'memory:config.json', field: 'tcp.port' },
     });
     expect(store.saved).toEqual({ tcp: { port: -1 } });
   });
@@ -99,15 +100,16 @@ describe('PUT /api/v1/config', () => {
     expect((await put(next, '/config', after)).status).toBe(200);
   });
 
-  it('PUT answers 503 with the reason when the file cannot be written', async () => {
+  it('PUT answers 409 with the reason when the file cannot be written', async () => {
     const store = new MemoryConfigStore();
     const bridge = await start({}, { store });
     store.failSave = true;
     const response = await put(bridge, '/config', { buffer: { maxEntries: 5 } });
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(409);
     expect((await json<ErrorBodyDto>(response)).error).toEqual({
-      code: 'SERVICE_UNAVAILABLE',
+      code: 'CONFIG_FILE_INVALID',
       message: 'Cannot write the config file memory:config.json: disk full',
+      details: { file: 'memory:config.json' },
     });
   });
 

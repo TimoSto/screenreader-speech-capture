@@ -131,8 +131,9 @@ export function createBridgeApi(baseUrl: string, fetchFn: Fetch): BridgeApi {
     if (!response.ok) {
       const apiError = checkDto(AnyErrorBodySchema, answer);
       if (!apiError.ok) error(response.status, `The bridge answered ${response.status}`);
-      const { message, details } = apiError.value.error;
-      const field = details?.field;
+      const { code, message, details } = apiError.value.error;
+      // A config file's invalid setting is not the form field's: editing that can't fix the file.
+      const field = code === 'CONFIG_FILE_INVALID' ? undefined : details?.field;
       if (typeof field === 'string') error(response.status, { message, field });
       error(response.status, message);
     }
