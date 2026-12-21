@@ -19,11 +19,14 @@ export class FsConfigStore implements ConfigStore {
     } catch (error) {
       const backup = await this.#readBackup();
       // A hard reset can leave a blank file: then use the last good save, `.bak`. Any other broken
-      // content was edited by someone, and starting without it would hide the mistake.
-      if (isBlank(text) && backup !== undefined) {
-        onWarning?.(
-          `The config file ${this.location} is empty: using the previous version, ${this.location}.bak`,
-        );
+      // content was edited by someone, and starting without it would hide the mistake. Without a
+      // `.bak` (the crash hit the first save), a blank file counts as a missing one.
+      if (isBlank(text)) {
+        const instead =
+          backup === undefined
+            ? 'there is no previous version, so it counts as missing'
+            : `using the previous version, ${this.location}.bak`;
+        onWarning?.(`The config file ${this.location} is empty: ${instead}`);
         return backup;
       }
       const hint =

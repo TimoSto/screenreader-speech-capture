@@ -20,7 +20,8 @@ Precedence: **CLI flags > environment variables > config file > defaults**.
   a second.
 - A file that isn't valid JSON (a trailing comma, say) stops the start with an error that names the
   file, what is wrong and the `.bak`. Only a blank file (empty, or just white space or NUL bytes, as
-  a hard reset can leave it) is replaced by the `.bak`, with a `[config]` warning.
+  a hard reset can leave it) is replaced by the `.bak`, with a `[config]` warning. Without a `.bak`,
+  a blank file counts as a missing one: the bridge warns and starts with the defaults.
 - A save over a file that was broken while the bridge ran keeps it as `config.json.broken` (the one
   before it is overwritten) and warns in the log.
 - Environment variables: `SR_SPEECH_` + the flag name in upper snake case, for example
