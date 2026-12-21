@@ -76,7 +76,7 @@ example. To bound the call, [cancel](#cancelling) it.
 ## Cancelling
 
 Every function that talks to the bridge takes a `signal` (an `AbortSignal`) in its options;
-`deleteSession`, `sessions`, `mark`, `status`, `bringToFront` and `focusBrowser` take
+`deleteSession`, `sessions`, `mark`, `status` and `focusBrowser` take
 `{ signal }` as an extra last argument. When it aborts, the call ends at once and rejects with the
 signal's reason:
 

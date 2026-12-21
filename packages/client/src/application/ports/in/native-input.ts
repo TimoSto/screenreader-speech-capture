@@ -147,6 +147,8 @@ export interface NativeInput {
    * the window forward itself if it started the browser (a test browser of its Playwright
    * server); otherwise, and with `target`, a native click on the title bar or on `target`.
    * With `reload`, the click goes to the corner of the page content and the page is reloaded.
+   * For the bridge to find the window, `document.title` holds a marker for a moment. Rejects
+   * with `BridgeHttpError` `FOCUS_FAILED` when Windows refused.
    */
   setFocus(page: FocusablePage, options?: SetFocusOptions): Promise<void>;
   /**
