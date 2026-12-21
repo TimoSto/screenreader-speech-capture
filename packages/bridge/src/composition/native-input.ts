@@ -8,7 +8,7 @@ import { InputCaptureService } from '../application/services/input-capture-servi
 import { NativeInputService } from '../application/services/native-input-service.js';
 import { WindowFocusService } from '../application/services/window-focus-service.js';
 import { InputQueue } from '../application/support/input-queue.js';
-import type { ServiceProcesses } from '../application/contracts/service-processes.js';
+import type { ServiceProcess } from '../application/contracts/service-process.js';
 import type { SpeechLog } from '../domain/speech-log.js';
 import { createInputInjector } from './input.js';
 import type { Replacements } from './options.js';
@@ -21,8 +21,8 @@ interface NativeInputOptions {
   eventLoop: EventLoop;
   speechLog: SpeechLog;
   events: Pick<SpeechEvents, 'subscribe'>;
-  /** The child services' processes (`ChildServicesService`). */
-  processes: ServiceProcesses;
+  /** The Playwright server's process (`PlaywrightService`). */
+  processes: ServiceProcess;
   /** Aborted when the shutdown begins: ends the queued input and the pending captures. */
   shutdown: AbortSignal;
 }

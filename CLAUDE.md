@@ -80,7 +80,7 @@ details in `docs/implementation/architecture.md`). The bridge:
   entries, config, text matching, errors). No I/O, imports nothing from outer layers.
 - `application/ports/in/` (use cases), `application/ports/out/` (driven ports: clock,
   event loop, config store, logger, ready report, process runner), `application/contracts/` (the interfaces
-  between services: supervisor, child services, TCP startup, startup config; not ports, so ports
+  between services: supervisor, child service, TCP startup, startup config; not ports, so ports
   and adapters may not import them), `application/services/` (use-case implementations depending
   only on domain + ports), `application/support/` (helpers several services use, and
   `SpeechEvents`, which hands the speech log's changes to the services that follow it; only the
@@ -91,7 +91,7 @@ details in `docs/implementation/architecture.md`). The bridge:
   extended-key table robotjs and win32 share; process: `RunCommand` and `ServiceLaunch`, which process and playwright share;
   optional: `loadOptional`, with which robotjs and win32 load their native module; log: `quietOutput`, which demotes noisy lines of the Playwright server).
 - The composition root: `main.ts` (a thin `startBridge`) plus `composition/` (logging,
-  building the speech core, TCP capture, native input, the HTTP server, supervisors). It is the **only** place that knows concrete adapters and services, and it holds no
+  building the speech core, TCP capture, native input, the HTTP server, the Playwright supervisor). It is the **only** place that knows concrete adapters and services, and it holds no
   rules: the start/stop state machine, with the order of startup and shutdown, is
   `BridgeLifecycleService`.
 

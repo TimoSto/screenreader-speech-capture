@@ -3,7 +3,6 @@ import type { GetStatus } from '../application/ports/in/get-status.js';
 import type { InputInjector } from '../application/ports/out/input-injector.js';
 import type { WindowSystem } from '../application/ports/out/window-system.js';
 import { StatusService } from '../application/services/status-service.js';
-import type { ServiceName } from '../domain/child-service.js';
 import type { Config } from '../domain/config/index.js';
 import type { ConnectionState } from '../domain/connection-state.js';
 import type { LifecycleState } from '../domain/lifecycle-state.js';
@@ -17,7 +16,7 @@ interface StatusOptions {
   /** Shared with the lifecycle, which changes it. */
   state: LifecycleState;
   speechLog: SpeechLog;
-  supervisors: Readonly<Record<ServiceName, ProcessSupervisor>>;
+  playwright: ProcessSupervisor;
   connectionState: ConnectionState;
   injector: Pick<InputInjector, 'availability'>;
   windows: Pick<WindowSystem, 'availability'>;
@@ -29,7 +28,7 @@ export function buildStatus(options: StatusOptions): GetStatus {
     state: options.state,
     capture: options.connectionState,
     log: options.speechLog,
-    supervisors: options.supervisors,
+    playwright: options.playwright,
     config: options.activeConfig,
     version: options.version,
     startedAt: options.startedAt,

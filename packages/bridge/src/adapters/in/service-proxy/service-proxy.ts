@@ -4,14 +4,11 @@ import { type Duplex, pipeline } from 'node:stream';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { Reachability } from '../../../domain/child-service.js';
 import { CHILD_HOST } from '../../common/net/child-host.js';
-import type { ServiceRoute } from '../../common/net/service-route.js';
 import { AppError } from '../../../domain/errors.js';
 import type { FailRequest, PassThrough, PassThroughRoute } from '../http/pass-through.js';
 
 /** A child service the bridge passes through on its HTTP port (docs/usage/playwright-server.md). */
-export interface ProxyRoute extends ServiceRoute {
-  /** For log lines and errors, for example `playwright`. */
-  readonly name: string;
+export interface ProxyRoute extends Pick<PassThroughRoute, 'path' | 'name'> {
   /** The path on the child service the request goes to. */
   readonly upstreamPath: string;
   /** The child's port on {@link CHILD_HOST} while it runs, otherwise why it can't be reached. */
@@ -32,7 +29,7 @@ const HOP_BY_HOP = new Set([
 ]);
 
 /**
- * Driving adapter that passes requests on to the child services, on the HTTP server's port
+ * Driving adapter that passes requests on to the child service, on the HTTP server's port
  * (docs/usage/security.md#host-and-origin: the access check runs before, in `HttpServer`). Plain
  * requests are streamed both ways; a WebSocket upgrade becomes a tunnel between the two sockets.
  */

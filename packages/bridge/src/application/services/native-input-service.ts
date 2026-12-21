@@ -2,7 +2,6 @@ import { API_LIMITS, errorMessage, toError } from '@screenreader-speech-capture/
 import { AppError } from '../../domain/errors.js';
 import type { KeyChord, KeyName } from '../../domain/key-chord.js';
 import {
-  BROWSER_TARGETS,
   type FocusTarget,
   type ForegroundWindow,
   type TargetFacts,
@@ -22,7 +21,7 @@ import type { Clock } from '../ports/out/clock.js';
 import type { InputInjector } from '../ports/out/input-injector.js';
 import type { Logger } from '../ports/out/logger.js';
 import type { HookedNativeInput, InputHooks } from '../contracts/hooked-native-input.js';
-import type { ServiceProcesses } from '../contracts/service-processes.js';
+import type { ServiceProcess } from '../contracts/service-process.js';
 import type { ProcessTree } from '../ports/out/process-tree.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
 import { intOption } from '../support/int-option.js';
@@ -38,7 +37,7 @@ interface NativeInputServiceDeps {
   /** Tells whose a window is. */
   processTree: ProcessTree;
   /** The processes of the services whose browsers an input may require. */
-  processes: ServiceProcesses;
+  processes: ServiceProcess;
   clock: Pick<Clock, 'now' | 'sleep'>;
   /** Gets a marker for every request that sends input. */
   log: Pick<SpeechLog, 'addMarker'>;
@@ -180,8 +179,7 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     text: string,
   ): Promise<ForegroundWindow> {
     const { processes, logger } = this.#deps;
-    const { service } = BROWSER_TARGETS[target];
-    const verdict = checkTarget(target, await this.#factsOf(processes.pid(service)));
+    const verdict = checkTarget(target, await this.#factsOf(processes.pid()));
     if (verdict.ok) return verdict.window;
     const done = `${progress.sentChords} of ${progress.totalChords} chords sent`;
     logger.warn(`${text}: ${done}: ${verdict.reason}`);

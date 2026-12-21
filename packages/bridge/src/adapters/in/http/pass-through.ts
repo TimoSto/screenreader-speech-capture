@@ -1,6 +1,5 @@
 import type http from 'node:http';
 import type { Duplex } from 'node:stream';
-import type { ServiceRoute } from '../../common/net/service-route.js';
 
 /**
  * Answers a failure in the HTTP server's error format (docs/usage/http-api.md#errors). The server
@@ -13,7 +12,9 @@ export type FailRequest = (error: unknown) => void;
  * bound to it: the server can only forward a request to the route it matched. Clients reach it with
  * a WebSocket; plain requests go on too.
  */
-export interface PassThroughRoute extends ServiceRoute {
+export interface PassThroughRoute {
+  /** The path on the bridge, for example `/playwright`. Matched exactly; the query is kept. */
+  readonly path: string;
   /** For log lines and errors, for example `playwright`. */
   readonly name: string;
   /**

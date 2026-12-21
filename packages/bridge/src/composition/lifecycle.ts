@@ -1,5 +1,5 @@
 import { ReadySummary } from '../adapters/out/log/ready-summary.js';
-import type { ChildServices } from '../application/contracts/child-services.js';
+import type { ChildService } from '../application/contracts/child-service.js';
 import type { TcpStartup } from '../application/contracts/tcp-startup.js';
 import type { GetStatus } from '../application/ports/in/get-status.js';
 import type { BridgeLifecycle } from '../application/ports/in/lifecycle.js';
@@ -15,7 +15,7 @@ interface LifecycleOptions {
   state: LifecycleState;
   tcp: TcpStartup;
   http: HttpListener;
-  childServices: ChildServices;
+  playwright: ChildService;
   inputQueue: InputQueue;
   /** Aborted when the shutdown begins. */
   shutdown: AbortController;
@@ -29,7 +29,7 @@ interface LifecycleOptions {
 
 /**
  * The last stage of the start: the lifecycle that starts and stops the TCP capture, the HTTP
- * server and the child services in order.
+ * server and the child service in order.
  */
 export function buildLifecycle(options: LifecycleOptions): BridgeLifecycle {
   return new BridgeLifecycleService({ ...options, readyReport: new ReadySummary(options.logger) });

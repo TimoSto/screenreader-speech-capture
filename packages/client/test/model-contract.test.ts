@@ -86,7 +86,7 @@ describe('the models of bridge and client describe the same facts', () => {
  * field the bridge's status gains that the client doesn't map fails the round trip.
  */
 function clientStatus(model: BridgeStatus, derived: { guardKeys: boolean }): ClientStatus {
-  const { bridge, tcp, services, session: sessions, input, ...rest } = model;
+  const { bridge, tcp, playwright, session: sessions, input, ...rest } = model;
   const availability = (value: Availability) => ({ backend: null, reason: null, ...value });
   return {
     ...rest,
@@ -100,7 +100,7 @@ function clientStatus(model: BridgeStatus, derived: { guardKeys: boolean }): Cli
       })),
       lastSpeechAt: tcp.lastSpeechAt?.toISOString() ?? null,
     },
-    playwright: { ...services.playwright },
+    playwright: { ...playwright },
     session: {
       ...sessions,
       current: sessions.current && {

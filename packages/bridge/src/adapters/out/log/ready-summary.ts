@@ -1,11 +1,11 @@
+import { PLAYWRIGHT_PATH } from '@screenreader-speech-capture/shared';
 import { describeAddress, reachableUrls } from '../../common/net/reachable-urls.js';
-import { SERVICE_ROUTES } from '../../common/net/service-route.js';
 import type { Logger } from '../../../application/ports/out/logger.js';
 import type { ReadyFacts, ReadyReport } from '../../../application/ports/out/ready-report.js';
-import { SERVICE_NAMES, SERVICE_TITLES } from '../../../domain/child-service.js';
+import { PLAYWRIGHT_TITLE } from '../../../domain/child-service.js';
 
 /**
- * The block logged when the bridge is ready: what listens where, and which child services run.
+ * The block logged when the bridge is ready: what listens where, and whether the Playwright server runs.
  * It is the one place to look for the URLs to use and for a component that did not start
  * (docs/usage/operations.md#line-format). Native input that is off has its reason logged when it
  * loads.
@@ -24,7 +24,7 @@ export class ReadySummary implements ReadyReport {
 
 /** The text of {@link ReadySummary}. */
 export function readySummary(facts: ReadyFacts): string {
-  const { tcp, http, services } = facts;
+  const { tcp, http, playwright } = facts;
   const httpUrls = reachableUrls('http', http.host, http.port).join(', ');
   const rows: [string, string][] = [];
   if (facts.webUi !== 'off') {
@@ -34,18 +34,15 @@ export function readySummary(facts: ReadyFacts): string {
     ['speech capture', `${describeAddress(tcp.host, tcp.port)} (${tcp.encoding})`],
     ['HTTP API', httpUrls],
   );
-  for (const name of SERVICE_NAMES) {
-    const { path } = SERVICE_ROUTES[name];
-    const { enabled, state, version } = services[name];
-    const urls = reachableUrls('ws', http.host, http.port)
-      .map((url) => `${url}${path}`)
-      .join(', ');
-    let value: string;
-    if (!enabled) value = 'off (disabled in the config)';
-    else if (state === 'running') value = `${urls} (${version})`;
-    else value = `${state.toUpperCase()}, see the log above (${version})`;
-    rows.push([SERVICE_TITLES[name], value]);
-  }
+  const { enabled, state, version } = playwright;
+  const urls = reachableUrls('ws', http.host, http.port)
+    .map((url) => `${url}${PLAYWRIGHT_PATH}`)
+    .join(', ');
+  let value: string;
+  if (!enabled) value = 'off (disabled in the config)';
+  else if (state === 'running') value = `${urls} (${version})`;
+  else value = `${state.toUpperCase()}, see the log above (${version})`;
+  rows.push([PLAYWRIGHT_TITLE, value]);
   rows.push(['native input', facts.nativeInput.available ? facts.nativeInput.backend : 'off']);
   const width = Math.max(...rows.map(([label]) => label.length));
   const seconds = (facts.tookMs / 1000).toFixed(1);

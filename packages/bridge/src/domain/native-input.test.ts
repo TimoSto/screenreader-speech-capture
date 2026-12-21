@@ -134,9 +134,8 @@ describe('keySequence', () => {
 });
 
 describe('parseTarget', () => {
-  it('maps a target to the service holding its browser', () => {
+  it('maps a target to the names used for it', () => {
     expect(parseTarget('target', 'playwright')).toBe(BROWSER_TARGETS.playwright);
-    expect(parseTarget('target', 'playwright').service).toBe('playwright');
   });
 
   it.each(['', 'chrome', 'toString', '__proto__'])('refuses %j', (value) => {

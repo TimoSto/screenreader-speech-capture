@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { silentSpeechLog } from '../../../test/fakes.js';
-import { SERVICE_NAMES } from '../../domain/child-service.js';
 import { DEFAULT_CONFIG } from '../../domain/config/index.js';
 import type { ConnectionStatus } from '../../domain/connection-state.js';
 import type { BridgeState } from '../../domain/lifecycle-state.js';
@@ -15,17 +14,15 @@ function setup(capture: ConnectionStatus) {
     state: { current: () => bridge.state },
     capture: { connectionStatus: () => capture },
     log,
-    supervisors: {
-      playwright: {
-        status: () => ({
-          state: 'running',
-          version: '1.65.0',
-          port: 3000,
-          restarts: 1,
-          exitCode: 1,
-          lastError: null,
-        }),
-      },
+    playwright: {
+      status: () => ({
+        state: 'running',
+        version: '1.65.0',
+        port: 3000,
+        restarts: 1,
+        exitCode: 1,
+        lastError: null,
+      }),
     },
     config: () => DEFAULT_CONFIG,
     version: '1.2.3',
@@ -43,11 +40,6 @@ describe('StatusService', () => {
       native: { available: true, backend: 'robotjs' },
       focus: { available: false, reason: 'only on Windows' },
     });
-  });
-
-  it('reports every child service, by name', () => {
-    const { status } = setup({ listener: null, connections: [] });
-    expect(Object.keys(status.status().services)).toEqual([...SERVICE_NAMES]);
   });
 
   it('reports the listener, connections, buffer and versions', () => {
@@ -74,15 +66,13 @@ describe('StatusService', () => {
         lastSpeechAt: null,
       },
       buffer: { size: 1, maxEntries: 10, firstSeq: 1, lastSeq: 1 },
-      services: {
-        playwright: {
-          state: 'running',
-          version: '1.65.0',
-          port: 3000,
-          restarts: 1,
-          exitCode: 1,
-          lastError: null,
-        },
+      playwright: {
+        state: 'running',
+        version: '1.65.0',
+        port: 3000,
+        restarts: 1,
+        exitCode: 1,
+        lastError: null,
       },
       session: { current: null, count: 0 },
       input: {

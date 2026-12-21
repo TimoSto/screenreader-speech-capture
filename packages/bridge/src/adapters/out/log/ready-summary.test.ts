@@ -24,9 +24,7 @@ describe('readySummary', () => {
   it('lists what runs where, one row per component', () => {
     const text = readySummary({
       ...base,
-      services: {
-        playwright: service('running', '1.65.0'),
-      },
+      playwright: service('running', '1.65.0'),
       nativeInput: { available: true, backend: 'robotjs' },
     });
     expect(text.split('\n')).toEqual([
@@ -42,9 +40,7 @@ describe('readySummary', () => {
     const text = readySummary({
       ...base,
       webUi: 'running',
-      services: {
-        playwright: service('running', '1.65.0'),
-      },
+      playwright: service('running', '1.65.0'),
       nativeInput: { available: false, reason: 'not here' },
     });
     expect(text.split('\n')[1]).toMatch(/^ {2}Web UI +http:\/\/127\.0\.0\.1:5151$/);
@@ -55,31 +51,25 @@ describe('readySummary', () => {
     const text = readySummary({
       ...base,
       webUi: 'failed',
-      services: {
-        playwright: service('running', '1.65.0'),
-      },
+      playwright: service('running', '1.65.0'),
       nativeInput: { available: false, reason: 'not here' },
     });
     expect(text.split('\n')[1]).toMatch(/^ {2}Web UI +FAILED, see the log above$/);
   });
 
-  it('says so when a service is disabled', () => {
+  it('says so when the service is disabled', () => {
     const text = readySummary({
       ...base,
-      services: {
-        playwright: service('stopped', '1.65.0', false),
-      },
+      playwright: service('stopped', '1.65.0', false),
       nativeInput: { available: false, reason: 'not here' },
     });
     expect(text).toMatch(/off \(disabled in the config\)/);
   });
 
-  it('says so when a service failed or native input is off', () => {
+  it('says so when the service failed or native input is off', () => {
     const text = readySummary({
       ...base,
-      services: {
-        playwright: service('failed', '1.65.0'),
-      },
+      playwright: service('failed', '1.65.0'),
       nativeInput: { available: false, reason: 'not here' },
     });
     expect(text).toMatch(/FAILED, see the log above \(1\.65\.0\)/);
@@ -93,7 +83,7 @@ describe('ReadySummary', () => {
     new ReadySummary(logger).ready({
       ...base,
       webUi: 'running',
-      services: { playwright: service('running', '1') },
+      playwright: service('running', '1'),
       nativeInput: { available: true, backend: 'robotjs' },
     });
     expect(logger.lines).toHaveLength(1);

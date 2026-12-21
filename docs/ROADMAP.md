@@ -154,8 +154,8 @@ own SAPI 5 voice written in Rust.
 - [ ] German voice (language `407`) next to the English one (`409`), so screen readers set to
       German offer it
 - [ ] Register / unregister and add / remove voice commands (administrator prompt)
-- [ ] If the bridge supervises a voice helper: child services as a keyed map instead of one field
-      per service (`ChildService.section`, `StatusServiceDeps`, status DTO)
+- [ ] If the bridge supervises a voice helper: a second child service next to `PlaywrightService`
+      (`Status`, `ReadyFacts`, status DTO)
 - [ ] Windows CI build of both DLLs, shipped with the bridge; update
       [vm-setup.md](usage/vm-setup.md#socket-voice-setup)
 
