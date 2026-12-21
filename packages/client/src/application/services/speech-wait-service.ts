@@ -145,8 +145,14 @@ export class SpeechWaitService implements SpeechWaits {
     signal?.throwIfAborted();
     const result = await fn();
     // Followed from `start`, so speech spoken while `fn` ran counts as the first speech too.
-    const { silent } = await this.#settle(start, timing, signal);
-    const { entries, truncated } = await this.#deps.reader.fetchSince(start, { signal });
+    const { silent, end } = await this.#settle(start, timing, signal);
+    // Only up to `end`: later speech came after the verdict and is left for the next wait.
+    const read = await this.#deps.reader.fetchSince(start, {
+      signal,
+      enough: (entries) => (entries.at(-1)?.seq ?? start) >= end,
+    });
+    const { truncated } = read;
+    const entries = read.entries.filter((entry) => entry.seq <= end);
     const speech = entries.filter(isSpeech);
     // The error carries the whole recording, not only the last entries seen: the caller judges it.
     if (!silent) {
@@ -155,7 +161,7 @@ export class SpeechWaitService implements SpeechWaits {
       });
     }
     // Also when nothing was said, the cursor moves past what was there before the recording.
-    await this.#consume(cursor, entries.at(-1)?.seq ?? start, signal);
+    await this.#consume(cursor, end, signal);
     return { result, entries: speech, text: speechText(speech), truncated };
   }
 
@@ -165,13 +171,13 @@ export class SpeechWaitService implements SpeechWaits {
    *
    * A quiet live feed proves nothing: it is also quiet when the bridge is gone. So the buffer is
    * read before the verdict, and rejects the call if it can't be. Speech found only there counts
-   * from that read.
+   * from that read. `end`: the last `seq` the verdict is based on.
    */
   async #settle(
     since: number,
     timing: SilenceTiming,
     signal: AbortSignal | undefined,
-  ): Promise<SettledSilence & { wentBack: boolean }> {
+  ): Promise<SettledSilence & { wentBack: boolean; end: number }> {
     const { clock } = this.#deps;
     const window = new SilenceWindow(clock.now(), timing);
     const seen: SpeechEntry[] = [];
@@ -212,7 +218,7 @@ export class SpeechWaitService implements SpeechWaits {
       window.onSpeech(now);
       if (window.ended(now)) break;
     }
-    return { ...window.result(), truncated, seen, wentBack };
+    return { ...window.result(), truncated, seen, wentBack, end: last };
   }
 
   /**
