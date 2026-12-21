@@ -333,6 +333,9 @@ one-off topics are links to the docs.
 
 ## Accessibility of the UI itself
 
+What this means for you, including the known limitations, is in the
+[Accessibility statement](../../ACCESSIBILITY.md). The navigation rail links to it.
+
 - The UI must itself be usable with a keyboard and a screen reader (landmarks, headings, labelled
   controls, visible focus). Each page's level 1 heading names it (on **Monitor** only for screen
   readers), followed by level 2 headings: on Monitor the context pane's and the live log's. The

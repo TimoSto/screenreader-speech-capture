@@ -233,15 +233,20 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
   };
 }
 
+/** The rail's link below the pages. */
+const STATEMENT = 'Accessibility statement';
+
 /**
  * The rail's links in the elements list. NVDA says `same page` for a link to the address shown,
  * not for `aria-current`: the Setup link isn't one on the instructions.
  */
-export const railLinks = (samePage?: 'Monitor' | 'Settings' | 'Setup'): Listed[] =>
-  (['Monitor', 'Settings', 'Setup'] as const).map((name) => ({
+export const railLinks = (samePage?: 'Monitor' | 'Settings' | 'Setup'): Listed[] => [
+  ...(['Monitor', 'Settings', 'Setup'] as const).map((name) => ({
     name,
     ...(name === samePage ? { states: ['same page'] } : {}),
-  }));
+  })),
+  { name: STATEMENT },
+];
 
 /** A name as the elements list says it (recorded on the VM): NVDA names a `+`. */
 const asListed = (name: string): string =>
@@ -338,7 +343,7 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
 }
 
 /** What the banner and the navigation rail say on every page, before the main area. */
-const SHELL = ['Speech Capture', 'Pages', 'Monitor', 'Settings', 'Setup'];
+const SHELL = ['Speech Capture', 'Pages', 'Monitor', 'Settings', 'Setup', STATEMENT];
 
 /** The fixtures a test body needs that works in front of the bridge under test and the stub. */
 type Reader = Pick<Parameters<TestBody>[0], 'page' | 'speech' | 'recordKeys' | 'keys'>;
@@ -434,12 +439,14 @@ const sayOf = (stop: TabStop): SayPattern[] => [
 ];
 
 /** The rail's links, which come first on every page. */
-const railStops = (current: string): TabStop[] =>
-  ['Monitor', 'Settings', 'Setup'].map((name) => ({
+const railStops = (current: string): TabStop[] => [
+  ...['Monitor', 'Settings', 'Setup'].map((name): TabStop => ({
     role: 'link',
     name,
     say: name === current ? [STATE.current] : [],
-  }));
+  })),
+  { role: 'link', name: STATEMENT },
+];
 
 /** The controls of `stops`, the second of the same role and name as its second match. */
 function locate(page: Page, stops: readonly TabStop[]): Locator[] {

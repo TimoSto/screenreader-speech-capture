@@ -9,6 +9,7 @@
   import NavRail from '#lib/components/NavRail/NavRail.svelte';
   import { markIconFontReady, provideAppStores } from '#lib/composition.js';
   import type { NavItem } from '#lib/core/navigation.js';
+  import { repoFileUrl } from '#lib/core/setup.js';
   import '#lib/styles/fonts.css';
   import '#lib/styles/tokens.css';
   import '#lib/styles/global.css';
@@ -53,7 +54,11 @@
   </AppHeader>
 
   <div class="body">
-    <NavRail items={navItems} currentPath={page.url.pathname} />
+    <NavRail
+      items={navItems}
+      currentPath={page.url.pathname}
+      statementUrl={repoFileUrl(statusStore.status?.bridge.version ?? null, 'ACCESSIBILITY.md')}
+    />
     <main>
       {@render children()}
     </main>

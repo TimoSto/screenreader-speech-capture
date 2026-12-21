@@ -1,5 +1,10 @@
 <script lang="ts">
   import '@material/web/icon/icon.js';
+  import ExternalLink from '#lib/components/ExternalLink/ExternalLink.svelte';
+  import { repoFileUrl } from '#lib/core/setup.js';
+
+  /** The bridge's version, for the statement of its release; `null` while unknown. */
+  let { version }: { version: string | null } = $props();
 </script>
 
 <!-- Static: it is rendered once, and must not be read as a live announcement itself. -->
@@ -10,6 +15,9 @@
     This page is opened on the bridge's own machine (loopback or its own network address): the screen
     reader would read new rows aloud and they would be recorded again. Open the UI from another machine
     to read the log with a screen reader.
+    <ExternalLink href={repoFileUrl(version, 'ACCESSIBILITY.md#known-limitations')}>
+      Accessibility statement: what you can do instead
+    </ExternalLink>
   </p>
 </div>
 
@@ -30,6 +38,11 @@
     flex: 1;
     min-width: 0;
     margin: 0;
+  }
+
+  /* On the banner's own color, the primary color of the link may not have the contrast. */
+  p :global(a) {
+    color: inherit;
   }
 
   md-icon {

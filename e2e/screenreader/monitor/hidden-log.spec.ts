@@ -55,6 +55,7 @@ const hiddenMonitor: PageStructure = {
     "This page is opened on the bridge's own machine (loopback or its own network address)",
     'the screen reader would read new rows aloud and they would be recorded again',
     'Open the UI from another machine to read the log with a screen reader',
+    'Accessibility statement: what you can do instead',
     'Records outside sessions',
     'Log actions',
     'Add marker',
@@ -70,12 +71,13 @@ const hiddenMonitor: PageStructure = {
       name: /^Records outside sessions/,
       say: ['Session to show', 'Records outside sessions'],
     },
+    { role: 'link', name: 'Accessibility statement: what you can do instead' },
     // The toolbar's name is said on entering it, so only one way: not listed.
     { role: 'button', name: 'Add marker' },
     { role: 'button', name: 'Clear speech' },
   ],
   elements: {
-    links: railLinks('Monitor'),
+    links: [...railLinks('Monitor'), { name: 'Accessibility statement: what you can do instead' }],
     buttons: [
       { name: 'Collapse sessions', states: ['expanded'] },
       { name: 'Clear all speech' },

@@ -116,7 +116,8 @@ input (result of the last input request), Sessions. Same data as `GET /api/v1/st
 
 ### Navigation rail
 
-Monitor, Settings, Setup. Active item: 56×32 `secondary-container` indicator. Setup is not designed
+Monitor, Settings, Setup, and at the bottom of the rail a link to the "Accessibility statement" (not a
+page: a new tab, its own tab stop, no arrow keys). Active item: 56×32 `secondary-container` indicator. Setup is not designed
 yet (see `docs/web-ui.md` for its content). Follows the
 [MD3 navigation rail accessibility guidelines](https://m3.material.io/components/navigation-rail/accessibility):
 every item is a tab stop and Arrow Up / Down also move between them; Enter and Space activate; hover

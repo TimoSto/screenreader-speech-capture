@@ -369,6 +369,11 @@ The [Glossary](docs/usage/glossary.md) explains the terms (seq, cursor, session,
 - [Roadmap](docs/ROADMAP.md): what works today
 - [Development](docs/implementation/development.md): building and testing without Windows
 
+## Accessibility
+
+Accessibility is a priority of this project. The [Accessibility statement](ACCESSIBILITY.md) says what
+we aim for, what is known not to work and how to report a barrier.
+
 ## Contributing
 
 Everyone is welcome to contribute: see [CONTRIBUTING.md](CONTRIBUTING.md).

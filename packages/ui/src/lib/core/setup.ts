@@ -61,16 +61,21 @@ export interface KeysApi {
 /** The id of the screen reader heading in the Setup instructions, where the check links to. */
 export const SCREEN_READER_ID = 'screen-reader-heading';
 
-const DOCS_URL = 'https://github.com/TimoSto/screenreader-speech-capture/blob';
+const BLOB_URL = 'https://github.com/TimoSto/screenreader-speech-capture/blob';
 
 /**
- * A page of `docs/` on GitHub, as of the bridge's release. Only stable releases are tagged, so a
- * preview, a development build and an unknown version read `main`.
+ * A file of the repository on GitHub, as of the bridge's release. Only stable releases are tagged,
+ * so a preview, a development build and an unknown version read `main`.
  */
-export function docsUrl(version: string | null, path: string): string {
+export function repoFileUrl(version: string | null, path: string): string {
   const released = version !== null && /^\d+\.\d+\.\d+$/.test(version);
   const ref = released ? `@screenreader-speech-capture/bridge@${version}` : 'main';
-  return `${DOCS_URL}/${ref}/docs/${path}`;
+  return `${BLOB_URL}/${ref}/${path}`;
+}
+
+/** A page of `docs/`, as of the bridge's release (`repoFileUrl`). */
+export function docsUrl(version: string | null, path: string): string {
+  return repoFileUrl(version, `docs/${path}`);
 }
 
 /** Where the libraries behind a feature live, by the `backend` name the bridge reports. */

@@ -4,9 +4,14 @@
   import { arrowNavigation } from '#lib/components/arrow-navigation.js';
   import { isCurrent, type NavItem } from '#lib/core/navigation.js';
 
-  type Props = { items: NavItem[]; currentPath: string };
+  type Props = {
+    items: NavItem[];
+    currentPath: string;
+    /** The accessibility statement, on another site. */
+    statementUrl?: string;
+  };
 
-  let { items, currentPath }: Props = $props();
+  let { items, currentPath, statementUrl }: Props = $props();
 
   const id = $props.id();
 
@@ -84,13 +89,34 @@
       </li>
     {/each}
   </ul>
+  {#if statementUrl !== undefined}
+    <!-- Not a page: below the list, and not part of its arrow keys. In the same place on every
+         page. Named by `aria-label`, which starts with the visible word. -->
+    <!-- A new tab, so a running check stays. Another site's URL, so nothing to `resolve`. -->
+    <!-- eslint-disable svelte/no-navigation-without-resolve -->
+    <a
+      class="statement"
+      href={statementUrl}
+      target="_blank"
+      rel="noreferrer"
+      aria-label="Accessibility statement"
+    >
+      <!-- eslint-enable svelte/no-navigation-without-resolve -->
+      <span class="indicator">
+        <md-icon aria-hidden="true">accessibility_new</md-icon>
+      </span>
+      <span class="label">Accessibility</span>
+    </a>
+  {/if}
 </nav>
 <!-- Outside the navigation, so reading through it doesn't run into this. -->
 <span class="visually-hidden" role="status">{announcement}</span>
 
 <style>
   nav {
+    display: flex;
     flex: none;
+    flex-direction: column;
     width: var(--app-rail-width);
     /* With the links' own 4px, the first icon sits one gutter below the top. */
     padding: calc(var(--app-gutter) - 4px) 0;
@@ -118,6 +144,11 @@
     padding: 4px 0;
     color: var(--md-sys-color-on-surface-variant);
     text-decoration: none;
+  }
+
+  /* At the bottom of the rail. */
+  .statement {
+    margin-top: auto;
   }
 
   /* Inside the link: the rail is at the window's edge and clips what sticks out. */
