@@ -88,6 +88,11 @@ export interface InputCapture extends InputResult {
 export interface BridgeApi {
   status(call?: CallOptions): Promise<BridgeStatus>;
   /**
+   * The id of the current session. Rejects with the `not-found` a read of `session: 'current'`
+   * gets when there is none.
+   */
+  currentSessionId(call?: CallOptions): Promise<number>;
+  /**
    * Entries and markers with `seq > since`, oldest first, in batches; with `session`, only its
    * entries. Each batch is read when the caller asks for it, so it stops reading by leaving the
    * loop. `batchSize` (an integer >= 1) caps a batch; the bridge may send fewer. A `since` above

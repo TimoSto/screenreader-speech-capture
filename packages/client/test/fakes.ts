@@ -236,6 +236,12 @@ export class FakeBridgeApi implements BridgeApi {
     return this.#fail(call) ?? Promise.resolve(this.#snapshot());
   }
 
+  async currentSessionId(call?: CallOptions): Promise<number> {
+    const { current } = (await this.status(call)).session;
+    if (!current) throw httpError(404, 'NOT_FOUND', 'No session is current');
+    return current.id;
+  }
+
   async *readSpeech(
     query: { since: number; session?: SessionRef | undefined; batchSize?: number | undefined },
     call?: CallOptions,

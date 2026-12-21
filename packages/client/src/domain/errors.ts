@@ -399,11 +399,6 @@ export interface BridgeHttpErrorDetails {
   kind?: BridgeErrorKind | undefined;
 }
 
-/** What the bridge answers a request for the current session when there is none. */
-export function noCurrentSession(): BridgeHttpError {
-  return new BridgeHttpError(404, 'NOT_FOUND', 'No session is current', { kind: 'not-found' });
-}
-
 /**
  * A test asked for a key that its screen reader has no key for (`keys.nextLink` with JAWS): pressing
  * another screen reader's key would test something else. Ask `keys.supports` to skip instead.
