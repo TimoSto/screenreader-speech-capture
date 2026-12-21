@@ -31,7 +31,7 @@ const status: Status = {
     lastSpeechAt: null,
   },
   buffer: { size: 0, maxEntries: 100, firstSeq: null, lastSeq: null },
-  services: { playwright: service },
+  playwright: service,
   session: { current: null, count: 0 },
   input: {
     native: { available: true, backend: 'fake' },
@@ -39,7 +39,7 @@ const status: Status = {
   },
 };
 
-type Part = 'tcp' | 'http' | 'services' | 'input';
+type Part = 'tcp' | 'http' | 'playwright' | 'input';
 
 interface Failures {
   start?: Part[];
@@ -50,7 +50,7 @@ interface Failures {
 function setup(fail: Failures = {}) {
   const calls: string[] = [];
   const reported: ReadyFacts[] = [];
-  let servicesStarted!: () => void;
+  let playwrightStarted!: () => void;
   const logger = new MemoryLogger();
   const state = new LifecycleState();
   const run = (action: 'start' | 'stop', part: Part) => {
@@ -71,12 +71,12 @@ function setup(fail: Failures = {}) {
     state,
     tcp,
     http,
-    childServices: {
-      startEnabled: () => {
-        calls.push('start services');
-        return new Promise<void>((resolve) => (servicesStarted = resolve));
+    playwright: {
+      start: () => {
+        calls.push('start playwright');
+        return new Promise<void>((resolve) => (playwrightStarted = resolve));
       },
-      stopAll: () => run('stop', 'services'),
+      stop: () => run('stop', 'playwright'),
     },
     inputQueue: { drain: () => run('stop', 'input') },
     shutdown: {
@@ -95,17 +95,17 @@ function setup(fail: Failures = {}) {
     lifecycle,
     state,
     reported,
-    servicesStarted: () => servicesStarted(),
+    playwrightStarted: () => playwrightStarted(),
   };
 }
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('BridgeLifecycleService', () => {
-  it('starts TCP, then HTTP, then the child services', async () => {
+  it('starts TCP, then HTTP, then the child service', async () => {
     const { calls, lifecycle } = setup();
     await expect(lifecycle.start()).resolves.toEqual({ tcp: 4449, http: 5151 });
-    expect(calls).toEqual(['start tcp', 'start http', 'start services']);
+    expect(calls).toEqual(['start tcp', 'start http', 'start playwright']);
   });
 
   it('starts nothing else if the TCP listener fails', async () => {
@@ -128,14 +128,14 @@ describe('BridgeLifecycleService', () => {
     );
   });
 
-  it('is ready once the child services have settled, and reports what runs where', async () => {
-    const { state, lifecycle, servicesStarted, reported } = setup();
+  it('is ready once the child service has settled, and reports what runs where', async () => {
+    const { state, lifecycle, playwrightStarted, reported } = setup();
     expect(state.current()).toBe('starting');
     await lifecycle.start();
     await flush();
     expect(state.current()).toBe('starting');
     expect(reported).toEqual([]);
-    servicesStarted();
+    playwrightStarted();
     await flush();
     expect(state.current()).toBe('ready');
     expect(reported).toEqual([
@@ -143,9 +143,7 @@ describe('BridgeLifecycleService', () => {
         tcp: { host: '127.0.0.1', port: 4449, encoding: 'utf-8' },
         http: { host: DEFAULT_CONFIG.http.host, port: 5151 },
         webUi: 'failed',
-        services: {
-          playwright: { ...status.services.playwright, enabled: true },
-        },
+        playwright: { ...status.playwright, enabled: true },
         nativeInput: status.input.native,
         tookMs: 1600,
       },
@@ -161,16 +159,16 @@ describe('BridgeLifecycleService', () => {
       'end requests unavailable while stopping',
       'stop http',
       'stop tcp',
-      'stop services',
+      'stop playwright',
       'stop input',
     ]);
   });
 
   it('does not report ready after a stop has begun', async () => {
-    const { lifecycle, state, servicesStarted, reported } = setup();
+    const { lifecycle, state, playwrightStarted, reported } = setup();
     await lifecycle.start();
     await lifecycle.stop();
-    servicesStarted();
+    playwrightStarted();
     await flush();
     expect(state.current()).toBe('stopping');
     expect(reported).toEqual([]);
@@ -180,7 +178,7 @@ describe('BridgeLifecycleService', () => {
     const { calls, lifecycle, logger } = setup({ stop: ['http'] });
     await expect(lifecycle.stop()).rejects.toThrow('http failed');
     expect(calls).toContain('stop tcp');
-    expect(calls).toContain('stop services');
+    expect(calls).toContain('stop playwright');
     // With the stack, as for every failure nobody expected.
     expect(logger.lines).toContainEqual(
       expect.stringMatching(/^error shutdown failed: Error: http failed\n +at /),
@@ -188,7 +186,7 @@ describe('BridgeLifecycleService', () => {
   });
 
   it('collects several failures into one AggregateError', async () => {
-    const { lifecycle } = setup({ stop: ['tcp', 'services'] });
+    const { lifecycle } = setup({ stop: ['tcp', 'playwright'] });
     const error = await lifecycle.stop().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(AggregateError);
     expect((error as AggregateError).errors).toHaveLength(2);
@@ -203,7 +201,7 @@ describe('BridgeLifecycleService', () => {
         start: () => Promise.resolve({ port: 5151, webUi: 'off' }),
         stop: () => Promise.resolve(),
       },
-      childServices: { startEnabled: () => Promise.resolve(), stopAll: () => Promise.resolve() },
+      playwright: { start: () => Promise.resolve(), stop: () => Promise.resolve() },
       inputQueue: { drain: () => Promise.resolve() },
       shutdown: { abort: () => undefined },
       readyReport: {

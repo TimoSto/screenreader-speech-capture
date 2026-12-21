@@ -139,7 +139,7 @@ doc comment.
 | `adapters/in/web-ui/`        | Loads the built web UI (`dist/ui`) and hands it its requests.                                                                                                                                                                                                                                             |
 | `adapters/in/cli/`           | Flags and environment variables, and the process's signals and exit code.                                                                                                                                                                                                                                 |
 | `adapters/out/`              | One folder per technology or outside thing: `fs-config`, `process`, `playwright`, `robotjs`, `win32`, `input` (the disabled fallbacks), `log`, `clock`, `terminal`, `platform` (file locations, host names), `net`.                                                                                |
-| `adapters/common/`           | What several adapters agree on and the application doesn't use: the child services' routes and `listen`, `ServiceLaunch` and `RunCommand`, loading optional modules, quieting a child's output, the extended keys.                                                                                        |
+| `adapters/common/`           | What several adapters agree on and the application doesn't use: `listen`, `ServiceLaunch` and `RunCommand`, loading optional modules, quieting a child's output, the extended keys.                                                                                                                |
 | `composition/`, `main.ts`    | The composition root, the only place that knows concrete adapters. `bridge.ts` is the startup sequence, with one builder file per step. It constructs and connects; rules belong in the services. `main.ts` is the in-process entry for the CLI and the tests.                                            |
 | `bin/`                       | The executable: hands `main.ts` and the process to the CLI adapter.                                                                                                                                                                                                                                       |
 
@@ -152,7 +152,7 @@ startup settings and what starting the `HttpListener` returned: the port and the
 `stop()`, puts a time limit on it and picks the exit code. `adapters/in/cli/run.ts` drives it: argv
 and environment to `--help`, `--save-config` or a start, and errors to exit codes.
 
-**Child services.** From the config to a running process, each class adds one thing:
+**The child service.** From the config to a running process, each class adds one thing:
 
 | Piece                                              | What it does                                                             |
 | -------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -160,9 +160,9 @@ and environment to `--help`, `--save-config` or a start, and errors to exit code
 | `ProcessRunner` (`adapters/out/process`)           | Runs any such program: spawn, probe its port, end its process tree       |
 | `ServiceRun` (`domain/child-service.ts`)           | The rules of one run: which state follows a start, a crash or a stop     |
 | `SupervisedService`                                | One child service: acts on those rules with the runner and the clock     |
-| `ChildServicesService`                             | All child services together: start and stop, their pids and reachability |
+| `PlaywrightService`                                | Whether the server starts, its pid, and whether it can be reached        |
 
-`composition/services.ts` puts them together; [the flows](flows/child-services.md) show them at
+`composition/playwright.ts` puts them together; [the flows](flows/child-services.md) show them at
 work.
 
 **Dependency rule:** `adapters → application → domain`. The domain imports only `shared`, the application

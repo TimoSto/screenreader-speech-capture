@@ -6,7 +6,7 @@ import {
 } from '@screenreader-speech-capture/shared';
 import type { Status } from '../../../../application/ports/in/get-status.js';
 import type { Availability } from '../../../../domain/availability.js';
-import type { ServiceName, ServiceStatus } from '../../../../domain/child-service.js';
+import type { ServiceStatus } from '../../../../domain/child-service.js';
 import { toSessionDto } from './session.js';
 
 // The mappers list every field on purpose: a field added to the domain model doesn't reach the
@@ -29,12 +29,14 @@ export function toInputAvailabilityDto(availability: Availability): InputAvailab
     : { available: false, backend: null, reason: availability.reason };
 }
 
-export function toStatusDto({ bridge, tcp, buffer, services, session, input }: Status): StatusDto {
-  // Every child service is a top-level field of the API. A new `ServiceName` fails to compile
-  // here until it is added, with the contract: exposing a service is an API change.
-  const children = {
-    playwright: toServiceStatusDto(services.playwright),
-  } satisfies Record<ServiceName, ServiceStatusDto>;
+export function toStatusDto({
+  bridge,
+  tcp,
+  buffer,
+  playwright,
+  session,
+  input,
+}: Status): StatusDto {
   return {
     bridge: {
       version: bridge.version,
@@ -61,7 +63,7 @@ export function toStatusDto({ bridge, tcp, buffer, services, session, input }: S
       firstSeq: buffer.firstSeq,
       lastSeq: buffer.lastSeq,
     },
-    playwright: children.playwright,
+    playwright: toServiceStatusDto(playwright),
     session: {
       current: session.current === null ? null : toSessionDto(session.current),
       count: session.count,

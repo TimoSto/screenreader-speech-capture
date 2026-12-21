@@ -4,7 +4,7 @@ import type { Config } from '../../domain/config/index.js';
 import type { BoundPorts, WebUiState } from '../../domain/lifecycle-state.js';
 import type { GetStatus } from '../ports/in/get-status.js';
 import type { BridgeLifecycle } from '../ports/in/lifecycle.js';
-import type { ChildServices } from '../contracts/child-services.js';
+import type { ChildService } from '../contracts/child-service.js';
 import type { TcpStartup } from '../contracts/tcp-startup.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { HttpListener } from '../ports/out/listener.js';
@@ -20,7 +20,7 @@ interface BridgeLifecycleServiceDeps {
   tcp: TcpStartup;
   /** The HTTP server. Started once the web UI, if there is one, has loaded or failed to. */
   http: HttpListener;
-  childServices: ChildServices;
+  playwright: ChildService;
   /** The native input, waited for so that no key is left held down. */
   inputQueue: Pick<InputQueue, 'drain'>;
   /**
@@ -54,10 +54,10 @@ export class BridgeLifecycleService implements BridgeLifecycle {
 
   async start(): Promise<BoundPorts> {
     const { ports, webUi } = await this.#listen();
-    const { childServices, state, logger } = this.#deps;
+    const { playwright, state, logger } = this.#deps;
     // Not awaited: an install takes a while, and the API answers meanwhile.
-    childServices
-      .startEnabled()
+    playwright
+      .start()
       .then(() => {
         // Not once a shutdown has begun.
         if (state.markReady()) this.#reportReady(ports, webUi);
@@ -68,14 +68,12 @@ export class BridgeLifecycleService implements BridgeLifecycle {
 
   #reportReady(ports: BoundPorts, webUi: WebUiState): void {
     const { readyReport, status, config, clock } = this.#deps;
-    const { bridge, tcp, services, input } = status.status();
+    const { bridge, tcp, playwright, input } = status.status();
     readyReport.ready({
       tcp: { host: tcp.host, port: ports.tcp, encoding: tcp.encoding },
       http: { host: config.http.host, port: ports.http },
       webUi,
-      services: {
-        playwright: { ...services.playwright, enabled: config.playwright.enabled },
-      },
+      playwright: { ...playwright, enabled: config.playwright.enabled },
       nativeInput: input.native,
       tookMs: clock.now().getTime() - bridge.startedAt.getTime(),
     });
@@ -103,19 +101,19 @@ export class BridgeLifecycleService implements BridgeLifecycle {
   }
 
   async #shutdown(reason: string | undefined): Promise<void> {
-    const { state, shutdown, tcp, http, childServices, inputQueue, logger } = this.#deps;
+    const { state, shutdown, tcp, http, playwright, inputQueue, logger } = this.#deps;
     state.beginStopping();
     logger.info(reason === undefined ? 'stopping' : `stopping (${reason})`);
     // Pending waits, captures and input answer 503 before the HTTP server closes their connections.
     shutdown.abort(shuttingDown());
-    // Each part stops even if the one before it failed. The child services' whole process tree is
+    // Each part stops even if the one before it failed. The child service's whole process tree is
     // killed. Last, the input: a chord being sent is completed, and its client may be gone, so
     // no open request waits for it.
     const errors: unknown[] = [];
     for (const stop of [
       () => http.stop(),
       () => tcp.stop(),
-      () => childServices.stopAll(),
+      () => playwright.stop(),
       () => inputQueue.drain(),
     ]) {
       try {

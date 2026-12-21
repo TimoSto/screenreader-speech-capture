@@ -25,7 +25,7 @@ export function startBridge(options: BridgeOptions): Promise<Bridge> {
 }
 
 /**
- * For an exit that can't wait for `stop()`: ends the child services' process trees at once,
+ * For an exit that can't wait for `stop()`: ends the child service's process tree at once,
  * synchronously (docs/usage/operations.md#shutdown).
  */
 export function killChildProcessesNow(): void {

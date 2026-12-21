@@ -4,14 +4,14 @@ import { NodeEventLoop } from '../adapters/out/clock/node-event-loop.js';
 import { SystemClock } from '../adapters/out/clock/system-clock.js';
 import type { Bridge } from '../application/ports/in/run-bridge.js';
 import { StartupError } from '../application/ports/out/listener.js';
-import { ChildServicesService } from '../application/services/child-services-service.js';
+import { PlaywrightService } from '../application/services/playwright-service.js';
 import { ConfigService } from '../application/services/config-service.js';
 import { LifecycleState } from '../domain/lifecycle-state.js';
 import { buildHttp } from './http.js';
 import { buildLifecycle } from './lifecycle.js';
 import { buildNativeInput } from './native-input.js';
 import type { BridgeOptions } from './options.js';
-import { createSupervisors } from './services.js';
+import { createPlaywrightSupervisor } from './playwright.js';
 import { buildSpeech } from './speech.js';
 import { loadStartupConfig } from './startup-config.js';
 import { buildStatus } from './status.js';
@@ -58,7 +58,7 @@ export async function startBridge(
       onListenerError: (error) =>
         bridgeLogger.error(`event listener failed: ${errorDetail(error)}`),
     });
-    const supervisors = createSupervisors(
+    const supervisor = createPlaywrightSupervisor(
       config,
       runtime,
       replacements,
@@ -73,7 +73,7 @@ export async function startBridge(
       active: config,
       hostCheck,
     });
-    const childServices = new ChildServicesService({ supervisors, config });
+    const playwright = new PlaywrightService({ supervisor, config });
     const { injector, windows, input, captures, focus, queue } = await buildNativeInput({
       replacements,
       log,
@@ -81,7 +81,7 @@ export async function startBridge(
       eventLoop,
       speechLog,
       events,
-      processes: childServices,
+      processes: playwright,
       shutdown: shutdown.signal,
     });
     const { connectionState, tcpStartup } = buildTcpCapture({
@@ -105,7 +105,7 @@ export async function startBridge(
       activeConfig: () => configService.get(),
       state,
       speechLog,
-      supervisors,
+      playwright: supervisor,
       connectionState,
       injector,
       windows,
@@ -113,7 +113,7 @@ export async function startBridge(
     const http = buildHttp({
       settings: config.http,
       ports: { speech, waits, status, config: configService, sessions, input, captures, focus },
-      childServices,
+      playwright,
       runtime,
       log,
     });
@@ -121,7 +121,7 @@ export async function startBridge(
       state,
       tcp: tcpStartup,
       http,
-      childServices,
+      playwright,
       inputQueue: queue,
       shutdown,
       status,

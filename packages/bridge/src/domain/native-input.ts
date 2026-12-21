@@ -5,7 +5,7 @@ import {
   MOUSE_BUTTONS,
   type FOCUS_TARGETS,
 } from '@screenreader-speech-capture/shared/rules';
-import { SERVICE_TITLES, type ServiceName } from './child-service.js';
+import { PLAYWRIGHT_TITLE } from './child-service.js';
 import { AppError, invalidField } from './errors.js';
 import { type KeyChord, parseKeyChord } from './key-chord.js';
 
@@ -43,18 +43,16 @@ export function findTargetWindow<W extends { pid: number; title: string }>(
   );
 }
 
-/** The service whose process tree holds a target's browser windows, and its name in messages. */
-export interface TargetService {
-  readonly service: ServiceName;
+/** How messages name what holds a target's browser windows. */
+export interface TargetNames {
   readonly name: string;
   /** When its first browser window opens, for a request that found none. */
   readonly firstWindow: string;
 }
 
-export const BROWSER_TARGETS: Readonly<Record<FocusTarget, TargetService>> = {
+export const BROWSER_TARGETS: Readonly<Record<FocusTarget, TargetNames>> = {
   playwright: {
-    service: 'playwright',
-    name: `the ${SERVICE_TITLES.playwright}`,
+    name: `the ${PLAYWRIGHT_TITLE}`,
     firstWindow: 'it opens one when a test launches a headed browser',
   },
 };
@@ -137,7 +135,7 @@ export class WrongWindowError extends AppError {
 }
 
 /** The browser a request names in `field`; `invalid` for any other value. */
-export function parseTarget(field: string, value: string): TargetService {
+export function parseTarget(field: string, value: string): TargetNames {
   if (!Object.hasOwn(BROWSER_TARGETS, value)) throw invalidField(field, 'must be playwright');
   return BROWSER_TARGETS[value as FocusTarget];
 }

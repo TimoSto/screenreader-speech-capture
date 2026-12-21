@@ -1,10 +1,10 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
 import { AppError, invalidField } from '../../domain/errors.js';
-import { findTargetWindow, type TargetService } from '../../domain/native-input.js';
+import { findTargetWindow, type TargetNames } from '../../domain/native-input.js';
 import type { FocusedWindow, FocusRequest, FocusWindow } from '../ports/in/focus-window.js';
 import type { Clock } from '../ports/out/clock.js';
 import type { Logger } from '../ports/out/logger.js';
-import type { ServiceProcesses } from '../contracts/service-processes.js';
+import type { ServiceProcess } from '../contracts/service-process.js';
 import type { ProcessTree } from '../ports/out/process-tree.js';
 import type { AppWindow, WindowSystem } from '../ports/out/window-system.js';
 import { parseTarget } from '../../domain/native-input.js';
@@ -19,7 +19,7 @@ interface WindowFocusServiceDeps {
   /** The input queue: a focus and a key press never interleave. */
   queue: InputQueue;
   /** The processes of the services whose browsers can be focused. */
-  processes: ServiceProcesses;
+  processes: ServiceProcess;
   clock: Pick<Clock, 'now' | 'sleep'>;
   /** Gets a marker for every focus that worked. */
   log: Pick<SpeechLog, 'addMarker'>;
@@ -51,9 +51,8 @@ export class WindowFocusService implements FocusWindow {
       throw invalidField('title', `must be 1 to ${API_LIMITS.input.focusTitleLength} characters`);
     }
     // Read again for every look at the windows: the service may restart while this waits.
-    const { service } = known;
     const rootPid = () => {
-      const pid = this.#deps.processes.pid(service);
+      const pid = this.#deps.processes.pid();
       if (pid === null) {
         throw new AppError('not-found', `${capitalize(known.name)} is not running`, { target });
       }
@@ -106,7 +105,7 @@ export class WindowFocusService implements FocusWindow {
 }
 
 /** `target` is the requested target, reported in the error's `details`. */
-function notFound(known: TargetService, target: string, title: string | undefined): AppError {
+function notFound(known: TargetNames, target: string, title: string | undefined): AppError {
   const message =
     title !== undefined
       ? `No window of ${known.name} has "${title}" in its title (a browser the bridge didn't start?)`

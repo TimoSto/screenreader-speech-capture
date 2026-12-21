@@ -1,4 +1,3 @@
-import { SERVICE_NAMES, type ServiceName, type ServiceStatus } from '../../domain/child-service.js';
 import type { LifecycleState } from '../../domain/lifecycle-state.js';
 import type { ConnectionState } from '../../domain/connection-state.js';
 import type { Config } from '../../domain/config/index.js';
@@ -13,7 +12,7 @@ interface StatusServiceDeps {
   state: Pick<LifecycleState, 'current'>;
   capture: Pick<ConnectionState, 'connectionStatus'>;
   log: Pick<SpeechLog, 'stats' | 'sessions' | 'currentSession' | 'lastSpeechAt'>;
-  supervisors: Readonly<Record<ServiceName, Pick<ProcessSupervisor, 'status'>>>;
+  playwright: Pick<ProcessSupervisor, 'status'>;
   /** The active configuration, read at each use. */
   config: () => Config;
   /** Package version of the bridge. */
@@ -35,7 +34,7 @@ export class StatusService implements GetStatus {
   }
 
   status(): Status {
-    const { state, capture, log, supervisors, config, version, startedAt, injector, windows } =
+    const { state, capture, log, playwright, config, version, startedAt, injector, windows } =
       this.#deps;
     const { listener, connections } = capture.connectionStatus();
     const { tcp } = config();
@@ -56,9 +55,7 @@ export class StatusService implements GetStatus {
         lastSpeechAt: log.lastSpeechAt,
       },
       buffer: log.stats(),
-      services: Object.fromEntries(
-        SERVICE_NAMES.map((name) => [name, supervisors[name].status()]),
-      ) as Record<ServiceName, ServiceStatus>,
+      playwright: playwright.status(),
       session: {
         current: listed.find((session) => session.id === currentId) ?? null,
         count: listed.length,

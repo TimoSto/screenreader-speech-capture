@@ -80,7 +80,7 @@ Details: [Child service crashes](../../usage/operations.md#child-service-crashes
 sequenceDiagram
     participant P as Child process
     participant S as SupervisedService
-    participant Ch as ChildServicesService
+    participant Ch as PlaywrightService
     participant C as Client
 
     P--xS: 5th crash in a row

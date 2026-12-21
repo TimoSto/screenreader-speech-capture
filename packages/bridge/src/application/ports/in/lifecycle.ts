@@ -7,10 +7,10 @@ import type { BoundPorts } from '../../../domain/lifecycle-state.js';
  */
 export interface BridgeLifecycle {
   /**
-   * Starts the TCP listener, then the HTTP server, then the child services in the background, so
+   * Starts the TCP listener, then the HTTP server, then the child service in the background, so
    * the API is usable during an install. Resolves once both listen; if one can't, rejects with
-   * its error and leaves neither listening. The state becomes `ready` once each enabled service
-   * is running, has failed or keeps failing to install.
+   * its error and leaves neither listening. The state becomes `ready` once the service is running,
+   * has failed, keeps failing to install or is disabled.
    */
   start(): Promise<BoundPorts>;
   /**

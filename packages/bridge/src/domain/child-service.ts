@@ -1,15 +1,8 @@
-// Child services the bridge supervises (docs/usage/operations.md#child-service-crashes).
+// The child service the bridge supervises (docs/usage/operations.md#child-service-crashes).
 import type { Config } from './config/index.js';
 
-/** The child services, by the config section each follows. */
-export type ServiceName = 'playwright';
-
-export const SERVICE_NAMES: readonly ServiceName[] = ['playwright'];
-
-/** How the services are named in log lines and errors. */
-export const SERVICE_TITLES: Readonly<Record<ServiceName, string>> = {
-  playwright: 'Playwright server',
-};
+/** How the service is named in log lines and errors. */
+export const PLAYWRIGHT_TITLE = 'Playwright server';
 
 /**
  * Which port and version a child service runs on. `version: null` = the bundled default. Where it
@@ -21,9 +14,9 @@ export interface ServiceSettings {
   readonly version: string | null;
 }
 
-/** A service's settings from the config. */
-export function serviceSettings(name: ServiceName, config: Config): ServiceSettings {
-  const { port, version } = config[name];
+/** The Playwright server's settings from the config. */
+export function serviceSettings(config: Config): ServiceSettings {
+  const { port, version } = config.playwright;
   return { port, version };
 }
 
@@ -33,18 +26,16 @@ export interface ResolvedSettings {
   readonly version: string;
 }
 
-/** Where a client's request to a service goes: its port while it runs, otherwise why not. */
+/** Where a client's request to the service goes: its port while it runs, otherwise why not. */
 export type Reachability = { readonly port: number } | { readonly unavailable: string };
 
 export function reachability(
-  name: ServiceName,
   status: Pick<ServiceStatus, 'state' | 'port'>,
   enabled: boolean,
 ): Reachability {
   if (status.state === 'running') return { port: status.port };
-  const title = SERVICE_TITLES[name];
-  if (!enabled) return { unavailable: `${title} is disabled` };
-  return { unavailable: `${title} is not running (state: ${status.state})` };
+  if (!enabled) return { unavailable: `${PLAYWRIGHT_TITLE} is disabled` };
+  return { unavailable: `${PLAYWRIGHT_TITLE} is not running (state: ${status.state})` };
 }
 
 export type ServiceState = 'stopped' | 'starting' | 'running' | 'crashed' | 'failed';

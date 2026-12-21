@@ -13,8 +13,8 @@ import type { RuntimeOptions } from './options.js';
 interface HttpOptions {
   settings: Config['http'];
   ports: HttpApiPorts;
-  /** The child services, passed through on their own paths. */
-  childServices: ServiceReachability;
+  /** The Playwright server, passed through on its own path. */
+  playwright: ServiceReachability;
   runtime: Pick<RuntimeOptions, 'uiDir' | 'ssePingMs'>;
   log: BridgeLog;
 }
@@ -22,7 +22,7 @@ interface HttpOptions {
 /** The web UI shipped with the package: `ui/` next to the bundled `cli.mjs` (`dist/ui`). */
 const SHIPPED_UI_DIR = new URL('./ui/', import.meta.url);
 
-/** The HTTP server with the API, the child services' proxies and, if it is there, the web UI. */
+/** The HTTP server with the API, the child service's proxy and, if it is there, the web UI. */
 export function buildHttp(options: HttpOptions): HttpListener {
   const { settings, runtime, log } = options;
   const ui = createUiMount(runtime.uiDir ?? SHIPPED_UI_DIR, log.for('web-ui'));
@@ -30,7 +30,7 @@ export function buildHttp(options: HttpOptions): HttpListener {
     ...options.ports,
     logger: log.for('http-api'),
     hostnames: machineHostnames(),
-    passThrough: new ServiceProxy(serviceRoutes(options.childServices), log.for('service-proxy')),
+    passThrough: new ServiceProxy(serviceRoutes(options.playwright), log.for('service-proxy')),
     ...(ui ? { ui: ui.handler } : {}),
     ...(runtime.ssePingMs === undefined ? {} : { pingMs: runtime.ssePingMs }),
   });

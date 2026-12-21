@@ -840,9 +840,14 @@ A service that only forwards calls has no reason to exist: `CaptureService` just
 to `ConnectionState` and added the time, so `ConnectionState` now takes a `() => Date` and is the
 `TrackConnections` implementation itself. The other services were reviewed and stay, because each holds
 a rule the composition root must not hold: `BridgeLifecycleService` (startup and shutdown order,
-idempotent stop, error aggregation), `ChildServicesService` (which services the configuration
-starts, and whether one can be reached), `StatusService`, `SpeechService` (`RecordSpeech`) and the
+idempotent stop, error aggregation), `PlaywrightService` (whether the configuration starts the
+Playwright server, and why it can't be reached: disabled or not running), `StatusService`, `SpeechService` (`RecordSpeech`) and the
 client's `ClientConfigService` (source precedence). The layer rules in `eslint.config.js` stay as they are.
+
+With Playwright as the only child service, the registry for several (a name as the key of each
+table, loops over one item) is gone
+([#966](https://github.com/TimoSto/screenreader-speech-capture/issues/966)). A second one would
+reuse `ServiceRun` and `SupervisedService`, which don't know how many services there are.
 
 ## The web UI is a SvelteKit BFF inside the bridge process
 
@@ -1240,7 +1245,7 @@ part of a cycle.
 ## Contracts between services live in `application/contracts`, not in the ports
 
 Some interfaces are implemented by one service and used by another: `ProcessSupervisor`
-(`SupervisedService`), `ChildServices` and `ServiceProcesses` (`ChildServicesService`), `TcpStartup`
+(`SupervisedService`), `ChildService` and `ServiceProcess` (`PlaywrightService`), `TcpStartup`
 (`TcpStartupService`), `StartupConfig` (a view of `ConfigService` that may change the
 configuration in use) and `HookedNativeInput` (`NativeInputService`). They used to sit in
 `application/support/` with the helpers, which hid them: the folder said "helpers", and a new

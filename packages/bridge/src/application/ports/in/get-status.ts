@@ -1,7 +1,7 @@
 import type { Availability } from '../../../domain/availability.js';
 import type { BridgeState } from '../../../domain/lifecycle-state.js';
 import type { ConnectionInfo } from '../../../domain/connection-state.js';
-import type { ServiceName, ServiceStatus } from '../../../domain/child-service.js';
+import type { ServiceStatus } from '../../../domain/child-service.js';
 import type { SessionSummary } from '../../../domain/session.js';
 import type { BufferStats } from '../../../domain/speech-page.js';
 
@@ -21,8 +21,8 @@ export interface Status {
     lastSpeechAt: Date | null;
   };
   buffer: BufferStats;
-  /** Each child service, by its name. The HTTP API reports them as top-level fields. */
-  services: Readonly<Record<ServiceName, ServiceStatus>>;
+  /** The Playwright server. */
+  playwright: ServiceStatus;
   /** The current session, and how many sessions are listed (`GET /sessions`). */
   session: { current: SessionSummary | null; count: number };
   /** Native keys and clicks, and bringing windows to the front. */

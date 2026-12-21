@@ -13,9 +13,9 @@ driven by `BridgeLifecycleService`. The behaviour is described in
 
 The TCP listener starts first, so no speech is lost while the rest starts. If its port can't be
 used, it asks for another one on the console
-([TCP capture](../tcp-capture.md#listening-and-connections)). The child services
-start in the background: the API already answers while they install and start, and
-`bridge.state` turns `ready` once each enabled one is running, has failed or keeps failing to install.
+([TCP capture](../tcp-capture.md#listening-and-connections)). The Playwright server
+starts in the background: the API already answers while it installs and starts, and
+`bridge.state` turns `ready` once it is running, has failed, keeps failing to install or is disabled.
 
 ```mermaid
 sequenceDiagram
@@ -27,7 +27,7 @@ sequenceDiagram
     participant Op as TerminalPrompt
     participant HTTP as HTTP Listener<br/>(adapters/in/web-ui/http-with-ui.ts)
     participant LC as BridgeLifecycleService
-    participant CS as ChildServicesService
+    participant CS as PlaywrightService
 
     CLI->>Main: flags + env
     Main->>Cfg: flags > env > config.json > defaults
@@ -56,17 +56,17 @@ sequenceDiagram
     Note over LC,HTTP: a failure here stops the TCP listener,<br/>then is reported the same way
     Note over HTTP: answers now, state "starting"
     Note over HTTP: then loads the web UI (a failure is logged and shown in the ready report)
-    LC->>CS: startEnabled() (not awaited)
+    LC->>CS: start() (not awaited)
     LC-->>Main: the bound ports
-    CS->>CS: each supervisor: install if needed, spawn, wait for its port
-    CS-->>LC: each one running, failed or failing to install
+    CS->>CS: supervisor, if enabled: install if needed, spawn, wait for its port
+    CS-->>LC: running, failed, failing to install or disabled
     LC->>LC: state "ready", ReadyReport: log what runs where
 ```
 
 ## Shutdown
 
 On `SIGINT`, `SIGBREAK`, `SIGHUP`, `SIGTERM` or a crash, `stop()` runs once. Each part stops even
-if the one before failed. The child services' whole process tree is killed; last it waits for the
+if the one before failed. The child service's whole process tree is killed; last it waits for the
 input queue, so a chord being sent is completed. A crash while the bridge still starts doesn't run
 `stop()`: it is logged and the process exits.
 
@@ -79,16 +79,16 @@ sequenceDiagram
     participant W as Pending waits<br/>and input captures
     participant HTTP as HttpServer
     participant TCP as TcpListener
-    participant CS as ChildServicesService
+    participant CS as PlaywrightService
     participant OS as OS process tree
     participant Q as InputQueue
 
     Sig->>LC: stop("SIGINT")
     LC->>LC: state "stopping", log "stopping (SIGINT)"
     LC->>W: abort the shutdown signal: pending waits,<br/>captures and input answer 503
-    LC->>HTTP: stop (no new connections, SSE streams end,<br/>connections to the child services are broken off)
+    LC->>HTTP: stop (no new connections, SSE streams end,<br/>connections to the child service are broken off)
     LC->>TCP: stop
-    LC->>CS: stopAll()
+    LC->>CS: stop()
     CS->>OS: Windows: taskkill /T /F /PID<br/>Linux/macOS: SIGTERM to the group, SIGKILL after 3 s
     Note over CS,OS: waits for the trees of running installs<br/>and crashed services too
     LC->>Q: drain() (a chord being sent is completed,<br/>no key stays held down)

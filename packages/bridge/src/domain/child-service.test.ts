@@ -39,16 +39,16 @@ describe('nextAfterCrash', () => {
 
 describe('reachability', () => {
   it('is the port while the service runs', () => {
-    expect(reachability('playwright', { state: 'running', port: 3000 }, true)).toEqual({
+    expect(reachability({ state: 'running', port: 3000 }, true)).toEqual({
       port: 3000,
     });
   });
 
   it('says why otherwise: disabled, or the state it is in', () => {
-    expect(reachability('playwright', { state: 'stopped', port: 3000 }, false)).toEqual({
+    expect(reachability({ state: 'stopped', port: 3000 }, false)).toEqual({
       unavailable: 'Playwright server is disabled',
     });
-    expect(reachability('playwright', { state: 'starting', port: 3000 }, true)).toEqual({
+    expect(reachability({ state: 'starting', port: 3000 }, true)).toEqual({
       unavailable: 'Playwright server is not running (state: starting)',
     });
   });
@@ -63,7 +63,7 @@ describe('serviceSettings', () => {
   );
 
   it('runs the Playwright server in the configured version', () => {
-    expect(serviceSettings('playwright', config)).toEqual({
+    expect(serviceSettings(config)).toEqual({
       port: 3100,
       version: '1.66.0',
     });

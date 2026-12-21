@@ -59,7 +59,7 @@ interface HttpServerDeps extends HttpApiPorts {
   /** This machine's names, accepted as `Host` like `localhost`. Default: none. */
   hostnames?: readonly string[];
   /**
-   * Child services passed through on their own paths (docs/usage/playwright-server.md). Default: none.
+   * Services passed through on their own paths (docs/usage/playwright-server.md). Default: none.
    */
   passThrough?: PassThrough;
   /** The web UI, for everything outside the API and the proxied paths. Default: none (404). */
@@ -83,7 +83,7 @@ const SERVER_OPTIONS: http.ServerOptions & {
 
 /**
  * Driving adapter for the REST + SSE API (docs/usage/http-api.md), on plain `node:http`. It also
- * hosts the bridge's other driving adapters on its port: the child services' proxy and the web UI.
+ * hosts the bridge's other driving adapters on its port: the child service's proxy and the web UI.
  * It owns what they share: the socket, the access rules and the error format. Its address is set
  * at start; a new one takes effect on the next start of the bridge.
  */
