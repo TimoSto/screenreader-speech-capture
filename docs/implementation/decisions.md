@@ -202,6 +202,16 @@ not from `receivedAt`: VMs sync their system time, and a jump would end a captur
 waiting for as long as the jump. `receivedTick` means nothing outside the bridge's process, so the API
 leaves it out.
 
+`record(fn)` and `waitForSilence` still time the silence in the client, by the same rule:
+`shared/rules/quiet-window.ts` says when a recording ends, for both sides (two copies had started to
+differ). Two differences are intended:
+
+- **The clock.** The bridge goes by `receivedTick`, the client by its own clock when the speech
+  reaches it.
+- **Speech found after the deadline.** The bridge leaves it out of the capture: it knows when it
+  received it. The client doesn't, so it counts speech that only its closing read of the buffer
+  finds from the time of that read.
+
 ## Recordings consume their speech
 
 `record`, `recordKeys` and `recordClick` move the client's cursor to the end of what they recorded,
@@ -649,7 +659,8 @@ text-match rules, value lists. Copying them into the domain would give bridge an
 must agree on, and copied limits drifted before. But with one entry for everything, nothing stopped
 the core from using any DTO, so an API change could reach the model. So the rules have their own
 entry without dependencies (`shared/rules`, the folder `shared/src/rules`), the schemas build on
-it, and lint lets both cores import nothing else.
+it, and lint lets both cores import nothing else. The timing of a recording is such a rule too
+([why](#captures-of-native-input-run-on-the-bridge)).
 
 There is no exception: the config check, which once imported a schema, has
 [its own table](#the-config-rules-are-one-table-read-twice) in `shared/rules`.

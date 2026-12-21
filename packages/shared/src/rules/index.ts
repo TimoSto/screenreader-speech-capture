@@ -11,6 +11,7 @@ export * from './error-text.js';
 export * from './key-chord.js';
 export * from './limits.js';
 export * from './labels.js';
+export * from './quiet-window.js';
 export * from './run-seq.js';
 export * from './service-paths.js';
 export * from './text-match.js';

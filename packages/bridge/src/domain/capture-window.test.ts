@@ -34,23 +34,6 @@ describe('CaptureWindow', () => {
     expect(window.result().status).toBe('silent');
   });
 
-  it('counts the silence from the end of the input for speech that came before it', () => {
-    const window = new CaptureWindow(1000, timing, 10);
-    window.onSpeech(spoken(200));
-    expect(window.deadline()).toBe(1300);
-    expect(window.result().status).toBe('silent');
-    window.onSpeech(spoken(1100));
-    expect(window.deadline()).toBe(1400);
-  });
-
-  it('times out when the quiet would end after timeoutMs', () => {
-    const window = new CaptureWindow(0, timing, 10);
-    window.onSpeech(spoken(450));
-    window.onSpeech(spoken(701));
-    expect(window.deadline()).toBe(1000);
-    expect(window.result().status).toBe('timeout');
-  });
-
   it.each([
     ['the speech paused', [200], 500, 'silent'],
     ['no speech came in time', [], 500, 'no-speech'],
@@ -68,10 +51,6 @@ describe('CaptureWindow', () => {
       expect(window.onSpeech(spoken(deadline))).toBe(true);
     },
   );
-
-  it('never waits for the first speech longer than timeoutMs', () => {
-    expect(new CaptureWindow(0, { ...timing, firstWithinMs: 5000 }, 10).deadline()).toBe(1000);
-  });
 
   it('keeps the first entries and counts the rest', () => {
     const window = new CaptureWindow(0, timing, 2);
