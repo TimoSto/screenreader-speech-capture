@@ -47,7 +47,7 @@ export const test = base.extend<Options & Fixtures>({
     if (latest !== bridge) await latest.stop();
   },
   speechLog: async ({ page, mounted }, use) => {
-    const log = page.getByRole('region', { name: 'Speech log' });
+    const log = page.getByRole(mounted ? 'application' : 'region', { name: 'Speech log' });
     // Hidden from the screen reader, role locators have to look for the table and its rows.
     const hidden = { includeHidden: mounted };
     const table = log.getByRole('table', { name: 'Speech', ...hidden });

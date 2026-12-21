@@ -235,13 +235,16 @@
   <!-- Draws the scroll area's focus ring: an outline of its own would be clipped by the log and
        covered by the table's sticky header. -->
   <div class="frame">
-    <!-- Focusable so the keyboard can scroll it. -->
+    <!-- Focusable so the keyboard can scroll it. Where its rows are hidden it is an application: a
+         screen reader then passes the arrow keys on to scroll, instead of speaking at each press,
+         which would be recorded as a new row. Elsewhere it stays a region, so the table can be
+         read. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
       class="scroll"
       bind:this={scroller}
       onscroll={onScroll}
-      role="region"
+      role={local ? 'application' : 'region'}
       aria-label="Speech log"
       aria-live="off"
       tabindex="0"
