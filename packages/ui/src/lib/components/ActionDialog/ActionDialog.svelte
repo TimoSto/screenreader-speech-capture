@@ -1,5 +1,5 @@
 <!--
-  The shell of every dialog: a `question` or a short form, with "Cancel" and one confirm button.
+  The shell of every dialog: a `question` or a short form, with one confirm button and "Cancel".
 -->
 <script lang="ts">
   import '@material/web/button/text-button.js';
@@ -120,14 +120,22 @@
     {@render children()}
     {#if failure !== ''}<p role="alert" class="failure">{failure}</p>{/if}
   </form>
+  <!-- Cancel is last: NVDA reads an opened dialog through and stays on its end, where `Enter`
+       presses what is there, whatever has the focus. -->
   <div slot="actions">
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <md-text-button type="button" soft-disabled={busy ? true : undefined} onclick={cancel}>
-      Cancel
-    </md-text-button>
     <!-- Soft-disabled: a disabled button would drop the focus it has after a click. -->
     <md-text-button type="submit" form={formId} soft-disabled={busy ? true : undefined}>
       {confirmLabel}
+    </md-text-button>
+    <!-- A dialog is where autofocus belongs: it says which of its buttons has the focus. -->
+    <!-- svelte-ignore a11y_autofocus, a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <md-text-button
+      type="button"
+      autofocus={question ? true : undefined}
+      soft-disabled={busy ? true : undefined}
+      onclick={cancel}
+    >
+      Cancel
     </md-text-button>
   </div>
 </md-dialog>

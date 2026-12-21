@@ -270,10 +270,7 @@ stubbedTest(
       { words: 'the speech they cause is recorded in that session.' },
     ]);
 
-    // Cancel has the focus; NVDA's cursor may have read on past it (#708).
     await expect(button(page, 'Cancel')).toBeFocused();
-    await recordKeys(pageKeys.tab);
-    await recordKeys(pageKeys.shiftTab);
     const cancelled = await recordKeys(pageKeys.enter);
     await expect(dialog(page)).toBeHidden();
     expect(cancelled).toSay(SEND);

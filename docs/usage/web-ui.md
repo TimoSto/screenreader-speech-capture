@@ -143,6 +143,8 @@ The main area. It shows the entries of the selected session, oldest first, newes
   with the session, the focus goes to the log's heading, which says which log is shown, instead of
   falling to the page. After **Cancel** it goes back to the button. **Clear all speech** does the
   same with the "Sessions" heading.
+- A dialog's last button is **Cancel**, after the confirm button. A dialog that only asks a question
+  opens with the focus on it ([why](../implementation/decisions.md#cancel-is-a-dialogs-last-button)).
 - While a confirmed action runs, **Cancel**, Escape and a click outside don't close its dialog,
   since the action can't be called off. It still closes when its question no longer applies. A
   request that gets no answer is given up after 30 seconds, and the dialog says so; the action may

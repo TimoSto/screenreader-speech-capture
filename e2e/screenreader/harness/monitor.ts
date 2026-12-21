@@ -91,8 +91,9 @@ export async function openDialog({ recordKeys }: Keys, page: Page) {
   return opened;
 }
 
-/** From Cancel, which has the focus when a dialog opens, to its confirm button, and `Enter`. */
+/** From Cancel, which has the focus when a question opens, back to the confirm button, and `Enter`. */
 export async function confirm({ recordKeys, walkTo }: Keys, label: string) {
-  await walkTo(pageKeys.tab, new RegExp(`^\\s*${label}\\b`), { max: 2 });
+  // Backwards, NVDA can say "clickable" before the name.
+  await walkTo(pageKeys.shiftTab, new RegExp(`^\\s*(?:clickable\\s+)?${label}\\b`), { max: 2 });
   return recordKeys(pageKeys.enter, { quietFor: 2000 });
 }

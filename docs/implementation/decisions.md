@@ -1923,3 +1923,13 @@ no compatibility. So a client up to 0.16 can't read the status of such a bridge 
 with it, and a start script must drop `--no-mcp` and `--mcp-port`. The major API version stays 1, an
 exception to [the frozen answers](#the-enums-of-api-answers-are-frozen): the new client works with
 older bridges.
+
+## Cancel is a dialog's last button
+
+A dialog of the web UI is `[Confirm] [Cancel]`, on screen and in the tab order, and a question opens
+with the focus on Cancel. NVDA reads an opened modal dialog through, which leaves its browse mode
+cursor on the last thing in it, and `Enter` there presses that, not the focused button. With the
+confirm button last, "Cancel button" followed by `Enter` deleted a session
+([#708](https://github.com/TimoSto/screenreader-speech-capture/issues/708)). Making the focused
+button the one `Enter` reaches needs no workaround in the dialog. Changing the role to
+`alertdialog` or focusing the button again didn't stop the reading.
