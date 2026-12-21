@@ -28,8 +28,6 @@ import type {
   NativeInput,
   PressKeysOptions,
   SetFocusOptions,
-  WindowFocusClick,
-  WindowFocusRecording,
 } from '../../../application/ports/in/native-input.js';
 import type { CallOptions } from '../../../domain/call-options.js';
 import type { BridgeStatus } from '../../../domain/bridge-status.js';
@@ -85,21 +83,6 @@ export class SpeechCaptureFacade implements SpeechCapture, NativeInput, Playwrig
 
   setFocus(page: FocusablePage, options?: SetFocusOptions): Promise<void> {
     return this.#input.setFocus(page, options);
-  }
-
-  focusWindow(geometry: unknown, options?: ClickOptions): Promise<WindowFocusClick> {
-    return this.#input.focusWindow(geometry, options);
-  }
-
-  recordFocusWindow(
-    geometry: unknown,
-    options?: ClickOptions & InputRecordOptions,
-  ): Promise<WindowFocusRecording> {
-    return this.#input.recordFocusWindow(geometry, options);
-  }
-
-  bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
-    return this.#input.bringToFront(page, options);
   }
 
   focusBrowser(target: BrowserTarget, options?: CallOptions): Promise<FocusedWindow> {

@@ -141,22 +141,17 @@ describe('NativeInputService', () => {
     expect(api.calls).toEqual(['focus playwright "sr-focus-abc"']);
   });
 
-  it('bringToFront answers the window, or null when the bridge cannot focus it', async () => {
+  it('setFocus clicks instead where the bridge cannot send input to focus', async () => {
     const { api, service } = setup();
     const page = new FakePage(geometry);
-    api.windows = [{ target: 'playwright', pid: 7, titleOf: () => `${page.title} - Chromium` }];
-    expect(await service.bringToFront(page)).toEqual({
-      title: 'sr-focus-abc - Chromium',
-      pid: 7,
-    });
-    api.windows = [];
-    expect(await service.bringToFront(page)).toBeNull();
+    await service.focusBrowser('playwright').catch(() => undefined); // passes the version check
     api.failures = [httpError(409, 'INPUT_DISABLED', 'not on Windows')];
-    expect(await service.bringToFront(page)).toBeNull();
+    await service.setFocus(page);
+    expect(api.calls.at(-1)).toBe('click left 600,62');
     expect(page.title).toBe('Checkout');
   });
 
-  it('keeps the answer or the error when the page title cannot be restored', async () => {
+  it('keeps the result or the error when the page title cannot be restored', async () => {
     const { api, service } = setup();
     let title = '';
     // A page that closed meanwhile: it takes the marker, then nothing else.
@@ -169,10 +164,10 @@ describe('NativeInputService', () => {
       },
     };
     api.windows = [{ target: 'playwright', pid: 7, titleOf: () => 'sr-focus-abc - Chromium' }];
-    await expect(service.bringToFront(page)).resolves.toMatchObject({ pid: 7 });
+    await expect(service.setFocus(page)).resolves.toBeUndefined();
     title = '';
     api.failures = [httpError(409, 'FOCUS_FAILED', 'refused')];
-    await expect(service.bringToFront(page)).rejects.toMatchObject({ code: 'FOCUS_FAILED' });
+    await expect(service.setFocus(page)).rejects.toMatchObject({ code: 'FOCUS_FAILED' });
   });
 
   it('setFocus does not click when Windows refused: FOCUS_FAILED propagates', async () => {
@@ -344,39 +339,6 @@ describe('cancelling setFocus', () => {
       reason,
     );
     expect(api.calls).toEqual([]);
-  });
-});
-
-describe('focusWindow', () => {
-  // The middle of the top edge, 12 CSS pixels down: inside the title bar.
-  const titleBar = { x: 600, y: 62 };
-
-  it('clicks the middle of the title bar and says where', async () => {
-    const { api, service } = setup();
-    expect(await service.focusWindow(geometry)).toMatchObject({ point: titleBar });
-    expect(api.calls).toEqual(['click left 600,62']);
-  });
-
-  it('refuses what is not a window geometry before sending anything', async () => {
-    const { api, service } = setup();
-    await expect(service.focusWindow({ screenX: 0 })).rejects.toBeInstanceOf(FocusError);
-    await expect(service.recordFocusWindow('nope')).rejects.toBeInstanceOf(FocusError);
-    expect(api.calls).toEqual([]);
-  });
-
-  it('records the speech of the click, with the point', async () => {
-    const { api, clock, service } = setup();
-    clock.at(10, () => api.speak('Chromium'));
-    const recording = await service.recordFocusWindow(geometry);
-    expect(recording).toMatchObject({ point: titleBar, status: 'silent', text: 'Chromium' });
-  });
-
-  it('puts the point on the timeout error, since the click has happened', async () => {
-    const { api, clock, service } = setup();
-    for (let t = 10; t <= 500; t += 10) clock.at(t, () => api.speak('busy'));
-    await expect(
-      service.recordFocusWindow(geometry, { quietFor: 100, timeout: 300 }),
-    ).rejects.toMatchObject({ name: 'SpeechTimeoutError', point: titleBar });
   });
 });
 

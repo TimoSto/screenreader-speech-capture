@@ -29,8 +29,6 @@ import type {
   NativeInput,
   PressKeysOptions,
   SetFocusOptions,
-  WindowFocusClick,
-  WindowFocusRecording,
 } from '../ports/in/native-input.js';
 import type { BridgeApi, CaptureRequest, InputCapture, KeyPress } from '../ports/out/bridge-api.js';
 
@@ -114,24 +112,40 @@ export class NativeInputService implements NativeInput {
     return result;
   }
 
-  async focusWindow(geometry: unknown, options?: ClickOptions): Promise<WindowFocusClick> {
-    const point = titleBarPoint(geometry);
-    return { ...(await this.click(point, options)), point };
-  }
-
-  async recordFocusWindow(
-    geometry: unknown,
-    options?: ClickOptions & InputRecordOptions,
-  ): Promise<WindowFocusRecording> {
-    const point = titleBarPoint(geometry);
-    return { ...(await this.recordClick(point, options)), point };
-  }
-
   async focusBrowser(target: BrowserTarget, options?: CallOptions): Promise<FocusedWindow> {
     return this.#deps.api.focusWindow({ target }, options);
   }
 
-  async bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
+  async setFocus(page: FocusablePage, options: SetFocusOptions = {}): Promise<void> {
+    const { target, reload = false, signal } = options;
+    if (reload && target !== undefined) {
+      throw new TypeError('setFocus takes `target` or `reload`, not both');
+    }
+    if (reload && page.reload === undefined) {
+      throw new TypeError('setFocus with `reload` needs a page with reload()');
+    }
+    if (target === undefined && (await this.#bringToFront(page, { signal }))) {
+      // The browser restores its window's focus, maybe the address bar: move it into the page.
+      await page.bringToFront?.();
+      return;
+    }
+    const geometry = parseWindowGeometry(await page.evaluate(READ_GEOMETRY_SCRIPT));
+    const box = target === undefined ? undefined : await target.boundingBox();
+    if (box === null) {
+      throw new FocusError('The target element has no bounding box: is it visible?');
+    }
+    const point = reload ? contentCornerPoint(geometry) : clickPoint(geometry, box);
+    // The caller may have given up while the page was being read: don't click then.
+    signal?.throwIfAborted();
+    await this.click(point, { signal });
+    if (reload) await page.reload?.();
+  }
+
+  /**
+   * Asks the bridge to bring the page's window to the front, found by a marker put into
+   * `document.title` for a moment. `null` when the bridge can't, so the caller clicks instead.
+   */
+  async #bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
     // Checked before the page's title is changed.
     options?.signal?.throwIfAborted();
     const marker = focusMarker(this.#deps.random());
@@ -149,36 +163,6 @@ export class NativeInputService implements NativeInput {
       await page.evaluate(`document.title = ${title}`).catch(() => undefined);
     }
   }
-
-  async setFocus(page: FocusablePage, options: SetFocusOptions = {}): Promise<void> {
-    const { target, reload = false, signal } = options;
-    if (reload && target !== undefined) {
-      throw new TypeError('setFocus takes `target` or `reload`, not both');
-    }
-    if (reload && page.reload === undefined) {
-      throw new TypeError('setFocus with `reload` needs a page with reload()');
-    }
-    if (target === undefined && (await this.bringToFront(page, { signal }))) {
-      // The browser restores its window's focus, maybe the address bar: move it into the page.
-      await page.bringToFront?.();
-      return;
-    }
-    const geometry = parseWindowGeometry(await page.evaluate(READ_GEOMETRY_SCRIPT));
-    const box = target === undefined ? undefined : await target.boundingBox();
-    if (box === null) {
-      throw new FocusError('The target element has no bounding box: is it visible?');
-    }
-    const point = reload ? contentCornerPoint(geometry) : clickPoint(geometry, box);
-    // The caller may have given up while the page was being read: don't click then.
-    signal?.throwIfAborted();
-    await this.click(point, { signal });
-    if (reload) await page.reload?.();
-  }
-}
-
-/** Where to click a window, from the geometry its page reported, to bring it to the front. */
-function titleBarPoint(geometry: unknown): ScreenPoint {
-  return clickPoint(parseWindowGeometry(geometry));
 }
 
 function keyPress(

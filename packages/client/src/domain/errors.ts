@@ -22,7 +22,7 @@ export class SpeechTimeoutError extends Error {
   readonly startSeq?: number;
   /** From `recordKeys` / `recordClick`: the window the input went to (`InputResult.window`). */
   readonly window?: ForegroundWindow | null;
-  /** From `recordClick` / `recordFocusWindow`: where the click landed. */
+  /** From `recordClick`: where the click landed. */
   readonly point?: ScreenPoint;
 
   constructor(
@@ -59,7 +59,7 @@ export interface SpeechTimeoutDetails {
   hint?: string | null | undefined;
   /** From `recordKeys` / `recordClick`: the window the input went to (`InputResult.window`). */
   window?: ForegroundWindow | null | undefined;
-  /** From `recordClick` / `recordFocusWindow`: where the click landed. */
+  /** From `recordClick`: where the click landed. */
   point?: ScreenPoint | undefined;
 }
 

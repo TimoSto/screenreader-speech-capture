@@ -388,8 +388,7 @@ instead of extending them, so their internals never become public types.
 ### Native input in the client
 
 Native input gets its own in-port, `NativeInput` (`click(point)`, `pressKeys(keys)`,
-`setFocus(page)`, `focusWindow(geometry)` for a browser without a page, the CLI's
-`focus --geometry`), instead of growing `SpeechCapture`: it has a different availability (Windows
+`setFocus(page)`, `focusBrowser(target)`), instead of growing `SpeechCapture`: it has a different availability (Windows
 only, `INPUT_DISABLED`), and users' fakes of `SpeechCapture` shouldn't grow with it. `click` and `pressKeys` work
 in **screen coordinates**. `setFocus` takes a structural `FocusablePage` (`evaluate(expression)`,
 which a Playwright `Page` satisfies) and an optional `FocusTarget` (`boundingBox()`, a `Locator`), so
@@ -399,11 +398,12 @@ which checks the API version of every answer
 ([decision](decisions.md#the-client-checks-the-api-version-on-every-answer)).
 
 The fixture (the `./playwright` subpath, a driving adapter) calls `NativeInput.setFocus`, which
-first asks `bringToFront`
-(the bridge finds the window by a title marker). Where that returns `null`, it reads the window
+first asks the bridge
+to bring the window forward (it finds the window by a title marker). Where it can't, it reads the window
 geometry from the page (see [Native input](../usage/native-input.md)) and clicks: the title bar, a
 target element, or, with `reload` (the fixture), the corner of the page content, after which it
-reloads. That is all in `NativeInputService.setFocus`; the fixture only calls it. Pure domain
+reloads. That is all in `NativeInputService.setFocus`; the fixture only calls it. The CLI's `focus --geometry`, for a browser without a page,
+is a `click` or `recordClick` on the point its adapter computes from the geometry. Pure domain
 functions (`clickPoint(geometry, target?)`, `contentCornerPoint`) do the math, and
 `sessionOwnership` judges whose session is current when a test ends (the fixture words the report),
 so both are unit-tested without a browser or Playwright.

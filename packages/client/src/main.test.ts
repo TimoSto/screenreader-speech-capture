@@ -113,15 +113,6 @@ describe('SpeechCapture', () => {
 describe('SpeechCaptureClient with a signal', () => {
   const reason = new Error('the caller gave up');
   const page = () => new FakePage();
-  const geometry = {
-    screenX: 0,
-    screenY: 0,
-    outerWidth: 800,
-    outerHeight: 600,
-    innerWidth: 800,
-    innerHeight: 500,
-    devicePixelRatio: 1,
-  };
 
   /** Every function that talks to the bridge: a new one has to be added here. */
   const calls: Record<
@@ -148,10 +139,7 @@ describe('SpeechCaptureClient with a signal', () => {
     recordClick: (sr, signal) => sr.recordClick({ x: 1, y: 1 }, { signal }),
     recordKeys: (sr, signal) => sr.recordKeys('h', { signal }),
     setFocus: (sr, signal) => sr.setFocus(page(), { signal }),
-    bringToFront: (sr, signal) => sr.bringToFront(page(), { signal }),
     focusBrowser: (sr, signal) => sr.focusBrowser('playwright', { signal }),
-    focusWindow: (sr, signal) => sr.focusWindow(geometry, { signal }),
-    recordFocusWindow: (sr, signal) => sr.recordFocusWindow(geometry, { signal }),
   };
 
   /** A bridge that never answers. */
