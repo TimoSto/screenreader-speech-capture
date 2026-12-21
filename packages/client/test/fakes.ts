@@ -1,5 +1,11 @@
 import type { CallOptions } from '../src/domain/call-options.js';
-import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
+import {
+  API_LIMITS,
+  isTrimmedLabel,
+  quietDeadline,
+  quietEnd,
+  type MarkerLevel,
+} from '@screenreader-speech-capture/shared/rules';
 import { httpError } from '../src/adapters/out/http/http-error.js';
 import type {
   BridgeApi,
@@ -23,7 +29,6 @@ import type { Session, SessionList, SessionRef, StartedSession } from '../src/do
 import type { SpeechEntry } from '../src/domain/speech-entry.js';
 import { resilientFeed } from '../src/adapters/out/http/resilient-feed.js';
 import type { ConnectionOptions, StreamEvent } from '../src/adapters/out/http/speech-stream.js';
-import type { MarkerLevel } from '@screenreader-speech-capture/shared/rules';
 import { API_VERSION } from '@screenreader-speech-capture/shared';
 import { checkApiVersion } from '../src/domain/api-version.js';
 import { BridgeUnreachableError } from '../src/domain/errors.js';
@@ -179,6 +184,12 @@ class FakeStream {
   }
 }
 
+/** A marker's text, trimmed, or the bridge's 400 for a blank or too long one. */
+function markerLabel(label: string): string {
+  if (isTrimmedLabel(label, API_LIMITS.markerLength)) return label.trim();
+  throw httpError(400, 'INVALID_REQUEST', 'label must not be empty or too long');
+}
+
 const unreachable = () => new BridgeUnreachableError('http://vm:5151');
 
 /**
@@ -196,6 +207,12 @@ export class FakeBridgeApi implements BridgeApi {
   reusesSessionIds = false;
   /** Highest `seq` dropped as if the buffer were full, since the last clear. */
   #droppedUpToSeq = 0;
+  /** The same per session id (`null`: outside sessions), for a session's `truncated`. */
+  readonly #droppedBySession = new Map<number | null, number>();
+  /** When each entry was recorded on `clock`, as the bridge's `receivedTick`. */
+  readonly #ticks = new WeakMap<SpeechEntry, number>();
+  /** The captures following the speech: they get each entry, also one the buffer drops later. */
+  readonly #captureListeners = new Set<(entry: SpeechEntry) => void>();
   /** The window input goes to, as the bridge reports it; `undefined`: it can't tell. */
   inFront: ForegroundWindow | null | undefined;
   /** The client name this fake bridge sees on requests (`X-SR-Speech-Client`). */
@@ -265,13 +282,10 @@ export class FakeBridgeApi implements BridgeApi {
     const failure = this.#fail();
     if (failure) return failure;
     let sessionId: number | undefined;
-    // `active`: the current session, or no filter when none is current (API 1.23).
-    if (session === 'active') sessionId = this.#current?.id;
-    else if (session !== undefined) {
-      sessionId = session === 'current' ? this.#current?.id : session;
-      if (sessionId === undefined || !this.allSessions.some((s) => s.id === sessionId)) {
-        return Promise.reject(httpError(404, 'NOT_FOUND', 'No such session'));
-      }
+    try {
+      sessionId = this.#resolve(session);
+    } catch (error) {
+      return Promise.reject(error as Error);
     }
     // Like the bridge: a `since` above every seq handed out reads from the start.
     const from = query.since > this.#seq ? 0 : query.since;
@@ -281,7 +295,7 @@ export class FakeBridgeApi implements BridgeApi {
     const size = Math.min(query.limit ?? Infinity, this.pageSize);
     return Promise.resolve({
       entries: after.slice(0, size),
-      truncated: this.#foreign(query.since) || query.since < this.#droppedUpToSeq,
+      truncated: this.#foreign(query.since) || query.since < this.#dropped(sessionId),
       hasMore: after.length > size,
     });
   }
@@ -304,18 +318,25 @@ export class FakeBridgeApi implements BridgeApi {
         return Promise.reject(httpError(400, 'INVALID_REQUEST', 'only the current session'));
       }
       this.entries = this.entries.filter((e) => e.sessionId !== id);
+      this.#droppedBySession.delete(id);
       this.emit({ type: 'clear' }, id);
       return Promise.resolve();
     }
     this.entries = [];
-    this.#droppedUpToSeq = 0;
+    this.#forgetDrops();
     this.emit({ type: 'clear' });
     return Promise.resolve();
   }
 
   mark(label: string, level: MarkerLevel = 'info', call?: CallOptions): Promise<SpeechEntry> {
     this.calls.push(`mark ${label}${level === 'info' ? '' : ` level=${level}`}`);
-    return this.#fail(call) ?? Promise.resolve(this.#add('marker', label, level));
+    const failure = this.#fail(call);
+    if (failure) return failure;
+    try {
+      return Promise.resolve(this.#add('marker', markerLabel(label), level));
+    } catch (error) {
+      return Promise.reject(error as Error);
+    }
   }
 
   latestMarker(
@@ -326,14 +347,18 @@ export class FakeBridgeApi implements BridgeApi {
     this.calls.push(`latest marker ${label}${session === undefined ? '' : ` session=${session}`}`);
     const failure = this.#fail(call);
     if (failure) return failure;
-    const sessionId = session === 'current' || session === 'active' ? this.#current?.id : session;
-    if (session === 'current' && sessionId === undefined) {
-      return Promise.reject(httpError(404, 'NOT_FOUND', 'No session is current'));
+    let sessionId: number | undefined;
+    let text: string;
+    try {
+      sessionId = this.#resolve(session);
+      text = markerLabel(label);
+    } catch (error) {
+      return Promise.reject(error as Error);
     }
     const found = this.entries.findLast(
       (e) =>
         e.kind === 'marker' &&
-        e.text === label.trim() &&
+        e.text === text &&
         (sessionId === undefined || e.sessionId === sessionId),
     );
     return Promise.resolve(found ?? null);
@@ -382,13 +407,14 @@ export class FakeBridgeApi implements BridgeApi {
     this.calls.push(`delete ${id}`);
     const failure = this.#fail(call);
     if (failure) return failure;
-    const found = this.allSessions.find((s) => s.id === id);
-    if (!found) {
-      // Already deleted or forgotten: nothing to do. An id never given out is unknown.
-      const firstId = this.reusesSessionIds ? 1 : this.#runStart;
-      if (id >= firstId && id <= this.#lastSessionId) return Promise.resolve();
-      return Promise.reject(httpError(404, 'NOT_FOUND', `Session ${id} does not exist`));
+    try {
+      this.#requireIssued(id);
+    } catch (error) {
+      return Promise.reject(error as Error);
     }
+    const found = this.allSessions.find((s) => s.id === id);
+    // Already deleted or forgotten: nothing to do.
+    if (!found) return Promise.resolve();
     if (found.id === this.#current?.id) {
       return Promise.reject(
         httpError(400, 'INVALID_REQUEST', 'the current session cannot be deleted'),
@@ -396,6 +422,7 @@ export class FakeBridgeApi implements BridgeApi {
     }
     this.allSessions.splice(this.allSessions.indexOf(found), 1);
     this.entries = this.entries.filter((e) => e.sessionId !== id);
+    this.#droppedBySession.delete(id);
     return Promise.resolve();
   }
 
@@ -477,61 +504,81 @@ export class FakeBridgeApi implements BridgeApi {
     request: ClickInput & { capture: CaptureRequest },
     call?: CallOptions,
   ): Promise<InputCapture> {
-    return this.#capture(request.capture, () => this.click(request, call), call);
+    return this.#capture(request.capture, () => this.click(request, call), 0, call);
   }
 
   captureKeys(
     request: KeyPress & { capture: CaptureRequest },
     call?: CallOptions,
   ): Promise<InputCapture> {
-    return this.#capture(request.capture, () => this.pressKeys(request, call), call);
+    const chords = typeof request.keys === 'string' ? 1 : request.keys.length;
+    const pause = (chords - 1) * (request.delayMs ?? API_LIMITS.input.delayMs.default);
+    return this.#capture(request.capture, () => this.pressKeys(request, call), pause, call);
   }
 
   /**
    * Like the bridge: the start before the input, then the speech after it until it paused for
-   * `quietForMs`, none came within `firstWithinMs`, or `timeoutMs` ran out (in 10 ms steps of
-   * virtual time). `settleMs` is only recorded.
+   * `quietForMs`, none came within `firstWithinMs`, or `timeoutMs` ran out, timed by when each
+   * entry was recorded. `truncated` when the buffer dropped speech before the input was all sent;
+   * `delayMs` passes between the chords of a sequence. `settleMs` is only recorded.
    */
   async #capture(
     capture: CaptureRequest,
     send: () => Promise<InputResult>,
+    pause: number,
     call?: CallOptions,
   ): Promise<InputCapture> {
     const clock = this.clock;
     if (!clock) throw new Error('FakeBridgeApi.clock is needed for a capture');
     this.captures.push(capture);
     const limits = API_LIMITS.capture;
-    const {
-      quietForMs = limits.quietForMs.default,
-      firstWithinMs = limits.firstWithinMs.default,
-      timeoutMs = limits.timeoutMs.default,
-    } = capture;
+    const timing = {
+      quietFor: capture.quietForMs ?? limits.quietForMs.default,
+      firstWithin: capture.firstWithinMs ?? limits.firstWithinMs.default,
+      timeout: capture.timeoutMs ?? limits.timeoutMs.default,
+    };
     const head = this.#seq;
     this.#markedSeq = undefined;
     const sent = await send();
     // The bridge reads the start after the input's marker.
     const startSeq = this.#markedSeq ?? head;
+    if (pause > 0) await clock.sleep(pause, call?.signal);
     const start = clock.now();
-    const end = start + timeoutMs;
-    const spoken = () => this.entries.filter((e) => e.seq > startSeq && e.kind === 'speech');
-    let seen = 0;
+
+    const entries: SpeechEntry[] = [];
+    let omitted = 0;
     let last: number | undefined;
-    for (;;) {
-      const count = spoken().length;
-      if (count > seen) {
-        seen = count;
-        last = clock.now();
+    let woken: AbortController | undefined;
+    const hear = (entry: SpeechEntry) => {
+      if (entry.seq <= startSeq || entry.kind !== 'speech') return;
+      const at = this.#ticks.get(entry) ?? start;
+      if (at > quietDeadline(start, timing, last)) return;
+      last = at;
+      if (entries.length < limits.entries) entries.push(entry);
+      else omitted++;
+      woken?.abort();
+    };
+    const truncated = startSeq < this.#droppedUpToSeq;
+    this.entries.forEach(hear);
+    this.#captureListeners.add(hear);
+    try {
+      for (;;) {
+        const wait = quietDeadline(start, timing, last) - clock.now();
+        if (wait <= 0) break;
+        woken = new AbortController();
+        const signals = call?.signal ? [call.signal, woken.signal] : [woken.signal];
+        try {
+          await clock.sleep(wait, AbortSignal.any(signals));
+        } catch {
+          // Woken by speech, to wait for the new deadline.
+          call?.signal?.throwIfAborted();
+        }
       }
-      const deadline = Math.min(
-        last === undefined ? start + firstWithinMs : last + quietForMs,
-        end,
-      );
-      if (clock.now() >= deadline) break;
-      await clock.sleep(Math.min(10, deadline - clock.now()), call?.signal);
+    } finally {
+      this.#captureListeners.delete(hear);
     }
-    const status =
-      last === undefined ? 'no-speech' : last + quietForMs <= end ? 'silent' : 'timeout';
-    return { ...sent, status, startSeq, entries: spoken(), omitted: 0, truncated: false };
+    const status = quietEnd(start, timing, last);
+    return { ...sent, status, startSeq, entries, omitted, truncated };
   }
 
   /** The adapter's own reconnect loop over this fake's connections, so the two can't drift. */
@@ -549,15 +596,13 @@ export class FakeBridgeApi implements BridgeApi {
     // in microtasks only under a virtual clock, and no timer ever gets to end the wait.
     if (this.down) await new Promise((resolve) => setImmediate(resolve));
     await this.#fail();
-    if (session !== undefined && !this.allSessions.some((s) => s.id === session)) {
-      throw httpError(404, 'NOT_FOUND', 'No such session');
-    }
+    if (session !== undefined) this.#requireIssued(session);
     const stream = new FakeStream(session);
     // Like the bridge: a cursor above every seq handed out is a gap, replayed from the start.
     const stale = lastEventId !== null && lastEventId > this.#seq;
     const since = stale ? 0 : lastEventId;
     if (lastEventId === null) stream.push({ type: 'position', seq: this.#seq });
-    if (stale || (since !== null && (this.#foreign(since) || since < this.#droppedUpToSeq))) {
+    if (stale || (since !== null && (this.#foreign(since) || since < this.#dropped(session)))) {
       stream.push({ type: 'truncated' });
     }
     if (since !== null && !this.stalled) {
@@ -609,9 +654,10 @@ export class FakeBridgeApi implements BridgeApi {
 
   /** Drops the oldest `n` entries, as the bridge does when its buffer is full. */
   dropOldest(n: number): void {
-    const dropped = this.entries.splice(0, n);
-    const last = dropped.at(-1);
-    if (last) this.#droppedUpToSeq = last.seq;
+    for (const { seq, sessionId } of this.entries.splice(0, n)) {
+      this.#droppedUpToSeq = seq;
+      this.#droppedBySession.set(sessionId, seq);
+    }
   }
 
   /** Ends every open live feed after the events already sent, with `error` or normally. */
@@ -628,7 +674,7 @@ export class FakeBridgeApi implements BridgeApi {
     this.#runStart += 1000;
     this.#seq = this.#runStart - 1;
     this.entries = [];
-    this.#droppedUpToSeq = 0;
+    this.#forgetDrops();
     this.allSessions.length = 0;
     this.#lastSessionId = this.reusesSessionIds ? 0 : this.#runStart - 1;
     this.#current = undefined;
@@ -638,6 +684,38 @@ export class FakeBridgeApi implements BridgeApi {
   /** A `since` that isn't from this run, as the bridge sees it. */
   #foreign(since: number): boolean {
     return since > 0 && (since < this.#runStart - 1 || since > this.#seq);
+  }
+
+  /** The scope a read is limited to, as the bridge resolves `session` (`undefined`: all). */
+  #resolve(session: SessionRef | undefined): number | undefined {
+    if (session === undefined) return undefined;
+    // `active`: the current session, or no filter when none is current (API 1.23).
+    if (session === 'active') return this.#current?.id;
+    if (session === 'current') {
+      if (!this.#current) throw httpError(404, 'NOT_FOUND', 'No session is current');
+      return this.#current.id;
+    }
+    this.#requireIssued(session);
+    return session;
+  }
+
+  /** As the bridge: any id of this run is known, also a deleted or forgotten session's. */
+  #requireIssued(id: number): void {
+    const firstId = this.reusesSessionIds ? 1 : this.#runStart;
+    if (id < firstId || id > this.#lastSessionId) {
+      throw httpError(404, 'NOT_FOUND', `Session ${id} does not exist`);
+    }
+  }
+
+  /** The highest `seq` dropped from a scope. */
+  #dropped(session: number | undefined): number {
+    if (session === undefined) return this.#droppedUpToSeq;
+    return this.#droppedBySession.get(session) ?? 0;
+  }
+
+  #forgetDrops(): void {
+    this.#droppedUpToSeq = 0;
+    this.#droppedBySession.clear();
   }
 
   /** The `seq` of the last input's marker. */
@@ -656,6 +734,8 @@ export class FakeBridgeApi implements BridgeApi {
       level,
     };
     this.entries.push(entry);
+    this.#ticks.set(entry, this.clock?.now() ?? 0);
+    for (const hear of this.#captureListeners) hear(entry);
     if (this.entries.length > this.maxEntries) {
       this.dropOldest(this.entries.length - this.maxEntries);
     }

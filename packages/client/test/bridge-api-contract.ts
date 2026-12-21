@@ -175,6 +175,21 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       expect(page.truncated).toBe(true);
       expect((await readAll(api.readSpeech({ since: 1 }))).truncated).toBe(false);
     });
+
+    it("says truncated for a session only when the session's own speech was dropped", async () => {
+      const subject = await setup({ maxEntries: 2 });
+      const api = subject.api();
+      await subject.speak('outside');
+      const session = await api.startSession({ name: 'one' });
+      await subject.speak('first', 'second');
+      const read = () => readAll(api.readSpeech({ since: 0, session: session.id }));
+      expect((await read()).truncated).toBe(false);
+      const feed = follow(api, { after: 0, session: session.id });
+      await vi.waitFor(() => expect(feed.heard()).toEqual(['first', 'second']));
+      expect(feed.events.map((e) => e.type)).toEqual(['entry', 'entry']);
+      await subject.speak('third');
+      expect((await read()).truncated).toBe(true);
+    });
   });
 
   describe('a since above every seq', () => {
@@ -236,6 +251,18 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       expect(await api.latestMarker('other')).toBeNull();
       await expect(api.latestMarker('step', 'current')).rejects.toMatchObject(notFound);
     });
+
+    it('trims a label, and refuses a blank or too long one', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      const marker = await api.mark('  step ', 'info');
+      expect(marker.text).toBe('step');
+      expect(await api.latestMarker(' step  ')).toEqual(marker);
+      for (const label of ['  ', 'x'.repeat(1001)]) {
+        await expect(api.mark(label, 'info')).rejects.toMatchObject(invalid);
+        await expect(api.latestMarker(label)).rejects.toMatchObject(invalid);
+      }
+    });
   });
 
   describe('sessions', () => {
@@ -283,6 +310,27 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       const first = await subject.api('agent').startSession({ name: 'audit' });
       const second = await subject.api('worker').startSession({ name: 'test' });
       expect(second.replaced).toMatchObject({ id: first.id, client: 'agent' });
+    });
+
+    it('reads a deleted session as empty, not as unknown', async () => {
+      const subject = await setup();
+      const api = subject.api();
+      const session = await api.startSession({ name: 'one' });
+      await subject.speak('first');
+      await api.endSession();
+      await api.deleteSession(session.id);
+      expect(await readAll(api.readSpeech({ since: 0, session: session.id }))).toEqual({
+        entries: [],
+        truncated: false,
+      });
+      expect(await api.latestMarker('step', session.id)).toBeNull();
+      const feed = follow(api, { after: 0, session: session.id });
+      // Nothing says when the feed is connected: clear until it hears of it.
+      await vi.waitFor(async () => {
+        await api.clear();
+        expect(feed.events).toContainEqual({ type: 'clear' });
+      });
+      expect(feed.heard()).toEqual([]);
     });
 
     it('lists an ended session only while it has entries', async () => {
@@ -510,6 +558,31 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       });
       expect(capture).toMatchObject({ status: 'timeout', omitted: 0, truncated: false });
       expect(texts(capture.entries)).toEqual(['Heading']);
+    });
+
+    it('says truncated when speech the input caused was dropped before it was read', async () => {
+      const subject = await setup({ maxEntries: 2 });
+      // Said between the two keys, so all of it is in the buffer only when the capture starts.
+      subject.afterInput(() => void subject.speak('one', 'two', 'three'));
+      const capture = await subject.api().captureKeys({
+        keys: ['h', 'h'],
+        delayMs: 1000,
+        capture: { quietForMs: 100 },
+      });
+      expect(capture).toMatchObject({ status: 'silent', truncated: true, omitted: 0 });
+      expect(texts(capture.entries)).toEqual(['two', 'three']);
+    });
+
+    it('holds the first entries of a capture, and counts the rest', async () => {
+      const subject = await setup({ maxEntries: 20_000 });
+      const lines = Array.from({ length: 10_002 }, (_, i) => `line ${i}`);
+      subject.afterInput(() => void subject.speak(...lines));
+      const capture = await subject
+        .api()
+        .captureKeys({ keys: 'h', capture: { quietForMs: 500, timeoutMs: 30_000 } });
+      expect(capture).toMatchObject({ status: 'silent', omitted: 2, truncated: false });
+      expect(capture.entries).toHaveLength(10_000);
+      expect(capture.entries.at(-1)?.text).toBe('line 9999');
     });
 
     it('finds no window of a browser that is not running', async () => {
