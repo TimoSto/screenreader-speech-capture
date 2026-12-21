@@ -88,10 +88,15 @@ describe('FsConfigStore', () => {
     expect(warnings).toEqual([]);
   });
 
-  it('rejects an empty file without a .bak', async () => {
+  it('treats an empty file without a .bak like a missing one, and warns', async () => {
     const file = path.join(dir, 'config.json');
     await fs.writeFile(file, '');
-    await expect(new FsConfigStore(file).load()).rejects.toThrow('is not valid JSON');
+    const warnings: string[] = [];
+    const loaded = await new FsConfigStore(file).load((message) => void warnings.push(message));
+    expect(loaded).toBeUndefined();
+    expect(warnings).toEqual([
+      `The config file ${file} is empty: there is no previous version, so it counts as missing`,
+    ]);
   });
 
   it('keeps a broken file as .broken when saving over it, and warns', async () => {
