@@ -51,7 +51,8 @@ How each of them focuses:
 - `speech.setFocus(page)`: the bridge brings the window forward if it started the browser.
   Otherwise the client clicks the title bar.
 - The fixture's own `setFocus()` is `setFocus(page, { reload: true })`. Its fallback is a click on
-  the top-left corner of the page content, then a reload.
+  the top-left corner of the page content, then a reload. `setFocus(otherPage)` of the fixture
+  doesn't reload.
 - An agent runs the CLI's [`focus`](client-cli.md#commands) without options.
   `focus --script` / `--geometry` is the click fallback.
 

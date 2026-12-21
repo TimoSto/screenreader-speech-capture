@@ -69,6 +69,7 @@ export type {
   SpeechCaptureOptions,
   SpeechCaptureWorkerOptions,
   SpeechRecorder,
+  TestSpeech,
   WalkKeys,
   WalkTo,
 } from './adapters/in/playwright/fixture.js';

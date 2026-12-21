@@ -29,6 +29,7 @@ import {
   type SayAtFocus,
   type SetFocus,
   type SpeechRecorder,
+  type TestSpeech,
   type WalkKeys,
   type WalkKeysOptions,
   type WalkStep,
@@ -62,6 +63,7 @@ export const named: [
   ScreenReaderKeys?,
   ScreenReaderName?,
   ScreenReaderCommand?,
+  TestSpeech?,
 ] = [];
 
 // The fixture types a helper takes.
@@ -78,6 +80,7 @@ export async function helper(
   speech: SpeechRecorder,
 ): Promise<void> {
   await setFocus();
+  await setFocus(undefined);
   await speech.record(() => click({ x: 1, y: 1 }));
   await pressKeys('h');
   await recordClick({ x: 1, y: 1 });
@@ -172,4 +175,41 @@ test('walks to a known end', async ({ recordKeys, walkKeys, walkTo }) => {
   expect(lines.length).toBeDefined();
   // @ts-expect-error Without until a walk needs max.
   await walkKeys('Tab', { settle: 100 });
+});
+
+test('passes another page to setFocus', async ({ context, setFocus }) => {
+  await setFocus(await context.newPage());
+});
+
+// What the fixtures are built from, and what would end or wipe the test's session, isn't typed.
+// Never runs: only the type check reads it.
+// A worker option can't be set inside a describe group, so this one is in a function never called.
+export function setsAnInternal(): void {
+  // @ts-expect-error internal
+  test.use({ speechBridgeUrl: '' });
+}
+
+test.describe.skip('internals', () => {
+  // @ts-expect-error internal
+  test('speechClient', ({ speechClient }) => void speechClient);
+  // @ts-expect-error internal
+  test('speechSessions', ({ speechSessions }) => void speechSessions);
+  // @ts-expect-error internal
+  test('speechKeyOptions', ({ speechKeyOptions }) => void speechKeyOptions);
+  // @ts-expect-error internal
+  test('speechRecordKeys', ({ speechRecordKeys }) => void speechRecordKeys);
+  // @ts-expect-error internal
+  test('speechWalks', ({ speechWalks }) => void speechWalks);
+  // @ts-expect-error internal
+  test('speechWalkOptions', ({ speechWalkOptions }) => void speechWalkOptions);
+  test('speech', async ({ speech }) => {
+    // @ts-expect-error the fixture's session
+    await speech.startSession('mine');
+    // @ts-expect-error the fixture's session
+    await speech.endSession();
+    // @ts-expect-error the fixture's session
+    await speech.clear();
+    // @ts-expect-error the fixture's session
+    await speech.deleteSession(1);
+  });
 });

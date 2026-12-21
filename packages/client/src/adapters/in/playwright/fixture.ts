@@ -2,6 +2,7 @@
 // `playwright.ts` wires it to what main.ts builds.
 import {
   test as base,
+  type Page,
   type PlaywrightTestArgs,
   type PlaywrightTestOptions,
   type PlaywrightWorkerArgs,
@@ -198,11 +199,13 @@ export interface NativeInputFixtures {
     options?: ClickOptions & InputRecordOptions,
   ) => Promise<InputRecording>;
   /**
-   * Gives the page's browser window OS-level focus: the bridge brings it to the front
-   * (docs/usage/native-input.md#bringing-the-browser-to-the-front); where it can't, a native
-   * click on the top-left corner of the page content, then a reload of the page.
+   * Gives a page's browser window OS-level focus, by default the test's `page`: the bridge brings it
+   * to the front (docs/usage/native-input.md#bringing-the-browser-to-the-front); where it can't, a
+   * native click. The test's `page` is clicked on the top-left corner of its content and then
+   * reloaded; another page (a popup, a second context) is clicked on its title bar and not
+   * reloaded, so it keeps its state.
    */
-  setFocus: () => Promise<void>;
+  setFocus: (target?: Page) => Promise<void>;
 }
 
 /**
@@ -229,14 +232,28 @@ export type SetFocus = NativeInputFixtures['setFocus'];
 /** What a helper that records with `speech.record` needs of the `speech` fixture. */
 export type SpeechRecorder = Pick<SpeechCapture, 'record'>;
 
-export interface Workers extends SpeechCaptureWorkerOptions {
-  speechBridgeUrl: string;
-}
+/**
+ * The type of the `speech` fixture: the library without what ends, replaces or wipes the session the
+ * fixture keeps for each test. A script that needs those makes a `SpeechCaptureClient` of its own.
+ */
+export type TestSpeech = Omit<
+  SpeechCapture,
+  'startSession' | 'endSession' | 'clear' | 'deleteSession'
+>;
 
 export interface Fixtures extends NativeInputFixtures, SpeechCaptureOptions {
   /** The keys of the screen reader `speechCaptureScreenReader` names. */
   keys: ScreenReaderKeys;
-  speech: SpeechCapture;
+  speech: TestSpeech;
+}
+
+// What the fixtures above are built from. `SpeechCaptureTest` leaves these out, so a test or a
+// fixture of the user's can't ask for them: only the types hide them, their names stay taken.
+interface InternalWorkers {
+  speechBridgeUrl: string;
+}
+
+interface InternalFixtures {
   speechClient: SpeechCapture & NativeInput;
   /** The session of the test and the focus before it, on `speechClient`. */
   speechSessions: TestSessions;
@@ -251,12 +268,12 @@ export interface Fixtures extends NativeInputFixtures, SpeechCaptureOptions {
 
 export type SpeechCaptureTest = TestType<
   PlaywrightTestArgs & PlaywrightTestOptions & Fixtures,
-  PlaywrightWorkerArgs & PlaywrightWorkerOptions & Workers
+  PlaywrightWorkerArgs & PlaywrightWorkerOptions & SpeechCaptureWorkerOptions
 >;
 
 /** Playwright's `test` with the speech capture fixtures. */
 export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
-  return base.extend<Fixtures, Workers>({
+  return base.extend<Fixtures & InternalFixtures, SpeechCaptureWorkerOptions & InternalWorkers>({
     speechCaptureUrl: [undefined, { option: true, scope: 'worker' }],
     speechCaptureExposeNetwork: [undefined, { option: true, scope: 'worker' }],
     speechCaptureAttach: ['always', { option: true }],
@@ -494,11 +511,11 @@ export function speechCaptureTest(deps: FixtureDeps): SpeechCaptureTest {
       });
     },
     setFocus: async ({ speechClient, page, speechCaptureSteps }, use) => {
-      await use(async () => {
-        if (!speechCaptureSteps) return speechClient.setFocus(page, { reload: true });
-        return await base.step(FOCUS_TITLE, () => speechClient.setFocus(page, { reload: true }), {
-          box: true,
-        });
+      await use(async (target = page) => {
+        // Only the test's page is reloaded: another one may hold state a reload loses.
+        const focus = () => speechClient.setFocus(target, { reload: target === page });
+        if (!speechCaptureSteps) return focus();
+        return await base.step(FOCUS_TITLE, focus, { box: true });
       });
     },
 

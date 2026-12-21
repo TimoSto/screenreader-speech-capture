@@ -30,7 +30,7 @@ export const STATE = {
 
 type Opening = Pick<NativeInputFixtures, 'recordKeys'> & {
   page: Page;
-  speech: SpeechCapture;
+  speech: Pick<SpeechCapture, 'mark' | 'waitForOutput'>;
   keys: ScreenReaderKeys;
 };
 
