@@ -108,7 +108,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 {
   "bridge": {
     "version": "0.3.0",
-    "apiVersion": "1.39",
+    "apiVersion": "1.41",
     "state": "ready",
     "startedAt": "2026-11-07T14:00:58.000Z"
   },
@@ -191,9 +191,10 @@ Every error response has the same body:
 | `409` | `INPUT_DISABLED` | Native input endpoint called, but the bridge couldn't load `@jitsi/robotjs`. For `/input/focus` and the keys [numpad Enter and Divide](native-input.md#numpad-keys): not on Windows, or `koffi` couldn't be loaded. |
 | `409` | `FOCUS_FAILED` | `POST /input/focus` found the window, but Windows refused to bring it to the front (a locked desktop, an elevated window in front). Since API 1.21. |
 | `409` | `WRONG_WINDOW` | Keys with an `expectedTarget`, and a window of that browser wasn't in front or the bridge couldn't tell. Part of a sequence may have been sent: `details.sentChords` ([Requiring a target window](native-input.md#requiring-a-target-window)). Since API 1.32. |
+| `409` | `CONFIG_FILE_UNUSABLE` | `PUT /config` can't use the [config file](configuration.md#changing-settings): it can't be read, is not valid JSON, has an invalid setting or can't be written. `message` says why, `details.file` is the file on the bridge's machine, and `details.field` names the setting or section if one in the file is invalid. The same request fails until the cause is fixed. Since API 1.41 (before: `503 SERVICE_UNAVAILABLE`). |
 | `413` | `PAYLOAD_TOO_LARGE` | The JSON body is larger than 1 MiB. `details.field` is `body`. Since API 1.36 (before: `400 INVALID_REQUEST`). |
 | `415` | `UNSUPPORTED_MEDIA_TYPE` | An endpoint that takes a body was called without `content-type: application/json`. `details.field` is `content-type`. Since API 1.36 (before: `400 INVALID_REQUEST`). |
-| `503` | `SERVICE_UNAVAILABLE` | The bridge is shutting down (for example a pending `wait`, or input, of which part [may have been sent](native-input.md#when-the-client-gives-up)), or `PUT /config` can't use the config file: it can't be read or has an invalid setting (since API 1.38), or it can't be written (since API 1.39), and `message` says why (before: `500 INTERNAL`). |
+| `503` | `SERVICE_UNAVAILABLE` | The bridge is shutting down (for example a pending `wait`, or input, of which part [may have been sent](native-input.md#when-the-client-gives-up)). |
 | `500` | `INTERNAL` | Anything else. The bridge log has the details. |
 
 New codes may be added in minor versions. Clients must handle unknown codes as errors of their HTTP
@@ -210,7 +211,7 @@ status.
   [cancel input whose client left](native-input.md#when-the-client-gives-up), 1.31 made the
   input endpoints answer `200` instead of `204` without `capture`, 1.36 answers `415` to a
   body that isn't declared as JSON and `413` to one over 1 MiB, instead of `400`, and 1.38 answers
-  `503` instead of `500` to a `PUT /config` that can't use the config file (1.39 also if it can't write it). 1.40 removed Playwright MCP, and with it `mcp` from the status, the config and the browser targets: a client up to 0.16 refuses that status, so update it with the bridge. So a bridge from 1.25 on answers `400` to a parameter or field
+  `503` instead of `500` to a `PUT /config` that can't use the config file (1.39 also if it can't write it). 1.40 removed Playwright MCP, and with it `mcp` from the status, the config and the browser targets: a client up to 0.16 refuses that status, so update it with the bridge. 1.41 answers `409 CONFIG_FILE_UNUSABLE` instead of `503` to such a `PUT /config`. So a bridge from 1.25 on answers `400` to a parameter or field
   of a later minor version, instead of silently leaving it out. A bridge before 1.25 does leave it
   out: it answers success and does what it would without it (so a `DELETE /speech?session=` before
   1.17 wipes the whole buffer).

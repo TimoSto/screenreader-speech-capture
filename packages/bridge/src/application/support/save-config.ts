@@ -1,17 +1,21 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import {
   LISTEN_HOST_FIELDS,
   applyPatch,
+  assertDistinctPorts,
   configFields,
   mergePatch,
   sameSetting,
   startConfig,
+  validatePatch,
   withUnknownSettings,
   type CheckedConfigPatch,
   type Config,
   type ConfigField,
   type ConfigPatch,
 } from '../../domain/config/index.js';
-import { invalidField } from '../../domain/errors.js';
+import { AppError, invalidField } from '../../domain/errors.js';
+import { ConfigError } from '../ports/in/prepare-config.js';
 import type { ConfigStore } from '../ports/out/config-store.js';
 import type { HostCheck } from '../ports/out/host-check.js';
 import type { ConfigFile } from './read-config-file.js';
@@ -42,6 +46,29 @@ export function warnPinned(
   return free;
 }
 
+/**
+ * `applyPatch`, telling apart who is at fault: two ports that already collide before the patch are
+ * the config file's (a `ConfigError`), unless the patch itself is invalid.
+ */
+function applyToFile(base: Config, patch: unknown, location: string) {
+  try {
+    return applyPatch(base, patch);
+  } catch (error) {
+    validatePatch(patch);
+    try {
+      assertDistinctPorts(base);
+    } catch (cause) {
+      const field = cause instanceof AppError ? cause.details?.field?.toString() : undefined;
+      throw new ConfigError(
+        `Invalid setting in the config file ${location}: ${errorMessage(cause)}`,
+        { cause },
+        field,
+      );
+    }
+    throw error;
+  }
+}
+
 /** Rejects a changed host this machine can't listen on: the next start would fail on it. */
 async function checkHosts(hostCheck: HostCheck, changes: ConfigPatch, base: Config) {
   for (const field of LISTEN_HOST_FIELDS) {
@@ -69,7 +96,7 @@ export async function saveConfigPatch(
   const { store, onWarning, hostCheck } = deps;
   const { file: onDisk, unknown } = current;
   const base = startConfig(onDisk, overrides);
-  const { changes, merged } = applyPatch(base, patch);
+  const { changes, merged } = applyToFile(base, patch, store.location);
   await checkHosts(hostCheck, changes, base);
 
   const saved = configFields(onDisk);

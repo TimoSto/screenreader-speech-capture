@@ -140,7 +140,7 @@ describe('ConfigService', () => {
     store.failSave = true;
 
     await expect(config.update({ buffer: { maxEntries: 5 } })).rejects.toMatchObject({
-      kind: 'unavailable',
+      kind: 'config-file',
       message: 'Cannot write the config file memory:config.json: disk full',
     });
     store.failSave = false;
@@ -232,19 +232,34 @@ describe('ConfigService', () => {
     store.saved = { tcp: { port: -1 } };
 
     await expect(config.update({ playwright: { port: 9000 } })).rejects.toMatchObject({
-      kind: 'unavailable',
+      kind: 'config-file',
       message: expect.stringContaining('tcp.port: must be a whole number') as string,
+      details: { file: 'memory:config.json', field: 'tcp.port' },
     });
     expect(store.saved).toEqual({ tcp: { port: -1 } });
     expect((await config.getSaved()).playwright.port).toBe(3000);
+  });
+
+  it('blames the file for ports that collide in it, unless the patch resolves that', async () => {
+    const { config, store } = setup();
+    store.saved = { tcp: { port: 5151 }, http: { port: 5151 } };
+
+    await expect(config.update({ buffer: { maxEntries: 5 } })).rejects.toMatchObject({
+      kind: 'config-file',
+      details: { file: 'memory:config.json', field: 'http.port' },
+    });
+    await expect(config.update({ tcp: { port: -1 } })).rejects.toMatchObject({ kind: 'invalid' });
+
+    expect((await config.update({ tcp: { port: 4449 } })).tcp.port).toBe(4449);
   });
 
   it('says why when the file cannot be read', async () => {
     const { config, store } = setup();
     store.failLoad = true;
     await expect(config.update({ playwright: { port: 9000 } })).rejects.toMatchObject({
-      kind: 'unavailable',
+      kind: 'config-file',
       message: 'Cannot read the config file memory:config.json: locked',
+      details: { file: 'memory:config.json' },
     });
   });
 
