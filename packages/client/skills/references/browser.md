@@ -34,6 +34,8 @@ npx --no-install playwright cli attach --endpoint="ws://<host>:<port>/playwright
 - Without `launch-options` the browser has no window for the screen reader to read.
 - Then `goto about:blank`, so that there is a page.
 - Every attach starts with a fresh profile, without cookies.
+- The browser resolves addresses on the VM: `localhost` is the VM itself, and `attach` can't tunnel
+  addresses to the user's machine. For a dev server there, ask for an address the VM reaches.
 
 ## What runs without a prompt
 

@@ -289,34 +289,54 @@ More: [Web UI](docs/usage/web-ui.md).
 
 ### AI agents
 
-With [Claude Code](https://claude.com/claude-code), on the machine it runs on:
+With [Claude Code](https://claude.com/claude-code), on the machine it runs on. Everything installs
+globally, so it doesn't matter which folder you start Claude Code in. The bridge's
+[Setup page](docs/usage/web-ui.md#instructions) (`http://<vm-ip>:5151/ui/setup/instructions`) shows
+these commands with the VM's address and Playwright version filled in.
 
-1. In the project folder you start Claude Code in, install the client's CLI
-   (`npm view @screenreader-speech-capture/client version` prints the newest) and point it at the VM,
-   install Playwright with the major and minor version of the bridge's server (`playwright.version` in
-   `screenreader-speech-capture-client status --json`) and install the skills:
+1. Install the client's CLI, pinned (`npm view @screenreader-speech-capture/client version` prints
+   the newest), point it at the VM and check it:
 
    ```bash
-   npm i -g @screenreader-speech-capture/client@<version>
+   npm i -g @screenreader-speech-capture/client@<client-version>
    screenreader-speech-capture-client config set url http://<vm-ip>:5151
-   npm i -g playwright@<version>
+   screenreader-speech-capture-client status
+   ```
+
+2. Install Playwright in the version of the bridge's Playwright server: the `playwright` line of
+   `status` (`1.66.1` above; the major and minor must match). It drives the browser on the VM, so
+   it needs no browser download:
+
+   ```bash
+   npm i -g playwright@<playwright-version>
+   ```
+
+3. Install the skills. `screenreader-testing` is this repo's plugin marketplace; it also installs the
+   `app-dossier` plugin, from npm:
+
+   ```bash
    claude plugin marketplace add TimoSto/screenreader-speech-capture
    claude plugin install screenreader-speech-capture@screenreader-testing
    ```
 
-2. Restart the Claude Code session and ask for a test. The browser runs on the VM, so it must be able to
-   reach the address:
+4. Restart the Claude Code session and ask for a test:
 
    ```text
    /screenreader-speech-capture:screenreader-audit Check the contact form on https://example.com/contact
    ```
 
-   Use a test system: the skills send real keys to the VM and operate the page
-   ([Safety](docs/usage/agents.md#safety)).
+   You need no [dossier](docs/usage/dossiers.md) for this: the skill asks what it needs to know. It
+   checks the setup, asks whether the address is a test system, agrees a short plan with you, and
+   after your yes it presses keys on the VM and writes a report of what NVDA or JAWS said.
+
+Use a test system: the skills send real keys to the VM and operate the page
+([Safety](docs/usage/agents.md#safety)). The browser runs on the VM, so it must reach the
+address: for a dev server on your machine, see
+[Reaching a local dev server](docs/usage/agents.md#reaching-a-local-dev-server).
 
 | Skill | What it does |
 |---|---|
-| [`screenreader-audit`](docs/usage/agents.md#testing-from-a-dossier) | Tests a workflow by keyboard with NVDA or JAWS and reports what was announced |
+| [`screenreader-audit`](docs/usage/agents.md#agent-skills) | Tests a workflow by keyboard with NVDA or JAWS and reports what was announced |
 | [`explorative-screenreader-test`](docs/usage/agents.md#exploring-by-ear-explorative-screenreader-test) | Explores a page by ear when there is no plan yet, and proposes workflows |
 | [`dossier-author`](docs/usage/agents.md#writing-dossiers-dossier-author) | Writes down with you what a page is for and how it is used, for later audits (from the plugin `app-dossier`, installed along) |
 | [`write-playwright-tests`](docs/usage/agents.md#tests-from-an-audit-write-playwright-tests) | Turns a finished audit into Playwright tests |

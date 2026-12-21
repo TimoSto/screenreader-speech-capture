@@ -22,7 +22,7 @@ that order; the [Glossary](usage/glossary.md) explains the terms.
 | [Example tests](../examples/playwright) | A runnable Playwright project with the fixture |
 | [Native input](usage/native-input.md) | Real clicks and key presses: when Playwright input isn't enough |
 | [Remote Playwright](usage/playwright-server.md) | The Playwright server run by the bridge |
-| [Agents](usage/agents.md) | Agent loop with the CLI, agent skills (partly planned) |
+| [Agents](usage/agents.md) | Setup, reaching a local dev server, the agent loop with the CLI, the agent skills (subagents planned) |
 | [App dossiers](usage/dossiers.md) | What the skills know about an app, how they use it, and what stays on your machine |
 | [Web UI](usage/web-ui.md) | Sessions, live log, settings (partly planned), setup page, actions (planned) |
 | [Configuration](usage/configuration.md) | CLI flags, environment variables, config file |
