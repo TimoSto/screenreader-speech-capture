@@ -8,6 +8,11 @@ read-only: true
 Someone who doesn't need the languages folds the top bar's options away. Start at the top of the page
 with the options shown.
 
+## Setup and reset
+
+- **Needs:** the options in the top bar are shown. The page remembers when they are hidden (source:
+  visible UI).
+
 ## Steps
 
 1. Go to the button "Hide Options" (route: next button; Tab route: next control from the top). The options are

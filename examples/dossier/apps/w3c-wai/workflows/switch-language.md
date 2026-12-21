@@ -8,6 +8,11 @@ read-only: true
 A French-speaking reader switches the language. Start at the top of the English page with the options
 shown.
 
+## Setup and reset
+
+- **Needs:** the options in the top bar are shown. The page remembers when they are hidden (source:
+  visible UI).
+
 ## Steps
 
 1. Go to "Français" in the top bar (source: visible UI).
