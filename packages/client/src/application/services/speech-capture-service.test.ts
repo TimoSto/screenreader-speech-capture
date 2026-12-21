@@ -677,6 +677,47 @@ describe('record', () => {
     expect(recorded).not.toContain('before');
     expect(sr.cursor()).toBe(0);
   });
+
+  /** Says `text` once, when the buffer is read from `since`: after the silence was confirmed. */
+  const speakOnReadFrom = (api: FakeBridgeApi, since: number, text: string) => {
+    const list = api.listPage.bind(api);
+    let said = false;
+    api.listPage = (query) => {
+      if (query.since === since && !said) {
+        said = true;
+        api.speak(text);
+      }
+      return list(query);
+    };
+  };
+
+  it('leaves out speech that came after its verdict, for the next wait', async () => {
+    const { api, clock, sr } = setup();
+    api.speak('before');
+    // A tick at 1 ms lets the feed hand over 'during' first (see 'counts speech while fn ran'), so
+    // the silence is confirmed by a read from seq 2, and only the recording reads from its start.
+    clock.at(1, () => undefined);
+    speakOnReadFrom(api, 1, 'late');
+    const recording = await sr.record(() => api.speak('during'));
+    expect(texts(recording.entries)).toEqual(['during']);
+    expect(recording.text).toBe('during');
+    expect(sr.cursor()).toBe(2);
+    expect((await sr.waitForOutput('late', { timeout: 0 })).seq).toBe(3);
+  });
+
+  it('rejects with only the speech its verdict saw when the speech does not pause', async () => {
+    const { api, clock, sr } = setup();
+    api.speak('before');
+    for (let t = 100; t <= 1000; t += 100) clock.at(t, () => api.speak(`tick ${t}`));
+    speakOnReadFrom(api, 1, 'late');
+    const error = await sr
+      .record(() => api.speak('during'), { quietFor: 300, timeout: 1000 })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SpeechTimeoutError);
+    const recorded = texts((error as SpeechTimeoutError).entries);
+    expect(recorded.at(-1)).toBe('tick 1000');
+    expect(recorded).not.toContain('late');
+  });
 });
 
 describe('bridge not observable', () => {

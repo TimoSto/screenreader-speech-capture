@@ -210,7 +210,9 @@ differ). Two differences are intended:
   reaches it.
 - **Speech found after the deadline.** The bridge leaves it out of the capture: it knows when it
   received it. The client doesn't, so it counts speech that only its closing read of the buffer
-  finds from the time of that read.
+  finds from the time of that read. The recording ends with that read: what the client reads after
+  it is left out and stays behind the cursor, as the bridge leaves out speech after the deadline
+  ([#969](https://github.com/TimoSto/screenreader-speech-capture/issues/969)).
 
 ## Recordings consume their speech
 
