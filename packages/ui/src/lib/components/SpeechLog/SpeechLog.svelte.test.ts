@@ -109,7 +109,8 @@ describe('SpeechLog', () => {
 
   it('hides the rows, not the log itself, from a screen reader on its own machine', async () => {
     await render(SpeechLog, props({ local: true }));
-    expect(page.getByRole('region', { name: 'Speech log' }).elements()).toHaveLength(1);
+    // An application, so a screen reader passes the arrow keys on to it.
+    expect(page.getByRole('application', { name: 'Speech log' }).elements()).toHaveLength(1);
     const scroll = document.querySelector('.scroll')!;
     expect(scroll.closest('[aria-hidden="true"]')).toBeNull();
     expect(scroll.querySelector('[aria-hidden="true"] table')).not.toBeNull();

@@ -60,6 +60,7 @@ const hiddenMonitor: PageStructure = {
     'Log actions',
     'Add marker',
     'Clear speech',
+    'Speech log',
   ],
   tabStops: [
     { role: 'button', name: 'Collapse sessions', say: [STATE.expanded] },
@@ -75,7 +76,7 @@ const hiddenMonitor: PageStructure = {
     { role: 'button', name: 'Add marker' },
     { role: 'button', name: 'Clear speech' },
     // The log itself, to scroll it: none of its rows.
-    { role: 'region', name: 'Speech log' },
+    { role: 'application', name: 'Speech log' },
   ],
   elements: {
     links: [...railLinks('Monitor'), { name: 'Accessibility statement: what you can do instead' }],
@@ -128,7 +129,7 @@ withRow(
     const clicked = await speech.record(() => row.click(), ANNOUNCEMENT);
     expect(clicked).not.toSay({ words: ROW });
     // The click focuses the log itself, which says nothing of its rows.
-    await expect(page.getByRole('region', { name: 'Speech log' })).toBeFocused();
+    await expect(page.getByRole('application', { name: 'Speech log' })).toBeFocused();
   },
 );
 

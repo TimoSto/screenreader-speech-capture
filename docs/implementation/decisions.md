@@ -996,10 +996,13 @@ the log (`Records outside sessions`, `#<seq>` cells). `aria-live="off"`
 isn't enough: JAWS still reads changes inside a focused region. The bridge's UI handler sets `x-sr-bridge-local: 1` on a request whose peer
 address is loopback or one of the machine's own interface addresses (a page opened on the VM through its LAN IP comes from that IP, not from loopback) and removes the header from every other one (so a client can't send it); the BFF's
 `hooks.server.ts` turns it into `locals.local`, and `SpeechLog` then marks what is inside its scroll
-area `aria-hidden`; a warning banner above the log says why. The scroll area stays a named region and
+area `aria-hidden`; a warning banner above the log says why. The scroll area stays named and
 a tab stop, so the keyboard can scroll it ([#988](https://github.com/TimoSto/screenreader-speech-capture/issues/988)). The
 `aria-hidden` is on a wrapper inside it, not on the scroll area: a focused element is read despite
-`aria-hidden`. Focusing it records its name once, which can't loop. There is no grid keyboard pattern
+`aria-hidden`. Focusing it records its name once, which can't loop. It is `role="application"`
+there, not a region: in browse mode NVDA keeps the arrow keys and speaks at every press ("blank"),
+and each of those is a new row. On an application it switches to focus mode by itself, so the keys
+scroll in silence. With its rows hidden there is nothing to read in browse mode. There is no grid keyboard pattern
 for the rows, here or remotely: a focused row or cell would be read and recorded on every arrow
 press, and elsewhere the native table already gives a screen reader table navigation, which
 `role="grid"` would replace with keys the UI had to build for rows that have nothing to activate.
