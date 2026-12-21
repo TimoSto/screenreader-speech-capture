@@ -65,6 +65,18 @@ describe('NavRail', () => {
     }
   });
 
+  it('links to the accessibility statement in a new tab, after the pages', async () => {
+    const statementUrl = 'https://example.test/ACCESSIBILITY.md';
+    await render(NavRail, { items, currentPath: '/ui', statementUrl });
+    const statement = link('Accessibility statement');
+    await expect.element(statement).toHaveAttribute('href', statementUrl);
+    await expect.element(statement).toHaveAttribute('target', '_blank');
+    // Starts with what is shown, for voice control.
+    expect(statement.element().textContent).toContain('Accessibility');
+    for (let index = 0; index <= items.length; index++) await userEvent.tab();
+    await expect.element(statement).toHaveFocus();
+  });
+
   it('moves between the links with the arrow keys', async () => {
     await render(NavRail, { items, currentPath: '/ui' });
     await userEvent.tab();
@@ -168,7 +180,11 @@ describe('NavRail', () => {
     root.style.setProperty('--app-rail-width', '80px');
     root.style.setProperty('--md-sys-typescale-label-medium-size', '0.75rem');
     try {
-      await render(NavRail, { items, currentPath: '/ui' });
+      await render(NavRail, {
+        items,
+        currentPath: '/ui',
+        statementUrl: 'https://example.test/ACCESSIBILITY.md',
+      });
       for (const element of page.getByRole('link').elements()) {
         const label = element.querySelector<HTMLElement>('.label')!;
         const outer = element.getBoundingClientRect();
@@ -186,7 +202,11 @@ describe('NavRail', () => {
 
 describe('NavRail accessibility', () => {
   it('has no axe violations', async () => {
-    const { container } = await render(NavRail, { items, currentPath: '/ui' });
+    const { container } = await render(NavRail, {
+      items,
+      currentPath: '/ui',
+      statementUrl: 'https://example.test/ACCESSIBILITY.md',
+    });
     await expectNoAxeViolations(container);
   });
 });

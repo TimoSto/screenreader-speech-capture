@@ -24,6 +24,7 @@
     sessions: sessionsStore,
     speech: speechStore,
     sessionsPane: sessionsPaneStore,
+    status: statusStore,
   } = appStores();
 
   // The list the load read (`+page.server.ts`), already while rendering: the stores are per
@@ -101,7 +102,7 @@
   </div>
   <div class="log">
     {#if data.local}
-      <LoopbackBanner />
+      <LoopbackBanner version={statusStore.status?.bridge.version ?? null} />
     {/if}
     <div class="log-body">
       <SpeechLog

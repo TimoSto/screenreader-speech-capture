@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StatusDto } from '@screenreader-speech-capture/shared';
 import { statusWith } from '../../test/status.js';
-import { deriveCheckRows, docsUrl, type CheckRowId } from './setup.js';
+import { deriveCheckRows, docsUrl, repoFileUrl, type CheckRowId } from './setup.js';
 
 const row = (status: StatusDto, id: CheckRowId) =>
   deriveCheckRows(status).find((candidate) => candidate.id === id)!;
@@ -16,6 +16,14 @@ describe('docsUrl', () => {
   it.each(['0.0.0-dev', '0.1.0-preview.0', null])('reads main for %s', (version) => {
     expect(docsUrl(version, 'usage/web-ui.md')).toBe(
       'https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/web-ui.md',
+    );
+  });
+});
+
+describe('repoFileUrl', () => {
+  it('reads a file outside the docs at the release tag', () => {
+    expect(repoFileUrl('0.9.0', 'ACCESSIBILITY.md')).toBe(
+      'https://github.com/TimoSto/screenreader-speech-capture/blob/@screenreader-speech-capture/bridge@0.9.0/ACCESSIBILITY.md',
     );
   });
 });
