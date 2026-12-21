@@ -2,7 +2,7 @@
 // trouble or take the bridge away on demand.
 import type { ServiceStatusDto } from '@screenreader-speech-capture/shared';
 import type { Page } from '@playwright/test';
-import type { RecordKeys, SpeechRecorder } from '@screenreader-speech-capture/client/playwright';
+import type { ScreenReader, SpeechRecorder } from '@screenreader-speech-capture/client/playwright';
 import type { StubBridge } from '../../support/stub-bridge.js';
 import { expect, openAndListen, PAGE_LOAD, stubbedTest as test } from '../harness/fixtures.js';
 import { railLink } from '../harness/shell.js';
@@ -26,7 +26,7 @@ const refresh = (page: Page) => page.getByRole('button', { name: 'Refresh status
 async function changePage(
   page: Page,
   speech: SpeechRecorder,
-  recordKeys: RecordKeys,
+  recordKeys: ScreenReader['recordKeys'],
   name: string,
 ) {
   await speech.record(() => railLink(page, name).focus());
@@ -37,10 +37,8 @@ async function changePage(
 
 test('each chip is read once, with name, version and state', async ({
   page,
-  speech,
-  recordKeys,
   stub,
-  keys,
+  screenReader: { speech, recordKeys, keys },
 }) => {
   const chips = services(stub, 'running');
   await openAndListen(page, speech, './');
@@ -52,9 +50,8 @@ test('each chip is read once, with name, version and state', async ({
 
 test('while all is well, loading and changing pages say nothing about the status', async ({
   page,
-  speech,
-  recordKeys,
   stub,
+  screenReader: { speech, recordKeys },
 }) => {
   const chips = services(stub, 'running');
   // Loading reads the page, chips included: each once, and nothing more of the status.
@@ -70,9 +67,8 @@ test('while all is well, loading and changing pages say nothing about the status
 
 test('a crashed or failed service is announced once, and not again on the next page', async ({
   page,
-  speech,
-  recordKeys,
   stub,
+  screenReader: { speech, recordKeys },
 }) => {
   const chips = services(stub, 'crashed');
   const loaded = await openAndListen(page, speech, './');
@@ -86,9 +82,8 @@ test('a crashed or failed service is announced once, and not again on the next p
 
 test('an unreachable bridge is announced, and not again on the next page', async ({
   page,
-  speech,
-  recordKeys,
   stub,
+  screenReader: { speech, recordKeys },
 }) => {
   stub.down();
   // The page's own messages say it while it loads ("The bridge is not reachable."); the header
@@ -109,9 +104,8 @@ test('an unreachable bridge is announced, and not again on the next page', async
 
 test('Refresh status says its name; a retry that fails is announced', async ({
   page,
-  speech,
-  recordKeys,
   stub,
+  screenReader: { speech, recordKeys },
 }) => {
   stub.down();
   await openAndListen(page, speech, './');
@@ -128,9 +122,8 @@ test('Refresh status says its name; a retry that fails is announced', async ({
 
 test("a retry that succeeds is announced, and the focus isn't lost", async ({
   page,
-  speech,
-  recordKeys,
   stub,
+  screenReader: { speech, recordKeys },
 }) => {
   stub.down();
   await openAndListen(page, speech, './');

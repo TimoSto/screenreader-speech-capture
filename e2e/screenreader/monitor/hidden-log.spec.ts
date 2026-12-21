@@ -101,13 +101,16 @@ const withRow = localTest.extend<{ row: void }>({
   ],
 });
 
-withRow('the warning that the log is hidden is read before the log', async ({ page, speech }) => {
-  const loaded = await openAndListen(page, speech);
-  await expect(page.getByRole('note')).toContainText(WARNING);
-  await expect(logRows(page).filter({ hasText: ROW })).toBeVisible();
-  expect(loaded).toSayInOrder([{ words: WARNING }, { words: 'Log actions' }]);
-  expect(loaded).not.toSay({ words: ROW });
-});
+withRow(
+  'the warning that the log is hidden is read before the log',
+  async ({ page, screenReader: { speech } }) => {
+    const loaded = await openAndListen(page, speech);
+    await expect(page.getByRole('note')).toContainText(WARNING);
+    await expect(logRows(page).filter({ hasText: ROW })).toBeVisible();
+    expect(loaded).toSayInOrder([{ words: WARNING }, { words: 'Log actions' }]);
+    expect(loaded).not.toSay({ words: ROW });
+  },
+);
 
 withRow(
   'reading the whole page gives no row of the log, and the warning',
@@ -118,7 +121,7 @@ withRow('the elements list has no row of the log', namesElements(hiddenMonitor))
 
 withRow(
   'the table keys find no table, and a click on a row says nothing of it',
-  async ({ page, speech, recordKeys, keys }) => {
+  async ({ page, screenReader: { speech, recordKeys, keys } }) => {
     await openAndListen(page, speech);
 
     await recordKeys(keys.top);
@@ -135,7 +138,7 @@ withRow(
 
 localTest(
   'the toolbar adds a marker, and the sessions list shows another log',
-  async ({ page, speech, bridge, recordKeys, walkTo, keys }) => {
+  async ({ page, bridge, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     await sayLines(bridge, ['a line outside']);
     const session = await startSession(bridge, 'checkout test');
     await sayLines(bridge, ['a line of the checkout test']);
@@ -179,16 +182,19 @@ localTest(
 
 // No feedback loop: with the Monitor open and idle, the screen reader falls silent and the log
 // stops growing.
-installedTest('no feedback loop with the Monitor open and idle', async ({ page, speech }) => {
-  // The UI the VM's bridge serves itself: reading it is recorded by the same bridge.
-  await openAndListen(page, speech);
-  await expect(page.getByRole('note')).toContainText(WARNING);
-  const rows = await logRows(page).count();
+installedTest(
+  'no feedback loop with the Monitor open and idle',
+  async ({ page, screenReader: { speech } }) => {
+    // The UI the VM's bridge serves itself: reading it is recorded by the same bridge.
+    await openAndListen(page, speech);
+    await expect(page.getByRole('note')).toContainText(WARNING);
+    const rows = await logRows(page).count();
 
-  const idle = await speech.record(() => page.waitForTimeout(5000), {
-    firstWithin: 6000,
-    quietFor: 1500,
-  });
-  expect(idle.text).toBe('');
-  expect(await logRows(page).count()).toBe(rows);
-});
+    const idle = await speech.record(() => page.waitForTimeout(5000), {
+      firstWithin: 6000,
+      quietFor: 1500,
+    });
+    expect(idle.text).toBe('');
+    expect(await logRows(page).count()).toBe(rows);
+  },
+);

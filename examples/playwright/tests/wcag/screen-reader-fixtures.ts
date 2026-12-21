@@ -1,11 +1,6 @@
 // What the tests that walk a real page with screen reader keys share.
 import type { Page } from '@playwright/test';
-import type {
-  NativeInputFixtures,
-  RecordDefaults,
-  ScreenReaderKeys,
-  SpeechCapture,
-} from '@screenreader-speech-capture/client/playwright';
+import type { RecordDefaults, ScreenReader } from '@screenreader-speech-capture/client/playwright';
 
 /** The times of a step that loads a page, such as `Enter` on a link: it is read with pauses. */
 export const PAGE_LOAD = {
@@ -28,10 +23,9 @@ export const STATE = {
   french: { words: 'French' },
 } as const;
 
-type Opening = Pick<NativeInputFixtures, 'recordKeys'> & {
+type Opening = Pick<ScreenReader, 'recordKeys' | 'keys'> & {
   page: Page;
-  speech: Pick<SpeechCapture, 'mark' | 'waitForOutput'>;
-  keys: ScreenReaderKeys;
+  speech: Pick<ScreenReader['speech'], 'mark' | 'waitForOutput'>;
 };
 
 /**

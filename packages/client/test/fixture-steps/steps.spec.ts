@@ -2,7 +2,7 @@
 // (docs/usage/client.md#steps-in-the-report) and its default timings
 // (docs/usage/client.md#default-timings). A fake client and a fake `page` stand in for the bridge and
 // the browser. A line marked `// step:<name>` is where the test expects a step's location.
-import { expect } from '@playwright/test';
+import { expect, mergeTests, test as base, type Page } from '@playwright/test';
 import { speechCaptureTest } from '../../src/adapters/in/playwright/fixture.js';
 import { createKeyWalks, createTestSessions } from '../../src/main.js';
 
@@ -58,14 +58,29 @@ const speech = speechCaptureTest({
   warn: () => {},
 });
 
-const test = speech.extend({
-  // No browser: nothing has focus.
+/** A page whose focused element is a textbox named `name`, as far as the fixture reads it. */
+function fakePage(name: string) {
+  const page = {
+    closed: false,
+    isClosed: () => page.closed,
+    locator: () => ({
+      last: () => ({
+        count: () => Promise.resolve(1),
+        ariaSnapshot: () => Promise.resolve(`- textbox "${name}"`),
+      }),
+    }),
+  };
+  return page;
+}
+
+// No browser: the fake `page` is under the fixture's override, as Playwright's own is.
+const underneath = base.extend({
   // eslint-disable-next-line no-empty-pattern -- Playwright reads the dependencies from the pattern
   page: async ({}, use) => {
-    const element = { count: () => Promise.resolve(0), ariaSnapshot: () => Promise.resolve('') };
-    await use({ locator: () => ({ last: () => element }) } as never);
+    await use(fakePage('test page') as never);
   },
 });
+const test = mergeTests(underneath, speech);
 
 test.use({
   speechCaptureFocus: false,
@@ -79,13 +94,8 @@ test.beforeEach(() => {
 });
 
 test('steps', async ({
-  recordKeys,
-  recordClick,
-  walkKeys,
-  walkTo,
-  expectWalk,
-  sayAtFocus,
-  setFocus,
+  page: _page,
+  screenReader: { recordKeys, recordClick, walkKeys, walkTo, expectWalk, sayAtFocus, setFocus },
 }) => {
   await setFocus();
   await recordKeys(['h', 'h']); // step:press
@@ -96,12 +106,12 @@ test('steps', async ({
   await sayAtFocus('Insert+Tab said'); // step:sayAtFocus
 });
 
-test('a failed walk', async ({ expectWalk }) => {
+test('a failed walk', async ({ screenReader: { expectWalk } }) => {
   test.fail();
   await expectWalk('Tab', [{ say: 'Name' }, { say: 'Cancel' }]); // step:failedWalk
 });
 
-test('a press that throws', async ({ recordKeys }) => {
+test('a press that throws', async ({ screenReader: { recordKeys } }) => {
   test.fail();
   await recordKeys('boom'); // step:failedPress
 });
@@ -109,7 +119,7 @@ test('a press that throws', async ({ recordKeys }) => {
 test.describe('without steps', () => {
   test.use({ speechCaptureSteps: false });
 
-  test('no steps', async ({ recordKeys, walkTo, setFocus }) => {
+  test('no steps', async ({ page: _page, screenReader: { recordKeys, walkTo, setFocus } }) => {
     await setFocus();
     await recordKeys('h');
     await walkTo('Tab', 'Save');
@@ -119,7 +129,7 @@ test.describe('without steps', () => {
 test.describe('with default timings', () => {
   test.use({ speechCaptureRecordDefaults: { firstWithin: 5000, quietFor: 1500 } });
 
-  test('defaults', async ({ recordKeys, recordClick, walkKeys, speech }) => {
+  test('defaults', async ({ screenReader: { recordKeys, recordClick, walkKeys, speech } }) => {
     await recordKeys('h');
     await recordKeys('h', { quietFor: 300, firstWithin: undefined });
     await recordClick({ x: 1, y: 1 });
@@ -134,4 +144,35 @@ test.describe('with default timings', () => {
       { call: 'record', options: {} },
     ]);
   });
+});
+
+const focusedIn = (steps: { focused?: { name: string } | undefined }[]) =>
+  steps.map((step) => step.focused?.name);
+
+test("walks report the current page's focused element", async ({ page: _page, screenReader }) => {
+  const { walkKeys, setFocus } = screenReader;
+  const popup = fakePage('popup');
+  const other = fakePage('other') as unknown as Page;
+  expect(focusedIn(await walkKeys('Tab', { max: 1 }))).toEqual(['test page']);
+  expect(focusedIn(await walkKeys('Tab', { max: 1, page: other }))).toEqual(['other']);
+  await setFocus(popup as unknown as Page);
+  expect(focusedIn(await walkKeys('Tab', { max: 1 }))).toEqual(['popup']);
+  popup.closed = true;
+  expect(focusedIn(await walkKeys('Tab', { max: 1 }))).toEqual(['test page']);
+});
+
+test('without `page` there is nothing to focus', async ({ screenReader }) => {
+  expect(focusedIn(await screenReader.walkKeys('Tab', { max: 1 }))).toEqual([undefined]);
+  await expect(screenReader.setFocus()).rejects.toThrow('has no page');
+});
+
+// A sign-in that opens a page of its own on top of the fixture's `page`.
+test.extend({
+  page: async ({ page: _page, screenReader }, use) => {
+    const signedIn = fakePage('signed in') as unknown as Page;
+    await screenReader.setFocus(signedIn);
+    await use(signedIn);
+  },
+})('a page override that uses screenReader', async ({ page: _page, screenReader }) => {
+  expect(focusedIn(await screenReader.walkKeys('Tab', { max: 1 }))).toEqual(['signed in']);
 });

@@ -28,7 +28,10 @@ function tabToButton(keys: Keys, name: SayPattern) {
 
 // Start a session opens a dialog that says its title and focuses the name; both fields are read
 // with their help.
-test('the Start a session dialog', async ({ page, speech, recordKeys, walkTo, keys }) => {
+test('the Start a session dialog', async ({
+  page,
+  screenReader: { speech, recordKeys, walkTo, keys },
+}) => {
   await openAndListen(page, speech);
   await tabToButton({ recordKeys, walkTo, keys }, { words: 'Start a session' });
 
@@ -51,11 +54,8 @@ test('the Start a session dialog', async ({ page, speech, recordKeys, walkTo, ke
 
 test('an empty name is heard, and no session starts', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech);
   await tabToButton({ recordKeys, walkTo, keys }, { words: 'Start a session' });
@@ -71,7 +71,7 @@ test('an empty name is heard, and no session starts', async ({
 
 stubbedTest(
   'a refusal of the bridge is heard, and the dialog keeps the name',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     const message = 'The bridge is shutting down';
     stub.refuse('POST /sessions', 'SERVICE_UNAVAILABLE', message);
     await openAndListen(page, speech, './');
@@ -88,7 +88,11 @@ stubbedTest(
 );
 
 // After the start the focus is on End session with its number, and the session is in the list.
-test('after starting a session', async ({ page, speech, bridge, recordKeys, walkTo, keys }) => {
+test('after starting a session', async ({
+  page,
+  bridge,
+  screenReader: { speech, recordKeys, walkTo, keys },
+}) => {
   await openAndListen(page, speech);
   await tabToButton({ recordKeys, walkTo, keys }, { words: 'Start a session' });
   await openDialog({ recordKeys, walkTo, keys }, page);
@@ -113,11 +117,8 @@ test('after starting a session', async ({ page, speech, bridge, recordKeys, walk
 
 test('ending asks with title and consequence; afterwards the focus is on Start a session', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   const session = await liveSessionWithEntry(bridge);
   await openAndListen(page, speech);
@@ -137,11 +138,8 @@ test('ending asks with title and consequence; afterwards the focus is on Start a
 // Ending a session without entries asks to drop it; afterwards the focus is on Start a session.
 test('ending a session without entries', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   const session = await startSession(bridge, 'empty test');
   await openAndListen(page, speech);
@@ -161,11 +159,8 @@ test('ending a session without entries', async ({
 // is not read.
 test('Escape and Cancel in the start dialog', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech);
   await tabToButton({ recordKeys, walkTo, keys }, { words: 'Start a session' });
@@ -199,11 +194,8 @@ test('Escape and Cancel in the start dialog', async ({
 
 test('Escape and Cancel close the end dialog, end nothing and return the focus', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   const session = await liveSessionWithEntry(bridge);
   await openAndListen(page, speech);

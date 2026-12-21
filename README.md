@@ -47,7 +47,7 @@ An example capture looks like this:
 
 | | For | What you do |
 |---|---|---|
-| **[Playwright tests](#playwright-tests)** | Regression tests, CI | Check the speech with a fixture: `speech.record(() => button.focus())` |
+| **[Playwright tests](#playwright-tests)** | Regression tests, CI | Check the speech with a fixture: `screenReader.speech.record(() => button.focus())` |
 | **[Web UI](#web-ui)** | Trying a page by hand, watching a run | Use a page on the Windows machine and read what the screen reader says, live |
 | **[AI agents](#ai-agents)** | Audits, exploring a page, writing tests | Ask Claude Code: its skills operate the page with NVDA or JAWS and report what was announced |
 
@@ -226,7 +226,7 @@ On the machine that runs the tests:
 
    const html = '<!doctype html><title>Demo</title><button>Send order</button>';
 
-   test('the button is announced', async ({ page, speech }) => {
+   test('the button is announced', async ({ page, screenReader: { speech } }) => {
      // The screen reader reads the page after it has loaded: record that as a step of its own,
      // or that speech can satisfy the next assertion.
      const url = `data:text/html,${encodeURIComponent(html)}`;

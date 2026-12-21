@@ -6,11 +6,9 @@ import { expect, installedTest, openAndListen, stubbedTest, test } from './harne
 
 test('the screen reader reads the UI in front of a second bridge', async ({
   page,
-  speech,
-  recordKeys,
   bridge,
   speechLog,
-  keys,
+  screenReader: { speech, recordKeys, keys },
 }) => {
   // The UI is reachable from the network: its bridge must not type here.
   const { input } = await getStatus(bridge);
@@ -28,7 +26,7 @@ test('the screen reader reads the UI in front of a second bridge', async ({
 
 stubbedTest(
   'the screen reader reads the UI in front of the stub',
-  async ({ page, speech, recordKeys, stub, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, keys } }) => {
     stub.say('a line of the stub');
 
     await openAndListen(page, speech);
@@ -41,7 +39,7 @@ stubbedTest(
 
 installedTest(
   'the screen reader reads the UI installed on the VM',
-  async ({ page, speech, recordKeys, keys }) => {
+  async ({ page, screenReader: { speech, recordKeys, keys } }) => {
     await openAndListen(page, speech);
     // By role: the log below repeats what the screen reader read, the banner's text included.
     await expect(page.getByRole('note')).toContainText(

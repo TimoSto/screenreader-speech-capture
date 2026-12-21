@@ -21,8 +21,7 @@ const pageUrl = `data:text/html;charset=utf-8,${encodeURIComponent(signIn)}`;
 
 test('Tab from Email reaches each control of the sign-in form, by name', async ({
   page,
-  speech,
-  expectWalk,
+  screenReader: { speech, expectWalk },
 }) => {
   await speech.record(() => page.goto(pageUrl), { firstWithin: 5000, quietFor: 3000 });
   // Start from a known element, not from the top of the page.

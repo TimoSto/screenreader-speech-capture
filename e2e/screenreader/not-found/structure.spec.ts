@@ -28,7 +28,7 @@ const notFound: PageStructure = {
 
 test("an unknown address announces the error page's title and message", async ({
   page,
-  speech,
+  screenReader: { speech },
 }) => {
   const loaded = await openAndListen(page, speech, notFound.path);
   const said = loaded.entries.map((entry) => entry.text);

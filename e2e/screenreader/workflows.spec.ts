@@ -33,7 +33,7 @@ import { pageKeys } from './harness/page-keys.js';
 
 stubbedTest(
   'first setup: find what is missing on the check, follow its help, run the speech test',
-  async ({ page, speech, stub, recordKeys, walkKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkKeys, walkTo, keys } }) => {
     const press = { recordKeys, walkTo, keys };
     // The stub's VM is set up but for the screen reader's voice: none has connected.
     await openAndListen(page, speech, './setup');
@@ -107,12 +107,8 @@ async function addMarker(press: Keys, page: Page, speech: SpeechRecorder, label:
 // delete it.
 test('explore a page by hand', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkKeys, walkTo, keys },
 }) => {
   const press = { recordKeys, walkTo, keys };
   await openAndListen(page, speech);
@@ -186,13 +182,9 @@ test.describe('with the speech port from the config file', () => {
   // restart, check again.
   test('change the TCP port', async ({
     page,
-    speech,
     bridge,
     restartBridge,
-    recordKeys,
-    walkKeys,
-    walkTo,
-    keys,
+    screenReader: { speech, recordKeys, walkKeys, walkTo, keys },
   }) => {
     const press = { recordKeys, walkTo, keys };
     const oldPort = bridge.tcpPort;
@@ -252,13 +244,9 @@ test.describe('with the UI the bridge mounts', () => {
 
   test('lose the bridge while reading the log, notice it, and carry on once it is back', async ({
     page,
-    speech,
     bridge,
     restartBridge,
-    recordKeys,
-    walkKeys,
-    walkTo,
-    keys,
+    screenReader: { speech, recordKeys, walkKeys, walkTo, keys },
   }) => {
     for (const line of ['the first line', 'the second line', 'the third line']) {
       await sayLine(bridge, line);

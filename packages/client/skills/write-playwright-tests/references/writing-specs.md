@@ -36,7 +36,7 @@ or a dialog, the screen reader is in focus mode: use `Tab`, or leave the mode as
 [the keys reference](../../references/screen-reader-keys.md#browse-mode-and-focus-mode) says, before the
 next letter.
 
-**Keys** come from the `keys` fixture, so the test doesn't hard-code one screen reader. Only write for
+**Keys** come from `screenReader.keys`, so the test doesn't hard-code one screen reader. Only write for
 the screen reader of the audit. JAWS moves and speaks differently, so a test written from an NVDA run is
 untested there: say so. A word of the screen reader's own (a role, a state, the end of a list) comes
 from [screen reader phrasing](../../references/screen-reader-phrasing.md) for that screen reader and

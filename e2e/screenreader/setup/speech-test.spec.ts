@@ -47,7 +47,7 @@ function heardUntil(page: Page, speech: SpeechRecorder, action: () => unknown, s
 
 stubbedTest(
   'Listen, Send Insert+T and Stop say whether they are available, and keep the focus',
-  async ({ page, speech, recordKeys, walkTo, keys }) => {
+  async ({ page, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     await openAndListen(page, speech, PATH);
     const listen = button(page, 'Listen');
     const stop = button(page, 'Stop');
@@ -86,7 +86,7 @@ stubbedTest(
 
 stubbedTest(
   "why the keys can't be sent is read",
-  async ({ page, speech, stub, recordKeys, walkKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkKeys, walkTo, keys } }) => {
     const { status: before } = stub;
     stub.status = {
       ...before,
@@ -109,7 +109,7 @@ stubbedTest(
 // afterwards.
 stubbedTest(
   'speech that arrives is announced, not read out',
-  async ({ page, speech, stub, recordKeys, walkKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkKeys, walkTo, keys } }) => {
     await openAndListen(page, speech, PATH);
     await tabToListen({ recordKeys, walkTo, keys });
 
@@ -134,7 +134,7 @@ stubbedTest(
 
 stubbedTest(
   'nothing arriving is announced, and the hints can be read afterwards',
-  async ({ page, speech, recordKeys, walkKeys, walkTo, keys }) => {
+  async ({ page, screenReader: { speech, recordKeys, walkKeys, walkTo, keys } }) => {
     await openAndListen(page, speech, PATH);
     await tabToListen({ recordKeys, walkTo, keys });
     await heardUntil(page, speech, () => recordKeys(pageKeys.enter), 'Listening.');
@@ -164,7 +164,7 @@ async function tabToSend(keys: Keys, page: Page) {
 
 stubbedTest(
   'keys that bring nothing are announced, and the hint can be read afterwards',
-  async ({ page, speech, recordKeys, walkKeys, walkTo, keys }) => {
+  async ({ page, screenReader: { speech, recordKeys, walkKeys, walkTo, keys } }) => {
     await openAndListen(page, speech, PATH);
     await tabToSend({ recordKeys, walkTo, keys }, page);
 
@@ -179,7 +179,7 @@ stubbedTest(
 
 stubbedTest(
   'refused keys are announced with the reason',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     stub.refuse('POST /input/keys', 'INPUT_DISABLED', 'There is no desktop to type into');
     await openAndListen(page, speech, PATH);
     await tabToSend({ recordKeys, walkTo, keys }, page);
@@ -197,7 +197,7 @@ stubbedTest(
 
 stubbedTest(
   'a connection lost while listening is announced, and so is the failure',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     await openAndListen(page, speech, PATH);
     await tabToListen({ recordKeys, walkTo, keys });
     await heardUntil(page, speech, () => recordKeys(pageKeys.enter), 'Listening.');
@@ -217,7 +217,7 @@ stubbedTest(
 
 localStubbedTest(
   "on the bridge's machine only the outcome is announced, and what arrived is hidden",
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     await openAndListen(page, speech, PATH);
     await tabToListen({ recordKeys, walkTo, keys });
 
@@ -256,7 +256,7 @@ const RUNNING: SessionDto = {
 
 stubbedTest(
   'the question before sending keys during a session is read; Cancel returns the focus',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     stub.status = { ...stub.status, session: { current: RUNNING, count: 1 } };
     await openAndListen(page, speech, PATH);
     await tabToListen({ recordKeys, walkTo, keys });
@@ -281,7 +281,7 @@ stubbedTest(
 
 stubbedTest(
   'leaving the tab stops a running test without a late announcement',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     await openAndListen(page, speech, PATH);
     await tabToListen({ recordKeys, walkTo, keys });
     await heardUntil(page, speech, () => recordKeys(pageKeys.enter), 'Listening.');

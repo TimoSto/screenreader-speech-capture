@@ -180,7 +180,7 @@ that nothing consumed. The [library reference](client-api.md#functions) has ever
 // tests/form.spec.ts
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
-test('form fields are announced', async ({ page, speech, recordKeys }) => {
+test('form fields are announced', async ({ page, screenReader: { speech, recordKeys } }) => {
   // The screen reader reads the page after it has loaded: record that as a step of its own,
   // or that speech can satisfy the next assertion.
   await speech.record(() => page.goto('https://example.org/form'), {
@@ -237,17 +237,37 @@ export default defineConfig({
   failed ([Sessions and the transcript](#sessions-and-the-transcript)).
 - **Attaches the transcript** of the test's session to the Playwright report.
 
+Everything a test does with the screen reader is in one fixture, `screenReader`:
+
+| Member | What it is |
+|---|---|
+| `speech` | The [library](client-api.md#library) in the test's session: `record`, `waitForOutput`, `mark`, … |
+| `keys` | The [screen reader's keys](#screen-reader-keys). |
+| `pressKeys`, `click` | [Native input](#native-input). |
+| `recordKeys`, `recordClick` | Native input plus the speech it causes. |
+| `walkKeys`, `walkTo` | [Walk with a key](#walking-with-a-key). |
+| `expectWalk` | [Assert a walk](#asserting-a-walk). |
+| `sayAtFocus` | [Ask for the focus](#asking-for-the-focus). |
+| `setFocus` | [Focus the browser window](#focusing-the-browser). |
+
+Its members work when destructured, in the test's parameters or in its body, and the examples below
+use them that way:
+
+```ts
+test('the heading', async ({ page, screenReader: { speech, recordKeys } }) => { … });
+```
+
+`screenReader` doesn't depend on `page`: a test that never asks for `page` opens no browser page for
+it. Ask for `page` where the keys go to the page under test
+([why](../implementation/decisions.md#one-screenreader-fixture-that-does-not-depend-on-page)).
+
 Because the fixture keeps that session, `speech` has no `startSession`, `endSession`, `clear` or
 `deleteSession`. Use [markers](client-api.md#library) to divide a test's speech.
 
 Its `expect` is Playwright's, with the speech matchers `toSay` and `toSayInOrder`
 ([Asserting what was said](#asserting-what-was-said)).
 
-It also provides the [native input](native-input.md) as fixtures: `click`, `pressKeys`,
-`recordKeys`, `recordClick` and `setFocus`, `walkKeys` and `walkTo` to
-[walk with a key](#walking-with-a-key), `expectWalk` to [assert a walk](#asserting-a-walk) and
-`sayAtFocus` to [ask for the focus](#asking-for-the-focus).
-Each of them except `click` and `pressKeys` is a [step in the report](#steps-in-the-report).
+`recordKeys`, `recordClick`, `setFocus` and the walks are [steps in the report](#steps-in-the-report).
 
 Diagram: [A test with the fixture, step by step](flows/playwright-server.md#a-test-with-the-fixture-step-by-step).
 
@@ -259,7 +279,7 @@ Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })
 |---|---|---|
 | `speechCaptureUrl` | Not set: the [Bridge URL](#bridge-url) order applies | The bridge's URL. |
 | `speechCaptureExposeNetwork` | Not set | Playwright's `exposeNetwork`: hosts of the test machine the VM's browser may reach, such as `'<loopback>'` ([Reaching the app under test](playwright-server.md#reaching-the-app-under-test)). |
-| `speechCaptureFocus` | `true` | Focus the browser window before each test. Set `false` where the bridge has no native input. With `false`, a test that doesn't use `page` opens no browser page. |
+| `speechCaptureFocus` | `true` | Focus the browser window before each test that uses `page`. Set `false` where the bridge has no native input. With `false`, a test that doesn't use `page` opens no browser page. |
 | `speechCaptureGuard` | `true` | Send the keys of `pressKeys` / `recordKeys` only while the bridge's browser is in front ([Keys and the target window](#keys-and-the-target-window)). |
 | `speechCaptureRecordDefaults` | `{}`: the bridge's times | The times (`firstWithin`, `quietFor`, `timeout`, `settle`) of `recordKeys`, `recordClick` and the walks where a call gives none of its own, such as `{ firstWithin: 5000, quietFor: 1500 }` ([Default timings](#default-timings)). |
 | `speechCaptureSteps` | `true` | Show `recordKeys`, `recordClick`, the walks and `setFocus` as steps in the report, with what they said ([Steps in the report](#steps-in-the-report)). |
@@ -272,12 +292,12 @@ run, not to single tests.
 
 ### Screen reader keys
 
-The `keys` fixture holds the keys that ask the screen reader for something, for the one that
+`screenReader.keys` holds the keys that ask the screen reader for something, for the one that
 `speechCaptureScreenReader` names. A command is a chord for `recordKeys`, `walkTo` and the rest, so a
 test doesn't hard-code `d` (NVDA) where JAWS needs `r`:
 
 ```ts
-test('the landmarks', async ({ recordKeys, walkTo, keys }) => {
+test('the landmarks', async ({ page, screenReader: { recordKeys, walkTo, keys } }) => {
   await recordKeys(keys.top);
   await walkTo(keys.nextLandmark, /Status/, { max: 4 });
   await walkTo(keys.nextHeadingAt(2), /Sessions/);
@@ -360,7 +380,7 @@ import { test as speechTest } from '@screenreader-speech-capture/client/playwrig
 import { test as appTest } from './app-fixtures.js';
 
 export const test = mergeTests(speechTest, appTest).extend({
-  app: async ({ app, speech }, use) => {
+  app: async ({ app, screenReader: { speech } }, use) => {
     // An empty step: it waits for the sign-in's speech to pause and moves the cursor past it.
     await speech.record(() => {}, { firstWithin: 5000, quietFor: 3000, timeout: 45_000 });
     await use(app);
@@ -375,7 +395,7 @@ export { expect } from '@screenreader-speech-capture/client/playwright';
 // tests/orders.sr.spec.ts
 import { test, expect } from './fixtures.sr.js';
 
-test('the new order button is announced', async ({ app, speech }) => {
+test('the new order button is announced', async ({ app, screenReader: { speech } }) => {
   const focused = await speech.record(() => app.newOrder.focus());
   expect(focused).toSay({ words: 'New order' });
 });
@@ -408,11 +428,11 @@ If your suite differs:
 - **The sign-in overrides `page`:** override `page` in the same way instead of `app`.
 - **It signs in in a `beforeEach`:** make the same `record` call at the end of the hook.
 - **It reuses a `storageState`:** nothing to change, and no sign-in is read out.
-- **It opens its own page** (`browser.newContext()`): `setFocus` is bound to the test's `page`, so
-  focus the other one with `setFocus(otherPage)`. A worker-scoped fixture can't use
-  `speech`, which belongs to one test.
-- **It has a fixture with the same name** as one of these: `speech…`, `click`, `pressKeys`,
-  `recordKeys`, `recordClick`, `setFocus`, `walkKeys`, `walkTo`, `expectWalk` or `sayAtFocus`. If its scope or `auto` differs, the tests don't load
+- **It opens its own page** (`browser.newContext()`), in the test or in an override of `page`: call
+  `screenReader.setFocus(otherPage)`, which focuses it and makes walks report its focused element.
+  A worker-scoped fixture can't use `screenReader`, which belongs to one test.
+- **It has a fixture with the same name** as `screenReader` or one of `speech…` (the fixture's
+  internals, `speechCapture…` the options). If its scope or `auto` differs, the tests don't load
   (`Fixture "…" has already been registered`); otherwise the later argument silently replaces the
   earlier one. Rename yours.
 
@@ -437,17 +457,18 @@ If the speech doesn't pause within 10 s, the test runs anyway, with a warning.
 Pages the test opens later need `setFocus()`. That fixture doesn't consume the speech: wrap it in
 `speech.record` to consume or check it.
 
-`setFocus(otherPage)` focuses another page, such as a popup. Where the bridge can't bring its window
+`setFocus(otherPage)` focuses another page, such as a popup, and makes it the current page: walks
+report its focused element until it closes. Where the bridge can't bring its window
 to the front, it clicks the title bar and doesn't reload, so the page keeps its state.
 
-#### Native input fixtures
+#### Native input
 
 - `click(point, options?)`: a native click at screen coordinates in physical pixels.
 - `pressKeys(keys, options?)`: one chord (`'Insert+T'`) or a sequence (`['h', 'h']`).
 - `recordKeys(keys, options?)` and `recordClick(point, options?)`: the input plus the speech it
   causes, recorded on the bridge, like [`recordKeys` / `recordClick`](client-api.md#functions) of
   the library.
-- `setFocus(page?)`: gives the test's `page`, or the one passed, OS-level focus
+- `setFocus(page?)`: gives the page passed, or the current one, OS-level focus
   ([Focusing the browser](#focusing-the-browser)).
 - `walkKeys(key, options)`: `recordKeys(key)` once per press, `max` presses or until `until`
   ([Walking with a key](#walking-with-a-key)).
@@ -519,24 +540,21 @@ off with `speechCaptureSteps: false`.
 
 #### Typing helpers
 
-A helper that takes fixtures names their types instead of writing its own:
+A helper takes `screenReader`, or the members it needs, and names their types through
+`ScreenReader`:
 
 ```ts
 import type { Page } from '@playwright/test';
-import type {
-  NativeInputFixtures,
-  RecordKeys,
-  SpeechRecorder,
-} from '@screenreader-speech-capture/client/playwright';
+import type { ScreenReader, SpeechRecorder } from '@screenreader-speech-capture/client/playwright';
 
-type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'>;
+type Keys = Pick<ScreenReader, 'recordKeys' | 'walkTo'>;
 
 async function openDialog({ recordKeys, walkTo }: Keys, button: string) {
   await walkTo('Tab', { words: button });
   return recordKeys('Enter');
 }
 
-async function heading(recordKeys: RecordKeys) {
+async function heading(recordKeys: ScreenReader['recordKeys']) {
   return recordKeys('h');
 }
 
@@ -545,8 +563,7 @@ async function reload(speech: SpeechRecorder, page: Page) {
 }
 ```
 
-Each input fixture has a type of its own: `RecordKeys`, `RecordClick`, `PressKeys`, `Click`,
-`WalkKeys`, `WalkTo`, `ExpectWalk`, `SayAtFocus` and `SetFocus`. `SpeechRecorder` is the part of
+`openDialog(screenReader, 'Save')` passes the whole fixture. `SpeechRecorder` is the part of
 `speech` a helper that calls `speech.record` needs; `TestSpeech` is the type of `speech` itself. A
 helper that takes `speech: SpeechCapture` doesn't accept the fixture's: name one of these, or a
 `Pick<SpeechCapture, …>`.
@@ -626,11 +643,12 @@ expect(steps.map((step) => step.text)).toEqual([
   it defaults to 20, and `max` presses that never match it fail the walk; set it lower where the
   page's layout says the end is near (`max: 1`: the very next press).
 - **Each step** has `text`, `entries`, `truncated`, `startSeq` and `window`, as a recording of
-  `recordKeys`, and `focused`: the role and accessible name of the element that has focus in
-  `page` after the press, such as `{ role: 'textbox', name: 'Email' }`, read from Playwright's ARIA
+  `recordKeys`, and `focused`: the role and accessible name of the element that has focus in the
+  current page (the test's `page`, the one [`setFocus`](#focusing-the-browser) focused last, or the
+  walk's `page` option) after the press, such as `{ role: 'textbox', name: 'Email' }`, read from Playwright's ARIA
   snapshot. It is there to read a failure or review a walk, not to assert on. It is missing when
-  nothing in `page` has focus (the browser's toolbar, an iframe) or it can't be read; another page
-  than `page` isn't looked at.
+  nothing in that page has focus (the browser's toolbar, an iframe), it can't be read, or the test
+  has no page.
 
 A walk ends with a `KeyWalkError` at the first press that says nothing, whose speech doesn't pause,
 or that fails otherwise (`WRONG_WINDOW`, an unreachable bridge), and when `until` isn't reached. It
@@ -757,7 +775,7 @@ sent unchecked.
 
 A test that types into another window, such as the screen reader's elements list, passes
 `expectedTarget: 'any'` to that call. A test that runs its own browser sets
-`speechCaptureGuard: false`. The `speech` object's own methods require nothing.
+`speechCaptureGuard: false`. The methods of `screenReader.speech` require nothing.
 
 #### Sessions and the transcript
 
@@ -876,6 +894,25 @@ The commands, their exit codes and their `--json` output are in the [CLI referen
 For the loop an agent runs with them, see [Agents](agents.md#agent-loop).
 
 ## Migrating from older versions
+
+### From the flat fixtures (client 0.17 and older)
+
+The fixtures `speech`, `keys`, `click`, `pressKeys`, `recordKeys`, `recordClick`, `setFocus`,
+`walkKeys`, `walkTo`, `expectWalk` and `sayAtFocus` are now members of one fixture, `screenReader`,
+with the same names. In a test's parameters, move them into it; the body stays:
+
+```ts
+// before
+test('…', async ({ page, speech, recordKeys, keys }) => { … });
+// now
+test('…', async ({ page, screenReader: { speech, recordKeys, keys } }) => { … });
+```
+
+- The types `RecordKeys`, `WalkTo` and the like, and `NativeInputFixtures`, are gone: use
+  `ScreenReader['recordKeys']` or `Pick<ScreenReader, …>`.
+- A test that walks or calls `setFocus()` asks for `page` itself: the walks no longer open it.
+
+### The package's old name
 
 Up to version 1.0.1 the package was called `screenreader-speech-capture-client`, which gets no more
 releases. To move over, replace the dependency and the import paths. For a global install, run

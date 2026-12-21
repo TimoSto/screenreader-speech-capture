@@ -10,31 +10,23 @@ import {
   ScreenReaderKeyError,
   test,
   type AttachMode,
-  type Click,
-  type ExpectWalk,
   type ExpectWalkOptions,
   type FocusedElement,
   type KeyWalkFailure,
-  type PressKeys,
-  type RecordClick,
   type RecordDefaults,
-  type RecordKeys,
   type Said,
   type SaidText,
   type SayOptions,
   type SayPattern,
+  type ScreenReader,
   type ScreenReaderCommand,
   type ScreenReaderKeys,
   type ScreenReaderName,
-  type SayAtFocus,
-  type SetFocus,
   type SpeechRecorder,
   type TestSpeech,
-  type WalkKeys,
   type WalkKeysOptions,
   type WalkStep,
   type WalkStop,
-  type WalkTo,
   type WalkToOptions,
   type WalkToStep,
   type WordsPattern,
@@ -66,19 +58,10 @@ export const named: [
   TestSpeech?,
 ] = [];
 
-// The fixture types a helper takes.
-export async function helper(
-  recordKeys: RecordKeys,
-  recordClick: RecordClick,
-  pressKeys: PressKeys,
-  click: Click,
-  walkKeys: WalkKeys,
-  walkTo: WalkTo,
-  expectWalk: ExpectWalk,
-  setFocus: SetFocus,
-  sayAtFocus: SayAtFocus,
-  speech: SpeechRecorder,
-): Promise<void> {
+// What a helper takes: the whole `screenReader`, or some of its members.
+export async function helper(screenReader: ScreenReader, speech: SpeechRecorder): Promise<void> {
+  const { recordKeys, recordClick, pressKeys, click } = screenReader;
+  const { walkKeys, walkTo, expectWalk, setFocus, sayAtFocus } = screenReader;
   await setFocus();
   await setFocus(undefined);
   await speech.record(() => click({ x: 1, y: 1 }));
@@ -99,7 +82,10 @@ test.use({
   speechCaptureScreenReader: 'jaws',
 });
 
-test('uses the fixtures', async ({ page, speech, setFocus, recordKeys, recordClick }) => {
+test('uses the fixtures', async ({
+  page,
+  screenReader: { speech, setFocus, recordKeys, recordClick },
+}) => {
   await setFocus();
   await page.goto('about:blank');
   await speech.waitForOutput('Submit');
@@ -108,7 +94,7 @@ test('uses the fixtures', async ({ page, speech, setFocus, recordKeys, recordCli
   expect([...keys.entries, ...click.entries]).toBeDefined();
 });
 
-test('uses the screen reader keys', async ({ keys, walkTo }) => {
+test('uses the screen reader keys', async ({ screenReader: { keys, walkTo } }) => {
   await walkTo(keys.nextLandmark, /Status/, { max: 4 });
   await walkTo(keys.nextHeadingAt(2), /Sessions/);
   if (keys.supports('nextLink')) await walkTo(keys.nextLink, /Docs/);
@@ -119,12 +105,12 @@ test('uses the screen reader keys', async ({ keys, walkTo }) => {
   }
 });
 
-test('uses the input fixtures', async ({ click, pressKeys }) => {
+test('uses the input fixtures', async ({ screenReader: { click, pressKeys } }) => {
   await click({ x: 1, y: 1 });
   await pressKeys(['h', 'h'], { delay: 10 });
 });
 
-test('walks with a key', async ({ walkKeys }) => {
+test('walks with a key', async ({ screenReader: { walkKeys } }) => {
   try {
     const steps = await walkKeys('Tab', { max: 3, until: /Sign in/, settle: 100 });
     expect(steps.map((step) => [step.text, step.focused?.role])).toBeDefined();
@@ -137,7 +123,7 @@ test('walks with a key', async ({ walkKeys }) => {
   }
 });
 
-test('asserts a walk', async ({ page, expectWalk }) => {
+test('asserts a walk', async ({ page, screenReader: { expectWalk } }) => {
   const steps = await expectWalk(
     'Tab',
     [
@@ -150,7 +136,7 @@ test('asserts a walk', async ({ page, expectWalk }) => {
   expect(steps.map((step) => step.text)).toBeDefined();
 });
 
-test('asserts what was said', async ({ speech, recordKeys, walkKeys }) => {
+test('asserts what was said', async ({ screenReader: { speech, recordKeys, walkKeys } }) => {
   const keys = await recordKeys('Tab');
   expect(keys).toSay({ words: 'Sign in' });
   expect(keys).not.toSay(['Help', /unavailable/]);
@@ -164,7 +150,7 @@ test('asserts what was said', async ({ speech, recordKeys, walkKeys }) => {
   expect(keys.text).toSay('Sign in');
 });
 
-test('walks to a known end', async ({ recordKeys, walkKeys, walkTo }) => {
+test('walks to a known end', async ({ screenReader: { recordKeys, walkKeys, walkTo } }) => {
   await recordKeys('Control+Home');
   const save = await walkTo('Tab', { words: 'Save' }, { settle: 100 });
   await walkTo('Tab', /cancel/, { max: 3 });
@@ -177,7 +163,7 @@ test('walks to a known end', async ({ recordKeys, walkKeys, walkTo }) => {
   await walkKeys('Tab', { settle: 100 });
 });
 
-test('passes another page to setFocus', async ({ context, setFocus }) => {
+test('passes another page to setFocus', async ({ context, screenReader: { setFocus } }) => {
   await setFocus(await context.newPage());
 });
 
@@ -187,6 +173,12 @@ test('passes another page to setFocus', async ({ context, setFocus }) => {
 export function setsAnInternal(): void {
   // @ts-expect-error internal
   test.use({ speechBridgeUrl: '' });
+  // Members of screenReader, not fixtures of their own. Playwright checks parameter names when it
+  // loads a file, also of skipped tests.
+  // @ts-expect-error a member of screenReader
+  test('speech', ({ speech }) => void speech);
+  // @ts-expect-error a member of screenReader
+  test('recordKeys', ({ recordKeys }) => void recordKeys);
 }
 
 test.describe.skip('internals', () => {
@@ -195,14 +187,10 @@ test.describe.skip('internals', () => {
   // @ts-expect-error internal
   test('speechSessions', ({ speechSessions }) => void speechSessions);
   // @ts-expect-error internal
-  test('speechKeyOptions', ({ speechKeyOptions }) => void speechKeyOptions);
+  test('speechSession', ({ speechSession }) => void speechSession);
   // @ts-expect-error internal
-  test('speechRecordKeys', ({ speechRecordKeys }) => void speechRecordKeys);
-  // @ts-expect-error internal
-  test('speechWalks', ({ speechWalks }) => void speechWalks);
-  // @ts-expect-error internal
-  test('speechWalkOptions', ({ speechWalkOptions }) => void speechWalkOptions);
-  test('speech', async ({ speech }) => {
+  test('speechPages', ({ speechPages }) => void speechPages);
+  test('the session', async ({ screenReader: { speech } }) => {
     // @ts-expect-error the fixture's session
     await speech.startSession('mine');
     // @ts-expect-error the fixture's session

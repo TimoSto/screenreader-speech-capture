@@ -8,16 +8,13 @@ const overviewUrl = 'https://www.w3.org/WAI/standards-guidelines/wcag/';
 const overviewTitle = /WCAG 2 Overview/;
 
 // Written from an NVDA run: JAWS has no key for any link and reads differently.
-test.skip(({ keys }) => keys.name !== 'nvda', 'recorded with NVDA only');
+test.skip(({ screenReader: { keys } }) => keys.name !== 'nvda', 'recorded with NVDA only');
 // A live page, read with pauses after every load: more than the default 30 seconds.
 test.describe.configure({ timeout: 120_000 });
 
 test('a developer finds when WCAG 2.2 was published through Page Contents', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openPage({ page, speech, recordKeys, keys }, overviewUrl, overviewTitle);
 
@@ -45,10 +42,7 @@ test('a developer finds when WCAG 2.2 was published through Page Contents', asyn
 
 test('a reader switches to French, notices the change and finds the way back', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openPage({ page, speech, recordKeys, keys }, overviewUrl, overviewTitle);
 
@@ -79,10 +73,7 @@ test('a reader switches to French, notices the change and finds the way back', a
 
 test("someone hides the options, can't reach the hidden links, and shows them again", async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   // The page keeps the choice in the browser; each test starts with an empty one, options shown.
   await openPage({ page, speech, recordKeys, keys }, overviewUrl, overviewTitle);
@@ -121,10 +112,7 @@ test("someone hides the options, can't reach the hidden links, and shows them ag
 
 test("the options button's icon is not read with its name", async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openPage({ page, speech, recordKeys, keys }, overviewUrl, overviewTitle);
   const toggle = page.locator('#showoptions');

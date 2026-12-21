@@ -247,8 +247,7 @@ opens its own `/ui/`; opened from the VM, it shows the log.
 | `stubbedTest`      | the stub (`stub`)                                                   |
 | `installedTest`    | the recording bridge, its own `/ui/`                                |
 
-Their fixtures come from three places: `speech`, `recordKeys`, `walkKeys`, `walkTo` and
-`expectWalk` from the client's fixture; `bridge`, `bridgeOptions`, `speechLog` and `mounted` from
+Their fixtures come from three places: `screenReader` from the client's fixture; `bridge`, `bridgeOptions`, `speechLog` and `mounted` from
 the UI tests' `ui/fixtures.ts` (`bridge` without native input here); `stub` from
 `ui/stubbed/fixtures.ts`.
 
@@ -259,14 +258,7 @@ From `screenreader/monitor/log-actions.spec.ts`, shortened. Each comment names t
 records outside sessions; the helpers come from `screenreader/harness/`.
 
 ```ts
-test('Clear speech is listed but unavailable on an empty log', async ({
-  page,
-  speech,
-  bridge,
-  recordKeys,
-  walkTo,
-  keys,
-}) => {
+test('Clear speech is listed but unavailable on an empty log', async ({ page, bridge, screenReader: { speech, recordKeys, walkTo, keys } }) => {
   // Open the page and wait until NVDA has read all of it.
   await openAndListen(page, speech);
 
@@ -394,7 +386,7 @@ has are in the [reference](#screen-reader-tests-reference).
 - **The client's fixture.** The tests use the client's
   [fixture](../docs/usage/client.md#playwright-fixture) with `workers: 1`; the browser runs on the VM.
 - **Native keys, to the VM only.** Screen reader commands are native keys: `recordKeys` with a name
-  of the client's `keys` fixture ([Screen reader keys](../docs/usage/client.md#screen-reader-keys)) or of `screenreader/harness/page-keys.ts`. Playwright's keyboard doesn't reach the screen reader. Keys go
+  of `screenReader.keys` ([Screen reader keys](../docs/usage/client.md#screen-reader-keys)) or of `screenreader/harness/page-keys.ts`. Playwright's keyboard doesn't reach the screen reader. Keys go
   through the recording bridge. The bridge under test has no native input, so what needs **Send
   Insert+T** to be available is tested in front of the stub.
 - **Record every step.** Speech has no end sign, so each step is a recording (`recordKeys`,
@@ -576,7 +568,7 @@ The fake voice speaks the socket voice's
 | know which UI the test has                  | the `mounted` option, set by the project                                                                    |
 | script what the bridge answers              | the `stub` fixture (`ui/stubbed/fixtures.ts`)                                                               |
 | get the VM's browser on a UI                | `test`, `stubbedTest`, `installedTest`, `localTest` or `localStubbedTest` (`screenreader/harness/fixtures.ts`)                 |
-| send a screen reader command                | `recordKeys(keys.readTitle)` (the client's `keys` fixture), its `.text`                                  |
+| send a screen reader command                | `recordKeys(keys.readTitle)` (`screenReader.keys`), its `.text`                                  |
 | open a page and hear it read                | `openAndListen(page, speech)` (`screenreader/harness/fixtures.ts`)                                          |
 | get to an element by key                    | `tabTo`, `tabIn` (landmark, then `Tab`), `toHeading`, `follow` (`screenreader/harness/keys.ts`)             |
 | press keys in the other NVDA mode           | `inOtherMode` (`screenreader/harness/keys.ts`)                                                              |

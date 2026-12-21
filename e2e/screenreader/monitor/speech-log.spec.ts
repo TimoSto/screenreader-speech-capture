@@ -18,11 +18,8 @@ const SEQ_HELP =
 // headers.
 test('the log table and its headers', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkKeys,
-  keys,
+  screenReader: { speech, recordKeys, walkKeys, keys },
 }) => {
   await sayLines(bridge, ['first line', 'second line']);
   await openAndListen(page, speech);
@@ -53,11 +50,8 @@ test('the log table and its headers', async ({
 
 test('a marker row is read as "Marker:" and its label', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await sayLines(bridge, ['before the marker']);
   await addMarker(bridge, 'step 2');
@@ -72,11 +66,8 @@ test('a marker row is read as "Marker:" and its label', async ({
 
 test('an error marker row is read as "Error marker:" and its label', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await sayLines(bridge, ['before the marker']);
   await addMarker(bridge, 'Test failed: boom', 'error');
@@ -93,11 +84,8 @@ test('an error marker row is read as "Error marker:" and its label', async ({
 // position stays.
 test('new log entries are not announced', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await sayLines(bridge, ['first line', 'second line']);
   await openAndListen(page, speech);
@@ -131,11 +119,8 @@ test('new log entries are not announced', async ({
 // the focus on the log.
 test('scrolling the log and Jump to latest', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   const lines = Array.from({ length: 60 }, (_, index) => `line ${index + 1}`);
   await speak(bridge.tcpPort, lines);
@@ -174,10 +159,7 @@ test('scrolling the log and Jump to latest', async ({
 
 test('"No speech yet" is read in an empty log', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech);
   const read = await readLogUntil({ recordKeys, walkTo, keys }, { words: 'No speech yet' });
@@ -200,7 +182,7 @@ const ENDED: SessionDto = {
 
 stubbedTest(
   '"No entries left" is read for a session whose entries left the buffer',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     // The list still has the session, the buffer none of its entries.
     stub.sessions = { sessions: [ENDED], currentId: null, outsideEntries: 0 };
     await openAndListen(page, speech, `./?session=${ENDED.id}`);
@@ -218,7 +200,7 @@ const REFUSAL = 'The bridge is shutting down';
 
 stubbedTest(
   'a dropped stream is announced, and a reconnect that is refused',
-  async ({ page, speech, stub }) => {
+  async ({ page, stub, screenReader: { speech } }) => {
     stub.say('before');
     await openAndListen(page, speech, './');
 
@@ -240,9 +222,12 @@ stubbedTest(
   },
 );
 
-stubbedTest('a stream refused on the first load is announced', async ({ page, speech, stub }) => {
-  stub.refuse('GET /speech/stream', 'SERVICE_UNAVAILABLE', REFUSAL);
-  const loaded = await openAndListen(page, speech, './');
-  await expect(page.getByRole('alert').filter({ hasText: FAILED })).toBeVisible();
-  expect(loaded).toSay({ words: FAILED });
-});
+stubbedTest(
+  'a stream refused on the first load is announced',
+  async ({ page, stub, screenReader: { speech } }) => {
+    stub.refuse('GET /speech/stream', 'SERVICE_UNAVAILABLE', REFUSAL);
+    const loaded = await openAndListen(page, speech, './');
+    await expect(page.getByRole('alert').filter({ hasText: FAILED })).toBeVisible();
+    expect(loaded).toSay({ words: FAILED });
+  },
+);

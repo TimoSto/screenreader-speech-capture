@@ -1,11 +1,6 @@
 // What the screen reader tests share. `test` drives a browser on the VM and records the screen reader.
 import type { Page } from '@playwright/test';
-import type {
-  NativeInputFixtures,
-  RecordDefaults,
-  ScreenReaderKeys,
-  SpeechCapture,
-} from '@screenreader-speech-capture/client/playwright';
+import type { RecordDefaults, ScreenReader } from '@screenreader-speech-capture/client/playwright';
 
 export { expect, test } from '@screenreader-speech-capture/client/playwright';
 
@@ -24,10 +19,9 @@ export const STATE = {
   unavailable: { words: 'unavailable' },
 } as const;
 
-type Opening = Pick<NativeInputFixtures, 'recordKeys'> & {
+type Opening = Pick<ScreenReader, 'recordKeys' | 'keys'> & {
   page: Page;
-  speech: Pick<SpeechCapture, 'mark' | 'waitForOutput'>;
-  keys: ScreenReaderKeys;
+  speech: Pick<ScreenReader['speech'], 'mark' | 'waitForOutput'>;
 };
 
 /**

@@ -25,10 +25,7 @@ const PATH = 'settings';
 
 test('every field says its label, value and help, in browse mode and in focus mode', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech, PATH);
   const fields = [
@@ -57,7 +54,7 @@ test('every field says its label, value and help, in browse mode and in focus mo
 
 stubbedTest(
   'a checkbox says its label, state and help, and its change',
-  async ({ page, speech, recordKeys, walkTo, keys }) => {
+  async ({ page, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     // The stub's bridge has Playwright off, and no flag that sets it.
     await openAndListen(page, speech, `./${PATH}`);
     const checkbox = page.getByRole('checkbox', { name: 'Playwright server' });
@@ -82,10 +79,7 @@ stubbedTest(
 
 test('a list opens, reads its options and takes a choice with the keyboard', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech, PATH);
   const encoding = select(page, 'Text encoding');
@@ -109,10 +103,7 @@ test('a list opens, reads its options and takes a choice with the keyboard', asy
 
 test('Save and Revert say their section, and that they are unavailable until something changed', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech, PATH);
   await tabTo({ recordKeys, walkTo, keys }, { words: 'Speech buffer size' });
@@ -133,7 +124,11 @@ test('Save and Revert say their section, and that they are unavailable until som
 });
 
 // A save announces Saved, with the restart note when one is needed, every time; the focus stays.
-test('a save is announced', async ({ page, speech, bridge, recordKeys, walkTo, keys }) => {
+test('a save is announced', async ({
+  page,
+  bridge,
+  screenReader: { speech, recordKeys, walkTo, keys },
+}) => {
   await openAndListen(page, speech, PATH);
   await tabTo({ recordKeys, walkTo, keys }, { words: 'Speech buffer size' });
   const size = bufferField(page);
@@ -163,10 +158,7 @@ test('a save is announced', async ({ page, speech, bridge, recordKeys, walkTo, k
 
 test('an invalid value moves the focus to its field, which says invalid and why', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech, PATH);
   await tabTo({ recordKeys, walkTo, keys }, { words: 'Speech buffer size' });
@@ -181,7 +173,7 @@ test('an invalid value moves the focus to its field, which says invalid and why'
 
 stubbedTest(
   'a refusal of the bridge is heard, at the field it names',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     stub.refuse('PUT /config', 'INVALID_REQUEST', 'buffer.maxEntries: too large for this VM', {
       field: 'buffer.maxEntries',
     });
@@ -201,11 +193,8 @@ stubbedTest(
 
 test('a setting waiting for a restart says Restart pending and the value in use', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await updateConfig(bridge, { buffer: { maxEntries: 500 } });
   await openAndListen(page, speech, PATH);
@@ -222,13 +211,9 @@ test('a setting waiting for a restart says Restart pending and the value in use'
 // the result.
 test('the box of pending changes', async ({
   page,
-  speech,
   bridge,
   restartBridge,
-  recordKeys,
-  walkKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkKeys, walkTo, keys },
 }) => {
   await updateConfig(bridge, { buffer: { maxEntries: 500 }, log: { level: 'debug' } });
   await openAndListen(page, speech, PATH);
@@ -260,11 +245,7 @@ test('the box of pending changes', async ({
 
 test('a setting set by a flag is read as label, value and what sets it', async ({
   page,
-  speech,
-  recordKeys,
-  walkKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech, PATH);
   // The harness starts the bridge under test with `--tcp-port 0`.
@@ -284,7 +265,10 @@ test('a setting set by a flag is read as label, value and what sets it', async (
 
 // The color theme is a named group; each choice is read once with its description and changes with
 // the arrows.
-test('the color theme group', async ({ page, speech, recordKeys, walkTo, keys }) => {
+test('the color theme group', async ({
+  page,
+  screenReader: { speech, recordKeys, walkTo, keys },
+}) => {
   await openAndListen(page, speech, PATH);
   // The section's landmark, then Tab: the group is one stop, on the checked theme.
   await recordKeys(keys.top);
@@ -303,7 +287,7 @@ test('the color theme group', async ({ page, speech, recordKeys, walkTo, keys })
 
 stubbedTest(
   'unreadable settings are announced, and Try again shows them',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     stub.down();
     const loaded = await openAndListen(page, speech, `./${PATH}`);
     expect(loaded).toSay({ words: "The bridge is not reachable, so its settings can't be read." });

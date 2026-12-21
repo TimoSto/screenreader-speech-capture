@@ -19,7 +19,10 @@ const pageUrl = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 // so that speech can't satisfy a later assertion.
 const loadOptions = { firstWithin: 5000, quietFor: 3000, timeout: 45_000 };
 
-test('the speech of focusing the window is not left for the test', async ({ page, speech }) => {
+test('the speech of focusing the window is not left for the test', async ({
+  page,
+  screenReader: { speech },
+}) => {
   // Only a test that asks for `page` gets the fixture's focus and drain: without it, the speech of
   // the previous test's window closing would be left after the cursor.
   void page;
@@ -31,8 +34,7 @@ test('the speech of focusing the window is not left for the test', async ({ page
 
 test('the speech recordKeys returned does not satisfy a later wait', async ({
   page,
-  speech,
-  recordKeys,
+  screenReader: { speech, recordKeys },
 }) => {
   await speech.record(() => page.goto(pageUrl), loadOptions);
   // Browse mode: to the top of the page, then H to the heading.

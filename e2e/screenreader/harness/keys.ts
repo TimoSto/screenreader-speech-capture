@@ -2,18 +2,15 @@
 // What only one page has is in that page's `harness/<area>.ts`.
 import type { Page } from '@playwright/test';
 import type {
-  NativeInputFixtures,
-  RecordKeys,
   SayPattern,
+  ScreenReader,
   ScreenReaderKeys,
 } from '@screenreader-speech-capture/client/playwright';
 import { expect, PAGE_LOAD } from './fixtures.js';
 import { pageKeys } from './page-keys.js';
 
-/** The fixtures that press keys. */
-export type Keys = Pick<NativeInputFixtures, 'recordKeys' | 'walkTo'> & {
-  keys: ScreenReaderKeys;
-};
+/** What a helper that presses keys needs of `screenReader`. */
+export type Keys = Pick<ScreenReader, 'recordKeys' | 'walkTo' | 'keys'>;
 
 /** From the top, `Tab` until `until`; returns that `Tab`. */
 export async function tabTo({ recordKeys, walkTo, keys }: Keys, until: SayPattern) {
@@ -59,7 +56,7 @@ export async function follow({ recordKeys }: Keys, page: Page, url: RegExp) {
  * `ScreenReaderKeyError` (docs/usage/nvda-and-jaws.md#keys-and-moving).
  */
 export async function inOtherMode<T>(
-  recordKeys: RecordKeys,
+  recordKeys: ScreenReader['recordKeys'],
   keys: ScreenReaderKeys,
   fn: () => Promise<T>,
 ): Promise<T> {
