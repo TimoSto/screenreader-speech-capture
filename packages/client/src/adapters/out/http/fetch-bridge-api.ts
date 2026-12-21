@@ -38,6 +38,7 @@ import {
   type BridgeTransportOptions,
   type RequestOptions,
 } from './bridge-transport.js';
+import { httpError } from './http-error.js';
 import { captureMs, inputTimeout, sequenceMs } from './input-timeouts.js';
 import {
   captureBody,
@@ -57,6 +58,18 @@ import { streamSpeech } from './speech-stream.js';
 /** Largest `limit` the bridge accepts for `GET /api/v1/speech`. */
 const MAX_PAGE = API_LIMITS.list.max;
 
+/**
+ * A restarted bridge that never gave out the id. `details.endpoint` (since API 1.28) marks the
+ * other `NOT_FOUND`: a bridge without the endpoint.
+ */
+function isUnknownSession(error: unknown): boolean {
+  return (
+    error instanceof BridgeHttpError &&
+    error.code === 'NOT_FOUND' &&
+    error.details?.['endpoint'] === undefined
+  );
+}
+
 /** {@link BridgeApi} over `fetch` (docs/usage/http-api.md): one method per use of an endpoint. */
 export class FetchBridgeApi implements BridgeApi {
   readonly #http: BridgeTransport;
@@ -71,6 +84,13 @@ export class FetchBridgeApi implements BridgeApi {
     return cancellable(call, async (cancel) =>
       toStatus(await this.#http.json(StatusSchema, 'GET', '/status', { cancel })),
     );
+  }
+
+  async currentSessionId(call?: CallOptions): Promise<number> {
+    const { current } = (await this.status(call)).session;
+    // What the bridge answers a `session=current` read with.
+    if (!current) throw httpError(404, 'NOT_FOUND', 'No session is current');
+    return current.id;
   }
 
   /** Pages through `GET /speech`: the next page starts after the last entry of this one. */
@@ -157,8 +177,7 @@ export class FetchBridgeApi implements BridgeApi {
         });
         return ended !== null;
       } catch (error) {
-        // A restarted bridge that never gave out the id.
-        if (error instanceof BridgeHttpError && error.status === 404) return false;
+        if (isUnknownSession(error)) return false;
         throw error;
       }
     });

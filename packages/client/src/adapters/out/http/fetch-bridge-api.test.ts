@@ -250,6 +250,16 @@ describe('FetchBridgeApi requests', () => {
     });
   });
 
+  it.each([
+    ['a bridge without the endpoint', 'NOT_FOUND', { endpoint: 'POST /api/v1/sessions/end' }],
+    ["a proxy's 404", 'HTTP_ERROR', {}],
+  ])('does not read %s as not ended', async (_name, code, details) => {
+    const { fetch } = sessionBridge(() =>
+      json({ error: { code, message: 'Not found', details } }, 404),
+    );
+    await expect(api(fetch).endSession(7)).rejects.toMatchObject({ code, kind: 'not-found' });
+  });
+
   it('checks the answer of an end by id', async () => {
     const { fetch } = sessionBridge(() => json({ ended: 'yes' }));
     await expect(api(fetch).endSession(7)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });

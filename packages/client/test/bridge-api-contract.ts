@@ -66,6 +66,7 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
 
     it.each<[string, (api: BridgeApi, call: { signal: AbortSignal }) => unknown]>([
       ['status', (api, call) => api.status(call)],
+      ['currentSessionId', (api, call) => api.currentSessionId(call)],
       ['readSpeech', (api, call) => readAll(api.readSpeech({ since: 0 }, call))],
       ['clear', (api, call) => api.clear(undefined, call)],
       ['mark', (api, call) => api.mark('x', 'info', call)],
@@ -148,6 +149,7 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
         texts((await readAll(api.readSpeech({ since: 0, session }))).entries);
       expect(await read(one.id)).toEqual(['first']);
       expect(await read('current')).toEqual(['second']);
+      expect(await api.currentSessionId()).toBe((await api.status()).session.current?.id);
       expect(await read('active')).toEqual(['second']);
     });
 
@@ -161,6 +163,7 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       await expect(readAll(api.readSpeech({ since: 0, session: 'current' }))).rejects.toMatchObject(
         notFound,
       );
+      await expect(api.currentSessionId()).rejects.toMatchObject(notFound);
       await expect(readAll(api.readSpeech({ since: 0, session: 99 }))).rejects.toMatchObject(
         notFound,
       );
