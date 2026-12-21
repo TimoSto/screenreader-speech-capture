@@ -127,7 +127,7 @@ test('ending asks with title and consequence; afterwards the focus is on Start a
   expect(asked).toSay([numbered('End session', session.id), { words: END_CONSEQUENCE }]);
 
   // From Cancel, which has the focus first, to the confirm button.
-  await walkTo(pageKeys.tab, /^\s*End session\b/, { max: 2 });
+  await walkTo(pageKeys.shiftTab, /^\s*(?:clickable\s+)?End session\b/, { max: 2 });
   const ended = await recordKeys(pageKeys.enter);
   expect(ended).toSay({ words: 'Start a session' });
   await expect(button(page, 'Start a session')).toBeFocused();
@@ -150,7 +150,7 @@ test('ending a session without entries', async ({
   const asked = await openDialog({ recordKeys, walkTo, keys }, page);
   expect(asked).toSay([numbered('Drop session', session.id), { words: DROP_CONSEQUENCE }]);
 
-  await walkTo(pageKeys.tab, /^\s*End session\b/, { max: 2 });
+  await walkTo(pageKeys.shiftTab, /^\s*(?:clickable\s+)?End session\b/, { max: 2 });
   const ended = await recordKeys(pageKeys.enter);
   expect(ended).toSay({ words: 'Start a session' });
   await expect(button(page, 'Start a session')).toBeFocused();
@@ -216,42 +216,14 @@ test('Escape and Cancel close the end dialog, end nothing and return the focus',
   expect(escaped).toSay(numbered('End session', session.id));
   await expect(end).toBeFocused();
 
-  // Cancel has the focus when the dialog opens, but NVDA's browse mode cursor has read on to the
-  // confirm button (#708): Cancel is reached by moving the focus, which the cursor follows.
+  // `Enter` right after the dialog opens: NVDA reads it through, which leaves its browse mode cursor
+  // on the last button. That is Cancel, which has the focus.
   await openDialog({ recordKeys, walkTo, keys }, page);
-  await expect(button(page, 'Cancel')).toBeFocused();
-  await recordKeys(pageKeys.tab);
-  const back = await recordKeys(pageKeys.shiftTab);
-  expect(back).toSay({ words: 'Cancel' });
   await expect(button(page, 'Cancel')).toBeFocused();
   const cancelled = await recordKeys(pageKeys.enter);
   await expect(dialog(page)).toBeHidden();
   expect(cancelled).toSay(numbered('End session', session.id));
   await expect(end).toBeFocused();
 
-  expect((await listSessions(bridge)).currentId).toBe(session.id);
-});
-
-// NVDA reads an opened dialog through, which leaves its browse mode cursor on the last button, the
-// confirm button, while the focus is on Cancel; Enter then confirms
-// (https://github.com/TimoSto/screenreader-speech-capture/issues/708). Expected to fail until that
-// is fixed: then this test fails, and loses its `test.fail`.
-test('Enter right after the end dialog opens activates Cancel, the focused button', async ({
-  page,
-  speech,
-  bridge,
-  recordKeys,
-  walkTo,
-  keys,
-}) => {
-  test.fail();
-  const session = await liveSessionWithEntry(bridge);
-  await openAndListen(page, speech);
-  await tabToButton({ recordKeys, walkTo, keys }, { words: 'End session' });
-  await openDialog({ recordKeys, walkTo, keys }, page);
-  await expect(button(page, 'Cancel')).toBeFocused();
-
-  await recordKeys(pageKeys.enter);
-  await expect(dialog(page)).toBeHidden();
   expect((await listSessions(bridge)).currentId).toBe(session.id);
 });

@@ -17,8 +17,8 @@ const props = (overrides: Partial<Parameters<typeof render<typeof ActionDialog>>
 });
 
 const confirmButton = () => page.getByRole('button', { name: 'Delete', exact: true });
-/** `md-text-button`s in order: "Cancel", then the confirm button. */
-const host = (): HTMLElement => document.querySelectorAll<HTMLElement>('md-text-button')[1];
+/** `md-text-button`s in order: the confirm button, then "Cancel". */
+const host = (): HTMLElement => document.querySelectorAll<HTMLElement>('md-text-button')[0];
 
 describe('ActionDialog', () => {
   it.each([
@@ -28,6 +28,16 @@ describe('ActionDialog', () => {
     await render(ActionDialog, props({ question }));
     const inner = document.querySelector('md-dialog')?.shadowRoot?.querySelector('dialog');
     await expect.poll(() => inner?.getAttribute('role') ?? null).toBe(role);
+  });
+
+  // NVDA reads an opened dialog through and stays on its end, where `Enter` presses what is there:
+  // that has to be what has the focus.
+  it('ends a question with Cancel, which has the focus', async () => {
+    await render(ActionDialog, props({ question: true }));
+    const [first, last] = document.querySelectorAll('md-text-button');
+    expect(first).toHaveTextContent('Delete');
+    expect(last).toHaveTextContent('Cancel');
+    await expect.poll(() => document.activeElement).toBe(last);
   });
 
   it('closes once the action is done', async () => {

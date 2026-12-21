@@ -265,11 +265,9 @@ test('Cancel in the clear and the delete dialog changes nothing and returns the 
   const live = await sessionWithEntry(bridge, 'live test');
   const before = await getEntries(bridge);
 
-  /** Cancel has the focus when the dialog opens; NVDA's cursor may be past it (#708). */
+  /** Cancel has the focus when the dialog opens. */
   const cancel = async () => {
     await expect(button(page, 'Cancel')).toBeFocused();
-    await recordKeys(pageKeys.tab);
-    await recordKeys(pageKeys.shiftTab);
     const cancelled = await recordKeys(pageKeys.enter);
     await expect(dialog(page)).toBeHidden();
     return cancelled;
