@@ -87,12 +87,8 @@ function tabToList(keys: Keys) {
 
 test('the list is reached with Tab after the landmark key, and the arrows read every option', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  expectWalk,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, expectWalk, keys },
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
@@ -136,10 +132,7 @@ test('the list is reached with Tab after the landmark key, and the arrows read e
 
 test('without sessions, the empty text is read and "Records outside sessions" can be chosen', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech);
   const options = sessionsList(page).getByRole('option');
@@ -165,11 +158,8 @@ test('without sessions, the empty text is read and "Records outside sessions" ca
 
 test('the list is one tab stop: Tab and Shift+Tab from an option leave it', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
@@ -194,11 +184,8 @@ test('the list is one tab stop: Tab and Shift+Tab from an option leave it', asyn
 
 test('in browse mode the list reads its selected option', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
@@ -217,11 +204,8 @@ test('in browse mode the list reads its selected option', async ({
 
 test('Enter and Space select an option: it is said, the focus stays, and the log has its heading', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
@@ -258,11 +242,8 @@ test('Enter and Space select an option: it is said, the focus stays, and the log
 // again for each entry, and in front of the recording bridge each reading adds entries.
 test('with the focus on the live session the screen reader falls silent as entries arrive', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
@@ -278,11 +259,8 @@ test('with the focus on the live session the screen reader falls silent as entri
 
 test('with the focus on "Records outside sessions" and no session running, it falls silent too', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await sayLine(bridge, 'a line outside sessions');
   await openAndListen(page, speech);
@@ -294,11 +272,8 @@ test('with the focus on "Records outside sessions" and no session running, it fa
 
 test('a session another client starts or ends moves no focus and says nothing', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
@@ -327,12 +302,8 @@ test('a session another client starts or ends moves no focus and says nothing', 
 // The collapse button says whether the pane is expanded, keeps the focus, and hides the options.
 test('the collapse button of the sessions pane', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkKeys, walkTo, keys },
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);

@@ -1,7 +1,7 @@
 // What every page of the UI has to say (docs/ROADMAP.md#m9-e2e-tests-). Each page's
 // `structure.spec.ts` declares the tests with these bodies, so that they are listed under its file.
 import type { Locator, Page } from '@playwright/test';
-import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
+import type { SayPattern, ScreenReader } from '@screenreader-speech-capture/client/playwright';
 import { expect, openAndListen, PAGE_LOAD, type test } from './fixtures.js';
 import type { HeadingLevel } from '@screenreader-speech-capture/client/playwright';
 import { reviewReading } from './reading.js';
@@ -107,7 +107,7 @@ const mentions = (name: string): SayPattern => ({ words: name });
 
 /** The title is announced on load and read with Insert+T. */
 export function announcesTitle({ path, name }: PageStructure): TestBody {
-  return async ({ page, speech, recordKeys, keys }) => {
+  return async ({ page, screenReader: { speech, recordKeys, keys } }) => {
     // The title as one utterance, so that a heading or a link of the page doesn't count. Between
     // its parts is the "·", which the screen reader may leave out or name.
     const title = expect.stringMatching(new RegExp(`^${name}\\W+Speech Capture`));
@@ -123,7 +123,7 @@ export function announcesTitle({ path, name }: PageStructure): TestBody {
 
 /** The landmark keys reach each landmark, which says its name, and nothing more. */
 export function walksLandmarks({ path, heading, landmarks }: PageStructure): TestBody {
-  return async ({ page, speech, recordKeys, expectWalk, keys }) => {
+  return async ({ page, screenReader: { speech, recordKeys, expectWalk, keys } }) => {
     // The banner and the main area have no name of their own. By position, not by name: on the
     // Setup pages the main area and a landmark in it are both "Setup".
     const all = [
@@ -169,7 +169,7 @@ export function walksLandmarks({ path, heading, landmarks }: PageStructure): Tes
  * level, and nothing more.
  */
 export function walksHeadings({ path, heading, sections }: PageStructure): TestBody {
-  return async ({ page, speech, recordKeys, expectWalk, keys }) => {
+  return async ({ page, screenReader: { speech, recordKeys, expectWalk, keys } }) => {
     const outline = [{ name: heading, level: 1 as HeadingLevel }, ...sections];
     // The written outline first: the walks below hear what it says, so a skipped level in it would
     // pass them.
@@ -278,7 +278,7 @@ const VAGUE = /^(click here|here|more|read more|learn more|link|button|this|deta
  * with its name and states, in the page's order, no two the same, none vague, and nothing more.
  */
 export function namesElements({ path, elements }: PageStructure): TestBody {
-  return async ({ page, speech, recordKeys, expectWalk, keys }) => {
+  return async ({ page, screenReader: { speech, recordKeys, expectWalk, keys } }) => {
     // The written lists first: the walks below hear what they say, so two links of the same name
     // in them would pass.
     const names = [...elements.links, ...elements.buttons].map((element) => asListed(element.name));
@@ -346,10 +346,13 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
 const SHELL = ['Speech Capture', 'Pages', 'Monitor', 'Settings', 'Setup', STATEMENT];
 
 /** The fixtures a test body needs that works in front of the bridge under test and the stub. */
-type Reader = Pick<Parameters<TestBody>[0], 'page' | 'speech' | 'recordKeys' | 'keys'>;
+type Reader = Pick<Parameters<TestBody>[0], 'page' | 'screenReader'>;
 
 /** What say all reads of the page from its top. */
-async function sayAll(recordKeys: Reader['recordKeys'], keys: Reader['keys']): Promise<string[]> {
+async function sayAll({
+  recordKeys,
+  keys,
+}: Pick<ScreenReader, 'recordKeys' | 'keys'>): Promise<string[]> {
   await recordKeys(keys.top);
   // Like the reading after loading: it pauses between elements and takes long on a long page.
   const read = await recordKeys(keys.sayAll, { ...PAGE_LOAD, timeout: 60_000 });
@@ -362,10 +365,10 @@ async function sayAll(recordKeys: Reader['recordKeys'], keys: Reader['keys']): P
  * icon names and no empty items (`reviewReading` in harness/reading.ts).
  */
 export function readsWholePage({ path, reading }: PageStructure): TestBody {
-  return async ({ page, speech, recordKeys, keys }) => {
+  return async ({ page, screenReader: { speech, recordKeys, keys } }) => {
     await openAndListen(page, speech, path);
     // Read from the top with say all, not the reading after loading: that depends on a setting.
-    const said = await sayAll(recordKeys, keys);
+    const said = await sayAll({ recordKeys, keys });
     expect(
       reviewReading(said, [...SHELL, ...reading]),
       `what say all read:\n${said.join('\n')}`,
@@ -395,7 +398,7 @@ export function readsSameWhenNarrow(
   { path }: Pick<PageStructure, 'path'>,
   shrunk?: (page: Page) => Locator,
 ) {
-  return async ({ page, speech, recordKeys, keys }: Reader) => {
+  return async ({ page, screenReader: { speech, recordKeys, keys } }: Reader) => {
     /** That the page is laid out narrow: its width, and `shrunk` out of sight. */
     const isNarrow = async (how: string) => {
       const width = await page.evaluate(
@@ -409,7 +412,7 @@ export function readsSameWhenNarrow(
     // layout", recorded on the VM): a narrow page reads the same words with other breaks. Its
     // utterances are compared as one text, one line per word.
     const words = async () =>
-      (await sayAll(recordKeys, keys)).join(' ').trim().split(/\s+/).join('\n');
+      (await sayAll({ recordKeys, keys })).join(' ').trim().split(/\s+/).join('\n');
 
     await openAndListen(page, speech, path);
     if (shrunk !== undefined) await expect(shrunk(page), 'shown in a wide window').toBeVisible();
@@ -466,7 +469,7 @@ function locate(page: Page, stops: readonly TabStop[]): Locator[] {
  * it leaves the page.
  */
 export function walksTabStops({ path, heading, tabStops }: PageStructure): TestBody {
-  return async ({ page, speech, expectWalk }) => {
+  return async ({ page, screenReader: { speech, expectWalk } }) => {
     const stops = [...railStops(heading), ...tabStops];
     const controls = locate(page, stops);
     const last = stops.length - 1;

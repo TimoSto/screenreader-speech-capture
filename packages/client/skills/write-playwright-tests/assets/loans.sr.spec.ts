@@ -3,10 +3,7 @@ import { ANNOUNCEMENT, expect, openPage, STATE, test } from './fixtures.sr.js';
 
 test('a member finds the overdue loan, extends it and hears the new date', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   // The title is announced: `openPage` waits for it.
   await openPage({ page, speech, recordKeys, keys }, '/account/loans', /My loans/);

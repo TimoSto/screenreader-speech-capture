@@ -46,7 +46,7 @@ function mixedStatus(stub: StubBridge) {
 // belong to.
 stubbedTest(
   'the status rows and their links',
-  async ({ page, speech, stub, recordKeys, walkKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkKeys, walkTo, keys } }) => {
     mixedStatus(stub);
     await openAndListen(page, speech, PATH);
     await expect(warningRows(page)).toHaveCount(2);
@@ -86,10 +86,7 @@ stubbedTest(
 
 test('Check again announces the number of warnings, every time, and keeps the focus', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   // The bridge under test: no native input, and window focus only where the platform has it.
   await openAndListen(page, speech, PATH);
@@ -108,10 +105,7 @@ test('Check again announces the number of warnings, every time, and keeps the fo
 
 test('the help link to the screen reader steps lands on that heading and reads it', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   // No voice has connected to the bridge under test: "Voice connected" offers its help.
   await openAndListen(page, speech, PATH);
@@ -134,7 +128,7 @@ test('the help link to the screen reader steps lands on that heading and reads i
 
 stubbedTest(
   'an unreachable bridge is announced, and Try again recovers',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     stub.down();
     const loaded = await openAndListen(page, speech, PATH);
     expect(loaded).toSay({ words: 'The bridge is not reachable.' });

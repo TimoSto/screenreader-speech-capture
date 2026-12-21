@@ -15,7 +15,7 @@ function say(text: string): Promise<void> {
   });
 }
 
-test('records speech without opening a page', async ({ speech }) => {
+test('records speech without opening a page', async ({ screenReader: { speech } }) => {
   const found = speech.waitForOutput('hello fixture', { timeout: 10_000 });
   await say('hello fixture');
   expect((await found).text).toBe('hello fixture');

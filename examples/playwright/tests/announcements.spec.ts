@@ -25,30 +25,33 @@ const pageUrl = `data:text/html;charset=utf-8,${encodeURIComponent(page1)}`;
 // so that speech can't satisfy a later assertion.
 const loadOptions = { firstWithin: 5000, quietFor: 3000, timeout: 45_000 };
 
-test.beforeEach(async ({ page, speech }) => {
+test.beforeEach(async ({ page, screenReader: { speech } }) => {
   await speech.record(() => page.goto(pageUrl), loadOptions);
 });
 
-test('the page title and heading are announced', async ({ page, speech }) => {
+test('the page title and heading are announced', async ({ page, screenReader: { speech } }) => {
   // Reloading makes the screen reader announce the page again.
   const reloaded = await speech.record(() => page.reload(), loadOptions);
   expect(reloaded).toSay([{ words: 'Example form' }, { words: 'Contact' }]);
 });
 
-test('a focused input is announced with its name', async ({ page, speech }) => {
+test('a focused input is announced with its name', async ({ page, screenReader: { speech } }) => {
   const focused = await speech.record(() => page.keyboard.press('Tab'));
   // Only the name the page sets: the words for the role depend on the screen reader and its
   // language.
   expect(focused).toSay({ words: 'Name' });
 });
 
-test('Tab moves to the next control and announces it', async ({ page, speech }) => {
+test('Tab moves to the next control and announces it', async ({
+  page,
+  screenReader: { speech },
+}) => {
   await page.getByLabel('Name').focus();
   const next = await speech.record(() => page.keyboard.press('Tab'));
   expect(next).toSay({ words: 'Submit' });
 });
 
-test('a live region announces its update', async ({ page, speech }) => {
+test('a live region announces its update', async ({ page, screenReader: { speech } }) => {
   await page.getByRole('button', { name: 'Submit' }).click();
   await speech.waitForOutput(/Message sent/);
 });

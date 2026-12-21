@@ -30,7 +30,7 @@ npx @screenreader-speech-capture/client status                                  
 ```ts
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
-test('submit button is announced', async ({ page, speech, recordKeys }) => {
+test('submit button is announced', async ({ page, screenReader: { speech, recordKeys } }) => {
   // The screen reader reads the page after it has loaded: record that as a step of its own,
   // or that speech can satisfy the next assertion.
   await speech.record(() => page.goto('https://example.org/form'), {

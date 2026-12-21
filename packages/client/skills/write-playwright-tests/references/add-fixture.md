@@ -13,7 +13,8 @@ Read that page if the suite's fixtures do more than sign in.
    change the bridge yourself.
 2. **The package**, as an exact version and with the suite's package manager:
    `@screenreader-speech-capture/client`, plus `@types/node` in a TypeScript project that lacks it.
-   Take the version of the installed CLI if there is one, otherwise the newest
+   It needs 0.18.0 or newer, which has the `screenReader` fixture the templates use. Take the
+   version of the installed CLI if it is that new, otherwise the newest
    (`npm view @screenreader-speech-capture/client version`). No `playwright install`: the browser runs
    on the VM.
 3. **A config of its own**, from [the template](../assets/playwright.screenreader.config.ts). One screen
@@ -44,7 +45,7 @@ import { test as speechTest } from '@screenreader-speech-capture/client/playwrig
 import { test as appTest } from './app-fixtures.js';
 
 export const test = mergeTests(speechTest, appTest).extend({
-  app: async ({ app, speech }, use) => {
+  app: async ({ app, screenReader: { speech } }, use) => {
     // Signing in made the screen reader talk: wait for a pause and move past it, so that speech
     // can't satisfy the test's first assertion.
     await speech.record(() => {}, { firstWithin: 5000, quietFor: 3000, timeout: 45_000 });

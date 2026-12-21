@@ -58,19 +58,10 @@ export type {
 } from './application/ports/in/key-walks.js';
 export type { RecordDefaults } from './adapters/in/playwright/record-defaults.js';
 export type {
-  Click,
-  ExpectWalk,
-  NativeInputFixtures,
-  PressKeys,
-  RecordClick,
-  RecordKeys,
-  SayAtFocus,
-  SetFocus,
+  ScreenReader,
   SpeechCaptureOptions,
   SpeechCaptureWorkerOptions,
   SpeechRecorder,
   TestSpeech,
-  WalkKeys,
-  WalkTo,
 } from './adapters/in/playwright/fixture.js';
 export type { AttachMode, NativeInput, SpeechCapture };

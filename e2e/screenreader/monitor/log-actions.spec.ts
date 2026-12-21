@@ -52,11 +52,8 @@ async function sessionWithEntry(
 // The toolbar says its name and each button its own; Clear speech is unavailable on an empty log.
 test('the log toolbar and its buttons are named', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech);
 
@@ -83,11 +80,8 @@ test('the log toolbar and its buttons are named', async ({
 
 test("actions a scope doesn't have aren't there", async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await sayLine(bridge, 'a line outside');
   const ended = await sessionWithEntry(bridge, 'older test', { ended: true });
@@ -117,7 +111,11 @@ test("actions a scope doesn't have aren't there", async ({
 
 // Add marker opens a dialog with its title and the help of its required label; an empty label is
 // heard; the focus returns.
-test('the Add marker dialog', async ({ page, speech, bridge, recordKeys, walkTo, keys }) => {
+test('the Add marker dialog', async ({
+  page,
+  bridge,
+  screenReader: { speech, recordKeys, walkTo, keys },
+}) => {
   await openAndListen(page, speech);
   await tabToToolbar({ recordKeys, walkTo, keys }, OUTSIDE);
 
@@ -144,7 +142,7 @@ test('the Add marker dialog', async ({ page, speech, bridge, recordKeys, walkTo,
 
 stubbedTest(
   'a refused marker is heard, and the dialog keeps the label',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     stub.refuse('POST /markers', 'SERVICE_UNAVAILABLE', REFUSAL);
     await openAndListen(page, speech, './');
     await tabToToolbar({ recordKeys, walkTo, keys }, OUTSIDE);
@@ -160,7 +158,11 @@ stubbedTest(
 
 // Clear speech says which session and that it can't be undone; the focus isn't lost when the button
 // becomes unavailable.
-test('the Clear speech dialog', async ({ page, speech, bridge, recordKeys, walkTo, keys }) => {
+test('the Clear speech dialog', async ({
+  page,
+  bridge,
+  screenReader: { speech, recordKeys, walkTo, keys },
+}) => {
   const session = await sessionWithEntry(bridge, 'checkout test');
   await openAndListen(page, speech);
   await tabToToolbar({ recordKeys, walkTo, keys }, numbered('checkout test', session.id));
@@ -184,7 +186,11 @@ test('the Clear speech dialog', async ({ page, speech, bridge, recordKeys, walkT
 
 // Delete session says which session and that it can't be undone; afterwards the log shown is heard
 // and the focus isn't lost.
-test('the Delete session dialog', async ({ page, speech, bridge, recordKeys, walkTo, keys }) => {
+test('the Delete session dialog', async ({
+  page,
+  bridge,
+  screenReader: { speech, recordKeys, walkTo, keys },
+}) => {
   const older = await sessionWithEntry(bridge, 'older test', { ended: true });
   const live = await sessionWithEntry(bridge, 'live test');
   await openAndListen(page, speech, `./?session=${older.id}`);
@@ -210,7 +216,7 @@ test('the Delete session dialog', async ({ page, speech, bridge, recordKeys, wal
 
 stubbedTest(
   'a refused clear is heard in its dialog',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     stub.say('something to clear');
     stub.refuse('DELETE /speech', 'SERVICE_UNAVAILABLE', REFUSAL);
     await openAndListen(page, speech, './');
@@ -240,7 +246,7 @@ const ENDED: SessionDto = {
 
 stubbedTest(
   'a refused delete is heard in its dialog',
-  async ({ page, speech, stub, recordKeys, walkTo, keys }) => {
+  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
     stub.sessions = { sessions: [ENDED], currentId: null, outsideEntries: 0 };
     stub.refuse('DELETE /sessions', 'SERVICE_UNAVAILABLE', REFUSAL);
     await openAndListen(page, speech, `./?session=${ENDED.id}`);
@@ -255,11 +261,8 @@ stubbedTest(
 
 test('Cancel in the clear and the delete dialog changes nothing and returns the focus', async ({
   page,
-  speech,
   bridge,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   const older = await sessionWithEntry(bridge, 'older test', { ended: true });
   const live = await sessionWithEntry(bridge, 'live test');

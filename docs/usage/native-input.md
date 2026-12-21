@@ -43,8 +43,8 @@ Then it calls `/api/v1/input/click`.
 | Goal | Use |
 |---|---|
 | Interact with the page (Tab, type, Enter on a button) | Playwright: `page.keyboard.press('Tab')` |
-| Give the screen reader a command (next heading, read title, elements list) | Native: `pressKeys('h')`, or `recordKeys('Insert+T')` to also get what it said. These are fixtures; the library has the same functions. |
-| Before either: make the browser the foreground window | `speech.setFocus(page)`. The [Playwright fixture](client.md#playwright-fixture) does it before each test. An agent runs the CLI's `focus`. |
+| Give the screen reader a command (next heading, read title, elements list) | Native: `pressKeys('h')`, or `recordKeys('Insert+T')` to also get what it said. These are members of the `screenReader` fixture; the library has the same functions. |
+| Before either: make the browser the foreground window | `setFocus(page)`. The [Playwright fixture](client.md#playwright-fixture) does it before each test. An agent runs the CLI's `focus`. |
 
 How each of them focuses:
 

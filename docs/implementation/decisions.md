@@ -35,6 +35,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A walk's `until` follows the rules of `say`](#a-walks-until-follows-the-rules-of-say) ([#730](https://github.com/TimoSto/screenreader-speech-capture/issues/730))
 - [The fixture's steps point at the test's line](#the-fixtures-steps-point-at-the-tests-line) ([#731](https://github.com/TimoSto/screenreader-speech-capture/issues/731))
 - [The fixture hides its internals by type only](#the-fixture-hides-its-internals-by-type-only) ([#733](https://github.com/TimoSto/screenreader-speech-capture/issues/733))
+- [One screenReader fixture that does not depend on page](#one-screenreader-fixture-that-does-not-depend-on-page) ([#981](https://github.com/TimoSto/screenreader-speech-capture/issues/981))
 - [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101), [#329](https://github.com/TimoSto/screenreader-speech-capture/pull/329))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
@@ -1614,18 +1615,40 @@ before that was released: one option for every time instead of one option per ti
 
 ## The fixture hides its internals by type only
 
-The `test` of `client/playwright` doesn't type the fixtures its own are built from, and `speech` has
+The `test` of `client/playwright` doesn't type the fixtures its own are built from, and
+`screenReader.speech` has
 no `startSession`, `endSession`, `clear` or `deleteSession` (#733): they would end or wipe the
 session the fixture keeps for the test. The runtime is unchanged. This is about what autocomplete
 offers and what counts as public; wrappers or renamed fixtures would add code and no protection, as
 a test can make a `SpeechCaptureClient` of its own anyway.
+
+## One screenReader fixture that does not depend on page
+
+Everything a test does with the screen reader is a member of one fixture, `screenReader`, instead of
+eleven fixtures (`speech`, `keys`, `recordKeys`, `walkTo`, …). The fixtures of a test share one
+namespace with the user's own, where `mergeTests` and `extend` let a fixture of the same name
+replace ours without an error: one name can clash instead of eleven, and a later helper is a member,
+which shadows nothing. A helper takes one argument. It replaced the flat fixtures while the client
+was at 0.x, without keeping both: two spellings for one thing is worse than either.
+
+`screenReader` doesn't depend on `page`. A fixture of the user's that overrides `page`, such as a
+sign-in, may use `screenReader`, which would be a dependency cycle; and a test that only presses
+keys, say in the screen reader's own dialog, would get a blank browser window that takes the focus.
+A Playwright fixture can't ask for another one later, so the override of `page` and `setFocus` hand
+their page to a private fixture, which `screenReader` reads when called. So a walk reports the
+focused element of the page the test asked for, or of the one `setFocus` focused last: an override
+of `page` that hands out another page calls `setFocus` on it. The session is an auto fixture of its
+own for the same reason, so a user's fixture named `speech` doesn't touch it.
+
+The members keep the library's names (`recordKeys`, not `record`, which would sit next to
+`speech.record`), and work when destructured.
 
 ## The screen reader's keys live in the client, its words in the tests
 
 Every project that tests with NVDA or JAWS needs the same keys (`d` or `r` for the next landmark,
 `Insert+Space` to switch mode in NVDA, which JAWS has no key for), and a hand-copied table rots when a default changes. So
 the table is `client/src/adapters/in/playwright/screen-reader-keys.ts`, next to the Playwright fixture that
-offers it as `keys`. It is not `shared` (nothing else uses it) and not the domain: a key is a fact about a
+offers it as `screenReader.keys`. It is not `shared` (nothing else uses it) and not the domain: a key is a fact about a
 screen reader, and no rule of the model depends on it, so it is presentation for the test's author, like
 `steps.ts`. If a second driving adapter needs it (a CLI `press` by command), promote the names then.
 

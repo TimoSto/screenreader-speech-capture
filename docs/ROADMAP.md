@@ -48,7 +48,7 @@ GitHub issues. This file only tracks milestones.
       clearing, transcript attachment) as the client's `./playwright` subpath export
       (`@playwright/test` an optional peer dependency, external in the bundle)
 - [x] Screen reader keys for NVDA and JAWS (experimental) in the fixture: option `speechCaptureScreenReader`,
-      fixture `keys` ([client](usage/client.md#screen-reader-keys))
+      `screenReader.keys` ([client](usage/client.md#screen-reader-keys))
 
 ### M4 Native input ✅
 
@@ -79,7 +79,7 @@ GitHub issues. This file only tracks milestones.
       ([walking to a known end](usage/client.md#walking-to-a-known-end))
 - [x] Fixture steps: `recordKeys`, `recordClick`, the walks and `setFocus` as boxed `test.step`s
       with what was said (`speechCaptureSteps`), default timings (`speechCaptureRecordDefaults`) and
-      exported helper types (`RecordKeys`, `WalkTo`, `SpeechRecorder`, …)
+      exported helper types (`ScreenReader`, `SpeechRecorder`)
       ([steps in the report](usage/client.md#steps-in-the-report))
 
 ### M5 Web UI ✅

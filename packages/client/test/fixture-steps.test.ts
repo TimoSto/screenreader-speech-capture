@@ -105,6 +105,16 @@ describe('the fixture in a Playwright run', () => {
     expect(test('no steps').steps).toEqual([]);
   });
 
+  it('knows which page is the current one', () => {
+    for (const title of [
+      "walks report the current page's focused element",
+      'without `page` there is nothing to focus',
+      'a page override that uses screenReader',
+    ]) {
+      expect(test(title).status, output).toBe('passed');
+    }
+  });
+
   it('gives recordKeys, recordClick and the walks the default timings, not speech.record', () => {
     expect(test('defaults').status, output).toBe('passed');
   });

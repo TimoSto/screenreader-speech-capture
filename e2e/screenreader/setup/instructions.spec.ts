@@ -14,10 +14,7 @@ const listOf = (count: number) => new RegExp(`\\blist\\s+with\\s+${count}\\s+ite
 
 test('the headings lead to the steps for NVDA and for JAWS, each a numbered list', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech, PATH);
 
@@ -39,10 +36,7 @@ test('the headings lead to the steps for NVDA and for JAWS, each a numbered list
 
 test('a command is read line by line, and character by character if asked', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech, PATH);
   await toHeading({ recordKeys, walkTo, keys }, { words: 'Socket voice' });
@@ -68,10 +62,7 @@ test('a command is read line by line, and character by character if asked', asyn
 
 test('each Copy button says what it copies; Copied is announced, also the second time', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech, PATH);
   const install = await tabTo({ recordKeys, walkTo, keys }, { words: 'Copy the install commands' });
@@ -90,10 +81,7 @@ test('each Copy button says what it copies; Copied is announced, also the second
 
 test('a copy the browser refuses is announced, also the second time', async ({
   page,
-  speech,
-  recordKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
   // A browser without a clipboard for the page, and whose copy command does nothing.
   // As a string: this package has no browser types.
@@ -115,11 +103,7 @@ test('a copy the browser refuses is announced, also the second time', async ({
 
 test('the warnings are read where they apply, with their link', async ({
   page,
-  speech,
-  recordKeys,
-  walkKeys,
-  walkTo,
-  keys,
+  screenReader: { speech, recordKeys, walkKeys, walkTo, keys },
 }) => {
   await openAndListen(page, speech, PATH);
 

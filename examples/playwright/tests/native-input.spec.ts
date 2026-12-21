@@ -22,11 +22,11 @@ const loadOptions = { firstWithin: 5000, quietFor: 3000, timeout: 45_000 };
 
 // The fixture gives the browser window OS-level focus before each test (turn off with
 // `speechCaptureFocus: false`), so native keys reach the page.
-test.beforeEach(async ({ page, speech }) => {
+test.beforeEach(async ({ page, screenReader: { speech } }) => {
   await speech.record(() => page.goto(pageUrl), loadOptions);
 });
 
-test('the screen reader jumps to the next heading', async ({ recordKeys }) => {
+test('the screen reader jumps to the next heading', async ({ screenReader: { recordKeys } }) => {
   // Browse mode: to the top of the page, then H, the next heading (NVDA / JAWS quick navigation).
   // The bridge records from right before the key until the speech pauses.
   await recordKeys('Control+Home');
@@ -34,7 +34,7 @@ test('the screen reader jumps to the next heading', async ({ recordKeys }) => {
   expect(heading).toSay({ words: 'Delivery address' });
 });
 
-test('h walks the headings in order', async ({ recordKeys, expectWalk }) => {
+test('h walks the headings in order', async ({ screenReader: { recordKeys, expectWalk } }) => {
   await recordKeys('Control+Home');
   // In browse mode the focus doesn't follow the reading position, so the stops check only the
   // speech: no `check` (docs/usage/client.md#asserting-a-walk).
@@ -45,7 +45,7 @@ test('h walks the headings in order', async ({ recordKeys, expectWalk }) => {
   ]);
 });
 
-test('Insert + T gives the page title', async ({ recordKeys }) => {
+test('Insert + T gives the page title', async ({ screenReader: { recordKeys } }) => {
   // The native input Insert + T makes NVDA read the page title.
   const title = await recordKeys('Insert+T');
   expect(title).toSay({ words: 'Your basket' });
