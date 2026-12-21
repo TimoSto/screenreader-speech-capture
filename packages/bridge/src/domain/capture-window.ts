@@ -1,14 +1,17 @@
+import {
+  quietDeadline,
+  quietEnd,
+  type QuietEnd,
+  type QuietTiming,
+} from '@screenreader-speech-capture/shared/rules';
 import type { SpeechEntry } from './speech-entry.js';
 
 // The timing rules of an input capture (docs/usage/native-input.md#capturing-the-speech-an-input-causes).
 // Times are in ms on the monotonic clock (`SpeechEntry.receivedTick`), so setting the system time
 // doesn't move a deadline.
 
-/**
- * How a capture ended: the speech paused (`silent`), none came (`no-speech`), or it didn't pause
- * in time (`timeout`).
- */
-export type CaptureEnd = 'silent' | 'no-speech' | 'timeout';
+/** How a capture ended. */
+export type CaptureEnd = QuietEnd;
 
 export interface CaptureTiming {
   /** Speech counts as paused after this long without new speech, once the input was sent. */
@@ -28,16 +31,18 @@ export class CaptureWindow {
   #omitted = 0;
   #lastSpeechAt: number | undefined;
   readonly #sentAt: number;
-  readonly #timing: CaptureTiming;
+  readonly #timing: QuietTiming;
   readonly #maxEntries: number;
-  readonly #end: number;
 
   /** @param maxEntries The first entries kept; later ones are only counted. */
   constructor(sentAt: number, timing: CaptureTiming, maxEntries: number) {
     this.#sentAt = sentAt;
-    this.#timing = timing;
+    this.#timing = {
+      quietFor: timing.quietForMs,
+      firstWithin: timing.firstWithinMs,
+      timeout: timing.timeoutMs,
+    };
     this.#maxEntries = maxEntries;
-    this.#end = sentAt + timing.timeoutMs;
   }
 
   /**
@@ -56,27 +61,13 @@ export class CaptureWindow {
 
   /** When the capture ends unless more speech comes. */
   deadline(): number {
-    return Math.min(this.#quietAt() ?? this.#sentAt + this.#timing.firstWithinMs, this.#end);
+    return quietDeadline(this.#sentAt, this.#timing, this.#lastSpeechAt);
   }
 
-  /**
-   * What the capture holds once its deadline has passed. The status comes from the entries' times,
-   * not from the time now: timers may fire a little early.
-   */
+  /** What the capture holds once its deadline has passed. */
   result(): { status: CaptureEnd; entries: SpeechEntry[]; omitted: number } {
-    const quietAt = this.#quietAt();
-    const status =
-      quietAt === undefined ? 'no-speech' : quietAt <= this.#end ? 'silent' : 'timeout';
+    const status = quietEnd(this.#sentAt, this.#timing, this.#lastSpeechAt);
     return { status, entries: this.#entries, omitted: this.#omitted };
-  }
-
-  /**
-   * When the speech so far counts as paused, `undefined` before any. Not before `quietForMs` after
-   * the input was sent: the pause between two keys of a sequence says nothing about the last one.
-   */
-  #quietAt(): number | undefined {
-    if (this.#lastSpeechAt === undefined) return undefined;
-    return Math.max(this.#lastSpeechAt, this.#sentAt) + this.#timing.quietForMs;
   }
 }
 

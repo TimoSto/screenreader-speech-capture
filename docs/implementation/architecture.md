@@ -593,7 +593,8 @@ build on are in `src/rules/`, without dependencies, and also their own entry,
 behaviour are part of the contract, so both sides use the same copy: the `normalize` text rule
 (`rules/text-match.ts`, the bridge's `GET /speech/wait` and the client's waits), the key-chord
 rule (`rules/key-chord.ts`, the bridge's `POST /input/keys` and the CLI's `press` check and
-`--help`) and where a run's `seq` starts (`rules/run-seq.ts`). Not contract, but needed by every
+`--help`), when a recording of speech ends (`rules/quiet-window.ts`, the bridge's captures and the
+client's `waitForSilence` and `record`) and where a run's `seq` starts (`rules/run-seq.ts`). Not contract, but needed by every
 core: the error texts (`rules/error-text.ts`,
 [decision](decisions.md#the-error-texts-live-in-sharedrules)).
 

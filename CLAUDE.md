@@ -147,7 +147,7 @@ source; `src/ui-host.ts` adds the names the bridge hands the UI it hosts): the D
 client import): the child services' paths, the protocol limits and patterns (`limits.ts`: `API_LIMITS`, `CONFIG_LIMITS`), the config rules table (`config-rules.ts`: `CONFIG_RULES`,
 from which `config.ts` builds the config schemas and the bridge's domain checks the config), the value
 lists (`vocabulary.ts`), and the contract rules used by both sides: `run-seq.ts` (where a run's `seq` starts), `text-match.ts` (`normalizeText`, `createTextTest`;
-the bridge's wait and the client's waits) and `key-chord.ts` (`parseKeyChord` and the key names;
+the bridge's wait and the client's waits), `quiet-window.ts` (`quietDeadline`, `quietEnd`: when a capture or recording of speech ends) and `key-chord.ts` (`parseKeyChord` and the key names;
 the bridge's input and the CLI's `press` check and `--help`), plus `error-text.ts` (`toError`,
 `errorMessage`, `errorDetail`: not contract, but every core imports them from here; the domains
 don't re-export them). A second, Node-only entry

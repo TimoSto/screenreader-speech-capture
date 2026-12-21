@@ -1,3 +1,8 @@
+import {
+  quietDeadline,
+  quietEnd,
+  type QuietTiming,
+} from '@screenreader-speech-capture/shared/rules';
 import { CAPTURE_DEFAULTS } from './capture-defaults.js';
 import { duration } from './duration.js';
 import { silenceFailure, SpeechTimeoutError } from './errors.js';
@@ -7,14 +12,7 @@ import type { SpeechEntry } from './speech-entry.js';
 // of the `Clock` the service passes in, in ms.
 
 /** How long a wait for silence or a recording waits, in ms. */
-export interface SilenceTiming {
-  /** Speech counts as paused after this long without new speech. */
-  readonly quietFor: number;
-  /** The longest the wait lasts. */
-  readonly timeout: number;
-  /** How long the first speech may take; `undefined`: silence is counted from the call. */
-  readonly firstWithin: number | undefined;
-}
+export type SilenceTiming = QuietTiming;
 
 /**
  * The timing of `waitForSilence`: `firstWithin` defaults only with a `since`, and the timeout to
@@ -57,46 +55,35 @@ export function resolveRecordTiming(options: {
  */
 export class SilenceWindow {
   #lastSpeech: number | undefined;
-  #heard = false;
   readonly #start: number;
   readonly #timing: SilenceTiming;
-  readonly #end: number;
 
   constructor(start: number, timing: SilenceTiming) {
     this.#start = start;
     this.#timing = timing;
-    this.#end = start + timing.timeout;
-    this.#lastSpeech = timing.firstWithin === undefined ? start : undefined;
   }
 
   onSpeech(at: number): void {
     this.#lastSpeech = at;
-    this.#heard = true;
   }
 
   /** When the wait ends unless more speech comes. */
   deadline(): number {
-    const due =
-      this.#lastSpeech === undefined
-        ? this.#start + this.#timing.firstWithin!
-        : this.#lastSpeech + this.#timing.quietFor;
-    return Math.min(due, this.#end);
+    return quietDeadline(this.#start, this.#timing, this.#lastSpeech);
   }
 
   /** Whether the time is up at `at`, whatever was said. */
   ended(at: number): boolean {
-    return at >= this.#end;
+    return at >= this.#start + this.#timing.timeout;
   }
 
   /**
-   * Whether the speech paused in time, and whether any came. Judged from when speech came, not
-   * from the time now: timers may fire a little early. Nothing spoken at all is silence, whatever
-   * `firstWithin` was.
+   * Whether the speech paused in time, and whether any came. Nothing spoken at all is silence,
+   * whatever `firstWithin` was.
    */
   result(): { silent: boolean; spoken: boolean } {
-    const silent =
-      this.#lastSpeech === undefined || this.#lastSpeech + this.#timing.quietFor <= this.#end;
-    return { silent, spoken: this.#heard };
+    const silent = quietEnd(this.#start, this.#timing, this.#lastSpeech) !== 'timeout';
+    return { silent, spoken: this.#lastSpeech !== undefined };
   }
 }
 

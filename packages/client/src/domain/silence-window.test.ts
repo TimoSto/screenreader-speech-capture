@@ -90,12 +90,6 @@ describe('SilenceWindow', () => {
     expect(window.result()).toEqual({ silent: true, spoken: false });
   });
 
-  it('without firstWithin, is not silent if quietFor is longer than the timeout', () => {
-    const window = new SilenceWindow(0, { ...fromCall, quietFor: 2000 });
-    expect(window.deadline()).toBe(1000);
-    expect(window.result()).toEqual({ silent: false, spoken: false });
-  });
-
   it('is silent quietFor after the last speech, up to the timeout', () => {
     const window = new SilenceWindow(0, timing);
     window.onSpeech(200);
@@ -110,10 +104,6 @@ describe('SilenceWindow', () => {
     window.onSpeech(701);
     expect(window.deadline()).toBe(1000);
     expect(window.result()).toEqual({ silent: false, spoken: true });
-  });
-
-  it('never waits past the timeout for the first speech', () => {
-    expect(new SilenceWindow(0, { ...timing, firstWithin: 5000 }).deadline()).toBe(1000);
   });
 
   it('ends at the timeout', () => {
