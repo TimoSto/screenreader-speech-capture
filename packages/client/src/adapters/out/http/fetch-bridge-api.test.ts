@@ -8,6 +8,7 @@ import {
   BridgeUnreachableError,
   IncompatibleBridgeError,
   ClientConfigError,
+  FocusError,
 } from '../../../domain/errors.js';
 import { NativeInputService } from '../../../application/services/native-input-service.js';
 import { SystemClock } from '../clock/system-clock.js';
@@ -872,8 +873,9 @@ describe('FetchBridgeApi with a bridge that cannot focus', () => {
       cursor: new SpeechCursor(),
       random: () => 'abc',
     });
+    // No geometry to click on: a FocusError shows that setFocus got as far as the click fallback.
     const page = { evaluate: () => Promise.resolve('Checkout') };
-    await expect(input.bringToFront(page)).resolves.toBeNull();
+    await expect(input.setFocus(page)).rejects.toBeInstanceOf(FocusError);
   });
 });
 

@@ -74,17 +74,6 @@ export interface InputRecording extends InputResult {
   startSeq: number;
 }
 
-/** The click of `focusWindow`: where it landed, and the window that was in front before it. */
-export interface WindowFocusClick extends InputResult {
-  /** The middle of the window's title bar, in physical pixels. */
-  point: ScreenPoint;
-}
-
-/** `focusWindow` with the speech the click caused, as `recordClick` records it. */
-export interface WindowFocusRecording extends InputRecording {
-  point: ScreenPoint;
-}
-
 /** The element `setFocus` clicks in the middle of, for example a Playwright `Locator`. */
 export interface FocusTarget {
   boundingBox(): Promise<ElementBox | null>;
@@ -158,29 +147,10 @@ export interface NativeInput {
    * the window forward itself if it started the browser (a test browser of its Playwright
    * server); otherwise, and with `target`, a native click on the title bar or on `target`.
    * With `reload`, the click goes to the corner of the page content and the page is reloaded.
+   * For the bridge to find the window, `document.title` holds a marker for a moment. Rejects
+   * with `BridgeHttpError` `FOCUS_FAILED` when Windows refused.
    */
   setFocus(page: FocusablePage, options?: SetFocusOptions): Promise<void>;
-  /**
-   * `setFocus` for a browser the client has no page of: clicks the
-   * middle of the title bar of the window whose geometry the page reported, the result of
-   * evaluating `READ_GEOMETRY_SCRIPT` in it (`focus --script` prints it as a function). Rejects
-   * with `FocusError` when `geometry` isn't such a result, before anything is sent.
-   */
-  focusWindow(geometry: unknown, options?: ClickOptions): Promise<WindowFocusClick>;
-  /** `focusWindow` that records the speech the click causes, like `recordClick`. */
-  recordFocusWindow(
-    geometry: unknown,
-    options?: ClickOptions & InputRecordOptions,
-  ): Promise<WindowFocusRecording>;
-  /**
-   * Asks the bridge to bring the page's window to the front
-   * (docs/usage/native-input.md#bringing-the-browser-to-the-front): puts a marker into
-   * `document.title` for a moment, so the bridge finds this page's window among its Playwright
-   * server's browsers. `null` when the bridge can't (a browser it didn't start, not on Windows),
-   * so the caller can fall back to a click. Rejects with `BridgeHttpError` `FOCUS_FAILED` when
-   * Windows refused.
-   */
-  bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null>;
   /**
    * Brings the front-most window of a browser the bridge started to the front: the Playwright
    * server's (`playwright`, which any client of the server shares).

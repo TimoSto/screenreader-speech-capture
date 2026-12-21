@@ -1,5 +1,7 @@
 import { parseKeyChord } from '@screenreader-speech-capture/shared';
 import {
+  clickPoint,
+  parseWindowGeometry,
   READ_GEOMETRY_SCRIPT,
   type InputResult,
   type ScreenPoint,
@@ -177,23 +179,12 @@ export const focus: Command = {
       out('focus', { script: FOCUS_SCRIPT }, FOCUS_SCRIPT);
       return EXIT.ok;
     }
-    const geometry = jsonOf(values.geometry!);
-    // Where the click landed, also when the recording timed out.
-    let point: ScreenPoint = { x: 0, y: 0 };
-    const clicked = <T extends { point: ScreenPoint }>(result: T) => {
-      point = result.point;
-      return result;
-    };
-    const timedOut = (error: unknown): never => {
-      if (error instanceof SpeechTimeoutError && error.point !== undefined) point = error.point;
-      throw error;
-    };
+    const point = titleBarPoint(values.geometry!);
     // No window is reported: the one in front before this click isn't the one the click focuses.
     const { exit } = await act(
       ctx,
-      () => input().focusWindow(geometry).then(clicked).catch(badGeometry),
-      (options) =>
-        input().recordFocusWindow(geometry, options).then(clicked, timedOut).catch(badGeometry),
+      () => input().click(point),
+      (options) => input().recordClick(point, options),
       (captured) => out('focus', { focused: true, point, ...captured }, joinText(captured.entries)),
     );
     if (exit === undefined) {
@@ -210,23 +201,18 @@ export const focus: Command = {
 /** `--no-mark`; without it, nothing, so the bridge's default applies. */
 const markOf = (values: Context['values']) => (values['no-mark'] ? false : undefined);
 
-/** `--geometry`: what the `--script` function returned, as JSON; `focusWindow` checks it. */
-function jsonOf(raw: string): unknown {
+/** `--geometry`, what the `--script` function returned as JSON: the middle of the title bar. */
+function titleBarPoint(raw: string): ScreenPoint {
   try {
-    return JSON.parse(raw);
+    return clickPoint(parseWindowGeometry(JSON.parse(raw)));
   } catch (error) {
-    return badGeometry(error);
+    if (!(error instanceof SyntaxError || error instanceof FocusError)) throw error;
+    throw new UsageError(
+      `--geometry must be the JSON object the "focus --script" function returns ` +
+        `(screenX, screenY, outerWidth, outerHeight, innerWidth, innerHeight, ` +
+        `devicePixelRatio): ${error.message}`,
+    );
   }
-}
-
-/** A `--geometry` that isn't JSON, or that `focusWindow` refused, as a usage error. */
-function badGeometry(error: unknown): never {
-  if (!(error instanceof SyntaxError || error instanceof FocusError)) throw error;
-  throw new UsageError(
-    `--geometry must be the JSON object the "focus --script" function returns ` +
-      `(screenX, screenY, outerWidth, outerHeight, innerWidth, innerHeight, ` +
-      `devicePixelRatio): ${error.message}`,
-  );
 }
 
 /** What `--capture` recorded; `status` as the bridge reports it (docs/usage/native-input.md). */
