@@ -2,33 +2,49 @@
 
 How AI agents use the bridge: the CLI, the agent skills and the Playwright CLI.
 
-> **Partly planned.** The CLI loop, native input and the agent skills work today. `install-skill` and the subagents come with [M6](../ROADMAP.md#m6-agents-).
+> Everything here works today except [installing the skills without the plugin](#without-the-plugin)
+> and the subagents, which come with [M6](../ROADMAP.md#m6-agents-).
 
 Flows: [Agents](flows/agents.md).
 
 ## Setup
 
-On the agent's machine, with the [VM set up](vm-setup.md#checklist):
+On the agent's machine, with the [VM set up](vm-setup.md#checklist). Everything installs globally,
+so the folder the agent starts in doesn't matter. The web UI's
+[Setup page](web-ui.md#instructions) shows these commands with the VM's address and Playwright
+version filled in.
 
-1. Install the CLI globally, pinned (the agent skills need the global install), and store the
-   bridge's URL ([Running the CLI](client.md#running-the-cli),
-   [Bridge URL](client.md#bridge-url)):
+1. Install the CLI globally, pinned (the agent skills need the global install; `npm view
+   @screenreader-speech-capture/client version` prints the newest), store the bridge's URL and
+   check it ([Running the CLI](client.md#running-the-cli), [Bridge URL](client.md#bridge-url)):
 
    ```bash
-   npm i -g @screenreader-speech-capture/client@<version>
+   npm i -g @screenreader-speech-capture/client@<client-version>
    screenreader-speech-capture-client config set url http://<vm-ip>:5151
+   screenreader-speech-capture-client status
    ```
 
 2. Install Playwright, with the major and minor version of the bridge's
-   [Playwright server](playwright-server.md#version) (`playwright.version` in `status --json`). Its
-   command line client drives the browser on the VM; no browser download is needed here:
+   [Playwright server](playwright-server.md#version): the `playwright` line of `status`
+   (`playwright.version` with `--json`). Its command line client drives the browser on the VM; no
+   browser download is needed here. `npx --no-install playwright` finds the global install:
 
    ```bash
-   npm i -g playwright@<version>
+   npm i -g playwright@<playwright-version>
    ```
 
-3. Optional: install the [agent skills](#agent-skills).
+3. Optional: install the [agent skills](#agent-skills). They need no [dossier](dossiers.md): without
+   one, they ask what they need and keep it [locally](dossiers.md#what-stays-local).
 4. Run the [preflight](#preflight).
+
+### Reaching a local dev server
+
+The browser runs on the VM, so `http://localhost:3000` there is the VM's own port, not your dev
+server. The Playwright CLI's `attach` has no option to tunnel addresses through the connection
+(the fixture's `speechCaptureExposeNetwork` does that for tests), so make the app reachable from the
+VM: let the dev server listen on all interfaces (`vite --host`), open its port in your firewall,
+and give the agent your machine's address as the VM sees it
+([details](playwright-server.md#reaching-the-app-under-test)).
 
 ## Preflight
 
@@ -166,13 +182,23 @@ next is in the skill's
 
 ## Agent skills
 
-The client package folder holds an agent skill in the [Claude Code skill format](https://docs.claude.com/en/docs/claude-code/skills):
+The client package folder, `packages/client/skills/`, is a Claude Code plugin with five skills in the
+[Claude Code skill format](https://docs.claude.com/en/docs/claude-code/skills), sharing one
+`references/` folder:
 
-```
-packages/client/skills/screenreader-audit/SKILL.md
-```
+| Skill | What it does |
+|---|---|
+| `screenreader-audit` | Tests workflows by keyboard with NVDA or JAWS and reports what was announced (below) |
+| [`explorative-screenreader-test`](#exploring-by-ear-explorative-screenreader-test) | Explores a page by ear when there is no plan yet, and proposes workflows |
+| [`write-playwright-tests`](#tests-from-an-audit-write-playwright-tests) | Turns a finished audit into Playwright tests |
+| [`evaluate-as-blind-user`](#judging-a-transcript-evaluate-as-blind-user) | Judges the speech of a saved run as a listener |
+| [`dossier-author`](#writing-dossiers-dossier-author) | Writes a dossier with you; from the plugin `app-dossier`, installed along |
 
-It teaches an agent how to use the CLI:
+The names, in short: this repo is the plugin marketplace `screenreader-testing`, with the plugins
+`screenreader-speech-capture` (these skills) and `app-dossier` (from npm). The skills call the CLI
+`screenreader-speech-capture-client`, from the npm package `@screenreader-speech-capture/client`.
+
+`screenreader-audit` teaches an agent how to use the CLI:
 
 - to start a [session](speech-capture.md#sessions) per task (`session start`) instead of `clear`,
   so a person can follow the task in the [web UI](web-ui.md#context-pane),
@@ -248,7 +274,10 @@ To turn it off, set `SR_SPEECH_NOTIFY` (or `APP_DOSSIER_NOTIFY`, `app-dossier`'s
 
 ### Testing from a dossier
 
-Point `screenreader-audit` at a [dossier folder](dossiers.md) and name the app or workflow. It takes the
+**Without a dossier**, name the page and what to check: the skill asks for the address, whether it is
+a test system and which workflows matter, and keeps the answers [locally](dossiers.md#what-stays-local).
+
+**With a dossier**, point `screenreader-audit` at a [dossier folder](dossiers.md) and name the app or workflow. It takes the
 steps, outcomes and pass criteria from the files and [asks only what you alone can
 decide](../implementation/decisions.md#the-audit-asks-what-only-the-user-can-decide):
 
