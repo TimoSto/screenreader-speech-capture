@@ -56,7 +56,7 @@ describe('PUT /api/v1/config', () => {
     const response = await put(bridge, '/config', { buffer: { maxEntries: 5 } });
     expect(response.status).toBe(409);
     expect((await json<ErrorBodyDto>(response)).error).toMatchObject({
-      code: 'CONFIG_FILE_INVALID',
+      code: 'CONFIG_FILE_UNUSABLE',
       message: expect.stringContaining('tcp.port: must be a whole number') as string,
       details: { file: 'memory:config.json', field: 'tcp.port' },
     });
@@ -107,7 +107,7 @@ describe('PUT /api/v1/config', () => {
     const response = await put(bridge, '/config', { buffer: { maxEntries: 5 } });
     expect(response.status).toBe(409);
     expect((await json<ErrorBodyDto>(response)).error).toEqual({
-      code: 'CONFIG_FILE_INVALID',
+      code: 'CONFIG_FILE_UNUSABLE',
       message: 'Cannot write the config file memory:config.json: disk full',
       details: { file: 'memory:config.json' },
     });

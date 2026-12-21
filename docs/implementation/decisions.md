@@ -745,7 +745,7 @@ already lived in one, and every importer (services, `adapters/common`, the compo
 
 It was `unavailable` (`503`) until
 [#950](https://github.com/TimoSto/screenreader-speech-capture/issues/950): clients retry that, and
-retrying can't fix a file. The HTTP code is `CONFIG_FILE_INVALID` (`409`, not `400`: the request is
+retrying can't fix a file. The HTTP code is `CONFIG_FILE_UNUSABLE` (`409`, not `400`: the request is
 fine). An unwritable file shares it: the caller does the same, fix the file on the bridge's machine,
 and the message says which it is.
 

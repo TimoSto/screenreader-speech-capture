@@ -65,7 +65,7 @@ to one over 1 MiB, instead of \`400\` (an exception). 1.37 added \`level\` to ma
 can't read or use the config file (an exception), and 1.39 also if it can't write it. 1.40
 removed Playwright MCP: \`mcp\` is gone from the status, the config and the targets of
 \`/input/focus\` and \`/input/keys\` (an exception: a client up to 0.16 refuses such a status). 1.41 added the
-\`CONFIG_FILE_INVALID\` error code: \`PUT /config\` answers \`409\` with it instead of \`503\` when the
+\`CONFIG_FILE_UNUSABLE\` error code: \`PUT /config\` answers \`409\` with it instead of \`503\` when the
 config file can't be used or written (an exception).
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
@@ -917,7 +917,7 @@ start. A flag or environment variable still wins then (the bridge log warns abou
 
 The patch is applied to the config file as it is now, so changes made to the file since the start
 stay. A file that can't be read or is invalid, or can't be written, refuses the save:
-\`409 CONFIG_FILE_INVALID\` with the reason (since 1.41; \`503\` before). A changed \`tcp.host\` or
+\`409 CONFIG_FILE_UNUSABLE\` with the reason (since 1.41; \`503\` before). A changed \`tcp.host\` or
 \`http.host\` must be an address this machine can listen on (\`400\` naming the field otherwise).
 
 The body must be \`application/json\` (\`400\` with \`field: content-type\` otherwise).
@@ -980,7 +980,7 @@ The body must be \`application/json\` (\`400\` with \`field: content-type\` othe
               },
               example: {
                 error: {
-                  code: 'CONFIG_FILE_INVALID',
+                  code: 'CONFIG_FILE_UNUSABLE',
                   message:
                     'Invalid setting in the config file C:\\Users\\me\\config.json: tcp.port: must be a whole number from 0 to 65535',
                   details: {

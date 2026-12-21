@@ -211,7 +211,7 @@ describe('createBridgeApi', () => {
           json(
             {
               error: {
-                code: 'CONFIG_FILE_INVALID',
+                code: 'CONFIG_FILE_UNUSABLE',
                 message,
                 details: { file: 'config.json', field: 'tcp.port' },
               },
