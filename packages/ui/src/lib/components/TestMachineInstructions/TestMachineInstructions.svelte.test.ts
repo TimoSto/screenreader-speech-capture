@@ -44,7 +44,8 @@ describe('TestMachineInstructions', () => {
     await copy('the agent CLI commands').click();
     await copy('the skills commands').click();
     const copied = onCopy.mock.calls.map(([text]) => text);
-    expect(copied[0]).toContain('npm i -g @screenreader-speech-capture/client@0.9.0');
+    // Not the bridge's version (0.9.0): the client's versions are its own.
+    expect(copied[0]).toContain('npm i -g @screenreader-speech-capture/client\n');
     expect(copied[0]).toContain('config set url http://win-vm:5151');
     expect(copied[1]).toContain('claude plugin install screenreader-speech-capture@');
   });
