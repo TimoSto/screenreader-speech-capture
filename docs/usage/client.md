@@ -237,6 +237,9 @@ export default defineConfig({
   failed ([Sessions and the transcript](#sessions-and-the-transcript)).
 - **Attaches the transcript** of the test's session to the Playwright report.
 
+Because the fixture keeps that session, `speech` has no `startSession`, `endSession`, `clear` or
+`deleteSession`. Use [markers](client-api.md#library) to divide a test's speech.
+
 Its `expect` is Playwright's, with the speech matchers `toSay` and `toSayInOrder`
 ([Asserting what was said](#asserting-what-was-said)).
 
@@ -406,7 +409,7 @@ If your suite differs:
 - **It signs in in a `beforeEach`:** make the same `record` call at the end of the hook.
 - **It reuses a `storageState`:** nothing to change, and no sign-in is read out.
 - **It opens its own page** (`browser.newContext()`): `setFocus` is bound to the test's `page`, so
-  focus the other one with `speechClient.setFocus(otherPage)`. A worker-scoped fixture can't use
+  focus the other one with `setFocus(otherPage)`. A worker-scoped fixture can't use
   `speech`, which belongs to one test.
 - **It has a fixture with the same name** as one of these: `speech…`, `click`, `pressKeys`,
   `recordKeys`, `recordClick`, `setFocus`, `walkKeys`, `walkTo`, `expectWalk` or `sayAtFocus`. If its scope or `auto` differs, the tests don't load
@@ -434,6 +437,9 @@ If the speech doesn't pause within 10 s, the test runs anyway, with a warning.
 Pages the test opens later need `setFocus()`. That fixture doesn't consume the speech: wrap it in
 `speech.record` to consume or check it.
 
+`setFocus(otherPage)` focuses another page, such as a popup. Where the bridge can't bring its window
+to the front, it clicks the title bar and doesn't reload, so the page keeps its state.
+
 #### Native input fixtures
 
 - `click(point, options?)`: a native click at screen coordinates in physical pixels.
@@ -441,7 +447,8 @@ Pages the test opens later need `setFocus()`. That fixture doesn't consume the s
 - `recordKeys(keys, options?)` and `recordClick(point, options?)`: the input plus the speech it
   causes, recorded on the bridge, like [`recordKeys` / `recordClick`](client-api.md#functions) of
   the library.
-- `setFocus()`: gives the test's `page` OS-level focus, as before each test.
+- `setFocus(page?)`: gives the test's `page`, or the one passed, OS-level focus
+  ([Focusing the browser](#focusing-the-browser)).
 - `walkKeys(key, options)`: `recordKeys(key)` once per press, `max` presses or until `until`
   ([Walking with a key](#walking-with-a-key)).
 - `walkTo(key, until, options?)`: `walkKeys` until `until`; returns the press that said it, with
@@ -539,8 +546,10 @@ async function reload(speech: SpeechRecorder, page: Page) {
 ```
 
 Each input fixture has a type of its own: `RecordKeys`, `RecordClick`, `PressKeys`, `Click`,
-`WalkKeys`, `WalkTo`, `ExpectWalk` and `SetFocus`. `SpeechRecorder` is the part of `speech` a
-helper that calls `speech.record` needs.
+`WalkKeys`, `WalkTo`, `ExpectWalk`, `SayAtFocus` and `SetFocus`. `SpeechRecorder` is the part of
+`speech` a helper that calls `speech.record` needs; `TestSpeech` is the type of `speech` itself. A
+helper that takes `speech: SpeechCapture` doesn't accept the fixture's: name one of these, or a
+`Pick<SpeechCapture, …>`.
 
 #### Asserting what was said
 

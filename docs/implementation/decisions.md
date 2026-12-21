@@ -34,6 +34,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Speech matchers check a finished recording](#speech-matchers-check-a-finished-recording) ([#729](https://github.com/TimoSto/screenreader-speech-capture/issues/729))
 - [A walk's `until` follows the rules of `say`](#a-walks-until-follows-the-rules-of-say) ([#730](https://github.com/TimoSto/screenreader-speech-capture/issues/730))
 - [The fixture's steps point at the test's line](#the-fixtures-steps-point-at-the-tests-line) ([#731](https://github.com/TimoSto/screenreader-speech-capture/issues/731))
+- [The fixture hides its internals by type only](#the-fixture-hides-its-internals-by-type-only) ([#733](https://github.com/TimoSto/screenreader-speech-capture/issues/733))
 - [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101), [#329](https://github.com/TimoSto/screenreader-speech-capture/pull/329))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
@@ -1610,6 +1611,14 @@ made in the fixture function. Where that stack can't be read, Playwright picks t
 `speechCaptureRecordDefaults` covers the recordings the fixture makes, not `speech.record`, which
 stays the library's call with the library's defaults. It replaced `speechCaptureFirstWithin`
 before that was released: one option for every time instead of one option per time.
+
+## The fixture hides its internals by type only
+
+The `test` of `client/playwright` doesn't type the fixtures its own are built from, and `speech` has
+no `startSession`, `endSession`, `clear` or `deleteSession` (#733): they would end or wipe the
+session the fixture keeps for the test. The runtime is unchanged. This is about what autocomplete
+offers and what counts as public; wrappers or renamed fixtures would add code and no protection, as
+a test can make a `SpeechCaptureClient` of its own anyway.
 
 ## The screen reader's keys live in the client, its words in the tests
 
