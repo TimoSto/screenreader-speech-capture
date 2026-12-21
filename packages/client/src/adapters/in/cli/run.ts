@@ -9,7 +9,7 @@ import { reportError } from './errors.js';
 import { commandHelp, helpText } from './help.js';
 import { helpJson } from './help-json.js';
 import { OPTIONS, UsageError, checkOptions } from './options.js';
-import { terminalSafe } from './terminal-text.js';
+import { jsonLine, terminalSafe } from './terminal-text.js';
 
 export { EXIT, type CliIo } from './command.js';
 export { helpText } from './help.js';
@@ -54,7 +54,7 @@ async function dispatch(
       throw unknownCommand(name);
     }
     const only = name !== undefined && command !== undefined ? { name, command } : undefined;
-    if (values.json) io.stdout(`${JSON.stringify(helpJson(io.version, only))}\n`);
+    if (values.json) io.stdout(jsonLine(helpJson(io.version, only)));
     else io.stdout(only ? commandHelp(only.name, only.command) : helpText());
     return EXIT.ok;
   }
@@ -77,8 +77,7 @@ async function dispatch(
     speech: () => (client ??= io.speech(values.url)),
     input: () => (input ??= io.input(values.url)),
     walks: () => io.walks(ctx.input()),
-    out: (_command, json, text) =>
-      io.stdout(state.json ? `${JSON.stringify(json)}\n` : `${text}\n`),
+    out: (_command, json, text) => io.stdout(state.json ? jsonLine(json) : `${text}\n`),
   };
   return command.run(args, ctx);
 }

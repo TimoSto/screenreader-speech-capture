@@ -291,6 +291,18 @@ describe('speech commands', () => {
     expect(JSON.parse(json.stdout)).toMatchObject({ entries: [{ text: said }] });
   });
 
+  it('--json escapes C1 controls and line separators, and keeps the text', async () => {
+    const fake = fakeSpeech();
+    const said = ['Menu\u009b[seq', 'a\u0081\u007f\u0085\u2028\u2029b', '\u009b'];
+    for (const text of said) fake.api.speak(text);
+    const json = await cli(['speech', '--json'], fake);
+    expect(json.stdout).not.toMatch(/[\u007f-\u009f\u2028\u2029]/);
+    expect(JSON.parse(json.stdout)).toMatchObject({ entries: said.map((text) => ({ text })) });
+    const mark = await cli(['mark', 'step\u009b2', '--json'], fake);
+    expect(JSON.parse(mark.stdout)).toMatchObject({ text: 'step\u009b2' });
+    expect((await cli(['text'], fake)).stdout).not.toMatch(/[\u007f-\u009f]/);
+  });
+
   it('--since mark:<label> reads after the newest marker with that label', async () => {
     const fake = fakeSpeech();
     await cli(['mark', 'step-2'], fake);
@@ -1451,6 +1463,15 @@ describe('tail', () => {
       { type: 'clear' },
     ]);
     expect(t.api.calls).toContain('stream 1');
+  });
+
+  it('--json keeps C1 controls in its lines', async () => {
+    const t = tail(['--json']);
+    await vi.waitFor(() => expect(t.api.openStreams).toBe(1));
+    t.api.speak('Menu\u009b[seq');
+    await vi.waitFor(() => expect(t.output.stdout).not.toBe(''));
+    await t.stop();
+    expect(JSON.parse(t.output.stdout)).toMatchObject({ entry: { text: 'Menu\u009b[seq' } });
   });
 
   it('prints sessions that start and end, also as JSON', async () => {

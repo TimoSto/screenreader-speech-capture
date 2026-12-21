@@ -8,6 +8,7 @@ import {
 import { EXIT, type CliIo } from './command.js';
 import { NAME, UsageError } from './options.js';
 import type { CliError } from './output.js';
+import { jsonLine } from './terminal-text.js';
 
 // How a failed command ends: exit code, stderr message and, with --json, the error object on
 // stdout (docs/usage/client-cli.md#errors-with---json).
@@ -66,6 +67,6 @@ export function describeError(error: unknown): DescribedError {
 export function reportError(error: unknown, io: CliIo, json: boolean): number {
   const { exit, text, output } = describeError(error);
   io.stderr(`${text}\n`);
-  if (json) io.stdout(`${JSON.stringify(output)}\n`);
+  if (json) io.stdout(jsonLine(output));
   return exit;
 }
