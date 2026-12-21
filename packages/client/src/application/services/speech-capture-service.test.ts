@@ -1169,6 +1169,66 @@ describe('bridge restart', () => {
   });
 });
 
+describe('a cursor or since the bridge never handed out', () => {
+  /** As after a restart with the clock set back: the cursor is above every `seq`. */
+  function ahead() {
+    const { api, clock, sr } = setup();
+    api.speak('one', 'two');
+    sr.setCursor(500);
+    return { api, clock, sr };
+  }
+
+  it('moves the cursor back on a match, so the next wait does not find it again', async () => {
+    const { sr } = ahead();
+    expect((await sr.waitForOutput('one')).seq).toBe(1);
+    expect(sr.cursor()).toBe(1);
+    await expect(sr.waitForOutput('one', { timeout: 100 })).rejects.toThrow(SpeechTimeoutError);
+  });
+
+  it('starts over also when the wait times out', async () => {
+    const { sr } = ahead();
+    await expect(sr.waitForOutput('never', { timeout: 100 })).rejects.toThrow(SpeechTimeoutError);
+    expect(sr.cursor()).toBe(0);
+  });
+
+  it('keeps a cursor of this run when only an explicit since is ahead', async () => {
+    const { api, sr } = setup();
+    api.speak('one', 'two');
+    sr.setCursor(2);
+    await sr.waitForOutput('one', { since: 500 });
+    expect(sr.cursor()).toBe(2);
+  });
+
+  it('gives no silence verdict for such a since', async () => {
+    const { sr } = ahead();
+    await expect(sr.waitForSilence({ since: 500 })).rejects.toThrow(/restarted/);
+  });
+
+  it.each([
+    ['heard something', ['three'], 3],
+    ['heard nothing', [], 2],
+  ])('moves the cursor back after a recording that %s', async (_name, spoken, cursor) => {
+    const { api, sr } = ahead();
+    await sr.record(() => api.speak(...spoken));
+    expect(sr.cursor()).toBe(cursor);
+    await expect(sr.waitForOutput('one', { timeout: 100 })).rejects.toThrow(SpeechTimeoutError);
+  });
+
+  it('moves the cursor back after a match found with an explicit since', async () => {
+    const { sr } = ahead();
+    await sr.waitForOutput('two', { since: 0 });
+    expect(sr.cursor()).toBe(2);
+  });
+
+  it('keeps a cursor of this run after a match below it', async () => {
+    const { api, sr } = setup();
+    api.speak('one', 'two');
+    sr.setCursor(2);
+    await sr.waitForOutput('one', { since: 0 });
+    expect(sr.cursor()).toBe(2);
+  });
+});
+
 describe('version check', () => {
   it('needs no status call before the first request: every answer carries the version', async () => {
     const { api, sr } = setup();

@@ -177,6 +177,16 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
     });
   });
 
+  describe('a since above every seq', () => {
+    it('reads from the start, and says truncated', async () => {
+      const subject = await setup();
+      await subject.speak('one', 'two');
+      const page = await readAll(subject.api().readSpeech({ since: 1_000_000, batchSize: 1 }));
+      expect(texts(page.entries)).toEqual(['one', 'two']);
+      expect(page.truncated).toBe(true);
+    });
+  });
+
   describe('clear and markers', () => {
     it('clears everything, and seq goes on', async () => {
       const subject = await setup();

@@ -90,7 +90,8 @@ export interface BridgeApi {
   /**
    * Entries and markers with `seq > since`, oldest first, in batches; with `session`, only its
    * entries. Each batch is read when the caller asks for it, so it stops reading by leaving the
-   * loop. `batchSize` (an integer >= 1) caps a batch; the bridge may send fewer.
+   * loop. `batchSize` (an integer >= 1) caps a batch; the bridge may send fewer. A `since` above
+   * every `seq` handed out reads from the start.
    */
   readSpeech(
     query: { since: number; session?: SessionRef | undefined; batchSize?: number | undefined },

@@ -123,7 +123,8 @@ sequenceDiagram
 A `Last-Event-ID` above every `seq` the bridge has handed out comes from another run whose clock
 was ahead, for example after the clock went back before the restart. Filtering by it would silence the stream, so the
 bridge treats it as a gap: `truncated`, then the whole buffer. Rules:
-[HTTP API](../http-api.md#endpoints) (`GET /speech/stream`).
+[HTTP API](../http-api.md#data-model). `GET /speech` and `GET /speech/wait` read such a `since` the
+same way.
 
 ```mermaid
 sequenceDiagram

@@ -273,8 +273,10 @@ export class FakeBridgeApi implements BridgeApi {
         return Promise.reject(httpError(404, 'NOT_FOUND', 'No such session'));
       }
     }
+    // Like the bridge: a `since` above every seq handed out reads from the start.
+    const from = query.since > this.#seq ? 0 : query.since;
     const after = this.entries.filter(
-      (e) => e.seq > query.since && (sessionId === undefined || e.sessionId === sessionId),
+      (e) => e.seq > from && (sessionId === undefined || e.sessionId === sessionId),
     );
     const size = Math.min(query.limit ?? Infinity, this.pageSize);
     return Promise.resolve({

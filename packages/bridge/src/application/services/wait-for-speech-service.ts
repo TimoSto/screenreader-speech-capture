@@ -16,7 +16,7 @@ import { followUntil } from '../support/follow-log.js';
 import { intOption } from '../support/int-option.js';
 
 interface WaitForSpeechServiceDeps {
-  log: Pick<SpeechLog, 'page' | 'headSeq' | 'resolveFilter'>;
+  log: Pick<SpeechLog, 'page' | 'headSeq' | 'isAhead' | 'resolveFilter'>;
   events: Pick<SpeechEvents, 'subscribe'>;
   /** Times the wait out, counting from the end of the look through the buffer. */
   clock: Pick<Clock, 'sleep'>;

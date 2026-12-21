@@ -19,7 +19,7 @@ import { intOption } from '../support/int-option.js';
 
 interface InputCaptureServiceDeps {
   input: HookedNativeInput;
-  log: Pick<SpeechLog, 'page' | 'headSeq' | 'lastSpeechTick'>;
+  log: Pick<SpeechLog, 'page' | 'headSeq' | 'isAhead' | 'lastSpeechTick'>;
   events: Pick<SpeechEvents, 'subscribe'>;
   clock: Clock;
   /** Gets a turn now and then while a lot of speech is read from the log (`followLog`). */

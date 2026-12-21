@@ -121,13 +121,16 @@ Diagrams: [Cursor flows](flows/cursor.md).
 - `cursor()` returns the current value, `setCursor(seq)` sets it.
 - **Concurrent calls** on one client (`Promise.all` of two waits, a wait during `record`) are
   safe: each call reads the cursor when it is called, a finished wait or recording only moves the
-  cursor **forward**, and an explicit move (`setCursor`, `clear`, `startSession`) wins over calls
+  cursor **forward** (back only from another run's numbers, below), and an explicit move (`setCursor`, `clear`, `startSession`) wins over calls
   that were already running. Pass `since` when a call must read a fixed range.
 - The cursor survives a bridge restart: `seq` keeps rising across runs
   ([data model](http-api.md#data-model)), so after a restart the next read or wait starts at the
   new run's first entry. The speech of the old run is gone, and the client says so:
   `getSpeech` and `getText` throw `SpeechTruncatedError` until the cursor moves (a match,
   `startSession`, `setCursor`, `clear`).
+- If the clock went back before the restart, the cursor is above every new `seq`. A wait or
+  recording notices that and moves it back, also a wait that times out, so that speech matches only
+  once.
 
 ### Asserting on what a step said
 

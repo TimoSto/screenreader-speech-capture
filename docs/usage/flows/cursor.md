@@ -170,7 +170,8 @@ sequenceDiagram
 
 ## Calls running at the same time
 
-Each call reads the cursor when it is called. When it finishes, it only moves the cursor forward,
+Each call reads the cursor when it is called. When it finishes, it only moves the cursor forward
+(back only from a [clock that went back](../client.md#the-cursor)),
 and not at all if `setCursor`, `clear` or `startSession` ran meanwhile
 ([The cursor](../client.md#the-cursor)).
 

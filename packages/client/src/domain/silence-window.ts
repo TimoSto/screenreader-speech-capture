@@ -106,8 +106,8 @@ export type SilenceVerdict =
   { status: 'silent' } | { status: 'no-speech' } | { status: 'failed'; error: SpeechTimeoutError };
 
 /**
- * The result of `waitForSilence`. `restarted`: the bridge restarted after `from` (only asked when
- * `settled.truncated`); `sinceGiven`: the caller passed `since`.
+ * The result of `waitForSilence`. `restarted`: the speech after `from` is another run's than
+ * `from`; `sinceGiven`: the caller passed `since`.
  */
 export function silenceVerdict({
   timing,

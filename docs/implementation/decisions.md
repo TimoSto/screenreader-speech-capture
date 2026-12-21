@@ -419,6 +419,12 @@ that id next. The start time already tells the runs apart, so no new field was n
 - `waitForSilence` asks `status` only after a `truncated` read, to tell a restart from the gap a
   scoped clear leaves behind, and then gives no verdict. Calls where nothing is missing cost no
   extra request.
+- A `since` above every `seq` handed out is from a run whose clock was ahead. `GET /speech`,
+  `GET /speech/wait` and the stream all read from the start then (API 1.42). Reading nothing was
+  rejected: the client couldn't tell such a cursor from one that is caught up. A client that gets
+  an entry which isn't after its `since` moves its cursor back, so it doesn't match the same speech
+  again, and `waitForSilence` reports a restart
+  ([#951](https://github.com/TimoSto/screenreader-speech-capture/issues/951)).
 
 Not seen: a wait from cursor `0` on an empty buffer (fetching the run before every first wait would
 cost a request for a case where nothing was read yet), and a timed-out `GET /speech/wait`.
@@ -426,15 +432,12 @@ cost a request for a case where nothing was read yet), and a timed-out `GET /spe
 It holds as long as a run records fewer entries, and starts fewer sessions, than it runs
 milliseconds, far more than any screen reader says.
 
-The start time is the wall clock, so this also assumes the clock doesn't go backwards between a
-client's cursor and the next run. That holds in the intended setup: VM snapshots are restored
-between tests, never during one, and the client always restarts afterwards, so it has no cursor
-from before. A bridge resumed from a memory snapshot keeps its counter and doesn't read the clock
-again; one that starts fresh after the restore takes the new time with a fresh client. Only a clock
-step backwards during a test, or a long-lived client that keeps its cursor across a bridge restart,
-could make a cursor higher than every new `seq` (reported as `truncated` only while it is above
-them), or give out an old session id again. That is accepted, not handled: persisting the last
-`seq` would not help after a restore, because the state folder rolls back with the VM.
+The start time is the wall clock, so it can go backwards between a client's cursor and the next
+run: a clock step, or a clock that was behind at the start and synced later. The rule for a `since`
+above every `seq` covers that while the new run is below the cursor. Once it has passed the cursor,
+the two can't be told apart, and an old session id can be given out again. That is accepted:
+persisting the last `seq` would not help after a VM snapshot restore, because the state folder
+rolls back with the VM.
 
 ## A stream announces where it starts
 
@@ -451,7 +454,7 @@ only one that knows it, it needs no extra request, and every SSE client benefits
 The same check closes a hole in the `seq` rule above: a `Last-Event-ID` higher than anything the
 bridge handed out (from a run whose clock was ahead) is a gap, not a position to wait for, so the
 bridge sends `truncated` and the whole buffer instead of dropping every new entry as already
-delivered. `GET /speech/wait` doesn't do that: its `since` keeps its meaning of "after this `seq`".
+delivered ([the rule](#seq-keeps-rising-across-restarts), the same for every read).
 
 ## The client checks the API version on every answer
 

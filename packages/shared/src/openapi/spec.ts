@@ -66,7 +66,8 @@ can't read or use the config file (an exception), and 1.39 also if it can't writ
 removed Playwright MCP: \`mcp\` is gone from the status, the config and the targets of
 \`/input/focus\` and \`/input/keys\` (an exception: a client up to 0.16 refuses such a status). 1.41 added the
 \`CONFIG_FILE_UNUSABLE\` error code: \`PUT /config\` answers \`409\` with it instead of \`503\` when the
-config file can't be used or written (an exception).
+config file can't be used or written (an exception). 1.42 reads a \`since\` above every \`seq\` from
+the start in \`GET /speech\` and \`GET /speech/wait\`, as the stream does (an exception).
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
 another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -229,8 +230,9 @@ of \`GET /speech/stream\` then names the scope.
       summary: 'Wait for a matching speech entry (long-poll)',
       description: `Waits for the first speech entry with \`seq > since\` that matches, including one that is
 already in the buffer. Exactly one of \`contains\` and \`regex\` is required. Markers never
-match. Closing the request stops the wait. A \`since\` of an earlier bridge run waits like any
-other: the answer doesn't say that speech before the restart is gone.
+match. Closing the request stops the wait. A \`since\` of another bridge run (an earlier one, or
+above every \`seq\`, since API 1.42) searches this run from its start: the answer doesn't say
+that speech is gone.
 
 Answers \`200\` both on a match and on timeout; \`matched\` tells them apart. A timeout is an
 expected answer, not an error (a \`408\` would make browsers and proxies repeat the
@@ -1002,7 +1004,7 @@ export const PARAMETERS = {
     name: 'since',
     in: 'query',
     description:
-      'Only entries with `seq` greater than this. One from an earlier bridge run reads the current run from its start.',
+      'Only entries with `seq` greater than this. One from an earlier bridge run, or above every `seq` handed out (since API 1.42), reads the current run from its start.',
     schema: {
       type: 'integer',
       minimum: 0,

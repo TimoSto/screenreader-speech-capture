@@ -43,7 +43,7 @@ export interface SessionStart {
  * - The entries are capped at `maxEntries`: the oldest are dropped, and a read from before a
  *   dropped entry is `truncated` (for a session's reads, only if that session lost entries). A read
  *   from a `seq` that isn't this run's (from an earlier run, or higher than any handed out) is
- *   `truncated` too.
+ *   `truncated` too. Either reads the run from its start.
  * - At most one session is current. The log keeps the current session and the ended ones with
  *   entries still in the buffer; an ended session is forgotten once its last entry is dropped or
  *   cleared, and `id`s are never given out twice.
@@ -106,6 +106,14 @@ export class SpeechLog {
    */
   get headSeq(): number {
     return this.#nextSeq - 1;
+  }
+
+  /**
+   * Whether `since` is above every `seq` handed out: it is from a run whose clock was ahead, and
+   * everything of this run is new to such a reader.
+   */
+  isAhead(since: number): boolean {
+    return since > this.headSeq;
   }
 
   /**
@@ -181,15 +189,20 @@ export class SpeechLog {
    * Entries with `seq > since`, oldest first, at most `limit` (all without it). With
    * `sessionId`, only that session's entries (`null`: the entries outside sessions), and
    * `truncated` only when some of them were dropped. A `since` of another run is `truncated` in
-   * every scope; 0 reads from the start and is not.
+   * every scope; 0 reads from the start and is not. A `since` above `headSeq` reads from the start
+   * (docs/implementation/decisions.md#seq-keeps-rising-across-restarts).
    */
   page(since: number, limit?: number, sessionId?: number | null): SpeechPage {
     const queue = sessionId === undefined ? this.#entries : this.#bySession.get(sessionId);
     const droppedUpToSeq =
       sessionId === undefined ? this.#droppedUpToSeq : (this.#droppedBySession.get(sessionId) ?? 0);
-    const { items, hasMore } = queue?.after(since, limit) ?? { items: [], hasMore: false };
     // This run's positions are the one before its first entry up to the newest.
-    const foreign = since > 0 && (since < this.#runStart - 1 || since > this.headSeq);
+    const ahead = this.isAhead(since);
+    const { items, hasMore } = queue?.after(ahead ? 0 : since, limit) ?? {
+      items: [],
+      hasMore: false,
+    };
+    const foreign = ahead || (since > 0 && since < this.#runStart - 1);
     return { entries: items, truncated: foreign || since < droppedUpToSeq, hasMore };
   }
 
