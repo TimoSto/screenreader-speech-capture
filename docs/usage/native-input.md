@@ -310,10 +310,10 @@ ends the capture and cancels the input that isn't sent yet
 - Native input goes to whatever window is in the foreground. After anything that could steal
   focus, such as a new window or a dialog, call `setFocus` (CLI: `focus`) again.
   Check [which window received the input](#which-window-received-the-input).
-- With NVDA, `Insert` works as a held modifier through robotjs. Not verified on a real VM yet
-  ([M7](../ROADMAP.md#m7-distribution-)): `CapsLock` as a held modifier, the
-  [numpad keys](#numpad-keys) (`numpadEnter` and `numpadDivide` above all) and the click point at
-  other display scalings.
+- On a VM with NVDA, `Insert` works as a held modifier, the [numpad keys](#numpad-keys) arrive as
+  the physical keys with NumLock on (also `numpadEnter` and `numpadDivide`), and clicks hit their
+  target at 100 % display scaling. Not verified: `CapsLock` as a held modifier, the numpad keys
+  with NumLock off and the click point at other display scalings.
 
 Sending the same clicks and keys by hand from the [web UI](web-ui.md#actions) is
 *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
