@@ -23,7 +23,8 @@ The library and the fixture don't use it.
 
 Text output has escape sequences and control characters other than tab and line feed removed:
 speech, markers, session names and window titles come from web pages, and a terminal would act on
-them. `--json` keeps the text as it is, with JSON's escapes.
+them. `--json` keeps the text as it is: control characters, also U+007F to U+009F, and the line separators
+U+2028 and U+2029 come as `\u` escapes.
 
 ## Commands
 
