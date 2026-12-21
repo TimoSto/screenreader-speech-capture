@@ -139,13 +139,13 @@ export function clientCommands(url: string): string {
 }
 
 /**
- * The agent's machine: the CLI installed globally (the skills call it by name), pinned to the
- * bridge's release, and told the bridge's address (docs/usage/agents.md#setup).
+ * The agent's machine: the newest CLI installed globally (the skills call it by name; it stays on
+ * that version until installed again), and told the bridge's address (docs/usage/agents.md#setup).
+ * Not the bridge's version: the client's versions are its own.
  */
-export function agentCliCommands(url: string, version: string | null): string {
-  const released = version !== null && /^\d+\.\d+\.\d+$/.test(version);
+export function agentCliCommands(url: string): string {
   return [
-    `npm i -g @screenreader-speech-capture/client${released ? `@${version}` : ''}`,
+    'npm i -g @screenreader-speech-capture/client',
     `screenreader-speech-capture-client config set url ${url}`,
   ].join('\n');
 }

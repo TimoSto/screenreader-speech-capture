@@ -91,11 +91,7 @@
     On the agent's machine, install the CLI globally (the agent skills need it) and store the
     address:
   </p>
-  <CommandBlock
-    label="the agent CLI commands"
-    text={agentCliCommands(address.url, version)}
-    {onCopy}
-  />
+  <CommandBlock label="the agent CLI commands" text={agentCliCommands(address.url)} {onCopy} />
   {#if playwright !== null && playwright.state !== 'stopped'}
     <p>Install Playwright there too, in the bridge's version, to drive the browser on the VM:</p>
     <CommandBlock

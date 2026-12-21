@@ -158,13 +158,13 @@ describe('commands for the test machine', () => {
     expect(agentPlaywrightCommand('1.65.0')).toBe('npm i -g playwright@1.65.0');
   });
 
-  it('installs the CLI pinned to a release, unpinned otherwise', () => {
-    expect(agentCliCommands('http://win-vm:5151', '1.2.3')).toBe(
-      'npm i -g @screenreader-speech-capture/client@1.2.3\n' +
+  // The client has versions of its own: the bridge's would install an old client
+  // (docs/implementation/decisions.md#playwright-mcp-was-removed).
+  it('installs the newest CLI globally and stores the address', () => {
+    expect(agentCliCommands('http://win-vm:5151')).toBe(
+      'npm i -g @screenreader-speech-capture/client\n' +
         'screenreader-speech-capture-client config set url http://win-vm:5151',
     );
-    expect(agentCliCommands('http://win-vm:5151', '0.0.0-dev')).toMatch(/client\n/);
-    expect(agentCliCommands('http://win-vm:5151', null)).toMatch(/client\n/);
   });
 
   it('installs the skills as agents.md has it', () => {
