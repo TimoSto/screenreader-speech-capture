@@ -11,6 +11,7 @@ import { FakeWindowSystem, RecordingInputInjector } from '../../bridge/test/fake
 import {
   captureLog,
   countLogged,
+  epochClock,
   eventually,
   freePort,
   logged,
@@ -359,6 +360,24 @@ describe('onSpeech', () => {
     await expect(sr.getSpeech({ session: session.id })).rejects.toMatchObject({ status: 404 });
     // A match is still found, and moves the cursor into the new run.
     expect((await sr.waitForOutput('x')).text).toBe('x');
+  });
+
+  // https://github.com/TimoSto/screenreader-speech-capture/issues/951
+  it('matches speech only once after a restart with the clock set back', async () => {
+    const port = await freePort();
+    const first = await start({ http: { port } }, { clock: new SystemClock() });
+    const sr = new SpeechCaptureClient({ baseUrl: `http://127.0.0.1:${port}`, env });
+    await send(first.tcpPort, 'before\r\n');
+    await sr.waitForOutput('before');
+
+    await first.stop();
+    // The clock is behind now, so the new run's `seq` is far below the client's cursor.
+    const second = await start({ http: { port } }, { clock: epochClock() });
+    await send(second.tcpPort, 'Saved\r\n');
+    expect((await sr.waitForOutput('Saved')).text).toBe('Saved');
+
+    // Nothing was said since: the same entry must not match again.
+    await expect(sr.waitForOutput('Saved', { timeout: 300 })).rejects.toThrow(SpeechTimeoutError);
   });
 });
 

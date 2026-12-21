@@ -598,6 +598,18 @@ describe('SpeechLog of a run that started at 1000', () => {
     expect(log.page(since, 10, null).truncated).toBe(truncated);
   });
 
+  it('reads the run from its start for a since above every seq', () => {
+    const log = silentSpeechLog(10, 1_000);
+    log.record(line('outside'));
+    const { id } = start(log, 'a');
+    log.record(line('inside'));
+    expect(texts(log, 5_000)).toEqual(['outside', 'inside']);
+    expect(texts(log, 5_000, 1)).toEqual(['outside']);
+    expect(log.page(5_000, 1).hasMore).toBe(true);
+    expect(texts(log, 5_000, 10, id)).toEqual(['inside']);
+    expect(texts(log, 5_000, 10, null)).toEqual(['outside']);
+  });
+
   it('still says so on an empty log, and after a clear', () => {
     const log = silentSpeechLog(10, 1_000);
     expect(log.page(1).truncated).toBe(true);

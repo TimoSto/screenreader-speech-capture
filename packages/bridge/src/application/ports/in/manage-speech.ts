@@ -5,7 +5,7 @@ import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import type { SpeechEvent } from '../../../domain/speech-event.js';
 
 export interface ListOptions {
-  /** Only entries with `seq > since`. Default `0`. */
+  /** Only entries with `seq > since`. Default `0`. Above every `seq` handed out: from the start. */
   since?: number | undefined;
   /** At most this many entries. Default and maximum: `API_LIMITS.list`. */
   limit?: number | undefined;

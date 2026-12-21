@@ -3,7 +3,10 @@ import type { SpeechEntry } from '../../../domain/speech-entry.js';
 import type { TextMatchOptions } from '../../../domain/text-match.js';
 
 export interface WaitOptions extends TextMatchOptions {
-  /** Only entries with `seq > since` count, including ones already in the buffer. Default `0`. */
+  /**
+   * Only entries with `seq > since` count, including ones already in the buffer. Default `0`. A `since`
+   * above every `seq` handed out searches from the start.
+   */
   since?: number | undefined;
   /**
    * The time starts after the already buffered speech has been searched, so `0` still finds a match

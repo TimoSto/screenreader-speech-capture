@@ -106,9 +106,11 @@ export class NativeInputService implements NativeInput {
     point?: ScreenPoint,
   ): Promise<InputRecording> {
     // Taken before the request: an explicit move made while it runs wins.
-    const advance = this.#deps.cursor.track();
+    const cursor = this.#deps.cursor.track();
     const result = recording(await capture(), options, point);
-    advance(result.entries.at(-1)?.seq ?? result.startSeq);
+    // No read to check a cursor here: the keys are sent, and `startSeq` is the bridge's newest.
+    cursor.headWas(result.startSeq);
+    cursor.advance(result.entries.at(-1)?.seq ?? result.startSeq);
     return result;
   }
 

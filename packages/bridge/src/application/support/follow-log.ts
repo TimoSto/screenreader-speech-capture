@@ -15,7 +15,7 @@ export const REPLAY_PAGE = 500;
 export const REPLAY_BATCH = 256;
 
 interface FollowDeps {
-  log: Pick<SpeechLog, 'page' | 'headSeq'>;
+  log: Pick<SpeechLog, 'page' | 'headSeq' | 'isAhead'>;
   events: Pick<SpeechEvents, 'subscribe'>;
   eventLoop: EventLoop;
 }
@@ -67,30 +67,20 @@ export interface FollowOptions {
  *
  * Without `since` (`null`) no entry is replayed; the first event is `position`, the log's
  * `headSeq`, so a stream that drops before its first entry still has a cursor to reconnect with. A
- * `since` from another run is a gap: the log reports it as `truncated`. For a `since` above
- * `headSeq`, `staleSince: 'replay'` replays the whole buffer. With `'wait'` (default), only entries
- * above `since` count (that is what `since` means to the wait, which ignores `truncated`).
+ * `since` from another run is a gap: the log reports it as `truncated`. A `since` above `headSeq`
+ * replays the whole buffer, as the log's `page` reads it.
  */
 export function followLog(
   deps: FollowDeps,
-  {
-    since: requested,
-    sessionId,
-    staleSince = 'wait',
-  }: {
-    since: number | null;
-    sessionId: number | null | undefined;
-    staleSince?: 'wait' | 'replay';
-  },
+  { since: requested, sessionId }: { since: number | null; sessionId: number | null | undefined },
   listener: WatchListener,
   { pace, onCaughtUp, onLive, onError }: FollowOptions = {},
 ): () => void {
   const { log, events, eventLoop } = deps;
   // Subscribed before the replay reads anything, so every entry is either in the log when the
   // replay reads it, or published afterwards and delivered live. While replaying, live entries are
-  // skipped: the replay reads them from the log, in order. After it, the cursor drops those at or
-  // below a `since` ahead of the log.
-  let stale = staleSince === 'replay' && requested !== null && requested > log.headSeq;
+  // skipped: the replay reads them from the log, in order.
+  let stale = requested !== null && log.isAhead(requested);
   const since = stale ? 0 : requested;
   const cursor = new SeqCursor(since ?? Number.NEGATIVE_INFINITY);
   let replaying = since !== null;

@@ -5,7 +5,7 @@ export interface SpeechPage {
   readonly entries: SpeechEntry[];
   /**
    * `true` when entries after `since` are missing: dropped because the buffer was full, or
-   * `since` is from another run.
+   * `since` is from another run. A `since` above every `seq` handed out reads from the start.
    */
   readonly truncated: boolean;
   /** `true` when there are more entries after the last one: ask again with its `seq` as `since`. */

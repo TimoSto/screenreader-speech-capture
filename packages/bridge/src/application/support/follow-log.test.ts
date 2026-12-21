@@ -30,11 +30,10 @@ describe('followLog', () => {
       since: number | null,
       options: Parameters<typeof followLog>[3] = {},
       sessionId?: number | null,
-      staleSince?: 'wait' | 'replay',
     ) =>
       followLog(
         { log, events, eventLoop },
-        { since, sessionId, ...(staleSince ? { staleSince } : {}) },
+        { since, sessionId },
         (e) => seen.push(show(e)),
         options,
       );
@@ -247,10 +246,10 @@ describe('followLog', () => {
     expect(seen).toEqual(['position 0', 'a', 'b', 'clear', 'position 2']);
   });
 
-  it('replays the whole buffer after a truncated for a since above every seq, if asked to', () => {
+  it('replays the whole buffer after a truncated for a since above every seq', () => {
     const { say, seen, follow } = setup();
     say('one', 'two');
-    follow(500, {}, undefined, 'replay');
+    follow(500);
     say('three');
     expect(seen).toEqual(['truncated', 'one', 'two', 'three']);
   });
@@ -258,22 +257,14 @@ describe('followLog', () => {
   it('says truncated once for a stale since when the replay was truncated too', () => {
     const { say, seen, follow } = setup(2);
     say('one', 'two', 'three');
-    follow(500, {}, undefined, 'replay');
-    expect(seen).toEqual(['truncated', 'two', 'three']);
-  });
-
-  it('keeps waiting for entries above a since above every seq, unless asked to replay', () => {
-    const { say, seen, follow } = setup();
-    say('one', 'two');
     follow(500);
-    say('three');
-    expect(seen).toEqual(['truncated']);
+    expect(seen).toEqual(['truncated', 'two', 'three']);
   });
 
   it('treats a since equal to the newest seq as caught up, not stale', () => {
     const { say, seen, follow } = setup();
     say('one', 'two');
-    follow(2, {}, undefined, 'replay');
+    follow(2);
     say('three');
     expect(seen).toEqual(['three']);
   });

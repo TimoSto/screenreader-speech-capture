@@ -58,7 +58,7 @@ export class SpeechService implements RecordSpeech, ManageSpeech {
 
   watch(since: number | null, listener: WatchListener, options: WatchOptions = {}): () => void {
     const sessionId = this.#deps.log.resolveFilter(options.session);
-    return followLog(this.#deps, { since, sessionId, staleSince: 'replay' }, listener, options);
+    return followLog(this.#deps, { since, sessionId }, listener, options);
   }
 
   clear(filter?: SessionFilter): void {

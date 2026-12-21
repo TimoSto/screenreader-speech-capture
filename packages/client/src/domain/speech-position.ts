@@ -26,3 +26,10 @@ export function isOtherRun({ seq, run }: SpeechPosition, startedAt: string): boo
   // start" and never counts as another run.
   return seq > 0 && seq < beforeRun(startedAt);
 }
+
+/**
+ * Whether a read after `since` was answered from another run: the bridge gives out entries that
+ * aren't after `since` only when it never handed `since` out.
+ */
+export const answersFromAnotherRun = (since: number, entries: readonly { seq: number }[]) =>
+  entries.some((entry) => entry.seq <= since);
