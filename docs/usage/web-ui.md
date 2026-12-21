@@ -347,8 +347,9 @@ What this means for you, including the known limitations, is in the
   that speech would be recorded, and so on. `aria-live="off"` alone doesn't stop that (a screen
   reader still reads changes in a focused region), so the bridge tells the UI when the page is
   requested from its own machine (a loopback address or one of its own network addresses, such as `http://192.168.x.y:5151/ui/` opened on the VM) and the UI then hides the log rows from the
-  accessibility tree (`aria-hidden`, not focusable) and shows a warning banner above the log. Opened from another
-  machine the log is a normal, focusable region, and not a live region. A setting that turns
+  accessibility tree (`aria-hidden`) and shows a warning banner above the log. The log itself stays a
+  focusable region, so the keyboard can scroll it. Opened from another
+  machine its rows are readable. The log is never a live region. A setting that turns
   announcements on for those people *(planned)*.
 - Choosing a page in the navigation rail, or a tab of Setup, keeps the focus on its link; the
   screen reader says the new page's title. The link to the page already shown says that it is the current page
