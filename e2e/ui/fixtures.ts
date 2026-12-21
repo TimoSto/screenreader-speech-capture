@@ -28,7 +28,7 @@ interface Fixtures {
   bridge: BridgeProcess;
   /** Restarts the bridge on its HTTP port, so the UI finds it again, and returns the new one. */
   restartBridge: () => Promise<BridgeProcess>;
-  /** The monitor's speech log. Without `mounted` it has to be a region a screen reader finds. */
+  /** The monitor's speech log. With `mounted` its rows are hidden from the screen reader. */
   speechLog: SpeechLog;
 }
 
@@ -47,8 +47,8 @@ export const test = base.extend<Options & Fixtures>({
     if (latest !== bridge) await latest.stop();
   },
   speechLog: async ({ page, mounted }, use) => {
-    // Hidden from the screen reader, the log is no region, and role locators have to look for it.
-    const log = mounted ? page : page.getByRole('region', { name: 'Speech log' });
+    const log = page.getByRole('region', { name: 'Speech log' });
+    // Hidden from the screen reader, role locators have to look for the table and its rows.
     const hidden = { includeHidden: mounted };
     const table = log.getByRole('table', { name: 'Speech', ...hidden });
     await use({

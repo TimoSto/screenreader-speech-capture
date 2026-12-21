@@ -38,8 +38,11 @@ Last reviewed: 21 December 2026.
   Otherwise the screen reader would read each new entry aloud, the bridge would capture that, and it
   would appear as another entry, without end. So when you open the web UI on that machine, the log on
   **Monitor** and the captured phrases of the speech test on **Setup** are hidden from screen
-  readers, including their braille output. The log also can't be reached or scrolled with the
-  keyboard there. A warning above the log says that it is hidden.
+  readers, including their braille output. A warning above the log says that it is hidden.
+
+  The log itself can still be reached with Tab and scrolled by keyboard. With a screen reader
+  running, switch it to focus mode first (NVDA: NVDA+Space), or it keeps the arrow keys for itself.
+  The screen reader's text recognition (OCR) still reads the rows on the screen.
 
   **Instead:** open the web UI from another computer (`http://<bridge-address>:5151/ui/`). Going
   through a proxy or tunnel that connects from the bridge's machine doesn't help: the UI treats that

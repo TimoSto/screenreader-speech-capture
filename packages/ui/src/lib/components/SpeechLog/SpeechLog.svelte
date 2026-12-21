@@ -178,17 +178,8 @@
   function jumpToLatest(): void {
     following = true;
     scroller?.scrollTo({ top: scroller.scrollHeight });
-    // The button goes away now: the focus goes to the log it scrolled, not to the page. A hidden
-    // log takes no focus (`onFocus`).
-    if (!local) scroller?.focus({ preventScroll: true });
-  }
-
-  /**
-   * A click focuses the hidden log, and a screen reader reads what has the focus: remove the focus
-   * again.
-   */
-  function onFocus(event: FocusEvent & { currentTarget: HTMLElement }): void {
-    if (local) event.currentTarget.blur();
+    // The button goes away now: the focus goes to the log it scrolled, not to the page.
+    scroller?.focus({ preventScroll: true });
   }
 
   // After the new row is in the DOM, stay at the end while following. An empty table is a new
@@ -241,38 +232,41 @@
     {/if}
   </header>
 
-  <!-- Focusable so the keyboard can scroll it, except when it is hidden from the screen reader.
-       Then it needs the -1: without a `tabindex`, Chromium puts a scrolling element into the tab
-       order by itself. -->
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div
-    class="scroll"
-    bind:this={scroller}
-    onscroll={onScroll}
-    onfocus={onFocus}
-    role={local ? undefined : 'region'}
-    aria-label={local ? undefined : 'Speech log'}
-    aria-live={local ? undefined : 'off'}
-    aria-hidden={local ? 'true' : undefined}
-    tabindex={local ? -1 : 0}
-  >
-    <!-- Always there, so its header row doesn't come and go while another scope loads. -->
-    <SpeechTable {entries} {gaps} {gapPending} {olderHidden} {bridgeNow} />
-    <!-- After a failed read the footer says so: what the scope holds isn't known. -->
-    {#if entries.length === 0 && connection !== 'failed'}
-      <div class="empty">
-        <md-icon aria-hidden="true">mic</md-icon>
-        {#if connection === 'ended'}
-          <p class="title">No entries left</p>
-          <p>This session's entries are no longer in the buffer.</p>
-        {:else if connection === 'connecting'}
-          <p class="title">Loading the speech…</p>
-        {:else}
-          <p class="title">No speech yet</p>
-          <p>Make the screen reader speak.</p>
+  <!-- Draws the scroll area's focus ring: an outline of its own would be clipped by the log and
+       covered by the table's sticky header. -->
+  <div class="frame">
+    <!-- Focusable so the keyboard can scroll it. -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <div
+      class="scroll"
+      bind:this={scroller}
+      onscroll={onScroll}
+      role="region"
+      aria-label="Speech log"
+      aria-live="off"
+      tabindex="0"
+    >
+      <!-- Hidden here, not on the scroll area: a focused element is read despite `aria-hidden`. -->
+      <div aria-hidden={local ? 'true' : undefined}>
+        <!-- Always there, so its header row doesn't come and go while another scope loads. -->
+        <SpeechTable {entries} {gaps} {gapPending} {olderHidden} {bridgeNow} />
+        <!-- After a failed read the footer says so: what the scope holds isn't known. -->
+        {#if entries.length === 0 && connection !== 'failed'}
+          <div class="empty">
+            <md-icon aria-hidden="true">mic</md-icon>
+            {#if connection === 'ended'}
+              <p class="title">No entries left</p>
+              <p>This session's entries are no longer in the buffer.</p>
+            {:else if connection === 'connecting'}
+              <p class="title">Loading the speech…</p>
+            {:else}
+              <p class="title">No speech yet</p>
+              <p>Make the screen reader speak.</p>
+            {/if}
+          </div>
         {/if}
       </div>
-    {/if}
+    </div>
   </div>
 
   <!-- Always there, and with it the status: a live region that comes with its text isn't
@@ -363,11 +357,33 @@
     white-space: nowrap;
   }
 
+  .frame {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
   .scroll {
     container-type: inline-size;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+
+  .scroll:focus-visible {
+    outline: none;
+  }
+
+  .frame:has(> .scroll:focus-visible)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* Above the sticky header. */
+    z-index: 2;
+    border: var(--md-sys-state-focus-indicator-thickness) solid var(--md-sys-color-secondary);
+    pointer-events: none;
   }
 
   /* Hidden for a moment: while another scope's rows load there is no point in saying "No speech". */

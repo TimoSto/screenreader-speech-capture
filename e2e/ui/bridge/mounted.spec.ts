@@ -51,7 +51,8 @@ test("opened on the bridge's machine, the log is hidden from the screen reader",
   // On the screen, but not in the accessibility tree.
   await expect(page.getByText('not for the screen reader')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'not for the screen reader' })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Speech log' })).toHaveCount(0);
+  // The log itself stays a region, so the keyboard reaches it and can scroll it.
+  await expect(page.getByRole('region', { name: 'Speech log' })).toHaveCount(1);
 });
 
 // docs/usage/security.md#host-and-origin: a page from another site can make the browser send a

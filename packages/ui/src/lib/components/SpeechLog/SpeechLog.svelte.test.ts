@@ -107,14 +107,22 @@ describe('SpeechLog', () => {
     expect(document.querySelector('[aria-hidden="true"] table')).toBeNull();
   });
 
-  it('hides the rows from a screen reader on its own machine', async () => {
+  it('hides the rows, not the log itself, from a screen reader on its own machine', async () => {
     await render(SpeechLog, props({ local: true }));
-    expect(page.getByRole('region', { name: 'Speech log' }).elements()).toHaveLength(0);
-    expect(document.querySelector('.scroll')?.getAttribute('aria-hidden')).toBe('true');
+    expect(page.getByRole('region', { name: 'Speech log' }).elements()).toHaveLength(1);
+    const scroll = document.querySelector('.scroll')!;
+    expect(scroll.closest('[aria-hidden="true"]')).toBeNull();
+    expect(scroll.querySelector('[aria-hidden="true"] table')).not.toBeNull();
+    expect(page.getByRole('table', { name: 'Speech' }).elements()).toHaveLength(0);
     // The heading is still there to read.
     await expect
       .element(page.getByRole('heading', { level: 2, name: 'Checkout flow #3' }))
       .toBeInTheDocument();
+  });
+
+  it('hides the empty state too on its own machine', async () => {
+    await render(SpeechLog, props({ local: true, entries: [] }));
+    expect(document.querySelector('[aria-hidden="true"] .empty')).not.toBeNull();
   });
 
   /** A log low enough to scroll, with a button after it for `Tab` to go on to. */
@@ -145,22 +153,21 @@ describe('SpeechLog', () => {
     return reached;
   }
 
-  it('can be reached with Tab to scroll it by keyboard', async () => {
-    const { scroll, after } = await renderScrolling({});
-    expect(await tabReaches(scroll, after)).toBe(true);
-  });
+  it.each([false, true])(
+    'can be reached with Tab to scroll it by keyboard (local: %s)',
+    async (local) => {
+      const { scroll, after } = await renderScrolling({ local });
+      expect(await tabReaches(scroll, after)).toBe(true);
+      scroll.focus();
+      await userEvent.keyboard('{Home}');
+      await vi.waitFor(() => expect(scroll.scrollTop).toBe(0));
+    },
+  );
 
-  // Without a `tabindex`, Chromium puts a scrolling element into the tab order by itself.
-  it('cannot be reached with Tab while hidden from the screen reader', async () => {
-    const { scroll, after } = await renderScrolling({ local: true });
-    expect(await tabReaches(scroll, after)).toBe(false);
-  });
-
-  // A focused element is read despite `aria-hidden`.
-  it('does not keep the focus of a click while hidden from the screen reader', async () => {
+  it('keeps the focus of a click on a hidden row on the log itself', async () => {
     const { scroll } = await renderScrolling({ local: true });
     await page.getByText('spoken 100').click();
-    expect(document.activeElement).not.toBe(scroll);
+    expect(document.activeElement).toBe(scroll);
   });
 
   it('has the heading below the page heading, and no landmark that repeats its name', async () => {
@@ -350,15 +357,18 @@ describe('SpeechLog', () => {
     await expect.poll(() => status.element().textContent, { timeout: 7000 }).toBe('');
   });
 
-  it('moves the focus to the log when Jump to latest goes away', async () => {
-    const { scroll } = await renderScrolling({});
-    scroll.scrollTop = 0;
-    scroll.dispatchEvent(new Event('scroll'));
-    const jump = page.getByRole('button', { name: 'Jump to latest' });
-    await jump.click();
-    await expect.element(jump).not.toBeInTheDocument();
-    expect(document.activeElement).toBe(scroll);
-  });
+  it.each([false, true])(
+    'moves the focus to the log when Jump to latest goes away (local: %s)',
+    async (local) => {
+      const { scroll } = await renderScrolling({ local });
+      scroll.scrollTop = 0;
+      scroll.dispatchEvent(new Event('scroll'));
+      const jump = page.getByRole('button', { name: 'Jump to latest' });
+      await jump.click();
+      await expect.element(jump).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(scroll);
+    },
+  );
 
   it('says so when the speech could not be loaded', async () => {
     await render(SpeechLog, props({ entries: [], connection: 'failed' }));

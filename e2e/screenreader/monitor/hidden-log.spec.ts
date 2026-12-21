@@ -29,7 +29,7 @@ const ROW = 'a row nobody may hear';
 
 /**
  * The hidden Monitor with one row outside sessions: its texts, tab stops and buttons are the
- * Monitor's (monitor/structure.spec.ts) without anything of the log, and with the warning.
+ * Monitor's (monitor/structure.spec.ts) without anything inside the log, and with the warning.
  */
 const hiddenMonitor: PageStructure = {
   path: './',
@@ -61,7 +61,6 @@ const hiddenMonitor: PageStructure = {
     'Add marker',
     'Clear speech',
   ],
-  // No "Speech log" region: the hidden log takes no focus.
   tabStops: [
     { role: 'button', name: 'Collapse sessions', say: [STATE.expanded] },
     { role: 'button', name: 'Clear all speech' },
@@ -75,6 +74,8 @@ const hiddenMonitor: PageStructure = {
     // The toolbar's name is said on entering it, so only one way: not listed.
     { role: 'button', name: 'Add marker' },
     { role: 'button', name: 'Clear speech' },
+    // The log itself, to scroll it: none of its rows.
+    { role: 'region', name: 'Speech log' },
   ],
   elements: {
     links: [...railLinks('Monitor'), { name: 'Accessibility statement: what you can do instead' }],
@@ -111,7 +112,7 @@ withRow(
   'reading the whole page gives no row of the log, and the warning',
   readsWholePage(hiddenMonitor),
 );
-withRow('Tab reaches no row of the log, and the log takes no focus', walksTabStops(hiddenMonitor));
+withRow('Tab reaches the log, and no row of it', walksTabStops(hiddenMonitor));
 withRow('the elements list has no row of the log', namesElements(hiddenMonitor));
 
 withRow(
@@ -126,8 +127,8 @@ withRow(
     const row = logRows(page).filter({ hasText: ROW });
     const clicked = await speech.record(() => row.click(), ANNOUNCEMENT);
     expect(clicked).not.toSay({ words: ROW });
-    // The log lets go of the focus a click gives it.
-    await expect(page.locator('.scroll')).not.toBeFocused();
+    // The click focuses the log itself, which says nothing of its rows.
+    await expect(page.getByRole('region', { name: 'Speech log' })).toBeFocused();
   },
 );
 
