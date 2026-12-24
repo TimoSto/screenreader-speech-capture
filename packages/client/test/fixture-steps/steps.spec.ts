@@ -102,7 +102,8 @@ test('steps', async ({
   await recordClick({ x: 10, y: 20 });
   await walkTo('Tab', { words: 'Save' }); // step:walkTo
   await walkKeys('Tab', { max: 1 });
-  await expectWalk('Tab', [{ say: 'Name' }, { say: /save/ }]);
+  await expectWalk('Tab', [{ say: 'Name' }, { key: 'Enter', say: 'Enter said' }, { say: /save/ }]);
+  await expectWalk('Tab', []);
   await sayAtFocus('Insert+Tab said'); // step:sayAtFocus
 });
 

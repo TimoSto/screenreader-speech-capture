@@ -132,7 +132,7 @@ nor read from its source.
 Keep each walk short: one task, a few stops. Start from a known element (`focus()` on the first
 field), not from the top of the page. The fixture's
 [`expectWalk`](client.md#asserting-a-walk) takes your stops, presses once per stop and fails at the
-first stop whose speech or `check` doesn't match; [`walkKeys`](client.md#walking-with-a-key) does
+first stop whose speech (`say`, `sayNot`) or `check` doesn't match; [`walkKeys`](client.md#walking-with-a-key) does
 only the presses, up to a known end or a set number, for a walk you review rather than assert.
 Both fail at the first press that says nothing. Every step can time out, and in a long walk one extra stop
 shifts every stop after it. A toolbar, tab list or radio group is one Tab stop: test the moves

@@ -51,15 +51,22 @@ export type WalkToStep = WalkStep & {
 };
 
 /**
- * One stop of `expectWalk`: what its press has to say, and the caller's own check after it
- * (docs/usage/client.md#asserting-a-walk).
+ * One stop of `expectWalk`: its press, what it has to say and must not say, and the caller's own
+ * check after it (docs/usage/client.md#asserting-a-walk).
  */
 export interface WalkStop {
+  /** The chord this stop presses, such as `Enter` in a walk with `Tab`. Default: the walk's key. */
+  key?: string | undefined;
   /**
    * What the press has to say: every pattern has to match its whole text, in any order, with case
-   * and extra whitespace ignored. `null`: the speech is not asserted.
+   * and extra whitespace ignored. `null` or missing: the speech is not asserted.
    */
-  say: SayPattern | readonly SayPattern[] | null;
+  say?: SayPattern | readonly SayPattern[] | null | undefined;
+  /**
+   * What the press must not say: no pattern may match its whole text, by the rules of `say`. A
+   * pattern that is also in `say` is rejected before the first press.
+   */
+  sayNot?: SayPattern | readonly SayPattern[] | undefined;
   /**
    * Runs after the press, with its step, such as `() => expect(button).toBeFocused()`; throwing or
    * rejecting fails the stop. Runs also when the speech didn't match, so the error tells both apart.
@@ -119,9 +126,10 @@ export interface KeyWalks {
     hooks?: WalkHooks,
   ): Promise<WalkToStep>;
   /**
-   * Presses `key` once per stop and checks each press against its stop: every `say` pattern has
-   * to match what it said, then its `check` has to pass. Returns the steps. The first stop not met
-   * ends the walk with a `KeyWalkError` (`mismatch`).
+   * Presses `key` (or the stop's own `key`) once per stop and checks each press against its stop:
+   * every `say` pattern has to match what it said, no `sayNot` pattern may, and its `check` has to
+   * pass. Returns the steps; no stops, no press. The first stop not met ends the walk with a
+   * `KeyWalkError` (`mismatch`).
    */
   expectWalk(
     key: string,

@@ -474,8 +474,8 @@ to the front, it clicks the title bar and doesn't reload, so the page keeps its 
   ([Walking with a key](#walking-with-a-key)).
 - `walkTo(key, until, options?)`: `walkKeys` until `until`; returns the press that said it, with
   the walk's `steps` ([Walking to a known end](#walking-to-a-known-end)).
-- `expectWalk(key, stops, options?)`: `recordKeys(key)` once per stop, each checked against its
-  stop ([Asserting a walk](#asserting-a-walk)).
+- `expectWalk(key, stops, options?)`: `recordKeys(key)` (or the stop's own `key`) once per stop,
+  each checked against its stop ([Asserting a walk](#asserting-a-walk)).
 - `sayAtFocus(say, options?)`: `recordKeys(keys.readFocus)` until an answer says `say`
   ([Asking for the focus](#asking-for-the-focus)).
 
@@ -705,12 +705,20 @@ await expectWalk('Tab', [
 ```
 
 - **One press per stop.** The walk can't run past the last stop, so there is no `max` or `until`.
-  The options are those of each press, as for `walkKeys`.
+  The options are those of each press, as for `walkKeys`. An empty list presses nothing and
+  returns `[]`, so a list built from the page's data needs no guard; the report still shows the
+  step (`expect walk Tab, 0 stops`).
+- **`key`** presses another chord at this stop, for a sequence such as Tab, Tab, Enter, Shift+Tab
+  in one table. Default: the walk's key. The step's title and the error then name the keys.
 - **`say`** is a substring, a regular expression, [whole words](#asserting-what-was-said)
   (`{ words: 'Sign in' }`), an array of them, or `null`. Every entry has to
   match the press's text (its utterances joined with a space), in any order, with case and extra
-  whitespace ignored, like `normalize: true` of the waits. `null` doesn't assert the speech, but a
-  press that says nothing still ends the walk.
+  whitespace ignored, like `normalize: true` of the waits. `null` or no `say` doesn't assert the
+  speech, but a press that says nothing still ends the walk.
+- **`sayNot`** takes the same patterns, none of which may match the press's text, like
+  `not.toSay`: a state the control must not have, or no further heading after the last one. A
+  pattern that is also in `say` is rejected before the first press. For a soft check, use
+  `expect.soft(step).not.toSay(…)` in `check`.
 - **`check`** runs after the press, with its step, and fails the stop when it throws or rejects. The
   focus is yours to check there, with Playwright (`toBeFocused`, in the frame it belongs to): the
   fixture checks only what was said. It runs also when the speech didn't match, so the error tells
@@ -720,8 +728,9 @@ await expectWalk('Tab', [
   changes what is checked.
 
 The first stop not met ends the walk with a `KeyWalkError` whose `failure` is `mismatch`: `missing`
-holds the patterns the press didn't match, `checkError` (also `cause`) what `check` threw, and
-`label` the stop's label. A press that says nothing, times out or fails ends it as it ends
+holds the patterns the press didn't match, `unwanted` those of `sayNot` it said, `checkError` (also
+`cause`) what `check` threw, and `label` the stop's label. All three are checked, so one error
+names every way the stop failed. A press that says nothing, times out or fails ends it as it ends
 `walkKeys`, with the stop's label and note in the message:
 
 ```text

@@ -1556,6 +1556,28 @@ no option to collect every mismatch. `say` ignores case and extra whitespace, li
 `walkKeys`' `until` followed later ([A walk's `until` follows the rules of
 `say`](#a-walks-until-follows-the-rules-of-say)).
 
+## An expectWalk table holds other keys, unwanted speech and no stops
+
+The page tests wrote what a table couldn't hold as `say: null` with a `check` loop: "no heading
+after the last one" as `expect(step).not.toSay(…)`, and a guard (`if (n > 1)`) around each walk
+whose list could be empty (#733). So a stop has three more parts:
+
+- **`key`** on the stop, not an `expectWalk(stops)` form that takes every key from the stops. The
+  common walk keeps one key as its first argument, as `locator.press` does, and an overload on the
+  first argument's type gives "No overload matches this call" for any mistake in it. `WalkStep`
+  doesn't record the key: it is part of the CLI's `walk --json` output, and the caller wrote the
+  stop. `KeyWalkError.key` stays the walk's key; the message names a press's key only in a walk of
+  several.
+- **`sayNot`**, matched like `not.toSay`, so a typo in it fails before the first press, and its
+  failure is a line of the error next to `missing` rather than a check's error under it. The
+  same pattern in `say` and `sayNot` is rejected; overlapping expressions aren't, as that can't
+  be told. `say`, `sayNot` and `check` are all checked, so the error names every way a stop failed.
+  `say` became optional, as a stop may hold only `sayNot` or `check`.
+- **No stops** press nothing and return `[]`, as Playwright's `toHaveText([])` passes on an empty
+  list. The rule that a walk presses at least once caught no mistake, it only made the guards; the
+  step `expect walk Tab, 0 stops` still shows an empty list in the report. `walkKeys` keeps `max`
+  of at least 1: there it bounds a walk the caller didn't write out.
+
 ## Text only a screen reader hears is whole in its hidden span
 
 Some of the UI's names have a part that is only for the screen reader: "Marker:" before a marker's

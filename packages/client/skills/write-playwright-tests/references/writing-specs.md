@@ -19,7 +19,7 @@
 | `Control+Home` | `recordKeys(keys.top)` |
 | `Tab` × 8 to a control | `walkTo('Tab', { words: 'Extend' })`: to the name, never a number of presses |
 | `h`, `d`, `k`, `b`, `1`–`6` | `walkTo(keys.nextHeading, …)`, `nextLandmark`, `nextLink`, `nextButton`, `nextHeadingAt(2)` |
-| A few `Tab` stops whose order matters | `expectWalk('Tab', [{ say, check }, …])`, with the stops from the design |
+| A few `Tab` stops whose order matters | `expectWalk('Tab', [{ say, sayNot, check }, …])`, with the stops from the design; a stop's `key` for an `Enter` or `Shift+Tab` in between |
 | `Enter`, `Space`, `Escape`, arrows | `recordKeys('Enter')`, never `click()` or `page.keyboard`: the test is about the keyboard, and Playwright's keys don't reach the screen reader |
 | Typing into a field | reach it by key, then `speech.record(() => field.fill('…'))` |
 | Wait for a late message | `speech.record(async () => { await recordKeys('Enter'); await expect(message).toBeVisible(); }, ANNOUNCEMENT)` |

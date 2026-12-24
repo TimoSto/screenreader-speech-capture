@@ -29,6 +29,7 @@ export class KeyWalkError
   readonly press: number
   readonly reason: string
   readonly steps: WalkStep[]
+  readonly unwanted: readonly SayPattern[]
 
 export type KeyWalkFailure
   = "failed" | "timeout" | "silent" | "end-not-reached" | "mismatch"
@@ -190,9 +191,11 @@ export interface WalkStep
 
 export interface WalkStop
   check?: ((step: WalkStep) => unknown) | undefined
+  key?: string | undefined
   label?: string | undefined
   note?: string | undefined
-  say: SayPattern | readonly SayPattern[] | null
+  say?: SayPattern | readonly SayPattern[] | null | undefined
+  sayNot?: SayPattern | readonly SayPattern[] | undefined
 
 export interface WalkToOptions
   delay?: number | undefined

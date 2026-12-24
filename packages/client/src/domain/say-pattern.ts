@@ -96,14 +96,34 @@ function sayRegExp(pattern: SayPattern, normalize: boolean): RegExp | undefined 
 }
 
 /** A stop's or matcher's patterns as tests, case and extra whitespace ignored. */
-export function sayTests(say: SayPattern | readonly SayPattern[] | null): SayTest[] {
-  if (say === null) return [];
+export function sayTests(
+  say: SayPattern | readonly SayPattern[] | null | undefined,
+  name = 'say',
+): SayTest[] {
+  if (say === null || say === undefined) return [];
   const patterns: readonly SayPattern[] = isSayPattern(say) ? [say] : say;
   return patterns.map((pattern) => {
     const test = compileSay(pattern, true);
-    if (test === undefined) throw new TypeError('say must not hold an empty string or no words');
+    if (test === undefined)
+      throw new TypeError(`${name} must not hold an empty string or no words`);
     return test;
   });
+}
+
+/** Whether two patterns are the same: the same text, the same expression and flags, the same words. */
+export function samePattern(a: SayPattern, b: SayPattern): boolean {
+  if (typeof a === 'string' || typeof b === 'string') return a === b;
+  if (a instanceof RegExp || b instanceof RegExp) {
+    return (
+      a instanceof RegExp && b instanceof RegExp && a.source === b.source && a.flags === b.flags
+    );
+  }
+  return a.words === b.words;
+}
+
+/** The patterns of `tests` that `text` matches, in their order. */
+export function saidOf(tests: readonly SayTest[], text: string): SayPattern[] {
+  return tests.filter((test) => test.test(text)).map(({ pattern }) => pattern);
 }
 
 /** The patterns of `tests` that `text` doesn't match, in their order. */
