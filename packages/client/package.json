@@ -51,6 +51,7 @@
     "app-dossier": "0.4.0",
     "publint": "0.3.25",
     "tsdown": "0.23.7",
+    "typescript": "6.0.3",
     "valibot": "1.5.0",
     "yaml": "2.9.1"
   },

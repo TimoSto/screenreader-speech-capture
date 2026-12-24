@@ -1,0 +1,220 @@
+export type AttachMode
+  = "always" | "on-failure" | "off"
+
+export type ExpectWalkOptions
+  = PressKeysOptions & InputRecordOptions
+
+export interface FocusAsk
+  entries: SpeechEntry[]
+  timedOut: boolean
+
+export interface FocusedElement
+  name: string
+  role: string
+
+export type HeadingLevel
+  = 1 | 3 | 2 | 4 | 5 | 6
+
+export class KeyWalkError
+  new (details: KeyWalkDetails) => KeyWalkError
+  static prototype: KeyWalkError
+  name: string
+  readonly checkError?: unknown
+  readonly entries: SpeechEntry[]
+  readonly failure: KeyWalkFailure
+  readonly focused?: FocusedElement
+  readonly key: string
+  readonly label?: string
+  readonly missing: readonly SayPattern[]
+  readonly press: number
+  readonly reason: string
+  readonly steps: WalkStep[]
+
+export type KeyWalkFailure
+  = "failed" | "timeout" | "silent" | "end-not-reached" | "mismatch"
+
+export interface NativeInput
+  click: (point: ScreenPoint, options?: ClickOptions) => Promise<InputResult>
+  focusBrowser: (target: BrowserTarget, options?: CallOptions) => Promise<FocusedWindow>
+  pressKeys: (keys: string | readonly string[], options?: PressKeysOptions) => Promise<InputResult>
+  recordClick: (point: ScreenPoint, options?: ClickOptions & InputRecordOptions) => Promise<InputRecording>
+  recordKeys: (keys: string | readonly string[], options?: PressKeysOptions & InputRecordOptions) => Promise<InputRecording>
+  setFocus: (page: FocusablePage, options?: SetFocusOptions) => Promise<void>
+
+export type RecordDefaults
+  firstWithin?: number | undefined
+  quietFor?: number | undefined
+  settle?: number | undefined
+  timeout?: number | undefined
+
+export type Said
+  = SaidText | readonly SaidText[]
+
+export interface SaidText
+  readonly entries?: readonly { readonly text: string; readonly seq?: number | undefined; readonly kind?: string | undefined; readonly level?: string | undefined; }[]
+  readonly focused?: FocusedElement | undefined
+  readonly status?: string
+  readonly text: string
+
+export class SayAtFocusError
+  new (key: string, say: readonly SayPattern[], asks: readonly FocusAsk[], options?: ErrorOptions) => SayAtFocusError
+  static prototype: SayAtFocusError
+  name: string
+  readonly asks: readonly FocusAsk[]
+  readonly key: string
+  readonly say: readonly SayPattern[]
+
+export interface SayAtFocusOptions
+  delay?: number | undefined
+  expectedTarget?: "playwright" | "any" | undefined
+  firstWithin?: number | undefined
+  mark?: boolean | undefined
+  pause?: number | undefined
+  quietFor?: number | undefined
+  settle?: number | undefined
+  signal?: AbortSignal | undefined
+  timeout?: number | undefined
+  tries?: number | undefined
+
+export interface SayOptions
+  times?: number | undefined
+
+export type SayPattern
+  = string | RegExp | WordsPattern
+
+export interface ScreenReader
+  click: (point: ScreenPoint, options?: ClickOptions) => Promise<InputResult>
+  expectWalk: (key: string, stops: readonly WalkStop[], options?: ExpectWalkOptions & OnPage) => Promise<WalkStep[]>
+  pressKeys: (keys: string | readonly string[], options?: PressKeysOptions) => Promise<InputResult>
+  readonly keys: ScreenReaderKeys
+  readonly speech: TestSpeech
+  recordClick: (point: ScreenPoint, options?: ClickOptions & InputRecordOptions) => Promise<InputRecording>
+  recordKeys: (keys: string | readonly string[], options?: PressKeysOptions & InputRecordOptions) => Promise<InputRecording>
+  sayAtFocus: (say: SayPattern | readonly SayPattern[], options?: SayAtFocusOptions) => Promise<InputRecording>
+  setFocus: (target?: Page) => Promise<void>
+  walkKeys: (key: string, options: WalkKeysOptions & OnPage) => Promise<WalkStep[]>
+  walkTo: (key: string, until: SayPattern, options?: WalkToOptions & OnPage) => Promise<WalkToStep>
+
+export type ScreenReaderCommand
+  = "readTitle" | "stopSpeech" | "readFocus" | "sayAll" | "toggleMode" | "top" | "nextHeading" | "previousHeading" | "nextLandmark" | "previousLandmark" | "nextLink" | "nextUnvisitedLink" | "nextButton" | "nextField" | "nextTable" | "nextList" | "nextColumn" | "previousColumn" | "nextRow" | "previousRow" | "elementsList" | "listLinks" | "listButtons"
+
+export class ScreenReaderKeyError
+  new (screenReader: string, command: string) => ScreenReaderKeyError
+  static prototype: ScreenReaderKeyError
+  name: string
+  readonly command: string
+  readonly screenReader: string
+
+export type ScreenReaderKeys
+  = { readonly readTitle: string; readonly stopSpeech: string; readonly readFocus: string; readonly sayAll: string; readonly toggleMode: string; readonly top: string; readonly nextHeading: string; readonly previousHeading: string; readonly nextLandmark: string; readonly previousLandmark: string; readonly nextLink: string; readonly nextUnvisitedLink: string; readonly nextButton: string; readonly nextField: string; readonly nextTable: string; readonly nextList: string; readonly nextColumn: string; readonly previousColumn: string; readonly nextRow: string; readonly previousRow: string; readonly elementsList: string; readonly listLinks: string; readonly listButtons: string; } & { readonly name: ScreenReaderName; supports(command: ScreenReaderCommand): boolean; nextHeadingAt(level: HeadingLevel): string; }
+
+export type ScreenReaderName
+  = "nvda" | "jaws"
+
+export interface SpeechCapture
+  clear: (options?: ClearOptions) => Promise<void>
+  cursor: () => number
+  deleteSession: (id: number, options?: CallOptions) => Promise<void>
+  endSession: (options?: EndSessionOptions) => Promise<boolean>
+  findMarker: (label: string, options?: FindMarkerOptions) => Promise<SpeechEntry | undefined>
+  getSpeech: (options?: GetSpeechOptions) => Promise<SpeechEntry[]>
+  getText: (options?: GetTextOptions) => Promise<string>
+  mark: (label: string, options?: MarkOptions) => Promise<SpeechEntry>
+  onSpeech: (listener: (entry: SpeechEntry) => void, options?: OnSpeechOptions) => () => void
+  record: <T>(fn: () => T | Promise<T>, options?: RecordOptions) => Promise<Recording<T>>
+  sessions: (options?: CallOptions) => Promise<SessionList>
+  setCursor: (seq: number) => void
+  startSession: (name: string, options?: StartSessionOptions) => Promise<StartedSession>
+  status: (options?: CallOptions) => Promise<BridgeStatus>
+  waitForOutput: (match: SpeechMatch, options?: WaitOptions) => Promise<SpeechEntry>
+  waitForReady: (options?: ReadyOptions) => Promise<BridgeStatus>
+  waitForSequence: (matches: readonly SpeechMatch[], options?: WaitOptions) => Promise<SpeechEntry[]>
+  waitForSilence: (options?: SilenceOptions) => Promise<SilenceResult>
+
+export interface SpeechCaptureOptions
+  speechCaptureAttach: AttachMode
+  speechCaptureFocus: boolean
+  speechCaptureGuard: boolean
+  speechCaptureMarkFailures: boolean
+  speechCaptureRecordDefaults: RecordDefaults
+  speechCaptureScreenReader: "nvda" | "jaws"
+  speechCaptureSteps: boolean
+
+export interface SpeechCaptureWorkerOptions
+  speechCaptureExposeNetwork: string | undefined
+  speechCaptureUrl: string | undefined
+
+export type SpeechRecorder
+  record: <T>(fn: () => T | Promise<T>, options?: RecordOptions) => Promise<Recording<T>>
+
+export type TestSpeech
+  cursor: () => number
+  findMarker: (label: string, options?: FindMarkerOptions) => Promise<SpeechEntry | undefined>
+  getSpeech: (options?: GetSpeechOptions) => Promise<SpeechEntry[]>
+  getText: (options?: GetTextOptions) => Promise<string>
+  mark: (label: string, options?: MarkOptions) => Promise<SpeechEntry>
+  onSpeech: (listener: (entry: SpeechEntry) => void, options?: OnSpeechOptions) => () => void
+  record: <T>(fn: () => T | Promise<T>, options?: RecordOptions) => Promise<Recording<T>>
+  sessions: (options?: CallOptions) => Promise<SessionList>
+  setCursor: (seq: number) => void
+  status: (options?: CallOptions) => Promise<BridgeStatus>
+  waitForOutput: (match: SpeechMatch, options?: WaitOptions) => Promise<SpeechEntry>
+  waitForReady: (options?: ReadyOptions) => Promise<BridgeStatus>
+  waitForSequence: (matches: readonly SpeechMatch[], options?: WaitOptions) => Promise<SpeechEntry[]>
+  waitForSilence: (options?: SilenceOptions) => Promise<SilenceResult>
+
+export interface WalkCount
+  max: number
+  until?: undefined
+
+export type WalkKeysOptions
+  = WalkPressOptions & (WalkCount | WalkUntil)
+
+export interface WalkPressOptions
+  delay?: number | undefined
+  expectedTarget?: "playwright" | "any" | undefined
+  firstWithin?: number | undefined
+  mark?: boolean | undefined
+  quietFor?: number | undefined
+  settle?: number | undefined
+  signal?: AbortSignal | undefined
+  timeout?: number | undefined
+
+export interface WalkStep
+  entries: SpeechEntry[]
+  focused?: FocusedElement | undefined
+  startSeq: number
+  text: string
+  truncated: boolean
+  window?: ForegroundWindow | null | undefined
+
+export interface WalkStop
+  check?: ((step: WalkStep) => unknown) | undefined
+  label?: string | undefined
+  note?: string | undefined
+  say: SayPattern | readonly SayPattern[] | null
+
+export interface WalkToOptions
+  delay?: number | undefined
+  expectedTarget?: "playwright" | "any" | undefined
+  firstWithin?: number | undefined
+  mark?: boolean | undefined
+  max?: number | undefined
+  quietFor?: number | undefined
+  settle?: number | undefined
+  signal?: AbortSignal | undefined
+  timeout?: number | undefined
+
+export type WalkToStep
+  = WalkStep & { steps: WalkStep[]; }
+
+export interface WalkUntil
+  max?: number | undefined
+  until: SayPattern
+
+export interface WordsPattern
+  readonly words: string
+
+export value expect: Expect<{ toSay(this: ExpectMatcherState, said: Said, say: SayPattern | readonly SayPattern[], options?: SayOptions): MatcherReturnType; toSayInOrder(this: ExpectMatcherState, said: Said, say: readonly SayPattern[]): MatcherReturnType; }>
+
+export value test: SpeechCaptureTest

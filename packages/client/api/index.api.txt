@@ -1,0 +1,447 @@
+export type BridgeErrorKind
+  = "rejected" | "not-found" | "input-disabled" | "unavailable" | "failed" | "invalid-response"
+
+export interface BridgeHealth
+  status: (options?: CallOptions) => Promise<BridgeStatus>
+  waitForReady: (options?: ReadyOptions) => Promise<BridgeStatus>
+
+export class BridgeHttpError
+  new (status: number, code: string, message: string, { details, hint, kind }?: BridgeHttpErrorDetails) => BridgeHttpError
+  static prototype: BridgeHttpError
+  name: string
+  readonly code: string
+  readonly details?: Record<string, unknown>
+  readonly kind: BridgeErrorKind
+  readonly reason: string
+  readonly status: number
+
+export interface BridgeHttpErrorDetails
+  details?: Record<string, unknown> | undefined
+  hint?: string | undefined
+  kind?: BridgeErrorKind | undefined
+
+export class BridgeNotReadyError
+  new (message?: string) => BridgeNotReadyError
+  new (message?: string, options?: ErrorOptions) => BridgeNotReadyError
+  static prototype: BridgeNotReadyError
+  name: string
+
+export type BridgeState
+  = "starting" | "ready" | "stopping"
+
+export interface BridgeStatus
+  bridge: { version: string; apiVersion: string; state: BridgeState; startedAt: string; }
+  buffer: { size: number; maxEntries: number; firstSeq: number | null; lastSeq: number | null; }
+  input: { native: InputAvailability; focus: InputAvailability; guardKeys: boolean; }
+  playwright: ServiceStatus
+  session: { current: Session | null; count: number; }
+  tcp: { listening: boolean; host: string; port: number; encoding: string; connections: { id: number; voice: string | null; connectedAt: string; }[]; lastSpeechAt: string | null; }
+
+export class BridgeUnreachableError
+  new (url: string, options?: ErrorOptions & { inputMayHaveBeenSent?: boolean; causeText?: string | undefined; }) => BridgeUnreachableError
+  static prototype: BridgeUnreachableError
+  name: string
+  readonly inputMayHaveBeenSent: boolean
+  readonly url: string
+
+export type BrowserTarget
+  = "playwright"
+
+export value CONFIG_PATH_ENV: "SR_SPEECH_CLIENT_CONFIG"
+
+export interface CallOptions
+  signal?: AbortSignal | undefined
+
+export interface ClearOptions
+  session?: SessionRef | "none" | undefined
+  signal?: AbortSignal | undefined
+
+export interface ClickOptions
+  button?: "left" | "right" | "middle" | undefined
+  mark?: boolean | undefined
+  signal?: AbortSignal | undefined
+
+export interface ClientConfig
+  output?: "text" | "json"
+  url?: string
+
+export class ClientConfigError
+  new (message?: string) => ClientConfigError
+  new (message?: string, options?: ErrorOptions) => ClientConfigError
+  static prototype: ClientConfigError
+  name: string
+
+export type ConfigKey
+  = "url" | "output"
+
+export interface ConfigValue
+  key: "url" | "output"
+  source: ValueSource
+  value: string
+
+export value DEFAULT_BRIDGE_URL: "http://localhost:5151"
+
+export interface ElementBox
+  height: number
+  width: number
+  x: number
+  y: number
+
+export interface EndSessionOptions
+  session?: number | undefined
+  signal?: AbortSignal | undefined
+
+export type ExpectedTarget
+  = "playwright"
+
+export type ExplicitValues
+  output?: string | undefined
+  url?: string | undefined
+
+export interface FindMarkerOptions
+  session?: SessionRef | undefined
+  signal?: AbortSignal | undefined
+
+export class FocusError
+  new (message?: string) => FocusError
+  new (message?: string, options?: ErrorOptions) => FocusError
+  static prototype: FocusError
+  name: string
+
+export interface FocusTarget
+  boundingBox: () => Promise<ElementBox | null>
+
+export interface FocusablePage
+  bringToFront?: () => Promise<void>
+  evaluate: (expression: string) => Promise<unknown>
+  reload?: () => Promise<unknown>
+
+export interface FocusedWindow
+  pid: number
+  title: string
+
+export interface ForegroundWindow
+  pid: number
+  title: string
+
+export interface GetSpeechOptions
+  allowTruncated?: boolean | undefined
+  includeMarkers?: boolean | undefined
+  limit?: number | undefined
+  session?: SessionRef | undefined
+  signal?: AbortSignal | undefined
+  since?: number | undefined
+
+export interface GetTextOptions
+  allowTruncated?: boolean | undefined
+  separator?: string | undefined
+  session?: SessionRef | undefined
+  signal?: AbortSignal | undefined
+  since?: number | undefined
+
+export class IncompatibleBridgeError
+  new (bridgeApiVersion: string, clientApiVersion: string) => IncompatibleBridgeError
+  static prototype: IncompatibleBridgeError
+  name: string
+  readonly bridgeApiVersion: string
+  readonly clientApiVersion: string
+
+export interface InputAvailability
+  available: boolean
+  backend: string | null
+  reason: string | null
+
+export interface InputRecordOptions
+  firstWithin?: number | undefined
+  quietFor?: number | undefined
+  settle?: number | undefined
+  signal?: AbortSignal | undefined
+  timeout?: number | undefined
+
+export interface InputRecording
+  entries: SpeechEntry[]
+  startSeq: number
+  status: "silent" | "no-speech"
+  text: string
+  truncated: boolean
+  window?: ForegroundWindow | null | undefined
+
+export interface InputResult
+  window?: ForegroundWindow | null | undefined
+
+export interface ManageClientConfig
+  get: (key: string, explicit?: ExplicitValues) => Promise<ConfigValue>
+  list: (explicit?: ExplicitValues) => Promise<ConfigValue[]>
+  readonly location: string
+  set: (key: string, value: string) => Promise<SetResult>
+  unset: (key: string) => Promise<{ key: ConfigKey; }>
+
+export interface MarkOptions
+  level?: "info" | "error" | undefined
+  signal?: AbortSignal | undefined
+
+export type MouseButton
+  = "left" | "right" | "middle"
+
+export interface NativeInput
+  click: (point: ScreenPoint, options?: ClickOptions) => Promise<InputResult>
+  focusBrowser: (target: BrowserTarget, options?: CallOptions) => Promise<FocusedWindow>
+  pressKeys: (keys: string | readonly string[], options?: PressKeysOptions) => Promise<InputResult>
+  recordClick: (point: ScreenPoint, options?: ClickOptions & InputRecordOptions) => Promise<InputRecording>
+  recordKeys: (keys: string | readonly string[], options?: PressKeysOptions & InputRecordOptions) => Promise<InputRecording>
+  setFocus: (page: FocusablePage, options?: SetFocusOptions) => Promise<void>
+
+export interface OnSpeechOptions
+  includeMarkers?: boolean | undefined
+  onClear?: (() => void) | undefined
+  onError?: ((error: Error, info: { retrying: boolean; }) => void) | undefined
+  onSession?: ((session: Session) => void) | undefined
+  onTruncated?: (() => void) | undefined
+  since?: number | undefined
+
+export type OutputFormat
+  = "text" | "json"
+
+export interface PlaywrightServer
+  playwrightEndpoint: () => Promise<string>
+
+export class PlaywrightVersionError
+  new (serverVersion: string, localVersion: string) => PlaywrightVersionError
+  static prototype: PlaywrightVersionError
+  name: string
+  readonly localVersion: string
+  readonly serverVersion: string
+
+export interface PressKeysOptions
+  delay?: number | undefined
+  expectedTarget?: "playwright" | "any" | undefined
+  mark?: boolean | undefined
+  signal?: AbortSignal | undefined
+
+export interface ReadyOptions
+  signal?: AbortSignal | undefined
+  timeout?: number | undefined
+
+export interface RecordOptions
+  firstWithin?: number | undefined
+  quietFor?: number | undefined
+  signal?: AbortSignal | undefined
+  timeout?: number | undefined
+
+export interface Recording<T>
+  entries: SpeechEntry[]
+  result: T
+  text: string
+  truncated: boolean
+
+export interface ScreenPoint
+  x: number
+  y: number
+
+export interface ServiceStatus
+  exitCode: number | null
+  lastError: string | null
+  port: number
+  restarts: number
+  state: "failed" | "starting" | "stopped" | "running" | "crashed"
+  version: string
+
+export interface Session
+  client: string | null
+  endedAt: string | null
+  entries: number
+  errorMarkers: number
+  firstSeq: number | null
+  id: number
+  lastSeq: number | null
+  name: string
+  run: string | null
+  startSeq: number
+  startedAt: string
+
+export interface SessionList
+  currentId: number | null
+  sessions: Session[]
+
+export type SessionRef
+  = number | "current" | "active"
+
+export interface SetFocusOptions
+  reload?: boolean | undefined
+  signal?: AbortSignal | undefined
+  target?: FocusTarget | undefined
+
+export interface SetResult
+  key: "url" | "output"
+  shadowedBy?: "env"
+  value: string
+
+export interface SilenceOptions
+  firstWithin?: number | undefined
+  quietFor?: number | undefined
+  signal?: AbortSignal | undefined
+  since?: number | undefined
+  timeout?: number | undefined
+
+export interface SilenceResult
+  status: "silent" | "no-speech"
+
+export interface SpeechCapture
+  clear: (options?: ClearOptions) => Promise<void>
+  cursor: () => number
+  deleteSession: (id: number, options?: CallOptions) => Promise<void>
+  endSession: (options?: EndSessionOptions) => Promise<boolean>
+  findMarker: (label: string, options?: FindMarkerOptions) => Promise<SpeechEntry | undefined>
+  getSpeech: (options?: GetSpeechOptions) => Promise<SpeechEntry[]>
+  getText: (options?: GetTextOptions) => Promise<string>
+  mark: (label: string, options?: MarkOptions) => Promise<SpeechEntry>
+  onSpeech: (listener: (entry: SpeechEntry) => void, options?: OnSpeechOptions) => () => void
+  record: <T>(fn: () => T | Promise<T>, options?: RecordOptions) => Promise<Recording<T>>
+  sessions: (options?: CallOptions) => Promise<SessionList>
+  setCursor: (seq: number) => void
+  startSession: (name: string, options?: StartSessionOptions) => Promise<StartedSession>
+  status: (options?: CallOptions) => Promise<BridgeStatus>
+  waitForOutput: (match: SpeechMatch, options?: WaitOptions) => Promise<SpeechEntry>
+  waitForReady: (options?: ReadyOptions) => Promise<BridgeStatus>
+  waitForSequence: (matches: readonly SpeechMatch[], options?: WaitOptions) => Promise<SpeechEntry[]>
+  waitForSilence: (options?: SilenceOptions) => Promise<SilenceResult>
+
+export class SpeechCaptureClient
+  new (options?: SpeechCaptureClientOptions) => SpeechCaptureClient
+  static prototype: SpeechCaptureClient
+  clear: (options?: ClearOptions) => Promise<void>
+  click: (point: ScreenPoint, options?: ClickOptions) => Promise<InputResult>
+  cursor: () => number
+  deleteSession: (id: number, options?: CallOptions) => Promise<void>
+  endSession: (options?: EndSessionOptions) => Promise<boolean>
+  findMarker: (label: string, options?: FindMarkerOptions) => Promise<SpeechEntry | undefined>
+  focusBrowser: (target: BrowserTarget, options?: CallOptions) => Promise<FocusedWindow>
+  getSpeech: (options?: GetSpeechOptions) => Promise<SpeechEntry[]>
+  getText: (options?: GetTextOptions) => Promise<string>
+  mark: (label: string, options?: MarkOptions) => Promise<SpeechEntry>
+  onSpeech: (listener: (entry: SpeechEntry) => void, options?: OnSpeechOptions) => () => void
+  playwrightEndpoint: () => Promise<string>
+  pressKeys: (keys: string | readonly string[], options?: PressKeysOptions) => Promise<InputResult>
+  readonly #bridgeUrl: () => Promise<string>
+  readonly #input: NativeInput
+  readonly #service: SpeechCapture
+  record: <T>(fn: () => T | Promise<T>, options?: RecordOptions) => Promise<Recording<T>>
+  recordClick: (point: ScreenPoint, options?: ClickOptions & InputRecordOptions) => Promise<InputRecording>
+  recordKeys: (keys: string | readonly string[], options?: PressKeysOptions & InputRecordOptions) => Promise<InputRecording>
+  sessions: (options?: CallOptions) => Promise<SessionList>
+  setCursor: (seq: number) => void
+  setFocus: (page: FocusablePage, options?: SetFocusOptions) => Promise<void>
+  startSession: (name: string, options?: StartSessionOptions) => Promise<StartedSession>
+  status: (options?: CallOptions) => Promise<BridgeStatus>
+  waitForOutput: (match: SpeechMatch, options?: WaitOptions) => Promise<SpeechEntry>
+  waitForReady: (options?: ReadyOptions) => Promise<BridgeStatus>
+  waitForSequence: (matches: readonly SpeechMatch[], options?: WaitOptions) => Promise<SpeechEntry[]>
+  waitForSilence: (options?: SilenceOptions) => Promise<SilenceResult>
+
+export interface SpeechCaptureClientOptions
+  baseUrl?: string | undefined
+  clientName?: string | undefined
+  env?: NodeJS.ProcessEnv
+
+export interface SpeechCursorControl
+  cursor: () => number
+  setCursor: (seq: number) => void
+
+export interface SpeechEntry
+  connectionId: number | null
+  kind: "speech" | "marker"
+  level: "info" | "error"
+  receivedAt: string
+  seq: number
+  sessionId: number | null
+  source: "tcp" | "api"
+  text: string
+  voice: string | null
+
+export interface SpeechMarkers
+  findMarker: (label: string, options?: FindMarkerOptions) => Promise<SpeechEntry | undefined>
+  mark: (label: string, options?: MarkOptions) => Promise<SpeechEntry>
+
+export type SpeechMatch
+  = string | RegExp | ((entry: SpeechEntry) => boolean)
+
+export interface SpeechSessions
+  deleteSession: (id: number, options?: CallOptions) => Promise<void>
+  endSession: (options?: EndSessionOptions) => Promise<boolean>
+  sessions: (options?: CallOptions) => Promise<SessionList>
+  startSession: (name: string, options?: StartSessionOptions) => Promise<StartedSession>
+
+export interface SpeechTimeoutDetails
+  hint?: string | null | undefined
+  point?: ScreenPoint | undefined
+  startSeq?: number | undefined
+  truncated?: boolean | undefined
+  window?: ForegroundWindow | null | undefined
+
+export class SpeechTimeoutError
+  new (message: string, entries: SpeechEntry[], { truncated, startSeq, hint, window, point, }?: SpeechTimeoutDetails) => SpeechTimeoutError
+  static prototype: SpeechTimeoutError
+  name: string
+  readonly entries: SpeechEntry[]
+  readonly point?: ScreenPoint
+  readonly reason: string
+  readonly startSeq?: number
+  readonly truncated: boolean
+  readonly window?: ForegroundWindow | null
+
+export interface SpeechTranscript
+  clear: (options?: ClearOptions) => Promise<void>
+  getSpeech: (options?: GetSpeechOptions) => Promise<SpeechEntry[]>
+  getText: (options?: GetTextOptions) => Promise<string>
+  onSpeech: (listener: (entry: SpeechEntry) => void, options?: OnSpeechOptions) => () => void
+
+export class SpeechTruncatedError
+  new (since: number, entries: SpeechEntry[]) => SpeechTruncatedError
+  static prototype: SpeechTruncatedError
+  name: string
+  readonly entries: SpeechEntry[]
+  readonly since: number
+
+export interface SpeechWaits
+  record: <T>(fn: () => T | Promise<T>, options?: RecordOptions) => Promise<Recording<T>>
+  waitForOutput: (match: SpeechMatch, options?: WaitOptions) => Promise<SpeechEntry>
+  waitForSequence: (matches: readonly SpeechMatch[], options?: WaitOptions) => Promise<SpeechEntry[]>
+  waitForSilence: (options?: SilenceOptions) => Promise<SilenceResult>
+
+export interface StartSessionOptions
+  run?: string | undefined
+  signal?: AbortSignal | undefined
+
+export interface StartedSession
+  client: string | null
+  endedAt: string | null
+  entries: number
+  errorMarkers: number
+  firstSeq: number | null
+  id: number
+  lastSeq: number | null
+  name: string
+  replaced: Session | null
+  run: string | null
+  startSeq: number
+  startedAt: string
+
+export value URL_ENV: "SR_SPEECH_URL"
+
+export type ValueSource
+  = "explicit" | "env" | "config" | "default"
+
+export interface WaitOptions
+  normalize?: boolean | undefined
+  session?: SessionRef | undefined
+  signal?: AbortSignal | undefined
+  since?: number | undefined
+  timeout?: number | undefined
+
+export value clientConfigFile: (platform?: NodeJS.Platform, env?: NodeJS.ProcessEnv, home?: string) => string
+
+export value createClientConfig: (env?: NodeJS.ProcessEnv) => ManageClientConfig
+
+export value normalizeBridgeUrl: (input: string, origin?: string) => string
+
+export value normalizeText: (text: string) => string

@@ -1,0 +1,3058 @@
+{
+  "error": {
+    "type": "object",
+    "required": [
+      "error"
+    ],
+    "properties": {
+      "error": {
+        "type": "object",
+        "required": [
+          "message",
+          "type"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "inputMayHaveBeenSent": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "UsageError",
+              "ClientConfigError",
+              "BridgeUnreachableError",
+              "BridgeHttpError",
+              "IncompatibleBridgeError",
+              "InternalError"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "help": {
+    "type": "object",
+    "required": [
+      "commands",
+      "env",
+      "error",
+      "exitCodes",
+      "globalOptions",
+      "name",
+      "times",
+      "version"
+    ],
+    "properties": {
+      "commands": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "name",
+            "options",
+            "outputs",
+            "usage"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "type"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "string",
+                      "boolean"
+                    ]
+                  }
+                }
+              }
+            },
+            "outputs": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            },
+            "usage": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "description",
+                  "usage"
+                ],
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "usage": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "env": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "error": {
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "exitCodes": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number"
+        }
+      },
+      "globalOptions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "description",
+            "flag",
+            "name"
+          ],
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "flag": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "name": {
+        "type": "string"
+      },
+      "times": {
+        "type": "object",
+        "required": [
+          "format",
+          "options"
+        ],
+        "properties": {
+          "format": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "version": {
+        "type": "string"
+      }
+    }
+  },
+  "commands": {
+    "clear": {
+      "type": "object",
+      "required": [
+        "cleared"
+      ],
+      "properties": {
+        "cleared": {
+          "const": true
+        }
+      }
+    },
+    "click": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "clicked"
+          ],
+          "properties": {
+            "clicked": {
+              "const": true
+            },
+            "window": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "pid",
+                    "title"
+                  ],
+                  "properties": {
+                    "pid": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "clicked",
+            "entries",
+            "startSeq",
+            "status",
+            "truncated"
+          ],
+          "properties": {
+            "clicked": {
+              "const": true
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "connectionId",
+                  "kind",
+                  "level",
+                  "receivedAt",
+                  "seq",
+                  "sessionId",
+                  "source",
+                  "text",
+                  "voice"
+                ],
+                "properties": {
+                  "connectionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "speech",
+                      "marker"
+                    ]
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "info",
+                      "error"
+                    ]
+                  },
+                  "receivedAt": {
+                    "type": "string"
+                  },
+                  "seq": {
+                    "type": "integer"
+                  },
+                  "sessionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "tcp",
+                      "api"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "voice": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "startSeq": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "silent",
+                "no-speech",
+                "timeout"
+              ]
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "window": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "pid",
+                    "title"
+                  ],
+                  "properties": {
+                    "pid": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "config get": {
+      "type": "object",
+      "required": [
+        "key",
+        "source",
+        "value"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "enum": [
+            "url",
+            "output"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "explicit",
+            "env",
+            "config",
+            "default"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "config list": {
+      "type": "object",
+      "required": [
+        "file",
+        "settings"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "source",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "url",
+                  "output"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "env",
+                  "config",
+                  "default"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "config path": {
+      "type": "object",
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        }
+      }
+    },
+    "config set": {
+      "type": "object",
+      "required": [
+        "file",
+        "key",
+        "value"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "enum": [
+            "url",
+            "output"
+          ]
+        },
+        "shadowedBy": {
+          "const": "env"
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "config unset": {
+      "type": "object",
+      "required": [
+        "file",
+        "key"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "enum": [
+            "url",
+            "output"
+          ]
+        }
+      }
+    },
+    "focus": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "script"
+          ],
+          "properties": {
+            "script": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "focused",
+            "window"
+          ],
+          "properties": {
+            "focused": {
+              "const": true
+            },
+            "window": {
+              "type": "object",
+              "required": [
+                "pid",
+                "title"
+              ],
+              "properties": {
+                "pid": {
+                  "type": "number"
+                },
+                "title": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "focused",
+            "point"
+          ],
+          "properties": {
+            "focused": {
+              "const": true
+            },
+            "point": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "entries",
+            "focused",
+            "point",
+            "startSeq",
+            "status",
+            "truncated"
+          ],
+          "properties": {
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "connectionId",
+                  "kind",
+                  "level",
+                  "receivedAt",
+                  "seq",
+                  "sessionId",
+                  "source",
+                  "text",
+                  "voice"
+                ],
+                "properties": {
+                  "connectionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "speech",
+                      "marker"
+                    ]
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "info",
+                      "error"
+                    ]
+                  },
+                  "receivedAt": {
+                    "type": "string"
+                  },
+                  "seq": {
+                    "type": "integer"
+                  },
+                  "sessionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "tcp",
+                      "api"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "voice": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "focused": {
+              "const": true
+            },
+            "point": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                }
+              }
+            },
+            "startSeq": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "silent",
+                "no-speech",
+                "timeout"
+              ]
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "mark": {
+      "type": "object",
+      "required": [
+        "connectionId",
+        "kind",
+        "level",
+        "receivedAt",
+        "seq",
+        "sessionId",
+        "source",
+        "text",
+        "voice"
+      ],
+      "properties": {
+        "connectionId": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "speech",
+            "marker"
+          ]
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "info",
+            "error"
+          ]
+        },
+        "receivedAt": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "tcp",
+            "api"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "voice": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "press": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "pressed"
+          ],
+          "properties": {
+            "pressed": {
+              "const": true
+            },
+            "window": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "pid",
+                    "title"
+                  ],
+                  "properties": {
+                    "pid": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "entries",
+            "pressed",
+            "startSeq",
+            "status",
+            "truncated"
+          ],
+          "properties": {
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "connectionId",
+                  "kind",
+                  "level",
+                  "receivedAt",
+                  "seq",
+                  "sessionId",
+                  "source",
+                  "text",
+                  "voice"
+                ],
+                "properties": {
+                  "connectionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "speech",
+                      "marker"
+                    ]
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "info",
+                      "error"
+                    ]
+                  },
+                  "receivedAt": {
+                    "type": "string"
+                  },
+                  "seq": {
+                    "type": "integer"
+                  },
+                  "sessionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "tcp",
+                      "api"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "voice": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "pressed": {
+              "const": true
+            },
+            "startSeq": {
+              "type": "integer"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "silent",
+                "no-speech",
+                "timeout"
+              ]
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "window": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "pid",
+                    "title"
+                  ],
+                  "properties": {
+                    "pid": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "session delete": {
+      "type": "object",
+      "required": [
+        "deleted"
+      ],
+      "properties": {
+        "deleted": {
+          "const": true
+        }
+      }
+    },
+    "session end": {
+      "type": "object",
+      "required": [
+        "ended"
+      ],
+      "properties": {
+        "ended": {
+          "type": "boolean"
+        }
+      }
+    },
+    "session list": {
+      "type": "object",
+      "required": [
+        "currentId",
+        "sessions"
+      ],
+      "properties": {
+        "currentId": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "client",
+              "endedAt",
+              "entries",
+              "errorMarkers",
+              "firstSeq",
+              "id",
+              "lastSeq",
+              "name",
+              "run",
+              "startSeq",
+              "startedAt"
+            ],
+            "properties": {
+              "client": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "endedAt": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "entries": {
+                "type": "integer"
+              },
+              "errorMarkers": {
+                "type": "integer"
+              },
+              "firstSeq": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "integer"
+              },
+              "lastSeq": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "run": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "startSeq": {
+                "type": "integer"
+              },
+              "startedAt": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "session start": {
+      "type": "object",
+      "required": [
+        "client",
+        "endedAt",
+        "entries",
+        "errorMarkers",
+        "firstSeq",
+        "id",
+        "lastSeq",
+        "name",
+        "replaced",
+        "run",
+        "startSeq",
+        "startedAt"
+      ],
+      "properties": {
+        "client": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entries": {
+          "type": "integer"
+        },
+        "errorMarkers": {
+          "type": "integer"
+        },
+        "firstSeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "integer"
+        },
+        "lastSeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "replaced": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "client",
+                "endedAt",
+                "entries",
+                "errorMarkers",
+                "firstSeq",
+                "id",
+                "lastSeq",
+                "name",
+                "run",
+                "startSeq",
+                "startedAt"
+              ],
+              "properties": {
+                "client": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "endedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "entries": {
+                  "type": "integer"
+                },
+                "errorMarkers": {
+                  "type": "integer"
+                },
+                "firstSeq": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "integer"
+                },
+                "lastSeq": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "run": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "startSeq": {
+                  "type": "integer"
+                },
+                "startedAt": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "startSeq": {
+          "type": "integer"
+        },
+        "startedAt": {
+          "type": "string"
+        }
+      }
+    },
+    "speech": {
+      "type": "object",
+      "required": [
+        "entries",
+        "truncated"
+      ],
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "connectionId",
+              "kind",
+              "level",
+              "receivedAt",
+              "seq",
+              "sessionId",
+              "source",
+              "text",
+              "voice"
+            ],
+            "properties": {
+              "connectionId": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "speech",
+                  "marker"
+                ]
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "info",
+                  "error"
+                ]
+              },
+              "receivedAt": {
+                "type": "string"
+              },
+              "seq": {
+                "type": "integer"
+              },
+              "sessionId": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "tcp",
+                  "api"
+                ]
+              },
+              "text": {
+                "type": "string"
+              },
+              "voice": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "status": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "bridge",
+            "buffer",
+            "input",
+            "playwright",
+            "session",
+            "tcp"
+          ],
+          "properties": {
+            "bridge": {
+              "type": "object",
+              "required": [
+                "apiVersion",
+                "startedAt",
+                "state",
+                "version"
+              ],
+              "properties": {
+                "apiVersion": {
+                  "type": "string"
+                },
+                "startedAt": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "starting",
+                    "ready",
+                    "stopping"
+                  ]
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            },
+            "buffer": {
+              "type": "object",
+              "required": [
+                "firstSeq",
+                "lastSeq",
+                "maxEntries",
+                "size"
+              ],
+              "properties": {
+                "firstSeq": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lastSeq": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxEntries": {
+                  "type": "integer"
+                },
+                "size": {
+                  "type": "integer"
+                }
+              }
+            },
+            "input": {
+              "type": "object",
+              "required": [
+                "focus",
+                "guardKeys",
+                "native"
+              ],
+              "properties": {
+                "focus": {
+                  "type": "object",
+                  "required": [
+                    "available",
+                    "backend",
+                    "reason"
+                  ],
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "backend": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "guardKeys": {
+                  "type": "boolean"
+                },
+                "native": {
+                  "type": "object",
+                  "required": [
+                    "available",
+                    "backend",
+                    "reason"
+                  ],
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "backend": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "playwright": {
+              "type": "object",
+              "required": [
+                "exitCode",
+                "lastError",
+                "port",
+                "restarts",
+                "state",
+                "version"
+              ],
+              "properties": {
+                "exitCode": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lastError": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "port": {
+                  "type": "integer"
+                },
+                "restarts": {
+                  "type": "integer"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "stopped",
+                    "starting",
+                    "running",
+                    "crashed",
+                    "failed"
+                  ]
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            },
+            "session": {
+              "type": "object",
+              "required": [
+                "count",
+                "current"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer"
+                },
+                "current": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "client",
+                        "endedAt",
+                        "entries",
+                        "errorMarkers",
+                        "firstSeq",
+                        "id",
+                        "lastSeq",
+                        "name",
+                        "run",
+                        "startSeq",
+                        "startedAt"
+                      ],
+                      "properties": {
+                        "client": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "endedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "entries": {
+                          "type": "integer"
+                        },
+                        "errorMarkers": {
+                          "type": "integer"
+                        },
+                        "firstSeq": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "lastSeq": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "run": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "startSeq": {
+                          "type": "integer"
+                        },
+                        "startedAt": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "tcp": {
+              "type": "object",
+              "required": [
+                "connections",
+                "encoding",
+                "host",
+                "lastSpeechAt",
+                "listening",
+                "port"
+              ],
+              "properties": {
+                "connections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "connectedAt",
+                      "id",
+                      "voice"
+                    ],
+                    "properties": {
+                      "connectedAt": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "integer"
+                      },
+                      "voice": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "encoding": {
+                  "type": "string"
+                },
+                "host": {
+                  "type": "string"
+                },
+                "lastSpeechAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "listening": {
+                  "type": "boolean"
+                },
+                "port": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "bridge",
+            "buffer",
+            "input",
+            "playwright",
+            "session",
+            "status",
+            "tcp"
+          ],
+          "properties": {
+            "bridge": {
+              "type": "object",
+              "required": [
+                "apiVersion",
+                "startedAt",
+                "state",
+                "version"
+              ],
+              "properties": {
+                "apiVersion": {
+                  "type": "string"
+                },
+                "startedAt": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "starting",
+                    "ready",
+                    "stopping"
+                  ]
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            },
+            "buffer": {
+              "type": "object",
+              "required": [
+                "firstSeq",
+                "lastSeq",
+                "maxEntries",
+                "size"
+              ],
+              "properties": {
+                "firstSeq": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lastSeq": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxEntries": {
+                  "type": "integer"
+                },
+                "size": {
+                  "type": "integer"
+                }
+              }
+            },
+            "input": {
+              "type": "object",
+              "required": [
+                "focus",
+                "guardKeys",
+                "native"
+              ],
+              "properties": {
+                "focus": {
+                  "type": "object",
+                  "required": [
+                    "available",
+                    "backend",
+                    "reason"
+                  ],
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "backend": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "guardKeys": {
+                  "type": "boolean"
+                },
+                "native": {
+                  "type": "object",
+                  "required": [
+                    "available",
+                    "backend",
+                    "reason"
+                  ],
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "backend": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "playwright": {
+              "type": "object",
+              "required": [
+                "exitCode",
+                "lastError",
+                "port",
+                "restarts",
+                "state",
+                "version"
+              ],
+              "properties": {
+                "exitCode": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lastError": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "port": {
+                  "type": "integer"
+                },
+                "restarts": {
+                  "type": "integer"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "stopped",
+                    "starting",
+                    "running",
+                    "crashed",
+                    "failed"
+                  ]
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            },
+            "session": {
+              "type": "object",
+              "required": [
+                "count",
+                "current"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer"
+                },
+                "current": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "client",
+                        "endedAt",
+                        "entries",
+                        "errorMarkers",
+                        "firstSeq",
+                        "id",
+                        "lastSeq",
+                        "name",
+                        "run",
+                        "startSeq",
+                        "startedAt"
+                      ],
+                      "properties": {
+                        "client": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "endedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "entries": {
+                          "type": "integer"
+                        },
+                        "errorMarkers": {
+                          "type": "integer"
+                        },
+                        "firstSeq": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "lastSeq": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "run": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "startSeq": {
+                          "type": "integer"
+                        },
+                        "startedAt": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "status": {
+              "const": "ready"
+            },
+            "tcp": {
+              "type": "object",
+              "required": [
+                "connections",
+                "encoding",
+                "host",
+                "lastSpeechAt",
+                "listening",
+                "port"
+              ],
+              "properties": {
+                "connections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "connectedAt",
+                      "id",
+                      "voice"
+                    ],
+                    "properties": {
+                      "connectedAt": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "integer"
+                      },
+                      "voice": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "encoding": {
+                  "type": "string"
+                },
+                "host": {
+                  "type": "string"
+                },
+                "lastSpeechAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "listening": {
+                  "type": "boolean"
+                },
+                "port": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "reason",
+            "status"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "const": "not-ready"
+            }
+          }
+        }
+      ]
+    },
+    "tail": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "entry",
+            "type"
+          ],
+          "properties": {
+            "entry": {
+              "type": "object",
+              "required": [
+                "connectionId",
+                "kind",
+                "level",
+                "receivedAt",
+                "seq",
+                "sessionId",
+                "source",
+                "text",
+                "voice"
+              ],
+              "properties": {
+                "connectionId": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "speech",
+                    "marker"
+                  ]
+                },
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "info",
+                    "error"
+                  ]
+                },
+                "receivedAt": {
+                  "type": "string"
+                },
+                "seq": {
+                  "type": "integer"
+                },
+                "sessionId": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "tcp",
+                    "api"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "voice": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": {
+              "const": "entry"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "session",
+            "type"
+          ],
+          "properties": {
+            "session": {
+              "type": "object",
+              "required": [
+                "client",
+                "endedAt",
+                "entries",
+                "errorMarkers",
+                "firstSeq",
+                "id",
+                "lastSeq",
+                "name",
+                "run",
+                "startSeq",
+                "startedAt"
+              ],
+              "properties": {
+                "client": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "endedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "entries": {
+                  "type": "integer"
+                },
+                "errorMarkers": {
+                  "type": "integer"
+                },
+                "firstSeq": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "integer"
+                },
+                "lastSeq": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "run": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "startSeq": {
+                  "type": "integer"
+                },
+                "startedAt": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": {
+              "const": "session"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "clear"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "truncated"
+            }
+          }
+        }
+      ]
+    },
+    "text": {
+      "type": "object",
+      "required": [
+        "text",
+        "truncated"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "wait": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "entry",
+            "status"
+          ],
+          "properties": {
+            "entry": {
+              "type": "object",
+              "required": [
+                "connectionId",
+                "kind",
+                "level",
+                "receivedAt",
+                "seq",
+                "sessionId",
+                "source",
+                "text",
+                "voice"
+              ],
+              "properties": {
+                "connectionId": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "speech",
+                    "marker"
+                  ]
+                },
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "info",
+                    "error"
+                  ]
+                },
+                "receivedAt": {
+                  "type": "string"
+                },
+                "seq": {
+                  "type": "integer"
+                },
+                "sessionId": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "tcp",
+                    "api"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "voice": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "status": {
+              "const": "matched"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "entries",
+            "status",
+            "truncated"
+          ],
+          "properties": {
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "connectionId",
+                  "kind",
+                  "level",
+                  "receivedAt",
+                  "seq",
+                  "sessionId",
+                  "source",
+                  "text",
+                  "voice"
+                ],
+                "properties": {
+                  "connectionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "speech",
+                      "marker"
+                    ]
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "info",
+                      "error"
+                    ]
+                  },
+                  "receivedAt": {
+                    "type": "string"
+                  },
+                  "seq": {
+                    "type": "integer"
+                  },
+                  "sessionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "tcp",
+                      "api"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "voice": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "status": {
+              "const": "timeout"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "wait-silence": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "const": "silent"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "const": "no-speech"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "entries",
+            "status",
+            "truncated"
+          ],
+          "properties": {
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "connectionId",
+                  "kind",
+                  "level",
+                  "receivedAt",
+                  "seq",
+                  "sessionId",
+                  "source",
+                  "text",
+                  "voice"
+                ],
+                "properties": {
+                  "connectionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "speech",
+                      "marker"
+                    ]
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "info",
+                      "error"
+                    ]
+                  },
+                  "receivedAt": {
+                    "type": "string"
+                  },
+                  "seq": {
+                    "type": "integer"
+                  },
+                  "sessionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "tcp",
+                      "api"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "voice": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "status": {
+              "const": "timeout"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "walk": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "steps",
+            "walked"
+          ],
+          "properties": {
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "entries",
+                  "startSeq",
+                  "text",
+                  "truncated"
+                ],
+                "properties": {
+                  "entries": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "connectionId",
+                        "kind",
+                        "level",
+                        "receivedAt",
+                        "seq",
+                        "sessionId",
+                        "source",
+                        "text",
+                        "voice"
+                      ],
+                      "properties": {
+                        "connectionId": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "speech",
+                            "marker"
+                          ]
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "info",
+                            "error"
+                          ]
+                        },
+                        "receivedAt": {
+                          "type": "string"
+                        },
+                        "seq": {
+                          "type": "integer"
+                        },
+                        "sessionId": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "tcp",
+                            "api"
+                          ]
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "voice": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "startSeq": {
+                    "type": "integer"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "truncated": {
+                    "type": "boolean"
+                  },
+                  "window": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "pid",
+                          "title"
+                        ],
+                        "properties": {
+                          "pid": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "walked": {
+              "const": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "entries",
+            "failure",
+            "message",
+            "press",
+            "steps",
+            "walked"
+          ],
+          "properties": {
+            "cause": {
+              "type": "object",
+              "required": [
+                "message",
+                "type"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "inputMayHaveBeenSent": {
+                  "type": "boolean"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "integer"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "UsageError",
+                    "ClientConfigError",
+                    "BridgeUnreachableError",
+                    "BridgeHttpError",
+                    "IncompatibleBridgeError",
+                    "InternalError"
+                  ]
+                }
+              }
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "connectionId",
+                  "kind",
+                  "level",
+                  "receivedAt",
+                  "seq",
+                  "sessionId",
+                  "source",
+                  "text",
+                  "voice"
+                ],
+                "properties": {
+                  "connectionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "speech",
+                      "marker"
+                    ]
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "info",
+                      "error"
+                    ]
+                  },
+                  "receivedAt": {
+                    "type": "string"
+                  },
+                  "seq": {
+                    "type": "integer"
+                  },
+                  "sessionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "tcp",
+                      "api"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "voice": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "failure": {
+              "type": "string",
+              "enum": [
+                "silent",
+                "timeout",
+                "failed",
+                "end-not-reached",
+                "mismatch"
+              ]
+            },
+            "message": {
+              "type": "string"
+            },
+            "press": {
+              "type": "integer"
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "entries",
+                  "startSeq",
+                  "text",
+                  "truncated"
+                ],
+                "properties": {
+                  "entries": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "connectionId",
+                        "kind",
+                        "level",
+                        "receivedAt",
+                        "seq",
+                        "sessionId",
+                        "source",
+                        "text",
+                        "voice"
+                      ],
+                      "properties": {
+                        "connectionId": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "speech",
+                            "marker"
+                          ]
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "info",
+                            "error"
+                          ]
+                        },
+                        "receivedAt": {
+                          "type": "string"
+                        },
+                        "seq": {
+                          "type": "integer"
+                        },
+                        "sessionId": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "tcp",
+                            "api"
+                          ]
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "voice": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "startSeq": {
+                    "type": "integer"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "truncated": {
+                    "type": "boolean"
+                  },
+                  "window": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "pid",
+                          "title"
+                        ],
+                        "properties": {
+                          "pid": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "walked": {
+              "const": false
+            }
+          }
+        }
+      ]
+    }
+  }
+}
