@@ -59,9 +59,15 @@ test("the rail's links say their name and which one is current; arrow keys move 
     check: () => isFocused(railLink(page, name), current),
   });
 
-  // From the link of the page shown, which a script focuses: the screen reader says it like a Tab.
-  const first = await speech.record(() => railLink(page, 'Monitor').focus());
-  saysLink(first, 'Monitor', true);
+  // From the link of the page shown, which a script focuses: NVDA says it like a Tab. JAWS doesn't
+  // say a current link then (docs/usage/nvda-and-jaws.md), so it gets there by Tab.
+  if (keys.name === 'jaws') {
+    await recordKeys(keys.top);
+    saysLink(await recordKeys(pageKeys.tab), 'Monitor', true);
+    await isFocused(railLink(page, 'Monitor'), true);
+  } else {
+    saysLink(await speech.record(() => railLink(page, 'Monitor').focus()), 'Monitor', true);
+  }
 
   // The page moves the focus with the arrow keys; in browse mode NVDA keeps them for itself, so they
   // reach the page in focus mode. The mode switch says nothing that can be checked (a sound).
@@ -118,10 +124,19 @@ test('the link of the page already shown says "current page", every time, and st
 
 test('the Check and Instructions tabs say which is current and announce the new page', async ({
   page,
-  screenReader: { speech, recordKeys, keys },
+  screenReader: { speech, recordKeys, walkTo, keys },
 }) => {
+  // JAWS doesn't say a current link that a script focuses, nor "current page" when asked for the
+  // focus (`Insert+Tab`): it hears both by Tab (docs/usage/nvda-and-jaws.md).
+  const jaws = keys.name === 'jaws';
   await openAndListen(page, speech, 'setup');
-  saysLink(await speech.record(() => setupTab(page, 'Check').focus()), 'Check', true);
+  if (jaws) {
+    await recordKeys(keys.top);
+    saysLink(await walkTo(pageKeys.tab, { words: 'Check' }, { max: 5 }), 'Check', true);
+    await isFocused(setupTab(page, 'Check'), true);
+  } else {
+    saysLink(await speech.record(() => setupTab(page, 'Check').focus()), 'Check', true);
+  }
   saysLink(await recordKeys(pageKeys.tab), 'Instructions', false);
 
   await opens(
@@ -131,12 +146,24 @@ test('the Check and Instructions tabs say which is current and announce the new 
     setupTab(page, 'Instructions'),
     'Setup instructions',
   );
-  saysLink(await recordKeys(keys.readFocus), 'Instructions', true);
+  if (jaws) {
+    // Leaving the tab and coming back; on the way, the other tab.
+    saysLink(await recordKeys(pageKeys.shiftTab), 'Check', false);
+    saysLink(await recordKeys(pageKeys.tab), 'Instructions', true);
+  } else {
+    saysLink(await recordKeys(keys.readFocus), 'Instructions', true);
+  }
 
   // Back to the other tab from where the focus stayed.
-  saysLink(await recordKeys(pageKeys.shiftTab), 'Check', false);
+  const back = await recordKeys(pageKeys.shiftTab);
+  if (!jaws) saysLink(back, 'Check', false);
   await opens(page, recordKeys, pageKeys.enter, setupTab(page, 'Check'), 'Setup');
-  saysLink(await recordKeys(keys.readFocus), 'Check', true);
+  if (jaws) {
+    await recordKeys(pageKeys.shiftTab);
+    saysLink(await recordKeys(pageKeys.tab), 'Check', true);
+  } else {
+    saysLink(await recordKeys(keys.readFocus), 'Check', true);
+  }
 });
 
 test("the browser's back and forward announce the page", async ({

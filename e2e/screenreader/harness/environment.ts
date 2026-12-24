@@ -39,3 +39,13 @@ export function testAddress(): { host: string; port: number } {
 export function browserChannel(): string {
   return variable('E2E_CHANNEL') ?? 'chrome';
 }
+
+/**
+ * How long a page load has to be quiet before it is over (`PAGE_LOAD`). JAWS says its page summary
+ * a second time about 3 s after the first, when it has built the page; a test that moves on after
+ * 3 s of quiet can run before it, and JAWS then says the title instead of the element it moved to
+ * (recorded on the VM). NVDA has no such second announcement.
+ */
+export function pageLoadQuietMs(): number {
+  return variable('SR_SPEECH_SCREEN_READER')?.trim() === 'jaws' ? 4500 : 3000;
+}

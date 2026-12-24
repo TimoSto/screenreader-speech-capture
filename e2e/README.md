@@ -54,6 +54,8 @@ They run by hand against a VM:
 4. Run `pnpm build`, then `pnpm e2e:screenreader`, and leave the VM's desktop alone until it ends.
    `pnpm e2e:screenreader:ui` opens the same tests in Playwright's UI mode, to pick and rerun single
    tests and step through their transcripts; it still sends keys to the VM.
+   For a quick check, `pnpm e2e:screenreader:sample` runs 20 random tests, or as many as the number
+   after it.
 
 Before the first test, `screenreader/harness/preflight.ts` says what is missing: a variable, the test
 address, the bridge, its Playwright server or its native input. A page that doesn't load usually
@@ -385,6 +387,8 @@ has are in the [reference](#screen-reader-tests-reference).
 
 - **The client's fixture.** The tests use the client's
   [fixture](../docs/usage/client.md#playwright-fixture) with `workers: 1`; the browser runs on the VM.
+- **`Shift` first.** Each test starts by pressing `Shift` on the VM, which releases one that an
+  earlier test left held down ([#1014](https://github.com/TimoSto/screenreader-speech-capture/issues/1014)).
 - **Native keys, to the VM only.** Screen reader commands are native keys: `recordKeys` with a name
   of `screenReader.keys` ([Screen reader keys](../docs/usage/client.md#screen-reader-keys)) or of `screenreader/harness/page-keys.ts`. Playwright's keyboard doesn't reach the screen reader. Keys go
   through the recording bridge. The bridge under test has no native input, so what needs **Send
@@ -397,12 +401,15 @@ has are in the [reference](#screen-reader-tests-reference).
   only where it needs others. A step that loads a page, or a say all, takes `PAGE_LOAD`
   (`screenreader/harness/fixtures.ts`). `speech.record` has the bridge's times, so it gets its own:
   `ANNOUNCEMENT` for a change in the page that the screen reader announces by itself.
-- **A page is read once it has loaded.** NVDA does this with its browse mode setting **Automatic Say
-  All on page load**; JAWS does the same (not yet tried with these tests). Leave it on: the tests
-  hear what a user with the defaults hears. So the recording of a page holds its title and then
-  everything on it, and an assertion picks the utterance it means with a pattern the rest of the
-  page doesn't match. A test of reading the page starts that itself (NVDA: `Insert+Down`,
-  `keys.sayAll`), so it doesn't depend on the setting.
+- **Don't count on the page being read after loading.** NVDA does it with its browse mode setting
+  **Automatic Say All on page load**; JAWS doesn't: it says the title and a page summary ("Page has
+  4 Regions, 3 headings and 3 links") and waits. So a recording of loading holds the title, and
+  maybe the rest. A test that asserts on what the page says uses `openAndRead`, which opens the page
+  and starts say all from the top (`keys.sayAll`); `openAndListen` is for opening a page to
+  go on from there. The keys differ per screen reader: `SR_SPEECH_SCREEN_READER=nvda|jaws` (default nvda)
+  picks the client's `keys` fixture ([Screen reader keys](../docs/usage/client.md#screen-reader-keys));
+  JAWS's keys are not yet verified on a VM, #752. A test that needs a key the screen reader has none
+  for skips itself with `keys.supports`. What else differs: [NVDA and JAWS](../docs/usage/nvda-and-jaws.md).
 - **A bridge under test or stub per test.** Everything that changes something happens there. On the
   recording bridge, apart from what the fixture does, tests don't start, end, clear or delete
   sessions, add no markers and save no settings.
@@ -502,7 +509,7 @@ out of the hexagon packages.
 
 ```
 e2e/                              listed in pnpm-workspace.yaml
-  package.json                    scripts api, ui, screenreader, screenreader:ui, typecheck
+  package.json                    scripts api, ui, screenreader, screenreader:ui, screenreader:sample, typecheck
   tsconfig.json                   reads the client from source, so type checks need no build
   vitest.config.ts                API tests; not a project of the root vitest.config.ts
   playwright.ui.config.ts

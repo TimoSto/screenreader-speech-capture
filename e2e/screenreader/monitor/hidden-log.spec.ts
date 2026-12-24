@@ -10,6 +10,7 @@ import {
   localTest,
   installedTest,
   openAndListen,
+  openAndRead,
 } from '../harness/fixtures.js';
 import { logRows, sayLines } from '../harness/monitor.js';
 import {
@@ -22,6 +23,7 @@ import {
 } from '../harness/page-structure.js';
 import { pageKeys } from '../harness/page-keys.js';
 import { dialog } from '../harness/ui.js';
+import { expectChosen } from '../harness/chosen.js';
 
 const WARNING = 'The speech log is hidden from the screen reader.';
 /** A line of the log that the screen reader must never say. */
@@ -62,6 +64,8 @@ const hiddenMonitor: PageStructure = {
     'Clear speech',
     'Speech log',
   ],
+  // The log is an application with a name and, here, no rows: say all passes it.
+  unreadByJaws: ['Speech log'],
   tabStops: [
     { role: 'button', name: 'Collapse sessions', say: [STATE.expanded] },
     { role: 'button', name: 'Clear all speech' },
@@ -103,8 +107,9 @@ const withRow = localTest.extend<{ row: void }>({
 
 withRow(
   'the warning that the log is hidden is read before the log',
-  async ({ page, screenReader: { speech } }) => {
-    const loaded = await openAndListen(page, speech);
+  async ({ page, screenReader: { speech, recordKeys, keys } }) => {
+    // Say all, not the reading after loading: JAWS doesn't read the page by itself.
+    const loaded = await openAndRead(page, speech, recordKeys, keys);
     await expect(page.getByRole('note')).toContainText(WARNING);
     await expect(logRows(page).filter({ hasText: ROW })).toBeVisible();
     expect(loaded).toSayInOrder([{ words: WARNING }, { words: 'Log actions' }]);
@@ -171,7 +176,7 @@ localTest(
     await recordKeys(pageKeys.down);
     await expect(outside).toBeFocused();
     const chosen = await recordKeys(pageKeys.enter);
-    expect(chosen).toSay(/(?<!\bnot )\bselected\b/i);
+    expectChosen(chosen, keys);
     await expect(outside).toHaveAttribute('aria-selected', 'true');
     await expect(
       page.getByRole('heading', { level: 2, name: 'Records outside sessions' }),

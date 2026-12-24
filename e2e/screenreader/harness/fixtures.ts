@@ -11,13 +11,30 @@ import { LOCAL_HEADER } from '@screenreader-speech-capture/shared';
 import {
   test as speechTest,
   type RecordDefaults,
+  type ScreenReader,
+  type ScreenReaderKeys,
   type SpeechRecorder,
 } from '@screenreader-speech-capture/client/playwright';
 import { startBridge } from '../../support/bridge-process.js';
 import { startUiServer } from '../../support/ui-server.js';
 import { open, test as bridgeTest } from '../../ui/fixtures.js';
 import { test as stubTest } from '../../ui/stubbed/fixtures.js';
-import { recordingBridgeUrl, testAddress } from './environment.js';
+import { pageLoadQuietMs, recordingBridgeUrl, testAddress } from './environment.js';
+
+/**
+ * The client's fixture, which first presses `Shift` on the VM: a `Shift` that an earlier test's
+ * `Shift+Tab` left held down would make every key of this one act shifted (#1014). The press
+ * releases it, so a stuck key fails one test and not all that follow.
+ */
+const vmTest = speechTest.extend<{ releasedShift: void }>({
+  releasedShift: [
+    async ({ screenReader }, use) => {
+      await screenReader.pressKeys('Shift', { expectedTarget: 'any' });
+      await use();
+    },
+    { auto: true },
+  ],
+});
 
 /** A UI server the VM reaches, in front of the bridge at `bridgeUrl`, for the time of `use`. */
 async function underTest(bridgeUrl: string, use: (baseUrl: string) => Promise<void>) {
@@ -30,7 +47,7 @@ async function underTest(bridgeUrl: string, use: (baseUrl: string) => Promise<vo
 }
 
 /** The UI in front of a second bridge on this machine, `bridge`, which a fake voice speaks to. */
-export const test = mergeTests(speechTest, bridgeTest).extend({
+export const test = mergeTests(vmTest, bridgeTest).extend({
   bridge: async ({ bridgeOptions }, use) => {
     // Off, not faked: the UI must not offer to send keys that go nowhere.
     const bridge = await startBridge({ ...bridgeOptions, nativeInput: 'off' });
@@ -55,7 +72,7 @@ export const localTest = test.extend({
 });
 
 /** The UI in front of `stub`, for what a real bridge can't produce on demand. */
-export const stubbedTest = mergeTests(speechTest, stubTest).extend({
+export const stubbedTest = mergeTests(vmTest, stubTest).extend({
   baseURL: async ({ stub }, use) => {
     await underTest(stub.url, use);
   },
@@ -76,7 +93,7 @@ export const localStubbedTest = stubbedTest.extend({
  * The UI the bridge on the VM serves itself, which hides its log from the screen reader. That bridge
  * records the test: only read it, don't change anything in this UI.
  */
-export const installedTest = speechTest.extend({
+export const installedTest = vmTest.extend({
   // eslint-disable-next-line no-empty-pattern -- Playwright needs the destructuring pattern.
   baseURL: async ({}, use) => {
     await use(new URL('ui/', `${recordingBridgeUrl().replace(/\/*$/, '')}/`).href);
@@ -91,7 +108,7 @@ export const installedTest = speechTest.extend({
  */
 export const PAGE_LOAD = {
   firstWithin: 5000,
-  quietFor: 3000,
+  quietFor: pageLoadQuietMs(),
   timeout: 45_000,
 } satisfies RecordDefaults;
 
@@ -110,3 +127,28 @@ export async function openAndListen(page: Page, speech: SpeechRecorder, path?: s
 // The client's `expect`: Playwright's, plus the speech matchers `toSay` and `toSayInOrder`.
 export { expect } from '@screenreader-speech-capture/client/playwright';
 export { open } from '../../ui/fixtures.js';
+
+type RecordKeys = ScreenReader['recordKeys'];
+
+/**
+ * Opens a page and returns what the screen reader says of its text. NVDA reads the page by itself
+ * after loading (*Automatic Say All on page load*), with what the page announces then. JAWS says its
+ * title and page summary and waits, so it is told to say all. Use it instead of
+ * {@link openAndListen} when the test asserts on what the page says.
+ */
+export async function openAndRead(
+  page: Page,
+  speech: SpeechRecorder,
+  recordKeys: RecordKeys,
+  keys: ScreenReaderKeys,
+  path?: string,
+) {
+  const loaded = await openAndListen(page, speech, path);
+  return keys.name === 'nvda' ? loaded : readPage(recordKeys, keys);
+}
+
+/** Say all from the top of the page that is open, with the times of reading a page. */
+export async function readPage(recordKeys: RecordKeys, keys: ScreenReaderKeys) {
+  await recordKeys(keys.top);
+  return recordKeys(keys.sayAll, { ...PAGE_LOAD, timeout: 60_000 });
+}
