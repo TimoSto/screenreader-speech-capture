@@ -52,7 +52,7 @@ function resolveSubpath(specifier, pkg) {
     const suffix = key.slice(star + 1);
     if (specifier.startsWith(prefix) && specifier.endsWith(suffix)) {
       const middle = specifier.slice(prefix.length, specifier.length - suffix.length);
-      return path.resolve(pkg.dir, target.replace('*', middle));
+      return path.resolve(pkg.dir, target.replace(/\*/g, middle));
     }
   }
   return undefined;
