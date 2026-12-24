@@ -5,7 +5,7 @@ import { defineConfig, type UserConfig } from 'tsdown';
 const common: UserConfig = {
   format: 'esm',
   platform: 'node',
-  target: 'node22',
+  target: 'node24',
   // Declarations only need `src`: the default tsconfig also includes the tests and makes the dts step ~3x slower.
   tsconfig: 'tsconfig.build.json',
   // `shared` is private and never published: bundle it into the client.

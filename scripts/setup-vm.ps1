@@ -52,7 +52,7 @@ $BridgeCommand = 'screenreader-speech-capture-bridge'
 $VoicePackage = 'text-to-socket-engine'
 # Pinned: its DLLs are registered with administrator rights (docs/usage/security.md#the-socket-voice).
 $VoiceVersion = '0.0.3'
-$MinimumNode = [version]'22.12.0'
+$MinimumNode = [version]'24.13.1'
 $DefaultTcpPort = 4449
 $HttpPort = 5151
 $PlaywrightPort = 3000

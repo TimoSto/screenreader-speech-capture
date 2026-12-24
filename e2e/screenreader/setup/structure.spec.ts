@@ -185,7 +185,7 @@ const instructions: PageStructure = {
     'Start it without',
     'or with an address they reach',
     'This machine already reaches the bridge, so the firewall lets it through',
-    "On the test machine (Node 22 or newer), store the bridge's address and check it",
+    "On the test machine (Node 24.13.1 or newer), store the bridge's address and check it",
     'config set url',
     'Copy the client commands',
     'Playwright tests',
