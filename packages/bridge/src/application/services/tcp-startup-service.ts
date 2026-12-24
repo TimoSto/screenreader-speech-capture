@@ -79,7 +79,7 @@ export class TcpStartupService implements TcpStartup {
       const port = await this.#tryPort(answer);
       if (port === undefined) continue;
       // In use from here on, also if it can't be saved: the listener is bound to it.
-      this.#deps.config.use({ tcp: { port } });
+      this.#deps.config.useTcpPort(port);
       await this.#save(port, failure.port);
       logger.warn(
         `speech capture listens on port ${port} instead of ${failure.port}: ${hints.pointVoice}`,

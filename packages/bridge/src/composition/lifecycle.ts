@@ -20,8 +20,8 @@ interface LifecycleOptions {
   /** Aborted when the shutdown begins. */
   shutdown: AbortController;
   status: GetStatus;
-  /** The settings the bridge started with. */
-  config: Config;
+  /** The settings the bridge started with. Not `tcp`: its port may be chosen during the start. */
+  config: Pick<Config, 'http' | 'playwright'>;
   clock: Clock;
   /** `[bridge]` log. */
   logger: Logger;

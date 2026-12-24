@@ -345,17 +345,18 @@ describe('ConfigService', () => {
     await expect(config.getSaved()).rejects.toBe(bug);
   });
 
-  it('uses a patch now without saving it', async () => {
+  it('uses a TCP port now without saving it or changing another setting', async () => {
     const { config, store } = setup();
-    config.use({ tcp: { port: 4450 } });
-    expect(config.get().tcp.port).toBe(4450);
+    const before = config.get();
+    config.useTcpPort(4450);
+    expect(config.get()).toEqual({ ...before, tcp: { ...before.tcp, port: 4450 } });
     expect((await config.getSaved()).tcp.port).toBe(4449);
     expect(store.saved).toBeUndefined();
   });
 
   it('does not log a saved setting that is in use already', async () => {
     const { config, logger } = setup();
-    config.use({ tcp: { port: 4450 } });
+    config.useTcpPort(4450);
     await config.update({ tcp: { port: 4450 } });
     expect((await config.getSaved()).tcp.port).toBe(4450);
     expect(logger.lines).toEqual([]);

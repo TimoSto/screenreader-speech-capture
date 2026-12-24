@@ -13,10 +13,12 @@ export interface StartupConfig {
    */
   check(patch: ConfigPatch): void;
   /**
-   * Makes `patch` part of the configuration in use, without saving it. Only before the HTTP API
-   * listens: nobody has read the configuration yet. Throws like `check` for an invalid field.
+   * Makes `port`, which the TCP listener is bound to, the `tcp.port` in use, without saving it.
+   * Only before the HTTP API listens: nobody has read the configuration yet. The only setting that
+   * can change: the others were handed out when the bridge was built. Throws an `invalid`
+   * `AppError` if `port` is not a valid port.
    */
-  use(patch: ConfigPatch): void;
+  useTcpPort(port: number): void;
   /** Saves `patch` for the next start (`ManageConfig.update`). */
   update(patch: ConfigPatch): Promise<Config>;
 }

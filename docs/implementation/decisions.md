@@ -401,7 +401,9 @@ was `--tcp-port` on every start.
 - **Used at once, unlike every other setting** ([Settings apply on the next
   start](#settings-apply-on-the-next-start)): TCP starts before HTTP, so nobody has read the
   configuration yet, and `GET /config` shows the port really in use. Only `TcpStartupService` can do
-  this (`StartupConfig.use`, also when the port can't be saved); the HTTP API only gets `ManageConfig`.
+  this (`StartupConfig.useTcpPort`, also when the port can't be saved); the HTTP API only gets
+  `ManageConfig`. The method takes a port, not a patch: every other setting was handed to its
+  consumer when the bridge was built, so changing one here would only make `GET /config` wrong.
 - **No question without someone to answer it.** A service, a scheduled task or CI would wait
   forever, so without a terminal on stdin and stdout the start fails as before, with a hint. Nor
   when `--tcp-port` or `SR_SPEECH_TCP_PORT` sets the port: the file couldn't change it.
@@ -1286,7 +1288,7 @@ part of a cycle.
 Some interfaces are implemented by one service and used by another: `ProcessSupervisor`
 (`SupervisedService`), `ChildService` and `ServiceProcess` (`PlaywrightService`), `TcpStartup`
 (`TcpStartupService`), `StartupConfig` (a view of `ConfigService` that may change the
-configuration in use) and `HookedNativeInput` (`NativeInputService`). They used to sit in
+TCP port in use) and `HookedNativeInput` (`NativeInputService`). They used to sit in
 `application/support/` with the helpers, which hid them: the folder said "helpers", and a new
 contract had no clear home. The input hooks were on the `SendNativeInput` in-port, so any driving
 adapter could have run code inside the input queue; only `InputCaptureService` needs them.

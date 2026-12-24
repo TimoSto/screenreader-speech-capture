@@ -41,7 +41,7 @@ interface ConfigServiceDeps {
  * The configuration (`GET` / `PUT /api/v1/config`). The configuration in use never changes while
  * the bridge runs: an update is saved to the config file and takes effect on the next start
  * (docs/usage/configuration.md#changing-settings). The one exception is a TCP port chosen at
- * startup (`use`), before the API answers.
+ * startup (`useTcpPort`), before the API answers.
  */
 export class ConfigService implements ManageConfig, StartupConfig {
   #active: Config;
@@ -93,8 +93,8 @@ export class ConfigService implements ManageConfig, StartupConfig {
     applyPatch(this.#saved, patch);
   }
 
-  use(patch: unknown): void {
-    this.#active = mergeConfig(this.#active, validatePatch(patch));
+  useTcpPort(port: number): void {
+    this.#active = mergeConfig(this.#active, validatePatch({ tcp: { port } }));
   }
 
   /** One read or update at a time: each starts from the result of the one before. */
