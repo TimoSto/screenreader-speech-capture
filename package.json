@@ -19,6 +19,7 @@
     "e2e:ui": "pnpm --filter @screenreader-speech-capture/e2e run ui",
     "e2e:screenreader": "pnpm --filter @screenreader-speech-capture/e2e run screenreader",
     "e2e:screenreader:ui": "pnpm --filter @screenreader-speech-capture/e2e run screenreader:ui",
+    "e2e:screenreader:sample": "pnpm --filter @screenreader-speech-capture/e2e run screenreader:sample",
     "lint": "pnpm run --sequential --no-bail \"/^lint:part:/\"",
     "lint:part:ui": "eslint packages/ui",
     "lint:part:bridge": "eslint packages/bridge",

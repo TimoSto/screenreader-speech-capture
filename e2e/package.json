@@ -9,6 +9,7 @@
     "ui": "playwright test -c playwright.ui.config.ts",
     "screenreader": "playwright test -c playwright.screenreader.config.ts",
     "screenreader:ui": "playwright test -c playwright.screenreader.config.ts --ui",
+    "screenreader:sample": "node support/screenreader-sample.mjs",
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typecheck.tsbuildinfo"
   },
   "devDependencies": {

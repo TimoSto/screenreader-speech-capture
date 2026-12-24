@@ -54,6 +54,8 @@ They run by hand against a VM:
 4. Run `pnpm build`, then `pnpm e2e:screenreader`, and leave the VM's desktop alone until it ends.
    `pnpm e2e:screenreader:ui` opens the same tests in Playwright's UI mode, to pick and rerun single
    tests and step through their transcripts; it still sends keys to the VM.
+   For a quick check, `pnpm e2e:screenreader:sample` runs 20 random tests, or as many as the number
+   after it.
 
 Before the first test, `screenreader/harness/preflight.ts` says what is missing: a variable, the test
 address, the bridge, its Playwright server or its native input. A page that doesn't load usually
@@ -507,7 +509,7 @@ out of the hexagon packages.
 
 ```
 e2e/                              listed in pnpm-workspace.yaml
-  package.json                    scripts api, ui, screenreader, screenreader:ui, typecheck
+  package.json                    scripts api, ui, screenreader, screenreader:ui, screenreader:sample, typecheck
   tsconfig.json                   reads the client from source, so type checks need no build
   vitest.config.ts                API tests; not a project of the root vitest.config.ts
   playwright.ui.config.ts
