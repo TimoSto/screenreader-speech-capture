@@ -90,11 +90,9 @@ test('an unreachable bridge is announced, and not again on the next page', async
   // doesn't add its own.
   const loaded = await openAndListen(page, speech, './');
   expect(loaded).toSay({ words: 'not reachable' });
-  // At most once: not twice.
-  expect(loaded).not.toSayInOrder([
-    { words: 'Bridge unreachable' },
-    { words: 'Bridge unreachable' },
-  ]);
+  // The header's line may be read twice: NVDA reads it again when an alert cuts in. An
+  // announcement of the header's own would start with the status.
+  expect(loaded).not.toSay(/^\s*(?:alert\s+)?Bridge (?:still )?unreachable\b/i);
 
   // The next page's own message is about its own content ("its settings can't be read"); the
   // header's status isn't said again.

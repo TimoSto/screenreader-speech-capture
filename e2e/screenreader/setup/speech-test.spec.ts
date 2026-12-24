@@ -7,6 +7,7 @@ import type { SpeechRecorder } from '@screenreader-speech-capture/client/playwri
 import type { SessionDto } from '@screenreader-speech-capture/shared';
 import type { StubBridge } from '../../support/stub-bridge.js';
 import {
+  ANNOUNCEMENT,
   expect,
   localStubbedTest,
   openAndListen,
@@ -298,13 +299,11 @@ stubbedTest(
 
     // What would have passed the test arrives, and the time the test waits (30 s) runs out:
     // nothing is said about either.
-    const late = await speech.record(
-      async () => {
-        stub.say(SPOKEN);
-        await page.waitForTimeout(32_000);
-      },
-      { firstWithin: 33_000, quietFor: 1500, timeout: 60_000 },
-    );
+    // The window for the first speech starts after the wait; what is said during it counts too.
+    const late = await speech.record(async () => {
+      stub.say(SPOKEN);
+      await page.waitForTimeout(32_000);
+    }, ANNOUNCEMENT);
     expect(late).not.toSay([{ words: NOTHING }, { words: ARRIVED }, { words: SPOKEN }]);
   },
 );

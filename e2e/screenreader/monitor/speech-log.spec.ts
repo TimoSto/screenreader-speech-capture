@@ -133,6 +133,10 @@ test('scrolling the log and Jump to latest', async ({
   await recordKeys(keys.top);
   await walkTo(pageKeys.tab, { words: 'Speech log' });
   await expect(scroller).toBeFocused();
+  // NVDA's reading on load scrolls the log, and where it leaves it varies: start from the end.
+  await scroller.evaluate((element: { scrollTop: number; scrollHeight: number }) => {
+    element.scrollTop = element.scrollHeight;
+  });
   // At its end: the log follows the newest row.
   await expect(logRegion(page).getByText('line 60', { exact: true })).toBeInViewport();
   const bottom = await scrollTop();

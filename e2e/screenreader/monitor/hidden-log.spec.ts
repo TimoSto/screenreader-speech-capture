@@ -161,10 +161,9 @@ localTest(
       expect.objectContaining({ kind: 'marker', text: 'step 3', sessionId: session.id }),
     );
 
-    // The speech outside sessions, from the list: back with Shift+Tab to its selected option, the
-    // live session (focus mode), then the arrows and Enter.
-    const back = await recordKeys(pageKeys.shiftTab);
-    expect(back).toSay({ words: 'checkout test' });
+    // The speech outside sessions, from the list: back with Shift+Tab, past the warning's link, to
+    // its selected option, the live session (focus mode), then the arrows and Enter.
+    await walkTo(pageKeys.shiftTab, { words: 'checkout test' }, { max: 2 });
     // The live session first, then the pinned "Records outside sessions".
     const outside = page
       .getByRole('listbox', { name: 'Session to show' })
