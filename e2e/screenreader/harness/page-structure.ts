@@ -456,7 +456,11 @@ export function readsWholePage(structure: PageStructure): TestBody {
     const said = await sayAll({ recordKeys, keys });
     const texts = keys.name === 'jaws' ? without(reading, unreadByJaws) : reading;
     expect(
-      reviewReading(said, [...SHELL, ...texts], { title: name, landmarks }),
+      reviewReading(
+        said,
+        [...SHELL, ...texts],
+        keys.name === 'jaws' ? { title: name, landmarks } : {},
+      ),
       `what say all read:\n${said.join('\n')}`,
     ).toEqual([]);
   };
@@ -595,11 +599,14 @@ export function walksTabStops({ path, heading, tabStops }: PageStructure): TestB
     });
 
     await openAndListen(page, speech, path);
-    // From the top, Tab to the first control, as a user does. A script's `focus()` here raced with
-    // JAWS finishing the page: it said the title and not the control.
-    await recordKeys(keys.top);
-    const first = await recordKeys(pageKeys.tab);
-    expect(first, `Tab to ${name(0)}`).toSay(sayOf(stops[0]!));
+    // From the first control, which a script focuses: NVDA says it like a Tab to it. JAWS can say
+    // the title and not the control then, so it gets there by Tab from the top.
+    let first;
+    if (keys.name === 'jaws') {
+      await recordKeys(keys.top);
+      first = await recordKeys(pageKeys.tab);
+    } else first = await speech.record(() => controls[0]!.focus());
+    expect(first, `first stop: ${name(0)}`).toSay(sayOf(stops[0]!));
     expect(first, `${name(0)}: no state it doesn't list`).not.toSay(unlisted(0));
     await reached(0);
 

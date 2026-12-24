@@ -116,10 +116,10 @@ export { open } from '../../ui/fixtures.js';
 type RecordKeys = ScreenReader['recordKeys'];
 
 /**
- * Opens a page and has the screen reader read it from the top with say all, so the recording holds
- * the page's text whatever the screen reader does by itself after loading: NVDA reads the page only
- * with its setting *Automatic Say All on page load*, JAWS says its title and page summary and
- * waits. Use it instead of {@link openAndListen} when the test asserts on what the page says.
+ * Opens a page and returns what the screen reader says of its text. NVDA reads the page by itself
+ * after loading (*Automatic Say All on page load*), with what the page announces then. JAWS says its
+ * title and page summary and waits, so it is told to say all. Use it instead of
+ * {@link openAndListen} when the test asserts on what the page says.
  */
 export async function openAndRead(
   page: Page,
@@ -128,8 +128,8 @@ export async function openAndRead(
   keys: ScreenReaderKeys,
   path?: string,
 ) {
-  await openAndListen(page, speech, path);
-  return readPage(recordKeys, keys);
+  const loaded = await openAndListen(page, speech, path);
+  return keys.name === 'nvda' ? loaded : readPage(recordKeys, keys);
 }
 
 /** Say all from the top of the page that is open, with the times of reading a page. */

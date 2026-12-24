@@ -35,7 +35,7 @@ test('the log table and its headers', async ({
   // columns and 3 rows" around it, so only the name is asserted (the role is the key's).
   await recordKeys(keys.top);
   const table = await recordKeys(keys.nextTable);
-  expect(table).toSay({ words: 'Speech' });
+  expect(table).toSay(keys.name === 'nvda' ? /^.*\bSpeech\s+table\b/i : { words: 'Speech' });
   const head = await walkKeys(pageKeys.down, { until: { words: 'Received' }, max: 4 });
   // The description (`aria-describedby`) is read on, as lines of its own, before the first cell:
   // NVDA does; JAWS may not read a table's description (not verified, #752).
