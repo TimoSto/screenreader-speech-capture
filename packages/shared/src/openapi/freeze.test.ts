@@ -8,7 +8,8 @@
 //   schema, with a default in the client: an older bridge doesn't send it. Only the schema of a
 //   new endpoint may require its fields.
 //
-// If this test fails, change the schema, not the table: it only grows with new lines.
+// If this test fails, change the schema, not the table: it only grows with new lines. A new line
+// under a schema that is already there ends in `, optional`, and `WaitResult` gets no new variant.
 import { toJsonSchema } from '@valibot/to-json-schema';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
@@ -318,6 +319,14 @@ const responses = [
 describe('the frozen answers of API v1', () => {
   it('keep the type, limits and presence of every field', () => {
     expect(answers()).toEqual(FROZEN);
+  });
+
+  // The table leaves out `v.check` (`ignoreActions` in `generate.ts`), so no answer may have one.
+  it('have no rule the table cannot show', () => {
+    for (const [name, schema] of Object.entries(API_SCHEMAS)) {
+      if (REQUESTS.has(name) || SETTINGS.has(name)) continue;
+      expect(() => toJsonSchema(schema), name).not.toThrow();
+    }
   });
 
   // JSON Schema only says `date-time`; what valibot takes for one can change with its version.

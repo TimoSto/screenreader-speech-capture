@@ -1201,8 +1201,8 @@ doesn't send it. A field also keeps its type and limits, in both directions: wid
 clients refuse a newer bridge; narrower, and new clients refuse an older one.
 `packages/shared/src/openapi/freeze.test.ts` pins all of it, one line per field. A file snapshot was
 rejected: a `vitest -u` meant for [the client's](development.md#the-public-api-and-the---json-output-are-pinned)
-would accept the break. For the same reason as the enums, answer arrays have no `maxItems`: how
-many entries the bridge returns is in the description. The limits of `Config` answers are not
+would accept the break. Answer arrays have no `maxItems`: a published client checks it, so the
+bridge could never return more. (Clients before 1.0.0 still check the 10000 of a capture.) The limits of `Config` answers are not
 pinned, so a setting's range can grow: the client doesn't read them, and the UI ships with the
 bridge. Error codes and event types
 stay open, because every client has handled unknown ones from the start. A more tolerant client was

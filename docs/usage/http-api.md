@@ -207,7 +207,7 @@ status.
 
 - What the versions promise, for the API and everything else: [Compatibility promise](compatibility.md). The exceptions below happened before 1.0.0 and stop there.
 - All paths start with **`/api/v1`**. A breaking change to the API gets a new prefix (`/api/v2`).
-  For a while, the bridge serves both.
+  For a while, the bridge may serve both.
 - `GET /api/v1/status` returns `bridge.version` (the package version) and `bridge.apiVersion`
   (`<major>.<minor>` of the API). Minor versions only add things (endpoints, fields, error codes).
   There are exceptions: 1.7, 1.8 and 1.13 removed things, 1.25 started to
@@ -222,7 +222,9 @@ status.
   1.17 wipes the whole buffer).
 - **The answers are frozen** within a major version: a field keeps its type and limits, and a
   client refuses an answer that doesn't match them. The limits of the settings (`GET` and
-  `PUT /config`, the ranges and patterns of `Config`) are the exception: they may change.
+  `PUT /config`, the ranges and patterns of `Config`) are the exception: they may be widened, never
+  narrowed. How many entries an answer holds is not frozen either: the numbers in these docs are
+  what the bridge does now.
 - **The enums of the answers** are part of that: a client can rely on the listed values, and
   refuses others. A new state or kind needs a new major version.
 

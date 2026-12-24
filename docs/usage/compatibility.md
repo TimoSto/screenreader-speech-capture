@@ -17,7 +17,7 @@ package's major version with a breaking change to anything it covers below.
 
 | Surface | What is promised | Home |
 |---|---|---|
-| HTTP API and live feed (SSE) | Paths, parameters, fields and answers under `/api/v1`, and the frozen enums. A breaking change gets `/api/v2`, and the bridge may serve both for a while: how long is not promised. | [HTTP API](http-api.md#versioning) |
+| HTTP API and live feed (SSE) | Paths, parameters, fields and [frozen answers](http-api.md#versioning) under `/api/v1`. A breaking change gets `/api/v2`, and the bridge may serve both for a while: how long is not promised. | [HTTP API](http-api.md#versioning) |
 | Client library | The exports of both entry points of `@screenreader-speech-capture/client`, `.` and `./playwright`, their types, options, errors and times | [Library reference](client-api.md) |
 | Playwright fixture | The fixture `screenReader`, its members, and the options (`speechCapture…`) | [Test client](client.md) |
 | CLI commands | Command names, flags, exit codes and the `--json` output (its schema per command) | [CLI reference](client-cli.md) |
