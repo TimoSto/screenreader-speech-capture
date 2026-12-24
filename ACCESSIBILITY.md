@@ -14,22 +14,20 @@ the documentation and the setup on the Windows VM.
 We aim for the web UI to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA. This is a goal,
 not a claim of conformance: there has been no independent audit.
 
-Last reviewed: 21 December 2026.
-
 ## What we do
 
 - The web UI is built to be used with a keyboard and a screen reader
   ([details](docs/usage/web-ui.md#accessibility-of-the-ui-itself)).
 - Its component tests check for violations with [axe-core](https://github.com/dequelabs/axe-core) in
   every color theme.
-- [Screen reader tests](e2e/README.md) operate the web UI with NVDA and check what is announced. They
+- [Screen reader tests](e2e/README.md) operate the web UI with NVDA or JAWS and check what is announced. They
   need a Windows VM, so they don't run in CI.
 
 ## Browsers and assistive technology
 
 - The web UI needs a current browser with JavaScript.
 - Its automated tests run in Chromium.
-- The screen reader tests use NVDA with Chrome on Windows.
+- The screen reader tests use NVDA and JAWS with Chrome on Windows.
 - Firefox, Safari, JAWS and other screen readers, and other assistive technology are not tested.
 
 ## Known limitations
