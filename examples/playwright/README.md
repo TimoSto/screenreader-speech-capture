@@ -37,7 +37,7 @@ with another `--playwright-version` needs the same major and minor here
 
 | File | Test |
 |---|---|
-| `tests/announcements.spec.ts` | The page title and heading on load, a focused input, `Tab` to the next control, a live region update. |
+| `tests/announcements.spec.ts` | The page title on load and the heading with say all, a focused input, `Tab` to the next control, a live region update. |
 | `tests/native-input.spec.ts` | Screen reader commands as native keys with `recordKeys`, which returns what they caused: `h` (next heading) and `Insert+T` (page title). `expectWalk('h', …)` through the headings, checking only the speech ([Asserting a walk](../../docs/usage/client.md#asserting-a-walk)). |
 | `tests/existing-fixture.spec.ts` | A suite's own fixture, which signs in, merged with the speech fixture ([Adding it to an existing suite](../../docs/usage/client.md#adding-it-to-an-existing-suite)). |
 | `tests/tab-walk.spec.ts` | `expectWalk('Tab', …)` through a sign-in form, against stops written by hand, with the focus checked per stop ([Asserting a walk](../../docs/usage/client.md#asserting-a-walk)). |

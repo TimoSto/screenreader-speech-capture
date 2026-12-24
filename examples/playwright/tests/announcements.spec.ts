@@ -2,7 +2,11 @@ import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
 const page1 = `<!doctype html>
 <html lang="en">
-  <head><title>Example form</title></head>
+  <head>
+    <!-- Without it, Chrome offers to translate the page, and the screen reader reads the offer. -->
+    <meta name="google" content="notranslate" />
+    <title>Example form</title>
+  </head>
   <body>
     <main>
       <h1>Contact</h1>
@@ -22,17 +26,25 @@ const page1 = `<!doctype html>
 const pageUrl = `data:text/html;charset=utf-8,${encodeURIComponent(page1)}`;
 
 // The screen reader reads a page after it has loaded, with pauses: recorded as a step of its own,
-// so that speech can't satisfy a later assertion.
-const loadOptions = { firstWithin: 5000, quietFor: 3000, timeout: 45_000 };
+// so that speech can't satisfy a later assertion. JAWS says its page summary again about 3 s after
+// the first, so the pause that ends the recording is longer than that.
+const loadOptions = { firstWithin: 5000, quietFor: 4500, timeout: 45_000 };
 
 test.beforeEach(async ({ page, screenReader: { speech } }) => {
   await speech.record(() => page.goto(pageUrl), loadOptions);
 });
 
-test('the page title and heading are announced', async ({ page, screenReader: { speech } }) => {
+test('the page title and heading are announced', async ({
+  page,
+  screenReader: { speech, recordKeys, keys },
+}) => {
   // Reloading makes the screen reader announce the page again.
   const reloaded = await speech.record(() => page.reload(), loadOptions);
-  expect(reloaded).toSay([{ words: 'Example form' }, { words: 'Contact' }]);
+  expect(reloaded).toSay({ words: 'Example form' });
+  // NVDA goes on to read the page by itself, JAWS doesn't: start say all, from the top.
+  await recordKeys(keys.top);
+  const read = await recordKeys(keys.sayAll, loadOptions);
+  expect(read).toSay({ words: 'Contact' });
 });
 
 test('a focused input is announced with its name', async ({ page, screenReader: { speech } }) => {
