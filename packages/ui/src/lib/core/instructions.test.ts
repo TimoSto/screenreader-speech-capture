@@ -252,6 +252,21 @@ describe('scripts/setup-vm.ps1', () => {
     expect(script).not.toMatch(/(Set|Remove|Disable)-NetFirewall|netsh /);
   });
 
+  it.each(['Chrome', 'Chrome for Testing'])(
+    'turns the offer to translate off in %s with the policy the docs name',
+    (browser) => {
+      const docs = readFileSync(
+        new URL('../../../../../docs/usage/vm-setup.md', import.meta.url),
+        'utf8',
+      );
+      expect(script).toContain(`'HKLM:\\SOFTWARE\\Policies\\Google\\${browser}'`);
+      expect(script).toContain('-Name TranslateEnabled -PropertyType DWord -Value 0');
+      expect(docs).toContain(
+        `reg add "HKLM\\SOFTWARE\\Policies\\Google\\${browser}" /v TranslateEnabled /t REG_DWORD /d 0 /f`,
+      );
+    },
+  );
+
   it('is plain ASCII, which Windows PowerShell reads without a byte order mark', () => {
     expect(script).toMatch(/^[\t\n -~]*$/);
   });

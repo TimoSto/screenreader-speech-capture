@@ -78,7 +78,8 @@ steps that count.
 - **Chrome, Edge and Playwright's Chromium** are the target.
 - **A browser that translated the page changes the speech.** Chrome and Edge offer to translate, and
   once they have, the page's text really is translated, so the screen reader reads that and the
-  capture shows another language than the app serves. Refuse the offer, or turn translation off,
+  capture shows another language than the app serves. Refuse the offer, or
+  [turn it off](vm-setup.md#chromes-offer-to-translate),
   before reading a German text on an English page as a localization bug.
 - **Chrome's offer to translate is read out too**, and can replace the page's title in the speech of a
   load. It comes when the page's language isn't the browser's, such as an English page in a German

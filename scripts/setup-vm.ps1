@@ -4,8 +4,9 @@
   rule and a desktop shortcut that starts the bridge.
 
 .DESCRIPTION
-  Run it as the normal user. Registering the voice and adding the firewall rule need administrator
-  rights: the script asks for them once (UAC), and only if one of the two is missing. Running it
+  Run it as the normal user. Registering the voice, adding the firewall rule and turning off Chrome's
+  offer to translate need administrator rights: the script asks for them once (UAC), and only if one
+  of them is missing. Running it
   again with the same answers changes nothing. Every value not given as a parameter is asked for.
   https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/vm-setup.md#setup-script
 
@@ -31,6 +32,10 @@
 
 .PARAMETER RemoteAddress
   IP address or subnet of the test machine, the only one the firewall rule lets in. Empty: no rule.
+
+.PARAMETER ChromeTranslate
+  "off" stops Chrome from offering to translate pages, for every user of this machine: the screen
+  reader reads the offer. "keep" leaves Chrome as it is. Empty: off.
 #>
 [CmdletBinding()]
 param(
@@ -39,6 +44,7 @@ param(
   [string]$VoiceName,
   [string]$VoiceLanguages,
   [string]$RemoteAddress,
+  [string]$ChromeTranslate,
   # Internal: the elevated second run.
   [switch]$AdminStep,
   [string]$LogFile
@@ -66,6 +72,12 @@ $VoiceIdPrefix = 'ssc'
 # this setup.
 $DefaultVoiceId = 'textToSocketVoice'
 $FirewallRuleName = 'screenreader-speech-capture'
+# A policy, not a setting: Playwright starts Chrome with a new profile each time.
+# Installed Chrome, and the Chrome for Testing that Playwright installs as its Chromium.
+$ChromePolicyKeys = @(
+  'HKLM:\SOFTWARE\Policies\Google\Chrome',
+  'HKLM:\SOFTWARE\Policies\Google\Chrome for Testing'
+)
 $ShortcutName = 'Screenreader speech capture.lnk'
 $TokenRoots = @(
   'HKLM:\SOFTWARE\Microsoft\Speech\Voices\Tokens',
@@ -346,6 +358,12 @@ function ConvertTo-Address([string]$Text) {
   }
   $network = (New-Object Net.IPAddress(, $bytes)).ToString()
   if ($length -eq $bits) { $network } else { "$network/$length" }
+}
+
+function ConvertTo-ChromeTranslate([string]$Text) {
+  if (@('', 'y', 'yes', 'off') -contains $Text) { return 'off' }
+  if (@('n', 'no', 'keep') -contains $Text) { return 'keep' }
+  throw "'$Text' is neither yes (off) nor no (keep)."
 }
 
 # --- Socket voice ----------------------------------------------------------------------------------
@@ -646,6 +664,34 @@ function Show-BlockRules {
   }
 }
 
+# --- Chrome ----------------------------------------------------------------------------------------
+
+# Whether the policy already turns the offer to translate off in every browser of $ChromePolicyKeys.
+# Only reads.
+function Test-ChromeTranslateOff {
+  foreach ($key in $ChromePolicyKeys) {
+    try {
+      $policy = Get-ItemProperty -LiteralPath $key -Name TranslateEnabled -ErrorAction Stop
+    } catch {
+      return $false
+    }
+    if ($policy.TranslateEnabled -ne 0) { return $false }
+  }
+  $true
+}
+
+# Needs administrator rights (HKLM). Other policies under the keys stay as they are.
+function Disable-ChromeTranslate {
+  if (Test-ChromeTranslateOff) { return }
+  foreach ($key in $ChromePolicyKeys) {
+    # Only when missing: -Force on an existing key would empty it.
+    if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
+    New-ItemProperty -LiteralPath $key -Name TranslateEnabled -PropertyType DWord -Value 0 -Force | Out-Null
+  }
+  Add-Report 'done' ("turned off Chrome's offer to translate, for every user (restart Chrome). To undo it: " +
+    'vm-setup.md#chromes-offer-to-translate')
+}
+
 # --- Bridge ----------------------------------------------------------------------------------------
 
 function Get-InstalledBridgeVersion {
@@ -713,19 +759,20 @@ function Set-Shortcut([string]$Bridge) {
 
 # --- Elevated run ----------------------------------------------------------------------------------
 
-function Invoke-AdminWork([string]$Name, [int]$Port, [string]$Address, [string[]]$Languages) {
+function Invoke-AdminWork([string]$Name, [int]$Port, [string]$Address, [string[]]$Languages, [string]$Translate) {
   Install-Voice $Name $Port $Languages
   if ($Address) { Add-FirewallRule $Address }
+  if ($Translate -eq 'off') { Disable-ChromeTranslate }
 }
 
-function Start-AdminStep([string]$Name, [int]$Port, [string]$Address, [string[]]$Languages) {
+function Start-AdminStep([string]$Name, [int]$Port, [string]$Address, [string[]]$Languages, [string]$Translate) {
   if (-not $PSCommandPath) { throw 'Save this script to a file and run the file.' }
   $log = [IO.Path]::GetTempFileName()
   $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -AdminStep " +
     "-VoicePort $Port -VoiceName `"$Name`" -VoiceLanguages `"$($Languages -join ',')`" " +
-    "-LogFile `"$log`""
+    "-ChromeTranslate $Translate -LogFile `"$log`""
   if ($Address) { $arguments += " -RemoteAddress $Address" }
-  Write-Host 'Asking for administrator rights (socket voice, firewall)...'
+  Write-Host 'Asking for administrator rights (socket voice, firewall, Chrome policy)...'
   try {
     try {
       $process = Start-Process powershell.exe -Verb RunAs -ArgumentList $arguments -Wait -PassThru
@@ -744,7 +791,7 @@ function Start-AdminStep([string]$Name, [int]$Port, [string]$Address, [string[]]
 
 if ($AdminStep) {
   try {
-    Invoke-AdminWork $VoiceName ([int]$VoicePort) $RemoteAddress (ConvertTo-VoiceLanguages $VoiceLanguages)
+    Invoke-AdminWork $VoiceName ([int]$VoicePort) $RemoteAddress (ConvertTo-VoiceLanguages $VoiceLanguages) $ChromeTranslate
     exit 0
   } catch {
     Add-Report 'error' $_.Exception.Message
@@ -791,6 +838,13 @@ try {
     $versionPrompt { param($t) ConvertTo-Version $t $installed }
   $address = Read-Setting $PSBoundParameters.ContainsKey('RemoteAddress') $RemoteAddress `
     'IP address or subnet of the test machine, for the firewall [empty: no rule]' { param($t) ConvertTo-Address $t }
+  # Nothing to ask when it is off already.
+  $translateOff = Test-ChromeTranslateOff
+  $translate = if ($translateOff -and -not $PSBoundParameters.ContainsKey('ChromeTranslate')) { 'off' } else {
+    Read-Setting $PSBoundParameters.ContainsKey('ChromeTranslate') $ChromeTranslate `
+      'Stop Chrome from offering to translate pages, for every user of this machine? The screen reader reads the offer (Y/n)' `
+      { param($t) ConvertTo-ChromeTranslate $t }
+  }
 
   Install-Bridge $version
   $bridge = Join-Path (Get-NpmPrefix) "$BridgeCommand.cmd"
@@ -805,9 +859,11 @@ try {
   $needRule = $address -and -not (Test-FirewallRule $address)
   if (-not $needVoice) { Add-Report 'unchanged' 'the socket voice is registered' }
   if ($address -and -not $needRule) { Add-Report 'unchanged' "the firewall lets $address reach port $HttpPort" }
-  if ($needVoice -or $needRule) {
-    if ($elevated) { Invoke-AdminWork $name $port $address $languages }
-    else { Start-AdminStep $name $port $address $languages }
+  $needPolicy = $translate -eq 'off' -and -not $translateOff
+  if ($translateOff) { Add-Report 'unchanged' "Chrome's offer to translate is off" }
+  if ($needVoice -or $needRule -or $needPolicy) {
+    if ($elevated) { Invoke-AdminWork $name $port $address $languages $translate }
+    else { Start-AdminStep $name $port $address $languages $translate }
   }
   Show-BlockRules
 
