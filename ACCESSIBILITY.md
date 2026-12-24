@@ -60,3 +60,7 @@ is affected.
 
 Changes to the user interface must keep it accessible: use it with a keyboard, and add or update the
 tests. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+Last updated: December 2026
