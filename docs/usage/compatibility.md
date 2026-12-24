@@ -29,6 +29,15 @@ package's major version with a breaking change to anything it covers below.
 | `@playwright/test` | The client's optional peer range (`>=1.62.0 <2`). Narrowing it is a major version; widening it isn't. | [Test client](client.md) |
 | [Agent skills](#the-agent-skills) | Names, arguments and the CLI they use (below) | [Agents](agents.md#agent-skills) |
 
+### What a minor version may add
+
+A minor version may add members to the client's types: a field on what a call returns (such as a
+recording or a walk step), a function on an interface the package implements (`ScreenReader`,
+`SpeechCapture`), or an optional option. That is not a breaking change, though a hand-written object
+that implements a whole interface, such as a fake in your tests, then no longer compiles until it has
+the new member. Type a fake or a helper's parameter with only what it needs:
+`Pick<ScreenReader, 'recordKeys' | 'keys'>`.
+
 ## Not covered
 
 These may change in any release:

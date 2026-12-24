@@ -84,6 +84,33 @@ shows no heading.
   ([Screen reader keys](client.md#screen-reader-keys)); the agent skill's
   [screen reader keys](../../packages/client/skills/references/screen-reader-keys.md).
 
+## Leave the screen reader as you found it
+
+A dialog of the screen reader or a switched mode outlives the test that caused it. Don't count on
+the next test to reset it: the fixture reloads the page only where the bridge can't bring the window
+to the front, and a reload wouldn't close the screen reader's own dialog. Undo it in the test, in a
+`finally`, so it also happens when an assertion fails:
+
+```ts
+const inDialog = { expectedTarget: 'any' } as const; // NVDA's window is in front, not the browser
+try {
+  const opened = await recordKeys(keys.elementsList, inDialog);
+  expect(opened).toSay('Elements List'); // as an English NVDA says it
+} finally {
+  await pressKeys('Escape', inDialog);
+}
+```
+
+- **Open inside the `try`.** `recordKeys` can fail after its keys were sent, for example when the
+  speech doesn't pause in time, and the dialog is open then too.
+- **Pass `expectedTarget: 'any'` only to the calls made while the dialog is in front**, instead of
+  turning off `speechCaptureGuard` for the file: with `'any'` a key goes to
+  [whatever window is in front](client.md#keys-and-the-target-window).
+- **`keys.toggleMode` is a toggle**: press it again only if the test pressed it, never as a general
+  cleanup, or it causes the state it should undo. Where NVDA switched to focus mode by itself,
+  `Escape` leaves it.
+- An error in the `finally` replaces the one from the test, so keep it to the one key.
+
 ## Assert on what the page controls
 
 The wording around a name depends on the screen reader, its version, its language and its
