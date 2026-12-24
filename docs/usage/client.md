@@ -186,6 +186,7 @@ test('form fields are announced', async ({ page, screenReader: { speech, recordK
   await speech.record(() => page.goto('https://example.org/form'), {
     firstWithin: 5000,
     quietFor: 3000,
+    timeout: 45_000,
   });
 
   // Playwright input: focus changes are announced. Record each step and assert on the names the

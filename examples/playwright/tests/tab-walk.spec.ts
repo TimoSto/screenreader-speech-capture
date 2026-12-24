@@ -23,7 +23,11 @@ test('Tab from Email reaches each control of the sign-in form, by name', async (
   page,
   screenReader: { speech, expectWalk },
 }) => {
-  await speech.record(() => page.goto(pageUrl), { firstWithin: 5000, quietFor: 3000 });
+  await speech.record(() => page.goto(pageUrl), {
+    firstWithin: 5000,
+    quietFor: 3000,
+    timeout: 45_000, // reading a page can take longer than the default 10 s
+  });
   // Start from a known element, not from the top of the page.
   await speech.record(() => page.getByLabel('Email').focus());
 
