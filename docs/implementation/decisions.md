@@ -36,6 +36,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The fixture's steps point at the test's line](#the-fixtures-steps-point-at-the-tests-line) ([#731](https://github.com/TimoSto/screenreader-speech-capture/issues/731))
 - [The fixture hides its internals by type only](#the-fixture-hides-its-internals-by-type-only) ([#733](https://github.com/TimoSto/screenreader-speech-capture/issues/733))
 - [One screenReader fixture that does not depend on page](#one-screenreader-fixture-that-does-not-depend-on-page) ([#981](https://github.com/TimoSto/screenreader-speech-capture/issues/981))
+- [The CLI says `--expect`, the library `expectedTarget`](#the-cli-says---expect-the-library-expectedtarget) ([#981](https://github.com/TimoSto/screenreader-speech-capture/issues/981))
 - [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101), [#329](https://github.com/TimoSto/screenreader-speech-capture/pull/329))
 - [Deleting a session is a 400 for the current one, and sends no event](#deleting-a-session-is-a-400-for-the-current-one-and-sends-no-event) ([#174](https://github.com/TimoSto/screenreader-speech-capture/pull/174))
 - [Clearing one scope is `DELETE /speech?session=`](#clearing-one-scope-is-delete-speechsession) ([#176](https://github.com/TimoSto/screenreader-speech-capture/pull/176))
@@ -1989,3 +1990,15 @@ raise would be a breaking change). The floor is 24.13.1, not 24.9, although 24.9
 `shouldUpgradeCallback`: Node 24.0 to 24.13.0 decode `windows-1252` like Latin-1 (`0x80` becomes
 `U+0080`, not `€`), and the bridge's default socket encoding is `windows-1252`. CI checks the floor
 (`Bridge on Node 24.13.1`).
+
+## The CLI says `--expect`, the library `expectedTarget`
+
+The CLI's `press --expect playwright` and the library's `expectedTarget: 'playwright'` mean the same:
+a key is only sent while a window of that browser is in front
+([Requiring a target window](../usage/native-input.md#requiring-a-target-window)), else
+`WRONG_WINDOW`. The library's `'any'` is what the CLI does without `--expect`. The names stayed
+different at 1.0.0. `--expect` is typed often (also on `walk`) and used throughout the shipped
+skills, so renaming it would break skills and clients of another version. `expectedTarget` is the
+HTTP field's name, and `expect` means an assertion in a Playwright test. `--target` was rejected
+because it sounds as if the key is sent to that window. If the two should look alike later, an alias
+(`--expected-target`, or `--expect any`) can be added without a major.
