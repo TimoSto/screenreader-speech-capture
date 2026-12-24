@@ -115,11 +115,7 @@ describe('HttpServer', () => {
       }
     });
 
-    // Node 22.21 and 24.9 brought `shouldUpgradeCallback`; before that, the body is lost.
-    const [major = 0, minor = 0] = process.versions.node.split('.').map(Number);
-    const keepsBody = major > 24 || (major === 24 && minor >= 9) || (major === 22 && minor >= 21);
-
-    it.runIf(keepsBody)('keeps the body of a request that asks for h2c', async () => {
+    it('keeps the body of a request that asks for h2c', async () => {
       const echo: UiHandler = {
         ...ui,
         handle: async (req, res) => {

@@ -1,6 +1,5 @@
 import { errorDetail } from '@screenreader-speech-capture/shared/rules';
 import http from 'node:http';
-import type net from 'node:net';
 import type { Duplex } from 'node:stream';
 import { API_PREFIX, API_VERSION, API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
 import type { GetStatus } from '../../../application/ports/in/get-status.js';
@@ -74,12 +73,9 @@ const SSE_MAX_BUFFERED_BYTES = 1024 * 1024;
 
 /**
  * Only a WebSocket handshake is an upgrade for the bridge. A client may ask for any other protocol
- * (`h2c`) and gets the normal answer (RFC 9110 §7.8: a server may ignore the header). Node knows
- * the option since 22.21 and 24.9, an older one ignores it; `@types/node` doesn't have it yet.
+ * (`h2c`) and gets the normal answer (RFC 9110 §7.8: a server may ignore the header).
  */
-const SERVER_OPTIONS: http.ServerOptions & {
-  shouldUpgradeCallback: (req: http.IncomingMessage) => boolean;
-} = { shouldUpgradeCallback: isWebSocketUpgrade };
+const SERVER_OPTIONS: http.ServerOptions = { shouldUpgradeCallback: isWebSocketUpgrade };
 
 /**
  * Driving adapter for the REST + SSE API (docs/usage/http-api.md), on plain `node:http`. It also
@@ -130,18 +126,7 @@ export class HttpServer {
       // connections (`closeAllConnections` skips it). Track it so `stop()` can destroy it.
       this.#upgradeSockets.add(socket);
       socket.once('close', () => this.#upgradeSockets.delete(socket));
-      if (isWebSocketUpgrade(req)) {
-        this.#upgrade(req, socket, head);
-        return;
-      }
-      // Only a Node without `shouldUpgradeCallback` gets here: it hands over every request with an
-      // `Upgrade` header. The client gets the normal answer, but a body it sent is lost.
-      const res = new http.ServerResponse(req);
-      res.assignSocket(socket as net.Socket);
-      res.setHeader('connection', 'close');
-      res.once('finish', () => socket.end());
-      delete req.headers.upgrade;
-      this.#dispatch(server, req, res);
+      this.#upgrade(req, socket, head);
     });
     const port = await listen(server, settings.host, settings.port);
     server.on('error', (error) => this.#deps.logger.error(`HTTP server error: ${error.message}`));

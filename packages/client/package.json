@@ -19,7 +19,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=24.13.1"
   },
   "types": "./dist/index.d.mts",
   "exports": {

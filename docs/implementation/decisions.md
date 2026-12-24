@@ -1327,8 +1327,8 @@ most of the adapter would stay custom with any framework:
 - only a `websocket` handshake is an upgrade. By default Node hands every request with an `Upgrade`
   header to the `upgrade` listener (`h2c` too), without its body. `shouldUpgradeCallback` keeps any
   other protocol a plain request (RFC 9110 §7.8: a server may ignore the header). Node has that
-  option since 22.21 and 24.9; before that the listener still answers such a request, but a body is
-  lost. That isn't worth raising `engines`. A socket that went through the listener is no
+  option since 22.21 and 24.9, so the `engines` floor (24.13.1, see
+  [the Node floor](#the-node-floor-is-24131)) makes it always available. A socket that went through the listener is no
   longer one of the server's HTTP connections, so `closeAllConnections` can't reach it: the HTTP
   server tracks them and destroys them on stop, and a refused handshake is closed once its error
   body is written. Otherwise a client that keeps its side open would hold shutdown until the
@@ -1972,3 +1972,11 @@ confirm button last, "Cancel button" followed by `Enter` deleted a session
 ([#708](https://github.com/TimoSto/screenreader-speech-capture/issues/708)). Making the focused
 button the one `Enter` reaches needs no workaround in the dialog. Changing the role to
 `alertdialog` or focusing the button again didn't stop the reading.
+
+## The Node floor is 24.13.1
+
+Node 22 reaches end of life on 30 April 2027, so the minimum moved to Node 24 before 1.0.0 (a later
+raise would be a breaking change). The floor is 24.13.1, not 24.9, although 24.9 is the first with
+`shouldUpgradeCallback`: Node 24.0 to 24.13.0 decode `windows-1252` like Latin-1 (`0x80` becomes
+`U+0080`, not `€`), and the bridge's default socket encoding is `windows-1252`. CI checks the floor
+(`Bridge on Node 24.13.1`).

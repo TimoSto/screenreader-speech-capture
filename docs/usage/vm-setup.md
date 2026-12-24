@@ -80,7 +80,7 @@ yourself; the script isn't needed.
 
 In this order (*admin* = an elevated prompt, everything else as the normal user):
 
-1. Install [Node.js](#requirements) ≥ 22.12 (the LTS installer from nodejs.org, or
+1. Install [Node.js](#requirements) ≥ 24.13.1 (the LTS installer from nodejs.org, or
    `winget install OpenJS.NodeJS.LTS`), then
    [get PowerShell ready and check it](#nodejs-in-powershell).
 2. *Admin:* [install and register the socket voice](#socket-voice-setup), and
@@ -172,7 +172,7 @@ On the Windows machine or VM that runs the screen reader:
 |---|---|
 | Windows 10 / 11 | Physical or VM. Needs an interactive, unlocked desktop session (see [Running on the VM](#running-on-the-vm)). |
 | A firewall rule for the bridge's ports | **Required.** Windows may block the ports without asking (see [Firewall](#firewall)). |
-| Node.js ≥ 22.12 | Includes `npx`. The bridge doesn't start on older versions. (The [client](client.md) on your own machine needs only Node ≥ 22.) |
+| Node.js ≥ 24.13.1 | Includes `npx`. The bridge doesn't start on older versions. (The [client](client.md) on your own machine needs the same Node ≥ 24.13.1.) |
 | JAWS **or** NVDA | Both can use SAPI 5 voices. JAWS without a license runs in 40-minute demo mode (see [Running on the VM](#running-on-the-vm)). |
 | [`text-to-socket-engine`](https://www.npmjs.com/package/text-to-socket-engine) | The SAPI 5 voice that forwards speech text over TCP. Registering it needs an administrator prompt (see [Socket voice setup](#socket-voice-setup)). |
 | Playwright browsers | Playwright's Chromium is installed automatically ([Install](playwright-server.md#install)). Branded Chrome / Edge are recommended; install them yourself (their installers need administrator rights). |
@@ -214,7 +214,7 @@ PowerShell.
 Check it:
 
 ```powershell
-node -v   # v22.12.0 or newer
+node -v   # v24.13.1 or newer
 npm -v    # prints a version, no error
 ```
 
