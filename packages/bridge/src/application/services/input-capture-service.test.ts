@@ -73,7 +73,7 @@ function setup(maxEntries = 100, eventLoop = new FakeEventLoop()) {
   });
   const say = (text: string) =>
     speech.record({ text, voice: null, connectionId: 1, source: 'tcp' });
-  return { captures, input, injector, windows, say, speech, shutdown };
+  return { captures, input, injector, windows, say, speech, shutdown, logger };
 }
 
 const texts = (result: InputCaptureResult | undefined) => result?.entries.map((e) => e.text);
@@ -371,6 +371,99 @@ describe('InputCaptureService', () => {
       say('busy');
     }
     expect(injector.calls).toEqual(['tap h']);
+  });
+
+  it('does not hold back other input while the speech of a chatty page settles', async () => {
+    const { captures, input, injector, say } = setup();
+    say('busy');
+    void captures.pressKeys({ keys: 'h', capture: { settleMs: 300, timeoutMs: 300_000 } });
+    for (let i = 0; i < 5; i++) {
+      await clock.advance(200);
+      say('busy');
+    }
+    const other = settle(input.pressKeys({ keys: 'x' }));
+    await clock.advance(0);
+    expect(other.done).toBe(true);
+    expect(injector.calls).toEqual(['tap x']);
+    await clock.advance(300);
+    expect(injector.calls).toEqual(['tap x', 'tap h']);
+  });
+
+  it.each<[string, (client: AbortController, shutdown: AbortController) => void, string]>([
+    ['the client leaves', (client) => client.abort(new Error('client gone')), 'client gone'],
+    [
+      'the bridge shuts down',
+      (_client, shutdown) => shutdown.abort(shuttingDown()),
+      'shutting down',
+    ],
+  ])(
+    'sends nothing when %s while the speech settles, and logs that',
+    async (_name, abort, reason) => {
+      const { captures, injector, say, shutdown, logger } = setup();
+      const client = new AbortController();
+      say('busy');
+      const result = settle(
+        captures.pressKeys({ keys: 'h', capture: { settleMs: 300 }, signal: client.signal }),
+      );
+      await clock.advance(200);
+      say('busy');
+      abort(client, shutdown);
+      await clock.advance(0);
+      expect(result.done).toBe(true);
+      expect(injector.calls).toEqual([]);
+      expect(logger.lines.join('\n')).toContain('keys h: 0 of 1 chords sent');
+      expect(logger.lines.join('\n')).toContain(reason);
+    },
+  );
+
+  describe('when speech comes while the capture waits in the input queue', () => {
+    /**
+     * A capture queued behind a press of `x`: it settles at once, `say('meanwhile')` comes at 1000
+     * ms, and at 1100 ms `x`'s `beforeInject` lets it be sent, so the capture gets its turn.
+     */
+    async function queuedBehindX(capture: { settleMs: number; timeoutMs?: number }) {
+      const { captures, input, injector, say } = setup();
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      void input.pressKeys({ keys: 'x' }, { beforeInject: () => held });
+      const result = settle(captures.pressKeys({ keys: 'h', capture }));
+      await clock.advance(1000);
+      say('meanwhile');
+      await clock.advance(100);
+      release();
+      await clock.advance(0);
+      return { injector, say, input, result };
+    }
+
+    it('waits in the queue for that speech to settle', async () => {
+      const { injector } = await queuedBehindX({ settleMs: 300 });
+      await clock.advance(199);
+      expect(injector.calls).toEqual(['tap x']);
+      await clock.advance(1);
+      expect(injector.calls).toEqual(['tap x', 'tap h']);
+    });
+
+    it('holds the queue for settleHoldMs at most, then sends the input', async () => {
+      const { injector, say, input } = await queuedBehindX({ settleMs: 300 });
+      const later = settle(input.pressKeys({ keys: 'y' }));
+      for (let i = 0; i < 9; i++) {
+        await clock.advance(100);
+        say('busy');
+      }
+      await clock.advance(99);
+      expect(injector.calls).toEqual(['tap x']);
+      await clock.advance(1);
+      expect(injector.calls).toEqual(['tap x', 'tap h', 'tap y']);
+      expect(later.done).toBe(true);
+    });
+
+    it('waits no longer than timeoutMs after the request in all', async () => {
+      const { injector } = await queuedBehindX({ settleMs: 300, timeoutMs: 1200 });
+      await clock.advance(99);
+      expect(injector.calls).toEqual(['tap x']);
+      await clock.advance(1);
+      expect(injector.calls).toEqual(['tap x', 'tap h']);
+    });
   });
 
   it('does not wait to settle when the last speech is old enough', async () => {

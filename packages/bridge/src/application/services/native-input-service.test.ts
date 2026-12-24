@@ -9,6 +9,7 @@ import {
   silentSpeechLog,
 } from '../../../test/fakes.js';
 import { shuttingDown } from '../../domain/errors.js';
+import type { InputHooks } from '../contracts/hooked-native-input.js';
 import { InputQueue } from '../support/input-queue.js';
 import { MODIFIER_HOLD_MS, NativeInputService } from './native-input-service.js';
 
@@ -414,6 +415,56 @@ describe('input whose client left', () => {
     ).rejects.toThrow('hung up');
     expect(injector.calls).toEqual([]);
     expect(logger.lines).toContain('warn click not sent (the client hung up)');
+  });
+
+  describe('beforeQueue', () => {
+    it('is not run for a request that fails its checks', async () => {
+      const { service } = setup();
+      const beforeQueue = vi.fn();
+      await expect(service.pressKeys({ keys: 'Nope' }, { beforeQueue })).rejects.toThrow();
+      expect(beforeQueue).not.toHaveBeenCalled();
+    });
+
+    it('runs outside the queue: other input goes first meanwhile', async () => {
+      const { service, injector } = setup();
+      const { open, opened } = gate();
+      const waiting = service.pressKeys({ keys: 'a' }, { beforeQueue: () => opened });
+      await service.click({ x: 1, y: 2 });
+      await service.pressKeys({ keys: 'b' });
+      open();
+      await waiting;
+      expect(taps(injector.calls)).toEqual(['click left 1,2', 'tap b', 'tap a']);
+    });
+
+    it.each([
+      [
+        'keys',
+        (s: NativeInputService, hooks: InputHooks, signal: AbortSignal) =>
+          s.pressKeys({ keys: 'a', signal }, hooks),
+        'warn keys a: 0 of 1 chords sent (the client hung up)',
+      ],
+      [
+        'a click',
+        (s: NativeInputService, hooks: InputHooks, signal: AbortSignal) =>
+          s.click({ x: 1, y: 2, signal }, hooks),
+        'warn click not sent (the client hung up)',
+      ],
+    ])(
+      'sends no %s when the client left while it ran, and logs that',
+      async (_name, send, line) => {
+        const { service, injector, logger } = setup();
+        const client = new AbortController();
+        const beforeQueue = () => {
+          client.abort(hungUp());
+          throw hungUp();
+        };
+        await expect(send(service, { beforeQueue }, client.signal)).rejects.toThrow('hung up');
+        expect(injector.calls).toEqual([]);
+        expect(logger.lines).toContain(line);
+        await service.pressKeys({ keys: 'z' });
+        expect(taps(injector.calls)).toEqual(['tap z']);
+      },
+    );
   });
 
   it('pauses between chords even with delayMs 0, so a hang-up is seen', async () => {

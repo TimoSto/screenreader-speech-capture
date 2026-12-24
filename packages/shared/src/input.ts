@@ -38,7 +38,10 @@ export const CaptureOptionsSchema = v.pipe(
       CAPTURE.settleMs.max,
       'Before the input, wait until nothing was spoken for this long (at most `timeoutMs`), so ' +
         'speech still trailing from an earlier step is not captured. The input is sent after ' +
-        '`timeoutMs` even if the speech did not pause. 0 (no wait) if omitted.',
+        '`timeoutMs` even if the speech did not pause. The request waits before it joins the ' +
+        'input queue, so other input is not held up and may go first; in the queue it waits ' +
+        `again for speech that came meanwhile, at most ${CAPTURE.settleHoldMs / 1000} second. ` +
+        '0 (no wait) if omitted.',
     ),
   }),
   v.description(

@@ -150,7 +150,8 @@ sequenceDiagram
     T->>C: recordKeys('h') / press h --capture
     C->>B: POST /api/v1/input/keys {"keys": "h", "capture": {"quietForMs": 500}}
     opt settleMs > 0
-        Note over B: wait until the newest speech is settleMs old
+        Note over B: before the input queue: wait until the newest speech is settleMs old<br/>(other input goes on meanwhile)
+        Note over B: in the input queue: speech since? wait again, briefly
     end
     Note over B: in the input queue: read the foreground window,<br/>add the marker "keys: h", startSeq = its seq (4711)
     B->>OS: robotjs key tap

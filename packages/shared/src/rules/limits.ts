@@ -43,6 +43,11 @@ export const API_LIMITS = {
     timeoutMs: { default: 10_000, max: 300_000 },
     /** Silence to wait for before the input (0: none). */
     settleMs: { default: 0, max: 60_000 },
+    /**
+     * Longest the settle step holds the input queue: it waits for the silence before the request
+     * joins the queue, and in the queue only for speech that came while it waited there.
+     */
+    settleHoldMs: 1000,
     /** Entries the answer holds at most: the first ones. */
     entries: 10_000,
   },

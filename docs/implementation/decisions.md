@@ -199,6 +199,15 @@ the bridge doesn't send (Playwright input). `settleMs` presses after `timeoutMs`
 didn't pause, so a chatty page can't block the input forever; the trailing speech then shows in the
 answer.
 
+The settle step waits **before** the request joins the input queue, and in the queue only again for
+speech that came while it waited there, for `API_LIMITS.capture.settleHoldMs` (1 s) at most (#956).
+Before, the whole wait ran in the queue, so on a page that keeps talking one capture held every
+other input and focus for up to `timeoutMs` (300 s). Only capping the wait in the queue would have
+sent the input into speech still going on; waiting outside keeps the full settle for the common
+case, a client that awaits each request. The price: a capture with `settleMs` no longer keeps its
+place in the queue, so input requested after it can go first. 1 s covers the short gap between the
+two waits; longer would hold the queue again.
+
 The times come from a monotonic clock (`Clock.monotonic`, stamped on each entry as `receivedTick`),
 not from `receivedAt`: VMs sync their system time, and a jump would end a capture early or keep it
 waiting for as long as the jump. `receivedTick` means nothing outside the bridge's process, so the API

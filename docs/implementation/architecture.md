@@ -265,9 +265,10 @@ be required to build or start it:
   [input markers](../usage/native-input.md#markers-in-the-speech-log) to the `SpeechLog`
   (`addInputMarker` in `application/support`), the former before `onSend`.
 - `InputCaptureService` (the `CaptureInput` port, a request with `capture`) drives
-  `NativeInputService` through the `HookedNativeInput` contract, with two hooks that run inside
-  that queue: `beforeInject` waits for
-  `settleMs` of silence if asked, and `onSend` reads the start `seq` right before the input goes
+  `NativeInputService` through the `HookedNativeInput` contract, with three hooks: `beforeQueue`
+  (after the request was checked, before it joins the queue) waits for `settleMs` of silence if
+  asked; inside the queue, `beforeInject` waits again for speech that came meanwhile, for
+  `settleHoldMs` at most, and `onSend` reads the start `seq` right before the input goes
   out ([decision](decisions.md#captures-of-native-input-run-on-the-bridge)). After the input it follows
   the log with `followUntil`, and the domain's `CaptureWindow` times the silence from the entries'
   `receivedTick` (the `Clock`'s monotonic time), at the earliest from when the last key was sent.
@@ -641,7 +642,7 @@ something else, so long work is cut into steps and a few things are serialised o
 
 | Queue          | Where                             | Why                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | -------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Input queue    | `InputQueue` (a promise chain)    | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` holds the queue while it waits. A request whose client left, or any at shutdown, is dropped while queued and stops between chords ([decision](decisions.md#a-client-that-gives-up-cancels-its-input)). |
+| Input queue    | `InputQueue` (a promise chain)    | A click, a chord, a focus and a capture's `beforeInject` (settle, start `seq`) never interleave, so a capture's start is exact ([flow](flows/input.md), [decision](decisions.md#captures-of-native-input-run-on-the-bridge)). `settleMs` waits before the queue and holds it only briefly ([usage](../usage/native-input.md#capturing-the-speech-an-input-causes)). A request whose client left, or any at shutdown, is dropped while queued and stops between chords ([decision](decisions.md#a-client-that-gives-up-cancels-its-input)). |
 | Config updates | `ConfigService` (a promise chain) | Each `PUT /config` starts from the `saved` result of the one before and writes the file once; a read of the saved view waits its turn too ([flow](flows/config.md)).                                                                                                                                                                                                                                                                                                                         |
 | One speech log | `SpeechLog` (synchronous)         | `seq`, session ids and the cap are assigned in one synchronous call per entry, so the order of `seq` is the order of arrival.                                                                                                                                                                                                                                                                                                                   |
 

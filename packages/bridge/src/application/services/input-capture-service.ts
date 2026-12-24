@@ -1,5 +1,5 @@
 import { API_LIMITS } from '@screenreader-speech-capture/shared/rules';
-import { CaptureWindow, SettleWindow } from '../../domain/capture-window.js';
+import { CaptureWindow, SettleWindow, settleEnds } from '../../domain/capture-window.js';
 import type { SpeechLog } from '../../domain/speech-log.js';
 import {
   type CaptureInput,
@@ -88,10 +88,7 @@ export class InputCaptureService implements CaptureInput {
     try {
       let startSeq = 0;
       const sent = await send(stop.signal, {
-        beforeInject: async () => {
-          if (options.settleMs > 0) await this.#settle(options, stop.signal);
-          if (stop.signal.aborted) throw abortReason(stop.signal);
-        },
+        ...this.#settleHooks(options, stop.signal),
         // Runs after the input's marker, so the marker is not part of what is read after
         // `startSeq`.
         onSend: () => {
@@ -105,13 +102,36 @@ export class InputCaptureService implements CaptureInput {
   }
 
   /**
-   * Waits for the speech to settle ({@link SettleWindow}). Markers and clears don't shorten the
-   * wait: it goes by when speech was received, not by what the buffer holds.
+   * The hooks that wait for the speech to settle before the input: outside the input queue, and in
+   * it again for speech that came while the request waited there ({@link settleEnds}). Without
+   * `settleMs`, only the abort check in the queue.
    */
-  async #settle(options: Options, signal: AbortSignal): Promise<void> {
+  #settleHooks(options: Options, signal: AbortSignal): InputHooks {
+    const checkAborted = () => {
+      if (signal.aborted) throw abortReason(signal);
+    };
+    const { settleMs } = options;
+    if (settleMs === 0) return { beforeInject: checkAborted };
+    const outsideEnd = settleEnds.outside(this.#now(), options.timeoutMs);
+    return {
+      beforeQueue: () => this.#settle(settleMs, outsideEnd, signal),
+      beforeInject: async () => {
+        const end = settleEnds.inQueue(outsideEnd, this.#now(), API_LIMITS.capture.settleHoldMs);
+        await this.#settle(settleMs, end, signal);
+        checkAborted();
+      },
+    };
+  }
+
+  /**
+   * Waits for the speech to settle ({@link SettleWindow}), until `end` at the latest. Markers and
+   * clears don't shorten the wait: it goes by when speech was received, not by what the buffer
+   * holds.
+   */
+  async #settle(settleMs: number, end: number, signal: AbortSignal): Promise<void> {
     const window = new SettleWindow(
       this.#now(),
-      options,
+      { settleMs, end },
       this.#deps.log.lastSpeechTick ?? undefined,
     );
     if (window.settled) return;

@@ -12,8 +12,11 @@ clients see in the [usage flows](../../usage/flows/native-input.md).
 
 ## A key press with capture
 
-`InputCaptureService` hands `NativeInputService` a `beforeInject` hook that runs **inside** the
-input queue: settle (going by `SpeechLog.lastSpeechAt`). Right before the first chord,
+`InputCaptureService` hands `NativeInputService` a `beforeQueue` hook that settles (going by
+`SpeechLog.lastSpeechTick`) **before** the request joins the input queue, so a chatty page doesn't
+hold up other input, and a `beforeInject` hook that runs **inside** the queue and settles again for
+speech that came meanwhile, for `settleHoldMs` at most
+([usage](../../usage/native-input.md#capturing-the-speech-an-input-causes)). Right before the first chord,
 `NativeInputService` appends the request's
 [marker](../../usage/native-input.md#markers-in-the-speech-log) and calls `onSend`, which reads the
 start `seq` (`SpeechLog.headSeq`); then come the keys. Nothing can get between the start and the input
@@ -33,11 +36,16 @@ sequenceDiagram
 
     R->>C: keys("h", capture)
     C->>C: parse options (API_LIMITS.capture)
-    C->>N: keys("h", beforeInject, onSend)
+    C->>N: keys("h", beforeQueue, beforeInject, onSend)
+    N->>N: check the request
+    opt settleMs > 0
+        N->>C: beforeQueue: settle (outside the queue)
+        C->>Clk: sleep until the last speech is settleMs old (at most timeoutMs)
+    end
     Note over N: waits for earlier input in the queue
     opt settleMs > 0
-        N->>C: beforeInject: settle
-        C->>Clk: sleep until the last speech is settleMs old (at most timeoutMs)
+        N->>C: beforeInject: settle again (speech while queued)
+        C->>Clk: sleep at most settleHoldMs, not past timeoutMs
     end
     N->>Log: append marker "keys: h"
     N->>C: onSend: startSeq = Log.headSeq (4711)
