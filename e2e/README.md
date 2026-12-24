@@ -385,6 +385,8 @@ has are in the [reference](#screen-reader-tests-reference).
 
 - **The client's fixture.** The tests use the client's
   [fixture](../docs/usage/client.md#playwright-fixture) with `workers: 1`; the browser runs on the VM.
+- **`Shift` first.** Each test starts by pressing `Shift` on the VM, which releases one that an
+  earlier test left held down ([#1014](https://github.com/TimoSto/screenreader-speech-capture/issues/1014)).
 - **Native keys, to the VM only.** Screen reader commands are native keys: `recordKeys` with a name
   of `screenReader.keys` ([Screen reader keys](../docs/usage/client.md#screen-reader-keys)) or of `screenreader/harness/page-keys.ts`. Playwright's keyboard doesn't reach the screen reader. Keys go
   through the recording bridge. The bridge under test has no native input, so what needs **Send

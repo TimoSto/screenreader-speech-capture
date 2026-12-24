@@ -21,6 +21,21 @@ import { open, test as bridgeTest } from '../../ui/fixtures.js';
 import { test as stubTest } from '../../ui/stubbed/fixtures.js';
 import { pageLoadQuietMs, recordingBridgeUrl, testAddress } from './environment.js';
 
+/**
+ * The client's fixture, which first presses `Shift` on the VM: a `Shift` that an earlier test's
+ * `Shift+Tab` left held down would make every key of this one act shifted (#1014). The press
+ * releases it, so a stuck key fails one test and not all that follow.
+ */
+const vmTest = speechTest.extend<{ releasedShift: void }>({
+  releasedShift: [
+    async ({ screenReader }, use) => {
+      await screenReader.pressKeys('Shift', { expectedTarget: 'any' });
+      await use();
+    },
+    { auto: true },
+  ],
+});
+
 /** A UI server the VM reaches, in front of the bridge at `bridgeUrl`, for the time of `use`. */
 async function underTest(bridgeUrl: string, use: (baseUrl: string) => Promise<void>) {
   const ui = await startUiServer(bridgeUrl, testAddress());
@@ -32,7 +47,7 @@ async function underTest(bridgeUrl: string, use: (baseUrl: string) => Promise<vo
 }
 
 /** The UI in front of a second bridge on this machine, `bridge`, which a fake voice speaks to. */
-export const test = mergeTests(speechTest, bridgeTest).extend({
+export const test = mergeTests(vmTest, bridgeTest).extend({
   bridge: async ({ bridgeOptions }, use) => {
     // Off, not faked: the UI must not offer to send keys that go nowhere.
     const bridge = await startBridge({ ...bridgeOptions, nativeInput: 'off' });
@@ -57,7 +72,7 @@ export const localTest = test.extend({
 });
 
 /** The UI in front of `stub`, for what a real bridge can't produce on demand. */
-export const stubbedTest = mergeTests(speechTest, stubTest).extend({
+export const stubbedTest = mergeTests(vmTest, stubTest).extend({
   baseURL: async ({ stub }, use) => {
     await underTest(stub.url, use);
   },
@@ -78,7 +93,7 @@ export const localStubbedTest = stubbedTest.extend({
  * The UI the bridge on the VM serves itself, which hides its log from the screen reader. That bridge
  * records the test: only read it, don't change anything in this UI.
  */
-export const installedTest = speechTest.extend({
+export const installedTest = vmTest.extend({
   // eslint-disable-next-line no-empty-pattern -- Playwright needs the destructuring pattern.
   baseURL: async ({}, use) => {
     await use(new URL('ui/', `${recordingBridgeUrl().replace(/\/*$/, '')}/`).href);
