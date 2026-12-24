@@ -14,6 +14,13 @@ import { Field } from '@material/web/field/internal/field.js';
 /** The id of the help copy, in the control's shadow root. */
 export const HELP_ID = 'readable-help';
 
+/**
+ * On a text field or select that is about to get the focus: its error is then no alert. The focus
+ * reads it as the field's description, so the alert would say it a second time, and JAWS once said
+ * only the alert and not the field. Set it before the error.
+ */
+export const ERROR_READ_ON_FOCUS = 'data-error-read-on-focus';
+
 /** Visually hidden, but read: the usual screen-reader-only styles. */
 const SCREEN_READER_ONLY: Partial<CSSStyleDeclaration> = {
   position: 'absolute',
@@ -62,6 +69,7 @@ export function fixField(field: HTMLElement): void {
   }
   if (help.textContent !== text) help.textContent = text;
   control.setAttribute('aria-describedby', HELP_ID);
+  if (root.host.hasAttribute(ERROR_READ_ON_FOCUS)) supporting.removeAttribute('role');
   const alert = supporting.getAttribute('role') === 'alert';
   const [heard, hidden] = alert ? [supporting, help] : [help, supporting];
   heard.removeAttribute('aria-hidden');
