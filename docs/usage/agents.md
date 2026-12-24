@@ -3,7 +3,7 @@
 How AI agents use the bridge: the CLI, the agent skills and the Playwright CLI.
 
 > Everything here works today except [installing the skills without the plugin](#without-the-plugin)
-> and the subagents, which come with [M6](../ROADMAP.md#m6-agents-).
+> and the subagents, which come with [M6](../ROADMAP.md#m6-agents-), after 1.0.0.
 
 Flows: [Agents](flows/agents.md).
 

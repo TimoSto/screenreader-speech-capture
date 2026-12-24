@@ -2,11 +2,11 @@
 
 The web UI served by the bridge, for people watching, driving and configuring it.
 
-> **Partly implemented ([M5](../ROADMAP.md#m5-web-ui-)).** Working today: the status chips, the [context pane](#context-pane) (sessions), the [live log](#live-log) with
+> **Partly implemented.** Working today: the status chips, the [context pane](#context-pane) (sessions), the [live log](#live-log) with
 > markers, clear and delete, the wipe of all speech, on the [Settings](#settings) page the color theme, the TCP port, the
 > text encoding, the speech buffer size, the Playwright server and its version and the
 > log level, and the [Setup](#setup) page.
-> The rest of this page is design and marked *(planned)*: the status panel, the actions panel and the
+> The rest of this page is design for [later](../ROADMAP.md#later) and marked *(planned)*: the status panel, the actions panel and the
 > service state on the Settings page.
 
 The bridge serves the web UI at `http://<vm>:5151/ui/` (`/` leads there), with three pages:
@@ -33,7 +33,7 @@ The header and the navigation rail are on every page. Settings and Setup are sep
 address no page has shows **Page not found** (HTTP 404) with a link back to Monitor; any other error
 shows its message there the same way. An
 actions panel below the live log, and a context pane on every page that collapses into a toggle on
-narrow screens, are *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
+narrow screens, are *(planned, [Later](../ROADMAP.md#later))*.
 
 ## Status
 
@@ -43,9 +43,9 @@ disabled has no chip. When the bridge doesn't answer, a red **Bridge unreachable
 refresh button take their place. A screen reader reads the state with the chips; after a refresh
 it hears the result ("Bridge still unreachable." or "Bridge connected."), and the focus stays in the
 status when the button goes away. The TCP state, native input and the current session in the header
-are *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
+are *(planned, [Later](../ROADMAP.md#later))*.
 
-Selecting the status chips opens the **status panel** *(planned, [M5](../ROADMAP.md#m5-web-ui-))* with everything from
+Selecting the status chips opens the **status panel** *(planned, [Later](../ROADMAP.md#later))* with everything from
 [`GET /api/v1/status`](http-api.md#endpoints):
 
 - bridge version, API version and state,
@@ -63,7 +63,7 @@ while the bridge is unreachable; it does not poll. It needs no endpoint of its o
 Lists the [sessions](speech-capture.md#sessions) still in the buffer, so you can tell test runs
 and agent tasks apart.
 
-- Sessions are listed newest first (grouping by `run` is *(planned)*). Each shows its name, then
+- Sessions are listed newest first (grouping by `run` is *(planned, [Later](../ROADMAP.md#later))*). Each shows its name, then
   run, duration, number of entries and, last, its number (the `id`, which is long). The current
   session has a "live" badge. A session with an [error marker](#live-log) (a failed test) shows an
   error icon and "failed" in that line, and a screen reader hears "failed" after its name. A screen reader
@@ -71,7 +71,7 @@ and agent tasks apart.
   while no session is running: they keep changing, and it would read the focused row again each time
   (and record that, too).
 - **Records outside sessions** lists the entries with `sessionId: null`. An **All** entry (the whole
-  buffer) is *(planned)*.
+  buffer) is *(planned, [Later](../ROADMAP.md#later))*.
 - **Selecting** a session shows only its entries in the live log, and the URL keeps the selection
   (`?session=7`), so it can be shared or bookmarked.
 - **Following:** while nothing is selected, the pane follows the current session, also one another
@@ -150,7 +150,7 @@ The main area. It shows the entries of the selected session, oldest first, newes
   request that gets no answer is given up after 30 seconds, and the dialog says so; the action may
   still have happened.
 
-Planned, not implemented yet *(planned, [M5](../ROADMAP.md#m5-web-ui-))*:
+Planned, not implemented yet *(planned, [Later](../ROADMAP.md#later))*:
 
 - **Search / filter** by text (substring or regex) and by voice. Markers can be hidden.
 - **Copy** the visible text, or **export** it (the selected session, or all) as JSON / JSONL /
@@ -164,7 +164,7 @@ above it stay; the ones the bridge no longer has are not shown.
 
 ## Actions
 
-*(planned, [M5](../ROADMAP.md#m5-web-ui-))*
+*(planned, [Later](../ROADMAP.md#later))*
 
 The actions panel sends [native input](native-input.md) through the bridge, the same as
 `press` and `click` in the CLI. It shows the reason when the bridge answers `INPUT_DISABLED`.
@@ -255,7 +255,7 @@ weaken its protection ([why](../implementation/decisions.md#the-settings-page-sa
 `log.consoleSpeech` can start a speech feedback loop; the port of the Playwright server,
 `log.file` and `tcp.maxLineBytes` are rarely needed.
 
-### Service state *(planned, [M5](../ROADMAP.md#m5-web-ui-))*
+### Service state *(planned, [Later](../ROADMAP.md#later))*
 
 The state and version of the Playwright server (from `status`) in its section. It is
 turned on and off with its checkbox; there are no start / stop buttons.
@@ -342,7 +342,7 @@ What this means for you, including the known limitations, is in the
   controls, visible focus). Each page's level 1 heading names it (on **Monitor** only for screen
   readers), followed by level 2 headings: on Monitor the context pane's and the live log's. The
   context pane is a labelled region with a list of sessions. The actions panel is to be a labelled
-  region too *(planned, [M5](../ROADMAP.md#m5-web-ui-))*.
+  region too *(planned, [Later](../ROADMAP.md#later))*.
 - Each page has a title of its own (`Monitor · Speech Capture`), so a screen reader announces the
   change to another page.
 - **No feedback loop:** if the UI is open *on the VM*, the screen reader would read new log rows,
@@ -352,7 +352,7 @@ What this means for you, including the known limitations, is in the
   accessibility tree (`aria-hidden`) and shows a warning banner above the log. The log itself stays
   focusable, as an application, so the keyboard can scroll it. Opened from another
   machine its rows are readable. The log is never a live region. A setting that turns
-  announcements on for those people *(planned)*.
+  announcements on for those people *(planned, [Later](../ROADMAP.md#later))*.
 - Choosing a page in the navigation rail, or a tab of Setup, keeps the focus on its link; the
   screen reader says the new page's title. The link to the page already shown says that it is the current page
   (`Settings, current page`) instead of loading the page again.

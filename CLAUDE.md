@@ -16,9 +16,10 @@ application supervises, its run state is the domain's `ServiceRun`, on the proce
 installs (per version, with npm) and runs the configured Playwright version; Playwright MCP was
 removed, see `docs/implementation/decisions.md`). Native input (M4) is real too: `NativeInputService` + `InputInjector` port in the
 bridge (robotjs adapter, optional dependency, `DisabledInputInjector` fallback), `NativeInput` in
-the client. M5 has started: `packages/ui` is a SvelteKit BFF (adapter-node) that the bridge mounts on
+the client. M5 is done: `packages/ui` is a SvelteKit BFF (adapter-node) that the bridge mounts on
 its HTTP port and ships in `dist/ui` (`adapters/in/web-ui/ui-mount.ts`); the Monitor (sessions and
-live log), Settings and Setup pages exist, the rest of `docs/usage/web-ui.md` is planned.
+live log), Settings and Setup pages exist; the rest of `docs/usage/web-ui.md` is under "Later" in
+the roadmap.
 
 ## Commands
 
@@ -209,6 +210,6 @@ describes). Tests check every
 Docs may describe features that don't exist yet. Mark them so a reader who lands on a page can tell:
 a page that is entirely design gets a `> **Planned (Mx), not implemented yet.**` note under its
 title; a single planned endpoint, function, command, setting or section gets
-`*(planned, [Mx](../ROADMAP.md#…))*`; the same goes for a planned flow file or diagram. A plain link to a planned page needs no marker (the page has
+`*(planned, [Mx](../ROADMAP.md#…))*` (`[Later](../ROADMAP.md#later)` if it belongs to no milestone); the same goes for a planned flow file or diagram. A plain link to a planned page needs no marker (the page has
 one). Remove the markers when the milestone lands. Lasting decisions and their reasons go in
 `docs/implementation/decisions.md`, not in `architecture.md`.
