@@ -70,19 +70,19 @@ listening:
   differ, its own keys
 - writing down what was said, as evidence for a bug report
 
-**It doesn't replace a person.** You still need manual testing by someone who knows screen readers,
-and sessions with people who use one every day, to find out:
+**AI agents take over part of the exploring.** With the [skills](#ai-agents), an agent operates a page
+by keyboard with NVDA or JAWS, without a script, and reports what is missing or confusing. It can miss
+problems or report false ones, so have someone who knows screen readers check its findings.
 
-- whether the announcements make sense (a label can be spoken and still mean nothing), and whether
-  the workflow is efficient to use
+**Neither replaces people.** You still need someone to listen, and sessions with people who use a
+screen reader every day, to find out:
+
+- whether the announcements make sense to them, and whether the workflow is efficient to use
 - how it sounds: speaking time, interruptions, pronunciation and sounds, such as NVDA's signal for
   switching between browse and focus mode, are not captured
 - how it works with braille, VoiceOver, TalkBack or Narrator, which this project doesn't cover
   ([Limitations](docs/usage/limitations.md))
-- what nobody thought of testing
-
-The AI skills are in between: they explore a page and point out what a listener would likely miss.
-Treat their findings as hints for a person to check. They don't stand in for blind users.
+- what neither a test nor an agent noticed
 
 A passing speech test means that the expected words were sent to the speech output, not that the page
 is accessible or conforms to WCAG. A failing one is a reason to investigate, not proof of a WCAG
