@@ -41,9 +41,10 @@ export interface SessionStart {
  *   clears. It starts at `firstSeqOfRun(runStartedAt)`, as do the session ids: the bridge passes its start time, so
  *   both rise across restarts and a run never gives out another run's number.
  * - The entries are capped at `maxEntries`: the oldest are dropped, and a read from before a
- *   dropped entry is `truncated` (for a session's reads, only if that session lost entries). A read
- *   from a `seq` that isn't this run's (from an earlier run, or higher than any handed out) is
- *   `truncated` too. Either reads the run from its start.
+ *   dropped entry is `truncated` (for a session's reads, only if that session lost entries; once it
+ *   isn't kept any more, also if only later sessions did, see `#droppedUpTo`). A read from a `seq`
+ *   that isn't this run's (from an earlier run, or higher than any handed out) is `truncated` too.
+ *   Either reads the run from its start.
  * - At most one session is current. The log keeps the current session and the ended ones with
  *   entries still in the buffer; an ended session is forgotten once its last entry is dropped or
  *   cleared, and `id`s are never given out twice.
@@ -65,8 +66,13 @@ export class SpeechLog {
   #lastSpeechTick: number | null = null;
   /** Highest `seq` dropped because the buffer was full, since the last clear. */
   #droppedUpToSeq = 0;
-  /** The same per session id (`null`: entries outside sessions), for a session's `truncated`. */
+  /** The same per kept session (`null`: entries outside sessions), for a session's `truncated`. */
   readonly #droppedBySession = new Map<number | null, number>();
+  /**
+   * The newest session forgotten because its last entry was dropped, and that entry's `seq`, since
+   * the last clear. Sessions are forgotten in rising id order, so it covers all earlier ones too.
+   */
+  #forgotten: { readonly sessionId: number; readonly seq: number } | null = null;
   /** How many of each session's entries in the buffer are `error` markers; absent: none. */
   readonly #errorMarkers = new Map<number | null, number>();
 
@@ -188,14 +194,12 @@ export class SpeechLog {
   /**
    * Entries with `seq > since`, oldest first, at most `limit` (all without it). With
    * `sessionId`, only that session's entries (`null`: the entries outside sessions), and
-   * `truncated` only when some of them were dropped. A `since` of another run is `truncated` in
+   * `truncated` only when some of them were dropped (see `#droppedUpTo`). A `since` of another run is `truncated` in
    * every scope; 0 reads from the start and is not. A `since` above `headSeq` reads from the start
    * (docs/implementation/decisions.md#seq-keeps-rising-across-restarts).
    */
   page(since: number, limit?: number, sessionId?: number | null): SpeechPage {
     const queue = sessionId === undefined ? this.#entries : this.#bySession.get(sessionId);
-    const droppedUpToSeq =
-      sessionId === undefined ? this.#droppedUpToSeq : (this.#droppedBySession.get(sessionId) ?? 0);
     // This run's positions are the one before its first entry up to the newest.
     const ahead = this.isAhead(since);
     const { items, hasMore } = queue?.after(ahead ? 0 : since, limit) ?? {
@@ -203,7 +207,20 @@ export class SpeechLog {
       hasMore: false,
     };
     const foreign = ahead || (since > 0 && since < this.#runStart - 1);
-    return { entries: items, truncated: foreign || since < droppedUpToSeq, hasMore };
+    return { entries: items, truncated: foreign || since < this.#droppedUpTo(sessionId), hasMore };
+  }
+
+  /**
+   * The highest `seq` dropped from a read's scope, 0 if none was. For a session that isn't kept any
+   * more it can be too high, never too low: nothing is remembered per forgotten session, so an
+   * old one that was empty, cleared or deleted looks like one whose entries were dropped.
+   */
+  #droppedUpTo(sessionId: number | null | undefined): number {
+    if (sessionId === undefined) return this.#droppedUpToSeq;
+    const own = this.#droppedBySession.get(sessionId);
+    if (own !== undefined) return own;
+    if (sessionId === null || this.#sessions.has(sessionId)) return 0;
+    return this.#forgotten && sessionId <= this.#forgotten.sessionId ? this.#forgotten.seq : 0;
   }
 
   /**
@@ -252,6 +269,7 @@ export class SpeechLog {
     this.#bySession.clear();
     this.#droppedUpToSeq = 0;
     this.#droppedBySession.clear();
+    this.#forgotten = null;
     this.#errorMarkers.clear();
     for (const session of this.#sessions.values()) {
       if (session.endedAt !== null) this.#sessions.delete(session.id);
@@ -414,7 +432,11 @@ export class SpeechLog {
       this.#bySession.delete(sessionId);
       // An ended session without entries is forgotten (its id stays taken).
       const session = sessionId === null ? undefined : this.#sessions.get(sessionId);
-      if (session && session.endedAt !== null) this.#sessions.delete(session.id);
+      if (session && session.endedAt !== null) {
+        this.#sessions.delete(session.id);
+        this.#droppedBySession.delete(session.id);
+        this.#forgotten = { sessionId: session.id, seq };
+      }
     }
   }
 }

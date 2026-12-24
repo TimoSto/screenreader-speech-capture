@@ -163,7 +163,8 @@ every \`seq\` handed out (after the clock went back). \`0\` reads from the start
       responses: {
         '200': {
           description: `One page of entries. With \`session\`, \`truncated\` is only \`true\` when entries of that
-session were dropped.
+session were dropped. For an ended session with no entries left in the buffer it can also be
+\`true\` when only later sessions lost entries.
 `,
           content: {
             'application/json': {
