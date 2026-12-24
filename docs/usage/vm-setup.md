@@ -40,6 +40,7 @@ It asks for these, or takes them as parameters:
 | Languages to make a voice for | `-VoiceLanguages` | German and English (`407,409`), plus the Windows display language if it is neither |
 | Bridge version | `-BridgeVersion` | the installed one, else the newest (`newest` updates) |
 | Test machine's address or subnet | `-RemoteAddress` | no firewall rule |
+| Stop Chrome from offering to translate pages (not asked when it is off already) | `-ChromeTranslate` (`off` or `keep`) | `off` |
 
 Then it:
 
@@ -58,14 +59,15 @@ Then it:
   nothing and reports nothing. Voices under other ids are left alone,
 - adds the [firewall](#firewall) rule. It only adds: existing rules are never changed or removed,
   and Block rules for `node.exe` are only reported,
+- turns off [Chrome's offer to translate](#chromes-offer-to-translate), unless you said no,
 - saves the port as the bridge's `tcp.port`
   ([`--save-config`](configuration.md#saving-flags-to-the-config-file); a port other than `4449`
   needs a bridge version that has this flag),
 - creates the desktop shortcut **Screenreader speech capture**, which starts the bridge, with the
   project's icon (written to `%LOCALAPPDATA%\screenreader-speech-capture\shortcut.ico`).
 
-It asks for administrator rights (UAC) only when the voice or the rule is missing, so running it
-again with the same answers changes nothing. If you enter another account's password there, the
+It asks for administrator rights (UAC) only when the voice, the rule or the Chrome policy is
+missing, so running it again with the same answers changes nothing. If you enter another account's password there, the
 voice is installed in that account's npm folder, which your screen reader must be able to read:
 better make your own account an administrator for the setup. It doesn't install Node.js or a screen
 reader, and it doesn't start the bridge at sign-in.
@@ -90,8 +92,9 @@ In this order (*admin* = an elevated prompt, everything else as the normal user)
 4. Install NVDA or JAWS and [select the socket voice](#screen-reader-setup).
 5. [Check the setup](#checking-the-setup): speech arrives, and `status`, run on the test machine,
    shows a voice connection and native input. If it times out, see [Firewall](#firewall).
-6. [Prepare the VM](#prepare-the-vm): no sleep or lock, 100 % scaling, no notifications. For
-   unattended runs also [auto-logon and autostart](#sign-in-and-autostart).
+6. [Prepare the VM](#prepare-the-vm): no sleep or lock, 100 % scaling, no notifications, no
+   [offer to translate](#chromes-offer-to-translate). For unattended runs also
+   [auto-logon and autostart](#sign-in-and-autostart).
 7. Optional: take a VM snapshot, to reset to before every CI run.
 
 No Windows machine yet? Start with [Getting a Windows VM](#getting-a-windows-vm).
@@ -594,6 +597,26 @@ running, and nothing that pops up in front of the browser.
   update the VM and take a new snapshot from time to time.
 - **Remote Desktop:** don't just disconnect, because a disconnected session has no active desktop
   ([Remote Desktop](#remote-desktop)).
+
+#### Chrome's offer to translate
+
+Chrome offers to translate a page in another language than its own, such as an English page in a
+German Chrome. The screen reader reads the offer, sometimes instead of the page's title. The
+[setup script](#setup-script) turns it off; by hand, run this in an elevated prompt and restart
+Chrome:
+
+```bat
+reg add "HKLM\SOFTWARE\Policies\Google\Chrome" /v TranslateEnabled /t REG_DWORD /d 0 /f
+```
+
+It has to be this policy: Playwright starts Chrome with a new profile each time, so a change in
+Chrome's settings doesn't reach it. The policy holds for every user of the machine, and Chrome then
+says that it is managed by your organization. It covers installed Chrome (`channel: 'chrome'`), not
+Edge or Playwright's own Chromium. To undo it:
+
+```bat
+reg delete "HKLM\SOFTWARE\Policies\Google\Chrome" /v TranslateEnabled /f
+```
 
 #### Sign-in and autostart
 
