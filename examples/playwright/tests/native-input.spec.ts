@@ -2,7 +2,11 @@ import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
 const html = `<!doctype html>
 <html lang="en">
-  <head><title>Your basket</title></head>
+  <head>
+    <!-- Without it, Chrome offers to translate the page, and the screen reader reads the offer. -->
+    <meta name="google" content="notranslate" />
+    <title>Your basket</title>
+  </head>
   <body>
     <p>Introduction</p>
     <h2>Delivery address</h2>

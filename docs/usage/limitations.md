@@ -80,6 +80,11 @@ steps that count.
   once they have, the page's text really is translated, so the screen reader reads that and the
   capture shows another language than the app serves. Refuse the offer, or turn translation off,
   before reading a German text on an English page as a localization bug.
+- **Chrome's offer to translate is read out too**, and can replace the page's title in the speech of a
+  load. It comes when the page's language isn't the browser's, such as an English page in a German
+  Chrome, and Playwright turns it off only up to 1.64. In a page of your own, put
+  `<meta name="google" content="notranslate">` in the `<head>`; `translate="no"` on `<html>` didn't
+  stop it. Playwright's `launchOptions.args` don't help: its server ignores them.
 - **Firefox** may work but is not verified.
 - **WebKit** is not supported: Playwright's WebKit build on Windows doesn't expose an accessibility
   tree that screen readers can use.

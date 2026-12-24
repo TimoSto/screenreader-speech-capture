@@ -4,7 +4,11 @@ import { test as base, type Locator, type Page } from '@playwright/test';
 
 const html = `<!doctype html>
 <html lang="en">
-  <head><title>Example shop</title></head>
+  <head>
+    <!-- Without it, Chrome offers to translate the page, and the screen reader reads the offer. -->
+    <meta name="google" content="notranslate" />
+    <title>Example shop</title>
+  </head>
   <body>
     <main>
       <form id="login">
