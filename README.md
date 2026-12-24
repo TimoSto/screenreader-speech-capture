@@ -74,6 +74,9 @@ listening:
 by keyboard with NVDA or JAWS, without a script, and reports what is missing or confusing. It can miss
 problems or report false ones, so have someone who knows screen readers check its findings.
 
+**So you don't have to listen after every change any more, only when it matters:** for a new or complex
+interaction, and before you release an important workflow.
+
 **Neither replaces people.** You still need someone to listen, and sessions with people who use a
 screen reader every day, to find out:
 
