@@ -6,7 +6,7 @@ How to build, run and test the project without (and with) a Windows VM.
 
 See speech arrive on any machine, with a fake voice instead of a screen reader. You need Git,
 Node.js of the version in `.nvmrc` and [pnpm](https://pnpm.io/installation). The bridge itself
-runs on Node 22.12 or later, but some build tools need a newer one.
+runs on Node 24.9 or later, but some build tools need a newer one.
 
 ```bash
 git clone https://github.com/TimoSto/screenreader-speech-capture.git
@@ -364,7 +364,7 @@ takes `lit`'s); otherwise don't bundle it.
     on as an artifact),
   - `E2E UI`: the UI e2e tests in Chromium against the same artifact; the Playwright report is
     uploaded when they fail,
-  - `Bridge on Node 22.12`: the bridge accepts older Node versions than the tooling (`.nvmrc`)
+  - `Bridge on Node 24.9`: the bridge accepts older Node versions than the tooling (`.nvmrc`)
     needs, so the bridge and shared tests and the API e2e tests against the built bridge also run on
     the oldest version its `engines` accepts. A new floor changes `engines`, the tsdown `target` and
     the job's version,

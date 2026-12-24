@@ -22,7 +22,7 @@ live log), Settings and Setup pages exist, the rest of `docs/usage/web-ui.md` is
 
 ## Commands
 
-pnpm monorepo, Node >= 22.12 (CI uses `.nvmrc`).
+pnpm monorepo, Node >= 24.9 (CI uses `.nvmrc`).
 
 ```bash
 pnpm install
