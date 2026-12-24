@@ -313,6 +313,65 @@ describe('SpeechLog', () => {
       expect(names(log)).toEqual(['b']);
     });
 
+    it('still reports truncated for every session forgotten because its entries were dropped', () => {
+      const log = silentSpeechLog(1);
+      const a = start(log, 'a').id;
+      log.record(line('a1')); // seq 1
+      const b = start(log, 'b').id;
+      log.record(line('b1')); // seq 2, pushes a1 out
+      const c = start(log, 'c').id;
+      log.record(line('c1')); // seq 3, pushes b1 out
+      expect(names(log)).toEqual(['c']);
+      expect(log.page(0, 100, a)).toEqual({ entries: [], truncated: true, hasMore: false });
+      expect(log.page(0, 100, b)).toEqual({ entries: [], truncated: true, hasMore: false });
+      expect(log.page(2, 100, b).truncated).toBe(false);
+      expect(log.page(0, 100, c).truncated).toBe(false);
+
+      log.clear();
+      expect(log.page(0, 100, a).truncated).toBe(false);
+      expect(log.page(0, 100, b).truncated).toBe(false);
+    });
+
+    it('does not report truncated for newer sessions after one was forgotten', () => {
+      const log = silentSpeechLog(2);
+      start(log, 'old');
+      log.record(line('old1')); // seq 1
+      const empty = start(log, 'empty').id;
+      const current = start(log, 'current').id;
+      log.record(line('c1')); // seq 2
+      log.record(line('c2')); // seq 3, pushes old1 out
+      expect(log.page(0, 100, empty).truncated).toBe(false);
+      expect(log.page(0, 100, current).truncated).toBe(false);
+
+      log.record(line('c3')); // seq 4, pushes c1 out: its own drops count
+      expect(log.page(1, 100, current).truncated).toBe(true);
+      expect(log.page(2, 100, current).truncated).toBe(false);
+
+      log.clear('current');
+      expect(log.page(0, 100, current).truncated).toBe(false);
+    });
+
+    // Accepted: being exact here would need a record per session ever started.
+    it('can report truncated for an old session that lost nothing', () => {
+      const log = silentSpeechLog(1);
+      const empty = start(log, 'empty').id;
+      const deleted = start(log, 'deleted').id;
+      log.record(line('d1')); // seq 1
+      log.endSession(at(1));
+      log.deleteSession(deleted);
+      const last = start(log, 'last').id;
+      log.record(line('l1')); // seq 2
+      expect(log.page(0, 100, empty).truncated).toBe(false);
+      expect(log.page(0, 100, deleted).truncated).toBe(false);
+
+      log.endSession(at(2));
+      log.record(line('outside')); // pushes l1 out: last is forgotten
+      for (const id of [empty, deleted, last]) {
+        expect(log.page(0, 100, id).truncated).toBe(true);
+        expect(log.page(2, 100, id).truncated).toBe(false);
+      }
+    });
+
     it('forgets a session ended without entries, but its id stays taken', () => {
       const log = silentSpeechLog(10);
       start(log, 'empty');
