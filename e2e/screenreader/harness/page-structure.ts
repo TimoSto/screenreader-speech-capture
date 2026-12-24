@@ -560,6 +560,8 @@ function locate(page: Page, stops: readonly TabStop[]): Locator[] {
  */
 export function walksTabStops({ path, heading, tabStops }: PageStructure): TestBody {
   return async ({ page, screenReader: { speech, recordKeys, expectWalk, keys } }) => {
+    // Two presses a stop, at almost 2 s each: a long page needs more than the default time.
+    playwrightTest.slow();
     const stops = [...railStops(heading), ...tabStops];
     const controls = locate(page, stops);
     const last = stops.length - 1;
