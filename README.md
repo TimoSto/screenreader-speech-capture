@@ -4,11 +4,9 @@ Capture what a screen reader like JAWS or NVDA says, and make it available to au
 
 ## Why
 
-Rule checkers such as axe find accessibility violations
-in the DOM, and Playwright's accessibility snapshots show the browser's
-accessibility tree. Neither tells you what a screen reader makes of it. 
-
-Use the tools from this repo to actually capture what a screen reader on a Windows machine says. They are not meant to replace tools like axe-core or Playwrights accessibility snapshot but rather to complement them.
+Rule checkers such as axe find accessibility violations in the rendered page, and Playwright's
+accessibility snapshots show the roles, names and states it computes from the DOM. Neither runs a
+screen reader. This project records the text NVDA or JAWS sends to its voice while a page is used.
 
 An example capture looks like this:
 
@@ -42,6 +40,58 @@ An example capture looks like this:
   ]
 }
 ```
+
+### What it adds to axe and other checkers
+
+| | Rule checkers (axe, Lighthouse) | Accessibility snapshots | This project |
+|---|---|---|---|
+| **Looks at** | The rendered page, in the state you scan | Roles, names and states computed from the DOM, in the state you capture | The speech of NVDA or JAWS, during an interaction |
+| **Answers** | Does the page break a known rule? | Are the names, roles and states what I expect? | What did the screen reader say when I did this? |
+| **Finds, for example** | A field without a label, low contrast, invalid ARIA | A wrong name or role, a missing state | An error message that is never announced, a dialog that opens without its name being read, a state change that isn't spoken |
+| **Needs** | A browser | A browser | A Windows machine with the screen reader; slower, one test at a time per machine |
+
+A page can pass every rule and still leave a screen reader user without the information they need: a
+live region can have valid markup and stay silent. The reverse is true too: speech tells you nothing
+about contrast, target sizes, zoom or visible focus. Keep your checker and your visual checks, and
+add speech tests for the workflows that matter.
+
+Silence needs a second look: the capture can lose a phrase, and screen readers don't always announce
+the same thing twice. Repeat the step before you report a bug
+([Limitations](docs/usage/limitations.md#what-can-be-lost-or-differ)).
+
+### What it takes over from manual screen reader testing, and what it doesn't
+
+**It takes over scripted regression checks.** Once somebody has decided what a workflow should say, a
+test can check on every change that it still does, with a real screen reader and without a person
+listening:
+
+- checking names, states, error messages and status messages again after a change
+- repeating a workflow with NVDA and with JAWS, each with its own expected speech and, where they
+  differ, its own keys
+- writing down what was said, as evidence for a bug report
+
+**AI agents take over part of the exploring.** With the [skills](#ai-agents), an agent operates a page
+by keyboard with NVDA or JAWS, without a script, and reports what is missing or confusing. It can miss
+problems or report false ones, so have someone who knows screen readers check its findings.
+
+**As a developer, you read the speech instead of listening to it.** The log shows what the screen reader
+said, phrase by phrase, so checking your work by ear is no longer necessary. You can read it at your
+own pace, compare it and paste it into a bug report.
+
+**Neither replaces an accessibility test with people.** Before you release an important workflow, have
+someone listen to it, best someone who uses a screen reader every day, to find out:
+
+- whether the announcements make sense to them, and whether the workflow is efficient to use
+- how it sounds: speaking time, interruptions, pronunciation and sounds, such as NVDA's signal for
+  switching between browse and focus mode, are not captured, and speech that was cut off is in the log
+  as if it had been spoken in full
+- how it works with braille, VoiceOver, TalkBack or Narrator, which this project doesn't cover
+  ([Limitations](docs/usage/limitations.md))
+- what neither a test nor an agent noticed
+
+A passing speech test means that the expected words were sent to the speech output, not that the page
+is accessible or conforms to WCAG. A failing one is a reason to investigate, not proof of a WCAG
+failure: the cause can be the page, the browser, the screen reader or the setup.
 
 ## Three ways to use it
 
