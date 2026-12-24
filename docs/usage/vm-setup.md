@@ -602,20 +602,23 @@ running, and nothing that pops up in front of the browser.
 
 Chrome offers to translate a page in another language than its own, such as an English page in a
 German Chrome. The screen reader reads the offer, sometimes instead of the page's title. The
-[setup script](#setup-script) turns it off; by hand, run this in an elevated prompt and restart
+[setup script](#setup-script) turns it off; by hand, run these in an elevated prompt and restart
 Chrome:
 
 ```bat
 reg add "HKLM\SOFTWARE\Policies\Google\Chrome" /v TranslateEnabled /t REG_DWORD /d 0 /f
+reg add "HKLM\SOFTWARE\Policies\Google\Chrome for Testing" /v TranslateEnabled /t REG_DWORD /d 0 /f
 ```
 
 It has to be this policy: Playwright starts Chrome with a new profile each time, so a change in
 Chrome's settings doesn't reach it. The policy holds for every user of the machine, and Chrome then
-says that it is managed by your organization. It covers installed Chrome (`channel: 'chrome'`), not
-Edge or Playwright's own Chromium. To undo it:
+says that it is managed by your organization. The first key is for installed Chrome
+(`channel: 'chrome'`), the second for Playwright's own Chromium, which is Chrome for Testing. Edge is
+not covered. To undo it:
 
 ```bat
 reg delete "HKLM\SOFTWARE\Policies\Google\Chrome" /v TranslateEnabled /f
+reg delete "HKLM\SOFTWARE\Policies\Google\Chrome for Testing" /v TranslateEnabled /f
 ```
 
 #### Sign-in and autostart

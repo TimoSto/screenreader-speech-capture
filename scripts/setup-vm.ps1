@@ -73,7 +73,11 @@ $VoiceIdPrefix = 'ssc'
 $DefaultVoiceId = 'textToSocketVoice'
 $FirewallRuleName = 'screenreader-speech-capture'
 # A policy, not a setting: Playwright starts Chrome with a new profile each time.
-$ChromePolicyKey = 'HKLM:\SOFTWARE\Policies\Google\Chrome'
+# Installed Chrome, and the Chrome for Testing that Playwright installs as its Chromium.
+$ChromePolicyKeys = @(
+  'HKLM:\SOFTWARE\Policies\Google\Chrome',
+  'HKLM:\SOFTWARE\Policies\Google\Chrome for Testing'
+)
 $ShortcutName = 'Screenreader speech capture.lnk'
 $TokenRoots = @(
   'HKLM:\SOFTWARE\Microsoft\Speech\Voices\Tokens',
@@ -662,24 +666,30 @@ function Show-BlockRules {
 
 # --- Chrome ----------------------------------------------------------------------------------------
 
-# Whether the policy already turns Chrome's offer to translate off. Only reads.
+# Whether the policy already turns the offer to translate off in every browser of $ChromePolicyKeys.
+# Only reads.
 function Test-ChromeTranslateOff {
-  try {
-    $policy = Get-ItemProperty -LiteralPath $ChromePolicyKey -Name TranslateEnabled -ErrorAction Stop
-    return $policy.TranslateEnabled -eq 0
-  } catch {
-    return $false
+  foreach ($key in $ChromePolicyKeys) {
+    try {
+      $policy = Get-ItemProperty -LiteralPath $key -Name TranslateEnabled -ErrorAction Stop
+    } catch {
+      return $false
+    }
+    if ($policy.TranslateEnabled -ne 0) { return $false }
   }
+  $true
 }
 
-# Needs administrator rights (HKLM). Other policies under the key stay as they are.
+# Needs administrator rights (HKLM). Other policies under the keys stay as they are.
 function Disable-ChromeTranslate {
   if (Test-ChromeTranslateOff) { return }
-  # Only when missing: -Force on an existing key would empty it.
-  if (-not (Test-Path -LiteralPath $ChromePolicyKey)) { New-Item -Path $ChromePolicyKey -Force | Out-Null }
-  New-ItemProperty -LiteralPath $ChromePolicyKey -Name TranslateEnabled -PropertyType DWord -Value 0 -Force | Out-Null
-  Add-Report 'done' ("turned off Chrome's offer to translate, for every user (restart Chrome). Undo as administrator: " +
-    'reg delete "HKLM\SOFTWARE\Policies\Google\Chrome" /v TranslateEnabled /f')
+  foreach ($key in $ChromePolicyKeys) {
+    # Only when missing: -Force on an existing key would empty it.
+    if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
+    New-ItemProperty -LiteralPath $key -Name TranslateEnabled -PropertyType DWord -Value 0 -Force | Out-Null
+  }
+  Add-Report 'done' ("turned off Chrome's offer to translate, for every user (restart Chrome). To undo it: " +
+    'vm-setup.md#chromes-offer-to-translate')
 }
 
 # --- Bridge ----------------------------------------------------------------------------------------
