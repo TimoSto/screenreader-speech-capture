@@ -20,9 +20,9 @@ export const spokenSource = (text: string): string =>
         // JAWS spells the word "id" ("run i D").
         .replace(/^id$/i, 'i\\s*d')
         .replace(/\\([()])/g, '\\$1?')
-        .replaceAll('-', '(?:-|\\s+)')
-        // JAWS may put a space before a colon ("statement : what").
+        // JAWS may put a space before a colon ("statement : what"). Before the hyphen, whose pattern has a colon.
         .replaceAll(':', '\\s*:')
+        .replaceAll('-', '(?:-|\\s+)')
         .replace(/\d{5,}/g, (number) => number.split('').join('\\s*')),
     )
     .join('\\s+')}(?![\\w-])`;
