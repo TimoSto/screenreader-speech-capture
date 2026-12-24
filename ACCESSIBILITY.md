@@ -28,7 +28,7 @@ not a claim of conformance: there has been no independent audit.
 - The web UI needs a current browser with JavaScript.
 - Its automated tests run in Chromium.
 - The screen reader tests use NVDA and JAWS with Chrome on Windows.
-- Firefox, Safari, JAWS and other screen readers, and other assistive technology are not tested.
+- Firefox, Safari and other screen readers, and other assistive technology are not tested.
 
 ## Known limitations
 
