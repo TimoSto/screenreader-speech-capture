@@ -220,8 +220,11 @@ status.
   of a later minor version, instead of silently leaving it out. A bridge before 1.25 does leave it
   out: it answers success and does what it would without it (so a `DELETE /speech?session=` before
   1.17 wipes the whole buffer).
-- **The enums of the answers are frozen** within a major version: a client can rely on the listed
-  values, and refuses others. A new state or kind needs a new major version.
+- **The answers are frozen** within a major version: a field keeps its type and limits, and a
+  client refuses an answer that doesn't match them. The limits of the settings (`GET` and
+  `PUT /config`, the ranges and patterns of `Config`) are the exception: they may change.
+- **The enums of the answers** are part of that: a client can rely on the listed values, and
+  refuses others. A new state or kind needs a new major version.
 
   | Field | Values |
   |---|---|

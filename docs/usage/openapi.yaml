@@ -1088,7 +1088,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SpeechEntry'
-          maxItems: 10000
           description: The speech entries (no markers) after `startSeq`, oldest first, at most the first 10000.
         omitted:
           type: integer
@@ -1893,7 +1892,6 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/SpeechEntry'
-              maxItems: 1000
               description: The last 1000 entries seen after `since`, oldest first.
             omitted:
               type: integer

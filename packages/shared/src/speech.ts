@@ -91,7 +91,6 @@ export const WaitResultSchema = v.pipe(
       matched: v.literal(false),
       entries: v.pipe(
         v.array(SpeechEntrySchema),
-        v.maxLength(API_LIMITS.wait.seen),
         v.description(
           `The last ${API_LIMITS.wait.seen} entries seen after \`since\`, oldest first.`,
         ),

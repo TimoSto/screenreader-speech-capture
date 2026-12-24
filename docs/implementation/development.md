@@ -183,8 +183,9 @@ Checklists for the common changes. Each step links to where its rule lives.
 **A new endpoint, or a new field** (for example `GET /markers/latest`, #217):
 
 1. `packages/shared`: the DTO as a valibot schema (`XSchema`, list it in `schemas.ts`; a request
-   body is a `v.strictObject`; a field added to an existing answer is `v.optional` and no enum of an
-   answer grows, [frozen](decisions.md#the-enums-of-api-answers-are-frozen)), limits in `rules/limits.ts`, the path and its prose in `openapi/spec.ts`;
+   body is a `v.strictObject`; a field added to an existing answer is `v.optional`, an existing one keeps
+   its type, enum and limits, and new fields get a line in `freeze.test.ts`
+   ([frozen](decisions.md#the-answers-of-the-api-are-frozen))), limits in `rules/limits.ts`, the path and its prose in `openapi/spec.ts`;
    bump the minor `API_VERSION` (`api-version.ts`). Run `pnpm openapi`
    ([contract](decisions.md#the-api-contract-is-valibot-schemas)).
 2. Bridge, inside out: the rule in `domain/` (often `SpeechLog`), the method on an in-port in
@@ -274,7 +275,7 @@ field is a breaking change: `!` in the PR title), then update the files with
 `pnpm test packages/client/test/public-api.test.ts packages/client/test/cli-json-freeze.test.ts -u`.
 The diff of `api/` is part of the review. The HTTP answers have their own guard
 (`packages/shared/src/openapi/freeze.test.ts`,
-[decision](decisions.md#the-enums-of-api-answers-are-frozen)).
+[decision](decisions.md#the-answers-of-the-api-are-frozen)).
 
 ## Conventions
 

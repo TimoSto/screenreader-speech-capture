@@ -144,7 +144,6 @@ export const InputCaptureSchema = v.pipe(
     ),
     entries: v.pipe(
       v.array(SpeechEntrySchema),
-      v.maxLength(CAPTURE.entries),
       v.description(
         `The speech entries (no markers) after \`startSeq\`, oldest first, at most the first ${CAPTURE.entries}.`,
       ),
