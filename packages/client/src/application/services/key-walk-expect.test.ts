@@ -123,9 +123,90 @@ describe('expectWalk', () => {
     expect(error.message).toContain('the speech did not match words "Listen"');
   });
 
-  it('does not assert the speech of a stop whose say is null', async () => {
-    const { deps } = fake([said('button')]);
-    await expect(expectWalk(deps, 'Tab', [{ say: null }])).resolves.toHaveLength(1);
+  it('does not assert the speech of a stop whose say is null or missing', async () => {
+    const { deps } = fake([said('button'), said('link')]);
+    await expect(expectWalk(deps, 'Tab', [{ say: null }, {}])).resolves.toHaveLength(2);
+  });
+
+  it('resolves to no steps without pressing when there are no stops', async () => {
+    const { deps, calls } = fake([]);
+    await expect(expectWalk(deps, 'Tab', [])).resolves.toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
+  it('presses the key of each stop, the walk key where it names none', async () => {
+    const { deps, calls } = fake([said('Name'), said('Save'), said('Saved'), said('Save')]);
+    await expectWalk(deps, 'Tab', [
+      { say: 'Name' },
+      { say: 'Save' },
+      { key: 'Enter', say: 'Saved' },
+      { key: 'Shift+Tab', say: 'Save' },
+    ]);
+    expect(calls.filter((call) => call.startsWith('press'))).toEqual([
+      'press Tab',
+      'press Tab',
+      'press Enter',
+      'press Shift+Tab',
+    ]);
+  });
+
+  it('names the keys in the error of a walk of several keys', async () => {
+    const { deps } = fake([said('Name'), said('Save'), said('Error')]);
+    const error = await walkError(
+      expectWalk(deps, 'Tab', [
+        { say: 'Name' },
+        { say: 'Save' },
+        { key: 'Enter', say: 'Saved', label: 'submit' },
+        { key: 'Shift+Tab' },
+      ]),
+    );
+    expect(error).toMatchObject({ key: 'Tab', press: 3, missing: ['Saved'] });
+    expect(error.message).toBe(
+      [
+        'Walk with Tab stopped at press 3 of at most 4 (Enter, "submit"): the speech did not match "Saved".',
+        'Steps (2):',
+        '  1 Tab "Name"',
+        '  2 Tab "Save"',
+        '  3 Enter "Error"',
+      ].join('\n'),
+    );
+  });
+
+  it('ends at a stop whose speech says a pattern of sayNot, naming the ones it said', async () => {
+    const { deps } = fake([said('Main, landmark'), said('Footer, content info')]);
+    const error = await walkError(
+      expectWalk(deps, 'd', [
+        { say: 'Main', sayNot: 'Footer' },
+        { sayNot: [/main/, { words: 'Footer' }, 'nav'], label: 'after the last landmark' },
+      ]),
+    );
+    expect(error).toMatchObject({
+      failure: 'mismatch',
+      press: 2,
+      missing: [],
+      unwanted: [{ words: 'Footer' }],
+    });
+    expect(error.reason).toBe(
+      'Walk with d stopped at press 2 of at most 2 ("after the last landmark"): the speech said words "Footer", which it must not',
+    );
+  });
+
+  it('reports a missing pattern, an unwanted one and a failed check together', async () => {
+    const { deps } = fake([said('Expanded menu')]);
+    const error = await walkError(
+      expectWalk(deps, 'Tab', [
+        {
+          say: 'collapsed',
+          sayNot: 'expanded',
+          check: () => {
+            throw new Error('not focused');
+          },
+        },
+      ]),
+    );
+    expect(error.reason).toBe(
+      'Walk with Tab stopped at press 1 of at most 1: the speech did not match "collapsed"; the speech said "expanded", which it must not; the check failed: not focused',
+    );
   });
 
   it('passes the options on to each press', async () => {
@@ -271,12 +352,13 @@ describe('expectWalk', () => {
   });
 
   it('checks the stops before any press', async () => {
-    for (const [stops, type] of [
-      [[], RangeError],
-      [[{ say: 'a' }, { say: ['b', ''] }], TypeError],
+    for (const [stops, message] of [
+      [[{ say: 'a' }, { say: ['b', ''] }], 'say must not hold an empty string or no words'],
+      [[{ say: 'a' }, { sayNot: { words: ' ' } }], 'sayNot must not hold an empty string'],
+      [[{ say: [/a/i, 'b'], sayNot: ['c', /a/i] }], 'say and sayNot of a stop both hold /a/i'],
     ] as const) {
       const { deps, calls } = fake([said('a')]);
-      await expect(expectWalk(deps, 'Tab', stops)).rejects.toThrow(type);
+      await expect(expectWalk(deps, 'Tab', stops)).rejects.toThrow(new RegExp(`^${message}`));
       expect(calls).toEqual([]);
     }
   });

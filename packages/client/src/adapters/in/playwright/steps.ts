@@ -40,9 +40,33 @@ export function sayAtFocusTitle(say: SayPattern | readonly SayPattern[]): string
   return `ask the focus until ${patterns.map(describePattern).join(', ')}`;
 }
 
-/** `expect walk Tab, 3 stops`. */
-export function expectWalkTitle(key: string, stops: number): string {
-  return `expect walk ${key}, ${plural(stops, 'stop', 'stops')}`;
+/** The most runs of one key that the title of a walk of several keys lists. */
+const KEY_RUNS_IN_TITLE = 3;
+
+/**
+ * `expect walk Tab, 3 stops`; with stops that press other keys `expect walk Tab ×2, Enter, 3 stops`,
+ * or `expect walk Tab and 2 other keys, 9 stops` when they change more often.
+ */
+export function expectWalkTitle(
+  key: string,
+  stops: readonly { key?: string | undefined }[],
+): string {
+  const runs: { key: string; presses: number }[] = [];
+  for (const stop of stops) {
+    const pressKey = stop.key ?? key;
+    const last = runs.at(-1);
+    if (last?.key === pressKey) last.presses++;
+    else runs.push({ key: pressKey, presses: 1 });
+  }
+  const count = plural(stops.length, 'stop', 'stops');
+  if (runs.every((run) => run.key === key)) return `expect walk ${key}, ${count}`;
+  if (runs.length > KEY_RUNS_IN_TITLE) {
+    const others = new Set(runs.map((run) => run.key));
+    others.delete(key);
+    return `expect walk ${key} and ${plural(others.size, 'other key', 'other keys')}, ${count}`;
+  }
+  const listed = runs.map((run) => (run.presses === 1 ? run.key : `${run.key} ×${run.presses}`));
+  return `expect walk ${listed.join(', ')}, ${count}`;
 }
 
 /** `→ "Save, button"`, cut after {@link SAID_TITLE_MAX} characters; `→ nothing said`. */

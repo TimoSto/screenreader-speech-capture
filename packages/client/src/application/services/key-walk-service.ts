@@ -1,6 +1,7 @@
 // Key walks (docs/usage/client.md#walking-with-a-key): one `recordKeys` per press until `until` or
-// `max` (`walkKeys`, `walkTo`), or once per stop the caller wrote, its speech matched against the
-// stop's `say`, then the stop's own `check` (`expectWalk`, docs/usage/client.md#asserting-a-walk).
+// `max` (`walkKeys`, `walkTo`), or once per stop the caller wrote, with the stop's key, its speech
+// matched against the stop's `say` and `sayNot`, then the stop's own `check` (`expectWalk`,
+// docs/usage/client.md#asserting-a-walk).
 // `sayAtFocus` asks for the focused element again and again (docs/usage/client.md#asking-for-the-focus).
 // Focus is the caller's check in a walk, never asserted here
 // (docs/implementation/decisions.md#expectwalk-checks-the-speech-the-caller-checks-the-focus).
@@ -20,7 +21,16 @@ import {
   UNTIL_MAX_DEFAULT,
   type WalkStep,
 } from '../../domain/key-walk.js';
-import { missingSay, sayTests, walkEndTest, type SayPattern } from '../../domain/say-pattern.js';
+import {
+  describePattern,
+  missingSay,
+  saidOf,
+  samePattern,
+  sayTests,
+  walkEndTest,
+  type SayPattern,
+  type SayTest,
+} from '../../domain/say-pattern.js';
 import type {
   ExpectWalkOptions,
   KeyWalks,
@@ -94,26 +104,41 @@ export class KeyWalkService implements KeyWalks {
     options: ExpectWalkOptions = {},
     hooks: WalkHooks = {},
   ): Promise<WalkStep[]> {
+    // No stops, no press: an empty list passes, as Playwright's `toHaveText([])` does
+    // (docs/implementation/decisions.md#an-expectwalk-table-holds-other-keys-unwanted-speech-and-no-stops).
     const max = stops.length;
-    checkWalkMax(max);
     // Checked before the first press, so a typo in a late stop doesn't cost a walk.
-    const tests = stops.map((stop) => sayTests(stop.say));
+    const tests = stops.map(stopTests);
+    const keys = stops.map((stop) => stop.key ?? key);
+    // Only a walk of several keys names them in its error.
+    const pressKeys = keys.some((pressKey) => pressKey !== key) ? keys : undefined;
     const steps: WalkStep[] = [];
 
     for (const [i, stop] of stops.entries()) {
       const { label, note } = stop;
       const fail: WalkFail = (details) =>
-        new KeyWalkError({ key, max, steps: [...steps], label, note, ...details });
-      const step = await this.#pressStep(key, options, hooks, fail);
-      const missing = missingSay(tests[i]!, step.text);
+        new KeyWalkError({
+          key,
+          max,
+          steps: [...steps],
+          label,
+          note,
+          pressKeys: pressKeys?.slice(0, i + 1),
+          ...details,
+        });
+      const step = await this.#pressStep(keys[i]!, options, hooks, fail);
+      const { say, sayNot } = tests[i]!;
+      const missing = missingSay(say, step.text);
+      const unwanted = saidOf(sayNot, step.text);
       // Run even after a mismatch, so the error tells a wrong announcement from a wrong focus.
       const checkError = await runCheck(stop, step);
-      if (missing.length > 0 || checkError !== undefined) {
+      if (missing.length > 0 || unwanted.length > 0 || checkError !== undefined) {
         throw fail({
           failure: 'mismatch',
           entries: step.entries,
           focused: step.focused,
           missing,
+          unwanted,
           checkError,
           cause: checkError,
         });
@@ -187,6 +212,20 @@ export class KeyWalkService implements KeyWalks {
 
 const noFocus = () => Promise.resolve(undefined);
 const run = (_keys: string, press: () => Promise<InputRecording>) => press();
+
+/**
+ * A stop's `say` and `sayNot` as tests. A pattern in both can't be met, so it is rejected; only
+ * the same pattern is found, as whether two expressions overlap can't be told.
+ */
+function stopTests(stop: WalkStop): { say: SayTest[]; sayNot: SayTest[] } {
+  const say = sayTests(stop.say);
+  const sayNot = sayTests(stop.sayNot, 'sayNot');
+  const both = say.find((test) => sayNot.some((not) => samePattern(test.pattern, not.pattern)));
+  if (both !== undefined) {
+    throw new TypeError(`say and sayNot of a stop both hold ${describePattern(both.pattern)}`);
+  }
+  return { say, sayNot };
+}
 
 /** What the stop's `check` threw; `undefined`: it passed, or there is none. */
 async function runCheck(stop: WalkStop, step: WalkStep): Promise<unknown> {

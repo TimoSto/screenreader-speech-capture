@@ -173,9 +173,10 @@ export interface ScreenReader {
    */
   walkTo: (key: string, until: SayPattern, options?: WalkToOptions & OnPage) => Promise<WalkToStep>;
   /**
-   * Presses one chord once per stop with `recordKeys` and checks each press: every pattern of the
-   * stop's `say` has to match what it said (case and extra whitespace ignored), then its `check`
-   * (such as `() => expect(button).toBeFocused()`) has to pass. Returns the steps
+   * Presses one chord (or a stop's own `key`) once per stop with `recordKeys` and checks each
+   * press: every pattern of the stop's `say` has to match what it said (case and extra whitespace
+   * ignored), no pattern of its `sayNot` may, then its `check` (such as
+   * `() => expect(button).toBeFocused()`) has to pass. Returns the steps; no stops, no press
    * (docs/usage/client.md#asserting-a-walk). The first stop not met ends the walk with
    * `KeyWalkError` (`mismatch`), as do the presses that end `walkKeys`.
    */

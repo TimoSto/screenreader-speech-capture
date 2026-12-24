@@ -22,8 +22,18 @@ describe('step titles', () => {
     expect(walkTitle('Tab', { until: 'Save' })).toBe('walk Tab until "Save"');
     expect(walkTitle('d', { until: { words: 'Main' }, max: 3 })).toBe('walk d until words "Main"');
     expect(walkToTitle('Tab', /save/i)).toBe('walk Tab to /save/i');
-    expect(expectWalkTitle('Tab', 3)).toBe('expect walk Tab, 3 stops');
-    expect(expectWalkTitle('Tab', 1)).toBe('expect walk Tab, 1 stop');
+    expect(expectWalkTitle('Tab', [{}, {}, { key: 'Tab' }])).toBe('expect walk Tab, 3 stops');
+    expect(expectWalkTitle('Tab', [{}])).toBe('expect walk Tab, 1 stop');
+    expect(expectWalkTitle('Tab', [])).toBe('expect walk Tab, 0 stops');
+    expect(expectWalkTitle('Tab', [{}, {}, { key: 'Enter' }, { key: 'Shift+Tab' }])).toBe(
+      'expect walk Tab ×2, Enter, Shift+Tab, 4 stops',
+    );
+    expect(expectWalkTitle('Down', [{ key: 'Tab' }, {}, {}])).toBe(
+      'expect walk Tab, Down ×2, 3 stops',
+    );
+    expect(
+      expectWalkTitle('Tab', [{}, { key: 'Enter' }, {}, { key: 'Space' }, { key: 'Enter' }]),
+    ).toBe('expect walk Tab and 2 other keys, 5 stops');
   });
 
   it('quote what was said, cut when long', () => {

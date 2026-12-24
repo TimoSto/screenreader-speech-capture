@@ -157,11 +157,12 @@ export function createScreenReader(deps: ScreenReaderDeps): ScreenReader {
       const walk = async (aroundPress?: AroundPress) => {
         const each = await walkOptions<ExpectWalkOptions>(options);
         const said = await walks.expectWalk(key, stops, each, walkHooks(page, aroundPress));
-        return rememberSteps(said, key, each.firstWithin);
+        const pressKeys = stops.map((stop) => stop.key ?? key);
+        return rememberSteps(said, key, each.firstWithin, pressKeys);
       };
       if (!steps) return walk();
       const at = stepAt(new Error());
-      return await base.step(expectWalkTitle(key, stops.length), () => walk(pressSteps(at)), {
+      return await base.step(expectWalkTitle(key, stops), () => walk(pressSteps(at)), {
         box: true,
         ...at,
       });
@@ -220,10 +221,23 @@ async function withSaid<R extends { text: string }>(
   return said;
 }
 
-/** Names each step of a walk for the speech matchers' messages. */
-function rememberSteps(steps: WalkStep[], key: string, firstWithin: number | undefined) {
+/**
+ * Names each step of a walk for the speech matchers' messages: `press 2 of Tab`, or
+ * `press 3 (Enter) of the walk with Tab` for a press of another key.
+ */
+function rememberSteps(
+  steps: WalkStep[],
+  key: string,
+  firstWithin: number | undefined,
+  pressKeys: readonly string[] = [],
+) {
   for (const [i, step] of steps.entries()) {
-    rememberSaid(step, `press ${i + 1} of ${describeKeys(key)}`, firstWithin);
+    const pressKey = pressKeys[i] ?? key;
+    const name =
+      pressKey === key
+        ? `press ${i + 1} of ${describeKeys(key)}`
+        : `press ${i + 1} (${describeKeys(pressKey)}) of the walk with ${describeKeys(key)}`;
+    rememberSaid(step, name, firstWithin);
   }
   return steps;
 }

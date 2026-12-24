@@ -143,14 +143,8 @@ export function walksLandmarks({ path, heading, landmarks }: PageStructure): Tes
       ...all
         .slice(1)
         .map((landmark) => ({ say: landmark.said, label: `forward to ${landmark.name}` })),
-      {
-        // After the last one there is no further landmark.
-        say: null,
-        label: 'after the last landmark',
-        check: (step) => {
-          expect(step).not.toSay(all.map((landmark) => landmark.said));
-        },
-      },
+      // After the last one there is no further landmark.
+      { sayNot: all.map((landmark) => landmark.said), label: 'after the last landmark' },
     ]);
     // The way back to the banner passes the same ones: a landmark too many would put it out of
     // step.
@@ -186,11 +180,8 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
     const end = (label: string) => ({
       // After the last one there is no further heading: whatever the screen reader says, no
       // heading's name.
-      say: null,
+      sayNot: outline.map((section) => mentions(section.name)),
       label,
-      check: (step: { text: string }) => {
-        expect(step).not.toSay(outline.map((section) => mentions(section.name)));
-      },
     });
 
     await openAndListen(page, speech, path);
@@ -205,15 +196,14 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
       end('after the last heading'),
     ]);
     // The way back passes the same ones: a heading too many would put it out of step. A page with
-    // only its level 1 heading has no way back (a walk needs a stop).
-    if (outline.length > 1)
-      await expectWalk(
-        keys.previousHeading,
-        outline
-          .slice(0, -1)
-          .reverse()
-          .map((section) => ({ say: mentions(section.name), label: `back to ${section.name}` })),
-      );
+    // only its level 1 heading has no way back: no stops, no press.
+    await expectWalk(
+      keys.previousHeading,
+      outline
+        .slice(0, -1)
+        .reverse()
+        .map((section) => ({ say: mentions(section.name), label: `back to ${section.name}` })),
+    );
 
     // Each level on its own: with the walk above, which fails on any heading not written here,
     // this pins the level of every one.
@@ -321,17 +311,15 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
             `no ${kind}`,
           ).toEqual([]);
         } else expectItem(0, entered);
-        // A walk needs a stop: with one item there is nothing further to reach.
-        if (listed.length > 1)
-          await expectWalk(
-            pageKeys.down,
-            listed.slice(1).map((element, index) => ({
-              say: null,
-              label: `${kind}: ${element.name}`,
-              check: (step) => expectItem(index + 1, step),
-            })),
-            dialog,
-          );
+        // The other items; with one or none there is nothing further to reach, and no press.
+        await expectWalk(
+          pageKeys.down,
+          listed.slice(1).map((element, index) => ({
+            label: `${kind}: ${element.name}`,
+            check: (step) => expectItem(index + 1, step),
+          })),
+          dialog,
+        );
         // Back to the type's radio buttons for the next type.
         await recordKeys(pageKeys.shiftTab, dialog);
       }
@@ -475,22 +463,24 @@ export function walksTabStops({ path, heading, tabStops }: PageStructure): TestB
     const last = stops.length - 1;
     const name = (index: number) => String(stops[index]!.name);
 
-    /** The checks of the press that reached `stops[index]`. */
-    const reached = async (index: number, step: { text: string }) => {
+    /** The states `stops[index]` doesn't list, which its press must not say. */
+    const unlisted = (index: number) => {
       const listed = stops[index]!.say ?? [];
-      const unlisted = Object.values(STATE).filter((state) => !listed.includes(state));
-      expect(step, `${name(index)}: no state it doesn't list`).not.toSay(unlisted);
+      return Object.values(STATE).filter((state) => !listed.includes(state));
+    };
+    /** That `stops[index]` has the focus and is shown. */
+    const reached = async (index: number) => {
       await expect(controls[index]!, `${name(index)} has the focus`).toBeFocused();
       await expect(controls[index]!, `${name(index)} is shown`).toBeVisible();
     };
     const stop = (index: number, label: string) => ({
       say: sayOf(stops[index]!),
+      sayNot: unlisted(index),
       label: `${label} ${name(index)}`,
-      check: (step: { text: string }) => reached(index, step),
+      check: () => reached(index),
     });
     const leaves = (label: string) => ({
-      // The browser's own controls: not asserted.
-      say: null,
+      // The browser's own controls: their speech is not asserted.
       label,
       check: () =>
         expect
@@ -510,7 +500,8 @@ export function walksTabStops({ path, heading, tabStops }: PageStructure): TestB
     // From the first control, which a script focuses: the screen reader says it like a Tab to it.
     const first = await speech.record(() => controls[0]!.focus());
     expect(first, `focus on ${name(0)}`).toSay(sayOf(stops[0]!));
-    await reached(0, first);
+    expect(first, `${name(0)}: no state it doesn't list`).not.toSay(unlisted(0));
+    await reached(0);
 
     await expectWalk(pageKeys.tab, [
       ...stops.slice(1).map((_, index) => stop(index + 1, 'Tab to')),
@@ -520,14 +511,7 @@ export function walksTabStops({ path, heading, tabStops }: PageStructure): TestB
     // control. NVDA then announces the document first, and may not get to the control's name (the
     // speech log's region): that press only checks the focus.
     await expectWalk(pageKeys.shiftTab, [
-      {
-        say: null,
-        label: `Shift+Tab back into the page at ${name(last)}`,
-        check: async () => {
-          await expect(controls[last]!, `${name(last)} has the focus`).toBeFocused();
-          await expect(controls[last]!, `${name(last)} is shown`).toBeVisible();
-        },
-      },
+      { label: `Shift+Tab back into the page at ${name(last)}`, check: () => reached(last) },
       ...stops.slice(0, last).map((_, index) => stop(last - 1 - index, 'Shift+Tab to')),
       leaves('Shift+Tab before the first control leaves the page'),
     ]);
