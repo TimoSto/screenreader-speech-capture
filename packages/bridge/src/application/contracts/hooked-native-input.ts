@@ -3,8 +3,14 @@ import type { ClickRequest, PressKeysRequest, SentInput } from '../ports/in/send
 /** Callbacks run at fixed points of an input request. */
 export interface InputHooks {
   /**
+   * Runs after the request was checked, before it joins the input queue: other input may run
+   * meanwhile, so this is the place for a long wait. If it rejects, nothing is sent.
+   */
+  beforeQueue?: (() => Promise<void> | void) | undefined;
+  /**
    * Runs in the input queue right before the input is sent, after the request was checked: no
-   * other input runs between it and the input. If it rejects, nothing is sent.
+   * other input runs between it and the input, so it holds everyone's input. If it rejects,
+   * nothing is sent.
    */
   beforeInject?: (() => Promise<void> | void) | undefined;
   /**

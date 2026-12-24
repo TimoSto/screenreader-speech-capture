@@ -268,7 +268,7 @@ curl -X POST $VM/api/v1/input/keys -H 'content-type: application/json' \
 | `firstWithinMs` | 2000 (max 300000) | How long the first speech may take after the input. |
 | `quietForMs` | 500 (1 to 60000) | The capture ends when nothing was spoken for this long, counted from the last speech, but not before the whole input was sent. |
 | `timeoutMs` | 10000 (max 300000) | Longest capture, counted from the input. |
-| `settleMs` | 0 (max 60000) | Before the input, wait until nothing was spoken for this long, so speech still trailing from the previous step isn't captured. It goes by when speech was received, so a marker or a [clear](http-api.md#endpoints) doesn't shorten the wait. After `timeoutMs` the input is sent anyway. |
+| `settleMs` | 0 (max 60000) | Before the input, wait until nothing was spoken for this long, so speech still trailing from the previous step isn't captured. It goes by when speech was received, so a marker or a [clear](http-api.md#endpoints) doesn't shorten the wait. After `timeoutMs`, counted from the request, the input is sent anyway. Other input isn't held up by the wait (see below). |
 
 The answer's `status` is one of:
 
@@ -297,7 +297,12 @@ Input requested **after** it is not held back: the queue is free again once the 
 when the capture ends. Speech such input causes while the capture runs is part of the capture, so
 don't send other input until the answer is there.
 
-`settleMs` holds the input queue while it waits, so other input waits too. A client that gives up
+`settleMs` waits before the request joins the input queue, so other input isn't held up by a page
+that keeps talking; input requested later can therefore be sent first (a client that awaits each
+request doesn't notice). When its turn comes, the bridge checks again: speech that came while the
+request waited in the queue is waited for too, but for 1 second at most (this part holds the queue),
+and never past `timeoutMs` after the request. Then the input is sent anyway, and the trailing speech
+shows in the answer. A client that gives up
 ends the capture and cancels the input that isn't sent yet
 ([When the client gives up](#when-the-client-gives-up)).
 

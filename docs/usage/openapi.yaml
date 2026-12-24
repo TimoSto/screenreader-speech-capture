@@ -1056,7 +1056,7 @@ components:
           type: integer
           minimum: 0
           maximum: 60000
-          description: Before the input, wait until nothing was spoken for this long (at most `timeoutMs`), so speech still trailing from an earlier step is not captured. The input is sent after `timeoutMs` even if the speech did not pause. 0 (no wait) if omitted.
+          description: Before the input, wait until nothing was spoken for this long (at most `timeoutMs`), so speech still trailing from an earlier step is not captured. The input is sent after `timeoutMs` even if the speech did not pause. The request waits before it joins the input queue, so other input is not held up and may go first; in the queue it waits again for speech that came meanwhile, at most 1 second. 0 (no wait) if omitted.
       required: []
       additionalProperties: false
       description: Records the speech the input causes and answers with it (`InputCapture` instead of `InputResult`). Times are in milliseconds and measured on the bridge, from when it received the speech. Added in API 1.19.

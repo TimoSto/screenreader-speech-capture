@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CaptureWindow, SettleWindow } from './capture-window.js';
+import { CaptureWindow, SettleWindow, settleEnds } from './capture-window.js';
 import type { SpeechEntry } from './speech-entry.js';
 
 const spoken = (at: number): SpeechEntry => ({
@@ -62,7 +62,7 @@ describe('CaptureWindow', () => {
 });
 
 describe('SettleWindow', () => {
-  const settle = { settleMs: 300, timeoutMs: 1000 };
+  const settle = { settleMs: 300, end: 2000 };
 
   it.each([
     ['nothing was said', undefined],
@@ -79,9 +79,27 @@ describe('SettleWindow', () => {
     expect(window.deadline()).toBe(1400);
   });
 
-  it('ends after timeoutMs when the speech goes on', () => {
+  it('ends at its end when the speech goes on', () => {
     const window = new SettleWindow(1000, settle, 900);
     window.onSpeech(1900);
     expect(window.deadline()).toBe(2000);
+  });
+
+  it('ends at once when its end has passed', () => {
+    const window = new SettleWindow(1000, { settleMs: 300, end: 500 }, 900);
+    expect(window.deadline()).toBe(1000);
+  });
+});
+
+describe('settleEnds', () => {
+  it('ends the wait outside the queue timeoutMs after the request', () => {
+    expect(settleEnds.outside(1000, 5000)).toBe(6000);
+  });
+
+  it.each([
+    ['holdMs from its turn', 1500, 2500],
+    ['the end outside the queue, if that comes first', 5500, 6000],
+  ])('ends the wait in the queue after %s', (_name, now, end) => {
+    expect(settleEnds.inQueue(6000, now, 1000)).toBe(end);
   });
 });

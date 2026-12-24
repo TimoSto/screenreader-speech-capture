@@ -25,6 +25,7 @@ import type { ServiceProcess } from '../contracts/service-process.js';
 import type { ProcessTree } from '../ports/out/process-tree.js';
 import type { WindowSystem } from '../ports/out/window-system.js';
 import { intOption } from '../support/int-option.js';
+import { abortReason } from '../support/abort.js';
 import { addInputMarker } from '../support/input-marker.js';
 import type { InputQueue } from '../support/input-queue.js';
 import { requireAvailable } from '../support/require-available.js';
@@ -84,6 +85,9 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     const input = clickInput(x, y, button);
     this.#checkAvailable();
     let sent = false;
+    const unsent = () => (sent ? undefined : 'click not sent');
+    // Only awaited when there is one: an `await` alone would let later requests join the queue first.
+    if (hooks.beforeQueue !== undefined) await this.#beforeQueue(hooks.beforeQueue, caller, unsent);
     return this.#deps.queue.exclusive(
       async (signal) => {
         await hooks.beforeInject?.();
@@ -96,7 +100,7 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
         return before;
       },
       caller,
-      () => (sent ? undefined : 'click not sent'),
+      unsent,
     );
   }
 
@@ -114,6 +118,10 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
     this.#checkAvailable();
     this.#checkSupported(chords);
     let sent = 0;
+    const unsent = () =>
+      sent === chords.length ? undefined : `${text}: ${sent} of ${chords.length} chords sent`;
+    // Only awaited when there is one: an `await` alone would let later requests join the queue first.
+    if (hooks.beforeQueue !== undefined) await this.#beforeQueue(hooks.beforeQueue, caller, unsent);
     return this.#deps.queue.exclusive(
       async (signal) => {
         await hooks.beforeInject?.();
@@ -139,9 +147,29 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
         return before;
       },
       caller,
-      () =>
-        sent === chords.length ? undefined : `${text}: ${sent} of ${chords.length} chords sent`,
+      unsent,
     );
+  }
+
+  /**
+   * Runs the request's `beforeQueue` hook. A request whose `caller` aborted meanwhile is logged
+   * like one dropped in the queue (docs/usage/native-input.md#when-the-client-gives-up).
+   */
+  async #beforeQueue(
+    beforeQueue: () => Promise<void> | void,
+    caller: AbortSignal | undefined,
+    unsent: () => string | undefined,
+  ): Promise<void> {
+    if (beforeQueue === undefined) return;
+    try {
+      await beforeQueue();
+    } catch (error) {
+      const what = unsent();
+      if (caller?.aborted === true && what !== undefined) {
+        this.#deps.logger.warn(`${what} (${abortReason(caller).message})`);
+      }
+      throw error;
+    }
   }
 
   /**

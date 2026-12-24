@@ -73,11 +73,24 @@ export class CaptureWindow {
 
 export interface SettleTiming {
   readonly settleMs: number;
-  readonly timeoutMs: number;
+  /** When the wait ends even if the speech goes on. */
+  readonly end: number;
 }
 
 /**
- * The wait before an input until the newest speech is `settleMs` old, at most `timeoutMs`: after
+ * When a capture's settle step ends at the latest. It waits twice
+ * (docs/usage/native-input.md#capturing-the-speech-an-input-causes): before the request joins the
+ * input queue (`outside`), until `timeoutMs` after the request; and in the queue (`inQueue`), for
+ * speech that came while it waited there, at most `holdMs`, so it holds other input only briefly.
+ */
+export const settleEnds = {
+  outside: (requestedAt: number, timeoutMs: number): number => requestedAt + timeoutMs,
+  inQueue: (outsideEnd: number, now: number, holdMs: number): number =>
+    Math.min(outsideEnd, now + holdMs),
+};
+
+/**
+ * The wait before an input until the newest speech is `settleMs` old, at most until `end`: after
  * that the input is sent anyway, and the trailing speech shows in the capture.
  */
 export class SettleWindow {
@@ -106,9 +119,9 @@ export class SettleWindow {
   /** When the input may be sent unless more speech comes. */
   deadline(): number {
     if (this.#lastSpeechAt === undefined) return this.#start;
-    return Math.min(
-      this.#lastSpeechAt + this.#timing.settleMs,
-      this.#start + this.#timing.timeoutMs,
+    return Math.max(
+      this.#start,
+      Math.min(this.#lastSpeechAt + this.#timing.settleMs, this.#timing.end),
     );
   }
 }
