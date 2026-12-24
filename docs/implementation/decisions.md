@@ -28,7 +28,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The API contract is valibot schemas](#the-api-contract-is-valibot-schemas) ([#119](https://github.com/TimoSto/screenreader-speech-capture/pull/119))
 - [The client checks only the major API version](#the-client-checks-only-the-major-api-version) ([#103](https://github.com/TimoSto/screenreader-speech-capture/pull/103))
 - [The client checks the API version on every answer](#the-client-checks-the-api-version-on-every-answer) ([#224](https://github.com/TimoSto/screenreader-speech-capture/pull/224))
-- [The enums of API answers are frozen](#the-enums-of-api-answers-are-frozen) ([#328](https://github.com/TimoSto/screenreader-speech-capture/pull/328))
+- [The answers of the API are frozen](#the-answers-of-the-api-are-frozen) ([#328](https://github.com/TimoSto/screenreader-speech-capture/pull/328))
 - [Requests longer than fetch waits use `node:http`](#requests-longer-than-fetch-waits-use-nodehttp) ([#920](https://github.com/TimoSto/screenreader-speech-capture/pull/920))
 - [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
 - [Speech matchers check a finished recording](#speech-matchers-check-a-finished-recording) ([#729](https://github.com/TimoSto/screenreader-speech-capture/issues/729))
@@ -1191,13 +1191,20 @@ only to explain: Playwright's server refuses a mismatch anyway. So the fixture s
 when it can't read the status (an older bridge it still works with would fail the schema), and never
 fails a connection that would have worked.
 
-## The enums of API answers are frozen
+## The answers of the API are frozen
 
 The DTO schemas list the values an answer may hold, and the client refuses another one
 (`INVALID_RESPONSE`), which ends a live feed. That is already so in a published client. So within a
 major API version no such list grows, and a field an answer has stays required; a field added to an
 existing answer is optional in its schema, with a default in the client, because an older bridge
-doesn't send it. `packages/shared/src/openapi/freeze.test.ts` pins both. Error codes and event types
+doesn't send it. A field also keeps its type and limits, in both directions: wider, and published
+clients refuse a newer bridge; narrower, and new clients refuse an older one.
+`packages/shared/src/openapi/freeze.test.ts` pins all of it, one line per field. A file snapshot was
+rejected: a `vitest -u` meant for [the client's](development.md#the-public-api-and-the---json-output-are-pinned)
+would accept the break. Answer arrays have no `maxItems`: a published client checks it, so the
+bridge could never return more. (Clients before 1.0.0 still check the 10000 of a capture.) The limits of `Config` answers are not
+pinned, so a setting's range can grow: the client doesn't read them, and the UI ships with the
+bridge. Error codes and event types
 stay open, because every client has handled unknown ones from the start. A more tolerant client was
 considered and not built: it wouldn't help the clients already published.
 
@@ -1316,7 +1323,7 @@ saw one. The [bridge marks input itself](../usage/native-input.md#markers-in-the
 covers every caller, and only the input queue can put the marker right before the input.
 
 They are plain `kind: "marker"` entries. A new `kind` would break released clients
-([frozen enums](#the-enums-of-api-answers-are-frozen)), and an extra field that tells them apart
+([frozen enums](#the-answers-of-the-api-are-frozen)), and an extra field that tells them apart
 wasn't worth its place in the contract: the `keys:`, `click:` and `focus:` prefixes keep them clear
 of a caller's labels. Marking is on by default, since the log is read after the fact, with
 `mark: false` per request for tests that send many keys.
@@ -1992,7 +1999,7 @@ browser.
 It went in one step, without stubs for the old fields, flags and targets: versions below 1.0.0 promised
 no compatibility ([from 1.0.0 on they do](../usage/compatibility.md)). So a client up to 0.16 can't read the status of such a bridge and must be updated
 with it, and a start script must drop `--no-mcp` and `--mcp-port`. The major API version stays 1, an
-exception to [the frozen answers](#the-enums-of-api-answers-are-frozen): the new client works with
+exception to [the frozen answers](#the-answers-of-the-api-are-frozen): the new client works with
 older bridges.
 
 ## Cancel is a dialog's last button

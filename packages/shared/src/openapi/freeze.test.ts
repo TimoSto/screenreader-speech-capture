@@ -1,12 +1,17 @@
 // What API v1 may no longer change in its answers (docs/usage/http-api.md#versioning). Bridge and
-// client are released separately, so a client meets newer and older bridges.
+// client are released separately, so a client meets newer and older bridges, and each checks what
+// the other sends.
 //
-// - An enum of an answer never gets another value: released clients refuse the answer.
+// - A field of an answer keeps its type, enum values and limits. Wider, and released clients refuse
+//   a newer bridge's answer; narrower, and new clients refuse an older bridge's.
 // - A field an answer already has stays required, and a field added to it is `v.optional` in its
 //   schema, with a default in the client: an older bridge doesn't send it. Only the schema of a
-//   new endpoint may require its fields; record them below.
+//   new endpoint may require its fields.
 //
-// If this test fails, change the schema, not the tables: they only grow with new schemas.
+// If this test fails, change the schema, not the table: it only grows with new lines. A new line
+// under a schema that is already there ends in `, optional`, and `WaitResult` gets no new variant.
+import { toJsonSchema } from '@valibot/to-json-schema';
+import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import * as contract from '../index.js';
 import { API_SCHEMAS } from '../schemas.js';
@@ -28,76 +33,207 @@ const REQUESTS = new Set([
 /** Error codes may grow: clients take any code (`AnyErrorBodySchema`). */
 const OPEN_ENUMS = new Set(['ErrorCode']);
 
-const FROZEN_ENUMS = {
-  'SpeechEntry.kind': ['speech', 'marker'],
-  'SpeechEntry.source': ['tcp', 'api'],
-  'SpeechEntry.level': ['info', 'error'],
-  'InputCapture.status': ['silent', 'no-speech', 'timeout'],
-  'Status.bridge.state': ['starting', 'ready', 'stopping'],
-  'Config.log.level': ['error', 'warn', 'info', 'debug'],
-  'ServiceStatus.state': ['stopped', 'starting', 'running', 'crashed', 'failed'],
-  'WaitResult(0).matched': [true],
-  'WaitResult(1).matched': [false],
-};
+/**
+ * The answers of the bridge's settings. Their limits may change: the client doesn't read them, and
+ * the UI ships with the bridge. Their types and enums are frozen like any other.
+ */
+const SETTINGS = new Set(['Config', 'ServiceConfig', 'AllowedHosts']);
 
-const SESSION = [
-  'client',
-  'endedAt',
-  'entries',
-  'firstSeq',
-  'id',
-  'lastSeq',
-  'name',
-  'run',
-  'startSeq',
-  'startedAt',
-];
-const AVAILABILITY = ['available', 'backend', 'reason'];
+const LIMITS = new Set([
+  'minimum',
+  'maximum',
+  'minLength',
+  'maxLength',
+  'minItems',
+  'maxItems',
+  'pattern',
+]);
 
-const FROZEN_REQUIRED = {
-  SpeechEntry: ['connectionId', 'kind', 'receivedAt', 'seq', 'source', 'text', 'voice'],
-  SpeechList: ['entries', 'hasMore', 'truncated'],
-  LatestMarker: ['marker'],
-  PositionEvent: [],
-  ClearEvent: [],
-  InputResult: [],
-  InputCapture: ['entries', 'omitted', 'startSeq', 'status', 'truncated'],
-  ForegroundWindow: ['pid', 'title'],
-  FocusedWindow: ['pid', 'title'],
-  WrongWindowDetails: ['expectedTarget', 'sentChords', 'totalChords'],
-  Session: SESSION,
-  StartSessionResponse: [...SESSION, 'replaced'].sort(),
-  EndSessionResponse: ['ended'],
-  SessionList: ['currentId', 'outsideEntries', 'sessions'],
-  Status: ['bridge', 'buffer', 'input', 'playwright', 'session', 'tcp'],
-  'Status.bridge': ['apiVersion', 'startedAt', 'state', 'version'],
-  'Status.tcp': ['connections', 'encoding', 'host', 'lastSpeechAt', 'listening', 'port'],
-  'Status.tcp.connections[]': ['connectedAt', 'id', 'voice'],
-  'Status.buffer': ['firstSeq', 'lastSeq', 'maxEntries', 'size'],
-  'Status.session': ['count', 'current'],
-  'Status.input': ['focus', 'native'],
-  'Status.input.native': AVAILABILITY,
-  'Status.input.focus': AVAILABILITY,
-  Config: ['buffer', 'http', 'log', 'playwright', 'tcp'],
-  'Config.tcp': ['encoding', 'host', 'maxLineBytes', 'port'],
-  'Config.http': ['allowedHosts', 'host', 'port'],
-  'Config.buffer': ['maxEntries'],
-  'Config.log': ['consoleSpeech', 'file', 'level'],
-  ConfigOverrides: ['overrides'],
-  InputAvailability: AVAILABILITY,
-  ServiceStatus: ['exitCode', 'lastError', 'port', 'restarts', 'state', 'version'],
-  ServiceConfig: ['enabled', 'port', 'version'],
-  ErrorBody: ['error'],
-  'ErrorBody.error': ['code', 'message'],
-  'WaitResult(0)': ['entry', 'matched'],
-  'WaitResult(1)': ['entries', 'matched', 'omitted'],
+/** Keywords that check nothing. */
+const PROSE = new Set(['$schema', 'description', 'examples', 'title', 'default']);
+
+/** Keywords with schemas of their own, which get their own lines. */
+const NESTED = new Set(['properties', 'required', 'items', 'anyOf', 'oneOf']);
+
+/** valibot's pattern of `isoTimestamp` (`schema-helpers.ts`). */
+const TIMESTAMP =
+  '/^\\d{4}-(?:0[1-9]|1[0-2])-(?:[12]\\d|0[1-9]|3[01])[T ](?:0\\d|1\\d|2[0-3])(?::[0-5]\\d){2}(?:\\.\\d{1,9})?(?:Z| ?[+-](?:0\\d|1\\d|2[0-3])(?::?[0-5]\\d)?)$/u';
+
+/** Every field of every answer, by its path. */
+const FROZEN: Record<string, string> = {
+  SpeechEntry: 'object',
+  'SpeechEntry.seq': 'integer minimum=1',
+  'SpeechEntry.kind': 'string enum=["speech","marker"]',
+  'SpeechEntry.text': 'string',
+  'SpeechEntry.receivedAt': 'string format="date-time"',
+  'SpeechEntry.source': 'string enum=["tcp","api"]',
+  'SpeechEntry.voice': 'string | null',
+  'SpeechEntry.connectionId': 'integer minimum=1 | null',
+  'SpeechEntry.sessionId': 'integer minimum=1 | null, optional',
+  'SpeechEntry.level': 'string enum=["info","error"], optional',
+  SpeechList: 'object',
+  'SpeechList.entries': 'array',
+  'SpeechList.entries[]': '-> SpeechEntry',
+  'SpeechList.truncated': 'boolean',
+  'SpeechList.hasMore': 'boolean',
+  PositionEvent: 'object',
+  ClearEvent: 'object',
+  'ClearEvent.sessionId': 'integer minimum=1 | null, optional',
+  LatestMarker: 'object',
+  'LatestMarker.marker': '-> SpeechEntry | null',
+  InputResult: 'object',
+  'InputResult.window': '-> ForegroundWindow | null, optional',
+  InputCapture: 'object',
+  'InputCapture.status': 'string enum=["silent","no-speech","timeout"]',
+  'InputCapture.startSeq': 'integer minimum=0',
+  'InputCapture.entries': 'array',
+  'InputCapture.entries[]': '-> SpeechEntry',
+  'InputCapture.omitted': 'integer minimum=0',
+  'InputCapture.truncated': 'boolean',
+  'InputCapture.window': '-> ForegroundWindow | null, optional',
+  ForegroundWindow: 'object',
+  'ForegroundWindow.title': 'string',
+  'ForegroundWindow.pid': 'integer minimum=1',
+  FocusedWindow: 'object',
+  'FocusedWindow.title': 'string',
+  'FocusedWindow.pid': 'integer minimum=1',
+  WrongWindowDetails: 'object',
+  'WrongWindowDetails.expectedTarget': 'string',
+  'WrongWindowDetails.sentChords': 'integer minimum=0',
+  'WrongWindowDetails.totalChords': 'integer minimum=1',
+  'WrongWindowDetails.window': '-> ForegroundWindow | null, optional',
+  Session: 'object',
+  'Session.id': 'integer minimum=1',
+  'Session.name': 'string',
+  'Session.run': 'string | null',
+  'Session.client': 'string | null',
+  'Session.startedAt': 'string format="date-time"',
+  'Session.endedAt': 'string format="date-time" | null',
+  'Session.startSeq': 'integer minimum=0',
+  'Session.firstSeq': 'integer minimum=1 | null',
+  'Session.lastSeq': 'integer minimum=1 | null',
+  'Session.entries': 'integer minimum=0',
+  'Session.errorMarkers': 'integer minimum=0, optional',
+  StartSessionResponse: 'object',
+  'StartSessionResponse.id': 'integer minimum=1',
+  'StartSessionResponse.name': 'string',
+  'StartSessionResponse.run': 'string | null',
+  'StartSessionResponse.client': 'string | null',
+  'StartSessionResponse.startedAt': 'string format="date-time"',
+  'StartSessionResponse.endedAt': 'string format="date-time" | null',
+  'StartSessionResponse.startSeq': 'integer minimum=0',
+  'StartSessionResponse.firstSeq': 'integer minimum=1 | null',
+  'StartSessionResponse.lastSeq': 'integer minimum=1 | null',
+  'StartSessionResponse.entries': 'integer minimum=0',
+  'StartSessionResponse.errorMarkers': 'integer minimum=0, optional',
+  'StartSessionResponse.replaced': '-> Session | null',
+  EndSessionResponse: 'object',
+  'EndSessionResponse.ended': '-> Session | null',
+  SessionList: 'object',
+  'SessionList.sessions': 'array',
+  'SessionList.sessions[]': '-> Session',
+  'SessionList.currentId': 'integer minimum=1 | null',
+  'SessionList.outsideEntries': 'integer minimum=0',
+  Status: 'object',
+  'Status.bridge': 'object',
+  'Status.bridge.version': 'string',
+  'Status.bridge.apiVersion': 'string',
+  'Status.bridge.state': 'string enum=["starting","ready","stopping"]',
+  'Status.bridge.startedAt': 'string format="date-time"',
+  'Status.tcp': 'object',
+  'Status.tcp.listening': 'boolean',
+  'Status.tcp.host': 'string',
+  'Status.tcp.port': 'integer minimum=0',
+  'Status.tcp.encoding': 'string',
+  'Status.tcp.connections': 'array',
+  'Status.tcp.connections[]': 'object',
+  'Status.tcp.connections[].id': 'integer minimum=1',
+  'Status.tcp.connections[].voice': 'string | null',
+  'Status.tcp.connections[].connectedAt': 'string format="date-time"',
+  'Status.tcp.lastSpeechAt': 'string format="date-time" | null',
+  'Status.buffer': 'object',
+  'Status.buffer.size': 'integer minimum=0',
+  'Status.buffer.maxEntries': 'integer minimum=1',
+  'Status.buffer.firstSeq': 'integer minimum=1 | null',
+  'Status.buffer.lastSeq': 'integer minimum=1 | null',
+  'Status.playwright': '-> ServiceStatus',
+  'Status.session': 'object',
+  'Status.session.current': '-> Session | null',
+  'Status.session.count': 'integer minimum=0',
+  'Status.input': 'object',
+  'Status.input.native': 'object',
+  'Status.input.native.available': 'boolean',
+  'Status.input.native.backend': 'string | null',
+  'Status.input.native.reason': 'string | null',
+  'Status.input.focus': 'object',
+  'Status.input.focus.available': 'boolean',
+  'Status.input.focus.backend': 'string | null',
+  'Status.input.focus.reason': 'string | null',
+  Config: 'object',
+  'Config.tcp': 'object',
+  'Config.tcp.host': 'string',
+  'Config.tcp.port': 'integer',
+  'Config.tcp.encoding': 'string',
+  'Config.tcp.maxLineBytes': 'integer',
+  'Config.http': 'object',
+  'Config.http.host': 'string',
+  'Config.http.port': 'integer',
+  'Config.http.allowedHosts': '-> AllowedHosts',
+  'Config.playwright': '-> ServiceConfig',
+  'Config.buffer': 'object',
+  'Config.buffer.maxEntries': 'integer',
+  'Config.log': 'object',
+  'Config.log.level': 'string enum=["error","warn","info","debug"]',
+  'Config.log.file': 'string | null',
+  'Config.log.consoleSpeech': 'boolean',
+  ConfigOverrides: 'object',
+  'ConfigOverrides.overrides': 'object propertyNames={"type":"string"}',
+  'ConfigOverrides.overrides.*': 'string',
+  InputAvailability: 'object',
+  'InputAvailability.available': 'boolean',
+  'InputAvailability.backend': 'string | null',
+  'InputAvailability.reason': 'string | null',
+  ServiceStatus: 'object',
+  'ServiceStatus.state': 'string enum=["stopped","starting","running","crashed","failed"]',
+  'ServiceStatus.version': 'string',
+  'ServiceStatus.port': 'integer minimum=0',
+  'ServiceStatus.restarts': 'integer minimum=0',
+  'ServiceStatus.exitCode': 'integer | null',
+  'ServiceStatus.lastError': 'string | null',
+  ServiceConfig: 'object',
+  'ServiceConfig.enabled': 'boolean',
+  'ServiceConfig.port': 'integer',
+  'ServiceConfig.version': 'string | null',
+  AllowedHosts: 'array',
+  'AllowedHosts[]': 'string',
+  ErrorBody: 'object',
+  'ErrorBody.error': 'object',
+  'ErrorBody.error.code': '-> ErrorCode',
+  'ErrorBody.error.message': 'string',
+  'ErrorBody.error.details': 'object propertyNames={"type":"string"}, optional',
+  'ErrorBody.error.details.*': 'anything',
+  WaitResult: 'oneOf',
+  'WaitResult(0)': 'object',
+  'WaitResult(0).matched': 'const=true',
+  'WaitResult(0).entry': '-> SpeechEntry',
+  'WaitResult(1)': 'object',
+  'WaitResult(1).matched': 'const=false',
+  'WaitResult(1).entries': 'array',
+  'WaitResult(1).entries[]': '-> SpeechEntry',
+  'WaitResult(1).omitted': 'integer minimum=0',
+  AnyErrorBody: 'object',
+  'AnyErrorBody.error': 'object',
+  'AnyErrorBody.error.code': 'string',
+  'AnyErrorBody.error.message': 'string',
+  'AnyErrorBody.error.details': 'object propertyNames={"type":"string"}, optional',
+  'AnyErrorBody.error.details.*': 'anything',
 };
 
 /** The parts of a JSON Schema the walk looks at. */
 interface Node {
+  [keyword: string]: unknown;
   $ref?: string;
-  enum?: unknown[];
-  const?: unknown;
+  type?: string;
   required?: string[];
   properties?: Record<string, Node>;
   items?: Node;
@@ -106,28 +242,57 @@ interface Node {
   oneOf?: Node[];
 }
 
-/** The enums and required fields of the answer schemas, by their path. */
-function answers() {
-  const enums: Record<string, unknown[]> = {};
-  const required: Record<string, string[]> = {};
-  const walk = (node: Node, path: string): void => {
-    // A referenced schema is walked under its own name.
-    if (node.$ref !== undefined) return;
-    const values = node.enum ?? ('const' in node ? [node.const] : undefined);
-    if (values !== undefined) enums[path] = values;
-    if (node.required !== undefined) required[path] = [...node.required].sort();
-    for (const [name, inner] of Object.entries(node.properties ?? {})) {
-      walk(inner, `${path}.${name}`);
-    }
-    if (node.items) walk(node.items, `${path}[]`);
-    if (typeof node.additionalProperties === 'object') walk(node.additionalProperties, `${path}.*`);
-    for (const inner of node.anyOf ?? []) walk(inner, path);
-    node.oneOf?.forEach((inner, i) => walk(inner, `${path}(${i})`));
+/** A schema's checks as one line. An unknown keyword shows up rather than being left out. */
+function line(node: Node, limits: boolean): string {
+  if (node.$ref !== undefined) return `-> ${node.$ref.replace('#/components/schemas/', '')}`;
+  if (node.anyOf) return node.anyOf.map((inner) => line(inner, limits)).join(' | ');
+  const rest = Object.entries(node)
+    .filter(([key]) => key !== 'type' && !PROSE.has(key) && !NESTED.has(key))
+    .filter(([key]) => limits || !LIMITS.has(key))
+    // A schema for the other keys gets its own line.
+    .filter(
+      ([key]) => key !== 'additionalProperties' || typeof node.additionalProperties !== 'object',
+    )
+    .map(([key, value]) => `${key}=${JSON.stringify(value)}`);
+  const words = [...(node.type ? [node.type] : []), ...(node.oneOf ? ['oneOf'] : []), ...rest];
+  return words.join(' ') || 'anything';
+}
+
+/** A line per field of the answer schemas. */
+function answers(): Record<string, string> {
+  const lines: Record<string, string> = {};
+  const schemas = {
+    ...componentSchemas(),
+    // What the client and the UI read an error with: any code.
+    AnyErrorBody: toJsonSchema(contract.AnyErrorBodySchema),
   };
-  for (const [name, schema] of Object.entries(componentSchemas())) {
-    if (!REQUESTS.has(name) && !OPEN_ENUMS.has(name)) walk(schema as Node, name);
+  for (const [name, schema] of Object.entries(schemas)) {
+    if (REQUESTS.has(name) || OPEN_ENUMS.has(name)) continue;
+    const limits = !SETTINGS.has(name);
+    const walk = (node: Node, path: string): void => {
+      for (const [field, inner] of Object.entries(node.properties ?? {})) {
+        const optional = node.required?.includes(field) ? '' : ', optional';
+        lines[`${path}.${field}`] = line(inner, limits) + optional;
+        walk(inner, `${path}.${field}`);
+      }
+      if (node.items) {
+        lines[`${path}[]`] = line(node.items, limits);
+        walk(node.items, `${path}[]`);
+      }
+      if (typeof node.additionalProperties === 'object') {
+        lines[`${path}.*`] = line(node.additionalProperties, limits);
+        walk(node.additionalProperties, `${path}.*`);
+      }
+      for (const inner of node.anyOf ?? []) walk(inner, path);
+      node.oneOf?.forEach((inner, i) => {
+        lines[`${path}(${i})`] = line(inner, limits);
+        walk(inner, `${path}(${i})`);
+      });
+    };
+    lines[name] = line(schema as Node, limits);
+    walk(schema as Node, name);
   }
-  return { enums, required };
+  return lines;
 }
 
 /** Every `key` anywhere in `value`. */
@@ -152,12 +317,21 @@ const responses = [
 ];
 
 describe('the frozen answers of API v1', () => {
-  it('have no new or missing enum values', () => {
-    expect(answers().enums).toEqual(FROZEN_ENUMS);
+  it('keep the type, limits and presence of every field', () => {
+    expect(answers()).toEqual(FROZEN);
   });
 
-  it('require the same fields as before', () => {
-    expect(answers().required).toEqual(FROZEN_REQUIRED);
+  // The table leaves out `v.check` (`ignoreActions` in `generate.ts`), so no answer may have one.
+  it('have no rule the table cannot show', () => {
+    for (const [name, schema] of Object.entries(API_SCHEMAS)) {
+      if (REQUESTS.has(name) || SETTINGS.has(name)) continue;
+      expect(() => toJsonSchema(schema), name).not.toThrow();
+    }
+  });
+
+  // JSON Schema only says `date-time`; what valibot takes for one can change with its version.
+  it('read a timestamp as before', () => {
+    expect(String(v.isoTimestamp().requirement)).toBe(TIMESTAMP);
   });
 
   it("don't use a request schema, which would escape the checks above", () => {
