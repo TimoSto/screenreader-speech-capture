@@ -16,7 +16,7 @@ They run with NVDA and JAWS.
 1. Point them at the bridge: copy `.env.example` to `.env.local` (gitignored) and set the VM's
    address. `playwright.config.ts` loads it; `SR_SPEECH_URL` set in the shell wins, and without
    either the client uses its [stored URL](../../docs/usage/client.md#bridge-url).
-2. With Git, Node.js ≥ 24.9 and [pnpm](https://pnpm.io/installation), from a clone of this
+2. With Git, Node.js ≥ 24.13.1 and [pnpm](https://pnpm.io/installation), from a clone of this
    repository (the example uses the built client, so build it after every change to it):
 
    ```bash

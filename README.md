@@ -132,12 +132,12 @@ flowchart LR
 ## Requirements
 
 - **The screen reader's machine:** Windows 10 or 11 (usually a VM) with
-  [NVDA](https://www.nvaccess.org/download/) (free) or JAWS, Node.js ≥ 24.9 and an interactive,
+  [NVDA](https://www.nvaccess.org/download/) (free) or JAWS, Node.js ≥ 24.13.1 and an interactive,
   unlocked desktop session. You need administrator rights to register the voice and open the
   firewall, and internet access on the first start, which downloads Playwright and Chromium (a few
   hundred MB each). All of it: [VM setup](docs/usage/vm-setup.md#requirements).
 - **No Windows at hand?** [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).
-- **Where tests or agents run:** any OS with Node.js ≥ 24.9 that can reach the VM's port 5151.
+- **Where tests or agents run:** any OS with Node.js ≥ 24.13.1 that can reach the VM's port 5151.
 - **CI Setup:** If you intend to run the tests in CI, you must ensure the screen reader's machine has a visual login session. 
 
 ## Quick start
@@ -147,10 +147,10 @@ nothing else; tests and agents usually run on a second machine (any OS).
 
 ### Set up the Windows VM
 
-1. **Install Node.js ≥ 24.9**. Open a **new** PowerShell window, allow `npm` scripts to run ([why & alternatives](docs/usage/vm-setup.md#nodejs-in-powershell)), and verify the version:
+1. **Install Node.js ≥ 24.13.1**. Open a **new** PowerShell window, allow `npm` scripts to run ([why & alternatives](docs/usage/vm-setup.md#nodejs-in-powershell)), and verify the version:
    ```powershell
    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-   node -v   # v24.9.0 or newer
+   node -v   # v24.13.1 or newer
    ```
 
 2. **Run the setup script:** Use the [automated setup script](docs/usage/vm-setup.md#setup-script) to register the `sscEnglish` and `sscGerman` socket voices, configure the firewall for port `5151`, and install the bridge.

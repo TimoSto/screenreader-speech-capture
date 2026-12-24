@@ -16,7 +16,7 @@ screenreader-speech-capture-bridge
 Pin the version and install globally rather than using `npx`, which picks up new versions on every
 start. If PowerShell says that running scripts is disabled, see
 [Node.js in PowerShell](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/vm-setup.md#nodejs-in-powershell).
-It needs Node.js ≥ 24.9, the [socket voice](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/vm-setup.md#socket-voice-setup)
+It needs Node.js ≥ 24.13.1, the [socket voice](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/vm-setup.md#socket-voice-setup)
 selected in NVDA or JAWS, and internet access on the first start (it installs Playwright and Chromium).
 Follow the [setup checklist](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/vm-setup.md#checklist).
 

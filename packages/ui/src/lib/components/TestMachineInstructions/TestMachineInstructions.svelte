@@ -57,7 +57,7 @@
     <p>This machine already reaches the bridge, so the firewall lets it through.</p>
   {/if}
 
-  <p>On the test machine (Node 24.9 or newer), store the bridge's address and check it:</p>
+  <p>On the test machine (Node 24.13.1 or newer), store the bridge's address and check it:</p>
   <CommandBlock label="the client commands" text={clientCommands(address.url)} {onCopy} />
   {#if address.placeholder}
     <p>

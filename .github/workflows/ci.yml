@@ -140,7 +140,7 @@ jobs:
   # The bridge accepts older Node versions than the tooling needs: builds with the repository's
   # Node, then tests it on the oldest version its `engines` accepts.
   bridge-floor:
-    name: Bridge on Node 24.9
+    name: Bridge on Node 24.13.1
     needs: build
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
@@ -158,7 +158,7 @@ jobs:
           path: packages/bridge/dist
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '24.9.0'
+          node-version: '24.13.1'
           package-manager-cache: false
       - run: pnpm test --project bridge --project shared
       - run: pnpm e2e:api
@@ -305,7 +305,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['24.9.0', '24']
+        node: ['24.13.1', '24']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6

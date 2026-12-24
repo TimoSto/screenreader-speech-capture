@@ -18,7 +18,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=24.9"
+    "node": ">=24.13.1"
   },
   "bin": {
     "screenreader-speech-capture-bridge": "./dist/cli.mjs"
