@@ -345,7 +345,7 @@ address: for a dev server on your machine, see
 **Another agent?** It can use the same CLI, with the Playwright CLI, without the skills: [Agent setup](docs/usage/agents.md#setup)
 and [Agent loop](docs/usage/agents.md#agent-loop). More: [Agent skills](docs/usage/agents.md#agent-skills).
 
-> The skills are still under development and might change.
+> The skills' names, arguments and the CLI they call follow semver; their wording and the reports they write may change in any release ([Compatibility promise](docs/usage/compatibility.md#the-agent-skills)).
 
 ## Documentation
 

@@ -205,6 +205,7 @@ status.
 
 ## Versioning
 
+- What the versions promise, for the API and everything else: [Compatibility promise](compatibility.md). The exceptions below happened before 1.0.0 and stop there.
 - All paths start with **`/api/v1`**. A breaking change to the API gets a new prefix (`/api/v2`).
   For a while, the bridge serves both.
 - `GET /api/v1/status` returns `bridge.version` (the package version) and `bridge.apiVersion`
