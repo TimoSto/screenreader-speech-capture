@@ -159,7 +159,7 @@ test('without sessions, the empty text is read and "Records outside sessions" ca
 test('the list is one tab stop: Tab and Shift+Tab from an option leave it', async ({
   page,
   bridge,
-  screenReader: { speech, recordKeys, walkTo, keys },
+  screenReader: { speech, recordKeys, walkTo, expectWalk, keys },
 }) => {
   await fillBridge(bridge);
   await openAndListen(page, speech);
@@ -167,19 +167,29 @@ test('the list is one tab stop: Tab and Shift+Tab from an option leave it', asyn
   const selected = sessionsList(page).getByRole('option', { selected: true });
   await expect(selected).toBeFocused();
 
-  // Forward: past the other options, to the log's first control.
-  const forward = await recordKeys(pageKeys.tab);
-  expect(forward).not.toSay({ words: 'Session to show' });
-  await expect(page.getByRole('button', { name: 'Add marker' })).toBeFocused();
-
-  // Back to the selected option, and on to the button before the list.
-  const back = await recordKeys(pageKeys.shiftTab);
-  expect(back).toSay({ words: 'Session to show' });
-  await expect(selected).toBeFocused();
-  const before = await recordKeys(pageKeys.shiftTab);
-  expect(before).toSay({ words: 'End session' });
-  expect(before).not.toSay({ words: 'Session to show' });
-  await expect(page.getByRole('button', { name: /^End session #\d+$/ })).toBeFocused();
+  // Forward past the other options to the log's first control; back to the selected option, and on
+  // to the button before the list.
+  const list = { words: 'Session to show' };
+  await expectWalk(pageKeys.tab, [
+    {
+      sayNot: list,
+      label: 'forward out of the list',
+      check: () => expect(page.getByRole('button', { name: 'Add marker' })).toBeFocused(),
+    },
+    {
+      key: pageKeys.shiftTab,
+      say: list,
+      label: 'back to the selected option',
+      check: () => expect(selected).toBeFocused(),
+    },
+    {
+      key: pageKeys.shiftTab,
+      say: { words: 'End session' },
+      sayNot: list,
+      label: 'back out of the list',
+      check: () => expect(page.getByRole('button', { name: /^End session #\d+$/ })).toBeFocused(),
+    },
+  ]);
 });
 
 test('in browse mode the list reads its selected option', async ({

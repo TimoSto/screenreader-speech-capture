@@ -47,7 +47,7 @@ function heardUntil(page: Page, speech: SpeechRecorder, action: () => unknown, s
 
 stubbedTest(
   'Listen, Send Insert+T and Stop say whether they are available, and keep the focus',
-  async ({ page, screenReader: { speech, recordKeys, walkTo, keys } }) => {
+  async ({ page, screenReader: { speech, recordKeys, walkTo, expectWalk, keys } }) => {
     await openAndListen(page, speech, PATH);
     const listen = button(page, 'Listen');
     const stop = button(page, 'Stop');
@@ -55,24 +55,26 @@ stubbedTest(
     const first = await tabToListen({ recordKeys, walkTo, keys });
     expect(first).toSay({ words: 'Listen' });
     expect(first).not.toSay(STATE.unavailable);
-    const send = await recordKeys(pageKeys.tab);
-    expect(send).toSay(SEND);
-    expect(send).not.toSay(STATE.unavailable);
-    const stopped = await recordKeys(pageKeys.tab);
-    expect(stopped).toSay([{ words: 'Stop' }, STATE.unavailable]);
+    await expectWalk(pageKeys.tab, [
+      { say: SEND, sayNot: STATE.unavailable, label: 'Send, available' },
+      { say: [{ words: 'Stop' }, STATE.unavailable], label: 'Stop, unavailable' },
+      { key: pageKeys.shiftTab, label: 'back to Send' },
+      {
+        key: pageKeys.shiftTab,
+        label: 'back to Listen',
+        check: () => expect(listen).toBeFocused(),
+      },
+    ]);
 
-    // Listening: Listen and Send are unavailable, Stop is available, and the focus stays.
-    await recordKeys(pageKeys.shiftTab);
-    await recordKeys(pageKeys.shiftTab);
-    await expect(listen).toBeFocused();
+    // Listening: Listen and Send are unavailable, Stop is available, and the focus stays. The
+    // Enter stays out of the walks: on the stub, what it announces may come after the recording.
     await recordKeys(pageKeys.enter);
     await expect(status(page, 'Listening.')).toBeVisible();
     await expect(listen).toBeFocused();
-    const busySend = await recordKeys(pageKeys.tab);
-    expect(busySend).toSay([SEND, STATE.unavailable]);
-    const busyStop = await recordKeys(pageKeys.tab);
-    expect(busyStop).toSay({ words: 'Stop' });
-    expect(busyStop).not.toSay(STATE.unavailable);
+    await expectWalk(pageKeys.tab, [
+      { say: [SEND, STATE.unavailable], label: 'Send, unavailable while listening' },
+      { say: { words: 'Stop' }, sayNot: STATE.unavailable, label: 'Stop, available' },
+    ]);
 
     // Stop: the focus stays on it, now unavailable again.
     await recordKeys(pageKeys.enter);
