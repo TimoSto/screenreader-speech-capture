@@ -190,7 +190,7 @@ On the machine that runs the tests:
    It prints the bridge's state once its first start is done:
 
    ```text
-   bridge     0.1.0 (API 1.33), ready
+   bridge     1.0.0 (API 1.42), ready
    tcp        127.0.0.1:4449 listening, 1 voice connection, windows-1252, last speech 2026-12-02T09:14:03.120Z
    buffer     4 of 10000 entries (seq 1796235127159-1796235127162)
    session    none current, 0 in the buffer
@@ -284,7 +284,7 @@ skills start a session of their own, and the page follows it. Don't start a sess
 
 ![The web UI's Monitor page: a session with four captured phrases and their times](docs/usage/images/web-ui-monitor.png)
 
-Search, export and sending keys from the UI are planned ([M5](docs/ROADMAP.md#m5-web-ui-)).
+Search, export and sending keys from the UI are planned ([Later](docs/ROADMAP.md#later)).
 More: [Web UI](docs/usage/web-ui.md).
 
 ### AI agents

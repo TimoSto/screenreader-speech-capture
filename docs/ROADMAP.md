@@ -111,6 +111,8 @@ GitHub issues. This file only tracks milestones.
 
 ### M6 Agents 🚧
 
+The open items come after 1.0.0.
+
 - [x] Agent skill (`SKILL.md`, in `packages/client/skills/`; tried once on a VM with
       NVDA)
 - [x] Claude Code plugin for the skill (`.claude-plugin/` marketplace in the repo)
@@ -128,6 +130,8 @@ GitHub issues. This file only tracks milestones.
 - [x] Dossiers for platforms: workflows across apps ([App dossiers](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md#workflows-across-apps))
 - [ ] `install-skill` command (ship the skill in the npm package and copy it into `.claude/skills`)
 - [ ] Subagent definitions (for example `a11y-screenreader-tester`)
+- [ ] The skills' settings in the client's config file, approvals included, and pruning of old reports
+      ([App dossiers](usage/dossiers.md#what-stays-local))
 
 ### M7 Distribution ✅
 
@@ -144,7 +148,7 @@ GitHub issues. This file only tracks milestones.
 ### M8 Own SAPI voice (Rust) ⬜
 
 Replaces the third-party C++ [`text-to-socket-engine`](usage/vm-setup.md#socket-voice-setup) with our
-own SAPI 5 voice written in Rust.
+own SAPI 5 voice written in Rust. It comes after 1.0.0.
 
 - [ ] SAPI 5 TTS engine as a COM DLL (`ISpTTSEngine`, `ISpObjectWithToken`), 32-bit and 64-bit
       builds
@@ -432,21 +436,23 @@ Steps:
 - [ ] Optional persistent storage (for example SQLite), so sessions survive a bridge restart
 - [ ] Maybe: detect the VM's ANSI code page from the registry (`tcp.encoding=auto`), so VMs with
   another code page or the "Use Unicode UTF-8" setting work without `--tcp-encoding`
+- [ ] [Web UI](usage/web-ui.md): actions panel (keys, presets, click, recent actions, delayed send).
+  Open: does the delayed send live in the UI, or in the API (`delayMs` on `/input/keys`, so a
+  person can switch to the browser window first, also from the CLI)?
+- [ ] Web UI: status panel; TCP state, native input and current session in the header
+- [ ] Web UI: search / filter, copy / export, the gap between entries and a voice badge in the log
+- [ ] Web UI: group sessions by `run`, an "All" entry
+- [ ] Web UI: state of the Playwright server on the Settings page
+- [ ] Web UI: a context pane on every page that collapses on narrow screens
+- [ ] Web UI: a setting that turns announcements of new log rows on
 
 ## Open questions
 
-- **Delayed send:** does the UI's delayed send live in the UI, or in the API (`delayMs` on
-  `/input/keys`, so a person can switch to the browser window first, also from the CLI)?
-- **Screen reader key:** `Insert` works as a held modifier through robotjs with NVDA. Does
-  `CapsLock`, and does JAWS see `Insert+T`? Check on a real VM in the M7 smoke test.
-- **Foreground lock:** does the Alt tap / `AttachThreadInput` sequence of `POST /input/focus` bring
-  the browser forward reliably on Windows 10/11 with NVDA and JAWS running? Check on the VM (M7).
 - **Default versions:** `DEFAULT_PLAYWRIGHT_VERSION` (1.66.1) is pinned.
-  Still open: how often to update it.
+  Still open: how often to update it. A new minor version of it is a fix
+  ([Compatibility promise](usage/compatibility.md#not-covered)).
 - **Windows job object:** tie the child services to the bridge's process, so a hard kill of the
   bridge ends them too (see [Shutdown](usage/operations.md#shutdown)).
 - **JAWS in CI:** license the VM, or reset a snapshot before each run (demo mode stops after 40 minutes)?
 - **Own voice encoding:** should the Rust voice (M8) send UTF-8 instead of the ANSI code page, so
   `tcp.encoding` no longer depends on the VM? That needs a new `tcp.format` or a header flag.
-- **NVDA bitness:** newer NVDA versions may run as 64-bit. Check that the 64-bit voice registration
-  covers it.
