@@ -31,6 +31,9 @@ import { tabToListen } from './harness/setup.js';
 import { button, dialog, status } from './harness/ui.js';
 import { pageKeys } from './harness/page-keys.js';
 
+// Whole tasks press many keys, and each waits for the screen reader to fall quiet.
+test.describe.configure({ timeout: 240_000 });
+
 stubbedTest(
   'first setup: find what is missing on the check, follow its help, run the speech test',
   async ({ page, stub, screenReader: { speech, recordKeys, walkKeys, walkTo, keys } }) => {

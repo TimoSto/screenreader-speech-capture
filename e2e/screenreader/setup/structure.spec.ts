@@ -122,7 +122,7 @@ const instructions: PageStructure = {
   path: 'setup/instructions',
   name: 'Setup instructions',
   heading: 'Setup',
-  landmarks: ['Setup', 'Socket voice', 'Screen reader', 'Test machine'],
+  landmarks: ['Setup', 'Socket voice', 'Screen reader', 'Test machine', 'Update the bridge'],
   sections: [
     { name: 'Socket voice', level: 2 },
     { name: 'Screen reader', level: 2 },
@@ -131,6 +131,7 @@ const instructions: PageStructure = {
     { name: 'Test machine', level: 2 },
     { name: 'Playwright tests', level: 3 },
     { name: 'AI agents', level: 3 },
+    { name: 'Update the bridge', level: 2 },
   ],
   // The commands hold the bridge's ports and the UI's address, and are spoken with the names of
   // their symbols: only words of them are listed.
@@ -193,7 +194,23 @@ const instructions: PageStructure = {
     'Turn on the Playwright server in Settings',
     'Set up the tests with the test client',
     'AI agents',
+    "On the agent's machine, install the CLI globally (the agent skills need it) and store the address",
+    'config set url',
+    'Copy the agent CLI commands',
+    'Install the agent skills as a Claude Code plugin, then restart the session',
+    'The plugin installs neither the CLI nor Playwright',
+    'claude plugin marketplace add',
+    'Copy the skills commands',
+    'What the skills do',
     'How agents use the bridge',
+    'Update the bridge',
+    "On the bridge's machine, stop the bridge (close its window), install the newest version, and start it again",
+    'The settings, the socket voice and the firewall rule stay as they are',
+    'bridge at latest',
+    'Copy the update command',
+    'A new version can bring a new Playwright version',
+    "If the one under Test machine changed, install it again in the test projects and on the agents' machines",
+    'Updating the bridge',
   ],
   // The Playwright server is off on the bridge under test, so it has a link to Settings.
   tabStops: [
@@ -210,7 +227,12 @@ const instructions: PageStructure = {
     { role: 'button', name: 'Copy the client commands' },
     { role: 'link', name: 'Turn on the Playwright server in Settings.' },
     { role: 'link', name: 'Set up the tests with the test client' },
+    { role: 'button', name: 'Copy the agent CLI commands' },
+    { role: 'button', name: 'Copy the skills commands' },
+    { role: 'link', name: 'What the skills do' },
     { role: 'link', name: 'How agents use the bridge' },
+    { role: 'button', name: 'Copy the update command' },
+    { role: 'link', name: 'Updating the bridge' },
   ],
   // The rail's Setup link goes to the Check page: not "same page" here.
   elements: {
@@ -227,12 +249,17 @@ const instructions: PageStructure = {
       { name: 'Screen reader licensing' },
       { name: 'Turn on the Playwright server in Settings.' },
       { name: 'Set up the tests with the test client' },
+      { name: 'What the skills do' },
       { name: 'How agents use the bridge' },
+      { name: 'Updating the bridge' },
     ],
     buttons: [
       { name: 'Copy the install commands' },
       { name: 'Copy the voice commands' },
       { name: 'Copy the client commands' },
+      { name: 'Copy the agent CLI commands' },
+      { name: 'Copy the skills commands' },
+      { name: 'Copy the update command' },
     ],
   },
 };
