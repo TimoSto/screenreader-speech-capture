@@ -7,6 +7,7 @@ import {
   clientCommands,
   firewallCommand,
   INSTALL_VOICE,
+  UPDATE_BRIDGE,
   VOICE_VERSION,
   listensOnLoopbackOnly,
   SKILL_COMMANDS,
@@ -189,6 +190,7 @@ describe('the commands in vm-setup.md', () => {
     ['German voice', voiceSetup({ host: '127.0.0.1', port: 5000 }).voices[1].commands],
     ['remove-voice', voiceSetup({ host: '127.0.0.1', port: 5000 }).removeDefault],
     ['firewall', firewallCommand(5151)],
+    ['update', UPDATE_BRIDGE],
   ])('has the %s command as the page shows it', (_name, command) => {
     expect(docs).toContain(command);
   });

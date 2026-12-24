@@ -330,6 +330,8 @@ one-off topics are links to the docs.
   `<vm-ip>` to fill in only remains while the host is unknown. Opened on
   the VM, the page also shows the [firewall](vm-setup.md#firewall) command, with the test machine's
   address to fill in, and it warns when `http.host` keeps other machines out.
+- **Update the bridge:** the command that [updates it](vm-setup.md#updating-the-bridge) to the newest
+  version.
 
 ## Accessibility of the UI itself
 
