@@ -10,7 +10,7 @@ Workflow: <dossier app/workflow file read, or "none: order not checked against a
 Count of likely issues and of things worth a listen.>
 
 ## What this can't judge
-This judges the text of what was said, not how it sounded. Timing, pauses, speed, pitch, the voice,
+Written by an AI model. It doesn't stand for the experience of blind people. This judges the text of what was said, not how it sounded. Timing, pauses, speed, pitch, the voice,
 pronunciation, language switches and how it feels need a person listening to the run. <Add what this
 run left open, e.g. "action 4 was silent: was it late or missing?".>
 
