@@ -51,13 +51,12 @@ test("the rail's links say their name and which one is current; arrow keys move 
   screenReader: { speech, recordKeys, expectWalk, keys },
 }) => {
   await openAndListen(page, speech, './');
+  // As `saysLink` checks a press outside a walk.
   const link = (name: string, current = false) => ({
-    say: null,
+    say: [{ words: name }, ...(current ? [STATE.current] : [])],
+    sayNot: current ? [] : [STATE.current],
     label: name,
-    check: async (step: Recording) => {
-      saysLink(step, name, current);
-      await isFocused(railLink(page, name), current);
-    },
+    check: () => isFocused(railLink(page, name), current),
   });
 
   // From the link of the page shown, which a script focuses: the screen reader says it like a Tab.

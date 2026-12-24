@@ -130,10 +130,19 @@ test('asserts a walk', async ({ page, screenReader: { expectWalk } }) => {
       { say: /Email/, check: () => expect(page.getByLabel('Email')).toBeFocused() },
       { say: ['Password', /protected/], label: 'Password', note: 'Masked field.' },
       { say: null },
+      { sayNot: [/unavailable/, { words: 'Help' }] },
+      { key: 'Shift+Tab', say: 'Password', sayNot: 'Email' },
     ],
     { quietFor: 500 },
   );
   expect(steps.map((step) => step.text)).toBeDefined();
+  expect(await expectWalk('Tab', [])).toEqual([]);
+  try {
+    await expectWalk('Tab', [{ sayNot: 'Sign in' }]);
+  } catch (error) {
+    if (error instanceof KeyWalkError) expect(error.unwanted).toEqual(['Sign in']);
+    throw error;
+  }
 });
 
 test('asserts what was said', async ({ screenReader: { speech, recordKeys, walkKeys } }) => {

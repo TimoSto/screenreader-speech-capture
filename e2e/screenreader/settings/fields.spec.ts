@@ -103,24 +103,26 @@ test('a list opens, reads its options and takes a choice with the keyboard', asy
 
 test('Save and Revert say their section, and that they are unavailable until something changed', async ({
   page,
-  screenReader: { speech, recordKeys, walkTo, keys },
+  screenReader: { speech, recordKeys, walkTo, expectWalk, keys },
 }) => {
   await openAndListen(page, speech, PATH);
   await tabTo({ recordKeys, walkTo, keys }, { words: 'Speech buffer size' });
 
-  const save = await recordKeys(pageKeys.tab);
-  expect(save).toSay([{ words: 'Save speech capture settings' }, STATE.unavailable]);
-  const revert = await recordKeys(pageKeys.tab);
-  expect(revert).toSay([{ words: 'Revert speech capture settings' }, STATE.unavailable]);
+  await expectWalk(pageKeys.tab, [
+    { say: [{ words: 'Save speech capture settings' }, STATE.unavailable], label: 'Save' },
+    { say: [{ words: 'Revert speech capture settings' }, STATE.unavailable], label: 'Revert' },
+  ]);
 
   // Changed through the browser, which focuses the field: typing isn't what is tested.
   await speech.record(() => bufferField(page).fill('500'));
-  const available = await recordKeys(pageKeys.tab);
-  expect(available).toSay({ words: 'Save speech capture settings' });
-  expect(available).not.toSay(STATE.unavailable);
-  const again = await recordKeys(pageKeys.tab);
-  expect(again).toSay({ words: 'Revert speech capture settings' });
-  expect(again).not.toSay(STATE.unavailable);
+  await expectWalk(pageKeys.tab, [
+    { say: { words: 'Save speech capture settings' }, sayNot: STATE.unavailable, label: 'Save' },
+    {
+      say: { words: 'Revert speech capture settings' },
+      sayNot: STATE.unavailable,
+      label: 'Revert',
+    },
+  ]);
 });
 
 // A save announces Saved, with the restart note when one is needed, every time; the focus stays.
