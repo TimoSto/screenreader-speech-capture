@@ -46,6 +46,58 @@ const iconName = (name: string): RegExp =>
  */
 const LEAVING = /^(?:\s*out of (?:list|region|grouping|tool bar|table))+\s*$/i;
 
+/**
+ * What JAWS adds around a container: the end of one ("list end", "Pages navigation region end",
+ * "tool bar end"), with the container's name before it when it has one. Not texts of the page.
+ * From a transcript of JAWS on the VM, not yet checked against a second recording.
+ */
+const END_WORDS =
+  '(?:main\\s+region|navigation\\s+region|region|list|tool\\s*bar|table|note|grouping)\\s+end\\b';
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const words = (text: string): string => text.trim().split(/\s+/).map(escapeRegExp).join('\\s+');
+
+/** What a reading is reviewed with besides the texts of the page. */
+export interface ReadingContext {
+  /** The first part of the page's title: JAWS reads the title when say all starts. */
+  readonly title?: string;
+  /** The names of the landmarks in the main area: JAWS says "Sessions region" on entering one. */
+  readonly landmarks?: readonly string[];
+}
+
+/**
+ * `utterances` without the screen reader's own words that aren't a text of the page: the title JAWS
+ * reads first, the ends of containers, and the name of a landmark on entering it. NVDA says none of
+ * them in say all, so for its recordings nothing changes.
+ */
+function withoutContainerWords(
+  utterances: readonly string[],
+  { title, landmarks = [] }: ReadingContext,
+): string[] {
+  const names = ['Pages', ...landmarks].map(words).join('|');
+  const ends = new RegExp(`(?:(?:${names})\\s+)?${END_WORDS}`, 'gi');
+  const entering =
+    landmarks.length === 0
+      ? null
+      : new RegExp(
+          `(?<![\\w-])(?:${landmarks.map(words).join('|')})\\s+region\\b(?!\\s+end)`,
+          'gi',
+        );
+  const titled =
+    title === undefined ? null : new RegExp(`^\\s*${words(title)}\\W+Speech Capture\\b`, 'i');
+  let first = true;
+  return utterances.map((utterance) => {
+    let text = utterance;
+    if (first && text.trim() !== '') {
+      first = false;
+      if (titled !== null) text = text.replace(titled, '');
+    }
+    text = text.replace(ends, ' ');
+    if (entering !== null) text = text.replace(entering, ' ');
+    return /^\s*end\s*$/i.test(text) ? '' : text;
+  });
+}
+
 /** The number of an ordered list's item, which NVDA may read on a line of its own ("2."). */
 const LIST_NUMBER = /(?<![\w.])\d+\.(?!\w)/g;
 
@@ -76,7 +128,12 @@ function around(text: string, span: Span): string {
  *   leaves containers. An utterance of role and state words alone is an element with nothing to
  *   say ("radio button  not checked", "link").
  */
-export function reviewReading(utterances: readonly string[], reading: readonly string[]): string[] {
+export function reviewReading(
+  said: readonly string[],
+  reading: readonly string[],
+  context: ReadingContext = {},
+): string[] {
+  const utterances = withoutContainerWords(said, context);
   const problems: string[] = [];
   // One text, with one space between utterances, so that a text can span two of them.
   const parts: (Span & { text: string })[] = [];

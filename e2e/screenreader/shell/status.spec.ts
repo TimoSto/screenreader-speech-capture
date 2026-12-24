@@ -4,7 +4,13 @@ import type { ServiceStatusDto } from '@screenreader-speech-capture/shared';
 import type { Page } from '@playwright/test';
 import type { ScreenReader, SpeechRecorder } from '@screenreader-speech-capture/client/playwright';
 import type { StubBridge } from '../../support/stub-bridge.js';
-import { expect, openAndListen, PAGE_LOAD, stubbedTest as test } from '../harness/fixtures.js';
+import {
+  expect,
+  openAndListen,
+  PAGE_LOAD,
+  stubbedTest as test,
+  openAndRead,
+} from '../harness/fixtures.js';
 import { railLink } from '../harness/shell.js';
 import { pageKeys } from '../harness/page-keys.js';
 
@@ -51,11 +57,12 @@ test('each chip is read once, with name, version and state', async ({
 test('while all is well, loading and changing pages say nothing about the status', async ({
   page,
   stub,
-  screenReader: { speech, recordKeys },
+  screenReader: { speech, recordKeys, keys },
 }) => {
   const chips = services(stub, 'running');
   // Loading reads the page, chips included: each once, and nothing more of the status.
-  const loaded = await openAndListen(page, speech, './');
+  // Say all, not the reading after loading: JAWS doesn't read the page by itself.
+  const loaded = await openAndRead(page, speech, recordKeys, keys, './');
   for (const chip of Object.values(chips)) expect(loaded).toSay({ words: chip }, { times: 1 });
   expect(loaded).not.toSay(/\bBridge (unreachable|connected)\b/i);
 
@@ -68,10 +75,11 @@ test('while all is well, loading and changing pages say nothing about the status
 test('a crashed or failed service is announced once, and not again on the next page', async ({
   page,
   stub,
-  screenReader: { speech, recordKeys },
+  screenReader: { speech, recordKeys, keys },
 }) => {
   const chips = services(stub, 'crashed');
-  const loaded = await openAndListen(page, speech, './');
+  // Say all, not the reading after loading: JAWS doesn't read the page by itself.
+  const loaded = await openAndRead(page, speech, recordKeys, keys, './');
   for (const chip of Object.values(chips)) expect(loaded).toSay({ words: chip }, { times: 1 });
 
   for (const name of ['Settings', 'Setup']) {
@@ -83,12 +91,13 @@ test('a crashed or failed service is announced once, and not again on the next p
 test('an unreachable bridge is announced, and not again on the next page', async ({
   page,
   stub,
-  screenReader: { speech, recordKeys },
+  screenReader: { speech, recordKeys, keys },
 }) => {
   stub.down();
   // The page's own messages say it while it loads ("The bridge is not reachable."); the header
   // doesn't add its own.
-  const loaded = await openAndListen(page, speech, './');
+  // Say all, not the reading after loading: JAWS doesn't read the page by itself.
+  const loaded = await openAndRead(page, speech, recordKeys, keys, './');
   expect(loaded).toSay({ words: 'not reachable' });
   // The header's line may be read twice: NVDA reads it again when an alert cuts in. An
   // announcement of the header's own would start with the status.

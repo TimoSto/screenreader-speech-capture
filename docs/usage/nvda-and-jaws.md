@@ -71,6 +71,7 @@ link does say it ("Check Current Page Link"). To hear the state, leave the link 
 | Parentheses in the text | Spoken | Not spoken |
 | A hyphen ("windows-1252") | Spoken | A space: "windows 1252" |
 | A long number (a session's id, "10000") | As a number: "number 7" | Digit by digit: "number 1 7 9 7 0 1 5 0 5 1 7 0 3" |
+| The word "id" | Not seen | Two letters: "run i D per test run" |
 
 `reviewReading` (`e2e/screenreader/harness/reading.ts`) leaves out the title, the ends of
 containers and a landmark's name on entering. The tests' `spoken` pattern
