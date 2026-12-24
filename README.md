@@ -74,15 +74,17 @@ listening:
 by keyboard with NVDA or JAWS, without a script, and reports what is missing or confusing. It can miss
 problems or report false ones, so have someone who knows screen readers check its findings.
 
-**So you don't have to listen after every change any more, only when it matters:** for a new or complex
-interaction, and before you release an important workflow.
+**As a developer, you read the speech instead of listening to it.** The log shows what the screen reader
+said, phrase by phrase, so checking your work by ear is no longer necessary. You can read it at your
+own pace, compare it and paste it into a bug report.
 
-**Neither replaces people.** You still need someone to listen, and sessions with people who use a
-screen reader every day, to find out:
+**Neither replaces an accessibility test with people.** Before you release an important workflow, have
+someone listen to it, best someone who uses a screen reader every day, to find out:
 
 - whether the announcements make sense to them, and whether the workflow is efficient to use
 - how it sounds: speaking time, interruptions, pronunciation and sounds, such as NVDA's signal for
-  switching between browse and focus mode, are not captured
+  switching between browse and focus mode, are not captured, and speech that was cut off is in the log
+  as if it had been spoken in full
 - how it works with braille, VoiceOver, TalkBack or Narrator, which this project doesn't cover
   ([Limitations](docs/usage/limitations.md))
 - what neither a test nor an agent noticed
