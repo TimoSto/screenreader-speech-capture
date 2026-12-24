@@ -1,0 +1,84 @@
+# Compatibility promise
+
+From 1.0.0 on, this page says what the version numbers promise. A package's version follows
+[semver](https://semver.org): a change that breaks something listed under [Covered](#covered) is a
+major version (`!` in the PR title, [releases](../implementation/development.md#releases)); minor
+versions add, patch versions fix. Versions below 1.0.0 promised nothing, so the promise starts
+with the 1.0.0 release, not before.
+
+The bridge and the client are [versioned independently](http-api.md#versioning). Whether a client
+works with a bridge depends only on the API version.
+
+The **API version** (`1.42`, the `/api/v1` prefix) and the **package versions** (`1.0.0`) are
+different numbers: the API major version changes only with a breaking change to the HTTP API, a
+package's major version with a breaking change to anything it covers below.
+
+## Covered
+
+| Surface | What is promised | Home |
+|---|---|---|
+| HTTP API and live feed (SSE) | Paths, parameters, fields and answers under `/api/v1`, and the frozen enums. A breaking change gets `/api/v2`, and the bridge may serve both for a while: how long is not promised. | [HTTP API](http-api.md#versioning) |
+| Client library | The exports of both entry points of `@screenreader-speech-capture/client`, `.` and `./playwright`, their types, options, errors and times | [Library reference](client-api.md) |
+| Playwright fixture | The fixture `screenReader`, its members, and the options (`speechCapture…`) | [Test client](client.md) |
+| CLI commands | Command names, flags, exit codes and the `--json` output (its schema per command) | [CLI reference](client-cli.md) |
+| Bridge CLI | Flags (not its exit codes, [below](#not-covered)) | [Configuration](configuration.md) |
+| Environment variables | `SR_SPEECH_*` and the client's | [Configuration](configuration.md) |
+| Config files | The bridge's `config.json` and the client's `client.json`: their settings and meaning. An unknown setting is ignored, not an error. A changed default value is a minor version. | [Configuration](configuration.md) |
+| Markers | The `keys:`, `click:` and `focus:` markers that native input writes to the speech log | [Native input](native-input.md#markers-in-the-speech-log) |
+| Node.js | The minimum version (24.13.1). Raising it is a major version. | [VM setup](vm-setup.md#requirements) |
+| `@playwright/test` | The client's optional peer range (`>=1.62.0 <2`). Narrowing it is a major version; widening it isn't. | [Test client](client.md) |
+| [Agent skills](#the-agent-skills) | Names, arguments and the CLI they use (below) | [Agents](agents.md#agent-skills) |
+
+## Not covered
+
+These may change in any release:
+
+- **JAWS**, while it is experimental (the `'jaws'` value of `speechCaptureScreenReader`, JAWS keys
+  and what JAWS speaks, [#752](https://github.com/TimoSto/screenreader-speech-capture/issues/752)).
+  NVDA is covered.
+- **The bridge's exit codes** (the client CLI's are covered): a change is a patch or minor version.
+- **The bridge log** and every human-readable output: the text of CLI answers without `--json`,
+  error messages (the error `code` is covered, its `message` is not), the wording of the
+  [web UI](web-ui.md) and its layout. The UI is not an API: use the HTTP API.
+- **Speech itself.** What NVDA or JAWS say depends on their versions, the browser and the page, not
+  on this project.
+- **The bundled Playwright version** (the default of `playwright.version`): a new minor version
+  of Playwright is a fix, not a breaking change. A version you set yourself stays as you set it.
+- **Planned features** marked as such in the docs.
+- **Internals:** anything not exported, the layout of `dist/`, the hosted UI's `/ui` paths, and the
+  bridge's log format.
+
+## The agent skills
+
+The skills are instructions to a language model, not an API, so what they find and write differs
+from run to run. They are not in the npm package: they are installed as the Claude Code plugin
+`screenreader-speech-capture` from this repo's marketplace, and the promise covers what you can
+depend on:
+
+- **Covered:** the plugin and marketplace names (`screenreader-testing`,
+  `screenreader-speech-capture`, `app-dossier`), the names of the skills (`screenreader-audit`,
+  `explorative-screenreader-test`, `write-playwright-tests`, `evaluate-as-blind-user`, and
+  `dossier-author` from the plugin `app-dossier`), their arguments (the `argument-hint`), and the CLI commands and flags they call. The last follows from the CLI promise:
+  a skill never needs a command that a compatible client lacks, and a change to a command that
+  breaks a skill is a major version, with the skill changed in the same release.
+- **Pinning:** the plugin has no version of its own; it is the state of this repo at the git ref
+  you installed the marketplace from. To get one skill release, install the marketplace from a
+  release tag of the client (`@screenreader-speech-capture/client@<version>`,
+  [releases](../implementation/development.md#releases)) instead of the default branch, and update
+  it on purpose. Don't gate CI on what a skill reports, and don't parse its reports: both may change
+  in any release.
+- **The tests a skill writes** use only the covered client library and fixture, so they keep working
+  across skill changes; what they check is up to the audit.
+- **Not covered:** the wording of the instructions, the steps a skill takes, the layout of its
+  reports, its descriptions and trigger phrases, and what it concludes. They improve in minor and
+  patch versions.
+
+The [dossier](dossiers.md) format belongs to `app-dossier`, a separate package, and has its own
+version.
+
+## What stops at 1.0.0
+
+The [exceptions inside `/api/v1`](http-api.md#versioning) (a minor version that removed or changed
+something, and a bridge that refused a client of a different release) were allowed because versions
+below 1.0.0 promised nothing. From 1.0.0 they end: a change that does that is `/api/v2`. The list
+stays as history.

@@ -13,6 +13,7 @@ that order; the [Glossary](usage/glossary.md) explains the terms.
 |---|---|
 | [VM setup](usage/vm-setup.md) | Setup checklist, getting a Windows VM, requirements and what is verified, installing the bridge, socket voice, NVDA / JAWS setup, preparing and running the VM |
 | [Speech capture](usage/speech-capture.md) | What the socket voice sends, the buffer, sessions |
+| [Compatibility promise](usage/compatibility.md) | What the versions promise from 1.0.0: what is covered (API, client, CLI, config, skills) and what isn't |
 | [HTTP API](usage/http-api.md) | Data model, endpoints, errors, versioning ([OpenAPI](usage/openapi.yaml)) |
 | [Test client](usage/client.md) | Guide: setting up a test project, the cursor, which call to use, Playwright fixture and its options, CI, migrating |
 | [Library reference](usage/client-api.md) | Every function and its options, times, cancelling, errors |

@@ -484,7 +484,7 @@ Nor does it guard single features: since API 1.25 a bridge refuses a field it do
 that needs a newer one fails with a `400` instead of doing something else. The client once guarded
 `expectedTarget` (API 1.32) and left out `mark: false` (API 1.34) for older bridges, and explained
 their failures; that went once every released bridge spoke API 1.33 or later (versions below 1.0.0
-promise no compatibility, [#361](https://github.com/TimoSto/screenreader-speech-capture/issues/361)).
+promised no compatibility, [#361](https://github.com/TimoSto/screenreader-speech-capture/issues/361)).
 
 ## The speech log owns the buffer and session rules
 
@@ -1957,8 +1957,8 @@ a test does, and nothing else in the project used MCP. Removing it (API 1.40) dr
 only required runtime dependency, its second Playwright and Chromium, and a path to remote-control a
 browser.
 
-It went in one step, without stubs for the old fields, flags and targets: versions below 1.0.0 promise
-no compatibility. So a client up to 0.16 can't read the status of such a bridge and must be updated
+It went in one step, without stubs for the old fields, flags and targets: versions below 1.0.0 promised
+no compatibility ([from 1.0.0 on they do](../usage/compatibility.md)). So a client up to 0.16 can't read the status of such a bridge and must be updated
 with it, and a start script must drop `--no-mcp` and `--mcp-port`. The major API version stays 1, an
 exception to [the frozen answers](#the-enums-of-api-answers-are-frozen): the new client works with
 older bridges.
