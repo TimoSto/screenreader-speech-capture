@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import ScreenReaderSteps from '#lib/components/ScreenReaderSteps/ScreenReaderSteps.svelte';
   import TestMachineInstructions from '#lib/components/TestMachineInstructions/TestMachineInstructions.svelte';
+  import UpdateInstructions from '#lib/components/UpdateInstructions/UpdateInstructions.svelte';
   import VoiceInstructions from '#lib/components/VoiceInstructions/VoiceInstructions.svelte';
   import { appStores } from '#lib/app-context.js';
   import {
@@ -55,4 +56,9 @@
     version={status?.bridge.version ?? null}
     onCopy={copy}
   />
+</section>
+
+<section class="part" aria-labelledby="update-heading">
+  <h2 id="update-heading">Update the bridge</h2>
+  <UpdateInstructions version={status?.bridge.version ?? null} onCopy={copy} />
 </section>

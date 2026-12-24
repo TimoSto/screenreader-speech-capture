@@ -246,8 +246,16 @@ Stop the bridge (close its window), install the new version the same way, and st
 npm i -g @screenreader-speech-capture/bridge@<version>
 ```
 
+For the newest version, without looking it up:
+
+```powershell
+npm i -g @screenreader-speech-capture/bridge@latest
+```
+
 The config file, the socket voice, the firewall rule and the desktop shortcut stay as they are, so
-the [setup script](#setup-script) isn't needed for an update.
+the [setup script](#setup-script) isn't needed for an update. A new version can bring a new
+[Playwright version](playwright-server.md#version): install that one in the test projects and on the
+agents' machines too.
 
 ## Socket voice setup
 

@@ -25,6 +25,12 @@ export const VOICE_VERSION = '0.0.3';
 /** Installs the socket voice and registers the default one. */
 export const INSTALL_VOICE = `npm install -g text-to-socket-engine@${VOICE_VERSION}\ntext-to-socket-engine-register`;
 
+/**
+ * Updates the global install, with the bridge stopped. `@latest`, as the page doesn't know the newest
+ * version; the install stays on what it got (docs/usage/vm-setup.md#updating-the-bridge).
+ */
+export const UPDATE_BRIDGE = 'npm i -g @screenreader-speech-capture/bridge@latest';
+
 export type SocketVoice = {
   language: string;
   /** What JAWS lists the voice as (docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws). */
