@@ -9,6 +9,9 @@ Page: <url> | Screen reader: <NVDA/JAWS, version, program language, voice langua
 Dossier: <folder, app/page, the folder's git commit if it has one; or "none (URL-only run)"> | Environment: <name, test or production, or "unknown"> | UI language: <tag, e.g. de>
 Depth: <look | fill, and who allowed it>
 
+Written by an AI agent from captured speech and screenshots: one exploration, one screen reader. This is
+not a conformance evaluation. Have a person with screen reader experience check what it observed.
+
 ## Outline
 <what each walk heard, in order, with seq ranges: landmarks, headings, form fields, Tab stops;
 then what the screenshot shows that wasn't heard>
@@ -42,6 +45,8 @@ in the tree; with a dossier, also written to questions.md>
 ## Not verified
 <focus uncertainty, walks stopped at 40, anything a reader of a transcript can't judge (timing, pitch)>
 ```
+
+Keep the paragraph under the header ("Written by an AI agent …") in every report, in the report's language.
 
 ## Proposals
 

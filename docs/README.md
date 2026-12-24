@@ -21,6 +21,7 @@ that order; the [Glossary](usage/glossary.md) explains the terms.
 | [Writing robust tests](usage/writing-tests.md) | Recording steps, page load, browse and focus mode, assertions that survive wording changes, flaky runs |
 | [NVDA and JAWS](usage/nvda-and-jaws.md) | Where JAWS speaks, moves or waits differently from NVDA, recorded: their words in English and German, page load, say all, keys, lists, tables |
 | [Example tests](../examples/playwright) | A runnable Playwright project with the fixture |
+| [WCAG criteria](usage/wcag.md) | Which success criteria the speech gives evidence for, and what else to check |
 | [Native input](usage/native-input.md) | Real clicks and key presses: when Playwright input isn't enough |
 | [Remote Playwright](usage/playwright-server.md) | The Playwright server run by the bridge |
 | [Agents](usage/agents.md) | Setup, reaching a local dev server, the agent loop with the CLI, the agent skills (subagents planned) |

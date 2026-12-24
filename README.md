@@ -1,6 +1,12 @@
-# Automated Screen Reader Testing for Playwright & AI Agents
+# Screenreader Speech Capture
 
-Capture what a screen reader like JAWS or NVDA says, and make it available to automated tests, AI agents, and a web UI. Implementing accessible UIs and testing them becomes much more comfortable.
+An open source accessibility evaluation tool for testers and developers. It records what the screen
+readers NVDA and JAWS say while a web page is used, so you can find missing, wrong or confusing
+announcements: by hand in a web UI, in automated Playwright tests, or in audits by AI agents.
+
+It is not a screen reader and doesn't change your pages. It needs a Windows machine with NVDA or JAWS.
+
+![The web UI's Monitor page: a session named checkout form with four captured phrases and their times, such as “heading, level 1, Checkout” and “Name, edit, blank”](docs/usage/images/web-ui-monitor.png)
 
 ## Why
 
@@ -75,8 +81,8 @@ by keyboard with NVDA or JAWS, without a script, and reports what is missing or 
 problems or report false ones, so have someone who knows screen readers check its findings.
 
 **As a developer, you read the speech instead of listening to it.** The log shows what the screen reader
-said, phrase by phrase, so checking your work by ear is no longer necessary. You can read it at your
-own pace, compare it and paste it into a bug report.
+said, phrase by phrase, so while developing you don't have to listen to every phrase. You can read it at
+your own pace, compare it and paste it into a bug report. Before a release, still listen to it.
 
 **Neither replaces an accessibility test with people.** Before you release an important workflow, have
 someone listen to it, best someone who uses a screen reader every day, to find out:
@@ -92,6 +98,14 @@ someone listen to it, best someone who uses a screen reader every day, to find o
 A passing speech test means that the expected words were sent to the speech output, not that the page
 is accessible or conforms to WCAG. A failing one is a reason to investigate, not proof of a WCAG
 failure: the cause can be the page, the browser, the screen reader or the setup.
+
+### Which WCAG criteria it helps to evaluate
+
+The speech gives evidence for success criteria of WCAG 2.1 and 2.2 such as 1.1.1 Non-text Content,
+1.3.1 Info and Relationships, 2.4.3 Focus Order, 3.3.1 Error Identification, 4.1.2 Name, Role, Value and
+4.1.3 Status Messages. A person decides whether a criterion is met. The speech can't show visual
+criteria such as contrast. The full list, with what the speech shows for each:
+[WCAG criteria](docs/usage/wcag.md).
 
 ## Three ways to use it
 
@@ -186,6 +200,8 @@ flowchart LR
   unlocked desktop session. You need administrator rights to register the voice and open the
   firewall, and internet access on the first start, which downloads Playwright and Chromium (a few
   hundred MB each). All of it: [VM setup](docs/usage/vm-setup.md#requirements).
+- **NVDA or JAWS:** speech capture works with both. In the Playwright fixture, the key commands for
+  JAWS are [experimental](docs/usage/client.md#screen-reader-keys).
 - **No Windows at hand?** [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).
 - **Where tests or agents run:** any OS with Node.js ≥ 24.13.1 that can reach the VM's port 5151.
 - **CI Setup:** If you intend to run the tests in CI, you must ensure the screen reader's machine has a visual login session. 
@@ -332,8 +348,6 @@ skills start a session of their own, and the page follows it. Don't start a sess
    speaks appears in the log, with its time.
 3. End the session with the same button.
 
-![The web UI's Monitor page: a session with four captured phrases and their times](docs/usage/images/web-ui-monitor.png)
-
 Search, export and sending keys from the UI are planned ([Later](docs/ROADMAP.md#later)).
 More: [Web UI](docs/usage/web-ui.md).
 
@@ -415,6 +429,7 @@ read on for your way:
 [Troubleshooting](docs/usage/troubleshooting.md) has the common problems and fixes.
 The [Glossary](docs/usage/glossary.md) explains the terms (seq, cursor, session, marker, …). Also:
 
+- [WCAG criteria](docs/usage/wcag.md): what the speech can show for each, and what it can't
 - [HTTP API](docs/usage/http-api.md) and its [flows](docs/usage/flows/http.md)
 - [Roadmap](docs/ROADMAP.md): what works today
 - [Development](docs/implementation/development.md): building and testing without Windows

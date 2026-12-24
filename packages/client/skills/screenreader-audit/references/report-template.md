@@ -6,6 +6,9 @@ Page: <url> | Screen reader: <NVDA/JAWS, version, program language, voice langua
 WCAG: <version the references use, 2.2 unless the user named another>
 Dossier: <app/workflow, the folder's git commit if it has one; or none> | Environment: <name, test or production> | UI language: <tag, e.g. de>
 
+Written by an AI agent from captured speech: one workflow, one screen reader. This is not a conformance
+evaluation. Have a person with screen reader experience check the findings.
+
 ## Summary
 <2-3 sentences: did the workflow work for a screen reader user? count of steps pass / fail / unclear / open / not run,
 count of findings per severity>
@@ -37,6 +40,8 @@ count of findings per severity>
 ## Environment doubts / not verified
 <focus uncertainty, wording that depends on verbosity, noise ignored, anything unverified>
 ```
+
+Keep the paragraph under the header ("Written by an AI agent …") in every report, in the report's language.
 
 `OPEN`: the step ran, but its verdict waits for an answer. `NOT RUN`: say why.
 

@@ -14,6 +14,23 @@ the documentation and the setup on the Windows VM.
 We aim for the web UI to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA. This is a goal,
 not a claim of conformance: there has been no independent audit.
 
+The command line interfaces and the documentation have no target level of their own yet. The CLIs print
+plain text, and the commands of the test client also JSON (`--json`). The documentation is Markdown, read
+on GitHub.
+
+## Current status
+
+As of December 2026, the web UI **does not fully meet** WCAG 2.2 AA. What we know:
+
+- On the machine the bridge runs on, the speech log is hidden from screen readers. We count that as not
+  meeting 1.3.1 Info and Relationships (A). The [known limitations](#known-limitations) say why, and what
+  to do instead.
+- With JAWS, the new focus or a button's new name can be missed after a confirm dialog closes
+  ([#1022](https://github.com/TimoSto/screenreader-speech-capture/issues/1022)).
+
+There may be barriers we don't know of. The documentation and the CLIs have not been checked
+systematically.
+
 ## What we do
 
 - The web UI is built to be used with a keyboard and a screen reader
@@ -27,7 +44,8 @@ not a claim of conformance: there has been no independent audit.
 
 - The web UI needs a current browser with JavaScript.
 - Its automated tests run in Chromium.
-- The screen reader tests use NVDA and JAWS with Chrome on Windows.
+- The screen reader tests use Chrome on Windows. They were written with NVDA; running them with JAWS
+  (2027) is [in progress](https://github.com/TimoSto/screenreader-speech-capture/issues/752).
 - Firefox, Safari and other screen readers, and other assistive technology are not tested.
 
 ## Known limitations
@@ -46,8 +64,12 @@ not a claim of conformance: there has been no independent audit.
   through a proxy or tunnel that connects from the bridge's machine doesn't help: the UI treats that
   as the same machine. If you have only one machine, there is currently no accessible way to read the
   log in the web UI. [How this works](docs/usage/web-ui.md#accessibility-of-the-ui-itself).
+- **Some numbers in the list of sessions are not read out:** a session's duration and number of entries,
+  and the number of records outside sessions while no session is running. They change all the time, and a
+  screen reader would read the focused row again each time ([details](docs/usage/web-ui.md#context-pane)).
 - The socket voice produces no audio, so the screen reader goes silent while it is selected. If you
-  rely on speech, [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice).
+  rely on speech, [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice), and
+  know how to [get an audible voice back](docs/usage/vm-setup.md#getting-an-audible-voice-back).
 
 ## Reporting a barrier
 
