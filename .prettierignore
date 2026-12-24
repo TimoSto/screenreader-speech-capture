@@ -5,3 +5,5 @@ build/
 coverage/
 *.md
 docs/implementation/web-ui-design/
+# Written by the snapshot tests of packages/client (api/): regenerate, don't format
+packages/client/api/

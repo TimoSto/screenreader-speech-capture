@@ -257,6 +257,25 @@ own repository, [dev-skills](https://github.com/TimoSto/dev-skills).
 3. Title the PR as for the client (`feat(client)` / `fix(client)`). Users get the change from
    `main`, without waiting for that release.
 
+## The public API and the --json output are pinned
+
+Two tests in `packages/client/test/` keep a removed export or field from shipping as a minor
+release. Both compare against files in `packages/client/api/`, which they write themselves:
+
+- `public-api.test.ts` reads `src/index.ts` and `src/playwright.ts` with the TypeScript compiler
+  (no build needed) and lists every export with the fields, methods and types of what it exports
+  (`index.api.txt`, `playwright.api.txt`). Types that are only referenced, not exported, show by
+  name only.
+- `cli-json-freeze.test.ts` reduces the schemas of `CLI_OUTPUT`, the error and `--help --json` to
+  types, required fields and enum values (`cli-output.json`). Descriptions and limits are left out.
+
+If one fails, the change is visible to users. Decide whether it is allowed (a removed or retyped
+field is a breaking change: `!` in the PR title), then update the files with
+`pnpm test packages/client/test/public-api.test.ts packages/client/test/cli-json-freeze.test.ts -u`.
+The diff of `api/` is part of the review. The HTTP answers have their own guard
+(`packages/shared/src/openapi/freeze.test.ts`,
+[decision](decisions.md#the-enums-of-api-answers-are-frozen)).
+
 ## Conventions
 
 - A contract that an adapter or the composition root drives is a port (`application/ports/in`). One
