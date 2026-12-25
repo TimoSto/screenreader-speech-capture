@@ -189,7 +189,7 @@ The client package folder, `packages/client/skills/`, is a Claude Code plugin wi
 | Skill | What it does |
 |---|---|
 | `screenreader-audit` | Tests workflows by keyboard with NVDA or JAWS and reports what was announced (below) |
-| [`explorative-screenreader-test`](#exploring-by-ear-explorative-screenreader-test) | Explores a page by ear when there is no plan yet, and proposes workflows |
+| [`explorative-screenreader-test`](#exploring-a-page-explorative-screenreader-test) | Explores a page with the screen reader when there is no plan yet, and proposes workflows |
 | [`write-playwright-tests`](#tests-from-an-audit-write-playwright-tests) | Turns a finished audit into Playwright tests |
 | [`review-speech-transcript`](#reviewing-a-transcript-review-speech-transcript) | Reviews the text of a saved run's speech |
 | [`dossier-author`](#writing-dossiers-dossier-author) | Writes a dossier with you; from the plugin `app-dossier`, installed along |
@@ -337,7 +337,7 @@ or from the [local reports](dossiers.md#what-stays-local).
 Read the tests before you rely on them. Timings, test data and the words for states may need adjusting to
 your VM and language; the skill lists what it couldn't check.
 
-### Exploring by ear: `explorative-screenreader-test`
+### Exploring a page: `explorative-screenreader-test`
 
 This skill explores a page with the screen reader when there is no plan yet. It walks the
 page's landmarks, headings, form fields and Tab stops, recording the speech of each press, and lists the
@@ -354,8 +354,8 @@ tasks it can name from them. You pick the ones to explore, and it does them by k
 - **Without a dossier** it writes nothing shared: the proposals stay in its
   [local report](dossiers.md#what-stays-local), which `dossier-author` offers as a starting point.
 - The steps of a draft come from what the screen showed, never from the speech
-  ([why](../implementation/decisions.md#exploring-proposes-drafts-it-doesnt-judge)). What it heard that a
-  person relying on speech would miss goes into the report, and into the draft as something nobody must
+  ([why](../implementation/decisions.md#exploring-proposes-drafts-it-doesnt-judge)). What a person
+  relying on speech would miss goes into the report, and into the draft as something nobody must
   miss, so that a later audit judges it.
 
 ### Reviewing a transcript: `review-speech-transcript`

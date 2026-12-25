@@ -424,7 +424,7 @@ address: for a dev server on your machine, see
 | Skill | What it does |
 |---|---|
 | [`screenreader-audit`](docs/usage/agents.md#agent-skills) | Tests a workflow by keyboard with NVDA or JAWS and reports what was announced |
-| [`explorative-screenreader-test`](docs/usage/agents.md#exploring-by-ear-explorative-screenreader-test) | Explores a page by ear when there is no plan yet, and proposes workflows |
+| [`explorative-screenreader-test`](docs/usage/agents.md#exploring-a-page-explorative-screenreader-test) | Explores a page with the screen reader when there is no plan yet, and proposes workflows |
 | [`dossier-author`](docs/usage/agents.md#writing-dossiers-dossier-author) | Writes down with you what a page is for and how it is used, for later audits (from the plugin `app-dossier`, installed along) |
 | [`write-playwright-tests`](docs/usage/agents.md#tests-from-an-audit-write-playwright-tests) | Turns a finished audit into Playwright tests |
 | [`review-speech-transcript`](docs/usage/agents.md#reviewing-a-transcript-review-speech-transcript) | Reviews the text of a saved run's speech |

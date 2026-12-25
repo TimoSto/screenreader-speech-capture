@@ -1,4 +1,4 @@
-# Exploring by ear
+# Exploring a page
 
 `client` is short for `screenreader-speech-capture-client`.
 
@@ -10,7 +10,7 @@ The run has one of two depths. Nothing enforces them yet, so hold to them as har
 |---|---|
 | **look** | move and read with any key; open and close what only changes the view (menus, tabs, disclosures, comboboxes, dialogs, date pickers) and follow a task to the pages it
 leads to ([where the task leads](#where-the-task-leads)). Close what you opened with `Escape` or the same control. Never type, submit, save, upload or delete. |
-| **fill** | also type test data, pick options and submit or save, including invalid data on purpose to hear the errors. |
+| **fill** | also type test data, pick options and submit or save, including invalid data on purpose to capture the errors. |
 
 **In every depth:** an action in the `destructive` list of the app or of a shared note it uses, or one whose label deletes, sends to
 people, pays or orders, needs a yes in the conversation each time, right before you trigger it. Name
@@ -51,7 +51,7 @@ loaded. Walk one key at a time with [`client walk`](../../references/speech.md),
 2. **Landmarks**, the landmark key.
 3. **Headings**, `h`.
 4. **Tables and lists**, `t` and `l`, if the screenshot shows any; in a table, one row and one column
-   with table navigation, to hear the headers.
+   with table navigation, to capture the headers.
 5. **Form fields**, the form field key.
 6. **Tab**, through the focusable elements. `Control+Home` moves the reading position, not the page's
    focus, and the first `Tab` can skip the first control. So start on a freshly loaded page (`goto` the same address, wait for silence, `Control`),
@@ -79,8 +79,8 @@ screen reader may read on through the whole content, and a capture times out wit
 Read only what the step needs (`client speech --since mark:<label> --limit 10 --json`), then press
 `Control` to stop it before the next key.
 
-Then compare with the screenshot: a region, heading or control that is visible but wasn't heard, or was
-heard under another name, goes into the report's *Observed*.
+Then compare with the screenshot: a region, heading or control that is visible but wasn't announced, or was
+announced under another name, goes into the report's *Observed*.
 
 ## Tasks
 
@@ -94,7 +94,7 @@ A task is something a person comes to this page to do, named from the outline: "
 
 ## Exploring a task
 
-Do the task by keyboard, as an experienced screen reader user would: jump to the part of the page the
+Do the task by keyboard, with common screen reader navigation: jump to the part of the page the
 task needs by heading, landmark, table or find, as the outline showed it
 ([moves](../../references/screen-reader-keys.md#moves)), and use `Tab` within a form or a group of
 controls. A jump of several presses is one [`walk … --until`](../../references/speech.md). Where you jumped, also note whether `Tab` gets there, without walking the whole page. For
@@ -108,9 +108,9 @@ each step:
    [using the browser](../../references/browser.md)):
    **what happened** comes from what is visible, never from the speech or the tree. That includes where
    focus is after a `Tab`: the focus outline in the screenshot. Note the step for the report's *Task
-   logs*: the move with its keys and number of presses, what is visible afterwards, the speech heard
+   logs*: the move with its keys and number of presses, what is visible afterwards, the captured speech
    (with `seq`).
-   `fill` fills a field at once, so no typing echo is heard: `no-speech` after it is expected,
+   `fill` fills a field at once, so no typing echo is captured: `no-speech` after it is expected,
    not a finding.
 4. Keep going until the task's goal is reached or the depth stops you. Note where it stopped you.
 
@@ -141,10 +141,10 @@ quick key, browse mode instead of focus mode), then note it in *Observed*. If it
 the same place, give up this task and go on with the next one. You may click to get past a control
 that only fails for the keyboard, to see the rest of the task: say so.
 
-### What you heard that matters
+### What in the speech matters
 
 Note in *Observed* anything that a person relying on speech would miss or misunderstand: a control
-heard without its name, role or state; a change, message or error that wasn't announced; focus that
+announced without its name, role or state; a change, message or error that wasn't announced; focus that
 went nowhere sensible; speech that doesn't match the screen. Give a tentative judgement by
 [the judging criteria](../../references/judging.md). These are notes for a later audit, not findings:
 you have no plan to judge against.
