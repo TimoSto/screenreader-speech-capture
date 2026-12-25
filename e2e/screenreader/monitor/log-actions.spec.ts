@@ -194,6 +194,8 @@ test('the Clear speech dialog', async ({
   await expect(button(page, 'Clear speech')).toHaveAttribute('disabled');
   expect(await getEntries(bridge)).toEqual([]);
   await expect(logHeading(page, `checkout test #${session.id}`)).toBeFocused();
+  // Said after the focus: with JAWS, the message was added because the heading was missed (#1022).
+  expect(cleared).toSay({ words: 'Speech cleared.' });
   expect(cleared).toSay(numbered('checkout test', session.id));
 });
 
@@ -224,7 +226,7 @@ test('the Delete session dialog', async ({
   expect((await listSessions(bridge)).sessions.map((session) => session.id)).toEqual([live.id]);
   // The new log's heading takes the focus, and says which log is shown.
   await expect(logHeading(page, `live test #${live.id}`)).toBeFocused();
-  expect(deleted).toSay(numbered('live test', live.id));
+  expect(deleted).toSay([numbered('live test', live.id), { words: 'Session deleted.' }]);
 });
 
 stubbedTest(

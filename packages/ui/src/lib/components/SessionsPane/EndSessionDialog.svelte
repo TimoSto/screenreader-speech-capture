@@ -24,6 +24,7 @@
   failureMessage="The session could not be ended."
   onConfirm={onEnd}
   {onClose}
+  doneMessage="Session ended."
   about={{ empty }}
 >
   {#snippet children(asked: { empty: boolean })}

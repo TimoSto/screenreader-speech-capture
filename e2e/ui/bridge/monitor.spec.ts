@@ -107,6 +107,7 @@ test('clearing the speech in the log removes it from the bridge', async ({
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
 
   await expect(speechLog.empty).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Speech cleared.' })).toBeAttached();
   expect(await getEntries(bridge)).toEqual([]);
 });
 
@@ -141,6 +142,7 @@ test('deleting an ended session removes it and shows the one before it', async (
   await expect(page.getByRole('heading', { name: `older #${older.id}` })).toBeVisible();
   await expect(speechLog.cell('older speech')).toBeVisible();
   await expect(page.getByRole('option', { name: /^newer,/ })).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Session deleted.' })).toBeAttached();
   expect((await listSessions(bridge)).sessions.map((session) => session.id)).toEqual([older.id]);
 });
 

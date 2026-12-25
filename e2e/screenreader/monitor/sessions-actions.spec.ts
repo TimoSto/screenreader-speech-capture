@@ -130,6 +130,7 @@ test('ending asks with title and consequence; afterwards the focus is on Start a
   // From Cancel, which has the focus first, to the confirm button.
   await walkTo(pageKeys.shiftTab, /^\s*(?:clickable\s+)?End session\b/, { max: 2 });
   const ended = await recordKeys(pageKeys.enter);
+  expect(ended).toSay({ words: 'Session ended.' });
   expect(ended).toSay({ words: 'Start a session' });
   await expect(button(page, 'Start a session')).toBeFocused();
   expect((await listSessions(bridge)).currentId).toBeNull();
@@ -150,6 +151,7 @@ test('ending a session without entries', async ({
 
   await walkTo(pageKeys.shiftTab, /^\s*(?:clickable\s+)?End session\b/, { max: 2 });
   const ended = await recordKeys(pageKeys.enter);
+  expect(ended).toSay({ words: 'Session ended.' });
   expect(ended).toSay({ words: 'Start a session' });
   await expect(button(page, 'Start a session')).toBeFocused();
   expect((await listSessions(bridge)).sessions).toEqual([]);

@@ -33,6 +33,9 @@ const props = (patch: Record<string, unknown> = {}) => ({
   ...patch,
 });
 
+/** The log's own status. The dialogs' come after it. */
+const connectionStatus = () => page.getByRole('status').first();
+
 describe('SpeechLog', () => {
   // Wide enough that the seq column is shown (it is out of sight in a log narrower than 520px).
   beforeEach(async () => {
@@ -164,7 +167,7 @@ describe('SpeechLog', () => {
     // Seen, not announced: it changes with every entry.
     await screen.rerender({ newer: 2 });
     await expect.element(page.getByText('Log paused. 2 new entries.')).toBeVisible();
-    expect(page.getByRole('status').element().textContent).toBe('');
+    expect(connectionStatus().element().textContent).toBe('');
 
     await resume.click();
     expect(onResume).toHaveBeenCalledOnce();
@@ -383,14 +386,12 @@ describe('SpeechLog', () => {
 
   it('says so while the stream reconnects', async () => {
     await render(SpeechLog, props({ connection: 'reconnecting' }));
-    await expect
-      .element(page.getByRole('status'))
-      .toHaveTextContent('Connection lost, reconnecting…');
+    await expect.element(connectionStatus()).toHaveTextContent('Connection lost, reconnecting…');
   });
 
   it('keeps the status region while the stream is fine, so that a lost connection is announced', async () => {
     const screen = await render(SpeechLog, props({ connection: 'live' }));
-    const status = page.getByRole('status');
+    const status = connectionStatus();
     await expect.element(status).toBeInTheDocument();
     await expect.element(status).toHaveTextContent('');
     const region = status.element();
@@ -401,7 +402,7 @@ describe('SpeechLog', () => {
 
   it('says when the stream is back after it was lost, and only then', async () => {
     const screen = await render(SpeechLog, props({ connection: 'connecting' }));
-    const status = page.getByRole('status');
+    const status = connectionStatus();
     await screen.rerender({ connection: 'live' });
     await expect.poll(() => status.element().textContent).toBe('');
     await screen.rerender({ connection: 'reconnecting' });

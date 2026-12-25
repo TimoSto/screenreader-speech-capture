@@ -2107,6 +2107,22 @@ confirm button last, "Cancel button" followed by `Enter` deleted a session
 button the one `Enter` reaches needs no workaround in the dialog. Changing the role to
 `alertdialog` or focusing the button again didn't stop the reading.
 
+## A confirmed question says that it is done
+
+After Clear speech, Clear all, Delete session and End session, the web UI writes a status message. The page
+moves the focus correctly, but JAWS named the dialog's own confirm button instead ("Clear Button
+Unavailable", [#1022](https://github.com/TimoSto/screenreader-speech-capture/issues/1022)): that button keeps
+the focus during the closing animation, about 150 ms. A status message doesn't depend on the focus.
+
+- **After the dialog, not in it.** Behind an open modal dialog the page is inert, and what is in the dialog
+  goes with it. The message follows the focus by 500 ms, so that the two don't compete. That time is a
+  starting value, not measured with a screen reader yet.
+- **`status`, not `alert`,** which could cut off what NVDA says about the new focus.
+- **The buttons become unavailable only after 500 ms.** JAWS seems to say that change of the focused button. A
+  repeated confirmation is ignored from the start.
+- **Not a `soft-disabled` "Clear speech" button that keeps the focus:** it isn't the button JAWS names, and it
+  would be a tab stop that does nothing.
+
 ## The Node floor is 24.13.1
 
 Node 22 reaches end of life on 30 April 2027, so the minimum moved to Node 24 before 1.0.0 (a later

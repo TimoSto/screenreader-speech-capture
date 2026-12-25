@@ -116,6 +116,8 @@ was announced in 6 of 6 openings, "Clear speech?" was silent in 6 of 10 (only "E
 After one of these questions is confirmed, JAWS doesn't say where the focus went. It said "Clear Button
 Unavailable" in 9 of 9 rounds, with the focus on the log's heading, and "End session Button" in 5 of 5, with
 the focus on "Start a session" ([#1022](https://github.com/TimoSto/screenreader-speech-capture/issues/1022)).
+Since then the web UI also [says that the action is done](../implementation/decisions.md#a-confirmed-question-says-that-it-is-done);
+whether JAWS and NVDA read that message is *not verified*.
 
 ## Choosing an option
 

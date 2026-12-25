@@ -341,19 +341,15 @@
   {heading}
   session={scope !== OUTSIDE_SESSIONS}
   {onClear}
-  onClose={() => {
-    clearOpen = false;
-    keepFocus();
-  }}
+  onClose={() => (clearOpen = false)}
+  onClosed={keepFocus}
 />
 <DeleteSessionDialog
   open={deleteOpen}
   {heading}
   {onDelete}
-  onClose={() => {
-    deleteOpen = false;
-    keepFocus();
-  }}
+  onClose={() => (deleteOpen = false)}
+  onClosed={keepFocus}
 />
 
 <style>

@@ -10,9 +10,11 @@
     /** Rejects with a message to show; resolves when everything is cleared. */
     onClear: () => Promise<void>;
     onClose: () => void;
+    /** The dialog is gone, and the page can take the focus again. */
+    onClosed: () => void;
   };
 
-  let { open, endedSessions, live, onClear, onClose }: Props = $props();
+  let { open, endedSessions, live, onClear, onClose, onClosed }: Props = $props();
 
   const sessionsText = $derived(
     endedSessions === 1 ? '1 ended session' : `${endedSessions} ended sessions`,
@@ -27,6 +29,8 @@
   failureMessage="The speech could not be cleared."
   onConfirm={onClear}
   {onClose}
+  {onClosed}
+  doneMessage="All speech cleared."
   about={{ sessionsText, live }}
 >
   {#snippet children(asked: { sessionsText: string; live: boolean })}

@@ -10,9 +10,11 @@
     /** Rejects with a message to show; resolves when the speech is cleared. */
     onClear: () => Promise<void>;
     onClose: () => void;
+    /** The dialog is gone, and the page can take the focus again. */
+    onClosed: () => void;
   };
 
-  let { open, heading, session, onClear, onClose }: Props = $props();
+  let { open, heading, session, onClear, onClose, onClosed }: Props = $props();
 </script>
 
 <ActionDialog
@@ -23,6 +25,8 @@
   failureMessage="The speech could not be cleared."
   onConfirm={onClear}
   {onClose}
+  {onClosed}
+  doneMessage="Speech cleared."
   about={{ heading, session }}
 >
   {#snippet children(asked: { heading: string; session: boolean })}
