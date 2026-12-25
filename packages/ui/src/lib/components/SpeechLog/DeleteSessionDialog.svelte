@@ -21,8 +21,11 @@
   failureMessage="The session could not be deleted."
   onConfirm={onDelete}
   {onClose}
+  about={{ heading }}
 >
-  <p>
-    <strong>{heading}</strong> and its speech are removed from the bridge. This cannot be undone.
-  </p>
+  {#snippet children(asked: { heading: string })}
+    <p>
+      <strong>{asked.heading}</strong> and its speech are removed from the bridge. This cannot be undone.
+    </p>
+  {/snippet}
 </ActionDialog>

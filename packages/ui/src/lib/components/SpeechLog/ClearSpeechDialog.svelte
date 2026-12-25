@@ -23,10 +23,13 @@
   failureMessage="The speech could not be cleared."
   onConfirm={onClear}
   {onClose}
+  about={{ heading, session }}
 >
-  <p>
-    The speech of <strong>{heading}</strong> is removed from the bridge.
-    {#if session}The session keeps running.{/if}
-    This cannot be undone.
-  </p>
+  {#snippet children(asked: { heading: string; session: boolean })}
+    <p>
+      The speech of <strong>{asked.heading}</strong> is removed from the bridge.
+      {#if asked.session}The session keeps running.{/if}
+      This cannot be undone.
+    </p>
+  {/snippet}
 </ActionDialog>

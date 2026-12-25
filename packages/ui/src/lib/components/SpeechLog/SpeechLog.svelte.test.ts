@@ -501,6 +501,17 @@ describe('SpeechLog dialogs when the log changes under them', () => {
     },
   );
 
+  it('still names the deleted session while the dialog closes', async () => {
+    const screen = await render(SpeechLog, props(only('canDelete')));
+    await page.getByRole('button', { name: 'Delete session' }).click();
+    await expect.poll(openDialogs).toBe(1);
+    const dialog = [...document.querySelectorAll('md-dialog')].find(({ open }) => open)!;
+    await screen.rerender({ scope: 4, heading: 'Another run #4' });
+    expect(dialog.open).toBe(false);
+    expect(dialog.textContent).toContain('Checkout flow #3');
+    expect(dialog.textContent).not.toContain('Another run #4');
+  });
+
   it('keeps a marker being typed when the log follows another session', async () => {
     const screen = await render(SpeechLog, props());
     await page.getByRole('button', { name: 'Add marker' }).click();

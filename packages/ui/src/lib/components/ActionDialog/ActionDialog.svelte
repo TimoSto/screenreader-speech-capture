@@ -1,7 +1,7 @@
 <!--
   The shell of every dialog: a `question` or a short form, with one confirm button and "Cancel".
 -->
-<script lang="ts">
+<script lang="ts" generics="About = undefined">
   import '@material/web/button/text-button.js';
   import '@material/web/dialog/dialog.js';
   import type { Snippet } from 'svelte';
@@ -22,8 +22,13 @@
     /** `false` keeps the dialog from confirming; the caller shows why. */
     validate?: () => boolean;
     onClose: () => void;
+    /**
+     * What the text of `children` is about, if that can change. It is handed back to them as it was
+     * when the user confirmed, so the text doesn't change while the dialog closes.
+     */
+    about?: About;
     /** The text or the fields. */
-    children: Snippet;
+    children: Snippet<[About]>;
   };
 
   let {
@@ -35,6 +40,7 @@
     onConfirm,
     validate,
     onClose,
+    about,
     children,
   }: Props = $props();
 
@@ -57,9 +63,21 @@
     busy = false;
   });
 
+  /**
+   * What the dialog shows: followed while it asks, kept from the confirmation until it is opened
+   * again. The action changes what the question was about, and the dialog is still there then.
+   */
+  let kept: { headline: string; about: About } | undefined;
+  const shown = $derived.by(() => {
+    if (kept === undefined || (open && !busy)) kept = { headline, about: about! };
+    return kept;
+  });
+
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (busy || validate?.() === false) return;
+    // While it closes, the dialog still takes keys: a second Enter would run the action again, on
+    // what the page shows by then.
+    if (!open || busy || validate?.() === false) return;
     failure = '';
     busy = true;
     const asked = opening;
@@ -106,7 +124,7 @@
   onkeydown={holdEscape}
   onclosed={onClose}
 >
-  <div slot="headline">{headline}</div>
+  <div slot="headline">{shown.headline}</div>
   <!-- `none`: Chromium makes a landmark of a form, which the screen reader announces on entering
        the first field. The dialog names what it is about, as the Settings sections do. -->
   <form
@@ -117,7 +135,7 @@
     onsubmit={submit}
     onkeydown={submitOnEnter}
   >
-    {@render children()}
+    {@render children(shown.about)}
     {#if failure !== ''}<p role="alert" class="failure">{failure}</p>{/if}
   </form>
   <!-- Cancel is last: NVDA reads an opened dialog through and stays on its end, where `Enter`

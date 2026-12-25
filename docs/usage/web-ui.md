@@ -157,6 +157,9 @@ The main area. It shows the entries of the selected session, oldest first, newes
   since the action can't be called off. It still closes when its question no longer applies. A
   request that gets no answer is given up after 30 seconds, and the dialog says so; the action may
   still have happened.
+- A confirmed dialog closes with an animation and still takes keys meanwhile. It keeps its text until it is
+  gone and ignores a second confirmation, which would otherwise hit what the page shows by then, such as the
+  session next to a deleted one.
 
 Planned, not implemented yet *(planned, [Later](../ROADMAP.md#later))*:
 

@@ -24,10 +24,13 @@
   failureMessage="The session could not be ended."
   onConfirm={onEnd}
   {onClose}
+  about={{ empty }}
 >
-  {#if empty}
-    <p>This session has no entries, so ending it deletes it. Its number is not reused.</p>
-  {:else}
-    <p>Speech captured after this belongs to no session.</p>
-  {/if}
+  {#snippet children(asked: { empty: boolean })}
+    {#if asked.empty}
+      <p>This session has no entries, so ending it deletes it. Its number is not reused.</p>
+    {:else}
+      <p>Speech captured after this belongs to no session.</p>
+    {/if}
+  {/snippet}
 </ActionDialog>

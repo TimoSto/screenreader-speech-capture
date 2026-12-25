@@ -1,11 +1,25 @@
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, type Component, type Snippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../../../test/axe.js';
-import ActionDialog from './ActionDialog.svelte';
+import GenericDialog from './ActionDialog.svelte';
 
-const props = (overrides: Partial<Parameters<typeof render<typeof ActionDialog>>[1]> = {}) => ({
+/** The dialog's props without `about`: `render` can't infer the type parameter. */
+type Props = {
+  open: boolean;
+  headline: string;
+  question?: boolean;
+  confirmLabel: string;
+  failureMessage: string;
+  onConfirm: () => Promise<void>;
+  validate?: () => boolean;
+  onClose: () => void;
+  children: Snippet;
+};
+const ActionDialog = GenericDialog as Component<Props>;
+
+const props = (overrides: Partial<Props> = {}): Props => ({
   open: true,
   headline: 'Delete session?',
   confirmLabel: 'Delete',
@@ -58,6 +72,36 @@ describe('ActionDialog', () => {
     expect(onConfirm).toHaveBeenCalledOnce();
     finish();
     await expect.poll(() => host().hasAttribute('soft-disabled')).toBe(false);
+  });
+
+  it('runs nothing on a second Enter while it closes', async () => {
+    const onConfirm = vi.fn(() => Promise.resolve());
+    const screen = await render(ActionDialog, props({ onConfirm }));
+    const onClose = vi.fn(() => void screen.rerender({ open: false }));
+    await screen.rerender({ onClose });
+    const form = document.querySelector('form')!;
+    await confirmButton().click();
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    form.requestSubmit();
+    expect(onConfirm).toHaveBeenCalledOnce();
+  });
+
+  it('keeps its headline from the confirmation until it is opened again', async () => {
+    let finish = (): void => {};
+    const onConfirm = () => new Promise<void>((resolve) => (finish = resolve));
+    const headline = () => document.querySelector('[slot="headline"]')!.textContent;
+    const screen = await render(ActionDialog, props({ onConfirm }));
+    await screen.rerender({ headline: 'Delete two sessions?' });
+    expect(headline()).toBe('Delete two sessions?');
+    await confirmButton().click();
+    await screen.rerender({ headline: 'Delete nothing?' });
+    expect(headline()).toBe('Delete two sessions?');
+    await screen.rerender({ open: false });
+    finish();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(headline()).toBe('Delete two sessions?');
+    await screen.rerender({ open: true });
+    expect(headline()).toBe('Delete nothing?');
   });
 
   it('stays open against Cancel and Escape while the action runs', async () => {

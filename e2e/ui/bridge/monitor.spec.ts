@@ -143,3 +143,46 @@ test('deleting an ended session removes it and shows the one before it', async (
   await expect(page.getByRole('option', { name: /^newer,/ })).toHaveCount(0);
   expect((await listSessions(bridge)).sessions.map((session) => session.id)).toEqual([older.id]);
 });
+
+test('a second Enter while the dialog closes does not delete the next session', async ({
+  page,
+  bridge,
+}) => {
+  const older = await startSession(bridge, 'older');
+  await speak(bridge.tcpPort, ['older speech']);
+  await waitForSpeech(bridge, 'older speech');
+  const newer = await startSession(bridge, 'newer');
+  await speak(bridge.tcpPort, ['newer speech']);
+  await waitForSpeech(bridge, 'newer speech');
+  await endSession(bridge);
+  await open(page, `./?session=${newer.id}`);
+  await page.getByRole('button', { name: 'Delete session' }).click();
+  const confirm = page.getByRole('button', { name: 'Delete', exact: true });
+  await expect(confirm).toBeVisible();
+  // In the page, to hit the moment on a slow machine too: the next session is already shown, and
+  // the dialog hasn't gone yet (its closing animation takes 150 ms).
+  await page.evaluate(`document.addEventListener('close', ({ target }) => {
+    if (target.localName !== 'md-dialog') return;
+    let gone = false;
+    target.addEventListener('closed', () => (gone = true), { once: true });
+    const again = () => {
+      if (gone) return;
+      const shown = [...document.querySelectorAll('h2')].some((h2) => h2.textContent.includes('older'));
+      if (!shown) return void setTimeout(again);
+      document.documentElement.dataset.again = 'sent';
+      target.querySelector('form').requestSubmit();
+    };
+    again();
+  }, { capture: true })`);
+  const deletions: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'DELETE') deletions.push(request.url());
+  });
+
+  await confirm.click();
+
+  await expect(page.getByRole('heading', { name: `older #${older.id}` })).toBeFocused();
+  await expect(page.locator('html')).toHaveAttribute('data-again', 'sent');
+  expect(deletions).toHaveLength(1);
+  expect((await listSessions(bridge)).sessions.map((session) => session.id)).toEqual([older.id]);
+});
