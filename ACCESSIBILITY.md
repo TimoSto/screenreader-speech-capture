@@ -36,11 +36,6 @@ As of December 2026, the web UI **does not fully meet** WCAG 2.2 AA. What we kno
 - On that machine, the progress of the speech test on **Setup** is shown but not announced. This does not meet
   4.1.3 Status Messages (AA)
   ([#1058](https://github.com/TimoSto/screenreader-speech-capture/issues/1058)).
-- With JAWS, the question "Clear speech?" was often not announced when it opened, and may still not be
-  ([#1062](https://github.com/TimoSto/screenreader-speech-capture/issues/1062)). After a confirm dialog closes,
-  JAWS sometimes names its button instead of the new focus; the message after it, such as "Speech cleared.",
-  says that the action is done
-  ([#1022](https://github.com/TimoSto/screenreader-speech-capture/issues/1022)).
 
 There may be barriers we don't know of. The documentation is only checked for what a test can find
 ([below](#what-we-do)). The CLIs have not been checked systematically with a screen reader

@@ -17,7 +17,6 @@ import {
   tabToToolbar,
 } from '../harness/monitor.js';
 import { STATE } from '../harness/page-structure.js';
-import { expectNewFocus } from '../harness/new-focus.js';
 import { numbered } from '../harness/patterns.js';
 import { button, dialog } from '../harness/ui.js';
 import { pageKeys } from '../harness/page-keys.js';
@@ -195,7 +194,7 @@ test('the Clear speech dialog', async ({
   await expect(button(page, 'Clear speech')).toHaveAttribute('disabled');
   expect(await getEntries(bridge)).toEqual([]);
   await expect(logHeading(page, `checkout test #${session.id}`)).toBeFocused();
-  expectNewFocus(cleared, keys, numbered('checkout test', session.id));
+  expect(cleared).toSay(numbered('checkout test', session.id));
   expect(cleared).toSay({ words: 'Speech cleared.' });
 });
 
@@ -226,7 +225,7 @@ test('the Delete session dialog', async ({
   expect((await listSessions(bridge)).sessions.map((session) => session.id)).toEqual([live.id]);
   // The new log's heading takes the focus, and says which log is shown.
   await expect(logHeading(page, `live test #${live.id}`)).toBeFocused();
-  expectNewFocus(deleted, keys, numbered('live test', live.id));
+  expect(deleted).toSay(numbered('live test', live.id));
   expect(deleted).toSay({ words: 'Session deleted.' });
 });
 

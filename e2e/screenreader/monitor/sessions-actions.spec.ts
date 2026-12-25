@@ -12,7 +12,6 @@ import {
   openDialog,
   runField,
 } from '../harness/monitor.js';
-import { expectNewFocus } from '../harness/new-focus.js';
 import { numbered, spoken } from '../harness/patterns.js';
 import { button, dialog } from '../harness/ui.js';
 import { pageKeys } from '../harness/page-keys.js';
@@ -137,7 +136,7 @@ test('ending asks with title and consequence; afterwards the focus is on Start a
   // From Cancel, which has the focus first, to the confirm button.
   await walkTo(pageKeys.shiftTab, /^\s*(?:clickable\s+)?End session\b/, { max: 2 });
   const ended = await recordKeys(pageKeys.enter);
-  expectNewFocus(ended, keys, { words: 'Start a session' });
+  expect(ended).toSay({ words: 'Start a session' });
   expect(ended).toSay({ words: 'Session ended.' });
   await expect(button(page, 'Start a session')).toBeFocused();
   expect((await listSessions(bridge)).currentId).toBeNull();
@@ -158,7 +157,7 @@ test('ending a session without entries', async ({
 
   await walkTo(pageKeys.shiftTab, /^\s*(?:clickable\s+)?End session\b/, { max: 2 });
   const ended = await recordKeys(pageKeys.enter);
-  expectNewFocus(ended, keys, { words: 'Start a session' });
+  expect(ended).toSay({ words: 'Start a session' });
   expect(ended).toSay({ words: 'Session ended.' });
   await expect(button(page, 'Start a session')).toBeFocused();
   expect((await listSessions(bridge)).sessions).toEqual([]);
@@ -185,7 +184,7 @@ test('the Clear all speech dialog', async ({
   await expect(page.getByRole('heading', { name: 'Sessions', exact: true })).toBeFocused();
   expect(await getEntries(bridge)).toEqual([]);
   expect((await listSessions(bridge)).currentId).toBe(session.id);
-  expectNewFocus(cleared, keys, { words: 'Sessions heading' });
+  expect(cleared).toSay({ words: 'Sessions heading' });
   expect(cleared).toSay({ words: 'All speech cleared.' });
 });
 

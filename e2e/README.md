@@ -411,6 +411,9 @@ has are in the [reference](#screen-reader-tests-reference).
 
 - **The client's fixture.** The tests use the client's
   [fixture](../docs/usage/client.md#playwright-fixture) with `workers: 1`; the browser runs on the VM.
+- **No trace.** The config turns Playwright's trace off, as recording one
+  [changes what JAWS says](../docs/usage/writing-tests.md#avoid-flaky-runs). Playwright's UI mode always records
+  one: use it to look at a test, not to judge what JAWS says.
 - **`Shift` first.** Each test starts by pressing `Shift` on the VM, which releases one that an
   earlier test left held down ([#1014](https://github.com/TimoSto/screenreader-speech-capture/issues/1014)).
 - **Native keys, to the VM only.** Screen reader commands are native keys: `recordKeys` with a name
@@ -604,5 +607,4 @@ The fake voice speaks the socket voice's
 | get to an element by key                    | `tabTo`, `tabIn` (landmark, then `Tab`), `toHeading`, `follow` (`screenreader/harness/keys.ts`)             |
 | press keys in the other NVDA mode           | `inOtherMode` (`screenreader/harness/keys.ts`)                                                              |
 | open and confirm a Monitor dialog, reach its toolbar, speak log lines | `openDialog`, `confirm`, `tabToToolbar`, `sayLine`, `linesArrive` (`screenreader/harness/monitor.ts`) |
-| check what has the focus after a confirmed question | `expectNewFocus` (`screenreader/harness/new-focus.ts`): asserted with NVDA only |
 | test a new page's title, landmarks, headings, reading and tab stops | `announcesTitle`, `walksLandmarks`, `walksHeadings`, `readsWholePage`, `walksTabStops` in `<page>/structure.spec.ts` (`screenreader/harness/page-structure.ts`) |

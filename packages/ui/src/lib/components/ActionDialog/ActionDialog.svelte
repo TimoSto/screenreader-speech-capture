@@ -27,7 +27,7 @@
     onClosed?: () => void;
     /**
      * Says that the action is done, after the dialog has gone. For a question whose action leaves
-     * nothing else to hear: JAWS doesn't say where the focus went then
+     * nothing to hear but the new focus
      * (docs/implementation/decisions.md#a-confirmed-question-says-that-it-is-done).
      */
     doneMessage?: string;
@@ -68,8 +68,8 @@
   /** From the confirmation until the action has failed or the dialog is opened again. */
   let busy = $state(false);
   /**
-   * The action takes a while. Only then the buttons become unavailable: JAWS says each change of
-   * the focused one, and a quick action would leave it with "Unavailable" as the last word.
+   * The action takes a while. Only then the buttons become unavailable: a screen
+   * reader may say each change of the focused one, and a quick action would only add noise.
    */
   let slow = $state(false);
   let slowTimer: ReturnType<typeof setTimeout> | undefined;
