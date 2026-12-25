@@ -1996,7 +1996,8 @@ whether the page, the browser or the screen reader is the cause, so the report c
 the markup is cited only when the markup shows the failure.
 
 A category of its own for "correct markup, but silent" was tried and dropped. It would have pointed at the
-screen reader for a silence that didn't come back in 100 more openings
+screen reader whenever the DOM looks right, but the recordings don't support that: JAWS announced five dialogs in 100 of 100
+openings and was silent for another, built from the same component, in 6 of 10
 ([dialogs](../usage/nvda-and-jaws.md#dialogs)). Repeating a step says more than its DOM, so the report says how
 often it was silent.
 

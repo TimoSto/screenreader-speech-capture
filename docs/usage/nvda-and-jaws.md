@@ -107,8 +107,15 @@ leave the states unasserted under JAWS.
 JAWS announces a dialog that opens with its title and "Modal dialog", then the focused element ("Add a
 marker Modal dialog", "Label Edit"). Recorded in December 2026 in 100 of 100 openings: 20 each of a native
 `<dialog>` and an `md-dialog`, both with a field and with only buttons, and 20 of "Add a marker" in the web
-UI. The help texts and states after the title came in a changing order, so don't assert their order. The web
-UI's questions are alert dialogs; how JAWS announces those is *not verified*.
+UI. The help texts and states after the title came in a changing order, so don't assert their order.
+
+The web UI's questions are alert dialogs, and there the result differs from one to the other: "Drop session"
+was announced in 6 of 6 openings, "Clear speech?" was silent in 6 of 10 (only "Enter"), also after a pause of
+10 s before the key. The cause is unknown.
+
+After one of these questions is confirmed, JAWS doesn't say where the focus went. It said "Clear Button
+Unavailable" in 9 of 9 rounds, with the focus on the log's heading, and "End session Button" in 5 of 5, with
+the focus on "Start a session" ([#1022](https://github.com/TimoSto/screenreader-speech-capture/issues/1022)).
 
 ## Choosing an option
 
