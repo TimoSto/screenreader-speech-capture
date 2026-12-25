@@ -80,6 +80,8 @@ understands. They are read back through `m_cpToken->GetStringValue` in [`sendDat
 
 ```mermaid
 sequenceDiagram
+    accTitle: What registering a voice writes
+    accDescr: The script runs rundll32, which calls the DLL's addVoice function with key, name, host and port. With a wrong number of arguments a message box appears. Otherwise a SAPI helper creates the voice token in the registry, and the DLL adds the attributes, host, port and optional header.
     participant S as register.cmd / addVoice.cmd
     participant RD as rundll32
     participant D as TextToSocketEngine.dll

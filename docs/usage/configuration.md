@@ -135,6 +135,6 @@ gives to another listener is refused, and the bridge warns if one overrides a sa
 
 You can also change the bridge configuration in the UI:
 
-![The web UI's Config page](images/config-ui.png)
+![The web UI's Settings page: fields for the TCP port, the text encoding and the speech buffer size, then a checkbox for the Playwright server and a field for its version. Each section has its own Save and Revert buttons.](images/config-ui.png)
 
 > Note that changes here might require a bridge restart.

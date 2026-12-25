@@ -58,6 +58,8 @@ in [VM setup](../../usage/vm-setup.md). This folder is only about the **engine**
 
 ```mermaid
 flowchart LR
+    accTitle: The engine at install time and at runtime
+    accDescr: At install time, regsvr32 registers the DLL's class and rundll32 creates the voice token with host and port. At runtime, the screen reader speaks through SAPI, which finds the token, loads the engine DLL through its class and has it send the text over TCP to the bridge.
     subgraph Install["Install time (admin)"]
         regsvr["regsvr32"] -->|DllRegisterServer| clsid["HKCR CLSID<br/>InprocServer32 = DLL path"]
         rundll["rundll32 DLL,addVoice"] -->|SpCreateNewTokenEx| token["SAPI voice token<br/>CLSID, Host, Port, TCPHeader"]

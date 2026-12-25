@@ -17,6 +17,8 @@ log is set up from it, so the warnings are returned and written afterwards.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Loading the config at startup
+    accDescr: The bootstrap service reads the config file, checks it together with the flags and variables, and returns the merged config with its warnings, or an error. Once the log is open, saved hosts that can't be listened on are replaced by the default.
     participant S as startup-config.ts<br/>(composition)
     participant B as ConfigBootstrapService
     participant F as FsConfigStore<br/>(config.json)
@@ -51,6 +53,8 @@ second one, `saved` (defaults, the file and what flags pin), which `PUT` answers
 
 ```mermaid
 sequenceDiagram
+    accTitle: PUT /config through the layers
+    accDescr: The route hands the patch to the config service, which loads the current file, validates the patch, merges it, checks the ports and a changed host, saves the file and logs the change for the next start. An unusable file answers 409, an invalid value 400, and neither changes anything.
     participant C as Client
     participant R as config-routes<br/>(adapters/in/http)
     participant CS as ConfigService
@@ -58,7 +62,7 @@ sequenceDiagram
 
     C->>R: PUT /api/v1/config {"buffer": {...}, "tcp": {"port": 4450}}
     R->>CS: update(patch) (queued)
-    CS->>F: load() (the file as it is now; invalid → 409)
+    CS->>F: load() (the file as it is now, invalid → 409)
     CS->>CS: validatePatch (invalid → 400, nothing changed)
     CS->>CS: saved = mergeConfig(next start, patch), assertDistinctPorts
     CS->>CS: HostCheck: listen on a changed host (fails → 400)

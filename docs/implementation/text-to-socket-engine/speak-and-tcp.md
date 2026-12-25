@@ -20,6 +20,8 @@ never opens the registry itself to find its settings; SAPI hands it the right to
 
 ```mermaid
 sequenceDiagram
+    accTitle: How SAPI finds and starts the engine
+    accDescr: The screen reader selects the voice and speaks. SAPI reads the class id from the voice token, creates the engine, passes it the token, asks for the audio format and calls Speak. The engine reads host and port from the token, sends the text over TCP to the bridge and returns without writing audio.
     participant SR as Screen reader (JAWS/NVDA)
     participant SAPI as sapi.dll
     participant Reg as Voice token (registry)
@@ -64,6 +66,8 @@ per state change. Plain text is one fragment.
 
 ```mermaid
 flowchart TD
+    accTitle: The Speak function
+    accDescr: Speak loops over the text fragments. A fragment with text is converted to ANSI and sent, with a space before it if something was sent already. A bookmark is reported to SAPI as an event, anything else is skipped. After the last fragment, a line end is sent if there was any text.
     S["Speak(pTextFragList)"] --> L{"curFrag != null ?"}
     L -->|no| E{"sentSomething ?"}
     E -->|yes| NL["sendData('\\r\\n')"] --> R["return hr (S_OK)"]
@@ -152,6 +156,8 @@ line is several `send` calls (TCP may deliver them in one or several packets; th
 
 ```mermaid
 stateDiagram-v2
+    accTitle: The states of the connection
+    accDescr: The engine starts idle and connects with the first data to send. If the address can't be resolved, the text is dropped and it is idle again. Once connected it stays so while sending works. A send error closes the socket and retries once on a new connection. Releasing the engine closes the socket.
     [*] --> Idle: FinalConstruct (sock = NULL)
     Idle --> Connecting: first sendData
     Connecting --> Connected: connect() issued\n(result ignored)
@@ -163,6 +169,8 @@ stateDiagram-v2
 
 ```mermaid
 sequenceDiagram
+    accTitle: Sending a chunk, with one retry
+    accDescr: Without a socket, sendData resolves the address, connects and sends the optional header, then the chunk. If sending fails, it closes the socket, connects again and sends the header and the same chunk once more. A second failure is given up silently.
     participant E as sendData
     participant B as Bridge
     E->>E: sock == NULL → read token, resolve

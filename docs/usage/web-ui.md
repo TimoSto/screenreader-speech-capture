@@ -18,16 +18,15 @@ so it can do nothing a client can't.
 
 ## Layout
 
-The **Monitor** page:
+The **Monitor** page has four areas:
 
-```
-┌──────────────────────────────────────────────────────────────────┐
-│ Header: Speech Capture, host                        status chips │
-├──────┬───────────────┬───────────────────────────────────────────┤
-│ Nav  │ Context pane  │ Live log                                  │
-│ rail │  (sessions)   │                                           │
-└──────┴───────────────┴───────────────────────────────────────────┘
-```
+- **Header**, across the top: the name "Speech Capture" with the host at the left, the
+  [status chips](#status) at the right.
+- **Navigation rail**, down the left edge below the header: the links to the three pages and, at the
+  bottom, to the accessibility statement.
+- **[Context pane](#context-pane)**, next to the rail: the sessions.
+- **[Live log](#live-log)**, to the right of the pane: the speech of the selected session. It takes
+  the rest of the width.
 
 The header and the navigation rail are on every page. Settings and Setup are separate pages. An
 address no page has shows **Page not found** (HTTP 404) with a link back to Monitor; any other error

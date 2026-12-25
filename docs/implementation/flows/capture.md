@@ -20,6 +20,8 @@ Details: [Listening and connections](../tcp-capture.md#listening-and-connections
 
 ```mermaid
 sequenceDiagram
+    accTitle: The socket voice connects and speaks
+    accDescr: The screen reader's first phrase makes the voice open a TCP connection to the bridge. It sends an optional voice header, then each phrase as a line on the same connection. After a disconnect it reconnects with the next phrase. If the bridge isn't listening, it retries once and then drops the text silently.
     participant SR as NVDA / JAWS
     participant E as text-to-socket-engine<br/>(SAPI 5 voice)
     participant L as TcpListener<br/>(adapters/in/tcp)
@@ -46,6 +48,8 @@ Details: [Framing and decoding](../tcp-capture.md#framing-and-decoding).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Framing and decoding
+    accDescr: The parser of a connection buffers bytes until a line feed, then decodes the line and records it. Empty lines are skipped, a line over the size limit is cut with a warning, and text left when the connection closes becomes a final entry. A TLS or HTTP connection is closed and records nothing.
     participant S as TCP socket
     participant P as Parser (per connection)
     participant R as RecordSpeech
@@ -74,6 +78,8 @@ Details: [From line to speech entry](../tcp-capture.md#from-line-to-speech-entry
 
 ```mermaid
 sequenceDiagram
+    accTitle: From line to readers
+    accDescr: The parser hands a phrase to the speech service, which appends it to the speech log with a sequence number, time and session. The log publishes the entry through the speech events to the SSE streams, the pending waits and the transcript service.
     participant P as Parser
     participant S as SpeechService<br/>(RecordSpeech)
     participant Log as SpeechLog (domain)

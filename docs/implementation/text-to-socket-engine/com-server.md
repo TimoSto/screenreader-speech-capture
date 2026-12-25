@@ -29,6 +29,8 @@ use without knowing how they were written:
 
 ```mermaid
 flowchart LR
+    accTitle: From CoCreateInstance to Speak
+    accDescr: JAWS asks COM for the engine's class id, the registry gives the DLL path, Windows loads the DLL, the DLL's class factory creates the engine object, and JAWS calls Speak on it.
     A["JAWS: CoCreateInstance(CLSID)"] --> B["Registry: CLSID → DLL path"]
     B --> C["Windows loads TextToSocketEngine.dll"]
     C --> D["DllGetClassObject → CTTSEngObj"]
@@ -74,6 +76,8 @@ not change, see the comment in `stdafx.h`). `BEGIN_OBJECT_MAP` lists exactly one
 
 ```mermaid
 flowchart TD
+    accTitle: The DLL's lifetime
+    accDescr: Loading the DLL initializes its module. After that, CoCreateInstance creates an engine object and starts Winsock, CoFreeUnusedLibraries asks whether the lock count is zero, and a process exit or unload terminates the module.
     A["Process loads DLL"] --> B["DllMain(PROCESS_ATTACH)<br/>_Module.Init(ObjectMap, ...)"]
     B --> C{"Caller"}
     C -->|"CoCreateInstance"| D["DllGetClassObject<br/>→ class factory for CTTSEngObj"]
@@ -148,6 +152,8 @@ this (`ForceRemove` on the CLSID key; `NoRemove CLSID` keeps the parent).
 
 ```mermaid
 sequenceDiagram
+    accTitle: What regsvr32 does
+    accDescr: The register script runs regsvr32, which loads the DLL and calls its DllRegisterServer. ATL then writes the program ids, the class id and the DLL path to the registry, registers the type library, and success is returned.
     participant U as register.cmd
     participant R as regsvr32
     participant D as TextToSocketEngine.dll

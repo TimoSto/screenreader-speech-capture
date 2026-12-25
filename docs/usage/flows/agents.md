@@ -21,6 +21,8 @@ speech does an empty `tcp.connections` mean that the screen reader isn't connect
 
 ```mermaid
 sequenceDiagram
+    accTitle: Preflight
+    accDescr: The agent waits until the bridge is ready, opens a blank page through the Playwright CLI, brings the browser to the front and presses Insert+T with capture. If the window title is spoken, the task can start. If nothing is said, the agent checks the status for a voice connection and reports the problem.
     participant A as AI agent
     participant CLI as client CLI
     participant B as Bridge :5151
@@ -64,6 +66,8 @@ parsing output. Details: [Agent loop](../agents.md#agent-loop).
 
 ```mermaid
 sequenceDiagram
+    accTitle: The agent loop
+    accDescr: The agent starts a session, opens the page, focuses the browser and checks that the focus is in the page. Then it repeats steps: a key press with captured speech, an activation with a marker and a wait for late speech, or typing followed by a wait for silence. It judges each step's speech and finally ends the session.
     participant A as AI agent
     participant CLI as client CLI
     participant B as Bridge :5151
@@ -144,6 +148,8 @@ Details: [When a step fails](../agents.md#when-a-step-fails).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Recovering from a silent step
+    accDescr: A key press is answered without speech because the keys went to another window. The agent focuses the browser again. If that works, it goes back to the page and repeats the key. If no browser is open, it opens a page first. If Windows refuses the focus, it stops and reports.
     participant A as AI agent
     participant CLI as client CLI
     participant B as Bridge :5151
@@ -184,6 +190,8 @@ the bridge answers; the API version comes with every answer, the stream's too
 
 ```mermaid
 sequenceDiagram
+    accTitle: Following speech with tail
+    accDescr: The tail command checks that the bridge is reachable, or exits with code 2. It then prints each entry and session event of the live stream as a JSON line. After a lost connection it reconnects and prints what was missed. It ends on Ctrl+C with code 0, or on an error a reconnect can't fix with code 2.
     participant U as Agent / person
     participant CLI as client CLI (tail --json)
     participant B as Bridge :5151

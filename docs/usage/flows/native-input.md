@@ -22,6 +22,8 @@ Details: [Native input](../native-input.md).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Why Playwright keys don't reach the screen reader
+    accDescr: A key pressed through Playwright goes straight into the page, and the screen reader's keyboard hook never sees it. A key sent through the bridge goes through Windows, so the screen reader handles it as a command, moves its virtual cursor and speaks.
     participant T as Test
     participant B as Bridge :5151
     participant Br as Browser
@@ -48,6 +50,8 @@ clicks there. Details: [Bringing the browser to the front](../native-input.md#br
 
 ```mermaid
 sequenceDiagram
+    accTitle: Bring the browser to the front
+    accDescr: The client gives the page a unique title and asks the bridge to focus the window with it, then restores the title and moves the keyboard focus into the page. If the bridge can't find the window, the client falls back to a native click at a point calculated from the window's geometry.
     participant T as Test
     participant C as Client library
     participant Br as Browser (page)
@@ -89,6 +93,8 @@ key); sequences are sent one after the other with `delayMs` between them. The an
 
 ```mermaid
 sequenceDiagram
+    accTitle: Send a screen reader command
+    accDescr: The test presses Insert+T through the client. The bridge notes the foreground window, adds a marker and sends the keys through Windows. The screen reader reads the window title, which the bridge records and the test's wait finds.
     participant T as Test
     participant C as Client library
     participant B as Bridge :5151
@@ -115,6 +121,8 @@ before 1.32 would ignore the field. Details:
 
 ```mermaid
 sequenceDiagram
+    accTitle: Keys that require a target window
+    accDescr: The client sends Tab and Enter for the Playwright browser only. The bridge checks the foreground window before each key. Tab is sent, then another window comes to the front, so the bridge answers 409 with one of two chords sent and Enter is not sent.
     participant C as Client / CLI
     participant B as Bridge :5151<br/>(input queue)
     participant OS as Windows
@@ -141,6 +149,8 @@ follows the speech after it and times the silence from the entries' `receivedAt`
 
 ```mermaid
 sequenceDiagram
+    accTitle: Capture the speech a command causes
+    accDescr: The bridge can first wait until earlier speech has settled. It then adds a marker, sends the key and records what the screen reader says, until there is a quiet period. The entries come back in the same answer.
     participant T as Test / CLI
     participant C as Client library
     participant B as Bridge :5151
@@ -170,6 +180,8 @@ says so. Details: [When the client gives up](../native-input.md#when-the-client-
 
 ```mermaid
 sequenceDiagram
+    accTitle: A client gives up
+    accDescr: A client that sends three keys closes the connection after the first. The bridge stops sending, logs that 1 of 3 chords was sent and is free for the next request. The client's error says that input may have been sent, so check before sending it again.
     participant C as Client / CLI
     participant B as Bridge :5151<br/>(input queue)
     participant OS as Windows desktop
@@ -191,6 +203,8 @@ Details: [When input is not available](../native-input.md#when-input-is-not-avai
 
 ```mermaid
 sequenceDiagram
+    accTitle: Input is not available
+    accDescr: When the native input library isn't loaded, a request to press keys is answered with 409 INPUT_DISABLED and a message with the reason.
     participant C as Client
     participant B as Bridge :5151<br/>(robotjs not loaded)
 

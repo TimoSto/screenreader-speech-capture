@@ -72,6 +72,8 @@ The client never imports from the bridge, so test projects don't pull in the bri
 
 ```mermaid
 flowchart LR
+    accTitle: The bridge's hexagonal architecture
+    accDescr: Driving adapters (TCP, HTTP, CLI) call the application core, whose use cases and ports build on the domain. The HTTP adapter hands /playwright to the service proxy, which leads to the child services, and other paths to the web UI, which calls the API over loopback. The driven adapters (config file, processes and Playwright, robotjs, win32, disabled input fallbacks, log, clock, terminal) implement the core's ports.
     subgraph IN["Driving adapters"]
         TCP["in/tcp<br/>socket listener + parser"]
         HTTP["in/http<br/>REST + SSE, hosts the port"]
@@ -301,6 +303,8 @@ can't drift from it (see [Test client](../usage/client.md)).
 
 ```mermaid
 flowchart LR
+    accTitle: The client's hexagonal architecture
+    accDescr: The shell or an agent uses the CLI adapter, Playwright tests use the fixture adapter, and both call the application core. Library users call the core directly. The driven adapters for HTTP, the config file and the clock implement its ports, and the HTTP adapter calls the bridge's API.
     subgraph IN["Driving adapters"]
         CLI["in/cli<br/>argv → stdout + exit code"]
         PW["in/playwright<br/>test fixture"]
