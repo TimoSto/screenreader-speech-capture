@@ -62,7 +62,7 @@ user to raise `buffer.maxEntries`). Re-run the step if that is harmless.
 First check that the outcome happened: the dialog is open, the message is on the page. If it isn't, speech
 isn't what is missing. Rule out that the key went elsewhere or the page wasn't ready
 ([when a step fails](when-a-step-fails.md)). A control that then still doesn't react to its key is a page
-finding of its own; if you can't tell, the step is `UNCLEAR`.
+finding of its own, and the step is `FAIL`; if you can't tell, it is `UNCLEAR`.
 
 If it happened, the page still isn't always the cause: a screen reader can stay silent on correct markup.
 Take the first that fits:
@@ -72,8 +72,8 @@ Take the first that fits:
 2. The markup is wrong and explains what is missing: **page finding**, the step is `FAIL`.
 3. The markup passed the check below, and other speech about the page arrived in this step or the next (a
    key echo such as "Enter" doesn't count): **possible support difference**, the step is `FAIL`. Quote the
-   check. The cause stays open: don't blame the
-   screen reader or the browser.
+   check. The cause stays open: don't blame the screen reader or the browser. After the last step, one
+   extra harmless key, such as `Tab`, may stand in for the next step: say so in the report.
 4. Anything else, also a check you couldn't make: the step is `UNCLEAR`. "The markup looks fine" is no
    check.
 
