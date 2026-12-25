@@ -20,6 +20,8 @@ Details: [Playwright server](../playwright-server.md#playwright-server).
 
 ```mermaid
 sequenceDiagram
+    accTitle: A test connects to the Playwright server
+    accDescr: The test connects to the bridge's Playwright path, and the bridge passes the connection to the Playwright server, which opens a visible browser. When the test focuses an element, the screen reader speaks it to the bridge, and the test reads it with a wait.
     participant T as Playwright test<br/>(remote / CI)
     participant B as Bridge :5151
     participant PW as Playwright server<br/>127.0.0.1:3000
@@ -49,6 +51,8 @@ it are in the [next diagram](#a-test-with-the-playwright-fixture).
 
 ```mermaid
 sequenceDiagram
+    accTitle: A test with the fixture, step by step
+    accDescr: The fixture starts a session, brings the browser to the front and skips the speech this causes. Each recorded step runs its action or key press and returns the entries spoken until a pause. At the end the fixture marks a failed test, ends the session and attaches the transcript to the report.
     participant T as Your test
     participant F as Fixture
     participant B as Bridge
@@ -97,6 +101,8 @@ the cursor past what that said, and wraps every test in a session. Details: [Pla
 
 ```mermaid
 sequenceDiagram
+    accTitle: A test with the Playwright fixture, as requests
+    accDescr: The fixture checks the Playwright version, connects, starts a session and focuses the browser window, with a click as the fallback. It reads the speech of each recorded step. After the test it checks that the session is still its own, marks a failure, reads the transcript and ends the session.
     participant R as Playwright runner<br/>(workers: 1)
     participant F as speech fixture
     participant B as Bridge :5151
@@ -143,6 +149,8 @@ Details: [Child service crashes](../operations.md#child-service-crashes).
 
 ```mermaid
 sequenceDiagram
+    accTitle: A service that isn't running
+    accDescr: A connection to the Playwright server while it is starting is answered with 503. The client reads the status until Playwright is running and the bridge is ready, then connects successfully.
     participant T as Test / agent
     participant B as Bridge :5151
 
@@ -164,6 +172,8 @@ stricter `Origin` check: a request from a web page with a foreign `Origin` is re
 
 ```mermaid
 sequenceDiagram
+    accTitle: Host and origin on the passthrough
+    accDescr: A web page from a foreign origin, or a request with a host name that isn't allowed, gets 403 from the bridge and never reaches the Playwright server.
     participant P as Web page in some browser
     participant B as Bridge :5151
     participant PW as Playwright server

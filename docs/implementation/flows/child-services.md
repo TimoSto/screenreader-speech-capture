@@ -22,13 +22,15 @@ Details: [Install](../../usage/playwright-server.md#install).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Starting the Playwright server
+    accDescr: The supervisor has the pinned Playwright version and its browser installed if they are missing, checks that the port is free, spawns the process and polls the port for up to 60 seconds until the state is running. A failed installation is tried again without end. A port that doesn't open in time counts as a crash.
     participant S as SupervisedService
     participant N as npm-package /<br/>playwright-installer
     participant P as Child process<br/>(playwright run-server)
 
     S->>S: state "starting", log "starting playwright 1.66.1"
     S->>N: prepare(settings)
-    N->>N: remove stale temp folders; npm install playwright@1.66.1 into a temp folder (10 min limit, killed with its tree), rename when complete (once)
+    N->>N: remove stale temp folders, npm install playwright@1.66.1 into a temp folder (10 min limit, killed with its tree), rename when complete (once)
     N->>N: playwright install --no-shell chromium (downloads only if missing)
     N-->>S: command
     S->>S: port already open? → crash "port 3000 is already in use", no spawn
@@ -53,6 +55,8 @@ Details: [Child service crashes](../../usage/operations.md#child-service-crashes
 
 ```mermaid
 sequenceDiagram
+    accTitle: Crash and restart with backoff
+    accDescr: When the child process exits, the supervisor kills the rest of its process tree, sets the state to crashed and restarts it after 1 second. If it exits again within 60 seconds, the next restart waits 2 seconds.
     participant P as Child process
     participant S as SupervisedService
     participant OS as OS process tree
@@ -78,6 +82,8 @@ Details: [Child service crashes](../../usage/operations.md#child-service-crashes
 
 ```mermaid
 sequenceDiagram
+    accTitle: Too many crashes in a row
+    accDescr: After the fifth crash in a row the supervisor sets the state to failed and gives up. A client that then connects to the Playwright path gets 503 SERVICE_UNAVAILABLE.
     participant P as Child process
     participant S as SupervisedService
     participant Ch as PlaywrightService

@@ -24,6 +24,8 @@ again with the last `seq` as `since`. Details: [Endpoints](../http-api.md#endpoi
 
 ```mermaid
 sequenceDiagram
+    accTitle: Read speech page by page
+    accDescr: The client reads the first 1000 entries and is told that there are more. It reads again after the last entry it has and gets the rest. The last sequence number is where its next read starts.
     participant C as Client
     participant B as Bridge :5151
 
@@ -41,6 +43,8 @@ request is found too, then waits for new entries. Details: [Endpoints](../http-a
 
 ```mermaid
 sequenceDiagram
+    accTitle: Wait for output: match
+    accDescr: The first wait is answered at once, because the buffer already has a matching entry. The second one stays open until the screen reader says the text and is then answered with the new entry.
     participant SR as NVDA / JAWS<br/>+ socket voice
     participant B as Bridge :5151
     participant C as Client
@@ -63,6 +67,8 @@ A timeout is an answer, not an error: `200` with `matched: false`, the last 1000
 
 ```mermaid
 sequenceDiagram
+    accTitle: Wait for output: timeout
+    accDescr: The client waits for a text that doesn't come. Two other phrases arrive, and after 5 seconds the bridge answers with matched false and those two entries.
     participant SR as NVDA / JAWS<br/>+ socket voice
     participant B as Bridge :5151
     participant C as Client
@@ -83,6 +89,8 @@ from its start; `session=current` limits reads and waits to it. Details:
 
 ```mermaid
 sequenceDiagram
+    accTitle: One session per test
+    accDescr: The client starts a session, waits for and reads the speech of the current session, and ends it by its id. What is said during the session carries its id, and speech after the end belongs to no session.
     participant SR as NVDA / JAWS<br/>+ socket voice
     participant B as Bridge :5151
     participant C as Client
@@ -107,6 +115,8 @@ first one, the bridge logs a warning, and the answer names the session it replac
 
 ```mermaid
 sequenceDiagram
+    accTitle: Two clients share the screen reader
+    accDescr: Client A starts a session. When client B starts its own, the bridge ends A's session, logs a warning and tells B what it replaced. A's speech now lands in B's session, so screen reader tests have to run one after the other.
     participant A as Client A<br/>(X-SR-Speech-Client: ci pid 1)
     participant B as Bridge :5151
     participant C2 as Client B<br/>(X-SR-Speech-Client: ci pid 2)
@@ -126,6 +136,8 @@ never match a wait. Details: [Endpoints](../http-api.md#endpoints).
 
 ```mermaid
 sequenceDiagram
+    accTitle: A marker as a starting point
+    accDescr: The client adds a marker and gets its sequence number, 50. After the screen reader has spoken, it reads the speech after 50 and gets only what came after the marker.
     participant SR as NVDA / JAWS<br/>+ socket voice
     participant B as Bridge :5151
     participant C as Client
@@ -145,6 +157,8 @@ Details: [Sessions](../speech-capture.md#sessions).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Clear the buffer
+    accDescr: The client deletes all speech. The bridge removes the buffer and the ended sessions, keeps the current session and goes on counting. It answers 204 and sends a clear event to the readers of the live stream.
     participant B as Bridge :5151
     participant C as Client
     participant S as SSE readers
@@ -162,6 +176,8 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+    accTitle: Change the configuration
+    accDescr: The client sends a patch. An invalid value or unknown setting is answered with 400, an unusable config file with 409, and neither changes anything. A valid patch is saved to the file and applies on the next start.
     participant C as Client
     participant B as Bridge :5151
     participant F as config.json
@@ -186,6 +202,8 @@ Every error has the same body (`error.code`, `message`, `details`). Details:
 
 ```mermaid
 sequenceDiagram
+    accTitle: Rejected requests
+    accDescr: An unknown host or a foreign origin gets 403. Asking for the current session when there is none gets 404. An invalid limit or an empty session value gets 400 with the field's name. A wait that is open when the bridge stops gets 503.
     participant C as Client
     participant B as Bridge :5151
 
@@ -214,6 +232,8 @@ Details: [Versioning](../http-api.md#versioning).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Version check on every answer
+    accDescr: The client library compares the API version header of each answer with its own. With the same major version it reads the body, with another one it throws an error. A field that an older bridge doesn't know is refused with 400 before any key is sent.
     participant T as Test / CLI
     participant C as Client library
     participant B as Bridge :5151

@@ -23,6 +23,8 @@ the cursor to the match, so the next wait only sees what came after it
 
 ```mermaid
 sequenceDiagram
+    accTitle: A wait searches from the cursor
+    accDescr: The cursor is at 40 and three phrases arrive as entries 41 to 43. A wait for the button finds entry 42, though it was said before the call, and moves the cursor there. The next wait searches after 42 and finds entry 43.
     participant T as Test
     participant C as Client library
     participant L as Speech log<br/>on the bridge
@@ -53,6 +55,8 @@ the step instead ([Asserting on what a step said](../client.md#asserting-on-what
 
 ```mermaid
 sequenceDiagram
+    accTitle: Unconsumed speech satisfies a later wait
+    accDescr: The page load is spoken as entry 41, but nothing consumes it. The test presses h and waits for a heading: the wait passes on entry 41, so the real answer to the key, no next heading, is never checked.
     participant T as Test
     participant C as Client library
     participant L as Speech log<br/>on the bridge
@@ -80,6 +84,8 @@ it. A later wait doesn't match that speech, nor anything before it. `since` stil
 
 ```mermaid
 sequenceDiagram
+    accTitle: A recording consumes its speech
+    accDescr: The test records the key h: the recording starts after the page load's speech and moves the cursor to its last entry, 43. A later wait therefore no longer finds the recorded text and times out, unless it names an earlier start with since.
     participant T as Test
     participant C as Client library
     participant L as Speech log<br/>on the bridge
@@ -115,6 +121,8 @@ nothing ([The cursor](../client.md#the-cursor)).
 
 ```mermaid
 sequenceDiagram
+    accTitle: A recording without speech, or without a pause
+    accDescr: If nothing is said after the key, the recording returns no entries and the cursor moves to the key's marker, 42. If the speech never pauses before the timeout, the recording throws an error with the entries so far and the cursor stays at 40.
     participant T as Test
     participant C as Client library
     participant L as Speech log<br/>on the bridge
@@ -147,6 +155,8 @@ place to read from
 
 ```mermaid
 sequenceDiagram
+    accTitle: Mark, then since
+    accDescr: The test sets a marker, entry 42, before it submits the form. The wait then searches after the marker, so it finds the new thank-you message in entry 43 and not the similar, earlier phrase in entry 41.
     participant T as Test
     participant C as Client library
     participant L as Speech log<br/>on the bridge
@@ -177,6 +187,8 @@ and not at all if `setCursor`, `clear` or `startSession` ran meanwhile
 
 ```mermaid
 sequenceDiagram
+    accTitle: Calls running at the same time
+    accDescr: Two waits start together at cursor 40 and each finds its own entry. The later entry finishes first and moves the cursor to 42, and the earlier one doesn't move it back. A cursor set to 50 while a wait runs stays at 50 when that wait finds entry 51.
     participant T as Test
     participant C as Client library
     participant L as Speech log<br/>on the bridge

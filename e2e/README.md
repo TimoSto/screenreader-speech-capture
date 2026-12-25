@@ -72,6 +72,8 @@ those tests run in parallel and leave nothing behind.
 
 ```mermaid
 flowchart LR
+  accTitle: API tests
+  accDescr: Vitest starts the built bridge as a child process and calls its HTTP API and event stream. A fake voice sends speech to it over TCP. The test prepares and reads the bridge's config and log in a temp folder.
   subgraph vitest["Vitest: api/*.test.ts"]
     test["test"]
     voice["fake voice<br/>support/voice.ts"]
@@ -97,6 +99,8 @@ that the bridge is ready.
 
 ```mermaid
 flowchart LR
+  accTitle: UI tests with the real bridge
+  accDescr: Playwright drives Chromium, which opens either the UI the built bridge serves itself (project mounted) or a separate UI server that calls the bridge (project standalone). A fake voice sends speech to the bridge over TCP, and the test sets the bridge up and checks it directly.
   subgraph playwright["Playwright: ui/bridge/*.spec.ts"]
     test["test"]
     browser["Chromium"]
@@ -134,6 +138,8 @@ mounted UI to show the log to a screen reader. `mounted.spec.ts` runs in `mounte
 
 ```mermaid
 flowchart LR
+  accTitle: UI tests with a stubbed bridge
+  accDescr: Playwright drives Chromium, which opens a separate UI server. That server calls a stub bridge inside the test process, whose answers the test scripts and whose requests it checks.
   subgraph playwright["Playwright: ui/stubbed/*.spec.ts"]
     test["test"]
     browser["Chromium"]
@@ -197,6 +203,8 @@ to that log.
 
 ```mermaid
 flowchart LR
+  accTitle: Screen reader tests
+  accDescr: The test drives a browser on the VM through a recording bridge, which also records what the VM's screen reader says. The browser shows the UI under test, which runs on the test machine with its own bridge or stub, fed by a fake voice. Only the feedback loop tests open the recording bridge's own UI.
   subgraph machine["test machine"]
     test["Playwright:<br/>screenreader/**/*.spec.ts"]
     voice["fake voice<br/>support/voice.ts"]

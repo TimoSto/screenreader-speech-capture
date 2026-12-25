@@ -194,7 +194,9 @@ the bridge) and `implementation/` (architecture, decisions, development, interna
 contributors). Each has a `flows/` folder of mermaid sequence diagrams, grouped by topic; every
 flow file starts with a contents list linking to its diagrams, and each diagram links to the prose
 that is the fact's home (a diagram illustrates, it isn't a second home). When a flow changes, update
-its diagram with the prose. Source comments link to docs by repo path (`docs/usage/…md#anchor`).
+its diagram with the prose. Every mermaid diagram starts with an `accTitle` and an `accDescr` (what it
+shows, in one to four sentences); no `;` in its text, which breaks rendering. Images need an alt text
+that says what they demonstrate, and layouts are described in text, not drawn as ASCII art. Source comments link to docs by repo path (`docs/usage/…md#anchor`).
 
 Each fact has one home in `docs/`; other docs link to it in one line. The one exception: the e2e
 tests are documented in `e2e/README.md` (setups, scope, rules; update it with the tests), and

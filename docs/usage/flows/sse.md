@@ -25,6 +25,8 @@ Details: [Live feed](../client-api.md#live-feed).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Subscribe to the live feed
+    accDescr: The client opens the stream, which stays open. The bridge first sends its current position, then an event for each phrase, and a ping every 15 seconds. After a lost connection the client reconnects with the last event id and gets the entries it missed.
     participant SR as NVDA / JAWS<br/>+ socket voice
     participant B as Bridge :5151
     participant C as Client<br/>(onSpeech / tail)
@@ -50,6 +52,8 @@ Details: [Live feed](../client-api.md#live-feed).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Reconnect without losing an entry
+    accDescr: The connection drops after entry 41, and entries 42 and 43 are recorded meanwhile. The client waits briefly, reconnects with last event id 41 and gets both from the buffer, then goes on live with entry 44.
     participant SR as NVDA / JAWS<br/>+ socket voice
     participant B as Bridge :5151
     participant C as Client
@@ -76,6 +80,8 @@ was said in the gap would be lost. Rules: [HTTP API](../http-api.md#endpoints) (
 
 ```mermaid
 sequenceDiagram
+    accTitle: Reconnect before the first entry
+    accDescr: The bridge sends its position, 41, when the stream opens. The connection drops before any entry arrives. Because of the position, the client can reconnect with last event id 41 and gets entries 42 and 43, which it would otherwise lose.
     participant SR as NVDA / JAWS<br/>+ socket voice
     participant B as Bridge :5151
     participant C as Client<br/>(onSpeech / tail)
@@ -103,6 +109,8 @@ first (API 1.29). Details: [Data model](../http-api.md#data-model).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Reconnect across a bridge restart
+    accDescr: The bridge restarts with an empty buffer and higher sequence numbers. The client reconnects with its old last event id, gets a truncated event because entries may be missing, and goes on with the new run's first entry.
     participant SR as NVDA / JAWS<br/>+ socket voice
     participant B as Bridge :5151
     participant C as Client
@@ -128,6 +136,8 @@ same way.
 
 ```mermaid
 sequenceDiagram
+    accTitle: A cursor ahead of the bridge
+    accDescr: The client connects with last event id 1500, but the bridge's newest entry is 900. The bridge sends a truncated event, then the whole buffer, then goes on live.
     participant SR as NVDA / JAWS<br/>+ socket voice
     participant B as Bridge :5151
     participant C as Client
@@ -147,6 +157,8 @@ session. A clear sends `clear`. Details: [Sessions](../speech-capture.md#session
 
 ```mermaid
 sequenceDiagram
+    accTitle: Session and clear events
+    accDescr: A stream opened for the current session stays on that session. When another client starts a new one, the reader gets a session event for the ended and one for the new session, but none of the new session's entries. A wipe of the speech arrives as a clear event.
     participant T as Test client
     participant B as Bridge :5151
     participant C as Reader<br/>(stream?session=current)
@@ -170,6 +182,8 @@ Details: [Runtime model](../../implementation/architecture.md#runtime-model).
 
 ```mermaid
 sequenceDiagram
+    accTitle: A slow reader is disconnected
+    accDescr: A client doesn't read its stream, so events queue up in the bridge. With more than 1 MiB waiting, the bridge closes the connection. The client reconnects with its last event id and gets the missed entries at its own speed.
     participant SR as NVDA / JAWS<br/>+ socket voice
     participant B as Bridge :5151
     participant C as Client (stalled)
@@ -194,6 +208,8 @@ Before they give up, they read the buffer once more. Details:
 
 ```mermaid
 sequenceDiagram
+    accTitle: How the client waits
+    accDescr: A wait first reads the buffer from the cursor, then follows the live stream. On a match it moves the cursor and returns the entry. On a timeout it reads the buffer once more, then reports a speech timeout, or that the bridge is unreachable.
     participant T as Test
     participant C as Client library
     participant B as Bridge :5151
@@ -235,6 +251,8 @@ on following; if it fails, they reject. Details: [Functions](../client-api.md#fu
 
 ```mermaid
 sequenceDiagram
+    accTitle: Wait for silence and record
+    accDescr: The client notes the newest entry, runs the action and follows the stream. Each phrase starts the 500 ms of silence again, and without any speech it ends after 2 seconds. It then reads the buffer to confirm the silence, returns the entries of the recording and moves the cursor to the last one.
     participant T as Test
     participant C as Client library
     participant B as Bridge :5151

@@ -26,6 +26,8 @@ too, if it comes before the silence.
 
 ```mermaid
 sequenceDiagram
+    accTitle: A key press with capture
+    accDescr: The capture service lets earlier speech settle, before and inside the input queue. The input service adds a marker, notes the start position and sends the key through robotjs. The capture then follows the speech log until a quiet period or the timeout, and answers with a status and the entries.
     participant R as input route<br/>(adapters/in/http)
     participant C as InputCaptureService
     participant N as NativeInputService<br/>(in the input queue)
@@ -77,6 +79,8 @@ Details: [Bringing the browser to the front](../../usage/native-input.md#bringin
 
 ```mermaid
 sequenceDiagram
+    accTitle: Bringing a window to the front
+    accDescr: The focus service asks the supervisor for the Playwright server's process and searches its windows for the title for up to 2 seconds. It then brings the window to the front, adds a marker and returns title and process id. No process or window is a not-found error, a refusal by Windows a focus-failed error.
     participant R as focus route
     participant W as WindowFocusService
     participant Sup as Supervisor<br/>(playwright)

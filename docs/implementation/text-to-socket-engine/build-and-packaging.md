@@ -19,6 +19,8 @@ Source: `build.cmd`, `resource.rc`, `resource.h`, `setVersion.js`, `package.json
 
 ```mermaid
 flowchart LR
+    accTitle: The build of TextToSocketEngine.dll
+    accDescr: midl compiles the IDL file into a header and a type library. The resource compiler combines the type library, the registry script and the version info into a resource object. The C++ compiler and linker join that object, the sources, the header and the export definitions into the DLL.
     idl["TextToSocketEngine.idl"] -->|midl| h["TextToSocketEngine.h<br/>_i.c, .tlb"]
     rgs["ttsengobj.rgs"] --> rc
     tlb[".tlb"] --> rc

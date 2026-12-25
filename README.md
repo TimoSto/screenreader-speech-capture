@@ -134,6 +134,8 @@ reader itself must see (its own commands), the bridge can send **native OS input
 
 ```mermaid
 flowchart LR
+    accTitle: How speech gets from the screen reader to you
+    accDescr: NVDA or JAWS speaks through the socket voice, which sends the text over TCP to the bridge on the Windows VM. Playwright tests and AI agents drive the VM's browser and read the speech through the bridge. You watch the speech live in its web UI.
     SR["NVDA / JAWS"] -- "speech" --> Voice["socket voice"]
     Voice -- "text over TCP" --> Bridge["bridge<br/>(Windows VM)"]
     Tests["Playwright tests"] -- "drive the VM's browser,<br/>read the speech" --> Bridge
@@ -146,6 +148,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
+    accTitle: Every component and connection
+    accDescr: The components on the Windows VM and on the remote machine or CI, with the bridge in the middle. The list after the diagram names every connection.
     subgraph VM["Windows VM (interactive user session)"]
         SR["JAWS / NVDA"]
         Voice["text-to-socket-engine<br/>(SAPI 5 voice)"]
@@ -181,6 +185,25 @@ flowchart LR
     Lib -- "WebSocket /playwright" --> Bridge
     Agent -- "Playwright CLI: WebSocket /playwright" --> Bridge
 ```
+
+The same connections as a list. On the Windows VM, in an interactive user session:
+
+- **JAWS or NVDA** reads the browser and speaks through SAPI 5 to the socket voice,
+  `text-to-socket-engine`.
+- **The socket voice** sends the text to the bridge over TCP, port 4449.
+- **The bridge** (this project) serves the HTTP API and the web UI on port 5151. It supervises the
+  Playwright server and passes connections through to it.
+- **The Playwright server** listens on loopback only and drives the browser (Chrome, Edge, …).
+- **Native input** (`@jitsi/robotjs` and `koffi`), used by the bridge, sends mouse and key input of
+  the operating system to the screen reader and the browser, and brings windows to the front.
+
+On the remote machine or in CI, everything connects to the bridge:
+
+- **Playwright tests** use the client library with its Playwright fixture. It reads the speech over
+  HTTP and SSE, and drives the browser through the WebSocket `/playwright`.
+- **An AI agent** runs the `screenreader-speech-capture-client` CLI in a shell, which uses HTTP and SSE.
+  It drives the browser with the Playwright CLI, through the WebSocket `/playwright`.
+- **A person with a browser** opens the web UI under `/ui`, over HTTP and SSE.
 
 </details>
 
@@ -338,7 +361,7 @@ that is recorded.
 skills start a session of their own, and the page follows it. Don't start a session meanwhile: that
 [ends theirs](docs/usage/speech-capture.md#sessions).
 
-![The web UI's Monitor page: a session of a Playwright test](docs/usage/images/web-ui-test-monitor.png)
+![The web UI's Monitor page following a Playwright test: the log shows each key press as a marker, followed by what the screen reader said. After “keys: Enter” on the “Place order” button come “alert Enter your email address” and the email field with that error. The pane beside it lists this session and two earlier tests.](docs/usage/images/web-ui-test-monitor.png)
 
 **To try a page by hand:**
 

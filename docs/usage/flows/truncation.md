@@ -25,6 +25,8 @@ Details: [Buffer](../speech-capture.md#buffer).
 
 ```mermaid
 sequenceDiagram
+    accTitle: The buffer drops the oldest entry
+    accDescr: A buffer for three entries holds 1 to 3. When entry 4 arrives, entry 1 is dropped, and the status reports 2 as the first and 4 as the last sequence number.
     participant SR as NVDA / JAWS<br/>+ socket voice
     participant B as Bridge :5151<br/>(maxEntries 3)
     participant C as Client
@@ -47,6 +49,8 @@ Details: [Errors](../client-api.md#errors).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Reading a range with a gap
+    accDescr: The test asks for the text from the beginning, but entry 1 has been dropped, so the bridge marks the answer as truncated. By default the client throws an error with the entries it got. With allowTruncated it returns their text.
     participant T as Test
     participant C as Client library
     participant B as Bridge :5151<br/>(buffer: seq 2..4)
@@ -70,6 +74,8 @@ Details: [Errors](../client-api.md#errors).
 
 ```mermaid
 sequenceDiagram
+    accTitle: A wait times out after a gap
+    accDescr: A wait from the beginning gets a truncated answer without a match, follows the stream and reads once more at the timeout. Its timeout error says truncated, because the match may have been among the dropped entries.
     participant T as Test
     participant C as Client library
     participant B as Bridge :5151<br/>(buffer: seq 2..4)
@@ -92,6 +98,8 @@ event. Entries dropped while a slow replay runs bring another `truncated` event 
 
 ```mermaid
 sequenceDiagram
+    accTitle: A stream replay with a gap
+    accDescr: The client asks for everything, but entry 1 is gone, so a truncated event comes before the replay. When entry 5 is dropped before the replay reaches it, another truncated event follows, then the entries from 6 on.
     participant C as Client<br/>(onSpeech)
     participant B as Bridge :5151<br/>(buffer: seq 2..4)
 
@@ -112,6 +120,8 @@ Details: [Functions](../client-api.md#functions).
 
 ```mermaid
 sequenceDiagram
+    accTitle: record() with a gap
+    accDescr: During a recording the screen reader says so much that the buffer drops some of its entries. The recording still returns the rest, with truncated set to true.
     participant T as Test
     participant C as Client library
     participant B as Bridge :5151
@@ -131,6 +141,8 @@ answer has `"truncated": true`. `wait` reports it on a timeout, `tail --json` pr
 
 ```mermaid
 sequenceDiagram
+    accTitle: The CLI with a gap
+    accDescr: The text command prints the text it got with truncated true, warns on stderr and exits with 0. The wait command, when it finds no match, prints a timeout with truncated true and exits with 1.
     participant A as Agent / script
     participant CLI as client CLI
     participant B as Bridge :5151
@@ -152,6 +164,8 @@ unnoticed: [Restarting the bridge](../operations.md#restarting-the-bridge).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Reading across a restart
+    accDescr: The client waits for silence from a position of before the bridge's restart. The bridge reports a gap, and its status shows that it started after that position, so the client's timeout error says that the bridge was restarted.
     participant T as Test
     participant C as Client library<br/>(cursor 1794641987742)
     participant B as Bridge :5151

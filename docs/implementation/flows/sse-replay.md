@@ -23,6 +23,8 @@ Details: [The SSE replay follows the reader](../decisions.md#the-sse-replay-foll
 
 ```mermaid
 sequenceDiagram
+    accTitle: Subscribe first, then read
+    accDescr: The stream subscribes to new entries before it reads the buffer. An entry published during the replay is ignored as an event and picked up by the next page read, so nothing is lost or sent twice. After the replay, new entries are sent live.
     participant R as SSE route<br/>(adapters/in/http)
     participant F as followLog
     participant Bus as SpeechEvents
@@ -59,6 +61,8 @@ Details: [Runtime model](../architecture.md#runtime-model).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Pacing and backpressure
+    accDescr: During a replay the stream pauses while the reader's connection is full and then reads on from its cursor. Every 256 entries it gives the event loop a turn. In the live part, a reader with more than 1 MiB queued is disconnected and reconnects with its last event id.
     participant TCP as TCP capture
     participant F as followLog
     participant H as SseHub.pace
@@ -94,6 +98,8 @@ Details: [Buffer](../../usage/speech-capture.md#buffer).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Entries dropped during a replay
+    accDescr: The first page starts after dropped entries, so a truncated event is sent before them. While the stream is paused, more entries are dropped, and the next page is again preceded by a truncated event.
     participant F as followLog
     participant Log as SpeechLog (maxEntries 1000)
     participant R as SSE stream

@@ -17,6 +17,8 @@ loads. Requests that arrive earlier wait. A failed load is logged and leaves the
 
 ```mermaid
 sequenceDiagram
+    accTitle: Mounting the UI at startup
+    accDescr: The composition root creates the UI mount and the HTTP server. The lifecycle service starts the server first. The mount then sets the bridge's API address in the environment and imports the SvelteKit handler. Requests that arrived meanwhile wait for it.
     participant Main as main.ts
     participant LC as BridgeLifecycleService
     participant L as HttpWithUi<br/>(adapters/in/web-ui/http-with-ui.ts)
@@ -47,6 +49,8 @@ bridge's own machine with `x-sr-bridge-local: 1` (stripped from every other requ
 
 ```mermaid
 sequenceDiagram
+    accTitle: A page request
+    accDescr: The bridge checks access and redirects the root path to /ui/. For a UI path, the mount marks whether the browser runs on the same machine and calls the SvelteKit handler, which reads the status from the bridge's own API over loopback, checks it and returns server-rendered HTML.
     participant B as Browser
     participant H as HttpServer<br/>(adapters/in/http)
     participant M as UI mount<br/>(adapters/in/web-ui/ui-mount.ts)
@@ -78,6 +82,8 @@ status and follows the speech stream from there. The pieces are in
 
 ```mermaid
 sequenceDiagram
+    accTitle: The setup check
+    accDescr: The voice check store in the browser posts Insert+T with capture to the UI's backend, which passes it to the bridge API. The bridge sends the keys and records until 1 second of quiet. Entries in the answer mean the voice was heard, none mean silence.
     participant S as voice check store<br/>(browser)
     participant UI as BFF routes<br/>(/ui/api)
     participant API as Bridge API<br/>/api/v1

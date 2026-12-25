@@ -19,6 +19,8 @@ starts in the background: the API already answers while it installs and starts, 
 
 ```mermaid
 sequenceDiagram
+    accTitle: Startup
+    accDescr: The CLI starts the bridge, which loads the config and then opens the TCP listener. If that port can't be used, the bridge exits with an error or asks at the console for another one. Next come the HTTP server and the web UI, then the Playwright server without waiting for it. Once that is settled, the state is ready.
     participant CLI as cli.ts
     participant Main as startBridge (main.ts)
     participant Cfg as ConfigBootstrapService<br/>(load)
@@ -74,6 +76,8 @@ Details: [Shutdown](../../usage/operations.md#shutdown).
 
 ```mermaid
 sequenceDiagram
+    accTitle: Shutdown
+    accDescr: A signal makes the lifecycle service abort pending waits and captures, stop HTTP, TCP and the Playwright server with its process tree, and let the chord being sent finish. The process then exits with 0, or with 1 if a step failed or hangs for 10 seconds, or on a second signal.
     participant Sig as Signal handler<br/>(adapters/in/cli)
     participant LC as BridgeLifecycleService
     participant W as Pending waits<br/>and input captures
