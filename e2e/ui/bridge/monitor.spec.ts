@@ -12,7 +12,7 @@ import { expect, open, test } from '../fixtures.js';
 
 test('the monitor shows what the screen reader says', async ({ page, bridge, speechLog }) => {
   await page.goto('./');
-  await expect(page).toHaveTitle('Monitor · Speech Capture');
+  await expect(page).toHaveTitle('Monitor · Screenreader Speech Capture');
   await expect(speechLog.empty).toBeVisible();
 
   await speak(bridge.tcpPort, ['Submit, button'], { voice: 'e2e' });

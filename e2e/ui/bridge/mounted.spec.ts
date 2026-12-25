@@ -23,7 +23,7 @@ test('the bare address leads to the UI, and the navigation reaches each page', a
   await open(page, bridge.url);
 
   await expect(page).toHaveURL(`${bridge.url}/ui/`);
-  await expect(page).toHaveTitle('Monitor · Speech Capture');
+  await expect(page).toHaveTitle('Monitor · Screenreader Speech Capture');
   for (const [link, title] of [
     ['Settings', 'Settings'],
     ['Setup', 'Setup'],
@@ -32,7 +32,7 @@ test('the bare address leads to the UI, and the navigation reaches each page', a
     ['Monitor', 'Monitor'],
   ] as const) {
     await page.getByRole('link', { name: link, exact: true }).click();
-    await expect(page).toHaveTitle(`${title} · Speech Capture`);
+    await expect(page).toHaveTitle(`${title} · Screenreader Speech Capture`);
   }
   expect(problems).toEqual([]);
 });
@@ -83,7 +83,7 @@ test("another site's page can't reach the UI's data routes, but a link to a page
 
     await page.locator('#link').click();
     await expect(page).toHaveURL(`${bridge.url}/ui/`);
-    await expect(page).toHaveTitle('Monitor · Speech Capture');
+    await expect(page).toHaveTitle('Monitor · Screenreader Speech Capture');
   } finally {
     foreign.close();
   }

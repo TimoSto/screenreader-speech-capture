@@ -84,5 +84,5 @@ test("the instructions use the bridge's values", async ({ page, bridge }) => {
 
   await page.getByRole('link', { name: 'Turn on the Playwright server in Settings.' }).click();
 
-  await expect(page).toHaveTitle('Settings · Speech Capture');
+  await expect(page).toHaveTitle('Settings · Screenreader Speech Capture');
 });

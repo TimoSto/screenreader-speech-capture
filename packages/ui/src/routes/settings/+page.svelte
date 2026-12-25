@@ -68,7 +68,7 @@
 </script>
 
 <svelte:head>
-  <title>Settings · Speech Capture</title>
+  <title>Settings · Screenreader Speech Capture</title>
 </svelte:head>
 
 <Pane heading="Settings">

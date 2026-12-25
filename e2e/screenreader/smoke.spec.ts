@@ -21,7 +21,7 @@ test('the screen reader reads the UI in front of a second bridge', async ({
   await expect(speechLog.cell('a line of the fake voice')).toBeVisible();
   const said = await recordKeys(keys.readTitle);
 
-  expect(said).toSay([{ words: 'Monitor' }, { words: 'Speech Capture' }]);
+  expect(said).toSay([{ words: 'Monitor' }, { words: 'Screenreader Speech Capture' }]);
 });
 
 stubbedTest(
@@ -33,7 +33,7 @@ stubbedTest(
     await expect(page.getByRole('cell', { name: 'a line of the stub' })).toBeVisible();
     const said = await recordKeys(keys.readTitle);
 
-    expect(said).toSay([{ words: 'Monitor' }, { words: 'Speech Capture' }]);
+    expect(said).toSay([{ words: 'Monitor' }, { words: 'Screenreader Speech Capture' }]);
   },
 );
 
@@ -52,6 +52,6 @@ installedTest(
     await recordKeys(keys.stopSpeech, { firstWithin: 3000, quietFor: 3000 });
     const said = await recordKeys(keys.readTitle, { quietFor: 3000 });
 
-    expect(said).toSay([{ words: 'Monitor' }, { words: 'Speech Capture' }]);
+    expect(said).toSay([{ words: 'Monitor' }, { words: 'Screenreader Speech Capture' }]);
   },
 );

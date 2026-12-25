@@ -84,7 +84,9 @@ function withoutContainerWords(
           'gi',
         );
   const titled =
-    title === undefined ? null : new RegExp(`^\\s*${words(title)}\\W+Speech Capture\\b`, 'i');
+    title === undefined
+      ? null
+      : new RegExp(`^\\s*${words(title)}\\W+Screenreader Speech Capture\\b`, 'i');
   let first = true;
   return utterances.map((utterance) => {
     let text = utterance;

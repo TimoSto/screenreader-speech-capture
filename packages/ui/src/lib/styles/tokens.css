@@ -1,5 +1,5 @@
 /*
- * Speech Capture web UI: Material Design 3 tokens.
+ * Screenreader Speech Capture web UI: Material Design 3 tokens.
  * Seed #415F91. Names follow @material/web (--md-sys-*, --md-ref-*), so its components pick the theme up.
  * --app-* tokens (success, warning, layout, mono font) are extensions that MD3 does not define.
  * Theme: [data-theme="light"|"dark"|"high-contrast"|"dark-high-contrast"] on <html>; light by default, prefers-color-scheme is ignored.

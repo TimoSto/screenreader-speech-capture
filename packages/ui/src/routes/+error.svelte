@@ -6,7 +6,7 @@
 
 <!-- A title of its own: `app.html` has none to fall back on. -->
 <svelte:head>
-  <title>{page.status === 404 ? 'Page not found' : 'Error'} · Speech Capture</title>
+  <title>{page.status === 404 ? 'Page not found' : 'Error'} · Screenreader Speech Capture</title>
 </svelte:head>
 
 <ErrorPage status={page.status} message={page.error?.message} homeHref={resolve('/')} />

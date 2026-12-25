@@ -57,7 +57,7 @@ API over loopback; core / adapters / stores / components layers.
 
 ```
 ┌──────┬─────────────────────────────────────────────────────────────────────────┐
-│ logo │ Speech Capture · host · versions     [status chips…]   ⟳  ☾ │ top app bar (status bar)
+│ logo │ Screenreader Speech Capture · host · versions  [status…]   ⟳  ☾ │ top app bar (status bar)
 ├──────┴─────────────────────────────────────────────────────────────────────────┤
 │        [No-voice banner, only when no voice is connected]                     │
 ├──────┬────────────┬──────────────────────────────────────┬────────────────────┤

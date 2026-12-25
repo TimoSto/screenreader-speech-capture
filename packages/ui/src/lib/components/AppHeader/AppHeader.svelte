@@ -31,7 +31,7 @@
     </div>
   </div>
   <div class="title">
-    <span class="name">Speech Capture</span>
+    <span class="name">Screenreader Speech Capture</span>
     <span class="meta">{host}</span>
   </div>
   {@render children?.()}
@@ -68,11 +68,14 @@
     color: var(--md-sys-color-on-primary);
   }
 
+  /* The basis is less than the name needs: in a narrow window the name wraps beside the logo, instead
+     of the whole block moving below it. In px, so that larger text doesn't move it either. */
   .title {
     display: flex;
+    flex: 1 1 160px;
     flex-direction: column;
     min-width: 0;
-    margin-right: auto;
+    overflow-wrap: anywhere;
   }
 
   header {

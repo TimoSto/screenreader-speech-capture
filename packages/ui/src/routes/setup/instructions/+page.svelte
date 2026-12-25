@@ -27,7 +27,7 @@
 </script>
 
 <svelte:head>
-  <title>Setup instructions · Speech Capture</title>
+  <title>Setup instructions · Screenreader Speech Capture</title>
 </svelte:head>
 
 <section class="part" aria-labelledby="voice-heading">

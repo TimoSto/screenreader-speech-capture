@@ -20,7 +20,7 @@ so it can do nothing a client can't.
 
 The **Monitor** page has four areas:
 
-- **Header**, across the top: the name "Speech Capture" with the host at the left, the
+- **Header**, across the top: the name "Screenreader Speech Capture" with the host at the left, the
   [status chips](#status) at the right.
 - **Navigation rail**, down the left edge below the header: the links to the three pages and, at the
   bottom, to the accessibility statement.
@@ -345,8 +345,8 @@ What this means for you, including the known limitations, is in the
   readers), followed by level 2 headings: on Monitor the context pane's and the live log's. The
   context pane is a labelled region with a list of sessions. The actions panel is to be a labelled
   region too *(planned, [Later](../ROADMAP.md#later))*.
-- Each page has a title of its own (`Monitor · Speech Capture`), so a screen reader announces the
-  change to another page.
+- Each page has a title of its own (`Monitor · Screenreader Speech Capture`), so a screen
+  reader announces the change to another page.
 - **No feedback loop:** if the UI is open *on the VM*, the screen reader would read new log rows,
   that speech would be recorded, and so on. `aria-live="off"` alone doesn't stop that (a screen
   reader still reads changes in a focused region), so the bridge tells the UI when the page is

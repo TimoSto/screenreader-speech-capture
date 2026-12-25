@@ -74,7 +74,7 @@
 </script>
 
 <svelte:head>
-  <title>Monitor · Speech Capture</title>
+  <title>Monitor · Screenreader Speech Capture</title>
 </svelte:head>
 
 <div class="monitor">
