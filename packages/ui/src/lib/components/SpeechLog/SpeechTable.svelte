@@ -162,10 +162,6 @@
     text-transform: none;
   }
 
-  tbody tr:hover {
-    background: var(--md-sys-color-surface-container);
-  }
-
   td {
     padding: 7px 12px;
     vertical-align: baseline;

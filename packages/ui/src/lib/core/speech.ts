@@ -78,6 +78,31 @@ export function isLiveScope(scope: SessionScope, currentId: number | null): bool
   return scope === 'none' || scope === currentId;
 }
 
+/**
+ * Whether the log offers to be paused: while rows can still arrive. Also in a session that ended
+ * while it was shown, whose stream is still open.
+ */
+export function canPauseLog(
+  scope: SessionScope,
+  currentId: number | null,
+  connection: FeedState,
+): boolean {
+  return isLiveScope(scope, currentId) || connection === 'live' || connection === 'reconnecting';
+}
+
+/** How the log stands for a screen reader on the bridge's own machine. */
+export type LocalLogState = 'hidden' | 'paused' | 'ended';
+
+/**
+ * Read by a screen reader on the bridge's own machine, a log that grows never ends: what is read
+ * becomes new rows. So it is hidden there, unless its rows are fixed: `paused`, or of an `ended`
+ * session that was read in full.
+ */
+export function localLogState(connection: FeedState, paused: boolean): LocalLogState {
+  if (paused) return 'paused';
+  return connection === 'ended' ? 'ended' : 'hidden';
+}
+
 /** A marker that reports a failure (a failed test). A bridge before API 1.37 has none. */
 export function isErrorMarker(entry: Pick<SpeechEntryDto, 'kind' | 'level'>): boolean {
   return entry.kind === 'marker' && entry.level === 'error';

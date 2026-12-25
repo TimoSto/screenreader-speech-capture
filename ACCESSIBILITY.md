@@ -22,7 +22,7 @@ on GitHub.
 
 As of December 2026, the web UI **does not fully meet** WCAG 2.2 AA. What we know:
 
-- On the machine the bridge runs on, the speech log is hidden from screen readers. We count that as not
+- On the machine the bridge runs on, the live speech log is hidden from screen readers. We count that as not
   meeting 1.3.1 Info and Relationships (A). The [known limitations](#known-limitations) say why, and what
   to do instead.
 - With JAWS, the new focus or a button's new name can be missed after a confirm dialog closes
@@ -55,20 +55,24 @@ systematically.
 
 ## Known limitations
 
-- **You can't read the speech log with a screen reader on the machine the bridge runs on.**
-  Otherwise the screen reader would read each new entry aloud, the bridge would capture that, and it
-  would appear as another entry, without end. So when you open the web UI on that machine, the log on
+- **You can't read the live speech log with a screen reader on the machine the bridge runs on.**
+  While the socket voice is selected, everything the screen reader reads in the log is captured and
+  appears as new entries, so reading it would never end. So when you open the web UI on that machine, the live log on
   **Monitor** and the captured phrases of the speech test on **Setup** are hidden from screen
   readers, including their braille output. A warning above the log says that it is hidden.
 
-  The log itself can still be reached with Tab and scrolled by keyboard. It is marked as an
+  **Instead:** choose **Pause log** above the log. A paused log gets no new entries, so you can read
+  it; choose the button again to go on. The log of an ended session can always be read. With the socket voice
+  selected, what you read is still recorded, in the current session or outside sessions, and you
+  hear nothing: [get an audible voice back](docs/usage/vm-setup.md#getting-an-audible-voice-back) first,
+  or use braille. Or open the web UI from another computer (`http://<bridge-address>:5151/ui/`), where the
+  live log can be read too. Going through a proxy or tunnel that connects from the bridge's machine
+  doesn't help: the UI treats that as the same machine.
+
+  The live log can still be reached with Tab and scrolled by keyboard. It is marked as an
   application, so NVDA switches to focus mode there and passes the arrow keys on.
   The screen reader's text recognition (OCR) still reads the rows on the screen.
-
-  **Instead:** open the web UI from another computer (`http://<bridge-address>:5151/ui/`). Going
-  through a proxy or tunnel that connects from the bridge's machine doesn't help: the UI treats that
-  as the same machine. If you have only one machine, there is currently no accessible way to read the
-  log in the web UI. [How this works](docs/usage/web-ui.md#accessibility-of-the-ui-itself).
+  [How this works](docs/usage/web-ui.md#accessibility-of-the-ui-itself).
 - **Some numbers in the list of sessions are not read out:** a session's duration and number of entries,
   and the number of records outside sessions while no session is running. They change all the time, and a
   screen reader would read the focused row again each time ([details](docs/usage/web-ui.md#context-pane)).

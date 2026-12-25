@@ -4,7 +4,7 @@
   import '@material/web/iconbutton/icon-button.js';
   import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
   import { OUTSIDE_SESSIONS, type SessionScope } from '#lib/core/sessions.js';
-  import type { FeedState } from '#lib/core/speech.js';
+  import { localLogState, type FeedState } from '#lib/core/speech.js';
   import ClearSpeechDialog from './ClearSpeechDialog.svelte';
   import DeleteSessionDialog from './DeleteSessionDialog.svelte';
   import MarkerDialog from './MarkerDialog.svelte';
@@ -18,7 +18,8 @@
     heading: string;
     /**
      * The page is opened on the screen reader's own machine: the screen reader would read new
-     * rows, and that speech would be logged again. The rows are hidden from it.
+     * rows, and that speech would be logged again. The rows are hidden from it while they can
+     * still grow (`localLogState`).
      */
     local?: boolean;
     /** Oldest first. */
@@ -30,6 +31,14 @@
     /** Older entries were dropped from the log. */
     olderHidden?: boolean;
     connection: FeedState;
+    /** The rows are kept as they are; new ones show when the log resumes. */
+    paused?: boolean;
+    /** Entries that arrived since the pause. */
+    newer?: number;
+    /** Whether the log can be paused (see `canPauseLog`). A paused one can always resume. */
+    canPause?: boolean;
+    onPause?: () => void;
+    onResume?: () => void;
     /** Loads the log again after it failed. */
     onRetry: () => void;
     /** The bridge's clock (epoch ms), to tell which rows just arrived. */
@@ -57,6 +66,11 @@
     gapPending = false,
     olderHidden = false,
     connection,
+    paused = false,
+    newer = 0,
+    canPause = false,
+    onPause,
+    onResume,
     onRetry,
     bridgeNow,
     canMark,
@@ -66,6 +80,9 @@
     canClear,
     onClear,
   }: Props = $props();
+
+  /** The rows are kept from the screen reader: read, they would become new rows without end. */
+  const hidden = $derived(local && localLogState(connection, paused) === 'hidden');
 
   let markerOpen = $state(false);
   let deleteOpen = $state(false);
@@ -195,7 +212,7 @@
   <header>
     <!-- Takes the focus when the button of a log action is taken away (`keepFocus`). -->
     <h2 class="trunc" tabindex="-1" bind:this={headingElement} title={heading}>{heading}</h2>
-    {#if canMark || canClear || canDelete}
+    {#if canMark || canClear || canDelete || canPause || paused}
       <div role="toolbar" aria-label="Log actions">
         {#if canMark}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -228,6 +245,19 @@
             <md-icon aria-hidden="true">delete</md-icon>
           </md-icon-button>
         {/if}
+        {#if canPause || paused}
+          <!-- The name stays: "pressed" says the state. Last, so the log is the next tab stop. -->
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <md-icon-button
+            toggle
+            selected={paused}
+            title="Pause log"
+            aria-label="Pause log"
+            onclick={() => (paused ? onResume?.() : onPause?.())}
+          >
+            <md-icon aria-hidden="true">pause</md-icon>
+          </md-icon-button>
+        {/if}
       </div>
     {/if}
   </header>
@@ -244,13 +274,13 @@
       class="scroll"
       bind:this={scroller}
       onscroll={onScroll}
-      role={local ? 'application' : 'region'}
+      role={hidden ? 'application' : 'region'}
       aria-label="Speech log"
       aria-live="off"
       tabindex="0"
     >
       <!-- Hidden here, not on the scroll area: a focused element is read despite `aria-hidden`. -->
-      <div aria-hidden={local ? 'true' : undefined}>
+      <div aria-hidden={hidden ? 'true' : undefined}>
         <!-- Always there, so its header row doesn't come and go while another scope loads. -->
         <SpeechTable {entries} {gaps} {gapPending} {olderHidden} {bridgeNow} />
         <!-- After a failed read the footer says so: what the scope holds isn't known. -->
@@ -278,6 +308,7 @@
     class:idle={connection !== 'reconnecting' &&
       connection !== 'failed' &&
       !reconnected &&
+      !paused &&
       following}
   >
     <p role="status" class="mono">{statusText}</p>
@@ -285,6 +316,12 @@
       <p role="alert" class="mono failed">The speech could not be loaded.</p>
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <md-filled-tonal-button onclick={retry}>Try again</md-filled-tonal-button>
+    {/if}
+    {#if paused}
+      <!-- Not in the status: the count would be announced each time it changes. -->
+      <p class="mono">
+        Log paused. {newer === 1 ? '1 new entry' : `${newer} new entries`}.
+      </p>
     {/if}
     {#if !following}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->

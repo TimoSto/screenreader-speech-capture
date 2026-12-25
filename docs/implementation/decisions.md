@@ -1053,7 +1053,16 @@ scroll in silence. With its rows hidden there is nothing to read in browse mode.
 for the rows, here or remotely: a focused row or cell would be read and recorded on every arrow
 press, and elsewhere the native table already gives a screen reader table navigation, which
 `role="grid"` would replace with keys the UI had to build for rows that have nothing to activate.
-A page opened from another machine is unchanged. A proxy that connects from the machine
+A page opened from another machine is unchanged.
+
+Only a log that can grow is hidden ([#1028](https://github.com/TimoSto/screenreader-speech-capture/issues/1028)).
+Showing it with a warning isn't enough: NVDA reads a page by itself after loading, and on a log that
+showed its rows (`e2e/screenreader/monitor/exposed-log.spec.ts`, NVDA, December 2026) that didn't end. It said about
+three utterances per row, so after 45 seconds it was at row 72 of 237, reading rows about its own
+reading. The rows of an ended session are fixed, and **Pause log** fixes those of a live one: the
+speech store keeps a snapshot while the feed goes on behind it, so both are shown to the screen
+reader. The voice in use doesn't decide it, although an audible one can't cause a loop: the bridge
+only learns of the socket voice when it speaks. A proxy that connects from the machine
 itself makes remote viewers look local.
 
 ## The Settings page saves by section and leaves access settings out

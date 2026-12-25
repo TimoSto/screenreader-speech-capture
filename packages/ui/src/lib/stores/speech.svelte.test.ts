@@ -213,3 +213,59 @@ describe('createSpeechStore', () => {
     await expect(store.addMarker('bad')).rejects.toThrow('refused');
   });
 });
+
+describe('a paused speech store', () => {
+  function paused() {
+    const { feed, api, opened } = fakes();
+    const store = createSpeechStore(feed, api);
+    store.open(3, true);
+    opened[0].handlers.onEntries([entry(1), entry(2)]);
+    store.pause();
+    return { store, opened, handlers: opened[0].handlers };
+  }
+  const seqs = (store: ReturnType<typeof createSpeechStore>) => store.entries.map((e) => e.seq);
+
+  it('keeps its rows and counts the new entries, and shows them when it resumes', () => {
+    const { store, handlers } = paused();
+    handlers.onTruncated();
+    handlers.onEntries([entry(2), entry(5), entry(6)]);
+    expect(store.paused).toBe(true);
+    expect(seqs(store)).toEqual([1, 2]);
+    expect(store.gaps).toEqual([]);
+    expect(store.gapPending).toBe(false);
+    expect(store.newer).toBe(2);
+    store.resume();
+    expect(store.paused).toBe(false);
+    expect(seqs(store)).toEqual([1, 2, 5, 6]);
+    expect(store.gaps).toEqual([5]);
+    expect(store.newer).toBe(0);
+  });
+
+  it('keeps its rows when the cap drops them behind the pause', () => {
+    const { store, handlers } = paused();
+    handlers.onEntries(Array.from({ length: MAX_ROWS }, (_, index) => entry(index + 3)));
+    expect(seqs(store)).toEqual([1, 2]);
+    expect(store.olderHidden).toBe(false);
+    store.resume();
+    expect(store.entries).toHaveLength(MAX_ROWS);
+    expect(store.olderHidden).toBe(true);
+  });
+
+  it('keeps its first rows when paused again', () => {
+    const { store, handlers } = paused();
+    handlers.onEntries([entry(3)]);
+    store.pause();
+    expect(seqs(store)).toEqual([1, 2]);
+  });
+
+  it('ends the pause with a clear or another scope', () => {
+    const cleared = paused();
+    cleared.handlers.onClear();
+    expect(cleared.store.paused).toBe(false);
+    expect(cleared.store.entries).toEqual([]);
+    const switched = paused();
+    switched.store.open(4, true);
+    expect(switched.store.paused).toBe(false);
+    expect(switched.store.entries).toEqual([]);
+  });
+});

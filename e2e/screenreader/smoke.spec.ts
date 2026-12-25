@@ -43,7 +43,7 @@ installedTest(
     await openAndListen(page, speech);
     // By role: the log below repeats what the screen reader read, the banner's text included.
     await expect(page.getByRole('note')).toContainText(
-      'The speech log is hidden from the screen reader.',
+      'The live speech log is hidden from the screen reader.',
     );
     // On this page NVDA's reading on load can pause for seconds mid-page (cause unknown: it didn't
     // reproduce on the stub), so the quiet `openAndListen` waits for doesn't mean it has finished,
