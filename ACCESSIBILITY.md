@@ -37,6 +37,9 @@ systematically.
   ([details](docs/usage/web-ui.md#accessibility-of-the-ui-itself)).
 - Its component tests check for violations with [axe-core](https://github.com/dequelabs/axe-core) in
   every color theme.
+- The web UI supports Windows contrast themes (high contrast mode). We checked it by hand in Chrome with one
+  of the built-in themes, in December 2026, and know of no remaining problems.
+  [Automated tests](e2e/ui/stubbed/forced-colors.spec.ts) emulate a light and a dark contrast theme.
 - [Screen reader tests](e2e/README.md) operate the web UI with NVDA or JAWS and check what is announced. They
   need a Windows VM, so they don't run in CI.
 
