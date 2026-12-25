@@ -309,19 +309,22 @@ or the docs. The library behind native input
   latest). While a session is running it asks first, because the speech lands in that session. It also asks
   when the bridge doesn't answer whether one is.
   The button is off when native input isn't available.
-- **Stop** ends the test.
+- **Stop** ends the test and drops what it collected.
 
-When speech arrives, the page shows up to five entries (those that follow until a second passes
-without speech; **Listen** shows them as they arrive). Wrong characters mean the wrong [text encoding](#speech-capture). When nothing
+When speech arrives, the test collects up to five entries, until a second passes without speech. Only
+then, when it no longer listens, does the page say that speech arrived and list the entries. Wrong characters mean the wrong [text encoding](#speech-capture). When nothing
 arrives after **Listen**, check the [selected voice](#instructions), its port and, with JAWS,
 [language detection](vm-setup.md#jaws-language-detection). When nothing arrives after
 **Send Insert+T** but **Listen** works, the keys don't reach the screen reader.
 
 Keys still waiting for the session check are not sent once you leave the page or choose **Listen**.
 
-Opened on the VM itself, the arrived text is hidden from the screen reader
-(see [Accessibility](#accessibility-of-the-ui-itself)). The screen reader still reads the page, and
-that speech can pass the test.
+Opened on the VM itself, the screen reader reads this page too, and that speech can pass the test. The
+progress ("Listening…", a lost connection) is therefore shown but not announced there. The
+list can be read with the screen reader, and reading it adds nothing to it, though the bridge still
+records that speech. With the socket voice selected you hear nothing: use braille, or
+[get an audible voice back](vm-setup.md#getting-an-audible-voice-back). The result stays until you leave
+the page or start another test.
 
 ### Instructions
 

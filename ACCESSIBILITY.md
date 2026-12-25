@@ -22,12 +22,11 @@ on GitHub.
 
 As of December 2026, the web UI **does not fully meet** WCAG 2.2 AA. What we know:
 
-- On the machine the bridge runs on, the phrases captured by the speech test on **Setup** are hidden from
-  screen readers, and that page has no way to show them. This does not meet 1.3.1 Info and Relationships (A)
-  ([#1054](https://github.com/TimoSto/screenreader-speech-capture/issues/1054)).
-- On that machine, the live speech log on **Monitor** is hidden from screen readers too, until you choose
+- On the machine the bridge runs on, the live speech log on **Monitor** is hidden from screen readers until you choose
   **Pause log**. Whether that meets 1.3.1 is debatable: a paused log can be read in full, but not followed
   live. We don't claim that it does. The [known limitations](#known-limitations) say why it is hidden.
+- On that machine, the progress of the speech test on **Setup** is shown but not announced. This does not meet
+  4.1.3 Status Messages (AA).
 - With JAWS, the new focus or a button's new name can be missed after a confirm dialog closes
   ([#1022](https://github.com/TimoSto/screenreader-speech-capture/issues/1022)).
 
@@ -78,13 +77,9 @@ systematically.
   application, so NVDA switches to focus mode there and passes the arrow keys on.
   The screen reader's text recognition (OCR) still reads the rows on the screen.
   [How this works](docs/usage/web-ui.md#accessibility-of-the-ui-itself).
-- **On that machine, a screen reader can't read the phrases the speech test on Setup captured.** It only says
-  whether speech arrived, and the page doesn't say that the phrases are hidden
-  ([#1054](https://github.com/TimoSto/screenreader-speech-capture/issues/1054)).
-
-  **Instead:** the phrases are in the speech log too. Open **Monitor**, choose the running session, or the
-  records outside sessions if none is running, and then **Pause log**. Or open the web UI from another
-  computer.
+- **On that machine, the progress of the speech test on Setup is not announced.** "Listening…" and "Connection
+  lost, reconnecting…" are only shown, because the screen reader's speech about them would pass the test. The
+  result is announced, and what arrived can be read.
 - **Some numbers in the list of sessions are not read out:** a session's duration and number of entries,
   and the number of records outside sessions while no session is running. They change all the time, and a
   screen reader would read the focused row again each time ([details](docs/usage/web-ui.md#context-pane)).

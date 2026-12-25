@@ -1065,6 +1065,11 @@ reader. The voice in use doesn't decide it, although an audible one can't cause 
 only learns of the socket voice when it speaks. A proxy that connects from the machine
 itself makes remote viewers look local.
 
+The speech test on **Setup** needs no hiding ([#1054](https://github.com/TimoSto/screenreader-speech-capture/issues/1054)):
+it ends by itself, and the voice check store publishes what it collected only once it has stopped listening. So
+neither "Speech arrived." nor reading the list can add to it. Showing entries as they arrive would mean
+hiding visible text until the end, to save about a second. This holds on every machine, so there is one behaviour.
+
 ## The Settings page saves by section and leaves access settings out
 
 The Settings page is one scrolling page of topic sections, each saved on its own. One tall form per

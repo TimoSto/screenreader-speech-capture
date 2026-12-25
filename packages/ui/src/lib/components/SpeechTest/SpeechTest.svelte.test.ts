@@ -115,7 +115,9 @@ describe('SpeechTest', () => {
 
   it('shows what arrived, and announces only that it did', async () => {
     await render(SpeechTest, props({ phase: 'heard', entries: [entry] }));
-    await expect.element(page.getByRole('status')).toHaveTextContent('Speech arrived.');
+    await expect
+      .element(page.getByRole('status'))
+      .toHaveTextContent('Speech arrived. 1 phrase is listed below.');
     expect(page.getByRole('status').element().textContent).not.toContain('Submit');
     await expect
       .element(page.getByRole('list', { name: 'Speech that arrived' }))
@@ -125,16 +127,30 @@ describe('SpeechTest', () => {
       .toHaveAttribute('href', '/settings');
   });
 
-  it("hides what arrived from the screen reader on the bridge's machine", async () => {
+  it('says how many phrases arrived', async () => {
+    const entries = [entry, { ...entry, seq: 8 }];
+    await render(SpeechTest, props({ phase: 'heard', entries }));
+    await expect
+      .element(page.getByRole('status'))
+      .toHaveTextContent('Speech arrived. 2 phrases are listed below.');
+  });
+
+  // By role: a list hidden from the screen reader would not be found.
+  it("lets the screen reader read what arrived on the bridge's machine", async () => {
     await render(SpeechTest, props({ phase: 'heard', entries: [entry], local: true }));
-    expect(document.querySelector('ol')?.getAttribute('aria-hidden')).toBe('true');
+    await expect
+      .element(page.getByRole('list', { name: 'Speech that arrived' }))
+      .toHaveTextContent('Submit, button');
+    expect(page.getByRole('status').element().textContent).not.toContain('Submit');
     await expect.element(page.getByText(/can pass the check/)).toBeVisible();
+    await expect.element(page.getByRole('link', { name: /audible voice/ })).toBeVisible();
   });
 
   it("does not announce that it listens on the bridge's machine", async () => {
     await render(SpeechTest, props({ phase: 'listening', local: true }));
     await expect.element(page.getByText(/^Listening\./)).toBeVisible();
     expect(page.getByRole('status').element().textContent).toBe('');
+    expect(document.querySelector('ol')).toBeNull();
   });
 
   it('says what to check after silence, with the port in use', async () => {
@@ -166,7 +182,11 @@ describe('SpeechTest', () => {
   });
 
   it('has no axe violations', async () => {
-    for (const patch of [{ phase: 'heard', entries: [entry] }, { phase: 'silent' }] as const) {
+    for (const patch of [
+      { phase: 'heard', entries: [entry] },
+      { phase: 'heard', entries: [entry], local: true },
+      { phase: 'silent' },
+    ] as const) {
       const { container, unmount } = await render(SpeechTest, props(patch));
       await expectNoAxeViolations(container);
       await unmount();
