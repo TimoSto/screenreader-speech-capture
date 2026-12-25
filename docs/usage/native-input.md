@@ -71,7 +71,9 @@ For `POST /api/v1/input/keys`:
   modifiers, because NVDA and JAWS use them as their screen reader key. They are held down with
   `keyToggle` while the other keys are pressed, and 100 ms after them, as a real key press holds
   them: NVDA in browse mode sends `Tab` on to the browser a moment later, and a `Shift` released at
-  once was at times up by then.
+  once was at times up by then. 50 ms after their release they are released a second time, because
+  NVDA can miss the first one
+  ([decisions](../implementation/decisions.md#modifiers-are-released-twice)).
 
 A name the bridge doesn't know answers `400 INVALID_REQUEST` with `details.field` `keys`, before any
 key is sent. The rule is part of the contract (`packages/shared/src/rules/key-chord.ts`). The CLI's

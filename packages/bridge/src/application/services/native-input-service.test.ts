@@ -11,7 +11,11 @@ import {
 import { shuttingDown } from '../../domain/errors.js';
 import type { InputHooks } from '../contracts/hooked-native-input.js';
 import { InputQueue } from '../support/input-queue.js';
-import { MODIFIER_HOLD_MS, NativeInputService } from './native-input-service.js';
+import {
+  MODIFIER_HOLD_MS,
+  MODIFIER_RERELEASE_MS,
+  NativeInputService,
+} from './native-input-service.js';
 
 /** With `hang`, a sleep only ends when its signal aborts. */
 function setup({ hang = false } = {}) {
@@ -53,7 +57,7 @@ function setup({ hang = false } = {}) {
 }
 
 describe('NativeInputService', () => {
-  it('holds the modifiers while the key is tapped and a moment after, then releases them in reverse', async () => {
+  it('holds the modifiers while the key is tapped and a moment after, then releases them twice in reverse', async () => {
     const { service, injector } = setup();
     await service.pressKeys({ keys: 'Control+Insert+T' });
     expect(injector.calls).toEqual([
@@ -61,6 +65,9 @@ describe('NativeInputService', () => {
       'down insert',
       'tap t',
       `sleep ${MODIFIER_HOLD_MS}`,
+      'up insert',
+      'up control',
+      `sleep ${MODIFIER_RERELEASE_MS}`,
       'up insert',
       'up control',
     ]);
@@ -82,7 +89,35 @@ describe('NativeInputService', () => {
       'tap down',
       `sleep ${MODIFIER_HOLD_MS}`,
       'up insert',
+      `sleep ${MODIFIER_RERELEASE_MS}`,
+      'up insert',
     ]);
+  });
+
+  it('releases a chord twice before the next chord goes down', async () => {
+    const { service, injector } = setup();
+    await service.pressKeys({ keys: ['Shift+Tab', 'Shift+Tab'], delayMs: 20 });
+    const chord = [
+      'down shift',
+      'tap tab',
+      `sleep ${MODIFIER_HOLD_MS}`,
+      'up shift',
+      `sleep ${MODIFIER_RERELEASE_MS}`,
+      'up shift',
+    ];
+    expect(injector.calls).toEqual([...chord, 'sleep 20', ...chord]);
+  });
+
+  it('succeeds when only the second release fails, and logs a warning', async () => {
+    const { service, injector, logger } = setup();
+    const up = injector.keyUp.bind(injector);
+    let ups = 0;
+    injector.keyUp = (key) => (++ups === 2 ? Promise.reject(new Error('stuck')) : up(key));
+
+    await expect(service.pressKeys({ keys: 'Shift+Tab' })).resolves.toBeDefined();
+
+    expect(logger.lines).toContain('warn shift could not be released a second time (stuck)');
+    expect(logger.lines.filter((line) => line.startsWith('error'))).toEqual([]);
   });
 
   it('sends nothing when one key of the sequence is not available', async () => {
@@ -132,7 +167,12 @@ describe('NativeInputService', () => {
     const { service, injector } = setup();
     injector.failOn = 't';
     await expect(service.pressKeys({ keys: 'Insert+T' })).rejects.toThrow('cannot tap t');
-    expect(injector.calls).toEqual(['down insert', 'up insert']);
+    expect(injector.calls).toEqual([
+      'down insert',
+      'up insert',
+      `sleep ${MODIFIER_RERELEASE_MS}`,
+      'up insert',
+    ]);
   });
 
   it('releases the other modifiers when one release fails', async () => {
@@ -147,6 +187,8 @@ describe('NativeInputService', () => {
       'down shift',
       'tap home',
       `sleep ${MODIFIER_HOLD_MS}`,
+      'up control',
+      `sleep ${MODIFIER_RERELEASE_MS}`,
       'up control',
     ]);
     expect(logger.lines).toContain(
@@ -368,7 +410,7 @@ describe('input whose client left', () => {
     await expect(
       service.pressKeys({ keys: ['Insert+T', 'x'], signal: client.signal }),
     ).rejects.toThrow('hung up');
-    expect(taps(injector.calls)).toEqual(['down insert', 'tap t', 'up insert']);
+    expect(taps(injector.calls)).toEqual(['down insert', 'tap t', 'up insert', 'up insert']);
   });
 
   it('completes the hold when the client hangs up during it', async () => {
@@ -386,6 +428,8 @@ describe('input whose client left', () => {
       'down shift',
       'tap tab',
       `sleep ${MODIFIER_HOLD_MS}`,
+      'up shift',
+      `sleep ${MODIFIER_RERELEASE_MS}`,
       'up shift',
       // The hang-up is seen in the pause before the next chord, which isn't sent.
       'sleep 50',

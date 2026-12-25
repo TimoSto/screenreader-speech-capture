@@ -27,7 +27,14 @@ describe('native input API', () => {
     const bridge = await start({}, { inputInjector });
     expect((await post(bridge, '/input/keys', { keys: 'Insert+T' })).status).toBe(200);
     expect((await post(bridge, '/input/keys', { keys: ['h', 'h'], delayMs: 0 })).status).toBe(200);
-    expect(inputInjector.calls).toEqual(['down insert', 'tap t', 'up insert', 'tap h', 'tap h']);
+    expect(inputInjector.calls).toEqual([
+      'down insert',
+      'tap t',
+      'up insert',
+      'up insert',
+      'tap h',
+      'tap h',
+    ]);
   });
 
   it('names the window the input went to, with and without a capture', async () => {

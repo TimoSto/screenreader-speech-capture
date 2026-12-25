@@ -21,6 +21,8 @@ it('POST /input/keys sends the chord and marks it in the speech log', async () =
     ['keyToggle', 'insert', 'down'],
     ['keyTap', 't'],
     ['keyToggle', 'insert', 'up'],
+    // Twice: NVDA can miss the first (docs/implementation/decisions.md#modifiers-are-released-twice).
+    ['keyToggle', 'insert', 'up'],
   ]);
   expect((await getSpeech(bridge)).entries).toMatchObject([
     { kind: 'marker', text: 'keys: Insert+T' },

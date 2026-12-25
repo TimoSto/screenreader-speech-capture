@@ -57,6 +57,14 @@ const { delayMs } = API_LIMITS.input;
 export const MODIFIER_HOLD_MS = 100;
 
 /**
+ * How long after a chord's modifiers are released they are released once more. While NVDA sends a
+ * key on to the browser it ignores injected keys, for about 20 ms: a release in that time is lost on
+ * it, and it takes every later key as if the modifier were held (#1014). Longer than that time, so
+ * that it can't swallow both (docs/implementation/decisions.md#modifiers-are-released-twice).
+ */
+export const MODIFIER_RERELEASE_MS = 50;
+
+/**
  * Clicks and key presses on the machine (docs/usage/native-input.md). A request is checked before
  * anything is sent. All requests share one queue, so a click and a chord (or two sequences) never
  * interleave. Modifiers of a chord are released again even when a key fails.
@@ -265,20 +273,39 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
   }
 
   /**
-   * Releases the held keys, the last one first. Every one is tried even if another fails: a
-   * modifier left down would change all later input on the desktop. Resolves with the first
-   * failure, `undefined` if all were released.
+   * Releases the held keys, and once more after {@link MODIFIER_RERELEASE_MS}. Resolves with the
+   * first failure of the first release, `undefined` if all were released. The second is only a
+   * safeguard: its failures are logged and don't fail a chord that was sent.
    */
   async #release(held: readonly KeyName[]): Promise<Error | undefined> {
+    if (held.length === 0) return undefined;
+    const { clock, logger } = this.#deps;
+    const failed = await this.#keysUp(held, (key, { message }) =>
+      logger.error(`${key} could not be released, it may still be held down (${message})`),
+    );
+    // No signal, as for the hold. In the queue, so it can't release a later chord's modifier.
+    await clock.sleep(MODIFIER_RERELEASE_MS);
+    await this.#keysUp(held, (key, { message }) =>
+      logger.warn(`${key} could not be released a second time (${message})`),
+    );
+    return failed;
+  }
+
+  /**
+   * Sends a key-up for each key, the last one first. Every one is tried even if another fails: a
+   * modifier left down would change all later input on the desktop. Resolves with the first failure.
+   */
+  async #keysUp(
+    keys: readonly KeyName[],
+    onFailure: (key: KeyName, failure: Error) => void,
+  ): Promise<Error | undefined> {
     let first: Error | undefined;
-    for (const key of [...held].reverse()) {
+    for (const key of [...keys].reverse()) {
       try {
         await this.#deps.injector.keyUp(key);
       } catch (error) {
         const failure = toError(error);
-        this.#deps.logger.error(
-          `${key} could not be released, it may still be held down (${failure.message})`,
-        );
+        onFailure(key, failure);
         first ??= failure;
       }
     }

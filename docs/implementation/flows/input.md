@@ -49,7 +49,7 @@ sequenceDiagram
     end
     N->>Log: append marker "keys: h"
     N->>C: onSend: startSeq = Log.headSeq (4711)
-    N->>I: keyDown modifiers, keyTap h, keyUp
+    N->>I: keyDown modifiers, keyTap h, keyUp (modifiers twice)
     N-->>C: sent (queue free for the next input)
     C->>F: follow(after 4711)
     F-->>C: entries (replay, then live)
