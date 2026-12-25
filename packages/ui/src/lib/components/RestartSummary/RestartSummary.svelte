@@ -111,4 +111,11 @@
     font-family: var(--app-font-mono);
     font-size: 0.95em;
   }
+
+  /* Windows contrast themes drop the background: the edge shows the block. */
+  @media (forced-colors: active) {
+    section {
+      border: 1px solid CanvasText;
+    }
+  }
 </style>

@@ -94,4 +94,11 @@
   p:empty {
     margin: 0 0 4px;
   }
+
+  /* Windows contrast themes drop the background: the edge shows the block. */
+  @media (forced-colors: active) {
+    .command {
+      border: 1px solid CanvasText;
+    }
+  }
 </style>

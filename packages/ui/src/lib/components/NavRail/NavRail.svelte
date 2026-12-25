@@ -191,4 +191,19 @@
     line-height: var(--md-sys-typescale-label-medium-line-height);
     font-weight: var(--md-ref-typeface-weight-medium);
   }
+
+  /* Windows contrast themes drop the background and give a transparent border a visible color. */
+  @media (forced-colors: active) {
+    .indicator {
+      border-color: Canvas;
+    }
+
+    .indicator.current {
+      /* Or the browser paints a Canvas box behind the icon's text: a solid square. */
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
 </style>

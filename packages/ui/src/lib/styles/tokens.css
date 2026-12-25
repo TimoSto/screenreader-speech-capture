@@ -305,7 +305,7 @@
   --md-sys-state-pressed-state-layer-opacity: 0.12;
   --md-sys-state-dragged-state-layer-opacity: 0.16;
   --md-sys-state-focus-indicator-thickness: 3px;
-  --app-border-width: 0px; /* 2px in the high-contrast themes */
+  --app-border-width: 0px; /* 2px in the high-contrast themes and in Windows contrast themes */
   --md-sys-state-focus-indicator-outer-offset: 2px;
   --app-disabled-content-opacity: 0.38; /* MD3: disabled content 38%, disabled container 12% */
   --app-disabled-container-opacity: 0.12;
@@ -342,4 +342,12 @@
   /* Behavior */
   --app-new-row-ms: 1600; /* new rows tinted with --app-new-row this long */
   --app-long-gap-ms: 3000; /* gaps above this are shown in --md-sys-color-tertiary */
+}
+
+/* Windows contrast themes replace the colors of every theme here, so areas need the outlines of the
+   high-contrast ones. After the default above, which is as specific. */
+@media (forced-colors: active) {
+  :root {
+    --app-border-width: 2px;
+  }
 }

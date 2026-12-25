@@ -98,4 +98,20 @@
       display: none;
     }
   }
+
+  /* Windows contrast themes drop the background and the tones: the dot is filled or hollow, and the
+     label, which names a problem, stays on a narrow screen too. */
+  @media (forced-colors: active) {
+    .dot {
+      background: CanvasText;
+    }
+
+    .dot.hollow {
+      background: Canvas;
+    }
+
+    .chip-label {
+      display: inline;
+    }
+  }
 </style>

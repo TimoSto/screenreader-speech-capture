@@ -308,4 +308,11 @@
     line-height: var(--app-mono-line-height);
     white-space: pre-wrap;
   }
+
+  /* Windows contrast themes drop the background: the edge shows the block. */
+  @media (forced-colors: active) {
+    .pill {
+      border: 1px solid CanvasText;
+    }
+  }
 </style>

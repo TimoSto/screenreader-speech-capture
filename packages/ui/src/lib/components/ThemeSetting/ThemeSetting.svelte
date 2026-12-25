@@ -223,4 +223,11 @@
       display: none;
     }
   }
+
+  /* Windows contrast themes drop the background: without this the checked radio looks empty. */
+  @media (forced-colors: active) {
+    .option:has(input:checked) .mark::after {
+      background: CanvasText;
+    }
+  }
 </style>

@@ -273,6 +273,9 @@ Steps:
   - [x] Harness: the stub bridge (`support/stub-bridge.ts`) and its fixtures
   - `status.spec.ts`: the status chips
     - [x] Playwright starting, running, crashed, failed and off
+  - `forced-colors.spec.ts`: Windows contrast themes, emulated
+    - [x] The current page, tab, session and color theme stand out, the status chip shows its state
+          and areas have an edge
   - `unreachable.spec.ts`: no bridge
     - [x] Every page opens and says so, and recovers once the bridge answers; the refresh button
           reads the status again

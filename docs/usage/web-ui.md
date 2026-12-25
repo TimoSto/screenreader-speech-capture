@@ -223,6 +223,9 @@ white, or white on black, with 2px outlines and a thicker focus ring). The choic
 kept in this browser's `localStorage`; the bridge doesn't know about it. The UI starts light and ignores
 the system's `prefers-color-scheme`.
 
+A Windows contrast theme replaces the colors of all four: areas then have outlines, and the current page
+and tab are filled with the contrast theme's highlight color.
+
 ### Speech capture
 
 - **TCP port:** the port the [socket voice](vm-setup.md#socket-voice-setup) sends to (default 4449), a
