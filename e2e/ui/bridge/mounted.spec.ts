@@ -63,9 +63,8 @@ test("on the bridge's machine, a paused log can be read and stays as it is until
   await speak(bridge.tcpPort, ['before the pause']);
   await open(page);
   await expect(page.getByText('before the pause')).toBeVisible();
-  const pause = page.getByRole('button', { name: 'Pause log' });
 
-  await pause.click();
+  await page.getByRole('button', { name: 'Pause log' }).click();
   await expect(page.getByRole('note')).toContainText('The log is paused');
   await expect(page.getByRole('cell', { name: 'before the pause' })).toBeVisible();
 
@@ -78,7 +77,7 @@ test("on the bridge's machine, a paused log can be read and stays as it is until
   await expect(page.getByRole('cell', { name: 'before the pause' })).toBeVisible();
 
   // Resumed, it follows the current session again, hidden.
-  await pause.click();
+  await page.getByRole('button', { name: 'Resume log' }).click();
   await expect(page.getByRole('heading', { level: 2, name: /^a new test/ })).toBeVisible();
   await expect(page.getByRole('application', { name: 'Speech log' })).toHaveCount(1);
 });

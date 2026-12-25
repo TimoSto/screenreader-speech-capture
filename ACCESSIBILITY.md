@@ -62,7 +62,7 @@ systematically.
   readers, including their braille output. A warning above the log says that it is hidden.
 
   **Instead:** choose **Pause log** above the log. A paused log gets no new entries, so you can read
-  it; choose the button again to go on. The log of an ended session can always be read. With the socket voice
+  it; the button is then **Resume log**, to go on. The log of an ended session can always be read. With the socket voice
   selected, what you read is still recorded, in the current session or outside sessions, and you
   hear nothing: [get an audible voice back](docs/usage/vm-setup.md#getting-an-audible-voice-back) first,
   or use braille. Or open the web UI from another computer (`http://<bridge-address>:5151/ui/`), where the

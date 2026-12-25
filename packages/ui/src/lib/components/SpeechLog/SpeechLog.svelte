@@ -84,6 +84,8 @@
   /** The rows are kept from the screen reader: read, they would become new rows without end. */
   const hidden = $derived(local && localLogState(connection, paused) === 'hidden');
 
+  const pauseLabel = $derived(paused ? 'Resume log' : 'Pause log');
+
   let markerOpen = $state(false);
   let deleteOpen = $state(false);
   let clearOpen = $state(false);
@@ -246,16 +248,15 @@
           </md-icon-button>
         {/if}
         {#if canPause || paused}
-          <!-- The name stays: "pressed" says the state. Last, so the log is the next tab stop. -->
+          <!-- Icon and name say what a press does. No pressed state: "Resume log, pressed" would
+               sound as if it ran. Last, so the log is the next tab stop. -->
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
           <md-icon-button
-            toggle
-            selected={paused}
-            title="Pause log"
-            aria-label="Pause log"
+            title={pauseLabel}
+            aria-label={pauseLabel}
             onclick={() => (paused ? onResume?.() : onPause?.())}
           >
-            <md-icon aria-hidden="true">pause</md-icon>
+            <md-icon aria-hidden="true">{paused ? 'play_arrow' : 'pause'}</md-icon>
           </md-icon-button>
         {/if}
       </div>
