@@ -351,14 +351,15 @@ holds afterwards. A component's states belong in its component test.
 The real bridge is the default. The stub is only for what a real one can't produce on demand, and
 for everything that sends keys.
 
-| File                  | Area                                            |
-| --------------------- | ----------------------------------------------- |
-| `status.spec.ts`      | the status chips of starting or failed services |
-| `unreachable.spec.ts` | no bridge, and its return                       |
-| `stream.spec.ts`      | a dropped or refused speech stream              |
-| `errors.spec.ts`      | error answers in dialogs and forms              |
-| `setup.spec.ts`       | Setup states a test machine can't produce       |
-| `speech-test.spec.ts` | **Send Insert+T**                               |
+| File                    | Area                                                    |
+| ----------------------- | ------------------------------------------------------- |
+| `status.spec.ts`        | the status chips of starting or failed services         |
+| `forced-colors.spec.ts` | Windows contrast themes: what is current, areas, states |
+| `unreachable.spec.ts`   | no bridge, and its return                               |
+| `stream.spec.ts`        | a dropped or refused speech stream                      |
+| `errors.spec.ts`        | error answers in dialogs and forms                      |
+| `setup.spec.ts`         | Setup states a test machine can't produce               |
+| `speech-test.spec.ts`   | **Send Insert+T**                                       |
 
 ## Rules
 

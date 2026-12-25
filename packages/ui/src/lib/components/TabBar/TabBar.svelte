@@ -69,4 +69,24 @@
     border-bottom-color: var(--md-sys-color-primary);
     color: var(--md-sys-color-on-surface);
   }
+
+  /* Windows contrast themes give a transparent border a visible color, so every tab would look
+     current. The current one is filled: an underline would only differ from the bar's line by hue. */
+  @media (forced-colors: active) {
+    /* No Canvas border instead: it would cover the corner of the neighbour's focus ring. */
+    a:not([aria-current='page']) {
+      padding-bottom: 3px;
+      border-bottom-width: 0;
+    }
+
+    a[aria-current='page'] {
+      /* Or the browser paints a Canvas box behind the label. */
+      forced-color-adjust: none;
+      border-bottom-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+      /* The focus ring: not forced here either. */
+      outline-color: Highlight;
+    }
+  }
 </style>

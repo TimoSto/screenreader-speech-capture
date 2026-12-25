@@ -114,4 +114,12 @@
       animation: none;
     }
   }
+
+  /* Windows contrast themes drop the background. No pulse: it would fade the theme's color. */
+  @media (forced-colors: active) {
+    .dot {
+      background: CanvasText;
+      animation: none;
+    }
+  }
 </style>

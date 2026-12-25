@@ -268,4 +268,11 @@
   p a {
     color: var(--md-sys-color-primary);
   }
+
+  /* Windows contrast themes drop the background: the edge shows the block. */
+  @media (forced-colors: active) {
+    ol {
+      border: 1px solid CanvasText;
+    }
+  }
 </style>

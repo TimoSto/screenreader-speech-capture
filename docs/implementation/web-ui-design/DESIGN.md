@@ -25,6 +25,10 @@ API over loopback; core / adapters / stores / components layers.
   ring and a left edge on new log rows) are chosen on the Settings page (`data-theme` on `<html>`,
   remembered in `localStorage`). The app starts light and ignores `prefers-color-scheme`
   ([screenshot](settings-themes.png), with the contrast ratios).
+- **Windows contrast themes** (`forced-colors`): the browser drops backgrounds and gives transparent
+  borders a visible color. A component that shows an area or a state that way needs a
+  `@media (forced-colors: active)` rule with system colors: an outline for an area, a `Highlight` fill
+  for the current page or tab. `--app-border-width` is 2px there.
 - **Tokens:** names follow @material/web (`--md-sys-color-*`, `--md-sys-typescale-*`, `--md-sys-shape-corner-*`,
   `--md-sys-state-*`, `--md-sys-motion-*`), so its components could use the theme as-is. What MD3 does not
   define is prefixed `--app-` (success, warning, layout, mono font). The full 15-style type scale is
