@@ -295,4 +295,16 @@
   .unreachable {
     color: var(--md-sys-color-error);
   }
+
+  /* The compact layout (`+layout.svelte`): the pane is as wide as the page, but low. */
+  @media (width < 800px), (height < 500px) {
+    .collapsed header {
+      flex-direction: row;
+    }
+
+    /* Pinned, it would cover most of the list. */
+    .outside {
+      position: static;
+    }
+  }
 </style>

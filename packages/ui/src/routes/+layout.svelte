@@ -88,4 +88,24 @@
     padding: 0 16px;
     overflow: auto;
   }
+
+  /* The compact layout, for small windows and high zoom: areas stack and the page scrolls, as a
+     window's height would leave no room for its content. The same query is in every component that
+     changes with it (docs/implementation/decisions.md#small-windows-scroll-the-page). */
+  @media (width < 800px), (height < 500px) {
+    .app {
+      height: auto;
+      min-height: 100dvh;
+    }
+
+    .body {
+      flex: 1 0 auto;
+      flex-direction: column;
+    }
+
+    main {
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+  }
 </style>

@@ -167,6 +167,30 @@
   /* The log fills what the banner (when there is one) leaves. */
   .log-body {
     flex: 1;
-    min-height: 0;
+    /* In a window just too large for the compact layout, `main` scrolls instead. */
+    min-height: 15rem;
+  }
+
+  /* The compact layout (`+layout.svelte`): the sessions above the log, each as high as it needs. */
+  @media (width < 800px), (height < 500px) {
+    .monitor {
+      flex-direction: column;
+      height: auto;
+    }
+
+    .sessions,
+    .sessions.collapsed {
+      display: flex;
+      flex-direction: column;
+      width: auto;
+      /* Its list scrolls, so that many sessions don't push the log far down. */
+      max-height: min(16rem, 100svh - 24px);
+      transition: none;
+    }
+
+    .log,
+    .log-body {
+      flex: none;
+    }
   }
 </style>

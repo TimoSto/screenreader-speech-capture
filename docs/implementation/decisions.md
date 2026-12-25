@@ -998,6 +998,27 @@ take no room. With `display: none` a screen reader lost the column, while NVDA s
 three, and a narrow or zoomed window has to say the same as a wide one. The sticky header needs
 `border-collapse: separate`, or its borders scroll away.
 
+## Small windows scroll the page
+
+The app is as high as the window, and the log gets what the other areas leave. Zoomed in, that was
+nothing: 0px in a 1280x1024 window at 200% with the sessions open. Below 800px width or 500px height the
+app's height is therefore free: the areas stack and the page scrolls. WCAG 2.2 asks for it at 320 CSS
+pixels, a 1280px wide window at 400% (1.4.10 Reflow).
+
+- **No cap on the zoom.** CSS can't read the browser's zoom: 400% looks like a phone or a small window. And it
+  would take back what someone with low vision chose.
+- **The log keeps its own scroll area, with a fixed height.** With only a minimum it would grow with its rows,
+  so it would never scroll, and following the newest row and **Jump to latest** would stop working. It is lower
+  than the window, so there is always page beside it to scroll.
+- **The sessions don't collapse by themselves.** That would change what a screen reader reads and what
+  the browser remembers. They get a limited height instead. The DOM order is the same in every window.
+- **The status chips are only a dot**, so that they stay on the title's line: with its label, a chip took a line of
+  its own from the page. The tooltip and the screen reader still have the text, and in a Windows contrast theme, which
+  drops the dot's color, the label stays.
+- **The log's heading wraps** instead of being cut off. The `seq` column still goes out of sight ([why](#the-speech-table-is-a-real-table)).
+
+CSS has no variables in media queries, so every component that changes repeats the query.
+
 ## The add-marker action only shows where the marker would land
 
 `POST /api/v1/markers` has no session parameter: the bridge files a marker under the current

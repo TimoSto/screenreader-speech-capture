@@ -57,7 +57,7 @@
 </script>
 
 <nav aria-label="Pages">
-  <ul {@attach arrowNavigation('a')}>
+  <ul {@attach arrowNavigation('a', { leftRight: true })}>
     {#each items as item, index (item.href)}
       {@const current = isCurrent(item, currentPath)}
       {@const linkId = `${id}-link-${index}`}
@@ -204,6 +204,29 @@
       border-color: Highlight;
       background: Highlight;
       color: HighlightText;
+    }
+  }
+
+  /* The compact layout (`+layout.svelte`): a bar above the page instead of a rail beside it. */
+  @media (width < 800px), (height < 500px) {
+    nav,
+    ul {
+      flex-flow: row wrap;
+    }
+
+    nav {
+      width: auto;
+      padding: 4px 8px 0;
+      overflow-y: visible;
+    }
+
+    a {
+      min-width: 64px;
+    }
+
+    .statement {
+      margin-top: 0;
+      margin-left: auto;
     }
   }
 </style>

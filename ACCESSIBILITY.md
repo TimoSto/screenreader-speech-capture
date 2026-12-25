@@ -37,6 +37,8 @@ systematically.
   ([details](docs/usage/web-ui.md#accessibility-of-the-ui-itself)).
 - Its component tests check for violations with [axe-core](https://github.com/dequelabs/axe-core) in
   every color theme.
+- The web UI is built to work at 400% browser zoom. [Automated tests](e2e/ui/stubbed/small-window.spec.ts)
+  check it in Chromium with windows as small as that zoom makes them.
 - [Screen reader tests](e2e/README.md) operate the web UI with NVDA or JAWS and check what is announced. They
   need a Windows VM, so they don't run in CI.
 
@@ -67,6 +69,9 @@ systematically.
 - **Some numbers in the list of sessions are not read out:** a session's duration and number of entries,
   and the number of records outside sessions while no session is running. They change all the time, and a
   screen reader would read the focused row again each time ([details](docs/usage/web-ui.md#context-pane)).
+- **In a small window or with high zoom, some text is not shown:** the log's `seq` numbers, and the text of the
+  status chips in the header, which are then only a colored dot with a tooltip. A screen reader still reads both,
+  and the **Setup** page shows the status as text.
 - The socket voice produces no audio, so the screen reader goes silent while it is selected. If you
   rely on speech, [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice), and
   know how to [get an audible voice back](docs/usage/vm-setup.md#getting-an-audible-voice-back).

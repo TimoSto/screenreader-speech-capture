@@ -95,4 +95,11 @@
     line-height: var(--app-mono-line-height);
     color: var(--md-sys-color-on-surface-variant);
   }
+
+  /* The compact layout (`+layout.svelte`): room for the status beside the name at 320px. */
+  @media (width < 800px), (height < 500px) {
+    .title {
+      flex-basis: 130px;
+    }
+  }
 </style>

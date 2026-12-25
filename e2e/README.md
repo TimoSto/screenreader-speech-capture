@@ -355,6 +355,7 @@ for everything that sends keys.
 | ----------------------- | ------------------------------------------------------- |
 | `status.spec.ts`        | the status chips of starting or failed services         |
 | `forced-colors.spec.ts` | Windows contrast themes: what is current, areas, states |
+| `small-window.spec.ts`  | small windows and high zoom: the log, Tab, dialogs      |
 | `unreachable.spec.ts`   | no bridge, and its return                               |
 | `stream.spec.ts`        | a dropped or refused speech stream                      |
 | `errors.spec.ts`        | error answers in dialogs and forms                      |

@@ -37,7 +37,7 @@
   li {
     position: relative;
     display: inline-flex;
-    height: 32px;
+    min-height: 32px;
     border: 1px solid var(--md-sys-color-outline-variant);
     border-width: max(1px, var(--app-border-width));
     border-radius: var(--md-sys-shape-corner-small);
@@ -45,7 +45,6 @@
     color: var(--md-sys-color-on-surface);
     font-family: var(--app-font-mono);
     font-size: var(--app-mono-size);
-    white-space: nowrap;
   }
 
   li.ok {
@@ -82,6 +81,7 @@
 
   .dot {
     box-sizing: border-box;
+    flex: none;
     width: 8px;
     height: 8px;
     border-radius: 50%;
@@ -92,15 +92,16 @@
     background: transparent;
   }
 
-  /* On a narrow screen only the dot stays; the hidden description still says what it is. */
-  @media (width < 800px) {
+  /* The compact layout (`+layout.svelte`): only the dot stays, so the chip fits beside the title. The
+     hidden description still says what it is. */
+  @media (width < 800px), (height < 500px) {
     .chip-label {
       display: none;
     }
   }
 
   /* Windows contrast themes drop the background and the tones: the dot is filled or hollow, and the
-     label, which names a problem, stays on a narrow screen too. */
+     label, which names a problem, stays in a small window too. */
   @media (forced-colors: active) {
     .dot {
       background: CanvasText;
