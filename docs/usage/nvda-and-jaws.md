@@ -6,8 +6,8 @@ why a test that passes with one fails with the other, and what the project's own
 [Screen reader keys](client.md#screen-reader-keys); what a test may assert is in
 [Writing robust tests](writing-tests.md); their words are in [What they say](#what-they-say).
 
-**Recorded with:** JAWS 2027 (`2027.2610.428`) and NVDA with their default settings, the desktop
-layout, in Chrome. The NVDA column is what the project's tests have relied on since they were
+**Recorded with:** JAWS 2027 (`2027.2610.428`) and NVDA 2026.3.3 (`2026.3.3.58941`) with their default
+settings, the desktop layout, in Chrome 159 (`159.0.8154.109`). The NVDA column is what the project's tests have relied on since they were
 written with NVDA; "Not seen" is something no NVDA recording of the project showed. Rows marked *not verified* are expectations from the documentation, not
 recordings: record the speech before you rely on them. Other versions, languages and verbosity
 settings can differ.

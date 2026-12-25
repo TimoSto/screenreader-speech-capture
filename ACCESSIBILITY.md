@@ -50,7 +50,9 @@ systematically.
 - The web UI needs a current browser with JavaScript.
 - Its automated tests run in Chromium.
 - The screen reader tests use Chrome on Windows. They were written with NVDA; running them with JAWS
-  (2027) is [in progress](https://github.com/TimoSto/screenreader-speech-capture/issues/752).
+  is [in progress](https://github.com/TimoSto/screenreader-speech-capture/issues/752).
+- Versions used for them in December 2026: Chrome 159 (`159.0.8154.109`), NVDA 2026.3.3
+  (`2026.3.3.58941`) and JAWS 2027 (`2027.2610.428`).
 - Firefox, Safari and other screen readers, and other assistive technology are not tested.
 
 ## Known limitations
