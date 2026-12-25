@@ -407,6 +407,8 @@ importers:
 
   tools/coverage-summary: {}
 
+  tools/docs-accessibility: {}
+
   tools/fake-speech: {}
 
   tools/notices: {}

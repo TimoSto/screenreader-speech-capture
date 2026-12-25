@@ -230,7 +230,7 @@ and `"entries": []` with `--json`) and stderr says `no speech after the action`.
 the action has still happened: the command prints what was said until then with
 `"status": "timeout"`, the timeout on stderr, and exits with `1`.
 
-#### Walking with a key
+### Walking with a key
 
 `walk <key>` presses one chord again and again, one recording per press, like the
 [fixture's walk](client.md#walking-with-a-key) without its focus reading. It ends after `--max`

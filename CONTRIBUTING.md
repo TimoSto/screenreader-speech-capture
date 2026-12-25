@@ -102,6 +102,13 @@ packages. A check on the pull request validates the title;
   `pnpm openapi`.
 - **Documentation:** update it in the same pull request. Each fact has one home in `docs/`; other
   pages link to it.
+- **Accessibility:** everything people use must be [accessible](ACCESSIBILITY.md#what-we-aim-for).
+  - Web UI: use your change with a keyboard, and add or update the tests.
+  - Documentation: don't skip heading levels. Give every image an alt text that says what it shows, and
+    every mermaid diagram an `accTitle` and an `accDescr`; `pnpm test tools/docs-accessibility` checks that they
+    are there. Write link texts that say where the link goes.
+  - CLIs: print plain text that makes sense line by line. Say nothing by color alone, and use no
+    spinners or lines that are overwritten.
 
 ## License
 

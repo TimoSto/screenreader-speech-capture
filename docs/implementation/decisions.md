@@ -124,6 +124,10 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The UI's view model is the DTOs](#the-uis-view-model-is-the-dtos) ([#460](https://github.com/TimoSto/screenreader-speech-capture/pull/460))
 - [The UI ships only the latin fonts, in woff2](#the-ui-ships-only-the-latin-fonts-in-woff2) ([#565](https://github.com/TimoSto/screenreader-speech-capture/pull/565))
 
+**Documentation and CLIs**
+
+- [The docs aim for WCAG, the CLIs for rules of their own](#the-docs-aim-for-wcag-the-clis-for-rules-of-their-own) ([#1027](https://github.com/TimoSto/screenreader-speech-capture/issues/1027))
+
 ## Node.js, not Go
 
 The bridge is written in **TypeScript on Node.js**:
@@ -2108,3 +2112,18 @@ skills, so renaming it would break skills and clients of another version. `expec
 HTTP field's name, and `expect` means an assertion in a Playwright test. `--target` was rejected
 because it sounds as if the key is sent to that window. If the two should look alike later, an alias
 (`--expected-target`, or `--expect any`) can be added without a major.
+
+## The docs aim for WCAG, the CLIs for rules of their own
+
+The [accessibility statement](../../ACCESSIBILITY.md#what-we-aim-for) covers the web UI, the
+documentation and the CLIs, so each needs a goal that can be checked.
+
+**Documentation: WCAG 2.2 AA**, like the web UI, because it is read as web pages. It covers what we write;
+GitHub renders it, so contrast, focus and the page around it are not ours. A small test of our own
+(`tools/docs-accessibility`) checks what a machine can decide, without a new dependency. The agent skills and the
+example dossiers are left out: agents and tests read them.
+
+**CLIs: a short list of rules, no WCAG level.** Many criteria are written for web pages, and in a
+terminal much of the rest (contrast, text size, focus) is up to the terminal. A claim of a level would say little about
+whether the output can be followed by ear. The rules name what does: text that makes sense line by
+line, no meaning by color alone, no redrawn lines.

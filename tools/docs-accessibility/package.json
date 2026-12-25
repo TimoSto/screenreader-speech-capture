@@ -1,0 +1,10 @@
+{
+  "name": "@screenreader-speech-capture/docs-accessibility",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Checks the documentation for headings, alt texts and diagram descriptions that a screen reader user needs.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typecheck.tsbuildinfo"
+  }
+}
