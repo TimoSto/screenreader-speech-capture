@@ -39,6 +39,9 @@ systematically.
   every color theme.
 - The web UI is built to work at 400% browser zoom. [Automated tests](e2e/ui/stubbed/small-window.spec.ts)
   check it in Chromium with windows as small as that zoom makes them.
+- The web UI supports Windows contrast themes (high contrast mode). We checked it by hand in Chrome with one
+  of the built-in themes, in December 2026, and know of no remaining problems.
+  [Automated tests](e2e/ui/stubbed/forced-colors.spec.ts) emulate a light and a dark contrast theme.
 - [Screen reader tests](e2e/README.md) operate the web UI with NVDA or JAWS and check what is announced. They
   need a Windows VM, so they don't run in CI.
 

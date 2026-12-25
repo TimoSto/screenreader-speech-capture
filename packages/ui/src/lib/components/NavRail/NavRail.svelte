@@ -14,6 +14,7 @@
   let { items, currentPath, statementUrl }: Props = $props();
 
   const id = $props.id();
+  const statementId = `${id}-statement`;
 
   /** Long enough for a screen reader to notice the emptied region before the next text. */
   const ANNOUNCE_DELAY_MS = 100;
@@ -95,6 +96,7 @@
     <!-- A new tab, so a running check stays. Another site's URL, so nothing to `resolve`. -->
     <!-- eslint-disable svelte/no-navigation-without-resolve -->
     <a
+      id={statementId}
       class="statement"
       href={statementUrl}
       target="_blank"
@@ -103,6 +105,7 @@
     >
       <!-- eslint-enable svelte/no-navigation-without-resolve -->
       <span class="indicator">
+        <md-ripple for={statementId} aria-hidden="true"></md-ripple>
         <md-icon aria-hidden="true">accessibility_new</md-icon>
       </span>
       <span class="label">Accessibility</span>
