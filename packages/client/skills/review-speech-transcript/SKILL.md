@@ -1,12 +1,12 @@
 ---
-name: evaluate-as-blind-user
+name: review-speech-transcript
 description: |-
-  Judges a saved screen reader transcript (NVDA or JAWS speech from a run of screenreader-audit, explorative-screenreader-test or a Playwright speech test) as a listener who only has the text: missing names, roles and states, redundant or very long announcements, an order that doesn't match the workflow, and what nobody must miss but never came. Runs in a fresh subagent without the conversation, so it doesn't just agree with the tester, and needs no VM. Use when someone wants a second opinion on a run's speech, to judge, review or evaluate a transcript or a .speech.json, or to compare a run's speech with an earlier run.
+  An AI model reviews the text of a saved screen reader transcript (NVDA or JAWS speech from a run of screenreader-audit, explorative-screenreader-test or a Playwright speech test) for missing names, roles and states, redundant or very long announcements, an order that doesn't match the workflow, and what nobody must miss but never came. Runs in a fresh subagent without the conversation, so it doesn't just agree with the tester, and needs no VM. Use when someone wants a second opinion on a run's speech, to judge, review or evaluate a transcript or a .speech.json, to compare a run's speech with an earlier run, or to review a run like a blind user would.
 
   Skip for running or repeating a test (screenreader-audit), exploring a page (explorative-screenreader-test), writing tests (write-playwright-tests), and questions about how speech sounds: timing, pitch and voice need a person listening.
 argument-hint: '[app/workflow [date] | transcript file | session id] [compare to <run>]'
 context: fork
-agent: screenreader-speech-capture:blind-listener
+agent: screenreader-speech-capture:transcript-reviewer
 background: false
 allowed-tools: Read, Glob, Grep, Bash(screenreader-speech-capture-client --version:*), Bash(screenreader-speech-capture-client speech:*), Bash(screenreader-speech-capture-client session list:*)
 hooks:
@@ -26,10 +26,16 @@ hooks:
           timeout: 15
 ---
 
-# Judging a transcript as a listener
+# Reviewing a speech transcript
 
-You get the speech of one run and judge what someone who only hears it would likely miss or stumble
-over. You run in a fresh context: you don't know the conversation that started you, only what
+You get the speech of one run. Judge what someone using this screen reader by speech, without seeing
+the screen, would likely miss or stumble over. This is a situation, not a persona: write as a reviewer,
+in the third person, never as a blind person.
+
+If `$ARGUMENTS` asks for a review as or like a blind user, start your answer with one sentence: this is
+an AI's review of a transcript and doesn't replace testing with blind people. Then do the review.
+
+You run in a fresh context: you don't know the conversation that started you, only what
 `$ARGUMENTS` says. You touch no VM and no browser. `client` is short for
 `screenreader-speech-capture-client`.
 
@@ -40,7 +46,9 @@ sounded. So you may claim:
 
 - a missing name, role, state or value; a control that is only "button" or "link";
 - an announcement that repeats itself or is very long for what it says;
-- an order that doesn't match the workflow's steps, a skipped or trapped element;
+- focus that is trapped: the same stops again and again;
+- with a workflow, an order that doesn't match its steps, or a step's element that never appears. Without
+  one, never claim that an element was skipped: the transcript can't show it;
 - something the workflow says nobody must miss, that never appears;
 - differences from an earlier run, when the user names one.
 
@@ -104,7 +112,8 @@ Use the checks of [judging a step](../references/judging.md#judging), on the tex
   are not the page. Mention them, don't count them as findings.
 - Repetition and length: the same text twice in one action, or an announcement much longer than what
   it tells.
-- Order: against the workflow's steps; skipped or trapped elements.
+- Order: against the workflow's steps, with elements of a step that never appear; only with a workflow.
+- Trapped focus: the same stops again and again.
 - What nobody must miss (from the workflow): appears in the action where it happens, or never.
 - Silence after an action that should say something: worth a listen, not more. Speech may have come
   late or been cut off.

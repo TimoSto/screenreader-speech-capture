@@ -427,7 +427,7 @@ address: for a dev server on your machine, see
 | [`explorative-screenreader-test`](docs/usage/agents.md#exploring-by-ear-explorative-screenreader-test) | Explores a page by ear when there is no plan yet, and proposes workflows |
 | [`dossier-author`](docs/usage/agents.md#writing-dossiers-dossier-author) | Writes down with you what a page is for and how it is used, for later audits (from the plugin `app-dossier`, installed along) |
 | [`write-playwright-tests`](docs/usage/agents.md#tests-from-an-audit-write-playwright-tests) | Turns a finished audit into Playwright tests |
-| [`evaluate-as-blind-user`](docs/usage/agents.md#judging-a-transcript-evaluate-as-blind-user) | Judges the speech of a saved run as a listener |
+| [`review-speech-transcript`](docs/usage/agents.md#reviewing-a-transcript-review-speech-transcript) | Reviews the text of a saved run's speech |
 
 **Another agent?** It can use the same CLI, with the Playwright CLI, without the skills: [Agent setup](docs/usage/agents.md#setup)
 and [Agent loop](docs/usage/agents.md#agent-loop). More: [Agent skills](docs/usage/agents.md#agent-skills).
