@@ -104,7 +104,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A dossier says how to set up and reset, it doesn't allow it](#a-dossier-says-how-to-set-up-and-reset-it-doesnt-allow-it)
 - [Tests from an audit assert the outcome, not the transcript](#tests-from-an-audit-assert-the-outcome-not-the-transcript) ([#349](https://github.com/TimoSto/screenreader-speech-capture/issues/349))
 - [Exploring proposes drafts, it doesn't judge](#exploring-proposes-drafts-it-doesnt-judge) ([#668](https://github.com/TimoSto/screenreader-speech-capture/issues/668))
-- [The transcript judge listens in a fresh context and claims no sound](#the-transcript-judge-listens-in-a-fresh-context-and-claims-no-sound) ([#669](https://github.com/TimoSto/screenreader-speech-capture/issues/669))
+- [The transcript review runs in a fresh context and claims no sound](#the-transcript-review-runs-in-a-fresh-context-and-claims-no-sound) ([#669](https://github.com/TimoSto/screenreader-speech-capture/issues/669))
 
 **Web UI**
 
@@ -1855,11 +1855,13 @@ announcements a spec demands.
 ## A dossier names the route as moves, not keys
 
 A workflow step that moves to something says how a person gets there (`route: next table`), and every
-page has a `## Structure` section: its heading outline, regions, skip links and table headers. A
-reviewer playing a blind tester with years of NVDA and JAWS rated the skills 5 of 10 for matching how
-blind users work: the audit reached everything with `Tab`, which can't even reach a table, while
-experienced users read the title, jump by heading, landmark or table and use find. A test that only
-tabs passes pages they can't use the way they do.
+page has a `## Structure` section: its heading outline, regions, skip links and table headers. An
+AI model, prompted to act as a blind tester with years of NVDA and JAWS, rated the skills 5 of 10 for
+matching how blind users work. That is the model's judgement, not evidence from users, but the gap it
+named is real: the audit reached everything with `Tab`, which can't even reach a table. In
+[WebAIM's survey of screen reader users](https://webaim.org/projects/screenreadersurvey10/) (2024),
+71.6% first navigate by headings to find information on a long page, and 3.7% by landmarks. A test that
+only tabs can pass pages that don't work that way.
 
 The route is a move ("heading level 2", "table navigation down the column"), not keys: NVDA and JAWS
 use different keys for the same move (`d` and `r` for landmarks, `Insert+F3` and `F3` for the next
@@ -1983,22 +1985,28 @@ in the skill's text.
 The user picks the tasks after hearing the outline. A budget of presses or time would stop at an
 arbitrary point, and a fixed number of tasks would choose for them.
 
-## The transcript judge listens in a fresh context and claims no sound
+## The transcript review runs in a fresh context and claims no sound
 
 The auditor judges speech it heard against a plan it agreed, so a second reading in the same context
-tends to agree with the first. `evaluate-as-blind-user` therefore always runs in its own subagent
-(`context: fork` with the plugin's `blind-listener` agent): it doesn't see the conversation, and it
+tends to agree with the first. `review-speech-transcript` therefore always runs in its own subagent
+(`context: fork` with the plugin's `transcript-reviewer` agent): it doesn't see the conversation, and it
 reads the transcript, the header lines of the reports and the dossier's workflow, never the report's
 steps, findings or decisions. The workflow is the intended flow, not anyone's reading of the run, and
-without it the judge couldn't say that an order is wrong or that something nobody must miss never
+without it the reviewer couldn't say that an order is wrong or that something nobody must miss never
 came. The agent's tools leave out Edit and MCP, so Claude Code, not the text, keeps it away from the
 browser and from other files; it writes only its `.judge.md` next to the transcript.
 
 A model reading text knows nothing about timing, pauses or pitch. So every report has a section that
 says what it can't judge, and findings are "likely issue" or "worth a listen", never "fails": the
-judge didn't hear the run, and the page may be fine. It touches neither the VM
+reviewer didn't hear the run, and the page may be fine. It touches neither the VM
 nor the browser; a test pins that its tools stay that way. Whether a model keeps to these limits is a
 case for the evals ([#673](https://github.com/TimoSto/screenreader-speech-capture/issues/673)).
+
+The skill was first called `evaluate-as-blind-user`. The name promised what its own report denies: a
+model that reads text doesn't stand in for a blind person, and blind people differ in skill, braille use
+and strategy ([#1025](https://github.com/TimoSto/screenreader-speech-capture/issues/1025)). So the
+instructions name a situation (using the screen reader by speech, without seeing the screen), not a
+persona. Testing with blind people is a separate step.
 
 ## No wait for a quiet DOM
 

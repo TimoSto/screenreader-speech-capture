@@ -191,7 +191,7 @@ The client package folder, `packages/client/skills/`, is a Claude Code plugin wi
 | `screenreader-audit` | Tests workflows by keyboard with NVDA or JAWS and reports what was announced (below) |
 | [`explorative-screenreader-test`](#exploring-by-ear-explorative-screenreader-test) | Explores a page by ear when there is no plan yet, and proposes workflows |
 | [`write-playwright-tests`](#tests-from-an-audit-write-playwright-tests) | Turns a finished audit into Playwright tests |
-| [`evaluate-as-blind-user`](#judging-a-transcript-evaluate-as-blind-user) | Judges the speech of a saved run as a listener |
+| [`review-speech-transcript`](#reviewing-a-transcript-review-speech-transcript) | Reviews the text of a saved run's speech |
 | [`dossier-author`](#writing-dossiers-dossier-author) | Writes a dossier with you; from the plugin `app-dossier`, installed along |
 
 The names, in short: this repo is the plugin marketplace `screenreader-testing`, with the plugins
@@ -237,7 +237,7 @@ claude plugin install screenreader-speech-capture@screenreader-testing
 The skills are then `/screenreader-speech-capture:screenreader-audit`,
 `/screenreader-speech-capture:write-playwright-tests`,
 `/screenreader-speech-capture:explorative-screenreader-test` and
-`/screenreader-speech-capture:evaluate-as-blind-user`. The plugin installs
+`/screenreader-speech-capture:review-speech-transcript`. The plugin installs
 neither the client's CLI nor [Playwright](#setup). Claude Code installs a second plugin with it,
 `app-dossier` (from npm, so `npm` must be on the `PATH`), which [writes and checks dossiers](dossiers.md).
 Without it, or with a version that is too old, none of the skills load; `claude plugin list` then says what is missing.
@@ -358,17 +358,18 @@ tasks it can name from them. You pick the ones to explore, and it does them by k
   person relying on speech would miss goes into the report, and into the draft as something nobody must
   miss, so that a later audit judges it.
 
-### Judging a transcript: `evaluate-as-blind-user`
+### Reviewing a transcript: `review-speech-transcript`
 
-This skill reads the speech of a saved run, as someone who only hears it, and reports what a
-listener would likely miss or stumble over. It needs no VM.
+With this skill, an AI model reads the speech of a saved run and reports what someone using the screen
+reader by speech, without seeing the screen, would likely miss or stumble over. It needs no VM. It
+doesn't stand for the experience of blind people, and doesn't replace testing with them.
 
 - **Input:** a saved run (`app/workflow`, the newest or a named date, also explorative runs), a
   `.speech.json` or a Playwright `speech-transcript` attachment, or a session id the bridge still has.
   Without one, it lists the newest runs and asks.
 - **Independent:** it always runs in its own subagent, without the conversation. It reads the
   transcript, the header lines of the run's report and the dossier's workflow, never the report's steps
-  or findings ([why](../implementation/decisions.md#the-transcript-judge-listens-in-a-fresh-context-and-claims-no-sound)).
+  or findings ([why](../implementation/decisions.md#the-transcript-review-runs-in-a-fresh-context-and-claims-no-sound)).
 - **Limits:** it judges text, not sound: missing names, roles and states, repetitions and very long
   announcements, an order that doesn't match the workflow, and what nobody must miss but never came.
   Timing, pauses, pitch and the voice need a person, and the report says so. Findings are "likely

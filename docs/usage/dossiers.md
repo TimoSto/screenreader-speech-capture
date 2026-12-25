@@ -19,7 +19,7 @@ Dossiers aren't tied to screen readers, so they have a [package of their own](ht
 - `screenreader-audit` [runs its workflows](agents.md#testing-from-a-dossier).
 - `explorative-screenreader-test` [adds draft workflows](agents.md#exploring-by-ear-explorative-screenreader-test).
 - `write-playwright-tests` takes names, data and the setup from it.
-- `evaluate-as-blind-user` compares what was heard with the workflow.
+- `review-speech-transcript` compares the captured speech with the workflow.
 
 A step in a dossier says what happens, not how it sounds. The audit
 [derives](../implementation/decisions.md#a-dossier-says-what-happens-not-how-it-sounds) from it what must be

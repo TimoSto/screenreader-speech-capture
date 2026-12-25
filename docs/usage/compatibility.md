@@ -66,7 +66,7 @@ depend on:
 
 - **Covered:** the plugin and marketplace names (`screenreader-testing`,
   `screenreader-speech-capture`, `app-dossier`), the names of the skills (`screenreader-audit`,
-  `explorative-screenreader-test`, `write-playwright-tests`, `evaluate-as-blind-user`, and
+  `explorative-screenreader-test`, `write-playwright-tests`, `review-speech-transcript`, and
   `dossier-author` from the plugin `app-dossier`), their arguments (the `argument-hint`), and the CLI commands and flags they call. The last follows from the CLI promise:
   a skill never needs a command that a compatible client lacks, and a change to a command that
   breaks a skill is a major version, with the skill changed in the same release.

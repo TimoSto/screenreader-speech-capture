@@ -124,8 +124,8 @@ The open items come after 1.0.0.
       ([Agents](usage/agents.md#exploring-by-ear-explorative-screenreader-test))
 - [x] Desktop notification when a skill waits for the user ([Agents](usage/agents.md#notifications))
 - [x] Skills that test from dossiers and keep the local data ([Safety](usage/agents.md#safety))
-- [x] Skill that judges a saved transcript as a listener, in a fresh context: `evaluate-as-blind-user`
-      ([Agents](usage/agents.md#judging-a-transcript-evaluate-as-blind-user))
+- [x] Skill that reviews the text of a saved transcript, in a fresh context: `review-speech-transcript`
+      ([Agents](usage/agents.md#reviewing-a-transcript-review-speech-transcript))
 - [x] One dossier for several UI languages: glossaries ([App dossiers](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md#glossaries))
 - [x] Dossiers for platforms: workflows across apps ([App dossiers](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md#workflows-across-apps))
 - [ ] `install-skill` command (ship the skill in the npm package and copy it into `.claude/skills`)
