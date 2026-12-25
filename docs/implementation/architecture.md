@@ -247,7 +247,9 @@ be required to build or start it:
   and why ("@jitsi/robotjs could not be loaded (…)"). `NativeInputService` refuses a request then
   (`input-disabled`), before it is queued, and `WindowFocusService` does the same for
   `WindowSystem.availability`. `NativeInputService` builds a chord from the primitives:
-  modifiers down, key tap, 100 ms (`MODIFIER_HOLD_MS`, not cut short by a hang-up), modifiers up.
+  modifiers down, key tap, 100 ms (`MODIFIER_HOLD_MS`, not cut short by a hang-up), modifiers up,
+  and up again after 50 ms (`MODIFIER_RERELEASE_MS`,
+  [decisions](decisions.md#modifiers-are-released-twice)).
   Every held modifier is released, also when the key or another release fails.
 - `@jitsi/robotjs` is an **optional dependency** (external in the bundle because it is listed in
   `optionalDependencies`), loaded with a dynamic `import()` in `out/robotjs/load-robotjs.ts`. If loading

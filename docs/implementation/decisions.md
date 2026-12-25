@@ -1222,6 +1222,26 @@ bridge. Error codes and event types
 stay open, because every client has handled unknown ones from the start. A more tolerant client was
 considered and not built: it wouldn't help the clients already published.
 
+## Modifiers are released twice
+
+`NativeInputService` releases a chord's modifiers, waits 50 ms and releases them again
+([#1014](https://github.com/TimoSto/screenreader-speech-capture/issues/1014)).
+
+In browse mode NVDA catches `Tab` and sends it to the browser itself a moment later. While it does,
+it ignores injected keys, ours too. A `Shift` released in that time is up for Windows, but NVDA goes
+on taking every key as shifted until it sees another release. A log of NVDA's keyboard hook on the VM
+showed it: NVDA sent the `Tab` 127 ms after our key press, took 20 ms for it, and our release fell
+into that time.
+
+- **Not only a longer hold.** It makes the collision rarer, but NVDA has no upper bound for its delay.
+- **Not a check of the key's state.** Windows says the key is up; only NVDA doesn't know.
+- **Only a key-up, no second press.** NVDA pauses speech on a press of `Shift`, and Windows counts
+  presses for Sticky Keys.
+
+The cost is about 60 ms for a chord with one modifier. If NVDA is so late that it sends the key on
+during the second release, that release can still turn a `Shift+Tab` into a `Tab`; the time for it
+is a few milliseconds.
+
 ## Input answers name the front window, with a `200`
 
 An input that went to the wrong window looked like a success. The answers of `/input/click` and

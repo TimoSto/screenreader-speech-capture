@@ -455,6 +455,7 @@ describe('native input', () => {
       'down insert',
       'tap t',
       'up insert',
+      'up insert',
       'tap h',
       'click left 600,62',
     ]);
@@ -480,6 +481,7 @@ describe('native input', () => {
       'click left 5,6',
       'down control',
       'tap home',
+      'up control',
       'up control',
       'tap h',
     ]);
