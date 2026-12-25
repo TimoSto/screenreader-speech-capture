@@ -16,10 +16,13 @@ announced. Put it in the words of the screen reader and its program language fro
 | A new page | its title |
 | A part of the page opens or closes | the new state (expanded, collapsed), also if the label changes too, with focus still on the control |
 | A dialog opens | its title and that it is a dialog, with focus in it; after closing, the control that opened it |
-| A message appears, a number or a list changes | the message or the new number, without moving focus |
+| A status message appears: an action's result (also a new count), waiting, progress, an error | the message or the new number, without moving focus |
 | A form is rejected | the error, and which field it belongs to; where focus doesn't go to it, the person finds each error by the way the dossier names (a summary, the field) |
 | The focused element disappears | the place where focus lands, which is a sensible one, never the top of the page |
 | Text in another language | the text; that the voice switches language can only be checked by a person listening |
+
+Any other change of a text, number or list is expected only if the user, a spec or the dossier says
+nobody must miss it.
 
 An announcement that the user, a spec or a dossier demands wins over the table. Ask only where the table
 leaves a decision open, for example where focus should go after a row is removed and nobody has said.
@@ -38,18 +41,41 @@ Judge each step immediately against the agreed plan:
   A control that the route reaches but `Tab` doesn't is a finding too; text and headings needn't be
   reachable by `Tab`. Count the presses against the outline in the page's `## Structure`: more than it
   promises is evidence to look at (extra headings may be the site's), not a finding by itself.
-- **Changes** (errors, status, dialog open/close, live regions) are announced without needing focus.
+- **Changes** the plan expects (errors, status, dialog open/close) are announced without needing focus.
 - **Noise**: duplicate, missing or misleading speech, unlabeled controls ("button", "link" only), raw
   file names or ids. Window and tab titles (also `sr-focus-…` titles from the Playwright fixture) and
-  speech from the bridge console are not page bugs; mention them as noise, not findings.
-- **Silence** after an action that should announce something is a finding only once late speech and
-  the environment are ruled out.
+  speech from the bridge console are not the page's; mention them as noise, not findings.
+- **Silence**, or a missing part of an announcement: go through
+  [when expected speech is missing](#when-expected-speech-is-missing).
 
 Cross-check: after a Tab, compare the announcement with the focused element's accessible name and
-role from a `snapshot` (`document.activeElement` shows *where* focus is). A mismatch between DOM
-and speech is the most valuable kind of finding.
+role from a `snapshot` (`document.activeElement` shows *where* focus is). A mismatch
+deserves the most attention, but the speech decides: a correct DOM never turns missing speech into a pass.
 
 Interrupted speech is recorded too, so treat very short, quickly replaced announcements with care.
 `"truncated": true` means the transcript has a gap, so don't trust it: the bridge restarted
 (`status` shows a new `startedAt`; start a new session), or its full buffer dropped entries (ask the
 user to raise `buffer.maxEntries`). Re-run the step if that is harmless.
+
+## When expected speech is missing
+
+The speech decides the verdict. Rule out what isn't about the announcement, in this order:
+
+1. **Did the outcome happen?** The dialog is open, the message is on the page. If not, speech isn't what is
+   missing. Rule out that the key went elsewhere or the page wasn't ready
+   ([when a step fails](when-a-step-fails.md)). A control that then still doesn't react to its key is a
+   finding of its own, and the step is `FAIL`; if you can't tell, it is `UNCLEAR`.
+2. **Can you trust the silence?** Late speech is ruled out, and other speech about the page arrived in this
+   step or the next (a key echo such as "Enter" doesn't count). After the last step, one extra harmless
+   key, such as `Tab`, may stand in for the next step: say so in the report. If you can't trust it, it is an
+   environment doubt and the step is `UNCLEAR`.
+3. Otherwise the step is `FAIL` with a finding, whatever the DOM says.
+
+If it is harmless, repeat the step twice and write how often it was silent ("silent in 2 of 3"). Speech that
+comes only sometimes is still a finding.
+
+**Don't decide whose fault it is.** From speech and a DOM you can't tell whether the page, the browser or the
+screen reader is the cause, and correct markup doesn't show that the screen reader is. Look at the DOM only
+to help with the fix, and write what you saw as the finding's cause: "the button has no name", "the
+live region was inserted together with its text" (compare the regions with `eval` before and after the key when
+you repeat the step). If the markup explains nothing, the cause is "unknown".

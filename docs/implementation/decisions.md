@@ -102,6 +102,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A dossier names the route as moves, not keys](#a-dossier-names-the-route-as-moves-not-keys)
 - [A platform is several apps](#a-platform-is-several-apps) ([#862](https://github.com/TimoSto/screenreader-speech-capture/issues/862))
 - [A dossier says how to set up and reset, it doesn't allow it](#a-dossier-says-how-to-set-up-and-reset-it-doesnt-allow-it)
+- [Speech decides an audit's verdict, the DOM only helps explain it](#speech-decides-an-audits-verdict-the-dom-only-helps-explain-it) ([#1033](https://github.com/TimoSto/screenreader-speech-capture/issues/1033))
 - [Tests from an audit assert the outcome, not the transcript](#tests-from-an-audit-assert-the-outcome-not-the-transcript) ([#349](https://github.com/TimoSto/screenreader-speech-capture/issues/349))
 - [Exploring proposes drafts, it doesn't judge](#exploring-proposes-drafts-it-doesnt-judge) ([#668](https://github.com/TimoSto/screenreader-speech-capture/issues/668))
 - [The transcript review runs in a fresh context and claims no sound](#the-transcript-review-runs-in-a-fresh-context-and-claims-no-sound) ([#669](https://github.com/TimoSto/screenreader-speech-capture/issues/669))
@@ -1986,6 +1987,19 @@ noise included: cleaning it would take the same judgement the reader must not in
 markers already structure it. It is never redacted, as it stays local like the report. Only saved
 runs keep one, so no new place holds speech
 ([where](../../packages/client/skills/references/local-data.md#the-transcript)).
+
+## Speech decides an audit's verdict, the DOM only helps explain it
+
+If the expected speech doesn't come, the step fails, whatever the DOM says. Speech and a DOM don't show
+whether the page, the browser or the screen reader is the cause, so the report calls its list "Findings", not
+"Page findings", and a finding's cause is what the markup shows, or "unknown". A WCAG criterion about
+the markup is cited only when the markup shows the failure.
+
+A category of its own for "correct markup, but silent" was tried and dropped. It would have pointed at the
+screen reader whenever the DOM looks right, but the recordings don't support that: JAWS announced five dialogs in 100 of 100
+openings and was silent for another, built from the same component, in 6 of 10
+([dialogs](../usage/nvda-and-jaws.md#dialogs)). Repeating a step says more than its DOM, so the report says how
+often it was silent.
 
 ## Tests from an audit assert the outcome, not the transcript
 

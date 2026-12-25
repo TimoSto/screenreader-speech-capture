@@ -106,7 +106,7 @@ and say in the report that only these were tested.
 
 ## Step 0: Preflight
 
-If the setup is broken, every later silence looks like a page bug. Follow
+If the setup is broken, every later silence looks like a finding. Follow
 [the preflight checks](../references/preflight.md) (read them first) and prove the whole chain before
 you ask about the page.
 
@@ -202,7 +202,8 @@ activate and type so that each step's speech is caught, late speech included.
 
 Judge each step immediately against the plan, by
 [the judging criteria](../references/judging.md) (read them before the first step). Name, role and
-state must all be announced, and changes must be announced without moving focus.
+state must all be announced, and the changes the plan expects without moving focus. The
+speech decides, not the DOM: [when expected speech is missing](../references/judging.md#when-expected-speech-is-missing).
 
 ## When a step fails
 
@@ -218,8 +219,8 @@ concluding the page is broken.
 Run `client session end <your id> --json`. It ends only your session: on `"ended": false` someone
 else's is running or yours is already over, so leave it. If the report will be saved (a dossier run, or
 a file the user asked for), save [the transcript](../references/local-data.md#the-transcript) now. Then follow
-[the report template](references/report-template.md) (read it first), keeping **page findings**
-apart from **environment doubts**. Say plainly what you could not verify, including rehearsal
+[the report template](references/report-template.md) (read it first), keeping **findings** apart
+from **environment doubts**. Say plainly what you could not verify, including rehearsal
 suspicions the run didn't confirm. Give the report in the chat.
 Then `detach`, unless the user wants the browser kept.
 

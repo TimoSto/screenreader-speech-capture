@@ -38,4 +38,4 @@ When nobody knows the program language, the first role word in the captured spee
   Judge only the rest of the step.
 - **A word missing from the file**, or another one where the file has one: the screen reader's
   version or verbosity can differ (recorded December 2026, Chrome, default verbosity). Record it
-  again and say so in the report; a page finding needs more than a word that differs.
+  again and say so in the report; a finding needs more than a word that differs.

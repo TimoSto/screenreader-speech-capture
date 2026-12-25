@@ -21,14 +21,16 @@ count of findings per severity>
 - Evidence: <DOM/snapshot detail from the Playwright CLI, e.g. button has no accessible name>
 - Findings: <F1, F2, or none>
 
-## Page findings
+## Findings
+A finding says what a screen reader user didn't get, not whether the page, the browser or the screen reader is at fault.
 <most severe first; "none" if there are none>
 
 ### F1. <what is wrong> — Critical | Serious | Moderate | Minor
-- Steps: <step numbers, seq>
+- Steps: <step numbers, seq; for missing speech how often it was silent, e.g. 2 of 3>
 - WCAG: <number, name, level, e.g. 4.1.2 Name, Role, Value (A); or "no criterion identified">
 - Impact: <what this means for the user>
-- Fix: <likely cause and suggested fix>
+- Cause: <what the markup shows, quoted; or "unknown">
+- Fix: <suggested fix; with an unknown cause, what to try, or "none known">
 - Decision: <saved runs only: open | accepted | rejected: why | edited: what>
 
 ## Open questions
@@ -41,13 +43,13 @@ count of findings per severity>
 <focus uncertainty, wording that depends on verbosity, noise ignored, anything unverified>
 ```
 
-Keep the paragraph under the header ("Written by an AI agent …") in every report, in the report's language.
+Keep the paragraph under the header ("Written by an AI agent …") and the sentence under *Findings* in every report, in the report's language.
 
 `OPEN`: the step ran, but its verdict waits for an answer. `NOT RUN`: say why.
 
 ## Severity
 
-Rate what the finding does to the user in this workflow, whatever the WCAG level says.
+Rate what the finding does to the user in this workflow, whatever the WCAG level says and whatever the cause is.
 
 | Severity | The user |
 |---|---|
@@ -82,6 +84,9 @@ Common matches for what a screen reader run shows. Numbers and levels are the sa
 | A known correction isn't suggested | 3.3.3 Error Suggestion (AA) |
 | A control's name, role, state or value is missing or wrong | 4.1.2 Name, Role, Value (A) |
 | A status or error message appears without focus moving to it and isn't announced | 4.1.3 Status Messages (AA) |
+
+Missing speech alone shows no WCAG failure: 1.3.1, 4.1.2 and 4.1.3 are about the markup, so cite them only if
+the finding's cause names what is wrong there. With an unknown cause, write "no criterion identified".
 
 Cite a criterion only when the captured speech and the evidence show that it fails, and name more
 than one if several do. If none clearly fits, write "no criterion identified" instead of forcing a
