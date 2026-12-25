@@ -604,4 +604,5 @@ The fake voice speaks the socket voice's
 | get to an element by key                    | `tabTo`, `tabIn` (landmark, then `Tab`), `toHeading`, `follow` (`screenreader/harness/keys.ts`)             |
 | press keys in the other NVDA mode           | `inOtherMode` (`screenreader/harness/keys.ts`)                                                              |
 | open and confirm a Monitor dialog, reach its toolbar, speak log lines | `openDialog`, `confirm`, `tabToToolbar`, `sayLine`, `linesArrive` (`screenreader/harness/monitor.ts`) |
+| check what has the focus after a confirmed question | `expectNewFocus` (`screenreader/harness/new-focus.ts`): asserted with NVDA only |
 | test a new page's title, landmarks, headings, reading and tab stops | `announcesTitle`, `walksLandmarks`, `walksHeadings`, `readsWholePage`, `walksTabStops` in `<page>/structure.spec.ts` (`screenreader/harness/page-structure.ts`) |

@@ -2,10 +2,17 @@
 // `monitor/sessions-actions.spec.ts`). The sessions are the bridge under test's; only a refusal
 // needs the stub.
 import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
-import { listSessions, startSession } from '../../ui/api.js';
+import { getEntries, listSessions, startSession } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
 import { inOtherMode, tabIn, type Keys } from '../harness/keys.js';
-import { liveSessionWithEntry, nameField, openDialog, runField } from '../harness/monitor.js';
+import {
+  confirm,
+  liveSessionWithEntry,
+  nameField,
+  openDialog,
+  runField,
+} from '../harness/monitor.js';
+import { expectNewFocus } from '../harness/new-focus.js';
 import { numbered, spoken } from '../harness/patterns.js';
 import { button, dialog } from '../harness/ui.js';
 import { pageKeys } from '../harness/page-keys.js';
@@ -130,8 +137,8 @@ test('ending asks with title and consequence; afterwards the focus is on Start a
   // From Cancel, which has the focus first, to the confirm button.
   await walkTo(pageKeys.shiftTab, /^\s*(?:clickable\s+)?End session\b/, { max: 2 });
   const ended = await recordKeys(pageKeys.enter);
+  expectNewFocus(ended, keys, { words: 'Start a session' });
   expect(ended).toSay({ words: 'Session ended.' });
-  expect(ended).toSay({ words: 'Start a session' });
   await expect(button(page, 'Start a session')).toBeFocused();
   expect((await listSessions(bridge)).currentId).toBeNull();
 });
@@ -151,10 +158,35 @@ test('ending a session without entries', async ({
 
   await walkTo(pageKeys.shiftTab, /^\s*(?:clickable\s+)?End session\b/, { max: 2 });
   const ended = await recordKeys(pageKeys.enter);
+  expectNewFocus(ended, keys, { words: 'Start a session' });
   expect(ended).toSay({ words: 'Session ended.' });
-  expect(ended).toSay({ words: 'Start a session' });
   await expect(button(page, 'Start a session')).toBeFocused();
   expect((await listSessions(bridge)).sessions).toEqual([]);
+});
+
+// Clear all speech leaves its button unavailable: the "Sessions" heading takes the focus.
+test('the Clear all speech dialog', async ({
+  page,
+  bridge,
+  screenReader: { speech, recordKeys, walkTo, keys },
+}) => {
+  const session = await liveSessionWithEntry(bridge);
+  await openAndListen(page, speech);
+  await tabToButton({ recordKeys, walkTo, keys }, { words: 'Clear all speech' });
+
+  const asked = await openDialog({ recordKeys, walkTo, keys }, page);
+  expect(asked).toSay([
+    { words: 'Clear all speech?' },
+    { words: 'The running session stays, empty. This cannot be undone.' },
+  ]);
+
+  const cleared = await confirm({ recordKeys, walkTo, keys }, 'Clear all');
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Sessions', exact: true })).toBeFocused();
+  expect(await getEntries(bridge)).toEqual([]);
+  expect((await listSessions(bridge)).currentId).toBe(session.id);
+  expectNewFocus(cleared, keys, { words: 'Sessions heading' });
+  expect(cleared).toSay({ words: 'All speech cleared.' });
 });
 
 // Escape and Cancel close the start dialog, start nothing and return the focus; the page behind it
