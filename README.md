@@ -222,7 +222,9 @@ On the remote machine or in CI, everything connects to the bridge:
   [NVDA](https://www.nvaccess.org/download/) (free) or JAWS, Node.js ≥ 24.13.1 and an interactive,
   unlocked desktop session. You need administrator rights to register the voice and open the
   firewall, and internet access on the first start, which downloads Playwright and Chromium (a few
-  hundred MB each). All of it: [VM setup](docs/usage/vm-setup.md#requirements).
+  hundred MB each). The voice is a third-party package with prebuilt DLLs that this project doesn't
+  build or review ([Security](docs/usage/security.md#the-socket-voice)).
+  All of it: [VM setup](docs/usage/vm-setup.md#requirements).
 - **NVDA or JAWS:** speech capture works with both. In the Playwright fixture, the key commands for
   JAWS are [experimental](docs/usage/client.md#screen-reader-keys).
 - **No Windows at hand?** [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).

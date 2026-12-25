@@ -467,6 +467,10 @@ What the Publish workflow stages:
   `preview-<branch>` and creates no tag and no GitHub release. Once approved, the newest preview of
   a branch installs with `pnpm add -D @screenreader-speech-capture/client@preview-feat-markers-x`.
 
+**The setup script's link:** `docs/usage/vm-setup.md` downloads `scripts/setup-vm.ps1` at a bridge
+release tag. When a release changed the script, update the tag there (the link, the command and the
+`-BridgeVersion` example) in a `docs:` PR. The summary of **Finalize releases** says when it is due.
+
 Each step skips work that is already done, so **Re-run failed jobs** finishes a publish that
 failed halfway. It keeps the versions the run has already determined: after a change that affects
 them, start a new run.
