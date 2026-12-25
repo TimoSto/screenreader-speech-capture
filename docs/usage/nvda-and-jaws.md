@@ -111,7 +111,8 @@ UI. The help texts and states after the title came in a changing order, so don't
 
 The web UI's questions are alert dialogs, and there the result differs from one to the other: "Drop session"
 was announced in 6 of 6 openings, "Clear speech?" was silent in 6 of 10 (only "Enter"), also after a pause of
-10 s before the key. The cause is unknown.
+10 s before the key. In a later version of the web UI it was announced in 5 of 5, too few to tell whether that
+is over. The cause is unknown ([#1062](https://github.com/TimoSto/screenreader-speech-capture/issues/1062)).
 
 After one of these questions is confirmed, JAWS sometimes names the dialog's button, which is gone, instead of
 what has the focus now ([#1022](https://github.com/TimoSto/screenreader-speech-capture/issues/1022)). The
@@ -122,7 +123,7 @@ Recorded in December 2026 with JAWS 2027 in Chrome:
 | | Old button named | "Speech cleared." or the like |
 |---|---|---|
 | Before that change | 14 of 14 ("Clear Button Unavailable", "End session Button") | |
-| After it | 2 of 19 ("Delete Button", "End session Button") | 19 of 19, last |
+| After it | 2 of 24 ("Delete Button", "End session Button") | 24 of 24, last |
 
 A test should therefore check the focus in the page and assert the message, not the new focus, under JAWS (the
 project's tests: `e2e/screenreader/harness/new-focus.ts`). Whether NVDA reads the message is *not verified*.
