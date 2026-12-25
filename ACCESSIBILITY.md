@@ -73,10 +73,17 @@ systematically.
 
 ## Reporting a barrier
 
-[Open an issue](https://github.com/TimoSto/screenreader-speech-capture/issues/new) and add the
-`accessibility` label if you can. Describe what you tried to do, what got in the way, and which
-browser, operating system and assistive technology you use. You don't need to know which guideline
-is affected.
+There are two ways to report a barrier:
+
+- **On GitHub:** [open an issue](https://github.com/TimoSto/screenreader-speech-capture/issues/new) and add
+  the `accessibility` label if you can. Issues are public.
+- **By email, without a GitHub account:** write to
+  [screenreader.speechcapture@gmail.com](mailto:screenreader.speechcapture@gmail.com).
+
+Describe what you tried to do, what got in the way, and which browser, operating system and assistive
+technology you use. You don't need to know which guideline is affected.
+
+We aim to answer within two weeks. A fix can take longer; the answer says what we plan to do.
 
 ## Contributing
 
