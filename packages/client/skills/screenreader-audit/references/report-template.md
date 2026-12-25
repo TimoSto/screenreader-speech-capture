@@ -11,7 +11,7 @@ evaluation. Have a person with screen reader experience check the findings.
 
 ## Summary
 <2-3 sentences: did the workflow work for a screen reader user? count of steps pass / fail / unclear / open / not run,
-count of findings per severity>
+count of page findings per severity; count of possible support differences, and of the steps that fail only because of them>
 
 ## Steps
 ### 1. <action> — PASS | FAIL | UNCLEAR | OPEN | NOT RUN
@@ -19,7 +19,7 @@ count of findings per severity>
 - Expected: <the announcement from the agreed plan> (<outcome it follows from, and the outcome's source>)
 - Heard (seq 41-44; capture status, if captured: silent | no-speech | timeout): "<exact text from the bridge>"
 - Evidence: <DOM/snapshot detail from the Playwright CLI, e.g. button has no accessible name>
-- Findings: <F1, F2, or none>
+- Findings: <F1, S1, or none>
 
 ## Page findings
 <most severe first; "none" if there are none>
@@ -29,6 +29,17 @@ count of findings per severity>
 - WCAG: <number, name, level, e.g. 4.1.2 Name, Role, Value (A); or "no criterion identified">
 - Impact: <what this means for the user>
 - Fix: <likely cause and suggested fix>
+- Decision: <saved runs only: open | accepted | rejected: why | edited: what>
+
+## Possible support differences
+<the markup passed the check, but the expected speech didn't come; most severe first; "none" if there are none>
+
+### S1. <what wasn't announced> — Critical | Serious | Moderate | Minor
+- Steps: <step numbers, seq; how often it was silent, e.g. 1 of 1>
+- Markup check: <what was checked and the result, quoted from the snapshot or `eval`>
+- WCAG: none cited; whether this screen reader and browser must be supported is the team's decision
+- Impact: <what this means for the user>
+- Fix: <a way to make it heard, if you know one; otherwise "cause unknown">
 - Decision: <saved runs only: open | accepted | rejected: why | edited: what>
 
 ## Open questions
@@ -47,7 +58,8 @@ Keep the paragraph under the header ("Written by an AI agent …") in every repo
 
 ## Severity
 
-Rate what the finding does to the user in this workflow, whatever the WCAG level says.
+Rate what the finding or possible support difference does to the user in this workflow, whatever the WCAG
+level says and whoever is the cause.
 
 | Severity | The user |
 |---|---|
@@ -82,6 +94,9 @@ Common matches for what a screen reader run shows. Numbers and levels are the sa
 | A known correction isn't suggested | 3.3.3 Error Suggestion (AA) |
 | A control's name, role, state or value is missing or wrong | 4.1.2 Name, Role, Value (A) |
 | A status or error message appears without focus moving to it and isn't announced | 4.1.3 Status Messages (AA) |
+
+Missing speech alone shows no failure: 4.1.2 and 4.1.3 are about the markup, so cite them only for a page
+finding, never for a possible support difference.
 
 Cite a criterion only when the captured speech and the evidence show that it fails, and name more
 than one if several do. If none clearly fits, write "no criterion identified" instead of forcing a

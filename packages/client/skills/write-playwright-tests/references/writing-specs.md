@@ -62,7 +62,8 @@ an answer to the first and none to the second.
 - **A control's name is written by hand**, from the dossier or the visible label. Reading it from the page
   (`textContent`, an ARIA snapshot) compares the page with itself.
 - **Speech and page check different things.** `toBeFocused` or `aria-expanded` shows that the state is
-  set, not that it is said. A step with only page checks is no screen reader test.
+  set, not that it is said. A step with only page checks is no screen reader test;
+  the one exception is a [possible support difference](#possible-support-differences).
 - The locator finds elements for page checks: the suite's own locators first, then role and name, then the
   dossier's locator.
 
@@ -91,6 +92,13 @@ it as passed: tell the user. Link the issue if there is one; otherwise describe 
 bug and offer to note the link later. Don't create issues.
 
 The workflow's own test goes around the bug if the workflow can still be completed.
+
+## Possible support differences
+
+The audit found the markup correct, but the announcement didn't come. In that step, assert the state in
+the page (the dialog is visible and has the focus, the message is in its live region) and say in a comment
+which announcement is missing with which screen reader. Don't assert the speech, and don't use
+`test.fail()`: such a silence can come and go, so either would make the test flaky. List the announcement as not covered.
 
 ## Side effects
 

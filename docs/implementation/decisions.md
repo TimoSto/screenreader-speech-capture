@@ -102,6 +102,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A dossier names the route as moves, not keys](#a-dossier-names-the-route-as-moves-not-keys)
 - [A platform is several apps](#a-platform-is-several-apps) ([#862](https://github.com/TimoSto/screenreader-speech-capture/issues/862))
 - [A dossier says how to set up and reset, it doesn't allow it](#a-dossier-says-how-to-set-up-and-reset-it-doesnt-allow-it)
+- [Silence on correct markup is a possible support difference](#silence-on-correct-markup-is-a-possible-support-difference) ([#1033](https://github.com/TimoSto/screenreader-speech-capture/issues/1033))
 - [Tests from an audit assert the outcome, not the transcript](#tests-from-an-audit-assert-the-outcome-not-the-transcript) ([#349](https://github.com/TimoSto/screenreader-speech-capture/issues/349))
 - [Exploring proposes drafts, it doesn't judge](#exploring-proposes-drafts-it-doesnt-judge) ([#668](https://github.com/TimoSto/screenreader-speech-capture/issues/668))
 - [The transcript review runs in a fresh context and claims no sound](#the-transcript-review-runs-in-a-fresh-context-and-claims-no-sound) ([#669](https://github.com/TimoSto/screenreader-speech-capture/issues/669))
@@ -1986,6 +1987,23 @@ noise included: cleaning it would take the same judgement the reader must not in
 markers already structure it. It is never redacted, as it stays local like the report. Only saved
 runs keep one, so no new place holds speech
 ([where](../../packages/client/skills/references/local-data.md#the-transcript)).
+
+## Silence on correct markup is a possible support difference
+
+The audit reported every missing announcement as a page finding, although a screen reader can stay silent
+on correct markup ([JAWS and dialogs](../usage/nvda-and-jaws.md#dialogs)). The report now has a group of
+its own for that, between page findings and environment doubts.
+
+- **"Possible"**, because one run with one screen reader doesn't show the cause.
+- **It needs a quoted markup check**, or the group would become the easy way out for real bugs. What can't be
+  checked is `UNCLEAR`. Reproducing the silence is not required: JAWS announced the same dialog in
+  one run and not in the next, and repeating can repeat a side effect.
+- **The step stays `FAIL` and the entry has a severity:** the planned announcement didn't come, and the user
+  misses it whoever is the cause. The summary counts these steps separately.
+- **No WCAG criterion is cited, but the report doesn't say that WCAG is met.** Conformance relies on uses of
+  technology that are accessibility supported, and which screen readers count is the team's decision.
+
+The check can't see everything: a live region that is re-rendered on each change can pass it.
 
 ## Tests from an audit assert the outcome, not the transcript
 

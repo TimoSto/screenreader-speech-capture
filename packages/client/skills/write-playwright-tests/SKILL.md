@@ -59,11 +59,12 @@ evidence that a step works, never the text to assert.
 2. If it names a dossier, read its app, page, workflow and shared notes, and those of
    each app in the workflow's `apps`: the names, start state, setup
    and reset, test data and what is known and accepted.
-3. Sort every step and finding:
+3. Sort every step and finding, taking the first row that fits:
 
 | In the report | Becomes |
 |---|---|
 | `PASS` | a tested step |
+| possible support difference (`S1`, …), whatever its decision | [a check of the page state](references/writing-specs.md#possible-support-differences), with the announcement listed as not covered |
 | `FAIL`, finding accepted | a test of what should happen, [marked as a known bug](references/writing-specs.md#known-bugs) |
 | `FAIL`, finding still open | ask: accept or reject? |
 | finding rejected | nothing that asserts it |

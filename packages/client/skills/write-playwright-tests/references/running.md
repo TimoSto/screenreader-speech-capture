@@ -18,7 +18,7 @@ you change anything:
 | The walk ends elsewhere or says nothing | mode, start or order | Start from `keys.top` or a landmark; check the mode. |
 | The walk loses its place while the page loads or re-renders | timing | Before the first key press, `await expect(…)` what shows the app is ready: the last content, then no loader. |
 | `WRONG_WINDOW`, no speech at all, `PlaywrightVersionError`, the page doesn't load | the setup | Fix nothing in the test. See [when a step fails](../../references/when-a-step-fails.md), and tell the user. |
-| The name, state or message really is missing | the page | The test found something. Keep the assertion and tell the user, with the speech. It differs from the audit: a regression, changed content or a chance result. |
+| The name, state or message really is missing | the page, or [the screen reader's support](../../references/judging.md#when-expected-speech-is-missing) | The test found something. Keep the assertion and tell the user, with the speech. It differs from the audit: a regression, changed content or a chance result. |
 | It passes on one run and fails on the next | unknown | Compare both transcripts and find the cause. No `retries`. |
 
 **Never make a test pass by asserting less.** If you loosen a pattern, say which defect it no longer

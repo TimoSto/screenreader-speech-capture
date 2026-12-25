@@ -16,10 +16,13 @@ announced. Put it in the words of the screen reader and its program language fro
 | A new page | its title |
 | A part of the page opens or closes | the new state (expanded, collapsed), also if the label changes too, with focus still on the control |
 | A dialog opens | its title and that it is a dialog, with focus in it; after closing, the control that opened it |
-| A message appears, a number or a list changes | the message or the new number, without moving focus |
+| A status message appears: an action's result (also a new count), waiting, progress, an error | the message or the new number, without moving focus |
 | A form is rejected | the error, and which field it belongs to; where focus doesn't go to it, the person finds each error by the way the dossier names (a summary, the field) |
 | The focused element disappears | the place where focus lands, which is a sensible one, never the top of the page |
 | Text in another language | the text; that the voice switches language can only be checked by a person listening |
+
+Any other change of a text, number or list is expected only if the user, a spec or the dossier says
+nobody must miss it.
 
 An announcement that the user, a spec or a dossier demands wins over the table. Ask only where the table
 leaves a decision open, for example where focus should go after a row is removed and nobody has said.
@@ -38,18 +41,47 @@ Judge each step immediately against the agreed plan:
   A control that the route reaches but `Tab` doesn't is a finding too; text and headings needn't be
   reachable by `Tab`. Count the presses against the outline in the page's `## Structure`: more than it
   promises is evidence to look at (extra headings may be the site's), not a finding by itself.
-- **Changes** (errors, status, dialog open/close, live regions) are announced without needing focus.
+- **Changes** the plan expects (errors, status, dialog open/close) are announced without needing focus.
 - **Noise**: duplicate, missing or misleading speech, unlabeled controls ("button", "link" only), raw
   file names or ids. Window and tab titles (also `sr-focus-…` titles from the Playwright fixture) and
   speech from the bridge console are not page bugs; mention them as noise, not findings.
-- **Silence** after an action that should announce something is a finding only once late speech and
-  the environment are ruled out.
+- **Silence**, or a missing part of an announcement, isn't a page finding yet: go through
+  [when expected speech is missing](#when-expected-speech-is-missing).
 
 Cross-check: after a Tab, compare the announcement with the focused element's accessible name and
 role from a `snapshot` (`document.activeElement` shows *where* focus is). A mismatch between DOM
-and speech is the most valuable kind of finding.
+and speech deserves the most attention: find out [which kind it is](#when-expected-speech-is-missing).
 
 Interrupted speech is recorded too, so treat very short, quickly replaced announcements with care.
 `"truncated": true` means the transcript has a gap, so don't trust it: the bridge restarted
 (`status` shows a new `startedAt`; start a new session), or its full buffer dropped entries (ask the
 user to raise `buffer.maxEntries`). Re-run the step if that is harmless.
+
+## When expected speech is missing
+
+The page isn't always the cause: a screen reader can stay silent on correct markup. Take the first that
+fits:
+
+1. Late speech or the environment isn't ruled out ([when a step fails](when-a-step-fails.md)):
+   **environment doubt**, the step is `UNCLEAR`.
+2. The markup is wrong and explains what is missing: **page finding**, the step is `FAIL`.
+3. The markup passed the check below, and other speech arrived in this step or the next: **possible
+   support difference**, the step is `FAIL`. Quote the check. The cause stays open: don't blame the
+   screen reader or the browser.
+4. Anything else, also a check you couldn't make: the step is `UNCLEAR`. "The markup looks fine" is no
+   check.
+
+The check, by what is missing:
+
+- **A control's name, role or state:** the `snapshot` has it, with the new state after a change.
+- **A dialog:** the `snapshot` has the role `dialog` or `alertdialog` with a name, and
+  `document.activeElement` is inside it.
+- **A status message:** the live region was there before the message, and its text changed. Read the
+  regions with `eval` right before the key and again after it, in every step that expects a message:
+  afterwards it is too late. An inserted `role="alert"` needn't have been there before. A region that was
+  inserted together with its text is wrong markup (2).
+
+Repeat a step only if that is harmless, and say how often it was silent ("silent in 2 of 3"): speech that
+comes only sometimes is still a possible support difference. Some silences are
+[already recorded](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/nvda-and-jaws.md):
+an entry there supports the third case but doesn't replace the check.
