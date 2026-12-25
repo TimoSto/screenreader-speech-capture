@@ -14,9 +14,17 @@ the documentation and the setup on the Windows VM.
 We aim for the web UI to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA. This is a goal,
 not a claim of conformance: there has been no independent audit.
 
-The command line interfaces and the documentation have no target level of their own yet. The CLIs print
-plain text, and the commands of the test client also JSON (`--json`). The documentation is Markdown, read
-on GitHub.
+We aim for the same level for the documentation: the text, images and diagrams we write. It is
+Markdown, read on GitHub, and the page around it is GitHub's.
+
+For the command line interfaces (CLIs) we don't name a WCAG level, because many of its criteria are written
+for web pages ([why](docs/implementation/decisions.md#the-docs-aim-for-wcag-the-clis-for-rules-of-their-own)).
+We aim for this instead:
+
+- The output is plain text that makes sense when it is read line by line.
+- Nothing is said by color alone, and `NO_COLOR` turns colors off.
+- Nothing is animated, and no line is overwritten after it was printed: no spinners or progress bars.
+- Everything can be done with the keyboard, and every question the CLI asks is text.
 
 ## Current status
 
@@ -31,8 +39,9 @@ As of December 2026, the web UI **does not fully meet** WCAG 2.2 AA. What we kno
 - With JAWS, the new focus or a button's new name can be missed after a confirm dialog closes
   ([#1022](https://github.com/TimoSto/screenreader-speech-capture/issues/1022)).
 
-There may be barriers we don't know of. The documentation and the CLIs have not been checked
-systematically.
+There may be barriers we don't know of. The documentation is only checked for what a test can find
+([below](#what-we-do)). The CLIs have not been checked systematically with a screen reader
+([#1027](https://github.com/TimoSto/screenreader-speech-capture/issues/1027)).
 
 ## What we do
 
@@ -47,6 +56,11 @@ systematically.
   [Automated tests](e2e/ui/stubbed/forced-colors.spec.ts) emulate a light and a dark contrast theme.
 - [Screen reader tests](e2e/README.md) operate the web UI with NVDA or JAWS and check what is announced. They
   need a Windows VM, so they don't run in CI.
+- [An automated test](tools/docs-accessibility/src/docs.test.ts) checks that the documentation skips no heading
+  level, and that every image has an alt text and every diagram a title and a description. Whether
+  these texts are helpful is checked in review.
+- The bridge's log names each level in words, and unit tests check that `NO_COLOR` turns its colors off. The
+  test client prints no colors, and its commands also have JSON output (`--json`).
 
 ## Browsers and assistive technology
 
@@ -109,7 +123,8 @@ We aim to answer within two weeks. A fix can take longer; the answer says what w
 ## Contributing
 
 Changes to the user interface must keep it accessible: use it with a keyboard, and add or update the
-tests. See [CONTRIBUTING.md](CONTRIBUTING.md).
+tests. Changes to the documentation and the CLIs must keep to [what we aim for](#what-we-aim-for). See
+[CONTRIBUTING.md](CONTRIBUTING.md#guidelines).
 
 ---
 

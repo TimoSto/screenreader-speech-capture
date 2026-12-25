@@ -142,6 +142,9 @@ project and links into `docs/`.
   bridge: a new promise of the port gets a test there.
 - **UI**: `lib/core` logic is unit-tested in node (`*.test.ts`). Components are tested in real Chromium with Vitest browser mode and `vitest-browser-svelte` (`*.svelte.test.ts` next to each component, in its own folder), because they use `@material/web` custom elements that jsdom does not run faithfully. They get plain props, no store or adapter. The stores (`*.svelte.test.ts`, also in Chromium, as they use runes) get fake ports. The adapters run in node against a stubbed `fetch` (`src/test/fetch.ts`) or a fake `EventSource`, the BFF's `routes/api/**` handlers (`+server.test.ts` next to each) against a fake `BridgeApi` (`src/test/route.ts`). Install the browser once with `pnpm --filter @screenreader-speech-capture/ui exec playwright install chromium`. The bridge's `test/web-ui.test.ts` checks that the built UI is mounted. End-to-end tests of the UI against a bridge
   fed by a fake socket voice are E2E tests (below).
+- **Documentation:** `tools/docs-accessibility` checks the pages written for people for skipped heading levels,
+  images without alt text and mermaid diagrams without `accTitle` or `accDescr`
+  ([the goal](../../ACCESSIBILITY.md#what-we-aim-for)).
 - **E2E** _(partly done, [M9](../ROADMAP.md#m9-e2e-tests-))_: the built bridge and UI, tested from
   outside; not part of `pnpm test`. See [e2e/README.md](../../e2e/README.md).
 - **Smoke test on a real VM:** NVDA + socket voice + Chrome, checking one focus announcement and one

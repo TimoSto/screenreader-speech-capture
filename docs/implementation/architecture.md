@@ -50,6 +50,7 @@ packages/          the product
   shared/          the HTTP API contract (schemas and rules), used by bridge, UI and client
 tools/             for development, not published
   architecture/    the lint rule for the layers, and the tests that pin the architecture rules
+  docs-accessibility/  the test that checks headings, alt texts and diagram descriptions in the docs
   fake-speech/     stands in for the socket voice, so most work needs no Windows
   notices/         writes the THIRD_PARTY_NOTICES.md of the published packages
   release/         checks PR titles and derives the next versions
