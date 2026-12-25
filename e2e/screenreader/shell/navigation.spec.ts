@@ -14,7 +14,8 @@ type Recording = { text: string; entries: readonly { text: string }[] };
  * The title of a page as its own utterance, which the screen reader says when the page changes:
  * between its parts the "·", which it may leave out or name.
  */
-const title = (name: string) => expect.stringMatching(new RegExp(`^${name}\\W+Speech Capture`));
+const title = (name: string) =>
+  expect.stringMatching(new RegExp(`^${name}\\W+Screenreader Speech Capture`));
 
 const said = (recording: Recording) => recording.entries.map((entry) => entry.text.trim());
 
@@ -41,7 +42,7 @@ async function opens(
   name: string,
 ) {
   const opened = await recordKeys(key);
-  await expect(page).toHaveTitle(`${name} · Speech Capture`);
+  await expect(page).toHaveTitle(`${name} · Screenreader Speech Capture`);
   expect(said(opened), `${key} announces the new page`).toContainEqual(title(name));
   await isFocused(link, true);
 }
@@ -183,7 +184,7 @@ test("the browser's back and forward announce the page", async ({
     [pageKeys.forward, 'Setup'],
   ] as const) {
     const moved = await recordKeys(key);
-    await expect(page, key).toHaveTitle(`${name} · Speech Capture`);
+    await expect(page, key).toHaveTitle(`${name} · Screenreader Speech Capture`);
     expect(said(moved), `${key} to ${name}`).toContainEqual(title(name));
   }
 });

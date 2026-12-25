@@ -12,7 +12,7 @@ import { pageKeys } from './page-keys.js';
 export interface PageStructure {
   /** The page's path below the UI's base URL. */
   readonly path: string;
-  /** The first part of the title, before "· Speech Capture". */
+  /** The first part of the title, before "· Screenreader Speech Capture". */
   readonly name: string;
   /** The level 1 heading, which names the main area. */
   readonly heading: string;
@@ -113,10 +113,10 @@ export function announcesTitle({ path, name }: PageStructure): TestBody {
   return async ({ page, screenReader: { speech, recordKeys, keys } }) => {
     // The title as one utterance, so that a heading or a link of the page doesn't count. Between
     // its parts is the "·", which the screen reader may leave out or name.
-    const title = expect.stringMatching(new RegExp(`^${name}\\W+Speech Capture`));
+    const title = expect.stringMatching(new RegExp(`^${name}\\W+Screenreader Speech Capture`));
 
     const loaded = await openAndListen(page, speech, path);
-    await expect(page).toHaveTitle(`${name} · Speech Capture`);
+    await expect(page).toHaveTitle(`${name} · Screenreader Speech Capture`);
     expect(texts(loaded), 'said on load').toContainEqual(title);
 
     const read = await recordKeys(keys.readTitle);
@@ -132,7 +132,7 @@ export function walksLandmarks({ path, heading, landmarks }: PageStructure): Tes
     // JAWS says the main area as "main region" alone; NVDA goes on to the heading in it.
     const jaws = keys.name === 'jaws';
     const all = [
-      { name: 'Speech Capture', said: mentions('Speech Capture') },
+      { name: 'Screenreader Speech Capture', said: mentions('Screenreader Speech Capture') },
       { name: 'Pages', said: startsWith('Pages') },
       { name: heading, said: mentions(jaws ? 'main' : heading) },
       ...landmarks.map((landmark) => ({ name: landmark, said: startsWith(landmark) })),
@@ -417,7 +417,7 @@ async function listsInJaws(
 }
 
 /** What the banner and the navigation rail say on every page, before the main area. */
-const SHELL = ['Speech Capture', 'Pages', 'Monitor', 'Settings', 'Setup', STATEMENT];
+const SHELL = ['Screenreader Speech Capture', 'Pages', 'Monitor', 'Settings', 'Setup', STATEMENT];
 
 /** The fixtures a test body needs that works in front of the bridge under test and the stub. */
 type Reader = Pick<Parameters<TestBody>[0], 'page' | 'screenReader'>;

@@ -37,7 +37,7 @@ async function changePage(
 ) {
   await speech.record(() => railLink(page, name).focus());
   const changed = await recordKeys(pageKeys.enter);
-  await expect(page).toHaveTitle(`${name} · Speech Capture`);
+  await expect(page).toHaveTitle(`${name} · Screenreader Speech Capture`);
   return changed;
 }
 

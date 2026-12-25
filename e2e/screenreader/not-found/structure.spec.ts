@@ -41,9 +41,9 @@ test("an unknown address announces the error page's title and message", async ({
 
   // The title, then the heading and the message in the page: what a user has to hear to know where
   // they landed.
-  const title = find(/^Page not found\W+Speech Capture/);
+  const title = find(/^Page not found\W+Screenreader Speech Capture/);
   expect(title, `the title in:\n${said.join('\n')}`).toBeGreaterThanOrEqual(0);
-  const heading = find(/\bPage not found\b(?!\W+Speech Capture)/i, title + 1);
+  const heading = find(/\bPage not found\b(?!\W+Screenreader Speech Capture)/i, title + 1);
   expect(heading, `the heading after the title in:\n${said.join('\n')}`).toBeGreaterThan(title);
   const message = find(/\bThere is no page at this address\b/i, heading);
   expect(message, `the message after the heading in:\n${said.join('\n')}`).toBeGreaterThanOrEqual(

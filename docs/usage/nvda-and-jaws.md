@@ -64,7 +64,7 @@ link does say it ("Check Current Page Link"). To hear the state, leave the link 
 
 | | NVDA | JAWS |
 |---|---|---|
-| The title | Not seen | Read first ("Monitor Speech Capture") |
+| The title | Not seen | Read first ("Monitor Screenreader Speech Capture") |
 | The end of a container | "out of list", "out of region" | "list end", "Pages navigation region end", "tool bar end", and a lone "end" at the page's end |
 | A landmark's name | Not seen on entering and leaving | On entering ("Sessions region") and on leaving |
 | A list's size | "list with 3 items" | "list of 3 items" |

@@ -20,7 +20,7 @@ describe('page titles', () => {
   });
 
   it.each(pages)('routes/%s sets a title', (file) => {
-    expect(titleOf(file)).toMatch(/ · Speech Capture$/);
+    expect(titleOf(file)).toMatch(/ · Screenreader Speech Capture$/);
   });
 
   it('gives every page another title', () => {
