@@ -71,19 +71,26 @@ export function createVoiceCheckStore(statusApi: StatusApi, probe: SpeechProbe, 
     if (mine !== run) return;
 
     phase = 'listening';
+    const collected: SpeechEntryDto[] = [];
+    // Shown only once the stream is closed: on the bridge's machine the screen reader's own speech
+    // about the result would otherwise be collected too.
+    const showCollected = (): void => {
+      finish();
+      entries = collected;
+      phase = 'heard';
+    };
     close = probe.listen(since, {
       onEntry(entry) {
         if (mine !== run || entry.kind === 'marker') return;
-        entries = [...entries, entry];
-        phase = 'heard';
+        collected.push(entry);
         clearTimeout(timer);
-        if (entries.length >= MAX_HEARD) finish();
-        else timer = setTimeout(finish, QUIET_MS);
+        if (collected.length >= MAX_HEARD) showCollected();
+        else timer = setTimeout(showCollected, QUIET_MS);
       },
       onState(state) {
         if (mine !== run) return;
         if (state !== 'failed') reconnecting = state === 'reconnecting';
-        else if (phase === 'heard') finish();
+        else if (collected.length > 0) showCollected();
         else fail('The speech stream is not available.');
       },
     });
@@ -114,7 +121,7 @@ export function createVoiceCheckStore(statusApi: StatusApi, probe: SpeechProbe, 
     get via() {
       return via;
     },
-    /** The speech that arrived, oldest first. */
+    /** The speech that arrived, oldest first; empty until the test has finished. */
     get entries() {
       return entries;
     },

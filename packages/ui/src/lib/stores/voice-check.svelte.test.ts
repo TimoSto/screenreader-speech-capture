@@ -100,11 +100,15 @@ describe('voice check store', () => {
     const { store, opened } = setup();
     await store.start('manual');
     opened[0].handlers.onEntry(entry(42));
-    expect(store.phase).toBe('heard');
     await vi.advanceTimersByTimeAsync(QUIET_MS - 1);
     opened[0].handlers.onEntry(entry(43));
-    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    await vi.advanceTimersByTimeAsync(QUIET_MS - 1);
+    expect(store.phase).toBe('listening');
+    expect(store.entries).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(store.phase).toBe('heard');
     expect(opened[0].close).toHaveBeenCalledOnce();
+    // What the screen reader says about the result comes too late to join it.
     opened[0].handlers.onEntry(entry(44));
     expect(store.entries.map(({ seq }) => seq)).toEqual([42, 43]);
     await vi.advanceTimersByTimeAsync(LISTEN_TIMEOUT_MS);
@@ -115,8 +119,37 @@ describe('voice check store', () => {
     const { store, opened } = setup();
     await store.start('manual');
     for (let seq = 42; seq < 42 + MAX_HEARD + 2; seq++) opened[0].handlers.onEntry(entry(seq));
+    expect(store.phase).toBe('heard');
     expect(store.entries).toHaveLength(MAX_HEARD);
     expect(opened[0].close).toHaveBeenCalledOnce();
+  });
+
+  it('still collects what starts just before the time is up', async () => {
+    const { store, opened } = setup();
+    await store.start('manual');
+    await vi.advanceTimersByTimeAsync(LISTEN_TIMEOUT_MS - 1);
+    opened[0].handlers.onEntry(entry(42));
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(store.phase).toBe('heard');
+  });
+
+  it('shows what arrived before the connection was lost', async () => {
+    const { store, opened } = setup();
+    await store.start('manual');
+    opened[0].handlers.onEntry(entry(42));
+    opened[0].handlers.onState('reconnecting');
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(store.phase).toBe('heard');
+    expect(store.reconnecting).toBe(false);
+  });
+
+  it('shows what arrived before the stream was gone', async () => {
+    const { store, opened } = setup();
+    await store.start('manual');
+    opened[0].handlers.onEntry(entry(42));
+    opened[0].handlers.onState('failed');
+    expect(store.phase).toBe('heard');
+    expect(store.entries.map(({ seq }) => seq)).toEqual([42]);
   });
 
   it('is silent when nothing arrives in time', async () => {
@@ -222,10 +255,34 @@ describe('voice check store', () => {
     expect(store.phase).toBe('idle');
   });
 
+  it('drops what an earlier run collected after a new start', async () => {
+    const { store, opened } = setup();
+    await store.start('manual');
+    opened[0].handlers.onEntry(entry(42));
+    await store.start('manual');
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(store.phase).toBe('listening');
+    opened[1].handlers.onEntry(entry(43));
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(store.entries.map(({ seq }) => seq)).toEqual([43]);
+  });
+
+  it('drops what it collected when stopped', async () => {
+    const { store, opened } = setup();
+    await store.start('manual');
+    opened[0].handlers.onEntry(entry(42));
+    store.stop();
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(store.phase).toBe('idle');
+    expect(store.entries).toEqual([]);
+  });
+
   it('forgets the result when stopped', async () => {
     const { store, opened } = setup();
     await store.start('manual');
     opened[0].handlers.onEntry(entry(42));
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(store.phase).toBe('heard');
     store.stop();
     expect(store.phase).toBe('idle');
     expect(store.entries).toEqual([]);

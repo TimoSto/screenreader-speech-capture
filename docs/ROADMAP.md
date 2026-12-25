@@ -421,8 +421,8 @@ Steps:
     - [x] On another machine, progress and each outcome (arrived, nothing, failed, connection lost)
           are announced, never the spoken text itself; the arrived list and the hints can be read
           afterwards
-    - [x] On the bridge's machine, progress isn't announced, only the outcome, and the arrived list
-          is hidden
+    - [x] On the bridge's machine, progress isn't announced, only the outcome; the arrived list can be
+          read afterwards
     - [x] The question before sending keys during a session is read; **Cancel** returns the focus
     - [x] Leaving the tab stops a running test without a late announcement
   - `setup/instructions.spec.ts`: following the setup instructions

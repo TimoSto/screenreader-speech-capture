@@ -224,8 +224,8 @@ stubbedTest(
 );
 
 localStubbedTest(
-  "on the bridge's machine only the outcome is announced, and what arrived is hidden",
-  async ({ page, stub, screenReader: { speech, recordKeys, walkTo, keys } }) => {
+  "on the bridge's machine only the outcome is announced, and what arrived can be read afterwards",
+  async ({ page, stub, screenReader: { speech, recordKeys, walkKeys, walkTo, keys } }) => {
     await openAndListen(page, speech, PATH);
     await tabToListen({ recordKeys, walkTo, keys });
 
@@ -238,13 +238,10 @@ localStubbedTest(
     expect(heard).toSay({ words: ARRIVED });
     expect(heard).not.toSay({ words: SPOKEN });
 
-    // The list is there, but not for the screen reader.
-    await expect(page.getByText(SPOKEN)).toBeVisible();
-    await expect(arrived(page)).toHaveCount(0);
-    await recordKeys(keys.top);
-    const read = await recordKeys(keys.sayAll, PAGE_LOAD);
-    expect(read).toSay({ words: ARRIVED });
-    expect(read).not.toSay({ words: SPOKEN });
+    // The test has finished: the list is there for the screen reader too.
+    await expect(arrived(page).getByRole('listitem')).toHaveText([SPOKEN]);
+    const read = await walkKeys(pageKeys.down, { until: { words: SPOKEN } });
+    expect(read).toSay({ words: 'Speech that arrived' });
   },
 );
 

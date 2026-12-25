@@ -15,13 +15,13 @@
   type Props = {
     phase: CheckPhase;
     via: CheckVia;
-    /** The speech that arrived, oldest first. */
+    /** The speech that arrived, oldest first; shown once `phase` is `heard`. */
     entries: readonly SpeechEntryDto[];
     reconnecting: boolean;
     failure: string;
     /**
-     * The page is opened on the screen reader's own machine: the screen reader reads it, so what
-     * arrived is hidden from it, and the page's own speech can pass the check.
+     * The page is opened on the screen reader's own machine: the screen reader reads it, and that
+     * speech can pass the check.
      */
     local: boolean;
     /** Whether the bridge can send keys; `null` until the status was read. */
@@ -71,7 +71,7 @@
   );
   const outcome = $derived(
     phase === 'heard'
-      ? 'Speech arrived.'
+      ? `Speech arrived. ${entries.length === 1 ? '1 phrase is' : `${entries.length} phrases are`} listed below.`
       : phase === 'silent'
         ? 'Nothing arrived.'
         : phase === 'failed'
@@ -122,7 +122,12 @@
 {#if local}
   <p class="note">
     This page is opened on the bridge's own machine: the screen reader reads this page too, and that
-    speech can pass the check.
+    speech can pass the check. With the socket voice selected you hear nothing: read the result in
+    braille, or <ExternalLink
+      href={docsUrl(version, 'usage/vm-setup.md#getting-an-audible-voice-back')}
+    >
+      get an audible voice back
+    </ExternalLink>. The result stays until you leave this page or start another test.
   </p>
 {/if}
 
@@ -163,7 +168,7 @@
 <p role="status" class="result {phase}">{announced}</p>
 
 {#if phase === 'heard'}
-  <ol aria-label="Speech that arrived" aria-hidden={local ? 'true' : undefined}>
+  <ol aria-label="Speech that arrived">
     {#each entries as entry (entry.seq)}
       <li>{entry.text}</li>
     {/each}

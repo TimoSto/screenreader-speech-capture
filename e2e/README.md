@@ -400,8 +400,8 @@ For UI tests:
 - Call `open()` (`ui/fixtures.ts`) before clicking or typing: the server renders the page first, and
   what happens before the app has started is lost.
 - Find elements by role and accessible name, as a screen reader user would.
-- A test of `ui/bridge` has to pass in both projects. Read the speech log through the `speechLog` fixture; other
-  speech the mounted UI hides needs `includeHidden: mounted`.
+- A test of `ui/bridge` has to pass in both projects. Read the speech log through the `speechLog` fixture: the
+  mounted UI hides a live one.
 - Capture is asynchronous: after the voice speaks, wait for the line before building on it.
 
 ### Screen reader tests
