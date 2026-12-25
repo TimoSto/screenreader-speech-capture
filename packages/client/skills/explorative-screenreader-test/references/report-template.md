@@ -13,15 +13,15 @@ Written by an AI agent from captured speech and screenshots: one exploration, on
 not a conformance evaluation. Have a person with screen reader experience check what it observed.
 
 ## Outline
-<what each walk heard, in order, with seq ranges: landmarks, headings, form fields, Tab stops;
-then what the screenshot shows that wasn't heard>
+<what each walk captured, in order, with seq ranges: landmarks, headings, form fields, Tab stops;
+then what the screenshot shows that wasn't announced>
 
 ## Tasks
 <every task from the list: explored, left out by the user, not allowed by the depth, or given up (where, why)>
 
 ## Task logs
 ### <n>. <task>
-<numbered steps: the move with its keys and number of presses, or the action, what was visible afterwards, the speech heard (quoted, seq);
+<numbered steps: the move with its keys and number of presses, or the action, what was visible afterwards, the captured speech (quoted, seq);
 where the task stopped and why>
 
 ## Proposed workflows
@@ -29,7 +29,7 @@ where the task stopped and why>
 URL-only run: each proposal in full, as the workflow file below>
 
 ## Observed
-<numbered; each: what was heard (quoted, seq), the step, what is visible instead, a tentative judgement
+<numbered; each: what was announced (quoted, seq), the step, what is visible instead, a tentative judgement
 from the judging criteria, and the proposal it went into. "none" if none>
 
 ## Created data
@@ -84,7 +84,7 @@ criteria, then delete `draft: true`.
   happens: "Nobody must miss this message", not "the message isn't announced".
 - **Routes** are the moves that got you there, as moves, not keys (`route: heading level 2`). Where
   `Tab` got there too, and the step is in a form, add `Tab route: Tab`.
-- **Structure:** if the page file has no `## Structure`, put the outline you heard, where the screenshot
+- **Structure:** if the page file has no `## Structure`, put the outline you captured, where the screenshot
   confirms it, into `questions.md` as a proposal for it: the page file is not yours to change.
 - **Names** are the visible labels. Where only the tree gave a name, describe the control by its look
   and put the name into `questions.md`.

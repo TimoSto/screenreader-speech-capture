@@ -120,8 +120,8 @@ The open items come after 1.0.0.
       ([Agents](usage/agents.md#tests-from-an-audit-write-playwright-tests))
 - [x] App dossier format and its check with `app-dossier` ([App dossiers](usage/dossiers.md))
 - [x] Skill that writes dossiers: `dossier-author` ([Agents](usage/agents.md#writing-dossiers-dossier-author))
-- [x] Skill that explores a page by ear and proposes draft workflows: `explorative-screenreader-test`
-      ([Agents](usage/agents.md#exploring-by-ear-explorative-screenreader-test))
+- [x] Skill that explores a page with the screen reader and proposes draft workflows: `explorative-screenreader-test`
+      ([Agents](usage/agents.md#exploring-a-page-explorative-screenreader-test))
 - [x] Desktop notification when a skill waits for the user ([Agents](usage/agents.md#notifications))
 - [x] Skills that test from dossiers and keep the local data ([Safety](usage/agents.md#safety))
 - [x] Skill that reviews the text of a saved transcript, in a fresh context: `review-speech-transcript`

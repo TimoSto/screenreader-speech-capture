@@ -17,7 +17,7 @@ Dossiers aren't tied to screen readers, so they have a [package of their own](ht
 ## What the screen reader skills do with it
 
 - `screenreader-audit` [runs its workflows](agents.md#testing-from-a-dossier).
-- `explorative-screenreader-test` [adds draft workflows](agents.md#exploring-by-ear-explorative-screenreader-test).
+- `explorative-screenreader-test` [adds draft workflows](agents.md#exploring-a-page-explorative-screenreader-test).
 - `write-playwright-tests` takes names, data and the setup from it.
 - `review-speech-transcript` compares the captured speech with the workflow.
 

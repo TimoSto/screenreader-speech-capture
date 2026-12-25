@@ -1971,7 +1971,7 @@ name stable when the draft is accepted, lets the validator check it, and makes a
 diff. The audit skips drafts unless the user names one.
 
 The steps of a draft come from what the screen shows after each action, as in `dossier-author`: what is
-spoken today may be the bug. What the run heard that a person relying on speech would miss stays in the
+spoken today may be the bug. What a person relying on speech would miss stays in the
 local report, and enters the draft only as an outcome nobody must miss, so the audit judges it later
 against a plan.
 

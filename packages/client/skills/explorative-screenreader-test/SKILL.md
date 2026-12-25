@@ -1,7 +1,7 @@
 ---
 name: explorative-screenreader-test
 description: |-
-  Explores a page or app live with NVDA or JAWS through the screenreader-speech-capture bridge, without a fixed plan: outlines it by ear, lets the user pick tasks, walks them (on test systems also filling in and submitting forms) and proposes draft workflows for the app's dossier, or a report to start a dossier from. Use to explore or discover a page by ear, find out what could or should be tested, find workflows, or take a first look with a screen reader at a page that has no dossier yet.
+  Explores a page or app live with NVDA or JAWS through the screenreader-speech-capture bridge, without a fixed plan: outlines it from the captured speech, lets the user pick tasks, walks them (on test systems also filling in and submitting forms) and proposes draft workflows for the app's dossier, or a report to start a dossier from. Use to explore or discover a page by ear, find out what could or should be tested, find workflows, or take a first look with a screen reader at a page that has no dossier yet.
 
   Skip for checking a page or running workflows against a plan (screenreader-audit), writing a dossier with the user (dossier-author), writing Playwright tests (write-playwright-tests), and VoiceOver, TalkBack or Orca.
 argument-hint: '[page-url] [dossier-folder app page]'
@@ -23,12 +23,12 @@ hooks:
           timeout: 15
 ---
 
-# Exploring a page by ear
+# Exploring a page with a screen reader
 
-You explore a page the way a screen reader user would meet it for the first time: hear its outline,
-pick tasks, and do them with the keyboard while the bridge records what is said at each press. What
-you bring back is a **proposal**: draft workflows that a person accepts or drops, and a report of what
-you heard. You don't judge the page against a plan, because there is none: `screenreader-audit` does
+You explore a page with common screen reader navigation (headings, landmarks, tables, find): outline it,
+let the user pick tasks, and do them with the keyboard while the bridge records what is said at each press. What
+you bring back is a **proposal**: draft workflows that a person accepts or drops, and a report of the
+captured speech. You don't judge the page against a plan, because there is none: `screenreader-audit` does
 that later, from the workflows you propose.
 
 `client` is short for the CLI `screenreader-speech-capture-client`. Pass `--json` on every call you
@@ -99,18 +99,18 @@ Done when the depth is settled and, for **fill**, the user said yes.
    warns that it ended another client's session, stop and tell the user.
 4. Read [focusing the page](../references/focus.md) before the first key. Open the page as its
    [page load](../references/focus.md#focus-the-page) pattern says, also if preflight opened it
-   already, so the load is heard. If a sign-in shows up, follow [logins](../references/logins.md).
+   already, so the load is captured. If a sign-in shows up, follow [logins](../references/logins.md).
 5. When the page is in, run the full [focus the page](../references/focus.md#focus-the-page) check. It
    must pass.
 
-## Step 4: Outline by ear
+## Step 4: Outline the page
 
 Read [screen reader keys](../references/screen-reader-keys.md),
 [pressing keys and reading speech](../references/speech.md) and
 [screen reader phrasing](../references/screen-reader-phrasing.md). Then walk the page as
 [the outline](references/exploring.md#the-outline) says, and take one full-page screenshot to compare.
 
-Send one message: the outline as heard, what the screenshot shows that you didn't hear, and a numbered
+Send one message: the outline as captured, what the screenshot shows that wasn't announced, and a numbered
 list of the **tasks** you can name from it (["tasks"](references/exploring.md#tasks)). Ask which tasks
 to explore, and wait for the answer.
 
@@ -137,6 +137,6 @@ the depth didn't allow it, and the reason is noted.
    Run `app-dossier validate '<folder>' --json` until it says `valid`. Then read your files once more
    for speech, addresses, test data and names from the tree, and take them out.
 4. `detach`, unless the user wants the browser kept. In the chat: the outline in two or three lines, the tasks explored, the files you wrote, the data you
-   created, what you heard that someone should look at, and where the report is. Say that a person
+   created, what in the speech someone should look at, and where the report is. Say that a person
    accepts a draft by deleting its `draft: true` line, that `screenreader-audit` can then test it, and
    that `dossier-author` can start a dossier from the report. Leave committing and sharing to the user.
