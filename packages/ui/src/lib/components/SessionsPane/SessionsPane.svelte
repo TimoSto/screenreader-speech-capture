@@ -56,10 +56,9 @@
   let clearAllOpen = $state(false);
   let headingElement = $state<HTMLElement>();
 
-  // Runs again on the dialog's `closed` event, the first moment the heading can take the focus.
+  // Runs once the "Clear all" dialog is gone, the first moment the heading can take the focus.
   // A disabled button can't have it back, and it would fall to the page.
-  function closeClearAll(): void {
-    clearAllOpen = false;
+  function keepFocus(): void {
     if (!speechPresent) headingElement?.focus();
   }
 
@@ -114,7 +113,7 @@
         <md-icon aria-hidden="true">{collapsed ? 'left_panel_open' : 'left_panel_close'}</md-icon>
       </md-icon-button>
     {/if}
-    <!-- Takes the focus when "Clear all speech" left its button disabled (`closeClearAll`). -->
+    <!-- Takes the focus when "Clear all speech" left its button disabled (`keepFocus`). -->
     <h2
       id="sessions-heading"
       class:visually-hidden={collapsed}
@@ -210,7 +209,8 @@
   {endedSessions}
   live={currentId !== null}
   onClear={onClearAll}
-  onClose={closeClearAll}
+  onClose={() => (clearAllOpen = false)}
+  onClosed={keepFocus}
 />
 
 <style>

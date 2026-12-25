@@ -45,6 +45,8 @@ export default defineConfig<SpeechCaptureOptions & SpeechCaptureWorkerOptions>({
     channel: browserChannel(),
     // The window as it is, as the screen reader's user sees it.
     viewport: null,
-    trace: 'retain-on-failure',
+    // Recording a trace changes what JAWS says: dialogs opened silently, and the button of a closed one
+    // was named (docs/usage/writing-tests.md#avoid-flaky-runs). The report has the transcript.
+    trace: 'off',
   },
 });

@@ -469,6 +469,19 @@ describe('SessionsPane', () => {
     expect(onEnd).not.toHaveBeenCalled();
   });
 
+  it('still asks about the same session while the dialog closes', async () => {
+    const empty = { ...live, entries: 0 };
+    const screen = await render(SessionsPane, props({ sessions: [empty, ended] }));
+    await page.getByTitle('End session #7').click();
+    await expect.element(page.getByText('Drop session #7?')).toBeVisible();
+    await screen.rerender({ sessions: [ended], currentId: null });
+    const dialog = [...document.querySelectorAll('md-dialog')].find((each) =>
+      each.textContent.includes('Drop session #7?'),
+    );
+    expect(dialog?.open).toBe(false);
+    expect(dialog?.textContent).toContain('has no entries');
+  });
+
   it('keeps the question open while the list is read again', async () => {
     const screen = await render(SessionsPane, props());
     await page.getByTitle('End session #7').click();

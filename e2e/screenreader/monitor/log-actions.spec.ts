@@ -195,6 +195,7 @@ test('the Clear speech dialog', async ({
   expect(await getEntries(bridge)).toEqual([]);
   await expect(logHeading(page, `checkout test #${session.id}`)).toBeFocused();
   expect(cleared).toSay(numbered('checkout test', session.id));
+  expect(cleared).toSay({ words: 'Speech cleared.' });
 });
 
 // Delete session says which session and that it can't be undone; afterwards the log shown is heard
@@ -225,6 +226,7 @@ test('the Delete session dialog', async ({
   // The new log's heading takes the focus, and says which log is shown.
   await expect(logHeading(page, `live test #${live.id}`)).toBeFocused();
   expect(deleted).toSay(numbered('live test', live.id));
+  expect(deleted).toSay({ words: 'Session deleted.' });
 });
 
 stubbedTest(

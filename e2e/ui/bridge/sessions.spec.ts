@@ -37,6 +37,7 @@ test('a session started and ended in the pane gets its own speech', async ({
 
   await page.getByRole('button', { name: `End session #${id}` }).click();
   await page.getByRole('button', { name: 'End session', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Session ended.' })).toBeAttached();
 
   await expect(page.getByRole('button', { name: 'Start a session' })).toBeVisible();
   expect((await listSessions(bridge)).currentId).toBeNull();
@@ -107,6 +108,7 @@ test('clearing all speech removes it and the ended sessions from the bridge', as
 
   await page.getByRole('button', { name: 'Clear all speech', exact: true }).click();
   await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'All speech cleared.' })).toBeAttached();
 
   await expect.poll(async () => (await getEntries(bridge)).length).toBe(0);
   const { sessions, currentId } = await listSessions(bridge);

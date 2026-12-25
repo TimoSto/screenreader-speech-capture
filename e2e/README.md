@@ -411,6 +411,9 @@ has are in the [reference](#screen-reader-tests-reference).
 
 - **The client's fixture.** The tests use the client's
   [fixture](../docs/usage/client.md#playwright-fixture) with `workers: 1`; the browser runs on the VM.
+- **No trace.** The config turns Playwright's trace off, as recording one
+  [changes what JAWS says](../docs/usage/writing-tests.md#avoid-flaky-runs). Playwright's UI mode always records
+  one: use it to look at a test, not to judge what JAWS says.
 - **`Shift` first.** Each test starts by pressing `Shift` on the VM, which releases one that an
   earlier test left held down ([#1014](https://github.com/TimoSto/screenreader-speech-capture/issues/1014)).
 - **Native keys, to the VM only.** Screen reader commands are native keys: `recordKeys` with a name

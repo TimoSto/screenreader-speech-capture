@@ -200,6 +200,16 @@ settings and the same screen reader state.
   later. Raise `firstWithin` for all key steps with the fixture option `speechCaptureRecordDefaults`
   ([Default timings](client.md#default-timings)), and consider whether the page needs to change
   that often: the delay hits the screen reader's users too.
+- **Don't record a trace with JAWS** (`trace: 'off'`, also not `retain-on-failure`, which records every test).
+  In the project's tests with JAWS 2027 in Chrome, December 2026, only runs with a trace went wrong:
+
+  | | With a trace | Without |
+  |---|---|---|
+  | The button of a dialog that has closed was named instead of the new focus | 7 of 23 | 0 of 40 |
+  | The question "Clear speech?" opened silently | 4 of 6 | 0 of 9 |
+
+  How the trace does that isn't known; its snapshots of the page may delay the browser's answers to the screen
+  reader. NVDA hasn't been compared. Playwright's UI mode always records a trace.
 - **Check the bridge first.** In CI, `status --wait-ready` before the run, and look at its
   `playwright` and `input` lines ([Running in CI](client.md#running-in-ci)).
 - **Read the transcript of a failure.** The fixture attaches each test's speech to the report, and a

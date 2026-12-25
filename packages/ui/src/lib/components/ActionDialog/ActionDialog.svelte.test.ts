@@ -1,11 +1,27 @@
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, type Component, type Snippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../../../test/axe.js';
-import ActionDialog from './ActionDialog.svelte';
+import GenericDialog from './ActionDialog.svelte';
 
-const props = (overrides: Partial<Parameters<typeof render<typeof ActionDialog>>[1]> = {}) => ({
+/** The dialog's props without `about`: `render` can't infer the type parameter. */
+type Props = {
+  open: boolean;
+  headline: string;
+  question?: boolean;
+  confirmLabel: string;
+  failureMessage: string;
+  onConfirm: () => Promise<void>;
+  validate?: () => boolean;
+  onClose: () => void;
+  onClosed?: () => void;
+  doneMessage?: string;
+  children: Snippet;
+};
+const ActionDialog = GenericDialog as Component<Props>;
+
+const props = (overrides: Partial<Props> = {}): Props => ({
   open: true,
   headline: 'Delete session?',
   confirmLabel: 'Delete',
@@ -57,7 +73,117 @@ describe('ActionDialog', () => {
     host().click();
     expect(onConfirm).toHaveBeenCalledOnce();
     finish();
+  });
+
+  it('leaves the buttons as they are while a quick action runs', async () => {
+    const changes: string[] = [];
+    const onClose = vi.fn();
+    const onConfirm = () => new Promise<void>((resolve) => setTimeout(resolve, 100));
+    await render(ActionDialog, props({ onConfirm, onClose }));
+    const observer = new MutationObserver((records) =>
+      changes.push(...records.map(({ attributeName }) => attributeName ?? '')),
+    );
+    for (const button of document.querySelectorAll('md-text-button')) {
+      observer.observe(button, { attributeFilter: ['soft-disabled', 'disabled'] });
+    }
+    await confirmButton().click();
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    observer.disconnect();
+    expect(changes).toEqual([]);
+  });
+
+  it('makes the buttons available again when a slow action fails', async () => {
+    let fail = (): void => {};
+    const onConfirm = () =>
+      new Promise<void>((_, reject) => (fail = () => reject(new Error('No'))));
+    await render(ActionDialog, props({ onConfirm }));
+    await confirmButton().click();
+    await expect.poll(() => host().hasAttribute('soft-disabled')).toBe(true);
+    fail();
     await expect.poll(() => host().hasAttribute('soft-disabled')).toBe(false);
+  });
+
+  describe('the message that the action is done', () => {
+    const doneMessage = 'Session deleted.';
+    const said = () => page.getByRole('status').element().textContent;
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    it('comes after the dialog has gone and the focus has moved, and is emptied', async () => {
+      const order: string[] = [];
+      const screen = await render(ActionDialog, props({ doneMessage }));
+      await screen.rerender({
+        onClose: () => void screen.rerender({ open: false }),
+        onClosed: () => order.push(`closed: ${said()}`),
+      });
+      const region = page.getByRole('status').element();
+      await confirmButton().click();
+      await expect.poll(said).toBe(doneMessage);
+      expect(order).toEqual(['closed: ']);
+      expect(page.getByRole('status').element()).toBe(region);
+      await expect.poll(said, { timeout: 7000 }).toBe('');
+    });
+
+    it('also comes when the page withdraws the dialog before the action has answered', async () => {
+      let finish = (): void => {};
+      const onConfirm = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+      const screen = await render(ActionDialog, props({ doneMessage, onConfirm }));
+      await confirmButton().click();
+      await vi.waitFor(() => expect(onConfirm).toHaveBeenCalled());
+      await screen.rerender({ open: false });
+      finish();
+      await expect.poll(said).toBe(doneMessage);
+    });
+
+    it('does not come after Cancel', async () => {
+      const onClosed = vi.fn();
+      const screen = await render(ActionDialog, props({ doneMessage, onClosed }));
+      await screen.rerender({ onClose: () => void screen.rerender({ open: false }) });
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await vi.waitFor(() => expect(onClosed).toHaveBeenCalledOnce());
+      await wait(700);
+      expect(said()).toBe('');
+    });
+
+    it('does not come when the action fails', async () => {
+      const onConfirm = () => Promise.reject(new Error('The bridge is not reachable'));
+      await render(ActionDialog, props({ doneMessage, onConfirm }));
+      await confirmButton().click();
+      await expect.element(page.getByRole('alert')).toBeInTheDocument();
+      await wait(700);
+      expect(document.querySelector('[role="status"]')?.textContent).toBe('');
+    });
+  });
+
+  it('runs nothing on a second Enter while it closes', async () => {
+    const onConfirm = vi.fn(() => Promise.resolve());
+    const screen = await render(ActionDialog, props({ onConfirm }));
+    const onClose = vi.fn(() => void screen.rerender({ open: false }));
+    await screen.rerender({ onClose });
+    const form = document.querySelector('form')!;
+    await confirmButton().click();
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    form.requestSubmit();
+    expect(onConfirm).toHaveBeenCalledOnce();
+  });
+
+  it('keeps its headline from the confirmation until it is opened again', async () => {
+    let finish = (): void => {};
+    const onConfirm = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const headline = () => document.querySelector('[slot="headline"]')!.textContent;
+    const screen = await render(ActionDialog, props({ onConfirm }));
+    await screen.rerender({ headline: 'Delete two sessions?' });
+    expect(headline()).toBe('Delete two sessions?');
+    await confirmButton().click();
+    // Material's button submits a moment after the click.
+    await vi.waitFor(() => expect(onConfirm).toHaveBeenCalled());
+    await screen.rerender({ headline: 'Delete nothing?' });
+    expect(headline()).toBe('Delete two sessions?');
+    await screen.rerender({ open: false });
+    finish();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(headline()).toBe('Delete two sessions?');
+    await screen.rerender({ open: true });
+    expect(headline()).toBe('Delete nothing?');
   });
 
   it('stays open against Cancel and Escape while the action runs', async () => {

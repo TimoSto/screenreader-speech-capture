@@ -1,7 +1,7 @@
 <!--
   The shell of every dialog: a `question` or a short form, with one confirm button and "Cancel".
 -->
-<script lang="ts">
+<script lang="ts" generics="About = undefined">
   import '@material/web/button/text-button.js';
   import '@material/web/dialog/dialog.js';
   import type { Snippet } from 'svelte';
@@ -21,9 +21,23 @@
     onConfirm: () => Promise<void>;
     /** `false` keeps the dialog from confirming; the caller shows why. */
     validate?: () => boolean;
+    /** Asks the caller to set `open` to `false`. It can come more than once. */
     onClose: () => void;
+    /** The dialog is gone and the page behind it can take the focus again. Once per closing. */
+    onClosed?: () => void;
+    /**
+     * Says that the action is done, after the dialog has gone. For a question whose action leaves
+     * nothing to hear but the new focus
+     * (docs/implementation/decisions.md#a-confirmed-question-says-that-it-is-done).
+     */
+    doneMessage?: string;
+    /**
+     * What the text of `children` is about, if that can change. It is handed back to them as it was
+     * when the user confirmed, so the text doesn't change while the dialog closes.
+     */
+    about?: About;
     /** The text or the fields. */
-    children: Snippet;
+    children: Snippet<[About]>;
   };
 
   let {
@@ -35,42 +49,104 @@
     onConfirm,
     validate,
     onClose,
+    onClosed,
+    doneMessage,
+    about,
     children,
   }: Props = $props();
 
   const formId = $props.id();
 
+  /** How long an action runs before its buttons show it. */
+  const SLOW_MS = 500;
+  /** From the closed dialog to its message: said together with the new focus, one may be lost. */
+  const SAY_AFTER_MS = 500;
+  /** How long the message stays. Spoken by then, it is emptied, so reading the page doesn't meet it. */
+  const SAID_KEPT_MS = 5000;
+
   let failure = $state('');
+  /** From the confirmation until the action has failed or the dialog is opened again. */
   let busy = $state(false);
+  /**
+   * The action takes a while. Only then the buttons become unavailable: a screen
+   * reader may say each change of the focused one, and a quick action would only add noise.
+   */
+  let slow = $state(false);
+  let slowTimer: ReturnType<typeof setTimeout> | undefined;
+  let done = $state(false);
+  let gone = $state(false);
+  let said = $state('');
   /** Which opening the running action belongs to. */
   let opening = 0;
 
+  function settle(): void {
+    clearTimeout(slowTimer);
+    busy = false;
+    slow = false;
+  }
+
+  // Each question starts fresh, also when the caller withdrew the last one while its action ran:
+  // the late answer no longer touches it. On opening, not on closing: the page often withdraws the
+  // question itself, because the action has changed what it was about, and then it is still done.
+  // Read through a `$derived`, so another prop's change doesn't start a running question again.
+  const asking = $derived(open);
+  $effect.pre(() => {
+    if (!asking) return;
+    opening++;
+    settle();
+    failure = '';
+    done = false;
+    gone = false;
+  });
+  $effect(() => () => clearTimeout(slowTimer));
+
   $effect(() => {
-    if (open) failure = '';
+    if (!done || !gone) return;
+    const say = setTimeout(() => (said = doneMessage ?? ''), SAY_AFTER_MS);
+    const empty = setTimeout(() => (said = ''), SAY_AFTER_MS + SAID_KEPT_MS);
+    return () => {
+      clearTimeout(say);
+      clearTimeout(empty);
+      said = '';
+    };
   });
 
-  // The caller can withdraw the dialog while its action runs. The next question starts fresh then,
-  // and the late answer no longer touches it.
-  $effect.pre(() => {
-    if (open) return;
-    opening++;
-    busy = false;
+  /**
+   * What the dialog shows: followed while it asks, kept from the confirmation until it is opened
+   * again. The action changes what the question was about, and the dialog is still there then.
+   */
+  let kept: { headline: string; about: About } | undefined;
+  const shown = $derived.by(() => {
+    if (kept === undefined || (open && !busy)) kept = { headline, about: about! };
+    return kept;
   });
 
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (busy || validate?.() === false) return;
+    // While it closes, the dialog still takes keys: a second Enter would run the action again, on
+    // what the page shows by then.
+    if (!open || busy || validate?.() === false) return;
     failure = '';
     busy = true;
+    slowTimer = setTimeout(() => (slow = true), SLOW_MS);
     const asked = opening;
     try {
       await onConfirm();
-      if (asked === opening) onClose();
+      if (asked !== opening) return;
+      clearTimeout(slowTimer);
+      done = true;
+      onClose();
     } catch (cause) {
-      if (asked === opening) failure = cause instanceof Error ? cause.message : failureMessage;
-    } finally {
-      if (asked === opening) busy = false;
+      if (asked !== opening) return;
+      settle();
+      failure = cause instanceof Error ? cause.message : failureMessage;
     }
+  }
+
+  function closed(): void {
+    onClose();
+    gone = true;
+    onClosed?.();
   }
 
   // A running action can't be called off, so the dialog stays until it has answered: closed, it
@@ -104,9 +180,9 @@
   type={question ? 'alert' : undefined}
   oncancel={(event: Event) => busy && event.preventDefault()}
   onkeydown={holdEscape}
-  onclosed={onClose}
+  onclosed={closed}
 >
-  <div slot="headline">{headline}</div>
+  <div slot="headline">{shown.headline}</div>
   <!-- `none`: Chromium makes a landmark of a form, which the screen reader announces on entering
        the first field. The dialog names what it is about, as the Settings sections do. -->
   <form
@@ -117,14 +193,14 @@
     onsubmit={submit}
     onkeydown={submitOnEnter}
   >
-    {@render children()}
+    {@render children(shown.about)}
     {#if failure !== ''}<p role="alert" class="failure">{failure}</p>{/if}
   </form>
   <!-- Cancel is last: NVDA reads an opened dialog through and stays on its end, where `Enter`
        presses what is there, whatever has the focus. -->
   <div slot="actions">
     <!-- Soft-disabled: a disabled button would drop the focus it has after a click. -->
-    <md-text-button type="submit" form={formId} soft-disabled={busy ? true : undefined}>
+    <md-text-button type="submit" form={formId} soft-disabled={slow ? true : undefined}>
       {confirmLabel}
     </md-text-button>
     <!-- A dialog is where autofocus belongs: it says which of its buttons has the focus. -->
@@ -132,13 +208,18 @@
     <md-text-button
       type="button"
       autofocus={question ? true : undefined}
-      soft-disabled={busy ? true : undefined}
+      soft-disabled={slow ? true : undefined}
       onclick={cancel}
     >
       Cancel
     </md-text-button>
   </div>
 </md-dialog>
+{#if doneMessage !== undefined}
+  <!-- Always there: a live region that comes with its text isn't announced. Outside the dialog,
+       which is gone by then. -->
+  <p role="status" class="visually-hidden">{said}</p>
+{/if}
 
 <style>
   md-dialog {

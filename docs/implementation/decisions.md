@@ -1997,8 +1997,8 @@ the markup is cited only when the markup shows the failure.
 
 A category of its own for "correct markup, but silent" was tried and dropped. It would have pointed at the
 screen reader whenever the DOM looks right, but the recordings don't support that: JAWS announced five dialogs in 100 of 100
-openings and was silent for another, built from the same component, in 6 of 10
-([dialogs](../usage/nvda-and-jaws.md#dialogs)). Repeating a step says more than its DOM, so the report says how
+openings and was silent for another, built from the same component, in 6 of 10, but in none of 9 later ones
+without a Playwright trace ([dialogs](../usage/nvda-and-jaws.md#dialogs)). Repeating a step says more than its DOM, so the report says how
 often it was silent.
 
 ## Tests from an audit assert the outcome, not the transcript
@@ -2106,6 +2106,24 @@ confirm button last, "Cancel button" followed by `Enter` deleted a session
 ([#708](https://github.com/TimoSto/screenreader-speech-capture/issues/708)). Making the focused
 button the one `Enter` reaches needs no workaround in the dialog. Changing the role to
 `alertdialog` or focusing the button again didn't stop the reading.
+
+## A confirmed question says that it is done
+
+After Clear speech, Clear all, Delete session and End session, the web UI writes a status message. The new
+focus alone says where the user is, not that the action worked. The message was added because JAWS had named
+the dialog's own confirm button instead of the new focus ("Clear Button Unavailable",
+[#1022](https://github.com/TimoSto/screenreader-speech-capture/issues/1022)). That turned out to happen only
+[while Playwright recorded a trace](../usage/writing-tests.md#avoid-flaky-runs), at least since the message
+exists; the version before it wasn't compared. The message stays: it doesn't depend on the focus, and JAWS
+said it in 63 of 63 confirmations, with a trace or without.
+
+- **After the dialog, not in it.** Behind an open modal dialog the page is inert, and what is in the dialog
+  goes with it. The message follows the focus by 500 ms, so that the two don't compete.
+- **`status`, not `alert`,** which could cut off what NVDA says about the new focus.
+- **The buttons become unavailable only after 500 ms.** JAWS seemed to say that change of the focused button. A
+  repeated confirmation is ignored from the start.
+- **Not a `soft-disabled` "Clear speech" button that keeps the focus:** it isn't the button JAWS named, and it
+  would be a tab stop that does nothing.
 
 ## The Node floor is 24.13.1
 
