@@ -314,7 +314,7 @@ sessions started from the UI are attributed.
 ## Accessibility
 
 - Landmarks: `header`, `nav` "Pages" (rail), `main`, in it the region "Sessions" and the log's
-  region "Speech log" (not on the bridge's machine, where the log is hidden), the Actions panel as a
+  region "Speech log" (not on the bridge's machine while the log is live, where it is hidden), the Actions panel as a
   labelled region. `h1` = the page ("Monitor", visually hidden), `h2` per pane; the log pane's is
   the selected session.
 - **No feedback loop:** the log is `aria-live="off"` by default. The footer switch "Announce new

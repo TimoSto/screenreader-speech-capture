@@ -2,6 +2,14 @@ import { MAX_ROWS, type FeedState, type SpeechApi, type SpeechFeed } from '#lib/
 import type { SessionScope } from '#lib/core/sessions.js';
 import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
 
+/** What the table shows. */
+type Rows = {
+  readonly entries: readonly SpeechEntryDto[];
+  readonly gaps: readonly number[];
+  readonly gapPending: boolean;
+  readonly olderHidden: boolean;
+};
+
 /** The speech of one scope: streamed from `open` until the returned function is called. */
 export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
   let entries = $state.raw<SpeechEntryDto[]>([]);
@@ -12,6 +20,10 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
   /** Older rows were dropped to keep the newest `MAX_ROWS`. */
   let olderHidden = $state(false);
   let connection = $state<FeedState>('connecting');
+  /** The rows as they were when the log was paused; the feed goes on behind them. */
+  let frozen = $state.raw<Rows | null>(null);
+  /** Entries that arrived since the pause. */
+  let newer = $state(0);
   let close: (() => void) | null = null;
   let shown: SessionScope | null = null;
 
@@ -30,6 +42,7 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
       lastSeq = entry.seq;
     }
     if (fresh.length === 0) return;
+    if (frozen !== null) newer += fresh.length;
     if (gapPending) {
       gaps = [...gaps, fresh[0].seq];
       gapPending = false;
@@ -39,7 +52,14 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
     entries = next.length > MAX_ROWS ? next.slice(next.length - MAX_ROWS) : next;
   }
 
+  function resume(): void {
+    frozen = null;
+    newer = 0;
+  }
+
+  /** Also ends a pause: its rows are of another scope, or cleared. */
   function empty(): void {
+    resume();
     entries = [];
     gaps = [];
     gapPending = false;
@@ -67,20 +87,33 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
 
   return {
     get entries() {
-      return entries;
+      return frozen?.entries ?? entries;
     },
     get gaps() {
-      return gaps;
+      return frozen?.gaps ?? gaps;
     },
     get gapPending() {
-      return gapPending;
+      return frozen?.gapPending ?? gapPending;
     },
     get olderHidden() {
-      return olderHidden;
+      return frozen?.olderHidden ?? olderHidden;
     },
     get connection() {
       return connection;
     },
+    get paused() {
+      return frozen !== null;
+    },
+    /** Entries that arrived since the pause; they show when it ends. */
+    get newer() {
+      return newer;
+    },
+
+    /** Keeps the rows as they are until `resume`, another scope, or a clear. */
+    pause(): void {
+      frozen ??= { entries, gaps, gapPending, olderHidden };
+    },
+    resume,
 
     /**
      * Shows the speech of `scope`, replacing what was shown. A live scope replays the buffer and

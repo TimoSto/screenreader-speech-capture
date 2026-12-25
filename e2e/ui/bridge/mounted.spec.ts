@@ -1,6 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { speak } from '../../support/voice.js';
+import { endSession, startSession, waitForSpeech } from '../api.js';
 import { expect, open, test } from '../fixtures.js';
 
 // What only the UI the bridge serves under /ui/ on its own port does. The project `standalone`
@@ -46,13 +47,54 @@ test("opened on the bridge's machine, the log is hidden from the screen reader",
   await speak(bridge.tcpPort, ['not for the screen reader']);
 
   await expect(page.getByRole('note')).toContainText(
-    'The speech log is hidden from the screen reader.',
+    'The live speech log is hidden from the screen reader.',
   );
   // On the screen, but not in the accessibility tree.
   await expect(page.getByText('not for the screen reader')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'not for the screen reader' })).toHaveCount(0);
   // The log itself stays, so the keyboard reaches it and can scroll it.
   await expect(page.getByRole('application', { name: 'Speech log' })).toHaveCount(1);
+});
+
+test("on the bridge's machine, a paused log can be read and stays as it is until it resumes", async ({
+  page,
+  bridge,
+}) => {
+  await speak(bridge.tcpPort, ['before the pause']);
+  await open(page);
+  await expect(page.getByText('before the pause')).toBeVisible();
+  const pause = page.getByRole('button', { name: 'Pause log' });
+
+  await pause.click();
+  await expect(page.getByRole('note')).toContainText('The log is paused');
+  await expect(page.getByRole('cell', { name: 'before the pause' })).toBeVisible();
+
+  // What is read is recorded. A session that starts doesn't replace the paused log either.
+  await speak(bridge.tcpPort, ['after the pause']);
+  await expect(page.getByText('Log paused. 1 new entry.')).toBeVisible();
+  await startSession(bridge, 'a new test');
+  await expect(page.getByRole('option', { name: /a new test/ })).toBeVisible();
+  await expect(page.getByText('after the pause')).toHaveCount(0);
+  await expect(page.getByRole('cell', { name: 'before the pause' })).toBeVisible();
+
+  // Resumed, it follows the current session again, hidden.
+  await pause.click();
+  await expect(page.getByRole('heading', { level: 2, name: /^a new test/ })).toBeVisible();
+  await expect(page.getByRole('application', { name: 'Speech log' })).toHaveCount(1);
+});
+
+test("on the bridge's machine, the log of an ended session can be read", async ({
+  page,
+  bridge,
+}) => {
+  const { id } = await startSession(bridge, 'an ended test');
+  await speak(bridge.tcpPort, ['a line of the ended test']);
+  await waitForSpeech(bridge, 'a line of the ended test');
+  await endSession(bridge);
+  await open(page, `./?session=${id}`);
+  await expect(page.getByRole('cell', { name: 'a line of the ended test' })).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('This session has ended');
+  await expect(page.getByRole('button', { name: 'Pause log' })).toHaveCount(0);
 });
 
 // docs/usage/security.md#host-and-origin: a page from another site can make the browser send a

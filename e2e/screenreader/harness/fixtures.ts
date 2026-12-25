@@ -101,6 +101,29 @@ export const installedTest = vmTest.extend({
 });
 
 /**
+ * The UI in front of the recording bridge itself, served from this machine, so its log is not hidden:
+ * what the screen reader says comes back as new rows. Only for `monitor/exposed-log.spec.ts`.
+ * That bridge records the test: only read it, don't change anything in this UI.
+ */
+export const exposedTest = vmTest.extend({
+  // eslint-disable-next-line no-empty-pattern -- Playwright needs the destructuring pattern.
+  baseURL: async ({}, use) => {
+    await underTest(recordingBridgeUrl(), use);
+  },
+});
+
+/**
+ * `exposedTest` as if opened on the bridge's own machine: the log is hidden, and what the screen
+ * reader says comes back into it. This is the installed UI's feedback, with the build under test.
+ */
+export const localRecordingTest = exposedTest.extend({
+  page: async ({ page }, use) => {
+    await page.setExtraHTTPHeaders({ [LOCAL_HEADER]: '1' });
+    await use(page);
+  },
+});
+
+/**
  * The times of a step that loads a page (docs/usage/client.md#default-timings): the screen reader
  * reads the whole page after loading, with pauses of more than a second. Waiting for them to end
  * keeps that speech out of the next step. A recording still going at its `timeout` fails, and

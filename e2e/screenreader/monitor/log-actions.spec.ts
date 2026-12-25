@@ -75,7 +75,7 @@ test('the log toolbar and its buttons are named', async ({
   const first = await tabToToolbar({ recordKeys, walkTo, keys }, OUTSIDE);
   expect(first).toSay({ words: 'Add marker' });
   const past = await recordKeys(pageKeys.tab);
-  expect(past).toSay({ words: 'Speech log' });
+  expect(past).toSay({ words: 'Pause log' });
   expect(past).not.toSay({ words: 'Clear speech' });
 
   // With speech in the log, it is there, and available.
@@ -96,26 +96,30 @@ test("actions a scope doesn't have aren't there", async ({
   const ended = await sessionWithEntry(bridge, 'older test', { ended: true });
   const live = await sessionWithEntry(bridge, 'live test');
 
-  // The live session: a marker and clearing, no delete.
+  // The live session: a marker, clearing and the pause, no delete.
   await openAndListen(page, speech);
   const shown = await toolbarStops({ recordKeys, walkTo, keys }, numbered('live test', live.id));
-  expect(shown).toSay([{ words: 'Add marker' }, { words: 'Clear speech' }]);
+  expect(shown).toSay([{ words: 'Add marker' }, { words: 'Clear speech' }, { words: 'Pause log' }]);
   expect(shown).not.toSay({ words: 'Delete session' });
-  await expect(logToolbar(page).getByRole('button')).toHaveCount(2);
+  await expect(logToolbar(page).getByRole('button')).toHaveCount(3);
 
   // An ended session: only delete.
   await openAndListen(page, speech, `./?session=${ended.id}`);
   const old = await toolbarStops({ recordKeys, walkTo, keys }, numbered('older test', ended.id));
   expect(old).toSay({ words: 'Delete session' });
-  expect(old).not.toSay([{ words: 'Add marker' }, { words: 'Clear speech' }]);
+  expect(old).not.toSay([
+    { words: 'Add marker' },
+    { words: 'Clear speech' },
+    { words: 'Pause log' },
+  ]);
   await expect(logToolbar(page).getByRole('button')).toHaveCount(1);
 
-  // The speech outside while a session runs: a marker would land in the session, so only clearing.
+  // The speech outside while a session runs: a marker would land in the session, so only clearing and the pause.
   await openAndListen(page, speech, './?session=none');
   const outside = await toolbarStops({ recordKeys, walkTo, keys }, OUTSIDE);
   expect(outside).toSay({ words: 'Clear speech' });
   expect(outside).not.toSay([{ words: 'Add marker' }, { words: 'Delete session' }]);
-  await expect(logToolbar(page).getByRole('button')).toHaveCount(1);
+  await expect(logToolbar(page).getByRole('button')).toHaveCount(2);
 });
 
 // Add marker opens a dialog with its title and the help of its required label; an empty label is

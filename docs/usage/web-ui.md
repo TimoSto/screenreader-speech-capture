@@ -123,6 +123,10 @@ The main area. It shows the entries of the selected session, oldest first, newes
   (in pages of 1000) and no stream is opened. If its entries all left the buffer, the log says so.
 - **Follow** scrolls to new entries automatically. Scrolling up pauses it, and a "Jump to latest"
   button resumes it; the button then goes away, and the focus goes to the log.
+- **Pause log** (the pause button in the log's header, while speech can still arrive) keeps the rows as they
+  are, to read them in peace. The button stays pressed, and the footer counts the entries that arrive
+  meanwhile; pressing it again shows them. A session that starts doesn't replace a paused log.
+  Choosing another session, clearing the speech or loading the page again ends the pause.
 - The log keeps the newest 5000 rows of the selected scope, and says above them when older ones are
   left out.
 - **Add marker** (the bookmark button in the log's header) asks for a label and inserts a marker row
@@ -355,9 +359,11 @@ What this means for you, including the known limitations, is in the
 - **No feedback loop:** if the UI is open *on the VM*, the screen reader would read new log rows,
   that speech would be recorded, and so on. `aria-live="off"` alone doesn't stop that (a screen
   reader still reads changes in a focused region), so the bridge tells the UI when the page is
-  requested from its own machine (a loopback address or one of its own network addresses, such as `http://192.168.x.y:5151/ui/` opened on the VM) and the UI then hides the log rows from the
+  requested from its own machine (a loopback address or one of its own network addresses, such as `http://192.168.x.y:5151/ui/` opened on the VM) and the UI then hides the rows of a live log from the
   accessibility tree (`aria-hidden`) and shows a warning banner above the log. The log itself stays
-  focusable, as an application, so the keyboard can scroll it. Opened from another
+  focusable, as an application, so the keyboard can scroll it. A [paused](#live-log) log and that of an
+  ended session get no new rows, so they can be read there too; with the socket voice selected, that
+  reading is still recorded, in the current session or outside sessions. Opened from another
   machine its rows are readable. The log is never a live region. A setting that turns
   announcements on for those people *(planned, [Later](../ROADMAP.md#later))*.
 - Choosing a page in the navigation rail, or a tab of Setup, keeps the focus on its link; the

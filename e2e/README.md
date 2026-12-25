@@ -179,6 +179,7 @@ These specs exist, in `e2e/screenreader/`:
 | `monitor/speech-log.spec.ts`      | reading the speech log                                                                                                 |
 | `monitor/log-actions.spec.ts`     | the log toolbar's marker, clear and delete                                                                             |
 | `monitor/hidden-log.spec.ts`      | the log hidden on the screen reader's machine                                                                          |
+| `monitor/exposed-log.spec.ts`     | an experiment, off by default: whether reading a log that is not hidden there ever ends                                |
 | `settings/fields.spec.ts`         | the Settings page's fields and saving                                                                                  |
 | `setup/check.spec.ts`             | the Setup check                                                                                                        |
 | `setup/speech-test.spec.ts`       | the Setup speech test                                                                                                  |
@@ -241,6 +242,17 @@ so the tests of that view send the header themselves to the UI under test (`loca
 feedback loop needs the real one: that test opens `<SR_SPEECH_URL>/ui/`, the UI installed on the VM,
 and only reads it.
 
+`monitor/exposed-log.spec.ts` asks what would happen without the hiding
+([#1028](https://github.com/TimoSto/screenreader-speech-capture/issues/1028)): `exposedTest` puts the
+UI server of the test machine in front of the recording bridge, so the log is shown and the screen
+reader's own speech arrives in it. It is an experiment: "still reading after 45 s" means that the
+loop is real. A loop fills the VM's buffer, and can push older speech out of it, until the test
+leaves the page, so it only runs when asked to:
+
+```bash
+E2E_EXPOSED_LOG=1 pnpm e2e:screenreader monitor/exposed-log
+```
+
 One workflow needs the UI the bridge mounts: losing the bridge. With a UI server of its own, the
 page's server stays while the bridge is gone, which never happens to the UI that ships. That test
 starts the bridge under test on `E2E_TEST_HOST:E2E_TEST_PORT` (`--http-host`, `--http-port`) and
@@ -256,6 +268,8 @@ opens its own `/ui/`; opened from the VM, it shows the log.
 | `localStubbedTest` | the stub, as if opened on its bridge's machine: the log is hidden   |
 | `stubbedTest`      | the stub (`stub`)                                                   |
 | `installedTest`    | the recording bridge, its own `/ui/`                                |
+| `exposedTest`      | the recording bridge, served from the test machine: not hidden      |
+| `localRecordingTest` | the same, as if opened on the bridge's machine: the log is hidden   |
 
 Their fixtures come from three places: `screenReader` from the client's fixture; `bridge`, `bridgeOptions`, `speechLog` and `mounted` from
 the UI tests' `ui/fixtures.ts` (`bridge` without native input here); `stub` from

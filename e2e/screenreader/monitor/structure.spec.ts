@@ -41,6 +41,7 @@ const monitor: PageStructure = {
     'Log actions',
     'Add marker',
     'Clear speech',
+    'Pause log',
     'Speech log',
     "Seq is the entry's number in the API",
     "It is large because it starts at the bridge's start time; only its order matters",
@@ -62,6 +63,7 @@ const monitor: PageStructure = {
       say: ['Session to show', 'Records outside sessions'],
     },
     { role: 'button', name: 'Add marker', say: ['Log actions'] },
+    { role: 'button', name: 'Pause log' },
     { role: 'region', name: 'Speech log' },
   ],
   // Without speech the two clear buttons are unavailable, but listed.
@@ -73,6 +75,7 @@ const monitor: PageStructure = {
       { name: 'Start a session' },
       { name: 'Add marker' },
       { name: 'Clear speech', states: ['unavailable'] },
+      { name: 'Pause log' },
     ],
   },
 };

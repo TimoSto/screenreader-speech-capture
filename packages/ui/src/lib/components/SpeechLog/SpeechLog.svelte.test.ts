@@ -126,6 +126,58 @@ describe('SpeechLog', () => {
     expect(document.querySelector('[aria-hidden="true"] .empty')).not.toBeNull();
   });
 
+  it.each([
+    ['paused', { paused: true, canPause: true }],
+    ['of an ended session', { connection: 'ended' }],
+  ])('lets a screen reader on its own machine read a log that is %s', async (_, patch) => {
+    const screen = await render(SpeechLog, props({ local: true, ...patch }));
+    expect(page.getByRole('region', { name: 'Speech log' }).elements()).toHaveLength(1);
+    expect(page.getByRole('table', { name: 'Speech' }).elements()).toHaveLength(1);
+    await expectNoAxeViolations(screen.container);
+    await screen.rerender({ paused: false, connection: 'live' });
+    await expect.element(page.getByRole('application', { name: 'Speech log' })).toBeInTheDocument();
+    expect(page.getByRole('table', { name: 'Speech' }).elements()).toHaveLength(0);
+  });
+
+  it('pauses and resumes with one button that keeps its name and the focus', async () => {
+    const onPause = vi.fn();
+    const onResume = vi.fn();
+    const screen = await render(SpeechLog, props({ canPause: true, onPause, onResume }));
+    const button = page.getByRole('button', { name: 'Pause log', exact: true });
+    await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+    await button.click();
+    expect(onPause).toHaveBeenCalledOnce();
+    await screen.rerender({ paused: true, newer: 1 });
+    await expect.element(button).toHaveAttribute('aria-pressed', 'true');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Pause log');
+    await expect.element(page.getByText('Log paused. 1 new entry.')).toBeVisible();
+    // Seen, not announced: it changes with every entry.
+    await screen.rerender({ newer: 2 });
+    await expect.element(page.getByText('Log paused. 2 new entries.')).toBeVisible();
+    expect(page.getByRole('status').element().textContent).toBe('');
+    await button.click();
+    expect(onResume).toHaveBeenCalledOnce();
+    await screen.rerender({ paused: false });
+    await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows the pause ended by something else on the button', async () => {
+    const screen = await render(SpeechLog, props({ canPause: true, onPause: () => {} }));
+    const button = page.getByRole('button', { name: 'Pause log' });
+    await button.click();
+    await screen.rerender({ paused: true });
+    await screen.rerender({ paused: false });
+    await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('offers to pause only where asked, but always to resume', async () => {
+    const screen = await render(SpeechLog, props({ canPause: false }));
+    const button = page.getByRole('button', { name: 'Pause log' });
+    expect(button.elements()).toHaveLength(0);
+    await screen.rerender({ paused: true });
+    await expect.element(button).toBeVisible();
+  });
+
   /** A log low enough to scroll, with a button after it for `Tab` to go on to. */
   async function renderScrolling(patch: Record<string, unknown>) {
     const target = document.body.appendChild(document.createElement('div'));

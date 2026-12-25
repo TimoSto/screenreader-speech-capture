@@ -9,10 +9,12 @@ import {
   expect,
   localTest,
   installedTest,
+  localRecordingTest,
   openAndListen,
   openAndRead,
+  PAGE_LOAD,
 } from '../harness/fixtures.js';
-import { logRows, sayLines } from '../harness/monitor.js';
+import { logRegion, logRows, sayLines } from '../harness/monitor.js';
 import {
   namesElements,
   railLinks,
@@ -25,7 +27,7 @@ import { pageKeys } from '../harness/page-keys.js';
 import { dialog } from '../harness/ui.js';
 import { expectChosen } from '../harness/chosen.js';
 
-const WARNING = 'The speech log is hidden from the screen reader.';
+const WARNING = 'The live speech log is hidden from the screen reader.';
 /** A line of the log that the screen reader must never say. */
 const ROW = 'a row nobody may hear';
 
@@ -55,13 +57,16 @@ const hiddenMonitor: PageStructure = {
     'Speech captured while no session was running',
     WARNING,
     "This page is opened on the bridge's own machine (loopback or its own network address)",
-    'the screen reader would read new rows aloud and they would be recorded again',
-    'Open the UI from another machine to read the log with a screen reader',
+    'whatever the screen reader reads here is recorded as new rows, without end',
+    // Named in the banner too, before the toolbar's button.
+    'Pause log',
+    'to read what has arrived so far',
     'Accessibility statement: what you can do instead',
     'Records outside sessions',
     'Log actions',
     'Add marker',
     'Clear speech',
+    'Pause log',
     'Speech log',
   ],
   // The log is an application with a name and, here, no rows: say all passes it.
@@ -79,6 +84,7 @@ const hiddenMonitor: PageStructure = {
     // The toolbar's name is said on entering it, so only one way: not listed.
     { role: 'button', name: 'Add marker' },
     { role: 'button', name: 'Clear speech' },
+    { role: 'button', name: 'Pause log' },
     // The log itself, to scroll it: none of its rows.
     { role: 'application', name: 'Speech log' },
   ],
@@ -90,6 +96,7 @@ const hiddenMonitor: PageStructure = {
       { name: 'Start a session' },
       { name: 'Add marker' },
       { name: 'Clear speech' },
+      { name: 'Pause log' },
     ],
   },
 };
@@ -200,5 +207,33 @@ installedTest(
     });
     expect(idle.text).toBe('');
     expect(await logRows(page).count()).toBe(rows);
+  },
+);
+
+// The other half: what the screen reader says comes back into this log, which only grows behind the
+// pause, so reading it to its end does end (monitor/exposed-log.spec.ts shows that it doesn't
+// without the pause).
+localRecordingTest(
+  'a paused log is read to its end, though the reading is recorded',
+  async ({ page, screenReader: { speech, recordKeys, walkTo, keys } }) => {
+    localRecordingTest.setTimeout(180_000);
+    await speech.mark('the row to find');
+    await openAndListen(page, speech);
+    await recordKeys(keys.top);
+    await walkTo(pageKeys.tab, { words: 'Pause log' });
+    await recordKeys(pageKeys.space);
+    await expect(page.getByRole('button', { name: 'Pause log' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(logRegion(page)).toBeVisible();
+    const rows = await logRows(page).count();
+
+    await recordKeys(keys.top);
+    // Rejects if the reading goes on until the timeout.
+    const read = await recordKeys(keys.sayAll, { ...PAGE_LOAD, timeout: 120_000 });
+    expect(read).toSay({ words: 'Marker: the row to find' });
+    expect(await logRows(page).count()).toBe(rows);
+    await expect(page.getByText(/^Log paused\. [1-9]\d* new entr/)).toBeVisible();
   },
 );

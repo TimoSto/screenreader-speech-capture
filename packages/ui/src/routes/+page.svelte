@@ -13,7 +13,9 @@
     canAddMarker,
     canClearSpeech,
     canDeleteSession,
+    canPauseLog,
     isLiveScope,
+    localLogState,
     logHeading,
   } from '#lib/core/speech.js';
   import type { PageProps } from './$types';
@@ -42,14 +44,28 @@
 
   // The URL names the selected session (or `none`, the speech outside any session); without it the
   // pane follows the current session, and with no current session it shows the speech outside.
+  const requested = $derived(page.url.searchParams.get('session'));
+
+  // A paused log keeps its scope, so a session that starts meanwhile doesn't replace what is being
+  // read; choosing another one (a new URL) does.
+  let pin = $state.raw<{ requested: string | null; scope: SessionScope } | null>(null);
   const selectedId = $derived(
-    selectedScope(page.url.searchParams.get('session'), list.sessions, list.currentId),
+    speechStore.paused && pin !== null && pin.requested === requested
+      ? pin.scope
+      : selectedScope(requested, list.sessions, list.currentId),
   );
+
+  function pause(): void {
+    pin = { requested, scope: selectedId };
+    speechStore.pause();
+  }
 
   const heading = $derived(logHeading(selectedId, list.sessions));
   const canMark = $derived(canAddMarker(selectedId, list.currentId));
   const canClear = $derived(canClearSpeech(selectedId, list.currentId));
   const canDelete = $derived(canDeleteSession(selectedId, list.currentId));
+
+  const canPause = $derived(canPauseLog(selectedId, list.currentId, speechStore.connection));
 
   onMount(() => sessionsStore.init());
 
@@ -71,6 +87,12 @@
   }
 
   const monitor = createMonitor(sessionsStore, speechStore, select);
+
+  async function remove(): Promise<void> {
+    await monitor.remove(selectedId);
+    // A pause would keep showing the deleted session if the URL didn't change.
+    speechStore.resume();
+  }
 </script>
 
 <svelte:head>
@@ -102,7 +124,10 @@
   </div>
   <div class="log">
     {#if data.local}
-      <LoopbackBanner version={statusStore.status?.bridge.version ?? null} />
+      <LoopbackBanner
+        version={statusStore.status?.bridge.version ?? null}
+        log={localLogState(speechStore.connection, speechStore.paused)}
+      />
     {/if}
     <div class="log-body">
       <SpeechLog
@@ -115,13 +140,18 @@
         olderHidden={speechStore.olderHidden}
         onRetry={() => speechStore.retry(isLiveScope(selectedId, list.currentId))}
         connection={speechStore.connection}
+        paused={speechStore.paused}
+        newer={speechStore.newer}
+        {canPause}
+        onPause={pause}
+        onResume={() => speechStore.resume()}
         bridgeNow={() => sessionsStore.bridgeNow()}
         {canMark}
         onAddMarker={(label: string) => speechStore.addMarker(label)}
         {canClear}
         onClear={() => monitor.clear(selectedId)}
         {canDelete}
-        onDelete={() => monitor.remove(selectedId)}
+        onDelete={remove}
       />
     </div>
   </div>

@@ -35,6 +35,11 @@ export function testAddress(): { host: string; port: number } {
   return { host: required('E2E_TEST_HOST'), port };
 }
 
+/** Whether to run the tests that may start a feedback loop on the VM (`E2E_EXPOSED_LOG=1`). */
+export function exposedLogEnabled(): boolean {
+  return variable('E2E_EXPOSED_LOG') === '1';
+}
+
 /** The browser the tests open on the VM (`E2E_CHANNEL`). */
 export function browserChannel(): string {
   return variable('E2E_CHANNEL') ?? 'chrome';

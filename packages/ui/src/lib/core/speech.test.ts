@@ -3,8 +3,10 @@ import {
   canAddMarker,
   canClearSpeech,
   canDeleteSession,
+  canPauseLog,
   formatReceivedTime,
   isLiveScope,
+  localLogState,
   logHeading,
 } from './speech.js';
 import { sessionWith } from '../../test/session.js';
@@ -90,5 +92,32 @@ describe('canClearSpeech', () => {
   it('is not offered for an ended session', () => {
     expect(canClearSpeech(2, 3)).toBe(false);
     expect(canClearSpeech(2, null)).toBe(false);
+  });
+});
+
+describe('canPauseLog', () => {
+  it('is offered where speech can still arrive', () => {
+    expect(canPauseLog(3, 3, 'connecting')).toBe(true);
+    expect(canPauseLog('none', 3, 'live')).toBe(true);
+  });
+
+  it('is offered in a session that ended while it was shown, not in one read as ended', () => {
+    expect(canPauseLog(2, 3, 'live')).toBe(true);
+    expect(canPauseLog(2, 3, 'connecting')).toBe(false);
+    expect(canPauseLog(2, 3, 'ended')).toBe(false);
+  });
+});
+
+describe('localLogState', () => {
+  it.each(['connecting', 'live', 'reconnecting', 'failed'] as const)(
+    'is hidden while %s, unless paused',
+    (connection) => {
+      expect(localLogState(connection, false)).toBe('hidden');
+      expect(localLogState(connection, true)).toBe('paused');
+    },
+  );
+
+  it('is ended once an ended session was read in full', () => {
+    expect(localLogState('ended', false)).toBe('ended');
   });
 });

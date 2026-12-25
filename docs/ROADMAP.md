@@ -268,6 +268,7 @@ Steps:
   - `mounted.spec.ts`: only the `/ui/` of the bridge's own port
     - [x] `/` leads there; the navigation reaches each page, with its title
     - [x] Opened on the bridge's machine, the log is hidden from the screen reader, with the warning
+    - [x] There, a paused log and that of an ended session can be read
   - [x] Every spec runs against the UI the bridge mounts and against a UI server of its own
 - [x] UI tests against the stubbed bridge (`e2e/ui/stubbed/`)
   - [x] Harness: the stub bridge (`support/stub-bridge.ts`) and its fixtures
@@ -387,6 +388,8 @@ Steps:
     - [x] Browse mode, table keys, `Tab`, the elements list and a click give no row of the log
     - [x] No feedback loop: with the Monitor open and idle the screen reader falls silent and the
           log stops growing
+    - [ ] A paused log is read to its end, though the reading is recorded (written, not yet run on
+          the VM)
     - [x] The toolbar and the sessions list still work
   - `settings/fields.spec.ts`: the Settings page
     - [x] Every field says its label, value and help, in browse and focus mode: text fields, lists
