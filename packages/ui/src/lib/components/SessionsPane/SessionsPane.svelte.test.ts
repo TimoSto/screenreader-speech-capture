@@ -299,6 +299,8 @@ describe('SessionsPane', () => {
 
   /** Twenty sessions, newest first, in a pane too low for them. */
   const renderLong = async () => {
+    // In a small window the row isn't pinned (the compact layout).
+    await page.viewport(1000, 700);
     const many = Array.from({ length: 20 }, (_, index) =>
       session({ id: 20 - index, name: `session ${20 - index}` }),
     );

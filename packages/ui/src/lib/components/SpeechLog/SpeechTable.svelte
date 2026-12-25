@@ -232,6 +232,11 @@
      wide window. Its contents leave the layout like `.visually-hidden`, and the empty cells take no
      room. */
   @container (max-width: 520px) {
+    thead th:first-child,
+    td.time {
+      padding-left: 12px;
+    }
+
     th.seq,
     td.seq {
       /* Not the 1% of a wide log, which keeps a few pixels. */
@@ -247,6 +252,8 @@
     .seq-head,
     .seq-text {
       position: absolute;
+      /* Inside its cell: beside it, the log would scroll sideways by a pixel. */
+      right: 0;
       width: 1px;
       height: 1px;
       overflow: hidden;

@@ -276,6 +276,9 @@ Steps:
   - `forced-colors.spec.ts`: Windows contrast themes, emulated
     - [x] The current page, tab, session and color theme stand out, the status chip shows its state
           and areas have an edge
+  - `small-window.spec.ts`: small windows, as with high browser zoom
+    - [x] The log can be read and scrolled, nothing scrolls sideways, Tab brings each control into view
+          and a dialog can be used
   - `unreachable.spec.ts`: no bridge
     - [x] Every page opens and says so, and recovers once the bridge answers; the refresh button
           reads the status again

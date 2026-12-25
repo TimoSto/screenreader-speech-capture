@@ -454,4 +454,32 @@
     color: var(--md-sys-color-on-surface-variant);
     font-size: var(--app-mono-size);
   }
+
+  /* The compact layout (`+layout.svelte`): the page scrolls, so nothing gives the log a height. */
+  @media (width < 800px), (height < 500px) {
+    .log {
+      height: auto;
+    }
+
+    /* A height, not a minimum: growing with its rows, the log would never scroll, and new rows
+       would be followed out of sight. Lower than the window, so the page can be scrolled beside it.
+       `svh` doesn't change while a phone's address bar goes away. */
+    .frame {
+      flex: none;
+      height: min(100svh - 24px, max(60svh, 10rem));
+    }
+
+    header {
+      flex-wrap: wrap;
+    }
+
+    h2 {
+      flex: 1 1 160px;
+    }
+
+    .trunc {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
 </style>

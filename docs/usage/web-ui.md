@@ -28,6 +28,10 @@ The **Monitor** page has four areas:
 - **[Live log](#live-log)**, to the right of the pane: the speech of the selected session. It takes
   the rest of the width.
 
+In a small window, or with high browser zoom (less than 800 CSS pixels wide or 500 high), the areas
+stack in the same order and the page scrolls: the navigation is a bar under the header, the sessions
+are above the log, and the log still scrolls by itself.
+
 The header and the navigation rail are on every page. Settings and Setup are separate pages. An
 address no page has shows **Page not found** (HTTP 404) with a link back to Monitor; any other error
 shows its message there the same way. An
@@ -38,7 +42,8 @@ narrow screens, are *(planned, [Later](../ROADMAP.md#later))*.
 
 **Status chips** in the header of every page show the Playwright server with
 their versions. A chip turns amber when its service is `crashed` or `failed`; a service that is
-disabled has no chip. When the bridge doesn't answer, a red **Bridge unreachable** chip and a
+disabled has no chip. In a [small window](#layout) a chip is only its colored dot, with the text as its
+tooltip. When the bridge doesn't answer, a red **Bridge unreachable** chip and a
 refresh button take their place. A screen reader reads the state with the chips; after a refresh
 it hears the result ("Bridge still unreachable." or "Bridge connected."), and the focus stays in the
 status when the button goes away. The TCP state, native input and the current session in the header
@@ -84,7 +89,7 @@ and agent tasks apart.
   (`DELETE /api/v1/speech`); the current session keeps running, empty. It is disabled while the
   buffer holds no speech, in a session or outside any. Tests and agents don't need it: they start
   sessions.
-- The **collapse** button shrinks the pane to a narrow strip with only the start/end button (the
+- The **collapse** button shrinks the pane to a narrow strip (in a small window, a low bar) with only the start/end button (the
   clear button is hidden then), and gives the room to the log. The browser remembers the choice.
 - The list is one Tab stop: the arrow keys move through it, **Home** and **End** go to its first and
   last row, and Space or Enter selects.
