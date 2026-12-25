@@ -39,3 +39,26 @@ jobs:
               echo "- \`$tag\`: not on npm yet (still staged, or rejected)" | tee -a "$GITHUB_STEP_SUMMARY"
             fi
           done
+      # The VM setup page downloads the script at a release tag, which nothing else keeps current.
+      - name: Check the setup script's pinned tag
+        run: |
+          package='@screenreader-speech-capture/bridge'
+          newest=$(gh release list --exclude-drafts --limit 100 --json tagName --jq '.[].tagName' |
+            grep "^$package@" | sort -V | tail -n 1)
+          pinned=$(gh api -X GET "repos/$GH_REPO/contents/docs/usage/vm-setup.md" -f ref=main \
+            -H 'Accept: application/vnd.github.raw' |
+            sed -n "s|.*/refs/tags/\($package@[^/]*\)/scripts/setup-vm.ps1.*|\1|p" | head -n 1)
+          if [[ -z "$newest" || -z "$pinned" ]]; then
+            echo "::error::No published bridge release, or no pinned tag in docs/usage/vm-setup.md."
+            exit 1
+          fi
+          script_sha() {
+            gh api -X GET "repos/$GH_REPO/contents/scripts/setup-vm.ps1" -f ref="$1" --jq .sha
+          }
+          pinned_sha=$(script_sha "$pinned")
+          newest_sha=$(script_sha "$newest")
+          if [[ "$pinned_sha" == "$newest_sha" ]]; then
+            echo "The setup script is the same in \`$pinned\` and \`$newest\`."
+          else
+            echo "- \`scripts/setup-vm.ps1\` changed: update the tag in \`docs/usage/vm-setup.md\` from \`$pinned\` to \`$newest\`" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
