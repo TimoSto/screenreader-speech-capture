@@ -26,7 +26,8 @@ As of December 2026, the web UI **does not fully meet** WCAG 2.2 AA. What we kno
   **Pause log**. Whether that meets 1.3.1 is debatable: a paused log can be read in full, but not followed
   live. We don't claim that it does. The [known limitations](#known-limitations) say why it is hidden.
 - On that machine, the progress of the speech test on **Setup** is shown but not announced. This does not meet
-  4.1.3 Status Messages (AA).
+  4.1.3 Status Messages (AA)
+  ([#1058](https://github.com/TimoSto/screenreader-speech-capture/issues/1058)).
 - With JAWS, the new focus or a button's new name can be missed after a confirm dialog closes
   ([#1022](https://github.com/TimoSto/screenreader-speech-capture/issues/1022)).
 
@@ -79,7 +80,8 @@ systematically.
   [How this works](docs/usage/web-ui.md#accessibility-of-the-ui-itself).
 - **On that machine, the progress of the speech test on Setup is not announced.** "Listening…" and "Connection
   lost, reconnecting…" are only shown, because the screen reader's speech about them would pass the test. The
-  result is announced, and what arrived can be read.
+  result is announced, and what arrived can be read
+  ([#1058](https://github.com/TimoSto/screenreader-speech-capture/issues/1058)).
 - **Some numbers in the list of sessions are not read out:** a session's duration and number of entries,
   and the number of records outside sessions while no session is running. They change all the time, and a
   screen reader would read the focused row again each time ([details](docs/usage/web-ui.md#context-pane)).
