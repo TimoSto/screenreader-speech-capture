@@ -44,13 +44,13 @@ Judge each step immediately against the agreed plan:
 - **Changes** the plan expects (errors, status, dialog open/close) are announced without needing focus.
 - **Noise**: duplicate, missing or misleading speech, unlabeled controls ("button", "link" only), raw
   file names or ids. Window and tab titles (also `sr-focus-…` titles from the Playwright fixture) and
-  speech from the bridge console are not page bugs; mention them as noise, not findings.
-- **Silence**, or a missing part of an announcement, isn't a page finding yet: go through
+  speech from the bridge console are not the page's; mention them as noise, not findings.
+- **Silence**, or a missing part of an announcement: go through
   [when expected speech is missing](#when-expected-speech-is-missing).
 
 Cross-check: after a Tab, compare the announcement with the focused element's accessible name and
-role from a `snapshot` (`document.activeElement` shows *where* focus is). A mismatch between DOM
-and speech deserves the most attention: find out [which kind it is](#when-expected-speech-is-missing).
+role from a `snapshot` (`document.activeElement` shows *where* focus is). A mismatch
+deserves the most attention, but the speech decides: a correct DOM never turns missing speech into a pass.
 
 Interrupted speech is recorded too, so treat very short, quickly replaced announcements with care.
 `"truncated": true` means the transcript has a gap, so don't trust it: the bridge restarted
@@ -59,35 +59,23 @@ user to raise `buffer.maxEntries`). Re-run the step if that is harmless.
 
 ## When expected speech is missing
 
-First check that the outcome happened: the dialog is open, the message is on the page. If it isn't, speech
-isn't what is missing. Rule out that the key went elsewhere or the page wasn't ready
-([when a step fails](when-a-step-fails.md)). A control that then still doesn't react to its key is a page
-finding of its own, and the step is `FAIL`; if you can't tell, it is `UNCLEAR`.
+The speech decides the verdict. Rule out what isn't about the announcement, in this order:
 
-If it happened, the page still isn't always the cause: a screen reader can stay silent on correct markup.
-Take the first that fits:
+1. **Did the outcome happen?** The dialog is open, the message is on the page. If not, speech isn't what is
+   missing. Rule out that the key went elsewhere or the page wasn't ready
+   ([when a step fails](when-a-step-fails.md)). A control that then still doesn't react to its key is a
+   finding of its own, and the step is `FAIL`; if you can't tell, it is `UNCLEAR`.
+2. **Can you trust the silence?** Late speech is ruled out, and other speech about the page arrived in this
+   step or the next (a key echo such as "Enter" doesn't count). After the last step, one extra harmless
+   key, such as `Tab`, may stand in for the next step: say so in the report. If you can't trust it, it is an
+   environment doubt and the step is `UNCLEAR`.
+3. Otherwise the step is `FAIL` with a finding, whatever the DOM says.
 
-1. Late speech or the environment isn't ruled out ([when a step fails](when-a-step-fails.md)):
-   **environment doubt**, the step is `UNCLEAR`.
-2. The markup is wrong and explains what is missing: **page finding**, the step is `FAIL`.
-3. The markup passed the check below, and other speech about the page arrived in this step or the next (a
-   key echo such as "Enter" doesn't count): **possible support difference**, the step is `FAIL`. Quote the
-   check. The cause stays open: don't blame the screen reader or the browser. After the last step, one
-   extra harmless key, such as `Tab`, may stand in for the next step: say so in the report.
-4. Anything else, also a check you couldn't make: the step is `UNCLEAR`. "The markup looks fine" is no
-   check.
+If it is harmless, repeat the step twice and write how often it was silent ("silent in 2 of 3"). Speech that
+comes only sometimes is still a finding.
 
-The check, by what is missing:
-
-- **A control's name, role or state:** the `snapshot` has it, with the new state after a change.
-- **A dialog:** the `snapshot` has the role `dialog` or `alertdialog` with a name, and
-  `document.activeElement` is inside it.
-- **A status message:** the live region was there before the message, and its text changed. Read the
-  regions with `eval` right before the key and again after it, in every step that expects a message:
-  afterwards it is too late. An inserted `role="alert"` needn't have been there before. A region that was
-  inserted together with its text is wrong markup (2).
-
-Repeat a step only if that is harmless, and say how often it was silent ("silent in 2 of 3"): speech that
-comes only sometimes is still a possible support difference. Some silences are
-[already recorded](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/nvda-and-jaws.md):
-an entry there supports the third case but doesn't replace the check.
+**Don't decide whose fault it is.** From speech and a DOM you can't tell whether the page, the browser or the
+screen reader is the cause, and correct markup doesn't show that the screen reader is. Look at the DOM only
+to help with the fix, and write what you saw as the finding's cause: "the button has no name", "the
+live region was inserted together with its text" (compare the regions with `eval` before and after the key when
+you repeat the step). If the markup explains nothing, the cause is "unknown".

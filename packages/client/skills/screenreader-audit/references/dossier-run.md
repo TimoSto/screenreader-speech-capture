@@ -108,7 +108,7 @@ the format says, and ask again after the report.
 
 Save the report as [local data](../../references/local-data.md) says. Then, in one message:
 
-- **Each finding and possible support difference:** accept, reject (why) or edit? Write the decision into the saved report and one line
+- **Each finding:** accept, reject (why) or edit? Write the decision into the saved report and one line
   into `runs/log.md`: date, app/workflow, finding, decision. Without an answer it stays `open`.
 - **The dossier:** propose the exact text for what you learned: an answered gap, an outdated name or
   outcome, a route the user corrected in the plan, a step that has no route yet, a rejected finding the team lives with (the page file's "known and accepted"), a glossary

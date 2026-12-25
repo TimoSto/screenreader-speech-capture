@@ -285,7 +285,7 @@ decide](../implementation/decisions.md#the-audit-asks-what-only-the-user-can-dec
 |---|---|
 | Before it opens the page, only if missing | the address and whether it is test or production, the UI language if the app has [glossaries](https://github.com/TimoSto/dev-skills/blob/main/plugins/app-dossier/references/dossier-format.md#glossaries), permission for steps that change data |
 | With the plan, one reply | your yes, the screen reader setup, whether a difference to the dossier is a bug or the file is outdated, open questions the run depends on |
-| After the report | each finding and possible support difference: accept, reject or edit; whether to write answers into the dossier |
+| After the report | each finding: accept, reject or edit; whether to write answers into the dossier |
 
 A step that depends on an unanswered question is marked in the report, the others run, and the question
 goes to the app's `questions.md`. Reports are [kept locally](dossiers.md#what-stays-local). What a
@@ -332,9 +332,6 @@ or from the [local reports](dossiers.md#what-stays-local).
   audit's transcript ([why](../implementation/decisions.md#tests-from-an-audit-assert-the-outcome-not-the-transcript)).
   A date or count is checked by its shape or against the test's own data.
 - A finding you accepted becomes a test marked `test.fail()`, which tells you when the bug is fixed.
-- For a possible support difference (the markup is correct, but the screen reader stayed silent,
-  [why](../implementation/decisions.md#silence-on-correct-markup-is-a-possible-support-difference)) the test
-  checks only the page's state, and the skill lists the announcement as not covered.
 - It runs the tests if you allow it: that sends keys to the VM and repeats what the workflow changes.
 
 Read the tests before you rely on them. Timings, test data and the words for states may need adjusting to

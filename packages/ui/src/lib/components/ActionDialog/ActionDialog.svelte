@@ -11,7 +11,7 @@
     headline: string;
     /**
      * The dialog only asks something, with no field: an alert dialog, whose text a screen reader
-     * reads when it opens. JAWS said nothing for one that was a plain dialog.
+     * reads when it opens.
      */
     question?: boolean;
     confirmLabel: string;
