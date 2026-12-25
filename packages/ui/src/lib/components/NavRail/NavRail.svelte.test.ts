@@ -77,6 +77,22 @@ describe('NavRail', () => {
     await expect.element(statement).toHaveFocus();
   });
 
+  it.each(['Monitor', 'Settings', 'Setup', 'Accessibility statement'])(
+    'shows the pointer over the label of %s in its indicator',
+    async (name) => {
+      await render(NavRail, {
+        items,
+        currentPath: '/ui',
+        statementUrl: 'https://example.test/ACCESSIBILITY.md',
+      });
+      const element = link(name).element();
+      await userEvent.hover(element.querySelector('.label')!);
+      await expect
+        .poll(() => element.querySelector('md-ripple')?.shadowRoot?.querySelector('.hovered'))
+        .toBeTruthy();
+    },
+  );
+
   it('moves between the links with the arrow keys', async () => {
     await render(NavRail, { items, currentPath: '/ui' });
     await userEvent.tab();
