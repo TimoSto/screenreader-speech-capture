@@ -221,11 +221,10 @@ localRecordingTest(
     await openAndListen(page, speech);
     await recordKeys(keys.top);
     await walkTo(pageKeys.tab, { words: 'Pause log' });
-    await recordKeys(pageKeys.space);
-    await expect(page.getByRole('button', { name: 'Pause log' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    // The button's new name is all that says that the log is paused.
+    const pressed = await recordKeys(pageKeys.space);
+    await expect(page.getByRole('button', { name: 'Resume log' })).toBeFocused();
+    expect(pressed).toSay({ words: 'Resume log' });
     await expect(logRegion(page)).toBeVisible();
     const rows = await logRows(page).count();
 

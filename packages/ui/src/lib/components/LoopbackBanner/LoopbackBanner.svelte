@@ -14,7 +14,7 @@
   let { version, log }: Props = $props();
 </script>
 
-<!-- Not a live region: its text changes with the log's state, which the Pause log button says. -->
+<!-- Not a live region: its text changes with the log's state, which the name of the Pause log button says. -->
 <div class="banner" role="note">
   <md-icon aria-hidden="true">warning</md-icon>
   <p>

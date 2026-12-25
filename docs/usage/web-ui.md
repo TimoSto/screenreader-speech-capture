@@ -124,8 +124,8 @@ The main area. It shows the entries of the selected session, oldest first, newes
 - **Follow** scrolls to new entries automatically. Scrolling up pauses it, and a "Jump to latest"
   button resumes it; the button then goes away, and the focus goes to the log.
 - **Pause log** (the pause button in the log's header, while speech can still arrive) keeps the rows as they
-  are, to read them in peace. The button stays pressed, and the footer counts the entries that arrive
-  meanwhile; pressing it again shows them. A session that starts doesn't replace a paused log.
+  are, to read them in peace. The button becomes **Resume log**, with a play icon, and the footer counts the
+  entries that arrive meanwhile; resuming shows them. A session that starts doesn't replace a paused log.
   Choosing another session, clearing the speech or loading the page again ends the pause.
 - The log keeps the newest 5000 rows of the selected scope, and says above them when older ones are
   left out.

@@ -21,6 +21,7 @@ export const ICON_NAMES = [
   'left_panel_open',
   'mic',
   'monitor',
+  'pause',
   'play_arrow',
   'radio_button_unchecked',
   'refresh',
