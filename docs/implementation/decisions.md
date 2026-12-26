@@ -1262,6 +1262,30 @@ bridge. Error codes and event types
 stay open, because every client has handled unknown ones from the start. A more tolerant client was
 considered and not built: it wouldn't help the clients already published.
 
+## Modifiers are held for 250 ms
+
+`NativeInputService` holds a chord's modifiers for 250 ms after its key
+([#1014](https://github.com/TimoSto/screenreader-speech-capture/issues/1014)). At first it was 100 ms.
+
+In browse mode NVDA catches `Tab` and sends it to the browser itself a moment later. It presses a
+missing `Shift` itself, but only if it sees that `Shift` is up. Often it doesn't: our release can fall
+between its check and its `Tab`, or the key state it reads (`GetKeyState`) may be out of date. The
+second is read from NVDA's source, not observed. The browser then gets a plain `Tab`.
+
+Measured on the VM with bridge 0.15.1, NVDA and Chrome, where `Shift` went up about 150 ms after it
+went down: of 1072 single `Shift+Tab` presses whose `Tab` reached the page before that, none arrived
+plain; of 83 that came later, 69 did. It took CPU load to make NVDA that late. With two busy workers
+on two CPUs, each at 75 to 92 % load, 34 of the 35 plain `Tab`s came within 200 ms, which the longer
+hold covers.
+
+- **Not longer still.** NVDA has no upper bound: with the CPU fully loaded the `Tab` took up to 7 s.
+  Every chord with a modifier pays for the hold.
+- **Not a release that waits for NVDA's `Tab`.** It would need a keyboard hook of our own, and a
+  timeout for the keys NVDA doesn't send on.
+
+A sequence of 100 chords with modifiers takes over 30 s, so the client's timeout counts 500 ms per
+chord.
+
 ## Modifiers are released twice
 
 `NativeInputService` releases a chord's modifiers, waits 50 ms and releases them again
@@ -1272,6 +1296,9 @@ it ignores injected keys, ours too. A `Shift` released in that time is up for Wi
 on taking every key as shifted until it sees another release. A log of NVDA's keyboard hook on the VM
 showed it: NVDA sent the `Tab` 127 ms after our key press, took 20 ms for it, and our release fell
 into that time.
+
+A modifier pressed on its own is released twice too. With one release, `Shift` sent right after a `Tab`
+stayed held for NVDA in 4 of 150 tries on the VM under CPU load.
 
 - **Not only a longer hold.** It makes the collision rarer, but NVDA has no upper bound for its delay.
 - **Not a check of the key's state.** Windows says the key is up; only NVDA doesn't know.

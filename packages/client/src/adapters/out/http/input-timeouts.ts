@@ -8,6 +8,12 @@ import { REQUEST_TIMEOUT_MS } from './bridge-transport.js';
  */
 const INPUT_QUEUE_MS = 15_000;
 
+/**
+ * How long one chord may take on the bridge. With modifiers it takes over 300 ms, because the bridge
+ * holds and releases them slowly (docs/implementation/decisions.md#modifiers-are-held-for-250-ms).
+ */
+const CHORD_MS = 500;
+
 /** The timeout of an input request that takes `ownMs` on the bridge. */
 export function inputTimeout(ownMs = 0): number {
   return REQUEST_TIMEOUT_MS + INPUT_QUEUE_MS + ownMs;
@@ -23,15 +29,15 @@ function bounded(value: number | undefined, range: { default: number; max: numbe
   return Math.min(Math.max(Math.ceil(value), 0), range.max);
 }
 
-/** The total time of the pauses of a key sequence, in ms. */
+/** How long a key sequence can take: its chords and the pauses between them, in ms. */
 export function sequenceMs(request: {
   keys: string | readonly string[];
   delayMs?: number | undefined;
 }): number {
   const { delayMs, maxKeys } = API_LIMITS.input;
   const chords = typeof request.keys === 'string' ? 1 : request.keys.length;
-  const pauses = Math.min(Math.max(chords, 1), maxKeys) - 1;
-  return pauses * bounded(request.delayMs, delayMs);
+  const sent = Math.min(Math.max(chords, 1), maxKeys);
+  return sent * CHORD_MS + (sent - 1) * bounded(request.delayMs, delayMs);
 }
 
 /**

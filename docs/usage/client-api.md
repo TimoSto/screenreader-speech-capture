@@ -207,7 +207,7 @@ gives no verdict, and the other calls report it
 |---|---|
 | The request itself | 10 s |
 | Waiting behind other input in the bridge's queue | 15 s |
-| The pauses of a key sequence | (chords − 1) × `delay` |
+| The keys | 500 ms per chord, and (chords − 1) × `delay` for the pauses |
 | With a capture | `timeout`, and as long again with `settle` |
 | `focus` | 2 s for the window title |
 

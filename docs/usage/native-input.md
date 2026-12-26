@@ -69,10 +69,12 @@ For `POST /api/v1/input/keys`:
 - **Aliases:** `Ctrl`, `Esc`, `Return`, `Del`, `Ins`, `PgUp`, `PgDn`, `Windows` and `Meta`.
 - **Modifiers** are `Control`, `Shift`, `Alt`, `Win`. `Insert` and `CapsLock` also work as
   modifiers, because NVDA and JAWS use them as their screen reader key. They are held down with
-  `keyToggle` while the other keys are pressed, and 100 ms after them, as a real key press holds
-  them: NVDA in browse mode sends `Tab` on to the browser a moment later, and a `Shift` released at
-  once was at times up by then. 50 ms after their release they are released a second time, because
-  NVDA can miss the first one
+  `keyToggle` while the other keys are pressed, and 250 ms after them: NVDA in browse mode sends `Tab`
+  on to the browser a moment later, and if `Shift` is up by then, the browser mostly gets a plain
+  `Tab`. On an overloaded machine that can still happen
+  ([decisions](../implementation/decisions.md#modifiers-are-held-for-250-ms)). 50 ms after their
+  release they are released a second time, also one pressed on its own, because NVDA can miss the
+  first one
   ([decisions](../implementation/decisions.md#modifiers-are-released-twice)).
 
 A name the bridge doesn't know answers `400 INVALID_REQUEST` with `details.field` `keys`, before any

@@ -4,6 +4,7 @@ import { invalidField } from './errors.js';
 
 // The rule and the key names are part of the contract (packages/shared/src/rules/key-chord.ts), so
 // the client's CLI checks keys and lists them with the same copy.
+export { isModifierKey } from '@screenreader-speech-capture/shared/rules';
 export type { KeyChord, KeyName } from '@screenreader-speech-capture/shared/rules';
 
 /**

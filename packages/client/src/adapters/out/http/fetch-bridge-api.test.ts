@@ -725,22 +725,44 @@ describe('FetchBridgeApi input requests', () => {
 
   /** 10 s for the request, 15 s for input that waits behind other requests. */
   const BASE = 25_000;
+  /** What each chord may take, on top of the pauses. */
+  const CHORD = 500;
 
   it.each<[string, (bridge: FetchBridgeApi) => Promise<unknown>, () => Response, number]>([
     ['a click', (b) => b.click({ x: 1, y: 2 }), sent, BASE],
-    ['one chord', (b) => b.pressKeys({ keys: 'Insert+T', delayMs: 9000 }), sent, BASE],
-    ['a sequence', (b) => b.pressKeys({ keys: keys(12), delayMs: 1000 }), sent, BASE + 11_000],
-    ['the default delay', (b) => b.pressKeys({ keys: keys(3) }), sent, BASE + 100],
+    ['one chord', (b) => b.pressKeys({ keys: 'Insert+T', delayMs: 9000 }), sent, BASE + CHORD],
+    [
+      'a sequence',
+      (b) => b.pressKeys({ keys: keys(12), delayMs: 1000 }),
+      sent,
+      BASE + 12 * CHORD + 11_000,
+    ],
+    ['the default delay', (b) => b.pressKeys({ keys: keys(3) }), sent, BASE + 3 * CHORD + 100],
     [
       'the longest sequence',
       (b) => b.pressKeys({ keys: keys(100), delayMs: 10_000 }),
       sent,
-      BASE + 990_000,
+      BASE + 100 * CHORD + 990_000,
     ],
     // The bridge refuses these: the timeout must not fail first.
-    ['a negative delay', (b) => b.pressKeys({ keys: keys(3), delayMs: -5 }), sent, BASE],
-    ['a fraction of a delay', (b) => b.pressKeys({ keys: keys(3), delayMs: 1.5 }), sent, BASE + 4],
-    ['too many chords', (b) => b.pressKeys({ keys: keys(500), delayMs: 10 }), sent, BASE + 990],
+    [
+      'a negative delay',
+      (b) => b.pressKeys({ keys: keys(3), delayMs: -5 }),
+      sent,
+      BASE + 3 * CHORD,
+    ],
+    [
+      'a fraction of a delay',
+      (b) => b.pressKeys({ keys: keys(3), delayMs: 1.5 }),
+      sent,
+      BASE + 3 * CHORD + 4,
+    ],
+    [
+      'too many chords',
+      (b) => b.pressKeys({ keys: keys(500), delayMs: 10 }),
+      sent,
+      BASE + 100 * CHORD + 990,
+    ],
     [
       'a capture of a click',
       (b) => b.captureClick({ x: 1, y: 2, capture: {} }),
@@ -758,7 +780,7 @@ describe('FetchBridgeApi input requests', () => {
       'a capture of a sequence',
       (b) => b.captureKeys({ keys: keys(3), delayMs: 1000, capture: { timeoutMs: 5000 } }),
       captured,
-      BASE + 7000,
+      BASE + 3 * CHORD + 7000,
     ],
     [
       'a focus',

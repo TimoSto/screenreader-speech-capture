@@ -108,6 +108,26 @@ describe('NativeInputService', () => {
     expect(injector.calls).toEqual([...chord, 'sleep 20', ...chord]);
   });
 
+  it.each([
+    ['Shift', ['tap shift', `sleep ${MODIFIER_RERELEASE_MS}`, 'up shift']],
+    [
+      'Control+Shift',
+      [
+        'down control',
+        'tap shift',
+        `sleep ${MODIFIER_HOLD_MS}`,
+        'up control',
+        `sleep ${MODIFIER_RERELEASE_MS}`,
+        'up shift',
+        'up control',
+      ],
+    ],
+  ])('releases the last key of %s once more, as it is a modifier', async (keys, calls) => {
+    const { service, injector } = setup();
+    await service.pressKeys({ keys });
+    expect(injector.calls).toEqual(calls);
+  });
+
   it('succeeds when only the second release fails, and logs a warning', async () => {
     const { service, injector, logger } = setup();
     const up = injector.keyUp.bind(injector);

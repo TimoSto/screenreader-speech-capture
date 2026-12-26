@@ -106,6 +106,9 @@ const isKeyName = (name: string): name is KeyName => KEYS.has(name);
 
 const MODIFIER_SET: ReadonlySet<string> = new Set(MODIFIER_KEYS);
 
+/** Whether the key can be held down in a chord. */
+export const isModifierKey = (name: string): boolean => MODIFIER_SET.has(name);
+
 /** A key by its canonical lower-case name: `a`–`z`, `0`–`9` or one of the lists above. */
 export type KeyName =
   (typeof MODIFIER_KEYS)[number] | (typeof NAMED_KEYS)[number] | Letter | (typeof DIGITS)[number];
@@ -137,7 +140,7 @@ export function parseKeyChord(chord: string): KeyChordResult {
   if (new Set(names).size !== names.length || names.includes(key)) {
     return { ok: false, message: `"${chord}" repeats a key` };
   }
-  const notModifier = names.find((name) => !MODIFIER_SET.has(name));
+  const notModifier = names.find((name) => !isModifierKey(name));
   if (notModifier !== undefined) {
     return { ok: false, message: `"${notModifier}" in "${chord}" is not a modifier` };
   }
