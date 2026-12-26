@@ -320,7 +320,8 @@ elements list) throws `ScreenReaderKeyError` when the test reads it, instead of
 pressing another screen reader's key. `keys.supports('nextLink')` asks first, to skip the test:
 `test.skip(!keys.supports('elementsList'), 'JAWS has no elements list')`.
 
-To run one suite with both, make a Playwright project per screen reader:
+To run one suite with both, make a Playwright project per screen reader. Many tests then need separate
+expectations ([why](nvda-and-jaws.md#why-one-test-rarely-passes-with-both)):
 
 ```ts
 projects: [

@@ -17,12 +17,18 @@ export const spokenSource = (text: string): string =>
     // digits digit by digit ("1 0 0 0 0").
     .map((word) =>
       escapeRegExp(word)
-        // JAWS spells the word "id" ("run i D").
+        // JAWS spells the word "id" ("run i D") and says "login" as "log in".
         .replace(/^id$/i, 'i\\s*d')
+        .replace(/^login$/i, 'log\\s*in')
+        // JAWS leaves out the dashes of an option ("tcp port" for "--tcp-port").
+        .replace(/^((?:\\\()?)--/, '$1(?:--)?')
+        // JAWS says a number and its unit apart ("2 px").
+        .replace(/^(\d+)([a-z]+)/i, '$1\\s*$2')
         .replace(/\\([()])/g, '\\$1?')
-        // JAWS may put a space before a colon ("statement : what"). Before the hyphen, whose pattern has a colon.
-        .replaceAll(':', '\\s*:')
-        .replaceAll('-', '(?:-|\\s+)')
+        // JAWS may put a space before a colon, a comma or a full stop ("statement : what",
+        // "reachable , so"). Only the marks of the text itself: not the colon of a `(?:`.
+        .replace(/(?<!\?):|,|\\\./g, '\\s*$&')
+        .replace(/(?<!\?:|-)-(?!-)/g, '(?:-|\\s+)')
         .replace(/\d{5,}/g, (number) => number.split('').join('\\s*')),
     )
     .join('\\s+')}(?![\\w-])`;

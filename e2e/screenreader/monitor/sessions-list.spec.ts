@@ -6,9 +6,10 @@ import type { SessionListDto } from '@screenreader-speech-capture/shared';
 import type { BridgeProcess } from '../../support/bridge-process.js';
 import { addMarker, endSession, listSessions, startSession } from '../../ui/api.js';
 import { expect, openAndListen, test } from '../harness/fixtures.js';
-import { inOtherMode, tabIn, type Keys } from '../harness/keys.js';
+import { inOtherMode, tabIn, toBrowseMode, type Keys } from '../harness/keys.js';
 import { linesArrive, sayLine, sessionsList } from '../harness/monitor.js';
 import { STATE } from '../harness/page-structure.js';
+import { numbered, spoken } from '../harness/patterns.js';
 import { pageKeys } from '../harness/page-keys.js';
 import { expectChosen } from '../harness/chosen.js';
 
@@ -30,12 +31,12 @@ function expectedOptions(list: SessionListDto): ExpectedOption[] {
     ...list.sessions.map((session) => ({
       name: session.name,
       say: [
-        { words: session.name },
+        spoken(session.name),
         ...(session.id === list.currentId ? [{ words: 'live' }] : []),
         // A session with an error marker (a failed test) says so, not only by its icon.
         ...((session.errorMarkers ?? 0) > 0 ? [{ words: 'failed' }] : []),
-        ...(session.run === null ? [] : [{ words: `run ${session.run}` }]),
-        { words: `Session ${session.id}` },
+        ...(session.run === null ? [] : [spoken(`run ${session.run}`)]),
+        spoken(`Session ${session.id}`),
       ],
     })),
     { name: 'Records outside sessions', say: [{ words: 'Records outside sessions' }] },
@@ -201,12 +202,14 @@ test('in browse mode the list reads its selected option', async ({
   const start = selectedIndex(list);
 
   // Reading on from the landmark with the arrow keys: the list is one line, its selected option.
+  // JAWS says the list's name on a line of its own before it.
   await recordKeys(keys.top);
   await walkTo(keys.nextLandmark, /^Sessions\b/, { max: 4 });
-  const line = await walkTo(pageKeys.down, /Session to show/);
+  const name = await walkTo(pageKeys.down, /Session to show/);
+  const line = keys.name === 'jaws' ? await recordKeys(pageKeys.down) : name;
   expect(line, options[start]!.name).toSay(options[start]!.say);
   const others = options.filter((_, index) => index !== start);
-  expect(line).not.toSay(others.map((other) => ({ words: other.name })));
+  expect(line).not.toSay(others.map((other) => spoken(other.name)));
 });
 
 test('Enter and Space select an option: it is said, the focus stays, and the log has its heading', async ({
@@ -237,8 +240,14 @@ test('Enter and Space select an option: it is said, the focus stays, and the log
   // The heading of the log names the session last chosen, found with the heading key in browse
   // mode: the next heading after the list. NVDA says "#" as "number".
   const session = list.sessions[start + 2]!;
-  const heading = await inOtherMode(recordKeys, keys, () => recordKeys(keys.nextHeading));
-  expect(heading).toSay([{ words: session.name }, { words: String(session.id) }]);
+  const nextHeading = () => recordKeys(keys.nextHeading);
+  let heading;
+  if (keys.name === 'nvda') heading = await inOtherMode(recordKeys, keys, nextHeading);
+  else {
+    await toBrowseMode({ recordKeys });
+    heading = await nextHeading();
+  }
+  expect(heading).toSay(numbered(session.name, session.id));
   await expect(
     page.getByRole('heading', { level: 2, name: `${session.name} #${session.id}` }),
   ).toBeVisible();

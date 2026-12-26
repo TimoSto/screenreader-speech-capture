@@ -80,6 +80,7 @@ Common problems, what causes them and how to fix them. Start with
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
+| `WRONG_WINDOW` names "JAWS" or "JAWS Professional" about 30 minutes after JAWS started | In demo mode, JAWS counts down its last minutes in a dialog that comes to the front. | As in the next row. |
 | JAWS stops talking after about 40 minutes | JAWS runs in demo mode without a license. | Restart Windows, reset the VM snapshot before each CI run, or license JAWS ([Screen reader licensing](vm-setup.md#screen-reader-licensing)). |
 | Lots of extra speech while typing | Typing echo is on. | Turn off *Speak typed characters / words* in NVDA, or the JAWS equivalent. |
 | The screen reader keeps reading the bridge console, in a loop | The console shows the speech (`--console-speech` is on), or a voice reconnects for every phrase so `connection … opened` lines keep coming. | Turn `--console-speech` off (other lines, such as `native-input … click`, are still printed, so a console that has the focus is read), keep the focus away from the console (start it minimized), or use `--log-level warn`. Read the speech in the log file instead ([Operations](operations.md#speech-text-stays-off-the-console)). |

@@ -71,9 +71,9 @@ On web pages, NVDA and JAWS have two modes:
   an option.
 
 The screen reader switches by itself when focus reaches a field or a widget that handles keys, and
-often signals it with a sound only, which the bridge doesn't capture. So a test that presses `h`
-after focusing a text field types an "h" instead of moving to the next heading, and the recording
-shows no heading.
+often signals it with a sound only, which the bridge doesn't capture. The buttons of a
+toolbar count as such a widget too. So a test that presses `h` after focusing a text field types an
+"h" instead of moving to the next heading, and the recording shows no heading.
 
 - Send screen reader commands as [native keys](native-input.md) (`recordKeys`, `pressKeys`):
   Playwright's keyboard input goes to the page and never reaches the screen reader.
@@ -134,7 +134,8 @@ JAWS in English and German are in [NVDA and JAWS](nvda-and-jaws.md#what-they-say
 - Use a `RegExp` or `normalize: true` (ignores case and extra whitespace), not exact strings.
 - Where the exact wording matters (a role, the order of name and state), record the real output
   once on your VM and assert on that. Keep one set of such expectations per screen reader and
-  language, and expect to update it after a screen reader update.
+  language, and expect to update it after a screen reader update
+  ([why one test rarely passes with both](nvda-and-jaws.md#why-one-test-rarely-passes-with-both)).
 - The [example tests](../../examples/playwright) follow this: they assert only on the names their
   pages set.
 

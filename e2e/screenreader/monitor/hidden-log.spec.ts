@@ -14,6 +14,7 @@ import {
   openAndRead,
   PAGE_LOAD,
 } from '../harness/fixtures.js';
+import { toBrowseMode } from '../harness/keys.js';
 import { logRegion, logRows, sayLines } from '../harness/monitor.js';
 import {
   namesElements,
@@ -24,12 +25,39 @@ import {
   type PageStructure,
 } from '../harness/page-structure.js';
 import { pageKeys } from '../harness/page-keys.js';
+import { spoken } from '../harness/patterns.js';
 import { dialog } from '../harness/ui.js';
 import { expectChosen } from '../harness/chosen.js';
 
 const WARNING = 'The live speech log is hidden from the screen reader.';
 /** A line of the log that the screen reader must never say. */
 const ROW = 'a row nobody may hear';
+
+/** The texts of the main area up to the log, in order. */
+const READING = [
+  'Monitor',
+  'Collapse sessions',
+  'Sessions',
+  'Clear all speech',
+  'Start a session',
+  'No sessions in the buffer',
+  'Start one with the play button',
+  'Session to show',
+  'Records outside sessions',
+  'Speech captured while no session was running',
+  WARNING,
+  "This page is opened on the bridge's own machine (loopback or its own network address)",
+  'whatever the screen reader reads here is recorded as new rows, without end',
+  // Named in the banner too, before the toolbar's button.
+  'Pause log',
+  'to read what has arrived so far',
+  'Accessibility statement: what you can do instead',
+  'Records outside sessions',
+  'Log actions',
+  'Add marker',
+  'Clear speech',
+  'Pause log',
+];
 
 /**
  * The hidden Monitor with one row outside sessions: its texts, tab stops and buttons are the
@@ -44,33 +72,9 @@ const hiddenMonitor: PageStructure = {
     { name: 'Sessions', level: 2 },
     { name: 'Records outside sessions', level: 2 },
   ],
-  reading: [
-    'Monitor',
-    'Collapse sessions',
-    'Sessions',
-    'Clear all speech',
-    'Start a session',
-    'No sessions in the buffer',
-    'Start one with the play button',
-    'Session to show',
-    'Records outside sessions',
-    'Speech captured while no session was running',
-    WARNING,
-    "This page is opened on the bridge's own machine (loopback or its own network address)",
-    'whatever the screen reader reads here is recorded as new rows, without end',
-    // Named in the banner too, before the toolbar's button.
-    'Pause log',
-    'to read what has arrived so far',
-    'Accessibility statement: what you can do instead',
-    'Records outside sessions',
-    'Log actions',
-    'Add marker',
-    'Clear speech',
-    'Pause log',
-    'Speech log',
-  ],
-  // The log is an application with a name and, here, no rows: say all passes it.
-  unreadByJaws: ['Speech log'],
+  reading: [...READING, 'Speech log'],
+  // The log is an application with a name and, here, no rows: JAWS's say all passes it.
+  readingByJaws: READING,
   tabStops: [
     { role: 'button', name: 'Collapse sessions', say: [STATE.expanded] },
     { role: 'button', name: 'Clear all speech' },
@@ -228,10 +232,12 @@ localRecordingTest(
     await expect(logRegion(page)).toBeVisible();
     const rows = await logRows(page).count();
 
+    // The toolbar switched the screen reader to focus mode, where the next two keys don't read the page.
+    await toBrowseMode({ recordKeys });
     await recordKeys(keys.top);
     // Rejects if the reading goes on until the timeout.
     const read = await recordKeys(keys.sayAll, { ...PAGE_LOAD, timeout: 120_000 });
-    expect(read).toSay({ words: 'Marker: the row to find' });
+    expect(read).toSay(spoken('Marker: the row to find'));
     expect(await logRows(page).count()).toBe(rows);
     await expect(page.getByText(/^Log paused\. [1-9]\d* new entr/)).toBeVisible();
   },

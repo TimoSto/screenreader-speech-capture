@@ -30,8 +30,8 @@ export interface PageStructure {
    * page (`SHELL`).
    */
   readonly reading: readonly string[];
-  /** Texts of `reading` that JAWS doesn't say in say all (recorded on the VM). */
-  readonly unreadByJaws?: readonly string[];
+  /** `reading` as JAWS says it in say all, where it differs (recorded on the VM). */
+  readonly readingByJaws?: readonly string[];
   /**
    * The controls of the main area that `Tab` reaches, in order. The rail's links before them are
    * the same on every page, the one of `heading` the current page.
@@ -148,17 +148,25 @@ export function walksLandmarks({ path, heading, landmarks }: PageStructure): Tes
       ...all
         .slice(jaws ? 0 : 1)
         .map((landmark) => ({ say: landmark.said, label: `forward to ${landmark.name}` })),
-      // After the last one there is no further landmark.
-      { sayNot: all.map((landmark) => landmark.said), label: 'after the last landmark' },
+      // After the last one there is no further landmark: NVDA stays, JAWS wraps to the first.
+      jaws
+        ? { say: all[0]!.said, label: 'after the last landmark, the first again' }
+        : { sayNot: all.map((landmark) => landmark.said), label: 'after the last landmark' },
     ]);
     // The way back to the banner passes the same ones: a landmark too many would put it out of
-    // step.
+    // step. JAWS is on the first one now, so it wraps to the last.
     await expectWalk(
       keys.previousLandmark,
       all
-        .slice(0, -1)
+        .slice(0, jaws ? undefined : -1)
         .reverse()
-        .map((landmark) => ({ say: landmark.said, label: `back to ${landmark.name}` })),
+        .map((landmark, index) => ({
+          // JAWS says "wrapping to bottom" before the last one: its name isn't at the start. A page
+          // without named landmarks ends with the main area, whose pattern holds anywhere.
+          say:
+            jaws && index === 0 && landmarks.length > 0 ? mentions(landmark.name) : landmark.said,
+          label: `back to ${landmark.name}`,
+        })),
     );
   };
 }
@@ -182,11 +190,22 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
     // press's speech, not at its start. `h` reaches only headings and a number key only headings
     // of that level, so hearing the name there shows the role and the level; the role words are
     // never asserted (e2e/README.md#rules).
-    const end = (label: string) => ({
-      // After the last one there is no further heading: whatever the screen reader says, no
-      // heading's name.
-      sayNot: outline.map((section) => mentions(section.name)),
-      label,
+    const jaws = keys.name === 'jaws';
+    // After the last heading there is no further one: NVDA says no heading's name, JAWS wraps to the
+    // first.
+    const end = jaws
+      ? { say: mentions(heading), label: 'after the last heading, the first again' }
+      : {
+          sayNot: outline.map((section) => mentions(section.name)),
+          label: 'after the last heading',
+        };
+    // The same for the headings of one level, `walked`. JAWS says "No more headings at level 1" on a
+    // page with one (recorded on the VM); whether it wraps with more isn't, so the first may be heard.
+    const endOfLevel = (level: HeadingLevel, walked: readonly { name: string }[]) => ({
+      sayNot: outline
+        .filter((section) => !jaws || section.name !== walked[0]!.name)
+        .map((section) => mentions(section.name)),
+      label: `after the last heading of level ${level}`,
     });
 
     await openAndListen(page, speech, path);
@@ -198,14 +217,15 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
         say: mentions(section.name),
         label: `forward to ${section.name}`,
       })),
-      end('after the last heading'),
+      end,
     ]);
     // The way back passes the same ones: a heading too many would put it out of step. A page with
-    // only its level 1 heading has no way back: no stops, no press.
+    // only its level 1 heading has no way back with NVDA: no stops, no press. JAWS is on the first
+    // one now, so it wraps to the last.
     await expectWalk(
       keys.previousHeading,
       outline
-        .slice(0, -1)
+        .slice(0, jaws ? undefined : -1)
         .reverse()
         .map((section) => ({ say: mentions(section.name), label: `back to ${section.name}` })),
     );
@@ -214,15 +234,14 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
     // this pins the level of every one.
     const levels = [...new Set(outline.map((section) => section.level))];
     for (const level of levels) {
+      const walked = outline.filter((section) => section.level === level);
       await recordKeys(keys.top);
       await expectWalk(keys.nextHeadingAt(level), [
-        ...outline
-          .filter((section) => section.level === level)
-          .map((section) => ({
-            say: mentions(section.name),
-            label: `level ${level}: ${section.name}`,
-          })),
-        end(`after the last heading of level ${level}`),
+        ...walked.map((section) => ({
+          say: mentions(section.name),
+          label: `level ${level}: ${section.name}`,
+        })),
+        endOfLevel(level, walked),
       ]);
     }
   };
@@ -434,27 +453,17 @@ async function sayAll({
   return texts(read);
 }
 
-/** `texts` without the last occurrence of each of `left`. */
-function without(texts: readonly string[], left: readonly string[]): string[] {
-  const kept = [...texts];
-  for (const text of left) {
-    const index = kept.lastIndexOf(text);
-    if (index !== -1) kept.splice(index, 1);
-  }
-  return kept;
-}
-
 /**
  * Reading the whole page in browse mode says its texts in the visual order, with nothing twice, no
  * icon names and no empty items (`reviewReading` in harness/reading.ts).
  */
 export function readsWholePage(structure: PageStructure): TestBody {
-  const { path, name, landmarks, reading, unreadByJaws = [] } = structure;
+  const { path, name, landmarks, reading, readingByJaws = reading } = structure;
   return async ({ page, screenReader: { speech, recordKeys, keys } }) => {
     await openAndListen(page, speech, path);
     // Read from the top with say all, not the reading after loading: that depends on a setting.
     const said = await sayAll({ recordKeys, keys });
-    const texts = keys.name === 'jaws' ? without(reading, unreadByJaws) : reading;
+    const texts = keys.name === 'jaws' ? readingByJaws : reading;
     expect(
       reviewReading(
         said,

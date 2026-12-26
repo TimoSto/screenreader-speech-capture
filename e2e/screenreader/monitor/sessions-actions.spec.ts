@@ -4,7 +4,7 @@
 import type { SayPattern } from '@screenreader-speech-capture/client/playwright';
 import { getEntries, listSessions, startSession } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test } from '../harness/fixtures.js';
-import { inOtherMode, tabIn, type Keys } from '../harness/keys.js';
+import { inOtherMode, notAsserted, tabIn, type Keys } from '../harness/keys.js';
 import {
   confirm,
   liveSessionWithEntry,
@@ -199,17 +199,24 @@ test('Escape and Cancel in the start dialog', async ({
   await tabToButton({ recordKeys, walkTo, keys }, { words: 'Start a session' });
   const start = button(page, 'Start a session');
 
-  // Reading the open dialog from its top in browse mode stays in it.
+  // Reading the open dialog from its top in browse mode stays in it. JAWS leaves forms mode only with
+  // Escape, which may close the dialog.
   await openDialog({ recordKeys, walkTo, keys }, page);
-  const read = await inOtherMode(recordKeys, keys, async () => {
-    await recordKeys(keys.top);
-    return recordKeys(keys.sayAll, { quietFor: 2500 });
-  });
-  expect(read).not.toSay(BEHIND.map((text) => ({ words: text })));
+  if (keys.name === 'nvda') {
+    const read = await inOtherMode(recordKeys, keys, async () => {
+      await recordKeys(keys.top);
+      return recordKeys(keys.sayAll, { quietFor: 2500 });
+    });
+    expect(read).not.toSay(BEHIND.map((text) => ({ words: text })));
+  } else notAsserted(keys, 'reading the open dialog in browse mode');
 
   // Escape, from the field.
   await speech.record(() => nameField(page).focus());
-  const escaped = await recordKeys(pageKeys.escape);
+  let escaped = await recordKeys(pageKeys.escape);
+  // In a field, JAWS may take the first Escape to leave forms mode.
+  if (keys.name === 'jaws' && (await dialog(page).isVisible())) {
+    escaped = await recordKeys(pageKeys.escape);
+  }
   await expect(dialog(page)).toBeHidden();
   expect(escaped).toSay({ words: 'Start a session' });
   await expect(start).toBeFocused();

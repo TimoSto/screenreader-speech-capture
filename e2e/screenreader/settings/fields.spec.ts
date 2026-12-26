@@ -4,7 +4,7 @@
 // are the stub's.
 import { getConfig, updateConfig } from '../../ui/api.js';
 import { expect, openAndListen, stubbedTest, test, openAndRead } from '../harness/fixtures.js';
-import { tabTo } from '../harness/keys.js';
+import { notAsserted, tabTo } from '../harness/keys.js';
 import { STATE } from '../harness/page-structure.js';
 import { bufferField, select } from '../harness/settings.js';
 import { button } from '../harness/ui.js';
@@ -226,8 +226,8 @@ test('the box of pending changes', async ({
   await walkTo(keys.nextHeadingAt(2), { words: '2 changes wait for a restart' }, { max: 1 });
   const read = await walkKeys(pageKeys.down, { until: { words: 'Check again' } });
   expect(read).toSay([
-    /Speech buffer size:\s+1\s*0\s*0\s*0\s*0\s+(?:→|right arrow)?\s*500/,
-    /Log level:\s+info\s+(?:→|right arrow)?\s*debug/,
+    /Speech buffer size:\s+1\s*0\s*0\s*0\s*0\s+(?:→|right(?:wards)? arrow)?\s*500/,
+    /Log level:\s+info\s+(?:→|right(?:wards)? arrow)?\s*debug/,
     { words: 'Restarting the bridge empties the recorded speech and sessions.' },
   ]);
 
@@ -261,7 +261,7 @@ test('a setting set by a flag is read as label, value and what sets it', async (
     { words: 'TCP port' },
     { words: '0' },
     { words: 'Set by' },
-    '--tcp-port',
+    spoken('--tcp-port'),
   ]);
   await expect(page.getByRole('textbox', { name: 'TCP port' })).toHaveCount(0);
 });
@@ -277,7 +277,10 @@ test('the color theme group', async ({
   await recordKeys(keys.top);
   await walkTo(keys.nextLandmark, /^Appearance\b/);
   const light = await recordKeys(pageKeys.tab);
-  expect(light).toSay([{ words: 'Color theme' }, { words: 'Light' }, STATE.checked]);
+  expect(light).toSay([{ words: 'Light' }, STATE.checked]);
+  // JAWS says the group's name only when the focus comes from a control (docs/usage/nvda-and-jaws.md).
+  if (keys.name === 'nvda') expect(light).toSay({ words: 'Color theme' });
+  else notAsserted(keys, "the group's name, reached from its landmark");
   expect(light).toSay({ words: 'Default light scheme' }, { times: 1 });
 
   // Radio buttons take the arrows in focus mode: the next one is checked.
@@ -294,7 +297,7 @@ stubbedTest(
     stub.down();
     // Say all, not the reading after loading: JAWS doesn't read the page by itself.
     const loaded = await openAndRead(page, speech, recordKeys, keys, `./${PATH}`);
-    expect(loaded).toSay({ words: "The bridge is not reachable, so its settings can't be read." });
+    expect(loaded).toSay(spoken("The bridge is not reachable, so its settings can't be read."));
 
     await tabTo({ recordKeys, walkTo, keys }, { words: 'Try again' });
     stub.up();
