@@ -624,6 +624,7 @@ describe('record', () => {
     });
     expect(recording.text).toBe('Name, edit blank');
     expect(recording.text).toMatch(/Name.*blank/);
+    expect(recording.utterances).toEqual(['Name, edit', 'blank']);
   });
 
   it('waits up to firstWithin for the first speech, then quietFor from it', async () => {
@@ -637,7 +638,7 @@ describe('record', () => {
   it('ends empty after firstWithin when nothing is said', async () => {
     const { clock, sr } = setup();
     const recording = await sr.record(() => undefined);
-    expect(recording).toMatchObject({ entries: [], text: '' });
+    expect(recording).toMatchObject({ entries: [], utterances: [], text: '' });
     expect(clock.now()).toBe(2000);
     const start = clock.now();
     await sr.record(() => undefined, { firstWithin: 300 });

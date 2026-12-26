@@ -7,6 +7,7 @@ The terms these docs use, each with a link to where it is explained.
 | Bridge | This project's program on the Windows VM. It records the speech and offers the HTTP API, the web UI and the Playwright server ([VM setup](vm-setup.md)). |
 | Socket voice | `text-to-socket-engine`, a SAPI 5 voice that produces no audio and sends each phrase to the bridge's TCP port instead ([Socket voice setup](vm-setup.md#socket-voice-setup)). |
 | Speech entry | One phrase the screen reader sent to speech (one SAPI `Speak` call), with its `seq`, text and time ([Data model](http-api.md#data-model)). |
+| Utterance | The text of one speech entry: what the screen reader sent as one piece ([Single utterances](client.md#single-utterances)). |
 | `seq` | The number of an entry. It keeps rising, also across bridge restarts, so it serves as a position in the speech ([Data model](http-api.md#data-model)). |
 | Buffer | The bridge's in-memory list of entries, capped at `buffer.maxEntries`; the oldest are dropped when it is full ([Buffer](speech-capture.md#buffer)). |
 | Truncated | Some of the speech a call asked for is gone: dropped from the full buffer, or from before a restart ([Truncation flows](flows/truncation.md)). |

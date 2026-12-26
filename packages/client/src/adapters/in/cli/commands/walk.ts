@@ -58,7 +58,7 @@ export const walk: Command = {
     try {
       const steps = await walks().walkKeys(key, options);
       report(ctx, steps);
-      out('walk', { walked: true, steps }, stepLines(steps));
+      out('walk', { walked: true, steps: steps.map(stepOutput) }, stepLines(steps));
       return EXIT.ok;
     } catch (error) {
       if (!(error instanceof KeyWalkError)) throw error;
@@ -74,7 +74,7 @@ export const walk: Command = {
             failure,
             press,
             message: reason,
-            steps,
+            steps: steps.map(stepOutput),
             entries,
             ...(cause === undefined ? {} : { cause: cause.output.error }),
           },
@@ -127,6 +127,18 @@ function untilOption({ until, regex, words }: Values): SayPattern | undefined {
 function report({ io }: Context, steps: readonly WalkStep[]): void {
   if (steps.some((step) => step.truncated)) io.stderr(`${NAME}: ${TRUNCATED_WARNING}\n`);
 }
+
+/**
+ * A step as `--json` prints it, field by field: a step has more (`utterances`), and `out` can't tell
+ * (docs/implementation/decisions.md#a-recordings-utterances-are-its-entries-texts-without-extra-whitespace).
+ */
+const stepOutput = ({ text, entries, truncated, startSeq, window }: WalkStep) => ({
+  text,
+  entries,
+  truncated,
+  startSeq,
+  ...(window === undefined ? {} : { window }),
+});
 
 const stepLines = (steps: readonly WalkStep[]) =>
   steps.map((step, i) => `${i + 1}. ${step.text}`).join('\n');

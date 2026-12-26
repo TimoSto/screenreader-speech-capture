@@ -83,6 +83,8 @@ GitHub issues. This file only tracks milestones.
       ([steps in the report](usage/client.md#steps-in-the-report))
 - [x] `gotoAndListen` and `recordNavigation` fixtures: a page load with what is said of it, with times
       of its own per screen reader ([recording a page load](usage/client.md#recording-a-page-load))
+- [x] `utterances` on recordings and walk steps: what was said, utterance by utterance
+      ([single utterances](usage/client.md#single-utterances))
 
 ### M5 Web UI ✅
 

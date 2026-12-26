@@ -6,7 +6,7 @@ import type {
 } from '../ports/in/native-input.js';
 import { KeyWalkError, SpeechTimeoutError } from '../../domain/errors.js';
 import type { FocusedElement, WalkStep } from '../../domain/key-walk.js';
-import type { SpeechEntry } from '../../domain/speech-entry.js';
+import { spokenIn, type SpeechEntry } from '../../domain/speech-entry.js';
 import type { ExpectWalkOptions, WalkStop } from '../ports/in/key-walks.js';
 import { KeyWalkService } from './key-walk-service.js';
 import { FakeClock } from '../../../test/fakes.js';
@@ -45,8 +45,7 @@ const entry = (text: string): SpeechEntry => ({
 /** A press that said `texts`; none: it said nothing. */
 const said = (...texts: string[]): InputRecording => ({
   status: texts.length === 0 ? 'no-speech' : 'silent',
-  entries: texts.map(entry),
-  text: texts.join(' '),
+  ...spokenIn(texts.map(entry)),
   truncated: false,
   startSeq: seq,
 });

@@ -18,6 +18,7 @@ const entry = (seq: number, text: string): SpeechEntry => ({
 const step = (text: string, focused?: WalkStep['focused']): WalkStep => ({
   text,
   entries: [entry(1, text)],
+  utterances: [text],
   truncated: false,
   startSeq: 0,
   ...(focused === undefined ? {} : { focused }),

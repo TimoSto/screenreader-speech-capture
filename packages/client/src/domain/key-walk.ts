@@ -18,6 +18,11 @@ export interface WalkStep {
   /** The texts of `entries` joined with a space; never empty in a step. */
   text: string;
   entries: SpeechEntry[];
+  /**
+   * Where the speech was split: the text of each of `entries`, trimmed and with runs of whitespace
+   * as one space (docs/usage/client.md#single-utterances).
+   */
+  utterances: string[];
   truncated: boolean;
   startSeq: number;
   window?: ForegroundWindow | null | undefined;

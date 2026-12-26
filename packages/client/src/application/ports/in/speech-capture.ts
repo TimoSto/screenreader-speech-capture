@@ -159,6 +159,11 @@ export interface Recording<T> {
   result: T;
   /** Speech spoken while `fn` ran and until silence, oldest first. Empty: nothing was said. */
   entries: SpeechEntry[];
+  /**
+   * Where the speech was split: the text of each of `entries`, trimmed and with runs of whitespace
+   * as one space (docs/usage/client.md#single-utterances). Empty: nothing was said.
+   */
+  utterances: string[];
   /** The texts of `entries` joined with a space, for assertions. Empty: nothing was said. */
   text: string;
   /**

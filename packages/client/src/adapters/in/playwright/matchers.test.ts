@@ -1,7 +1,7 @@
 import { expect as playwrightExpect } from '@playwright/test';
 import { describe, expect, it } from 'vitest';
 import type { InputRecording } from '../../../application/ports/in/native-input.js';
-import type { SpeechEntry } from '../../../domain/speech-entry.js';
+import { spokenIn, type SpeechEntry } from '../../../domain/speech-entry.js';
 import { describeKeys, rememberSaid, speechMatchers } from './matchers.js';
 
 const speechExpect = playwrightExpect.extend(speechMatchers);
@@ -21,8 +21,7 @@ const entry = (text: string): SpeechEntry => ({
 
 const said = (...texts: string[]): InputRecording => ({
   status: texts.length === 0 ? 'no-speech' : 'silent',
-  entries: texts.map(entry),
-  text: texts.join(' '),
+  ...spokenIn(texts.map(entry)),
   truncated: false,
   startSeq: 0,
 });

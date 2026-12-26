@@ -91,9 +91,6 @@ export interface Section {
 /** The body of a test of `test` (harness/fixtures.ts). */
 type TestBody = Parameters<typeof test>[2];
 
-const texts = (recording: { entries: readonly { text: string }[] }) =>
-  recording.entries.map((entry) => entry.text);
-
 // NVDA says a landmark's name before its role (default settings, recorded on the VM). That order is
 // what `startsWith` relies on; the role words themselves are never asserted (e2e/README.md#rules).
 // `expectWalk` matches the whole speech of a press (its utterances joined), so `^` holds when the
@@ -117,10 +114,10 @@ export function announcesTitle({ path, name }: PageStructure): TestBody {
 
     const loaded = await openAndListen(page, speech, path);
     await expect(page).toHaveTitle(`${name} · Screenreader Speech Capture`);
-    expect(texts(loaded), 'said on load').toContainEqual(title);
+    expect(loaded.utterances, 'said on load').toContainEqual(title);
 
     const read = await recordKeys(keys.readTitle);
-    expect(texts(read), 'said for Insert+T').toContainEqual(title);
+    expect(read.utterances, 'said for Insert+T').toContainEqual(title);
   };
 }
 
@@ -276,8 +273,8 @@ const asListed = (name: string): string =>
  */
 const LIST_ITEM = /^\s*(.*?)\s+(\d+) of (\d+)\s+level \d+\s*$/;
 
-function listItem(step: { entries: readonly { text: string }[] }) {
-  const said = step.entries.at(-1)?.text ?? '';
+function listItem(step: { utterances: readonly string[] }) {
+  const said = step.utterances.at(-1) ?? '';
   const item = LIST_ITEM.exec(said);
   expect(item, `an item of the list: "${said}"`).not.toBeNull();
   const [name = '', ...states] = item![1]!.split(';').map((part) => part.trim());
@@ -336,7 +333,7 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
         ['links', keys.listLinks, elements.links],
         ['buttons', keys.listButtons, elements.buttons],
       ] as const) {
-        const expectItem = (index: number, step: { entries: readonly { text: string }[] }) => {
+        const expectItem = (index: number, step: { utterances: readonly string[] }) => {
           const item = listItem(step);
           const want = listed[index]!;
           expect(item.name, `${kind} ${index + 1}`).toBe(asListed(want.name));
@@ -351,7 +348,7 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
         const entered = await recordKeys(pageKeys.tab, dialog);
         if (listed.length === 0) {
           expect(
-            entered.entries.map((entry) => entry.text).filter((text) => LIST_ITEM.test(text)),
+            entered.utterances.filter((text) => LIST_ITEM.test(text)),
             `no ${kind}`,
           ).toEqual([]);
         } else expectItem(0, entered);
@@ -402,7 +399,7 @@ async function listsInJaws(
     const opened = await recordKeys(key, dialog);
     try {
       // What is said on the way: the dialog and its first item, then each press of Down.
-      const said = [texts(opened).join(' ')];
+      const said = [opened.text];
       let found = 0;
       const take = () => {
         while (found < listed.length && hasName(said.at(-1)!, listed[found]!.name)) found++;
@@ -414,7 +411,7 @@ async function listsInJaws(
         press < (exact ? listed.length - 1 : 40) && found < listed.length;
         press++
       ) {
-        said.push(texts(await recordKeys(pageKeys.down, dialog)).join(' '));
+        said.push((await recordKeys(pageKeys.down, dialog)).text);
         take();
       }
       expect(
@@ -423,8 +420,8 @@ async function listsInJaws(
       ).toBe(listed.length);
       if (exact) {
         // Past the last link: silence, or the last link again, but no other.
-        const beyond = texts(await recordKeys(pageKeys.down, dialog)).filter(
-          (text) => text.trim() !== '' && !hasName(text, listed.at(-1)!.name),
+        const beyond = (await recordKeys(pageKeys.down, dialog)).utterances.filter(
+          (text) => text !== '' && !hasName(text, listed.at(-1)!.name),
         );
         expect(beyond, `nothing after the last link`).toEqual([]);
       }
@@ -450,7 +447,7 @@ async function sayAll({
   // Like the reading after loading: it pauses between elements and takes long on a long page.
   const read = await recordKeys(keys.sayAll, { ...PAGE_LOAD, timeout: 60_000 });
   expect(read.truncated, 'speech is missing from the recording').toBe(false);
-  return texts(read);
+  return read.utterances;
 }
 
 /**
