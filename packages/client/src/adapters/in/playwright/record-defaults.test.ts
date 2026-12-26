@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withRecordDefaults } from './record-defaults.js';
+import { pageLoadTimes, withRecordDefaults } from './record-defaults.js';
 
 describe('withRecordDefaults', () => {
   it('fills in what the call leaves out', () => {
@@ -22,5 +22,12 @@ describe('withRecordDefaults', () => {
       mark: false,
       settle: 200,
     });
+  });
+});
+
+describe('pageLoadTimes', () => {
+  it('waits longer for JAWS, past its second page summary', () => {
+    expect(pageLoadTimes('nvda')).toEqual({ firstWithin: 5000, quietFor: 3000, timeout: 45_000 });
+    expect(pageLoadTimes('jaws')).toEqual({ firstWithin: 5000, quietFor: 4500, timeout: 45_000 });
   });
 });

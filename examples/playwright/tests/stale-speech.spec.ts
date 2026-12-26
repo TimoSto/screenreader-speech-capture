@@ -19,10 +19,6 @@ const html = `<!doctype html>
 // A data: URL, not `setContent`: a page without a URL is gone after a reload (about:blank).
 const pageUrl = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 
-// The screen reader reads a page after it has loaded, with pauses: recorded as a step of its own,
-// so that speech can't satisfy a later assertion.
-const loadOptions = { firstWithin: 5000, quietFor: 3000, timeout: 45_000 };
-
 test('the speech of focusing the window is not left for the test', async ({
   page,
   screenReader: { speech },
@@ -38,9 +34,10 @@ test('the speech of focusing the window is not left for the test', async ({
 
 test('the speech recordKeys returned does not satisfy a later wait', async ({
   page,
-  screenReader: { speech, recordKeys },
+  screenReader: { speech, recordKeys, gotoAndListen },
 }) => {
-  await speech.record(() => page.goto(pageUrl), loadOptions);
+  // The screen reader reads the page after it has loaded: a step of its own.
+  await gotoAndListen(pageUrl);
   // Browse mode: to the top of the page, then H to the heading.
   await recordKeys('Control+Home');
   const heading = await recordKeys('h');

@@ -4,7 +4,10 @@
 // the browser. A line marked `// step:<name>` is where the test expects a step's location.
 import { expect, mergeTests, test as base, type Page } from '@playwright/test';
 import { speechCaptureTest } from '../../src/adapters/in/playwright/fixture.js';
+import { speechMatchers } from '../../src/adapters/in/playwright/matchers.js';
 import { createKeyWalks, createTestSessions } from '../../src/main.js';
+
+const speechExpect = expect.extend(speechMatchers);
 
 /** The options each recording call got, in order. */
 const calls: { call: string; options: Record<string, unknown> }[] = [];
@@ -12,6 +15,9 @@ const calls: { call: string; options: Record<string, unknown> }[] = [];
 /** What the presses of `Tab` say, one after another; `boom` fails. */
 const tabs = ['Name, edit', 'Save, button', 'Cancel, button'];
 let tab = 0;
+
+/** What an action returns for the fake `record` to hear nothing. */
+const SILENT = 'silent';
 
 function recording(text: string) {
   return {
@@ -29,10 +35,10 @@ const client = {
   endSession: () => Promise.resolve(true),
   sessions: () => Promise.resolve({ sessions: [], current: undefined }),
   getSpeech: () => Promise.resolve({ entries: [], truncated: false, hasMore: false }),
-  record: async (action: () => Promise<void>, options: Record<string, unknown> = {}) => {
+  record: async (action: () => unknown, options: Record<string, unknown> = {}) => {
     calls.push({ call: 'record', options });
-    await action();
-    return { entries: [], text: '', truncated: false };
+    const result = await action();
+    return { result, entries: [], text: result === SILENT ? '' : 'Page read', truncated: false };
   },
   recordKeys: (keys: string, options: Record<string, unknown> = {}) => {
     calls.push({ call: 'recordKeys', options });
@@ -63,6 +69,9 @@ function fakePage(name: string) {
   const page = {
     closed: false,
     isClosed: () => page.closed,
+    /** Answers with the page and the URL; `down` fails. */
+    goto: (url: string) =>
+      url === 'down' ? Promise.reject(new Error('net::ERR')) : Promise.resolve(`${name}: ${url}`),
     locator: () => ({
       last: () => ({
         count: () => Promise.resolve(1),
@@ -117,11 +126,102 @@ test('a press that throws', async ({ screenReader: { recordKeys } }) => {
   await recordKeys('boom'); // step:failedPress
 });
 
+test('page loads', async ({ page: _page, screenReader: { gotoAndListen, recordNavigation } }) => {
+  await gotoAndListen('/form'); // step:goto
+  await gotoAndListen();
+  await gotoAndListen(`data:text/html,${'x'.repeat(200)}`);
+  await recordNavigation(() => {}); // step:navigation
+});
+
+test('a page that fails to load', async ({ page: _page, screenReader: { gotoAndListen } }) => {
+  test.fail();
+  await gotoAndListen('down'); // step:failedGoto
+});
+
+test('a navigation that throws', async ({ screenReader: { recordNavigation } }) => {
+  test.fail();
+  await recordNavigation(() => Promise.reject(new Error('no link'))); // step:failedNavigation
+});
+
+test('what a page load returns', async ({ page: _page, screenReader }) => {
+  const { gotoAndListen, recordNavigation, setFocus } = screenReader;
+  const popup = fakePage('popup');
+  const other = fakePage('other') as unknown as Page;
+  expect(await gotoAndListen('/form')).toMatchObject({
+    result: 'test page: /form',
+    text: 'Page read',
+  });
+  expect((await gotoAndListen()).result).toBe('test page: ');
+  expect((await gotoAndListen('/x', { page: other })).result).toBe('other: /x');
+  await setFocus(popup as unknown as Page);
+  expect((await gotoAndListen('/x')).result).toBe('popup: /x');
+  popup.closed = true;
+  expect((await gotoAndListen('/x')).result).toBe('test page: /x');
+  expect((await recordNavigation(() => 7)).result).toBe(7);
+});
+
+test('a page load that says nothing', async ({ screenReader: { recordNavigation } }) => {
+  const loaded = await recordNavigation(() => SILENT);
+  expect(() => speechExpect(loaded).toSay('Form')).toThrow(
+    'the navigation said nothing within 5000 ms',
+  );
+});
+
+test('a page load without a page', async ({ screenReader: { gotoAndListen } }) => {
+  test.fail();
+  await gotoAndListen('/form'); // step:noPage
+});
+
+test.describe('in a hook', () => {
+  // Playwright sets `page` up only for the test, after a hook that doesn't ask for it.
+  let failure: unknown;
+  test.beforeEach(async ({ screenReader }) => {
+    failure = await screenReader.gotoAndListen('/form').catch((error: unknown) => error);
+  });
+  test('a hook without `page`', ({ page: _page }) => {
+    expect(String(failure)).toContain('ask for `page` in the test, hook or fixture that calls it');
+  });
+});
+
+test('without `page` there is nothing to open', async ({ screenReader }) => {
+  await expect(screenReader.gotoAndListen('/form')).rejects.toThrow('has no page');
+});
+
+for (const [name, quietFor] of [
+  ['nvda', 3000],
+  ['jaws', 4500],
+] as const) {
+  test.describe(`page load times with ${name}`, () => {
+    // The defaults of key presses must not shorten a page load.
+    test.use({
+      speechCaptureScreenReader: name,
+      speechCaptureRecordDefaults: { firstWithin: 100, quietFor: 100 },
+    });
+    test(`times of ${name}`, async ({ page, screenReader }) => {
+      const { gotoAndListen, recordNavigation } = screenReader;
+      await gotoAndListen('/form');
+      await recordNavigation(() => {});
+      await gotoAndListen('/form', { page, timeout: 60_000, quietFor: undefined });
+      await recordNavigation(() => {}, { quietFor: 1000 });
+      const times = { firstWithin: 5000, quietFor, timeout: 45_000 };
+      expect(calls.map((call) => call.options)).toEqual([
+        times,
+        times,
+        { ...times, timeout: 60_000 },
+        { ...times, quietFor: 1000 },
+      ]);
+    });
+  });
+}
+
 test.describe('without steps', () => {
   test.use({ speechCaptureSteps: false });
 
-  test('no steps', async ({ page: _page, screenReader: { recordKeys, walkTo, setFocus } }) => {
+  test('no steps', async ({ page: _page, screenReader }) => {
+    const { recordKeys, walkTo, setFocus, gotoAndListen, recordNavigation } = screenReader;
     await setFocus();
+    await gotoAndListen('/form');
+    await recordNavigation(() => {});
     await recordKeys('h');
     await walkTo('Tab', 'Save');
   });

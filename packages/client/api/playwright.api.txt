@@ -86,11 +86,13 @@ export type SayPattern
 export interface ScreenReader
   click: (point: ScreenPoint, options?: ClickOptions) => Promise<InputResult>
   expectWalk: (key: string, stops: readonly WalkStop[], options?: ExpectWalkOptions & OnPage) => Promise<WalkStep[]>
+  gotoAndListen: (url?: string, options?: RecordOptions & OnPage) => Promise<Recording<Response | null>>
   pressKeys: (keys: string | readonly string[], options?: PressKeysOptions) => Promise<InputResult>
   readonly keys: ScreenReaderKeys
   readonly speech: TestSpeech
   recordClick: (point: ScreenPoint, options?: ClickOptions & InputRecordOptions) => Promise<InputRecording>
   recordKeys: (keys: string | readonly string[], options?: PressKeysOptions & InputRecordOptions) => Promise<InputRecording>
+  recordNavigation: <T>(action: () => T | Promise<T>, options?: RecordOptions) => Promise<Recording<T>>
   sayAtFocus: (say: SayPattern | readonly SayPattern[], options?: SayAtFocusOptions) => Promise<InputRecording>
   setFocus: (target?: Page) => Promise<void>
   walkKeys: (key: string, options: WalkKeysOptions & OnPage) => Promise<WalkStep[]>

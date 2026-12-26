@@ -35,6 +35,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [A walk's `until` follows the rules of `say`](#a-walks-until-follows-the-rules-of-say) ([#730](https://github.com/TimoSto/screenreader-speech-capture/issues/730))
 - [The fixture's steps point at the test's line](#the-fixtures-steps-point-at-the-tests-line) ([#731](https://github.com/TimoSto/screenreader-speech-capture/issues/731))
 - [The fixture hides its internals by type only](#the-fixture-hides-its-internals-by-type-only) ([#733](https://github.com/TimoSto/screenreader-speech-capture/issues/733))
+- [Page loads have functions and times of their own](#page-loads-have-functions-and-times-of-their-own) ([#733](https://github.com/TimoSto/screenreader-speech-capture/issues/733))
 - [One screenReader fixture that does not depend on page](#one-screenreader-fixture-that-does-not-depend-on-page) ([#981](https://github.com/TimoSto/screenreader-speech-capture/issues/981))
 - [The CLI says `--expect`, the library `expectedTarget`](#the-cli-says---expect-the-library-expectedtarget) ([#981](https://github.com/TimoSto/screenreader-speech-capture/issues/981))
 - [`seq` keeps rising across restarts](#seq-keeps-rising-across-restarts) ([#101](https://github.com/TimoSto/screenreader-speech-capture/pull/101), [#329](https://github.com/TimoSto/screenreader-speech-capture/pull/329))
@@ -1739,7 +1740,8 @@ and reacts to, so the test presses it with `recordKeys` where a reader sees it.
 
 ## The fixture's steps point at the test's line
 
-`recordKeys`, `recordClick`, the walks and `setFocus` are boxed `test.step`s (#731), so the report
+`recordKeys`, `recordClick`, `gotoAndListen`, `recordNavigation`, the walks and `setFocus` are boxed
+`test.step`s (#731), so the report
 shows each press and a failure points at the test, not into the fixture. Playwright fixes a step's
 title when it starts, so what a press said can't be in it. It is an empty step inside instead,
 which the HTML report, the trace and UI mode all show. An attachment would only appear when the
@@ -1763,6 +1765,23 @@ no `startSession`, `endSession`, `clear` or `deleteSession` (#733): they would e
 session the fixture keeps for the test. The runtime is unchanged. This is about what autocomplete
 offers and what counts as public; wrappers or renamed fixtures would add code and no protection, as
 a test can make a `SpeechCaptureClient` of its own anyway.
+
+## Page loads have functions and times of their own
+
+`gotoAndListen(url?)` and `recordNavigation(action)` replace the `PAGE_LOAD` preset every suite wrote
+by hand (#733).
+
+- **Two functions.** Most tests open a URL, but some wait for more than `goto` or load the page with a
+  key, which only an action can express. `gotoAndListen` takes no `goto` options: its `timeout` would mean
+  two things.
+- **`gotoAndListen` uses the current page of the walks**, with the same `{ page }`, so `screenReader`
+  still doesn't depend on `page`. `recordNavigation` takes no page: its action already has one.
+- **The times are built in, per screen reader**, because JAWS needs a longer pause. They don't come from
+  `speechCaptureRecordDefaults`, which holds the times of a key press: its pause would cut off the
+  reading. An option for them is planned
+  ([#1066](https://github.com/TimoSto/screenreader-speech-capture/issues/1066)); until then a call passes its own.
+- **Silence is no error**, as with `speech.record`: whether a page has to say something is the test's
+  to decide.
 
 ## One screenReader fixture that does not depend on page
 

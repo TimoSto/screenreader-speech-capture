@@ -1,4 +1,5 @@
 import type { InputRecordOptions } from '../../../application/ports/in/native-input.js';
+import type { ScreenReaderName } from './screen-reader-keys.js';
 
 /**
  * The fixture option `speechCaptureRecordDefaults` (docs/usage/client.md#default-timings): the
@@ -19,4 +20,18 @@ export function withRecordDefaults<O extends InputRecordOptions>(
     if (options[name] === undefined && defaults[name] !== undefined) filled[name] = defaults[name];
   }
   return { ...options, ...filled };
+}
+
+/**
+ * The times of a page load (`gotoAndListen`, `recordNavigation`;
+ * docs/usage/client.md#recording-a-page-load): the screen reader starts later than after a key and
+ * reads the whole page, with pauses. JAWS says its page summary again up to 3.1 s after the first
+ * (docs/usage/nvda-and-jaws.md#after-a-page-loads), so its pause has to be longer than that.
+ */
+export function pageLoadTimes(screenReader: ScreenReaderName): RecordDefaults {
+  return {
+    firstWithin: 5000,
+    quietFor: screenReader === 'jaws' ? 4500 : 3000,
+    timeout: 45_000,
+  };
 }

@@ -5,10 +5,17 @@ import { fileURLToPath } from 'node:url';
 import type { ScreenPoint } from '../../../domain/native-input.js';
 import { describePattern, isSayPattern, type SayPattern } from '../../../domain/say-pattern.js';
 
-/** The longest speech a step title quotes; the rest is cut to `…`. */
+/** The longest speech or URL a step title quotes; the rest is cut to `…`. */
 export const SAID_TITLE_MAX = 120;
 
 export const FOCUS_TITLE = 'focus the browser window';
+
+export const NAVIGATION_TITLE = 'record the navigation';
+
+/** `open /form`, `open the base URL`; a long URL (`data:`) is cut like speech. */
+export function gotoTitle(url: string): string {
+  return `open ${url === '' ? 'the base URL' : cutText(url)}`;
+}
 
 /** `press Tab` or `press h, h`. */
 export function pressTitle(keys: string | readonly string[]): string {
@@ -72,8 +79,11 @@ export function expectWalkTitle(
 /** `→ "Save, button"`, cut after {@link SAID_TITLE_MAX} characters; `→ nothing said`. */
 export function saidTitle(text: string): string {
   if (text === '') return '→ nothing said';
-  const cut = text.length > SAID_TITLE_MAX ? `${text.slice(0, SAID_TITLE_MAX)}…` : text;
-  return `→ ${JSON.stringify(cut)}`;
+  return `→ ${JSON.stringify(cutText(text))}`;
+}
+
+function cutText(text: string): string {
+  return text.length > SAID_TITLE_MAX ? `${text.slice(0, SAID_TITLE_MAX)}…` : text;
 }
 
 function plural(n: number, one: string, many: string): string {

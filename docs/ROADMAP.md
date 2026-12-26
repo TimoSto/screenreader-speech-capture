@@ -81,6 +81,8 @@ GitHub issues. This file only tracks milestones.
       with what was said (`speechCaptureSteps`), default timings (`speechCaptureRecordDefaults`) and
       exported helper types (`ScreenReader`, `SpeechRecorder`)
       ([steps in the report](usage/client.md#steps-in-the-report))
+- [x] `gotoAndListen` and `recordNavigation` fixtures: a page load with what is said of it, with times
+      of its own per screen reader ([recording a page load](usage/client.md#recording-a-page-load))
 
 ### M5 Web UI ✅
 

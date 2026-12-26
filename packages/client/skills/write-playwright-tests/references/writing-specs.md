@@ -21,6 +21,7 @@
 | `h`, `d`, `k`, `b`, `1`–`6` | `walkTo(keys.nextHeading, …)`, `nextLandmark`, `nextLink`, `nextButton`, `nextHeadingAt(2)` |
 | A few `Tab` stops whose order matters | `expectWalk('Tab', [{ say, sayNot, check }, …])`, with the stops from the design; a stop's `key` for an `Enter` or `Shift+Tab` in between |
 | `Enter`, `Space`, `Escape`, arrows | `recordKeys('Enter')`, never `click()` or `page.keyboard`: the test is about the keyboard, and Playwright's keys don't reach the screen reader |
+| `Enter` on a link that opens another page | `recordNavigation(() => pressKeys('Enter'))`, which has the times of a page load |
 | Typing into a field | reach it by key, then `speech.record(() => field.fill('…'))` |
 | Wait for a late message | `speech.record(async () => { await recordKeys('Enter'); await expect(message).toBeVisible(); }, ANNOUNCEMENT)` |
 | "Nothing is said" | first wait until the page shows the change, then expect `(await speech.record(() => {}, { firstWithin: 3000 })).text` to be `''` |

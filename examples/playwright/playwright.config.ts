@@ -15,6 +15,8 @@ export default defineConfig<SpeechCaptureOptions & SpeechCaptureWorkerOptions>({
   testDir: 'tests',
   // One screen reader, one foreground window: tests must run one after the other.
   workers: 1,
+  // Reading a loaded page aloud can take longer than Playwright's default of 30 s for a test.
+  timeout: 90_000,
   use: {
     // The bridge on the VM. Default: SR_SPEECH_URL, the stored URL, then http://localhost:5151.
     speechCaptureUrl: process.env['SR_SPEECH_URL'],

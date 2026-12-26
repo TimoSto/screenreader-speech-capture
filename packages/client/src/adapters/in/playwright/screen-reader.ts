@@ -15,7 +15,7 @@ import type {
   NativeInput,
   PressKeysOptions,
 } from '../../../application/ports/in/native-input.js';
-import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
+import type { RecordOptions, SpeechCapture } from '../../../application/ports/in/speech-capture.js';
 import type { WalkStep } from '../../../domain/key-walk.js';
 import type { ScreenPoint } from '../../../domain/native-input.js';
 import type { SayPattern } from '../../../domain/say-pattern.js';
@@ -23,12 +23,14 @@ import type { ScreenReader } from './fixture.js';
 import { readFocused } from './focused-element.js';
 import { keyGuard } from './key-guard.js';
 import { describeKeys, rememberSaid } from './matchers.js';
-import { withRecordDefaults, type RecordDefaults } from './record-defaults.js';
+import { pageLoadTimes, withRecordDefaults, type RecordDefaults } from './record-defaults.js';
 import { checkScreenReaderName, keysFor, type ScreenReaderName } from './screen-reader-keys.js';
 import {
   clickTitle,
   expectWalkTitle,
   FOCUS_TITLE,
+  gotoTitle,
+  NAVIGATION_TITLE,
   pressTitle,
   saidTitle,
   sayAtFocusTitle,
@@ -87,6 +89,17 @@ export function createScreenReader(deps: ScreenReaderDeps): ScreenReader {
     return said;
   };
 
+  /** `gotoAndListen` and `recordNavigation` without their step; `name` is for the matchers. */
+  const load = async <T>(name: string, action: () => T | Promise<T>, options?: RecordOptions) => {
+    const times = withRecordDefaults<RecordOptions>(
+      options ?? {},
+      pageLoadTimes(checkScreenReaderName(deps.screenReader)),
+    );
+    const said = await client.record(action, times);
+    rememberSaid(said, name, times.firstWithin);
+    return said;
+  };
+
   // Each function below that a test calls calls `base.step` itself, without a helper in between:
   // a boxed step's errors take their stack from the frame right below the `test.step` call, so a
   // helper would point them into this file instead of the test. Steps inside them (a walk's
@@ -120,6 +133,33 @@ export function createScreenReader(deps: ScreenReaderDeps): ScreenReader {
       if (!steps) return record();
       const at = stepAt(new Error());
       return await base.step(clickTitle(point), () => withSaid(record(), at), { box: true, ...at });
+    },
+
+    gotoAndListen: async (url = '', { page, ...options } = {}) => {
+      const title = gotoTitle(url);
+      // The page is looked up inside the step, so a missing one is an error at the test's line too.
+      const open = async () => {
+        const on = page ?? currentPage();
+        if (on === undefined) {
+          throw new Error(
+            'screenReader.gotoAndListen() has no page: ask for `page` in the test, hook or fixture that calls it, or pass `{ page }`',
+          );
+        }
+        return load(`\`${title}\``, () => on.goto(url), options);
+      };
+      if (!steps) return open();
+      const at = stepAt(new Error());
+      return await base.step(title, () => withSaid(open(), at), { box: true, ...at });
+    },
+
+    recordNavigation: async <T>(action: () => T | Promise<T>, options?: RecordOptions) => {
+      const navigate = () => load('the navigation', action, options);
+      if (!steps) return navigate();
+      const at = stepAt(new Error());
+      return await base.step(NAVIGATION_TITLE, () => withSaid(navigate(), at), {
+        box: true,
+        ...at,
+      });
     },
 
     walkKeys: async (key, { page, ...options }) => {
