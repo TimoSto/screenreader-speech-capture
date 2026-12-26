@@ -1,6 +1,6 @@
 import { API_LIMITS, errorMessage, toError } from '@screenreader-speech-capture/shared/rules';
 import { AppError } from '../../domain/errors.js';
-import type { KeyChord, KeyName } from '../../domain/key-chord.js';
+import { type KeyChord, type KeyName, isModifierKey } from '../../domain/key-chord.js';
 import {
   type FocusTarget,
   type ForegroundWindow,
@@ -50,17 +50,19 @@ interface NativeInputServiceDeps {
 const { delayMs } = API_LIMITS.input;
 
 /**
- * How long a chord's modifiers stay down after its key, as a real key press holds them. In browse
- * mode NVDA catches `Tab` and sends it on to the browser a moment later; released at once, the
- * `Shift` of `Shift+Tab` was at times up by then, and the browser got a `Tab` (#689).
+ * How long a chord's modifiers stay down after its key. In browse mode NVDA catches `Tab` and sends
+ * it on to the browser a moment later, on a busy machine after more than 150 ms. If the `Shift` of
+ * `Shift+Tab` is released before that, the browser mostly gets a plain `Tab` (#689, #1014;
+ * docs/implementation/decisions.md#modifiers-are-held-for-250-ms).
  */
-export const MODIFIER_HOLD_MS = 100;
+export const MODIFIER_HOLD_MS = 250;
 
 /**
- * How long after a chord's modifiers are released they are released once more. While NVDA sends a
- * key on to the browser it ignores injected keys, for about 20 ms: a release in that time is lost on
- * it, and it takes every later key as if the modifier were held (#1014). Longer than that time, so
- * that it can't swallow both (docs/implementation/decisions.md#modifiers-are-released-twice).
+ * How long after a chord's modifiers are released, or one pressed on its own, they are released once
+ * more. While NVDA sends a key on to the browser it ignores injected keys, for about 20 ms: a release
+ * in that time is lost on it, and it takes every later key as if the modifier were held (#1014).
+ * Longer than that time, so that it hardly ever swallows both
+ * (docs/implementation/decisions.md#modifiers-are-released-twice).
  */
 export const MODIFIER_RERELEASE_MS = 50;
 
@@ -265,27 +267,29 @@ export class NativeInputService implements SendNativeInput, HookedNativeInput {
       if (held.length > 0) await this.#deps.clock.sleep(MODIFIER_HOLD_MS);
     } catch (error) {
       // The chord's own error is the one to report: `release` logs its failures.
-      await this.#release(held);
+      await this.#release(held, key);
       throw error;
     }
-    const failed = await this.#release(held);
+    const failed = await this.#release(held, key);
     if (failed !== undefined) throw failed;
   }
 
   /**
-   * Releases the held keys, and once more after {@link MODIFIER_RERELEASE_MS}. Resolves with the
-   * first failure of the first release, `undefined` if all were released. The second is only a
-   * safeguard: its failures are logged and don't fail a chord that was sent.
+   * Releases the held keys, and once more after {@link MODIFIER_RERELEASE_MS}. The chord's own key,
+   * which its tap released, joins the second release if it is a modifier (`Shift` on its own).
+   * Resolves with the first failure of the first release, `undefined` if all were released. The
+   * second is only a safeguard: its failures are logged and don't fail a chord that was sent.
    */
-  async #release(held: readonly KeyName[]): Promise<Error | undefined> {
-    if (held.length === 0) return undefined;
+  async #release(held: readonly KeyName[], key: KeyName): Promise<Error | undefined> {
+    const again = isModifierKey(key) ? [...held, key] : held;
+    if (again.length === 0) return undefined;
     const { clock, logger } = this.#deps;
     const failed = await this.#keysUp(held, (key, { message }) =>
       logger.error(`${key} could not be released, it may still be held down (${message})`),
     );
     // No signal, as for the hold. In the queue, so it can't release a later chord's modifier.
     await clock.sleep(MODIFIER_RERELEASE_MS);
-    await this.#keysUp(held, (key, { message }) =>
+    await this.#keysUp(again, (key, { message }) =>
       logger.warn(`${key} could not be released a second time (${message})`),
     );
     return failed;
