@@ -96,8 +96,9 @@ someone listen to it, best someone who uses a screen reader every day, to find o
 - what neither a test nor an agent noticed
 
 A passing speech test means that the expected words were sent to the speech output, not that the page
-is accessible or conforms to WCAG. A failing one is a reason to investigate, not proof of a WCAG
-failure: the cause can be the page, the browser, the screen reader or the setup.
+is accessible or conforms to the
+[Web Content Accessibility Guidelines (WCAG)](https://www.w3.org/TR/WCAG22/). A failing one is a reason
+to investigate, not proof of a WCAG failure: the cause can be the page, the browser, the screen reader or the setup.
 
 ### Which WCAG criteria it helps to evaluate
 
@@ -218,6 +219,9 @@ On the remote machine or in CI, everything connects to the bridge:
 
 ## Requirements
 
+**Use an isolated test machine:** there is no authentication, and anyone who can reach the bridge's port
+can control the machine's desktop ([Security](docs/usage/security.md)).
+
 - **The screen reader's machine:** Windows 10 or 11 (usually a VM) with
   [NVDA](https://www.nvaccess.org/download/) (free) or JAWS, Node.js ≥ 24.13.1 and an interactive,
   unlocked desktop session. You need administrator rights to register the voice and open the
@@ -244,15 +248,18 @@ nothing else; tests and agents usually run on a second machine (any OS).
    node -v   # v24.13.1 or newer
    ```
 
-2. **Run the setup script:** Use the [automated setup script](docs/usage/vm-setup.md#setup-script) to register the `sscEnglish` and `sscGerman` socket voices, configure the firewall for port `5151`, and install the bridge.
+2. **Run the setup script:** Use the [automated setup script](docs/usage/vm-setup.md#setup-script) to register the `sscEnglish` and `sscGerman` socket voices and install the bridge. It asks for the address or subnet of the machine that runs your tests or agents, and adds a firewall rule that opens port `5151` to that address or subnet only. If you leave it empty, it adds no rule; you can run the script again later to add one. Existing firewall rules stay as they are.
 
-3. Install NVDA or JAWS and select the socket voice: NVDA lists it as
+3. Install NVDA or JAWS. **The screen reader goes silent** once you select the socket voice: this voice
+   produces no audio. If you rely on speech on this machine,
+   [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice), and read how to
+   [get an audible voice back](docs/usage/vm-setup.md#getting-an-audible-voice-back).
+
+   Then select the socket voice: NVDA lists it as
    **"Text To Socket 127.0.0.1:4449 (English)"** or **"… (German)"**, JAWS as **`sscEnglish`** or
    **`sscGerman`**
    ([names](docs/usage/vm-setup.md#voice-names-in-nvda-and-jaws),
-   [steps](docs/usage/vm-setup.md#screen-reader-setup)). **The screen reader goes silent**: this
-   voice produces no audio. On a machine where you rely on speech,
-   [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice).
+   [steps](docs/usage/vm-setup.md#screen-reader-setup)).
 4. Press `Insert+T` (the screen reader reads the window title) and watch the text arrive in the web
    UI at <http://localhost:5151/ui/> (also reachable under the VM's IP address). 
 
@@ -474,6 +481,9 @@ Everyone is welcome to contribute: see [CONTRIBUTING.md](CONTRIBUTING.md).
 There is **no authentication**. Anyone who can reach the ports can read the speech, control the
 desktop and effectively run programs on the machine where the bridge runs. Use it only on isolated test VMs or networks
 ([details](docs/usage/security.md)).
+
+Found a vulnerability? Please don't open a public issue: the [security policy](SECURITY.md) says how to
+report it privately.
 
 ## Credits
 
