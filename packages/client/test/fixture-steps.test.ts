@@ -103,6 +103,40 @@ describe('the fixture in a Playwright run', () => {
     expect(press.errorsAt).toEqual([marked('failedPress')]);
   });
 
+  it('shows a page load as a step, at the line of the test, also when it fails', () => {
+    const loads = test('page loads');
+    expect(loads.status, output).toBe('passed');
+    expect(titles(loads.steps)).toEqual([
+      'open /form',
+      '  → "Page read"',
+      'open the base URL',
+      '  → "Page read"',
+      `open data:text/html,${'x'.repeat(105)}…`,
+      '  → "Page read"',
+      'record the navigation',
+      '  → "Page read"',
+    ]);
+    expect(loads.steps[0]!.at).toBe(marked('goto'));
+    expect(loads.steps[0]!.steps[0]!.at).toBe(marked('goto'));
+    expect(loads.steps[3]!.at).toBe(marked('navigation'));
+    expect(test('a page that fails to load').errorsAt).toEqual([marked('failedGoto')]);
+    expect(test('a page load without a page').errorsAt).toEqual([marked('noPage')]);
+    expect(test('a navigation that throws').errorsAt).toEqual([marked('failedNavigation')]);
+  });
+
+  it('records page loads on the current page, with times of their own', () => {
+    for (const title of [
+      'what a page load returns',
+      'a page load that says nothing',
+      'without `page` there is nothing to open',
+      'a hook without `page`',
+      'times of nvda',
+      'times of jaws',
+    ]) {
+      expect(test(title).status, output).toBe('passed');
+    }
+  });
+
   it('shows no steps with speechCaptureSteps: false', () => {
     expect(test('no steps').status, output).toBe('passed');
     expect(test('no steps').steps).toEqual([]);

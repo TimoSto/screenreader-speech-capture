@@ -14,7 +14,7 @@ The terms these docs use, each with a link to where it is explained.
 | Run label | A `run` name that groups the sessions of one test run ([Run label](client.md#run-label)). |
 | Marker | An entry you insert yourself (`mark('step-2')`), to read or wait from that point later with `since` ([Functions](client-api.md#functions)). |
 | Cursor | A client's read position: the `seq` of the last entry it consumed. Waits and reads start after it ([The cursor](client.md#the-cursor)). |
-| Recording | The speech one step caused, from `record`, `recordKeys`, `recordClick` or the CLI's `--capture` ([Which call to use](client.md#which-call-to-use)). |
+| Recording | The speech one step caused, from `record`, `recordKeys`, `recordClick`, `gotoAndListen`, `recordNavigation` or the CLI's `--capture` ([Which call to use](client.md#which-call-to-use)). |
 | Native input | Real OS key presses and clicks on the VM, which the screen reader sees, unlike Playwright's input ([Native input](native-input.md)). |
 | Foreground window | The window that gets the keys. The screen reader reads it, so the test browser must be in front ([Bringing the browser to the front](native-input.md#bringing-the-browser-to-the-front)). |
 | Browse mode / focus mode | The screen reader's two ways to handle a web page: its own cursor and letter commands, or keys going to the page (JAWS: virtual cursor / forms mode) ([Writing robust tests](writing-tests.md#know-which-mode-the-screen-reader-is-in)). |

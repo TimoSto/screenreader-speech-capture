@@ -164,6 +164,7 @@ A recording returns its speech and consumes it. To wait for it afterwards, pass 
 | You want to check | Use |
 |---|---|
 | What a Playwright action made the screen reader say (focus, `Tab`, a click) | `speech.record(() => action)`, then [`expect(recording).toSay(…)`](#asserting-what-was-said) |
+| What the screen reader says of a page that loads | [`gotoAndListen(url)`, `recordNavigation(() => action)`](#recording-a-page-load) of the Playwright fixture |
 | What a screen reader command or another native key said (`h`, `Insert+T`) | `recordKeys(keys)` (CLI: `press <keys> --capture`) |
 | An announcement that comes after the action's speech has paused (a live region after a save) | `mark()` before the action, then `waitForOutput(match, { since: seq })` |
 | A step whose action and assertion are apart (several actions, another process) | `mark()` before, then `waitForOutput` / `getText` with `since` |
@@ -180,14 +181,13 @@ that nothing consumed. The [library reference](client-api.md#functions) has ever
 // tests/form.spec.ts
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
-test('form fields are announced', async ({ page, screenReader: { speech, recordKeys } }) => {
+test('form fields are announced', async ({
+  page,
+  screenReader: { speech, recordKeys, gotoAndListen },
+}) => {
   // The screen reader reads the page after it has loaded: record that as a step of its own,
   // or that speech can satisfy the next assertion.
-  await speech.record(() => page.goto('https://example.org/form'), {
-    firstWithin: 5000,
-    quietFor: 3000,
-    timeout: 45_000,
-  });
+  await gotoAndListen('https://example.org/form');
 
   // Playwright input: focus changes are announced. Record each step and assert on the names the
   // page sets, not on the screen reader's exact wording.
@@ -211,6 +211,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   workers: 1,
+  timeout: 90_000, // reading a loaded page aloud can take longer than the default 30 s
   use: {
     speechCaptureUrl: 'http://my-test-vm:5151', // optional, see Bridge URL
     channel: 'chrome',                          // or 'msedge': the browsers real users run
@@ -246,6 +247,7 @@ Everything a test does with the screen reader is in one fixture, `screenReader`:
 | `keys` | The [screen reader's keys](#screen-reader-keys). |
 | `pressKeys`, `click` | [Native input](#native-input). |
 | `recordKeys`, `recordClick` | Native input plus the speech it causes. |
+| `gotoAndListen`, `recordNavigation` | [Record a page load](#recording-a-page-load). |
 | `walkKeys`, `walkTo` | [Walk with a key](#walking-with-a-key). |
 | `expectWalk` | [Assert a walk](#asserting-a-walk). |
 | `sayAtFocus` | [Ask for the focus](#asking-for-the-focus). |
@@ -268,7 +270,7 @@ Because the fixture keeps that session, `speech` has no `startSession`, `endSess
 Its `expect` is Playwright's, with the speech matchers `toSay` and `toSayInOrder`
 ([Asserting what was said](#asserting-what-was-said)).
 
-`recordKeys`, `recordClick`, `setFocus` and the walks are [steps in the report](#steps-in-the-report).
+`recordKeys`, `recordClick`, `gotoAndListen`, `recordNavigation`, `setFocus` and the walks are [steps in the report](#steps-in-the-report).
 
 Diagram: [A test with the fixture, step by step](flows/playwright-server.md#a-test-with-the-fixture-step-by-step).
 
@@ -283,8 +285,8 @@ Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })
 | `speechCaptureFocus` | `true` | Focus the browser window before each test that uses `page`. Set `false` where the bridge has no native input. With `false`, a test that doesn't use `page` opens no browser page. |
 | `speechCaptureGuard` | `true` | Send the keys of `pressKeys` / `recordKeys` only while the bridge's browser is in front ([Keys and the target window](#keys-and-the-target-window)). |
 | `speechCaptureRecordDefaults` | `{}`: the bridge's times | The times (`firstWithin`, `quietFor`, `timeout`, `settle`) of `recordKeys`, `recordClick` and the walks where a call gives none of its own, such as `{ firstWithin: 5000, quietFor: 1500 }` ([Default timings](#default-timings)). |
-| `speechCaptureSteps` | `true` | Show `recordKeys`, `recordClick`, the walks and `setFocus` as steps in the report, with what they said ([Steps in the report](#steps-in-the-report)). |
-| `speechCaptureScreenReader` | `SR_SPEECH_SCREEN_READER`, then `'nvda'` | The screen reader on the VM: `'nvda'` or `'jaws'` (experimental). It decides the keys of `keys` ([Screen reader keys](#screen-reader-keys)). |
+| `speechCaptureSteps` | `true` | Show `recordKeys`, `recordClick`, `gotoAndListen`, `recordNavigation`, the walks and `setFocus` as steps in the report, with what they said ([Steps in the report](#steps-in-the-report)). |
+| `speechCaptureScreenReader` | `SR_SPEECH_SCREEN_READER`, then `'nvda'` | The screen reader on the VM: `'nvda'` or `'jaws'` (experimental). It decides the keys of `keys` ([Screen reader keys](#screen-reader-keys)) and the pause that ends a [page load](#recording-a-page-load). |
 | `speechCaptureAttach` | `'always'` | When to attach the transcript: `'always'`, `'on-failure'` or `'off'`. |
 | `speechCaptureMarkFailures` | `true` | Put a marker into the session of a test that failed ([Sessions and the transcript](#sessions-and-the-transcript)). |
 
@@ -382,9 +384,9 @@ import { test as speechTest } from '@screenreader-speech-capture/client/playwrig
 import { test as appTest } from './app-fixtures.js';
 
 export const test = mergeTests(speechTest, appTest).extend({
-  app: async ({ app, screenReader: { speech } }, use) => {
+  app: async ({ app, screenReader: { recordNavigation } }, use) => {
     // An empty step: it waits for the sign-in's speech to pause and moves the cursor past it.
-    await speech.record(() => {}, { firstWithin: 5000, quietFor: 3000, timeout: 45_000 });
+    await recordNavigation(() => {});
     await use(app);
   },
 });
@@ -428,7 +430,7 @@ Some fixtures merge without an error and still don't work:
 If your suite differs:
 
 - **The sign-in overrides `page`:** override `page` in the same way instead of `app`.
-- **It signs in in a `beforeEach`:** make the same `record` call at the end of the hook.
+- **It signs in in a `beforeEach`:** make the same `recordNavigation` call at the end of the hook.
 - **It reuses a `storageState`:** nothing to change, and no sign-in is read out.
 - **It opens its own page** (`browser.newContext()`), in the test or in an override of `page`: call
   `screenReader.setFocus(otherPage)`, which focuses it and makes walks report its focused element.
@@ -496,28 +498,85 @@ use: {
 ```
 
 `speech.record` doesn't use them: it is the library's own call, with the library's defaults.
+`gotoAndListen` and `recordNavigation` have [times of their own](#recording-a-page-load).
 
-A page load is slower than a key: the screen reader reads the new page, with pauses. Keep its times
-in a preset of your own and pass it where a step loads a page, or set it with `test.use` for a file
-that only opens pages. Give it a `timeout` too: a recording still going at its `timeout` (default
-10 s) fails, and reading a whole page often takes longer.
+#### Recording a page load
+
+A page load is slower than a key: the screen reader reads the new page, with pauses. Two functions
+record it with times that fit:
 
 ```ts
-import type { RecordDefaults } from '@screenreader-speech-capture/client/playwright';
+const opened = await gotoAndListen('/form'); // page.goto('/form') and what is said of the page
+expect(opened).toSay({ words: 'Delivery address' });
+expect(opened.result?.status()).toBe(200); // `result` is what `page.goto` returned
 
-export const PAGE_LOAD = {
-  firstWithin: 5000,
-  quietFor: 3000,
-  timeout: 45_000,
-} satisfies RecordDefaults;
+// Any other way to load a page: a reload, a link, a wait for what shows that the app is ready
+await recordNavigation(() => page.reload());
+await recordNavigation(() => pressKeys('Enter'));
+await recordNavigation(async () => {
+  await page.goto('/orders');
+  await expect(page.getByRole('table')).toBeVisible();
+});
+```
 
-const opened = await recordKeys('Enter', PAGE_LOAD); // follows a link
-await speech.record(() => page.goto('/form'), PAGE_LOAD);
+- `gotoAndListen(url?, options?)` opens `url` in the current page: the test's `page`, or the one
+  `setFocus` focused last. `{ page }` names another one. `url` is resolved against Playwright's
+  `baseURL`; without `url` it opens the `baseURL` itself. Its `timeout` is the speech's, and it takes
+  no options of `page.goto`: use `recordNavigation` for those, such as
+  `page.goto(url, { waitUntil: 'domcontentloaded' })` for a page whose `load` event is held up.
+- Whatever calls `gotoAndListen` has to ask for `page` itself, also a hook whose test does:
+  `test.beforeEach(async ({ page: _page, screenReader: { gotoAndListen } }) => { … })`.
+- `recordNavigation(action, options?)` returns what `action` returned as `result`. Send a key in it
+  with `pressKeys`, not `recordKeys`, which would wait for the speech a second time.
+
+Both return a recording and move the cursor past it, like `speech.record`. Their times, which
+`options` override one by one:
+
+| | `firstWithin` | `quietFor` | `timeout` |
+|---|---|---|---|
+| NVDA | 5000 ms | 3000 ms | 45,000 ms |
+| JAWS | 5000 ms | 4500 ms ([why](nvda-and-jaws.md#after-a-page-loads)) | 45,000 ms |
+
+`speechCaptureScreenReader` picks the row, so set it for JAWS. `speechCaptureRecordDefaults`
+doesn't apply: a pause that ends a key's speech would cut off the reading of a page.
+
+- **A failed load** (`net::ERR_…`, a failed `expect` in `action`) rejects with that error. An HTTP
+  error page is no failure for Playwright: check `result`.
+- **Nothing said** is no failure either: `text` is then `''`, and `toSay` fails.
+- **Speech that goes on until `timeout`**, which counts from the end of `action`, rejects with
+  `SpeechTimeoutError`. Playwright's own limit for a test is 30 s by default and may end the test
+  first, with only `Test timeout of 30000ms exceeded.`, so raise `timeout` in `playwright.config.ts`,
+  to 90 s for example.
+- **Speech still going on from the step before** is recorded too. Record that step as well, such as a
+  save with a message, so its speech has ended.
+- **They don't focus the window.** To open another URL in a popup, call `setFocus(popup)` first, in a
+  `speech.record` that takes in what focusing it says.
+
+A link that opens a popup: return the popup from the action, and it is the `result`.
+
+```ts
+const { result: popup } = await recordNavigation(async () => {
+  const opened = page.waitForEvent('popup');
+  await page.getByRole('link', { name: 'Terms' }).click();
+  return opened;
+});
+```
+
+A page that takes too long to read to its end: stop the reading once its title was said. What came
+until then is in the recording.
+
+```ts
+await recordNavigation(async () => {
+  const { seq } = await speech.mark('open the page');
+  await page.goto('/products');
+  await speech.waitForOutput(/Products/, { since: seq, timeout: 15_000 });
+  await pressKeys(keys.stopSpeech);
+});
 ```
 
 #### Steps in the report
 
-Each call of `recordKeys`, `recordClick`, `walkKeys`, `walkTo`, `expectWalk`, `sayAtFocus` and
+Each call of `recordKeys`, `recordClick`, `gotoAndListen`, `recordNavigation`, `walkKeys`, `walkTo`, `expectWalk`, `sayAtFocus` and
 `setFocus` is a
 [`test.step`](https://playwright.dev/docs/api/class-test#test-step) in the HTML report, the trace
 and UI mode. Inside it, an empty step shows what was said:
@@ -560,8 +619,8 @@ async function heading(recordKeys: ScreenReader['recordKeys']) {
   return recordKeys('h');
 }
 
-async function reload(speech: SpeechRecorder, page: Page) {
-  return speech.record(() => page.reload());
+async function save(speech: SpeechRecorder, page: Page) {
+  return speech.record(() => page.getByRole('button', { name: 'Save' }).click());
 }
 ```
 
@@ -585,7 +644,8 @@ const read = await walkKeys('Down', { until: { words: 'step 2' } });
 expect(read).toSayInOrder(['Marker: step 1', 'the first step speaks', 'Marker: step 2']);
 ```
 
-- **What they check:** a recording (`speech.record`, `recordKeys`, `recordClick`), a walk step, or
+- **What they check:** a recording (`speech.record`, `recordKeys`, `recordClick`, `gotoAndListen`,
+  `recordNavigation`), a walk step, or
   a list of them, such as the steps of a walk or `[recording, ...steps]`. The texts of a list are
   joined with a space, so a pattern can span steps. Case and extra whitespace are ignored, like
   `normalize: true` of the waits.

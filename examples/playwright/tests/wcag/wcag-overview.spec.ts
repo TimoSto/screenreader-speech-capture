@@ -2,7 +2,7 @@
 // examples/dossier/apps/w3c-wai. The live site: the tests read and follow links, they submit nothing.
 // Its text, dates and languages change now and then, so they assert names and structure, not prose.
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
-import { ANNOUNCEMENT, openPage, PAGE_LOAD, STATE } from './screen-reader-fixtures.js';
+import { ANNOUNCEMENT, openPage, STATE } from './screen-reader-fixtures.js';
 
 const overviewUrl = 'https://www.w3.org/WAI/standards-guidelines/wcag/';
 const overviewTitle = /WCAG 2 Overview/;
@@ -42,7 +42,7 @@ test('a developer finds when WCAG 2.2 was published through Page Contents', asyn
 
 test('a reader switches to French, notices the change and finds the way back', async ({
   page,
-  screenReader: { speech, recordKeys, walkTo, keys },
+  screenReader: { speech, recordKeys, recordNavigation, pressKeys, walkTo, keys },
 }) => {
   await openPage({ page, speech, recordKeys, keys }, overviewUrl, overviewTitle);
 
@@ -51,7 +51,7 @@ test('a reader switches to French, notices the change and finds the way back', a
   await expect(page.getByRole('link', { name: 'Français' }).first()).toBeFocused();
 
   // `.` for the apostrophe, which the page may write as ’ or '.
-  const french = await recordKeys('Enter', PAGE_LOAD);
+  const french = await recordNavigation(() => pressKeys('Enter'));
   expect(french).toSay(/Règles pour l.accessibilité des contenus Web/);
   await expect(page).toHaveTitle(/^Règles pour l.accessibilité des contenus Web/);
 
@@ -66,7 +66,7 @@ test('a reader switches to French, notices the change and finds the way back', a
 
   await recordKeys(keys.top);
   await walkTo('Tab', { words: 'English' });
-  const english = await recordKeys('Enter', PAGE_LOAD);
+  const english = await recordNavigation(() => pressKeys('Enter'));
   expect(english).toSay({ words: 'WCAG 2 Overview' });
   await expect(page).toHaveTitle(/^WCAG 2 Overview/);
 });

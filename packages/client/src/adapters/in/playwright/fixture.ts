@@ -7,6 +7,7 @@ import {
   type PlaywrightTestOptions,
   type PlaywrightWorkerArgs,
   type PlaywrightWorkerOptions,
+  type Response,
   type TestType,
 } from '@playwright/test';
 import type {
@@ -28,7 +29,11 @@ import type {
 } from '../../../application/ports/in/native-input.js';
 import type { PlaywrightServer } from '../../../application/ports/in/playwright-server.js';
 import type { AttachMode, TestSessions } from '../../../application/ports/in/test-sessions.js';
-import type { SpeechCapture } from '../../../application/ports/in/speech-capture.js';
+import type {
+  Recording,
+  RecordOptions,
+  SpeechCapture,
+} from '../../../application/ports/in/speech-capture.js';
 import { CLIENT_NAME_ENV, fixtureClientName } from '../../../domain/client-name.js';
 import type { WalkStep } from '../../../domain/key-walk.js';
 import type { InputResult, ScreenPoint } from '../../../domain/native-input.js';
@@ -104,28 +109,30 @@ export interface SpeechCaptureOptions {
   /**
    * The times of `recordKeys` and `recordClick` (so also of `walkKeys`, `walkTo` and `expectWalk`)
    * where a call gives none of its own, such as `{ firstWithin: 5000, quietFor: 1500 }`
-   * (docs/usage/client.md#default-timings). `speech.record` doesn't use them. Default `{}`: the
-   * bridge's times.
+   * (docs/usage/client.md#default-timings). `speech.record` doesn't use them, and `gotoAndListen` and
+   * `recordNavigation` have times of their own. Default `{}`: the bridge's times.
    */
   speechCaptureRecordDefaults: RecordDefaults;
   /**
-   * Show each `recordKeys`, `recordClick`, walk and `setFocus` as a boxed `test.step` in the report,
+   * Show each `recordKeys`, `recordClick`, `gotoAndListen`, `recordNavigation`, walk and `setFocus` as a boxed `test.step` in the report,
    * with what it said, so a failure points at the test's line
    * (docs/usage/client.md#steps-in-the-report). Default `true`.
    */
   speechCaptureSteps: boolean;
   /**
-   * The screen reader on the VM, which decides the keys of `keys` (docs/usage/client.md#screen-reader-keys):
+   * The screen reader on the VM, which decides the keys of `keys` (docs/usage/client.md#screen-reader-keys)
+   * and how long the pause is that ends a page load (docs/usage/client.md#recording-a-page-load):
    * `'nvda'` or `'jaws'` (experimental). Default: `SR_SPEECH_SCREEN_READER`, then `'nvda'`. Set it per
    * Playwright project to run one suite with both.
    */
   speechCaptureScreenReader: ScreenReaderName;
 }
 
-/** The page-bound options of a walk. */
+/** The page-bound options of a walk and of `gotoAndListen`. */
 interface OnPage {
   /**
-   * The page whose focused element the walk's steps report, such as a popup's. Default: the current
+   * The page a walk's steps report the focused element of, or `gotoAndListen` opens the URL in,
+   * such as a popup. Default: the current
    * one, the test's `page` or the one `setFocus` focused last.
    */
   page?: Page | undefined;
@@ -200,6 +207,24 @@ export interface ScreenReader {
     point: ScreenPoint,
     options?: ClickOptions & InputRecordOptions,
   ) => Promise<InputRecording>;
+  /**
+   * `page.goto(url)` plus what the screen reader says of the page, recorded with the times of a page
+   * load (docs/usage/client.md#recording-a-page-load), which `options` override one by one. `url` is
+   * resolved against `baseURL`; without it, opens the `baseURL` itself. `result` is what `goto`
+   * returned. Doesn't focus the window, and doesn't fail when nothing is said.
+   */
+  gotoAndListen: (
+    url?: string,
+    options?: RecordOptions & OnPage,
+  ) => Promise<Recording<Response | null>>;
+  /**
+   * `gotoAndListen` for any other `action` that loads a page: a reload, a link, a `goto` with
+   * options or with a wait after it. Like `speech.record`, but with the times of a page load.
+   */
+  recordNavigation: <T>(
+    action: () => T | Promise<T>,
+    options?: RecordOptions,
+  ) => Promise<Recording<T>>;
   /**
    * Gives a page's browser window OS-level focus, by default the current one, and makes it the
    * current page of later walks: the bridge brings it to the front

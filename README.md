@@ -308,7 +308,8 @@ On the machine that runs the tests:
    import { defineConfig } from '@playwright/test';
 
    // One screen reader, one foreground window: tests run one after the other.
-   export default defineConfig({ testDir: 'tests', workers: 1 });
+   // Reading a page aloud can take longer than the default 30 s for a test.
+   export default defineConfig({ testDir: 'tests', workers: 1, timeout: 90_000 });
    ```
 
    ```ts
@@ -317,11 +318,11 @@ On the machine that runs the tests:
 
    const html = '<!doctype html><title>Demo</title><button>Send order</button>';
 
-   test('the button is announced', async ({ page, screenReader: { speech } }) => {
+   test('the button is announced', async ({ page, screenReader: { speech, gotoAndListen } }) => {
      // The screen reader reads the page after it has loaded: record that as a step of its own,
      // or that speech can satisfy the next assertion.
      const url = `data:text/html,${encodeURIComponent(html)}`;
-     await speech.record(() => page.goto(url), { firstWithin: 5000, quietFor: 3000 });
+     await gotoAndListen(url);
      const { text } = await speech.record(() => page.getByRole('button').focus());
      expect(text).toMatch(/Send order/);
    });

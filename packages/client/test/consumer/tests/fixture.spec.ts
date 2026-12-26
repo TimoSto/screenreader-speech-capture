@@ -94,6 +94,16 @@ test('uses the fixtures', async ({
   expect([...keys.entries, ...click.entries]).toBeDefined();
 });
 
+test('records page loads', async ({ page, screenReader }) => {
+  const { gotoAndListen, recordNavigation, pressKeys } = screenReader;
+  const opened = await gotoAndListen('/form', { page, timeout: 60_000 });
+  expect(opened.result?.status()).toBe(200);
+  await gotoAndListen();
+  const reloaded = await recordNavigation(() => page.reload(), { quietFor: 4000 });
+  expect(reloaded.result?.ok()).toBe(true);
+  expect(await recordNavigation(() => pressKeys('Enter'))).toSay('Form');
+});
+
 test('uses the screen reader keys', async ({ screenReader: { keys, walkTo } }) => {
   await walkTo(keys.nextLandmark, /Status/, { max: 4 });
   await walkTo(keys.nextHeadingAt(2), /Sessions/);

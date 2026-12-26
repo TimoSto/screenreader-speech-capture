@@ -30,13 +30,13 @@ npx @screenreader-speech-capture/client status                                  
 ```ts
 import { test, expect } from '@screenreader-speech-capture/client/playwright';
 
-test('submit button is announced', async ({ page, screenReader: { speech, recordKeys } }) => {
+test('submit button is announced', async ({
+  page,
+  screenReader: { speech, recordKeys, gotoAndListen },
+}) => {
   // The screen reader reads the page after it has loaded: record that as a step of its own,
   // or that speech can satisfy the next assertion.
-  await speech.record(() => page.goto('https://example.org/form'), {
-    firstWithin: 5000,
-    quietFor: 3000,
-  });
+  await gotoAndListen('https://example.org/form');
   // An action and what it said
   const focused = await speech.record(() => page.getByRole('button', { name: 'Submit' }).focus());
   expect(focused).toSay({ words: 'Submit' });
@@ -50,6 +50,7 @@ test('submit button is announced', async ({ page, screenReader: { speech, record
 
 The fixture opens the browser on the VM through the bridge, brings it to the front, and gives each
 test its own session with the transcript in the report. Run with `workers: 1`
+and a test `timeout` of 90 s, as reading a page aloud takes time
 ([Playwright fixture](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client.md#playwright-fixture)).
 To combine it with the fixtures you have, see
 [Adding it to an existing suite](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/client.md#adding-it-to-an-existing-suite).

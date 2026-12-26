@@ -20,14 +20,12 @@ const html = `<!doctype html>
 // A data: URL, not `setContent`: a page without a URL is gone after a reload (about:blank).
 const pageUrl = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 
-// The screen reader reads a page after it has loaded, with pauses: recorded as a step of its own,
-// so that speech can't satisfy a later assertion.
-const loadOptions = { firstWithin: 5000, quietFor: 3000, timeout: 45_000 };
-
 // The fixture gives the browser window OS-level focus before each test (turn off with
-// `speechCaptureFocus: false`), so native keys reach the page.
-test.beforeEach(async ({ page, screenReader: { speech } }) => {
-  await speech.record(() => page.goto(pageUrl), loadOptions);
+// `speechCaptureFocus: false`), so native keys reach the page. The screen reader reads the page after
+// it has loaded, with pauses: recorded as a step of its own, so that speech can't satisfy a later
+// assertion.
+test.beforeEach(async ({ page: _page, screenReader: { gotoAndListen } }) => {
+  await gotoAndListen(pageUrl);
 });
 
 test('the screen reader jumps to the next heading', async ({ screenReader: { recordKeys } }) => {

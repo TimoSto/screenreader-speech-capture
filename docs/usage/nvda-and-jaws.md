@@ -64,8 +64,9 @@ the page's `lang`. The agent skills read the same files:
 
 So a test that needs the page's text starts say all itself, and a test that moves on after a load
 waits longer than JAWS needs. A pause of 3 s ended right at the edge and made the first control's
-test pass or fail from one run to the next, so give a page load with JAWS a `quietFor` of 4.5 s
-([Default timings](client.md#default-timings)). Press `Control+Home` and `Tab` to reach the first
+test pass or fail from one run to the next, so a page load with JAWS needs a `quietFor` of 4.5 s.
+[`gotoAndListen` and `recordNavigation`](client.md#recording-a-page-load) use it when
+`speechCaptureScreenReader` is `'jaws'`. Press `Control+Home` and `Tab` to reach the first
 control instead of focusing it from a script.
 
 ## A link to the current page that a script focuses

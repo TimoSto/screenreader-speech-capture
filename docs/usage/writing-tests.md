@@ -33,14 +33,11 @@ By default NVDA reads a page aloud once it has loaded (its browse mode setting *
 page load*). JAWS doesn't: it says the title and a page summary and waits, so start say all
 yourself when you need the page's text ([NVDA and JAWS](nvda-and-jaws.md) has the other
 differences, among them JAWS's second page summary a few seconds later). The loading speech arrives after `page.goto` returns and can take
-several seconds. Record the load itself, with more time than the defaults give:
+several seconds. Record the load itself, with a function that gives it more time than a key gets
+([Recording a page load](client.md#recording-a-page-load)):
 
 ```ts
-const load = await speech.record(() => page.goto(url), {
-  firstWithin: 5000, // the first words can take a while on a cold browser
-  quietFor: 3000, // say all pauses between elements
-  timeout: 45_000, // a long page takes long to read
-});
+const load = await gotoAndListen(url);
 ```
 
 The recording then holds the title and everything on the page, so an assertion on it needs a

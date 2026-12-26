@@ -26,24 +26,25 @@ const page1 = `<!doctype html>
 const pageUrl = `data:text/html;charset=utf-8,${encodeURIComponent(page1)}`;
 
 // The screen reader reads a page after it has loaded, with pauses: recorded as a step of its own,
-// so that speech can't satisfy a later assertion. JAWS says its page summary again about 3 s after
-// the first, so the pause that ends the recording is longer than that.
-const loadOptions = { firstWithin: 5000, quietFor: 4500, timeout: 45_000 };
-
-test.beforeEach(async ({ page, screenReader: { speech } }) => {
-  await speech.record(() => page.goto(pageUrl), loadOptions);
+// so that speech can't satisfy a later assertion.
+test.beforeEach(async ({ page: _page, screenReader: { gotoAndListen } }) => {
+  await gotoAndListen(pageUrl);
 });
 
 test('the page title and heading are announced', async ({
   page,
-  screenReader: { speech, recordKeys, keys },
+  screenReader: { recordNavigation, recordKeys, keys },
 }) => {
   // Reloading makes the screen reader announce the page again.
-  const reloaded = await speech.record(() => page.reload(), loadOptions);
+  const reloaded = await recordNavigation(() => page.reload());
   expect(reloaded).toSay({ words: 'Example form' });
   // NVDA goes on to read the page by itself, JAWS doesn't: start say all, from the top.
   await recordKeys(keys.top);
-  const read = await recordKeys(keys.sayAll, loadOptions);
+  const read = await recordKeys(keys.sayAll, {
+    firstWithin: 5000,
+    quietFor: 4500,
+    timeout: 45_000,
+  });
   expect(read).toSay({ words: 'Contact' });
 });
 

@@ -2,13 +2,6 @@
 import type { Page } from '@playwright/test';
 import type { RecordDefaults, ScreenReader } from '@screenreader-speech-capture/client/playwright';
 
-/** The times of a step that loads a page, such as `Enter` on a link: it is read with pauses. */
-export const PAGE_LOAD = {
-  firstWithin: 5000,
-  quietFor: 3000,
-  timeout: 45_000,
-} satisfies RecordDefaults;
-
 /** The times of a step after which the screen reader announces a change by itself. */
 export const ANNOUNCEMENT = { firstWithin: 3000, quietFor: 1500 } satisfies RecordDefaults;
 
