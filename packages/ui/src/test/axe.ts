@@ -27,7 +27,9 @@ export async function expectNoAxeViolations(
       root.dataset.theme = value;
       const results = await axe.run(context, {
         rules: {
-          // An icon button's ligature text ("play_arrow") is a glyph, not a visible label.
+          // It flags an icon button's ligature text ("play_arrow"), a glyph and not a visible label,
+          // and the session rows, whose name starts with the title but words the line below it for
+          // listening (docs/implementation/decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list).
           'label-content-name-mismatch': { enabled: false },
           ...rules,
         },
