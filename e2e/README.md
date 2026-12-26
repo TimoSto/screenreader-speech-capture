@@ -186,7 +186,9 @@ These specs exist, in `e2e/screenreader/`:
 | `setup/instructions.spec.ts`      | the setup instructions                                                                                                 |
 | `workflows.spec.ts`               | whole tasks from start to end                                                                                          |
 
-All run with NVDA; JAWS is *(planned, [M9](../docs/ROADMAP.md#m9-e2e-tests-))*. The specs sit in one
+They are written for NVDA and stay focused on it. The Monitor, Settings and not-found tests have also
+run with JAWS, not all of them passing: [why one test rarely passes with both](../docs/usage/nvda-and-jaws.md#why-one-test-rarely-passes-with-both).
+The specs sit in one
 folder per page of the UI (`monitor/`, `settings/`, `setup/`, `not-found/`; `shell/` for the header
 and the navigation rail every page has), so `pnpm e2e:screenreader monitor/` runs one page's tests.
 
@@ -435,8 +437,10 @@ has are in the [reference](#screen-reader-tests-reference).
   and starts say all from the top (`keys.sayAll`); `openAndListen` is for opening a page to
   go on from there. The keys differ per screen reader: `SR_SPEECH_SCREEN_READER=nvda|jaws` (default nvda)
   picks the client's `keys` fixture ([Screen reader keys](../docs/usage/client.md#screen-reader-keys));
-  JAWS's keys are not yet verified on a VM, #752. A test that needs a key the screen reader has none
-  for skips itself with `keys.supports`. What else differs: [NVDA and JAWS](../docs/usage/nvda-and-jaws.md).
+  JAWS's keys are only partly tried on a VM
+  ([which ones](../packages/client/skills/references/screen-reader-keys.md)). A test that needs a key
+  the screen reader has none for skips itself with `keys.supports`. What else differs:
+  [NVDA and JAWS](../docs/usage/nvda-and-jaws.md).
 - **A bridge under test or stub per test.** Everything that changes something happens there. On the
   recording bridge, apart from what the fixture does, tests don't start, end, clear or delete
   sessions, add no markers and save no settings.
