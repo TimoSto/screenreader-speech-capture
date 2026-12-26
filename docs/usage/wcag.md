@@ -36,5 +36,6 @@ The agent skill `screenreader-audit` cites these criteria in its reports, by
 - **Visual criteria**, such as contrast, reflow, text spacing, visible focus and target size.
 - **Audio and video**, such as captions and audio description.
 - **All other criteria** not in the table. Use a checker, a visual check and a manual review for them.
-- **Conformance.** That is claimed for full pages and all criteria of a level. A speech test covers one
-  workflow with one screen reader.
+- **Conformance.** That is claimed for full pages and for one of the levels A, AA or AAA, and needs every
+  criterion of that level and of the levels below it. A speech test covers one workflow with one screen
+  reader.
