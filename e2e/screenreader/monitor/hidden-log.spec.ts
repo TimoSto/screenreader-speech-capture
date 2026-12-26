@@ -14,7 +14,7 @@ import {
   openAndRead,
   PAGE_LOAD,
 } from '../harness/fixtures.js';
-import { leaveFormsMode } from '../harness/keys.js';
+import { toBrowseMode } from '../harness/keys.js';
 import { logRegion, logRows, sayLines } from '../harness/monitor.js';
 import {
   namesElements,
@@ -232,8 +232,8 @@ localRecordingTest(
     await expect(logRegion(page)).toBeVisible();
     const rows = await logRows(page).count();
 
-    // JAWS is in forms mode after a press in the toolbar.
-    await leaveFormsMode({ recordKeys, keys });
+    // The toolbar switched the screen reader to focus mode, where the next two keys don't read the page.
+    await toBrowseMode({ recordKeys });
     await recordKeys(keys.top);
     // Rejects if the reading goes on until the timeout.
     const read = await recordKeys(keys.sayAll, { ...PAGE_LOAD, timeout: 120_000 });

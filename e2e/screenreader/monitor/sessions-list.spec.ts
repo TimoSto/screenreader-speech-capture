@@ -6,7 +6,7 @@ import type { SessionListDto } from '@screenreader-speech-capture/shared';
 import type { BridgeProcess } from '../../support/bridge-process.js';
 import { addMarker, endSession, listSessions, startSession } from '../../ui/api.js';
 import { expect, openAndListen, test } from '../harness/fixtures.js';
-import { inOtherMode, leaveFormsMode, tabIn, type Keys } from '../harness/keys.js';
+import { inOtherMode, tabIn, toBrowseMode, type Keys } from '../harness/keys.js';
 import { linesArrive, sayLine, sessionsList } from '../harness/monitor.js';
 import { STATE } from '../harness/page-structure.js';
 import { numbered, spoken } from '../harness/patterns.js';
@@ -244,7 +244,7 @@ test('Enter and Space select an option: it is said, the focus stays, and the log
   let heading;
   if (keys.name === 'nvda') heading = await inOtherMode(recordKeys, keys, nextHeading);
   else {
-    await leaveFormsMode({ recordKeys, keys });
+    await toBrowseMode({ recordKeys });
     heading = await nextHeading();
   }
   expect(heading).toSay(numbered(session.name, session.id));

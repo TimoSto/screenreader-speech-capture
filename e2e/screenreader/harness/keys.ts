@@ -58,12 +58,12 @@ export function notAsserted(keys: ScreenReaderKeys, what: string): void {
 }
 
 /**
- * Back to browse mode from a control JAWS switched to forms mode for (a list, a toolbar), where it
- * passes `Control+Home` and the quick navigation keys to the page. Not in a dialog: `Escape` may
- * close it.
+ * Back to browse mode from a control for which the screen reader switched to focus mode (JAWS: forms
+ * mode) by itself, such as a list or a toolbar: there `Control+Home`, say all and the quick
+ * navigation keys don't read the page. Not in a dialog: `Escape` may close it.
  */
-export async function leaveFormsMode({ recordKeys, keys }: Pick<Keys, 'recordKeys' | 'keys'>) {
-  if (keys.name === 'jaws') await recordKeys(pageKeys.escape);
+export async function toBrowseMode({ recordKeys }: Pick<Keys, 'recordKeys'>) {
+  await recordKeys(pageKeys.escape);
 }
 
 /**

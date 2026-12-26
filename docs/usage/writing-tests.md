@@ -71,9 +71,9 @@ On web pages, NVDA and JAWS have two modes:
   an option.
 
 The screen reader switches by itself when focus reaches a field or a widget that handles keys, and
-often signals it with a sound only, which the bridge doesn't capture. So a test that presses `h`
-after focusing a text field types an "h" instead of moving to the next heading, and the recording
-shows no heading.
+often signals it with a sound only, which the bridge doesn't capture. The buttons of a
+toolbar count as such a widget too. So a test that presses `h` after focusing a text field types an
+"h" instead of moving to the next heading, and the recording shows no heading.
 
 - Send screen reader commands as [native keys](native-input.md) (`recordKeys`, `pressKeys`):
   Playwright's keyboard input goes to the page and never reaches the screen reader.
