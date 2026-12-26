@@ -27,6 +27,18 @@ said; `{ words }` keeps "Listen" from matching "Listening".
 A step that stayed silent or was cut off can be checked without pressing its key again:
 [`sayAtFocus`](client.md#asking-for-the-focus) asks the screen reader what has the focus.
 
+### Don't assert how speech is split
+
+One announcement can arrive as one utterance or as several, and that isn't stable: it depends on
+the punctuation and verbosity settings, German NVDA may send a name and its role separately, NVDA
+breaks lines where a narrower window wraps them, and JAWS splits other places than NVDA. A test that
+pins the split fails without a bug in the page.
+
+So use `toSay`, whose patterns span utterances. Use a recording's
+[`utterances`](client.md#single-utterances) only when the boundary is what you test: the page's title
+apart from a heading with the same words, or a line that says nothing else. Look for one utterance
+in the list, not for the whole list, its length or a position.
+
 ## Let the page finish loading
 
 By default NVDA reads a page aloud once it has loaded (its browse mode setting *Automatic Say All on

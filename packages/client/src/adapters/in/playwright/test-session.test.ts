@@ -113,7 +113,7 @@ describe('failureLabel', () => {
       failure: 'failed',
       key: 'Tab',
       max: 3,
-      steps: [{ text: 'Name, edit', entries: [], truncated: false, startSeq: 0 }],
+      steps: [{ text: 'Name, edit', entries: [], utterances: [], truncated: false, startSeq: 0 }],
       cause: new Error('gone'),
     });
     expect(walk.message).toContain('Name, edit');

@@ -23,6 +23,7 @@ function recording(text: string) {
   return {
     status: text === '' ? 'no-speech' : 'silent',
     entries: text === '' ? [] : [{ seq: 1, text, timestamp: '2026-01-01T00:00:00.000Z' }],
+    utterances: text === '' ? [] : [text],
     text,
     truncated: false,
     startSeq: 0,
@@ -38,7 +39,8 @@ const client = {
   record: async (action: () => unknown, options: Record<string, unknown> = {}) => {
     calls.push({ call: 'record', options });
     const result = await action();
-    return { result, entries: [], text: result === SILENT ? '' : 'Page read', truncated: false };
+    const utterances = result === SILENT ? [] : ['Page read'];
+    return { result, entries: [], utterances, text: utterances.join(' '), truncated: false };
   },
   recordKeys: (keys: string, options: Record<string, unknown> = {}) => {
     calls.push({ call: 'recordKeys', options });

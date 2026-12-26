@@ -675,6 +675,31 @@ When nothing was said, the first line says so: `pressed `Tab` said nothing withi
 line is also the failed test's [marker](#sessions-and-the-transcript). For `speech.record` the
 fixture doesn't know the action, so the message lists only the speech.
 
+#### Single utterances
+
+`toSay` checks the speech as one text. Where it matters that something was said **on its own**, use
+`utterances`: the text of each speech entry, in order, trimmed and with runs of whitespace as one
+space. Recordings and walk steps have it. Check it with Playwright's own matchers:
+
+```ts
+// The new page's title, not the heading or a link with the same words
+const opened = await recordKeys('Enter');
+expect(opened.utterances, 'the title after Enter').toContainEqual(
+  expect.stringMatching(/^Settings\W+Shop/),
+);
+```
+
+- **`toSay` first.** How speech is split is up to the screen reader, its language and settings, and
+  the window's width. Use `utterances` only where the boundary is the point, and don't assert the
+  whole list, its length or an index ([why](writing-tests.md#dont-assert-how-speech-is-split)).
+- **No `$` at the end of a title.** The screen reader may add to it, such as the browser's name.
+- **Case counts**, unlike in `toSay`: use `/…/i` where it may differ.
+- **Pass a message.** These matchers show only the pattern and the list, not the key or how long the
+  recording waited, as `toSay` does.
+- **A silent step passes a negative check.** `not.toContainEqual(…)` holds for an empty list, so
+  first check what the step did say.
+- The unchanged text, `seq` and time of each are in `entries`, at the same index.
+
 #### Walking with a key
 
 `walkKeys` presses one chord (`'Tab'`, `'Shift+Tab'`, `'d'`) again and again and returns what each
@@ -704,7 +729,7 @@ expect(steps.map((step) => step.text)).toEqual([
   controls. Without `until` it is required, and the walk returns after `max` presses. With `until`
   it defaults to 20, and `max` presses that never match it fail the walk; set it lower where the
   page's layout says the end is near (`max: 1`: the very next press).
-- **Each step** has `text`, `entries`, `truncated`, `startSeq` and `window`, as a recording of
+- **Each step** has `text`, `utterances`, `entries`, `truncated`, `startSeq` and `window`, as a recording of
   `recordKeys`, and `focused`: the role and accessible name of the element that has focus in the
   current page (the test's `page`, the one [`setFocus`](#focusing-the-browser) focused last, or the
   walk's `page` option) after the press, such as `{ role: 'textbox', name: 'Email' }`, read from Playwright's ARIA

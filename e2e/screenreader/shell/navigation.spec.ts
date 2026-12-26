@@ -1,14 +1,12 @@
 // The navigation rail and the Setup tabs: choosing a page by keyboard, and the browser's history.
 // The pages' own structure is in `<page>/structure.spec.ts`.
 import type { Locator, Page } from '@playwright/test';
-import type { ScreenReader } from '@screenreader-speech-capture/client/playwright';
+import type { ScreenReader, WalkStep } from '@screenreader-speech-capture/client/playwright';
 import { expect, openAndListen, test } from '../harness/fixtures.js';
 import { inOtherMode, notAsserted } from '../harness/keys.js';
 import { STATE } from '../harness/page-structure.js';
 import { railLink, setupTab } from '../harness/shell.js';
 import { pageKeys } from '../harness/page-keys.js';
-
-type Recording = { text: string; entries: readonly { text: string }[] };
 
 /**
  * The title of a page as its own utterance, which the screen reader says when the page changes:
@@ -16,8 +14,6 @@ type Recording = { text: string; entries: readonly { text: string }[] };
  */
 const title = (name: string) =>
   expect.stringMatching(new RegExp(`^${name}\\W+Screenreader Speech Capture`));
-
-const said = (recording: Recording) => recording.entries.map((entry) => entry.text.trim());
 
 /** That `link` has the focus and is the current page, or isn't. */
 async function isFocused(link: Locator, current: boolean) {
@@ -27,7 +23,7 @@ async function isFocused(link: Locator, current: boolean) {
 }
 
 /** What the press to a link says: its name, and the state it has. */
-function saysLink(recording: Recording, name: string, current: boolean) {
+function saysLink(recording: Pick<WalkStep, 'text'>, name: string, current: boolean) {
   expect(recording, name).toSay({ words: name });
   if (current) expect(recording, `${name}: current`).toSay(STATE.current);
   else expect(recording, `${name}: not current`).not.toSay(STATE.current);
@@ -43,7 +39,7 @@ async function opens(
 ) {
   const opened = await recordKeys(key);
   await expect(page).toHaveTitle(`${name} · Screenreader Speech Capture`);
-  expect(said(opened), `${key} announces the new page`).toContainEqual(title(name));
+  expect(opened.utterances, `${key} announces the new page`).toContainEqual(title(name));
   await isFocused(link, true);
 }
 
@@ -125,8 +121,8 @@ test('the link of the page already shown says "current page", every time, and st
   for (const key of [pageKeys.enter, pageKeys.enter, pageKeys.space]) {
     const pressed = await recordKeys(key);
     // The rail's own words, every time: the page isn't loaded again, so its title isn't said.
-    expect(said(pressed), key).toContainEqual('Settings, current page');
-    expect(said(pressed), `${key}: no new page`).not.toContainEqual(title('Settings'));
+    expect(pressed.utterances, key).toContainEqual('Settings, current page');
+    expect(pressed.utterances, `${key}: no new page`).not.toContainEqual(title('Settings'));
     expect(page.url()).toBe(url);
     await isFocused(link, true);
   }
@@ -194,6 +190,6 @@ test("the browser's back and forward announce the page", async ({
   ] as const) {
     const moved = await recordKeys(key);
     await expect(page, key).toHaveTitle(`${name} · Screenreader Speech Capture`);
-    expect(said(moved), `${key} to ${name}`).toContainEqual(title(name));
+    expect(moved.utterances, `${key} to ${name}`).toContainEqual(title(name));
   }
 });

@@ -1059,6 +1059,20 @@ describe('native input commands', () => {
     });
   });
 
+  // The library's steps have more fields; the --json contract doesn't, and the schema check of
+  // `cli` lets an unknown one pass.
+  it.each([
+    ['reached', ['--max', '1']],
+    ['failed', ['--max', '2', '--first-within', '100']],
+  ])('walk --json prints only the described fields of a step (%s)', async (_name, options) => {
+    const result = await cli(['walk', 'Tab', ...options, '--json'], walking('Email, edit', ''));
+    const { steps } = JSON.parse(result.stdout) as { steps: object[] };
+    expect(steps).toHaveLength(1);
+    const described = ['entries', 'startSeq', 'text', 'truncated', 'window'];
+    expect(described).toEqual(expect.arrayContaining(Object.keys(steps[0]!)));
+    expect(steps[0]).toMatchObject({ text: 'Email, edit', truncated: false });
+  });
+
   it.each([
     [['--until', 'sign  IN']],
     [['--until', 'sign\\s+in', '--regex']],

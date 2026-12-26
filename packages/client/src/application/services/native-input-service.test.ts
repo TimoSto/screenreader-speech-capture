@@ -235,6 +235,7 @@ describe('NativeInputService', () => {
     expect(recording).toMatchObject({ startSeq: 2, truncated: false });
     expect(recording.entries.map((e) => e.text)).toEqual(['Heading level 1']);
     expect(recording.text).toBe('Heading level 1');
+    expect(recording.utterances).toEqual(['Heading level 1']);
     expect(api.calls).toEqual(['keys h delay=0']);
     expect(api.captures).toEqual([
       { quietForMs: 100, firstWithinMs: 300, timeoutMs: 2000, settleMs: 50 },
@@ -257,6 +258,7 @@ describe('NativeInputService', () => {
     expect(recording).toEqual({
       status: 'no-speech',
       entries: [],
+      utterances: [],
       text: '',
       truncated: false,
       startSeq: 1,

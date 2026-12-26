@@ -1722,6 +1722,19 @@ recordings and steps work.
 `say` and `until` already written, and their message reads like the text, unlike a generated
 regular expression. They stay in the client: the bridge's `GET /speech/wait` has no use for them.
 
+## A recording's utterances are its entries' texts without extra whitespace
+
+Recordings and walk steps have `utterances: string[]` (#733), for "said on its own", which `text`
+can't tell and every suite wrote as a `map` over `entries`. They are trimmed and runs of whitespace
+become one space, because the voice's padding and double spaces would break `^…` patterns and exact
+strings, and `toSay` ignores them too. Case stays, as Playwright's matchers compare it. There is one
+per entry, also for an empty one, so indexes line up; the raw text is in `entries`.
+
+No matcher of its own: `toContainEqual` does it, and a shorter way would invite tests that pin how
+speech is split. The errors keep only `entries`, though the steps of a `KeyWalkError` have
+`utterances` like any step. The CLI's `walk --json` leaves the field out: its `entries` already say
+it. `walk` therefore prints a step field by field, since the schema check ignores unknown fields.
+
 ## A walk's `until` follows the rules of `say`
 
 `walkKeys`' `until` was case-sensitive while `say` and the matchers ignore case and extra

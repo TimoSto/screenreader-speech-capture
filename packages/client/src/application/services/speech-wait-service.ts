@@ -4,7 +4,7 @@ import { duration } from '../../domain/duration.js';
 import { silenceFailure, SpeechTimeoutError } from '../../domain/errors.js';
 import type { SessionRef } from '../../domain/session.js';
 import type { CursorUpdate, SpeechCursor } from '../../domain/speech-cursor.js';
-import { isSpeech, speechText, type SpeechEntry } from '../../domain/speech-entry.js';
+import { isSpeech, spokenIn, type SpeechEntry } from '../../domain/speech-entry.js';
 import {
   resolveRecordTiming,
   resolveSilenceTiming,
@@ -162,7 +162,7 @@ export class SpeechWaitService implements SpeechWaits {
     }
     // Also when nothing was said, the cursor moves past what was there before the recording.
     await this.#consume(cursor, end, signal);
-    return { result, entries: speech, text: speechText(speech), truncated };
+    return { result, ...spokenIn(speech), truncated };
   }
 
   /**

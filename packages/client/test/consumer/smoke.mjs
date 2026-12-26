@@ -31,10 +31,7 @@ controller.abort(reason);
 await assert.rejects(cancelled, reason);
 
 const recording = await sr.record(() => say('world'));
-assert.deepEqual(
-  recording.entries.map((e) => e.text),
-  ['world'],
-);
+assert.deepEqual(recording.utterances, ['world']);
 
 const heard = [];
 const stop = sr.onSpeech((entry) => heard.push(entry.text), { since: 0 });

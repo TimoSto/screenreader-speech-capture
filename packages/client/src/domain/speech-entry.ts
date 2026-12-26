@@ -61,3 +61,19 @@ export function taggedText(entry: {
  */
 export const speechText = (entries: readonly SpeechEntry[]): string =>
   entries.map((entry) => entry.text).join(' ');
+
+/** The speech of a recording in its three forms, all from the same entries. */
+export interface Spoken {
+  entries: SpeechEntry[];
+  /** One text per entry, in order, trimmed and with runs of whitespace as one space. */
+  utterances: string[];
+  /** `speechText` of the entries. */
+  text: string;
+}
+
+/** `entries` as a recording returns them, so that its three forms can't disagree. */
+export const spokenIn = (entries: SpeechEntry[]): Spoken => ({
+  entries,
+  utterances: entries.map((entry) => entry.text.replace(/\s+/g, ' ').trim()),
+  text: speechText(entries),
+});

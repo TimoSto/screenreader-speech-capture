@@ -20,7 +20,7 @@ import {
   type BridgeErrorKind,
 } from '../../domain/errors.js';
 import type { SpeechCursor } from '../../domain/speech-cursor.js';
-import { speechText } from '../../domain/speech-entry.js';
+import { spokenIn } from '../../domain/speech-entry.js';
 import type {
   ClickOptions,
   FocusablePage,
@@ -214,8 +214,7 @@ function recording(
   const { status, entries, startSeq, window } = capture;
   return {
     status,
-    entries,
-    text: speechText(entries),
+    ...spokenIn(entries),
     truncated,
     startSeq,
     ...(window === undefined ? {} : { window }),

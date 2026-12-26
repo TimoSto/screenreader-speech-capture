@@ -11,7 +11,7 @@ import {
   SpeechTimeoutError,
 } from '../../domain/errors.js';
 import type { FocusedElement } from '../../domain/key-walk.js';
-import type { SpeechEntry } from '../../domain/speech-entry.js';
+import { spokenIn, type SpeechEntry } from '../../domain/speech-entry.js';
 import type { SayPattern } from '../../domain/say-pattern.js';
 import type { WalkKeysOptions, WalkToOptions } from '../ports/in/key-walks.js';
 import { KeyWalkService } from './key-walk-service.js';
@@ -51,8 +51,7 @@ const said = (...texts: string[]): InputRecording => {
   const entries = texts.map(entry);
   return {
     status: texts.length === 0 ? 'no-speech' : 'silent',
-    entries,
-    text: texts.join(' '),
+    ...spokenIn(entries),
     truncated: false,
     startSeq: seq,
     window: { title: 'Sign in - Chrome', pid: 7 },
@@ -110,6 +109,7 @@ describe('walkKeys', () => {
     expect(steps[0]).not.toHaveProperty('status');
     expect(steps[1]!.text).toBe('Password, edit');
     expect(steps[1]!.entries.map((e) => e.text)).toEqual(['Password,', 'edit']);
+    expect(steps[1]!.utterances).toEqual(['Password,', 'edit']);
     expect(steps[1]).not.toHaveProperty('focused');
   });
 

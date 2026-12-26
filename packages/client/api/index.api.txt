@@ -164,6 +164,7 @@ export interface InputRecording
   status: "silent" | "no-speech"
   text: string
   truncated: boolean
+  utterances: string[]
   window?: ForegroundWindow | null | undefined
 
 export interface InputResult
@@ -233,6 +234,7 @@ export interface Recording<T>
   result: T
   text: string
   truncated: boolean
+  utterances: string[]
 
 export interface ScreenPoint
   x: number
