@@ -13,9 +13,10 @@ import {
   test,
   openAndRead,
 } from '../harness/fixtures.js';
-import { inOtherMode } from '../harness/keys.js';
+import { inOtherMode, notAsserted } from '../harness/keys.js';
 import { linesArrive, logRegion, readLogUntil, sayLines } from '../harness/monitor.js';
 import { pageKeys } from '../harness/page-keys.js';
+import { spoken } from '../harness/patterns.js';
 
 const SEQ_HELP =
   "Seq is the entry's number in the API (since, --since). It is large because it starts at the " +
@@ -36,17 +37,13 @@ test('the log table and its headers', async ({
   await recordKeys(keys.top);
   const table = await recordKeys(keys.nextTable);
   expect(table).toSay(keys.name === 'nvda' ? /^.*\bSpeech\s+table\b/i : { words: 'Speech' });
-  const head = await walkKeys(pageKeys.down, { until: { words: 'Received' }, max: 4 });
-  // The description (`aria-describedby`) is read on, as lines of its own, before the first cell:
-  // NVDA does; JAWS may not read a table's description (not verified, #752).
-  if (keys.name === 'nvda') {
-    expect([table, ...head]).toSay({ words: SEQ_HELP });
-  } else {
-    test.info().annotations.push({
-      type: 'not asserted',
-      description: `${keys.name}: the table's description before the first cell (#752)`,
-    });
-  }
+  // The description (`aria-describedby`) comes before the first cell: NVDA reads on to both, as lines
+  // of their own; JAWS says both with the table key, which lands on that cell.
+  const head =
+    keys.name === 'nvda'
+      ? await walkKeys(pageKeys.down, { until: { words: 'Received' }, max: 4 })
+      : [];
+  expect([table, ...head]).toSay([spoken(SEQ_HELP), { words: 'Received' }]);
 
   // From the header row. A move to another column says its header, "Seq" once; a move to another
   // row says its number and the cell (NVDA, recorded on the VM).
@@ -56,7 +53,8 @@ test('the log table and its headers', async ({
   expect(text).toSay([{ words: 'Spoken text' }, { words: 'first line' }]);
   const seq = await recordKeys(keys.nextColumn);
   expect(seq).toSay({ words: 'Seq' }, { times: 1 });
-  expect(seq).toSay(/\d{5,}/);
+  // JAWS may read it digit by digit.
+  expect(seq).toSay(/(?:\d\s*){5,}/);
   const next = await recordKeys(keys.nextRow);
   // At most once: not twice in a row.
   expect(next).not.toSayInOrder([{ words: 'Seq' }, { words: 'Seq' }]);
@@ -158,10 +156,7 @@ test('scrolling the log and Jump to latest', async ({
   const bottom = await scrollTop();
   expect(bottom).toBeGreaterThan(0);
 
-  // The page's keys scroll it in focus mode, which the region doesn't switch to by itself.
-  await inOtherMode(recordKeys, keys, async () => {
-    await recordKeys('PageUp');
-    await recordKeys('PageUp');
+  const jumps = async () => {
     expect(await scrollTop()).toBeLessThan(bottom);
     const jump = page.getByRole('button', { name: 'Jump to latest' });
     await expect(jump).toBeVisible();
@@ -174,7 +169,22 @@ test('scrolling the log and Jump to latest', async ({
     expect(jumped).toSay({ words: 'Speech log' });
     await expect(scroller).toBeFocused();
     await expect.poll(scrollTop).toBeGreaterThanOrEqual(bottom);
-  });
+  };
+  if (keys.name === 'nvda') {
+    // The page's keys scroll it in focus mode, which the region doesn't switch to by itself.
+    await inOtherMode(recordKeys, keys, async () => {
+      await recordKeys('PageUp');
+      await recordKeys('PageUp');
+      await jumps();
+    });
+  } else {
+    // JAWS has no key for that mode: scrolled by a script.
+    notAsserted(keys, 'scrolling the log with the keyboard');
+    await scroller.evaluate((element: { scrollTop: number }) => {
+      element.scrollTop = 0;
+    });
+    await jumps();
+  }
 });
 
 test('"No speech yet" is read in an empty log', async ({

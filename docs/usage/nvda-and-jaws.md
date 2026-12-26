@@ -72,11 +72,18 @@ link does say it ("Check Current Page Link"). To hear the state, leave the link 
 | A hyphen ("windows-1252") | Spoken | A space: "windows 1252" |
 | A long number (a session's id, "10000") | As a number: "number 7" | Digit by digit: "number 1 7 9 7 0 1 5 0 5 1 7 0 3" |
 | The word "id" | Not seen | Two letters: "run i D per test run" |
+| "login" | Not seen | Two words: "log in test" |
+| A comma or full stop | Not seen | Sometimes a space before it: "not reachable , so its settings" |
+| A number with its unit ("2px") | Not seen | Apart: "2 px" |
+| An option ("--tcp-port") | With its dashes | Without them: "tcp port" |
+| "→" | "right arrow" | "rightwards arrow" |
+| The end of a named group | Not seen | The name again: "group end Color theme" |
 
 `reviewReading` (`e2e/screenreader/harness/reading.ts`) leaves out the title, the ends of
 containers and a landmark's name on entering. The tests' `spoken` pattern
 (`e2e/screenreader/harness/patterns.ts`) matches a text with or without its parentheses, a
-hyphen as a hyphen or a space, and a number of five or more digits also digit by digit; the
+hyphen as a hyphen or a space, and a number of five or more digits also digit by digit, and allows for the
+spaces and dashes above; the
 client's `{ words }` needs them as written.
 
 ## Keys and moving
@@ -86,9 +93,11 @@ client's `{ words }` needs them as written.
 | The button key (`b`) and an unavailable button | Lists it ("unavailable") | **Skips it**: with the log empty it went round the three available buttons and never reached "Clear speech". `Tab` reaches it, as it stays in the tab order |
 | The first landmark from the top | The second one: at the top NVDA is already in the banner | The banner |
 | The main area, reached by the landmark key | With its heading | "main region" alone |
+| After the last heading or landmark | Says no name and stays | "wrapping to top", then the first one (backwards "wrapping to bottom", then the last). A level's number key on a page with one heading of that level: "No more headings at level 1." |
+| A list box, line by line with `Down` | One line: its name and the selected option | Its name is a line of its own |
 | A key for the next link | `k` | None: `u` for an unvisited, `v` for a visited one |
 | Switching modes | `Insert+Space` toggles; `Escape` leaves focus mode | No toggle: `Insert+Space` starts a layered command, so never send it. `Insert+Z` turns the virtual cursor off altogether in English JAWS ("use virtual PC cursor off": letters still reach the page) and typed a "z" in German JAWS. `Escape` leaves forms mode ("virtual PC Cursor"), so does `Tab` to a control that isn't a field. The client's `keys` has no `toggleMode` for JAWS |
-| `Tab` into a group | Says the group's name first | Says it when focus comes **from a control of the page** ("Log actions Tool bar" from the sessions list). From a heading the virtual cursor is on, where nothing has the focus, only the title and the button ("Add marker Button") |
+| `Tab` into a group | Says the group's name first | Says it when focus comes **from a control of the page** ("Log actions Tool bar" from the sessions list). From a heading the virtual cursor is on, where nothing has the focus, only the title and the button ("Add marker Button"), and from the "Appearance" landmark only the checked radio button, not "Color theme" |
 
 ## The lists of elements
 
@@ -127,8 +136,9 @@ and the state in the page for both.
 ## Tables
 
 NVDA says "Speech table" and then the table's description (`aria-describedby`). JAWS says "table
-with N columns and M rows" around the name. Whether JAWS reads a table's description is *not
-verified*, so the project's test asserts the name for both and the description for NVDA only.
+with N columns and M rows", the name and the description. Its table key lands on the first cell and says
+that too ("Column 1, Row 1", "RECEIVED"); with NVDA the description and the cells come with the next presses
+of `Down`. In say all, JAWS says the description twice: before the table ("Summary") and in it.
 
 ## Adding to this page
 

@@ -13,6 +13,39 @@ import {
   type PageStructure,
 } from '../harness/page-structure.js';
 
+/** The explanation of the log's numbers, which describes the table. */
+const SEQ_HELP = [
+  "Seq is the entry's number in the API",
+  "It is large because it starts at the bridge's start time; only its order matters",
+  'Numbers can be skipped',
+];
+
+/** The texts of the main area in order, with what is read between "Pause log" and the table's headers. */
+const reading = (log: readonly string[]) => [
+  'Monitor',
+  'Collapse sessions',
+  'Sessions',
+  'Clear all speech',
+  'Start a session',
+  'No sessions in the buffer',
+  'Start one with the play button',
+  'Session to show',
+  'Records outside sessions',
+  'Speech captured while no session was running',
+  // Heard again, so listed again: only NVDA's own words may come between texts (reviewReading).
+  'Records outside sessions',
+  'Log actions',
+  'Add marker',
+  'Clear speech',
+  'Pause log',
+  ...log,
+  'Received',
+  'Spoken text',
+  'Seq',
+  'No speech yet',
+  'Make the screen reader speak',
+];
+
 const monitor: PageStructure = {
   path: './',
   name: 'Monitor',
@@ -25,33 +58,10 @@ const monitor: PageStructure = {
   ],
   // A new bridge: no sessions and no speech yet. The log's table says its description when the
   // screen reader enters it, before its column headers.
-  reading: [
-    'Monitor',
-    'Collapse sessions',
-    'Sessions',
-    'Clear all speech',
-    'Start a session',
-    'No sessions in the buffer',
-    'Start one with the play button',
-    'Session to show',
-    'Records outside sessions',
-    'Speech captured while no session was running',
-    // Heard again, so listed again: only NVDA's own words may come between texts (reviewReading).
-    'Records outside sessions',
-    'Log actions',
-    'Add marker',
-    'Clear speech',
-    'Pause log',
-    'Speech log',
-    "Seq is the entry's number in the API",
-    "It is large because it starts at the bridge's start time; only its order matters",
-    'Numbers can be skipped',
-    'Received',
-    'Spoken text',
-    'Seq',
-    'No speech yet',
-    'Make the screen reader speak',
-  ],
+  reading: reading(['Speech log', ...SEQ_HELP]),
+  // JAWS says the description before the table as well ("Summary"), and the log's name only as the
+  // landmark's, which the review leaves out.
+  readingByJaws: reading([...SEQ_HELP, ...SEQ_HELP]),
   // "Clear all speech" and "Clear speech" are disabled without speech: Tab passes them. The log's
   // toolbar is one stop, its buttons are reached with the arrow keys.
   tabStops: [
@@ -62,7 +72,8 @@ const monitor: PageStructure = {
       name: /^Records outside sessions/,
       say: ['Session to show', 'Records outside sessions'],
     },
-    { role: 'button', name: 'Add marker', say: ['Log actions'] },
+    // The toolbar's name is said on entering it, so only one way: not listed.
+    { role: 'button', name: 'Add marker' },
     { role: 'button', name: 'Pause log' },
     { role: 'region', name: 'Speech log' },
   ],

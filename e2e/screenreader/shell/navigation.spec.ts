@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { ScreenReader } from '@screenreader-speech-capture/client/playwright';
 import { expect, openAndListen, test } from '../harness/fixtures.js';
-import { inOtherMode } from '../harness/keys.js';
+import { inOtherMode, notAsserted } from '../harness/keys.js';
 import { STATE } from '../harness/page-structure.js';
 import { railLink, setupTab } from '../harness/shell.js';
 import { pageKeys } from '../harness/page-keys.js';
@@ -70,6 +70,11 @@ test("the rail's links say their name and which one is current; arrow keys move 
     saysLink(await speech.record(() => railLink(page, 'Monitor').focus()), 'Monitor', true);
   }
 
+  // JAWS keeps the arrow keys too, and has no key for the other mode.
+  if (keys.name === 'jaws') {
+    notAsserted(keys, 'the arrow keys between the links');
+    return;
+  }
   // The page moves the focus with the arrow keys; in browse mode NVDA keeps them for itself, so they
   // reach the page in focus mode. The mode switch says nothing that can be checked (a sound).
   await inOtherMode(recordKeys, keys, async () => {
@@ -95,6 +100,10 @@ test('Enter and Space open a page: the new title is announced, the focus stays o
   await speech.record(() => railLink(page, 'Setup').focus());
   await opens(page, recordKeys, pageKeys.space, railLink(page, 'Setup'), 'Setup');
 
+  if (keys.name === 'jaws') {
+    notAsserted(keys, 'Enter and Space on a link in focus mode');
+    return;
+  }
   // In focus mode the keys reach the page: Space is the rail's own.
   await inOtherMode(recordKeys, keys, async () => {
     await speech.record(() => railLink(page, 'Monitor').focus());

@@ -1,6 +1,6 @@
 // Getting around a page of the UI by key, as a screen reader user does (e2e/README.md#screen-reader).
 // What only one page has is in that page's `harness/<area>.ts`.
-import type { Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import type {
   SayPattern,
   ScreenReader,
@@ -50,6 +50,20 @@ export async function follow({ recordKeys }: Keys, page: Page, url: RegExp) {
   const followed = await recordKeys(pageKeys.enter, PAGE_LOAD);
   await expect(page).toHaveURL(url);
   return followed;
+}
+
+/** Notes in the report what the test leaves out with this screen reader. */
+export function notAsserted(keys: ScreenReaderKeys, what: string): void {
+  test.info().annotations.push({ type: 'not asserted', description: `${keys.name}: ${what}` });
+}
+
+/**
+ * Back to browse mode from a control JAWS switched to forms mode for (a list, a toolbar), where it
+ * passes `Control+Home` and the quick navigation keys to the page. Not in a dialog: `Escape` may
+ * close it.
+ */
+export async function leaveFormsMode({ recordKeys, keys }: Pick<Keys, 'recordKeys' | 'keys'>) {
+  if (keys.name === 'jaws') await recordKeys(pageKeys.escape);
 }
 
 /**
