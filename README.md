@@ -472,7 +472,7 @@ Everyone is welcome to contribute: see [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Security
 
 There is **no authentication**. Anyone who can reach the ports can read the speech, control the
-desktop and effectively run programs on the VM. Use it only on isolated test VMs or networks
+desktop and effectively run programs on the machine where the bridge runs. Use it only on isolated test VMs or networks
 ([details](docs/usage/security.md)).
 
 ## Credits
