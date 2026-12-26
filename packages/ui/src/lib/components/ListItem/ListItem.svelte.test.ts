@@ -59,6 +59,16 @@ describe('ListItem', () => {
     expect(document.getElementById(labelledBy!)?.textContent).toBe('a, Session 7');
   });
 
+  // WCAG 2.5.3: speech control finds the row by what it shows. The axe rule for it is off (test/axe.ts).
+  it('has a name that starts with the visible title', async () => {
+    await render(ListItem, { ...row, title: 'checkout test', subtitle });
+    const option = document.querySelector('[role="option"]')!;
+    const name = document.getElementById(option.getAttribute('aria-labelledby')!)!.textContent;
+    const title = option.querySelector<HTMLElement>('.title')!.innerText;
+    expect(title).toBe('checkout test');
+    expect(name.startsWith(title)).toBe(true);
+  });
+
   it('has the corner radius of md-list-item (8px)', async () => {
     await render(ListItem, row);
     expect(getComputedStyle(document.querySelector('.option')!).borderRadius).toBe('8px');

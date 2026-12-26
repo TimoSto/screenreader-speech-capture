@@ -918,9 +918,17 @@ reads every option and repeats the list's name on each line. Without it, NVDA re
 option like a native list box, and the others are reached in focus mode. So the listbox itself
 scrolls, with "Records outside sessions" sticking to its bottom: a scrolling box of its own would
 need that role to stay out of the tab order.
-Icon buttons carry `aria-label` and a `title`; the axe check in `SessionsPane.svelte.test.ts` turns
-off `label-content-name-mismatch`, which flags the icon ligature text (`add`, `stop`) as a visible
-label.
+Icon buttons carry `aria-label` and a `title`.
+
+The axe checks (`packages/ui/src/test/axe.ts`) turn off `label-content-name-mismatch`, which wants all
+visible text in the accessible name, as one run of words. It flags two things we keep:
+
+- The icon ligature text (`add`, `stop`), which is a glyph and not a visible label.
+- The rows of the sessions list. A row's name starts with its visible title, which we consider the label
+  (WCAG 2.5.3), so speech control can use it. The line below is metadata, and the name words it for
+  listening: "Session 6" and "run agent-1" say what the values are, "#6" and "agent-1" don't. It also leaves
+  out the numbers that keep changing, or the screen reader would read the focused row again each time, and
+  that speech would add entries. `ListItem.svelte.test.ts` checks that the name starts with the title.
 
 ## The UI hides what Material's fields draw from the screen reader
 

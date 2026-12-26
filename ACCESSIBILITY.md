@@ -36,6 +36,10 @@ As of December 2026, the web UI **does not fully meet** WCAG 2.2 AA. What we kno
 - On that machine, the progress of the speech test on **Setup** is shown but not announced. This does not meet
   4.1.3 Status Messages (AA)
   ([#1058](https://github.com/TimoSto/screenreader-speech-capture/issues/1058)).
+- In the list of sessions on **Monitor**, a row's accessible name starts with its visible title, but words the
+  details below it differently ("Session 6" for "#6") or leaves some out. Automated checkers report this
+  under 2.5.3 Label in Name (A). We consider the title to be the label, so we think the criterion is met, but
+  a stricter reading is possible ([why](docs/implementation/decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list)).
 
 There may be barriers we don't know of. The documentation is only checked for what a test can find
 ([below](#what-we-do)). The CLIs have not been checked systematically with a screen reader
@@ -46,7 +50,8 @@ There may be barriers we don't know of. The documentation is only checked for wh
 - The web UI is built to be used with a keyboard and a screen reader
   ([details](docs/usage/web-ui.md#accessibility-of-the-ui-itself)).
 - Its component tests check for violations with [axe-core](https://github.com/dequelabs/axe-core) in
-  every color theme.
+  every color theme. One rule is off, `label-content-name-mismatch`: it also reports icon text and the rows
+  of the sessions list ([why](docs/implementation/decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list)).
 - The web UI is built to work at 400% browser zoom. [Automated tests](e2e/ui/stubbed/small-window.spec.ts)
   check it in Chromium with windows as small as that zoom makes them.
 - The web UI supports Windows contrast themes (high contrast mode). We checked it by hand in Chrome with one
