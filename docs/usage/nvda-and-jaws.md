@@ -12,6 +12,37 @@ written with NVDA; "Not seen" is something no NVDA recording of the project show
 recordings: record the speech before you rely on them. Other versions, languages and verbosity
 settings can differ.
 
+## Why one test rarely passes with both
+
+A simple test can: press `Tab`, then check the name your page sets. The more a test checks beyond that,
+the less likely the same steps and expectations hold for both. No setting or pattern removes these reasons:
+
+- **There is no common standard for speech.** The page gives both the same names, roles and states. Each
+  screen reader decides what it says of them, in which words and order, and when. So two different
+  announcements can both be right.
+- **The same step can end in another place.** After the last heading, `h` stays there in NVDA and wraps to
+  the first in JAWS. The table key reaches the table in NVDA and its first cell in JAWS. Every later step
+  then starts from somewhere else, so a looser text pattern doesn't help ([Keys and moving](#keys-and-moving),
+  [Tables](#tables)).
+- **Some steps exist in only one of them.** JAWS has no key to switch to forms mode and back, and none for the
+  next link.
+- **Something said by one can be missing in the other.** JAWS leaves out a group's name in some cases, and NVDA
+  doesn't name a landmark in say all. A test that requires it fails with one, and a test that doesn't
+  misses a real mistake with the other.
+- **They need different waits.** JAWS says its page summary a second time after about 3 s
+  ([After a page loads](#after-a-page-loads)).
+
+Patterns loose enough for both also let more mistakes through. So share what is the same and separate the rest:
+
+- **Share** the workflow, the names and texts your page sets, and the checks in the page (focus, `aria-*`,
+  the result of an action). Take the keys from [`keys`](client.md#screen-reader-keys).
+- **Separate** wording, order, positions and the number of presses: ask `keys.name` and keep one expectation per
+  screen reader. Skip a step one of them can't do, and say so in the report.
+- **Run the suite once per screen reader**, not with both at the same time: they would both speak and both
+  take the keys. A test counts for a screen reader only once it has passed with it.
+
+The sections below list the differences recorded so far.
+
 ## What they say
 
 The words each one adds to a page's text (roles, states, containers, positions, help texts), recorded
