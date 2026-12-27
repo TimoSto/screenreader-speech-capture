@@ -27,6 +27,29 @@ describe('toMatcher', () => {
     expect(toMatcher('abc')(entry('abc', 'marker'))).toBe(false);
   });
 
+  it('respects case for strings and regexes unless normalize is set', () => {
+    expect(toMatcher('submit')(entry('Submit'))).toBe(false);
+    expect(toMatcher(/submit/)(entry('Submit'))).toBe(false);
+  });
+
+  it.each([undefined, false, true])(
+    'matches whole words, case and extra whitespace ignored (normalize: %s)',
+    (normalize) => {
+      const test = toMatcher({ words: 'save as' }, { normalize });
+      expect(test(entry('Save  As, button'))).toBe(true);
+      expect(test(entry('Save aside'))).toBe(false);
+      expect(test(entry('Auto-save as'))).toBe(false);
+      expect(test(entry('Save as', 'marker'))).toBe(false);
+    },
+  );
+
+  it('rejects no words, and an object that is no pattern', () => {
+    expect(() => toMatcher({ words: ' ' })).toThrow('must not be empty');
+    for (const bad of [{ word: 'Save' }, { words: 1 }, ['Save'], null]) {
+      expect(() => toMatcher(bad as never)).toThrow('A match must be');
+    }
+  });
+
   it('rejects an empty string', () => {
     expect(() => toMatcher('')).toThrow(TypeError);
     expect(() => toMatcher(' ', { normalize: true })).toThrow(TypeError);

@@ -58,7 +58,7 @@ export interface WaitOptions extends CallOptions {
   timeout?: number | undefined;
   /** Search entries with `seq > since`. Default: the cursor. */
   since?: number | undefined;
-  /** Ignore case and extra whitespace (strings and regular expressions). */
+  /** Ignore case and extra whitespace (strings and regular expressions; `{ words }` always does). */
   normalize?: boolean | undefined;
   /**
    * Only entries of this session: its `id`, `'current'` (the session current when the wait

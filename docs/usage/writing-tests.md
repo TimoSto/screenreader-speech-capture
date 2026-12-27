@@ -140,7 +140,8 @@ JAWS in English and German are in [NVDA and JAWS](nvda-and-jaws.md#what-they-say
   `/Submit/` also passes for a focusable `div`. `f` doesn't tell the kind of form field, and a key
   goes to the **next** match, so with several, walk to the one you mean. States such as required,
   invalid or checked have no key: assert on their word in the screen reader's language.
-- Use a `RegExp` or `normalize: true` (ignores case and extra whitespace), not exact strings.
+- Use a `RegExp`, `{ words }` or, in a wait, `normalize: true` (ignores case and extra whitespace), not
+  exact strings.
 - Where the exact wording matters (a role, the order of name and state), record the real output
   once on your VM and assert on that. Keep one set of such expectations per screen reader and
   language, and expect to update it after a screen reader update

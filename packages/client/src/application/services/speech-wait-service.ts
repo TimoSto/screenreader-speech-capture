@@ -4,6 +4,7 @@ import { duration } from '../../domain/duration.js';
 import { silenceFailure, SpeechTimeoutError } from '../../domain/errors.js';
 import type { SessionRef } from '../../domain/session.js';
 import type { CursorUpdate, SpeechCursor } from '../../domain/speech-cursor.js';
+import { describePattern } from '../../domain/say-pattern.js';
 import { isSpeech, spokenIn, type SpeechEntry } from '../../domain/speech-entry.js';
 import {
   resolveRecordTiming,
@@ -295,7 +296,5 @@ export class SpeechWaitService implements SpeechWaits {
 }
 
 function describe(match: SpeechMatch): string {
-  if (typeof match === 'string') return JSON.stringify(match);
-  if (match instanceof RegExp) return String(match);
-  return 'the predicate';
+  return typeof match === 'function' ? 'the predicate' : describePattern(match);
 }

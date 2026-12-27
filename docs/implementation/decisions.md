@@ -2248,6 +2248,11 @@ would be a major version (#1112). A wait that misses because of case fails visib
 one that ignored case could end early on other speech and let the test go on too soon. A wait that
 should ignore case sets `normalize: true` (`--normalize`).
 
+`{ words }` (`--words`) ignores case in a wait too: it is a pattern kind of its own and means the same
+everywhere. Only it goes through the matchers' `compileSay`; strings and regular expressions stay on
+`createTextTest`, the copy shared with the bridge. `compileSay` repeats that rule because it also has to
+say where and how often a pattern matched; a test in `say-pattern.test.ts` keeps the two in step.
+
 ## The requests of the API only get wider
 
 A newer bridge gets the requests of every released client, so within a major API version it goes on

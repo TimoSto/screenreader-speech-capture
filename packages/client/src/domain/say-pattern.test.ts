@@ -1,3 +1,4 @@
+import { createTextTest } from '@screenreader-speech-capture/shared/rules';
 import { describe, expect, it } from 'vitest';
 import {
   compileSay,
@@ -110,6 +111,55 @@ describe('count and find', () => {
     expect(test.find(text, 0)).toEqual({ start: 0, end: 4 });
     expect(test.find(text, 1)).toEqual({ start: 8, end: 12 });
     expect(test.find(text, 12)).toBeUndefined();
+  });
+});
+
+describe('compileSay and createTextTest', () => {
+  // The waits use one, `say` and the matchers the other: the same pattern has to mean the same.
+  const patterns = [
+    ...[
+      '',
+      ' ',
+      'Save',
+      'save  AS',
+      ' Save ',
+      'a.b',
+      '(x) [y]',
+      '$1^',
+      '\\d',
+      'größe',
+      'İ',
+      'ß',
+      '😀',
+    ],
+    ...[
+      /save/,
+      /Save/i,
+      /^save$/m,
+      /save/g,
+      /Save/y,
+      /a.b/s,
+      /\p{L}+/u,
+      new RegExp('[\\p{L}--[a-z]]', 'v'),
+      /(?:)/,
+    ],
+  ];
+  const texts = [
+    ...['', ' ', 'Save', 'Saved', 'x\nsave\ny', 'Save   as', 'Save\u00a0As', 'a.b', 'a\nb', 'axb'],
+    ...['(X) [Y]', '$1^', '\\d', 'GRÖSSE Größe', 'İstanbul', 'ß', '😀 ok'],
+  ];
+
+  it.each([true, false])('agree on strings and regexes (normalize: %s)', (normalize) => {
+    for (const pattern of patterns) {
+      const say = compileSay(pattern, normalize);
+      const wait = createTextTest(pattern, normalize);
+      expect(say === undefined, `empty: ${String(pattern)}`).toBe(wait === undefined);
+      if (say === undefined || wait === undefined) continue;
+      // Twice: neither may keep state between texts.
+      for (const text of [...texts, ...texts]) {
+        expect(say.test(text), `${String(pattern)} on ${JSON.stringify(text)}`).toBe(wait(text));
+      }
+    }
   });
 });
 

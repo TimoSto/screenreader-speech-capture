@@ -2,7 +2,9 @@ import {
   SpeechTimeoutError,
   type InputAvailability,
   type OutputFormat,
+  type SpeechMatch,
   type SpeechWaits,
+  type WordsPattern as WaitWords,
 } from '@screenreader-speech-capture/client';
 import {
   expect,
@@ -38,6 +40,7 @@ export const named: [
   OutputFormat?,
   AttachMode?,
   SpeechWaits?,
+  WaitWords?,
   FocusedElement?,
   KeyWalkFailure?,
   WalkKeysOptions?,
@@ -65,6 +68,8 @@ export async function helper(screenReader: ScreenReader, speech: SpeechRecorder)
   await setFocus();
   await setFocus(undefined);
   await speech.record(() => click({ x: 1, y: 1 }));
+  const save: SpeechMatch = { words: 'Save' };
+  await screenReader.speech.waitForOutput(save);
   await pressKeys('h');
   await recordClick({ x: 1, y: 1 });
   const reached = await walkTo('Tab', 'Save');

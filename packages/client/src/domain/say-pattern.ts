@@ -1,5 +1,5 @@
 // What a step has to say: the patterns of `expectWalk`'s `say`, `walkKeys`' `until` and the
-// speech matchers (docs/usage/client.md#asserting-what-was-said).
+// speech matchers (docs/usage/client.md#asserting-what-was-said). The waits take whole words too.
 import { normalizeText } from '@screenreader-speech-capture/shared/rules';
 
 /**
@@ -52,9 +52,9 @@ const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/
 
 /**
  * Compiles `pattern`. With `normalize`, the text goes through `normalizeText` (as does a
- * substring) and a regular expression gets the `i` flag, the rule of `createTextTest`. Whole words
- * always ignore case and extra whitespace. `undefined`: an empty substring or no words; callers
- * report that in their own way.
+ * substring) and a regular expression gets the `i` flag, the rule of `createTextTest` (a test
+ * compares the two). Whole words always ignore case and extra whitespace. `undefined`: an empty
+ * substring or no words; callers report that in their own way.
  */
 export function compileSay(pattern: SayPattern, normalize: boolean): SayTest | undefined {
   const regExp = sayRegExp(pattern, normalize);

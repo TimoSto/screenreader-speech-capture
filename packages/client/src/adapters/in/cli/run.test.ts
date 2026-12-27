@@ -436,6 +436,18 @@ describe('speech commands', () => {
     expect(JSON.parse(json.stdout)).toMatchObject({ status: 'matched', entry: { seq: 1 } });
   });
 
+  it('wait --words finds whole words, case ignored', async () => {
+    const fake = fakeSpeech();
+    fake.api.speak('Saved', 'Save, button');
+    expect((await cli(['wait', 'save', '--words'], fake)).stdout).toBe('#2 Save, button\n');
+    const json = await cli(['wait', 'save', '--words', '--normalize', '--json'], fake);
+    expect(JSON.parse(json.stdout)).toMatchObject({ status: 'matched', entry: { seq: 2 } });
+    const none = await cli(['wait', 'sav', '--words', '--timeout', '0'], fake);
+    expect(none.code).toBe(EXIT.timeout);
+    expect(none.stderr).toContain('No speech matched words "sav"');
+    expect(none.stderr).not.toContain('Hint');
+  });
+
   it('wait exits 1 on timeout and shows the speech seen', async () => {
     const fake = fakeSpeech();
     fake.api.speak('Name, edit');
@@ -757,6 +769,8 @@ describe('speech commands', () => {
     [['wait']],
     [['wait', '']],
     [['wait', '(', '--regex']],
+    [['wait', 'x', '--regex', '--words']],
+    [['wait', ' ', '--words']],
     [['wait', 'x', '--quiet-for', '1']],
     [['wait-silence', '--timeout', '1.5']],
     [['wait-silence', '--timeout', '10x']],

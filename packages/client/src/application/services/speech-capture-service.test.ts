@@ -271,6 +271,33 @@ describe('waitForOutput', () => {
     expect(await sr.waitForOutput((e) => e.text.endsWith('blank'), { since: 0 })).toBeTruthy();
   });
 
+  it('waits for whole words, case ignored, and moves the cursor to them', async () => {
+    const { api, clock, sr } = setup();
+    api.speak('Saved');
+    clock.at(100, () => api.speak('save, button'));
+    expect(await sr.waitForOutput({ words: 'Save' })).toMatchObject({ seq: 2 });
+    expect(sr.cursor()).toBe(2);
+  });
+
+  it('looks for whole words in one entry, and names them on a timeout', async () => {
+    const { api, sr } = setup();
+    api.speak('Save', 'settings');
+    const error = await sr
+      .waitForOutput({ words: 'Save settings' }, { timeout: 100 })
+      .catch((e: unknown) => e);
+    expect((error as SpeechTimeoutError).reason).toBe(
+      'No speech matched words "Save settings" within 100 ms',
+    );
+  });
+
+  it('rejects an object that is no pattern before asking the bridge', async () => {
+    const { api, sr } = setup();
+    const bad = { word: 'Save' } as never;
+    await expect(sr.waitForOutput(bad)).rejects.toThrow(TypeError);
+    await expect(sr.waitForSequence(['a', bad])).rejects.toThrow(TypeError);
+    expect(api.calls).toEqual([]);
+  });
+
   it('never matches markers', async () => {
     const { sr } = setup();
     await sr.mark('Submit');
@@ -319,6 +346,23 @@ describe('waitForSequence', () => {
     const found = await sr.waitForSequence(['Settings', /close/i]);
     expect(texts(found)).toEqual(['Settings', 'Close, button']);
     expect(sr.cursor()).toBe(4);
+  });
+
+  it('mixes whole words with the other matches', async () => {
+    const { api, sr } = setup();
+    api.speak('Settings', 'Saved', 'save, button', 'Close');
+    const matches = ['Settings', { words: 'Save' }, /^Close/, () => true];
+    const error = await sr.waitForSequence(matches, { timeout: 0 }).catch((e: unknown) => e);
+    expect((error as SpeechTimeoutError).reason).toContain('Only 3 of 4');
+    expect(texts(await sr.waitForSequence(matches.slice(0, 3)))).toEqual([
+      'Settings',
+      'save, button',
+      'Close',
+    ]);
+    const next = await sr
+      .waitForSequence([{ words: 'Open' }], { timeout: 0 })
+      .catch((e: unknown) => e);
+    expect((next as SpeechTimeoutError).reason).toContain('(next: words "Open")');
   });
 
   it('needs a separate entry for each match and reports progress on timeout', async () => {

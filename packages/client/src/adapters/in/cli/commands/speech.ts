@@ -1,5 +1,4 @@
 import { errorMessage } from '@screenreader-speech-capture/shared/rules';
-import { createTextTest } from '@screenreader-speech-capture/shared';
 import {
   BridgeNotReadyError,
   SpeechTimeoutError,
@@ -8,6 +7,7 @@ import {
 import { CAPTURE_DEFAULTS } from '../../../../domain/capture-defaults.js';
 import { MATCH_TIMEOUT_MS, READY_TIMEOUT_MS } from '../../../../domain/wait-defaults.js';
 import type { SpeechEntry } from '../../../../domain/speech-entry.js';
+import { toMatcher, type SpeechMatch } from '../../../../domain/text-match.js';
 import type { SessionRef } from '../../../../domain/session.js';
 import type { SpeechCapture } from '../../../../application/ports/in/speech-capture.js';
 import { EXIT, type CliIo, type Command, type Context, type HelpLine } from '../command.js';
@@ -159,24 +159,30 @@ export const text: Command = {
 };
 
 const WAIT: HelpLine = {
-  usage:
-    'wait <text> [--regex] [--normalize] [--since <seq>] [--timeout <time>] [--session <id> | --all]',
+  usage: 'wait <text> [--regex | --words] [--normalize] [--since <seq>] [--timeout <time>]',
   description: [
-    'Wait until speech contains <text> (or matches the regex);',
+    'Wait until speech contains <text> (or matches the regex, or has it as whole',
+    '--words, case and extra spaces ignored);',
     `also finds speech that arrived before the call (default timeout ${MATCH_TIMEOUT_MS}).`,
     'It searches the whole session: pass --since <seq> or --since mark:<label>',
     '(from mark) to see only newer speech, or use press --capture',
   ],
 };
 
+const WAIT_SCOPE: HelpLine = {
+  usage: 'wait … [--session <id> | --all]',
+  description: ['Search one session, or the whole buffer'],
+};
+
 export const wait: Command = {
-  options: ['regex', 'normalize', 'since', 'timeout', 'session', 'all'],
-  help: [WAIT],
+  options: ['regex', 'words', 'normalize', 'since', 'timeout', 'session', 'all'],
+  help: [WAIT, WAIT_SCOPE],
   async run(args, ctx) {
     const { values, speech, out, io } = ctx;
     const [needle] = expectArgs(args, 1, WAIT.usage);
     if (needle.trim() === '') throw new UsageError('The text to wait for must not be empty.');
-    let match: string | RegExp = needle;
+    if (values.regex && values.words) throw new UsageError('Use either --regex or --words.');
+    let match: SpeechMatch = values.words ? { words: needle } : needle;
     if (values.regex) {
       try {
         match = new RegExp(needle, 'u');
@@ -201,8 +207,9 @@ export const wait: Command = {
       (error) => {
         // The wording depends on the screen reader and its verbosity: point at --normalize when
         // it is what made the difference.
-        const normalized = values.normalize ? undefined : createTextTest(match, true);
-        const near = normalized && error.entries.find((e) => normalized(e.text));
+        const near = values.normalize
+          ? undefined
+          : error.entries.find(toMatcher(match, { normalize: true }));
         if (near) io.stderr(`Hint: with --normalize it matches ${formatEntry(near)}.\n`);
       },
     );

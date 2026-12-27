@@ -65,7 +65,7 @@ npx @screenreader-speech-capture/client clear --session current   # only the cur
 npx @screenreader-speech-capture/client clear --outside        # only the speech outside sessions
 npx @screenreader-speech-capture/client speech [--since <seq>] [--limit <n>] [--include-markers] [--session <id|current> | --all]
 npx @screenreader-speech-capture/client text [--since <seq>] [--separator <s>] [--session <id|current> | --all]
-npx @screenreader-speech-capture/client wait "Submit, button" [--regex] [--normalize] [--timeout 5s] [--since <seq>] [--session <id|current> | --all]
+npx @screenreader-speech-capture/client wait "Submit, button" [--regex | --words] [--normalize] [--timeout 5s] [--since <seq>] [--session <id|current> | --all]
 npx @screenreader-speech-capture/client wait-silence [--since <seq>] [--first-within <time>] [--quiet-for 500ms] [--timeout 10s]
 npx @screenreader-speech-capture/client mark "before tab"   # prints "#<seq> [marker] before tab"; later: --since "mark:before tab"
 npx @screenreader-speech-capture/client focus                # bring the Playwright server's browser to the front
@@ -176,6 +176,9 @@ restarted since `--since`), they print what is left, warn on stderr and still ex
 `"truncated": true`.
 When there is no speech to show, they print nothing on stdout (the empty result with `--json`),
 `no speech` on stderr, and exit `0`.
+
+`wait --words` looks for [whole words](client.md#asserting-what-was-said), case and extra whitespace ignored
+(with or without `--normalize`).
 
 With `--json`, `wait` prints `{ "status": "matched", "entry": {...} }`, or on timeout
 `{ "status": "timeout", "entries": [...], "truncated": false }` with the speech seen, and

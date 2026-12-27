@@ -72,7 +72,8 @@ GitHub issues. This file only tracks milestones.
       left to the caller's `check`; the first stop not met ends the walk with `KeyWalkError`
       (`mismatch`) ([asserting a walk](usage/client.md#asserting-a-walk))
 - [x] Speech matchers `toSay` / `toSayInOrder` on the fixture's `expect`, with the action and each
-      utterance in the failure, and whole-word patterns `{ words }` for `say` and `until`
+      utterance in the failure, and whole-word patterns `{ words }` for `say`, `until`
+      and the waits
       ([asserting what was said](usage/client.md#asserting-what-was-said))
 - [x] `walkTo` fixture: a walk to `until`, returning the press that said it with the walk's steps;
       `until` follows the rules of `say`, and `max` defaults to 20 with `until`

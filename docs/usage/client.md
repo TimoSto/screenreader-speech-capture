@@ -654,7 +654,8 @@ expect(read).toSayInOrder(['Marker: step 1', 'the first step speaks', 'Marker: s
 - **Whole words** (`{ words }`) match only where no letter, digit, `_` or `-` comes right before or
   after, so `{ words: 'Listen' }` doesn't match "Listening", and any whitespace may be between the
   words. A substring matches anywhere. `say` of `expectWalk` and `until` of `walkKeys` / `walkTo`
-  take the same patterns, by the same rules.
+  take the same patterns, by the same rules. The [waits](client-api.md#functions) take `{ words }` too, but
+  look for it in each entry, not in the joined text.
 - **`toSay(patterns, { times? })`:** every pattern is said. With `.not`, **none** of them is.
   `times` counts one pattern: it is said exactly that often (with `.not`, any other count).
 - **`toSayInOrder(patterns)`:** each pattern is said after the end of the one before it; the same

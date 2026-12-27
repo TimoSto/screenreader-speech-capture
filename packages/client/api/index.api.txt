@@ -365,7 +365,7 @@ export interface SpeechMarkers
   mark: (label: string, options?: MarkOptions) => Promise<SpeechEntry>
 
 export type SpeechMatch
-  = string | RegExp | ((entry: SpeechEntry) => boolean)
+  = string | RegExp | WordsPattern | ((entry: SpeechEntry) => boolean)
 
 export interface SpeechSessions
   deleteSession: (id: number, options?: CallOptions) => Promise<void>
@@ -439,6 +439,9 @@ export interface WaitOptions
   signal?: AbortSignal | undefined
   since?: number | undefined
   timeout?: number | undefined
+
+export interface WordsPattern
+  readonly words: string
 
 export value clientConfigFile: (platform?: NodeJS.Platform, env?: NodeJS.ProcessEnv, home?: string) => string
 
