@@ -175,7 +175,8 @@ describe('ConfigService', () => {
       pinned: ['playwright.port'],
     });
     const next = await config.update({ playwright: { port: 4450 } });
-    expect(next.playwright.port).toBe(4450);
+    expect(next.playwright.port).toBe(5000);
+    expect(await config.getSaved()).toEqual(next);
     expect(store.saved).toEqual({ playwright: { port: 4450 } });
     expect(logger.lines).toEqual([
       'warn playwright.port: saved to memory:config.json, but --playwright.port overrides it on the next start',
@@ -215,6 +216,51 @@ describe('ConfigService', () => {
     store.saved = { http: { port: 6000 } };
 
     await expect(config.update({ tcp: { port: 6000 } })).rejects.toThrow(AppError);
+  });
+
+  it.each<[string, ConfigPatch, ConfigField, ConfigPatch, string]>([
+    [
+      'a port a flag keeps for another listener',
+      { http: { port: 6000 } },
+      'http.port',
+      { http: { port: 7000 }, tcp: { port: 6000 } },
+      'port 6000 is already used by http.port',
+    ],
+    [
+      'the port of a service a flag keeps enabled',
+      { playwright: { enabled: true } },
+      'playwright.enabled',
+      { playwright: { enabled: false }, tcp: { port: 3000 } },
+      'port 3000 is already used by playwright.port',
+    ],
+  ])('refuses %s, and writes nothing', async (_name, overrides, pinned, patch, message) => {
+    const { config, store } = setup({ overrides, pinned: [pinned] });
+
+    await expect(config.update(patch)).rejects.toMatchObject({
+      kind: 'invalid',
+      message: expect.stringContaining(message) as string,
+      details: { field: 'tcp.port' },
+    });
+    expect(store.saved).toBeUndefined();
+  });
+
+  it('refuses a patch whose own ports collide, also if a flag hides that', async () => {
+    const { config, store } = setup({ overrides: { http: { port: 7000 } }, pinned: ['http.port'] });
+
+    await expect(
+      config.update({ http: { port: 6000 }, tcp: { port: 6000 } }),
+    ).rejects.toMatchObject({ kind: 'invalid' });
+    expect(store.saved).toBeUndefined();
+  });
+
+  it('blames the file if a patch of a pinned port does not resolve its collision', async () => {
+    const { config, store } = setup({ overrides: { tcp: { port: 6000 } }, pinned: ['tcp.port'] });
+    store.saved = { http: { port: 6000 } };
+
+    await expect(config.update({ tcp: { port: 4450 } })).rejects.toMatchObject({
+      kind: 'config-file',
+    });
+    expect(store.saved).toEqual({ http: { port: 6000 } });
   });
 
   it('keeps a flag or variable pinned to its value from the start', async () => {

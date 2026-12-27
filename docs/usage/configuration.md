@@ -80,6 +80,9 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
   machine can't listen on answers `400` with its field: the next start would fail on it. The same
   check runs for `--save-config`. If a saved host stops working later (a changed VM address),
   the bridge doesn't exit: see [A saved host that can't be bound](#a-saved-host-that-cant-be-bound).
+- The ports are checked as the next start sees them, with the flags and variables of this start on
+  top of the file: a port that one of them keeps for another listener answers `400`, also if the
+  same patch moves that listener away.
 - Updates run one at a time, and every setting that differs from the one in use is logged under
   `[config]` as `tcp.port: 4449 → 4450 on the next start`.
 - `GET /api/v1/config?view=saved` reads what the next start will use: the config file as it is now, so also an edit by hand or by `--save-config`, with the flags and variables of this start on top. While the file can't be read or has an invalid setting, it shows what was last read or saved, and the log says why. `GET /api/v1/config/overrides` lists the settings a flag or variable sets, which the file can't change. A setting that differs between `GET` and `GET ?view=saved` is waiting for a restart.

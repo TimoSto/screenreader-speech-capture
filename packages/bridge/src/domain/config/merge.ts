@@ -45,10 +45,7 @@ export function applyPatch(
 ): { changes: CheckedConfigPatch; merged: Config } {
   const changes = validatePatch(patch);
   const merged = mergeConfig(base, changes);
-  assertDistinctPorts(
-    merged,
-    [...configFields(changes).keys()].find((field) => field.endsWith('.port')),
-  );
+  assertDistinctPorts(merged, new Set(configFields(changes).keys()));
   return { changes, merged };
 }
 
@@ -80,16 +77,19 @@ export function mergePatch(
  * Throws `invalid` if two listeners of `config` would use the same port: the bridge's TCP
  * and HTTP ports and the ports of the enabled child services. A port `0` (any free port) can't
  * collide. Checked on the final configuration only: a patch alone doesn't know the other ports.
- * The error names `changed` if it is one of the two, else the later one.
+ * The error names the one of the two that is in `changed`, else the later one.
  */
-export function assertDistinctPorts(config: Config, changed?: ConfigField): void {
-  const used = new Map<number, string>();
-  const listeners: [string, number][] = [
+export function assertDistinctPorts(
+  config: Config,
+  changed: ReadonlySet<ConfigField> = new Set(),
+): void {
+  const used = new Map<number, ConfigField>();
+  const listeners: [ConfigField, number][] = [
     ['tcp.port', config.tcp.port],
     ['http.port', config.http.port],
   ];
   if (config.playwright.enabled) listeners.push(['playwright.port', config.playwright.port]);
-  listeners.sort(([a], [b]) => Number(a === changed) - Number(b === changed));
+  listeners.sort(([a], [b]) => Number(changed.has(a)) - Number(changed.has(b)));
   for (const [field, value] of listeners) {
     const other = used.get(value);
     if (value !== 0 && other !== undefined) {

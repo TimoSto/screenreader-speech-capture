@@ -98,6 +98,15 @@ describe('ConfigBootstrapService', () => {
       expect(store.saved).toBeUndefined();
     });
 
+    it('refuses a port a variable keeps for a listener that the patch moves away', async () => {
+      const { service, store } = setup();
+      const patch = { http: { port: 6000 }, tcp: { port: 5151 } };
+      await expect(service.save(patch, httpPort(5151), warn)).rejects.toThrow(
+        'tcp.port: port 5151 is already used by http.port',
+      );
+      expect(store.saved).toBeUndefined();
+    });
+
     it('takes a port that a variable moves another listener away from', async () => {
       const { service, store } = setup();
       await service.save({ tcp: { port: 5151 } }, httpPort(6000), warn);

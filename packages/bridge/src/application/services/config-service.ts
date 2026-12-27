@@ -115,13 +115,13 @@ export class ConfigService implements ManageConfig, StartupConfig {
     try {
       const file = await readConfigFile(store);
       for (const warning of file.warnings) onWarning(warning);
-      const { changes, merged } = await saveConfigPatch(
+      const { changes, next } = await saveConfigPatch(
         { store, onWarning, hostCheck },
         file,
         loaded.overrides,
         patch,
       );
-      this.#saved = merged;
+      this.#saved = next;
       return changes;
     } catch (error) {
       if (error instanceof ConfigError || error instanceof ConfigStoreError) {

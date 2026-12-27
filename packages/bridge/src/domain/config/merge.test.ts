@@ -81,8 +81,8 @@ describe('assertDistinctPorts', () => {
   it('names the changed field, whichever comes first', () => {
     const clash = mergeConfig(DEFAULT_CONFIG, validatePatch({ tcp: { port: 5151 } }));
     expect(fieldOf(() => assertDistinctPorts(clash))).toBe('http.port');
-    expect(fieldOf(() => assertDistinctPorts(clash, 'tcp.port'))).toBe('tcp.port');
-    expect(() => assertDistinctPorts(clash, 'tcp.port')).toThrow(
+    expect(fieldOf(() => assertDistinctPorts(clash, new Set(['tcp.port'])))).toBe('tcp.port');
+    expect(() => assertDistinctPorts(clash, new Set(['tcp.port']))).toThrow(
       'tcp.port: port 5151 is already used by http.port',
     );
   });
@@ -120,5 +120,10 @@ describe('applyPatch', () => {
 
   it('names the port the patch changes when it collides', () => {
     expect(fieldOf(() => applyPatch(DEFAULT_CONFIG, { tcp: { port: 5151 } }))).toBe('tcp.port');
+  });
+
+  it('names the patched port that collides, not another patched one', () => {
+    const patch = { tcp: { port: 4000 }, http: { port: 3000 } };
+    expect(fieldOf(() => applyPatch(DEFAULT_CONFIG, patch))).toBe('http.port');
   });
 });

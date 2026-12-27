@@ -47,12 +47,28 @@ export function warnPinned(
 }
 
 /**
- * `applyPatch`, telling apart who is at fault: two ports that already collide before the patch are
- * the config file's (a `ConfigError`), unless the patch itself is invalid.
+ * Checks `patch` and puts it on top of the config file. The ports must differ twice: with the patch
+ * on top of the overrides (`base`), so it doesn't contradict itself, and as the next start sees
+ * them (`next`), where the overrides win over the patch. That error names a patched setting nothing
+ * pins, if there is one: the one a caller can change.
+ * Tells apart who is at fault: two ports that already collide before the patch are the config
+ * file's (a `ConfigError`), unless the patch itself is invalid.
  */
-function applyToFile(base: Config, patch: unknown, location: string) {
+function applyToFile(
+  onDisk: CheckedConfigPatch,
+  overrides: CheckedConfigPatch,
+  base: Config,
+  patch: unknown,
+  location: string,
+) {
   try {
-    return applyPatch(base, patch);
+    const { changes } = applyPatch(base, patch);
+    const file = mergePatch(onDisk, changes);
+    const next = startConfig(file, overrides);
+    const pinned = configFields(overrides);
+    const free = [...configFields(changes).keys()].filter((field) => !pinned.has(field));
+    assertDistinctPorts(next, new Set(free));
+    return { changes, file, next };
   } catch (error) {
     validatePatch(patch);
     try {
@@ -92,18 +108,17 @@ export async function saveConfigPatch(
   current: ConfigFile,
   overrides: CheckedConfigPatch,
   patch: unknown,
-): Promise<{ changes: CheckedConfigPatch; merged: Config }> {
+): Promise<{ changes: CheckedConfigPatch; next: Config }> {
   const { store, onWarning, hostCheck } = deps;
   const { file: onDisk, unknown } = current;
   const base = startConfig(onDisk, overrides);
-  const { changes, merged } = applyToFile(base, patch, store.location);
+  const { changes, file, next } = applyToFile(onDisk, overrides, base, patch, store.location);
   await checkHosts(hostCheck, changes, base);
 
   const saved = configFields(onDisk);
   const patched = configFields(changes);
   if ([...patched].some(([field, value]) => !sameSetting(saved.get(field), value))) {
-    const file = mergePatch(onDisk, changes);
     await store.save(withUnknownSettings(file, unknown), onWarning);
   }
-  return { changes, merged };
+  return { changes, next };
 }
