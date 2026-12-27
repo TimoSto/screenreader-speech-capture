@@ -116,6 +116,15 @@ describe('TextToSocketParser', () => {
       expect(out).toEqual(['rejected:tls']);
     });
 
+    it('rejects a TLS record whose first byte arrives alone', () => {
+      const { out, parser, push } = setup();
+      push([0x16]);
+      push([0x03, 0x01, 0x02, 0x00, 0x01, 0x00, 0x01, 0xfc, 0x03, 0x03]);
+      push('more\n');
+      parser.end();
+      expect(out).toEqual(['rejected:tls']);
+    });
+
     it('records speech after a voice header even if it looks like a request', () => {
       const { out, push } = setup();
       push('voice=Test\r\nGET / HTTP/1.1\r\n');

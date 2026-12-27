@@ -40,8 +40,10 @@ export class TextToSocketParser {
   /** After a cut: drop bytes until the next `\n`. */
   #discarding = false;
   #firstLine = true;
-  /** Nothing has arrived yet: the first bytes may be a TLS record. */
-  #fresh = true;
+  /** All bytes so far match {@link TLS_RECORD}: the connection may still turn out to be TLS. */
+  #maybeTls = true;
+  /** How many bytes of {@link TLS_RECORD} have arrived; they may come in separate chunks. */
+  #tlsBytes = 0;
   #rejected = false;
 
   readonly #maxLineBytes: number;
@@ -56,12 +58,9 @@ export class TextToSocketParser {
 
   push(chunk: Uint8Array): void {
     if (this.#rejected || chunk.length === 0) return;
-    if (this.#fresh && chunk.length >= TLS_RECORD.length) {
-      this.#fresh = false;
-      if (TLS_RECORD.every((byte, i) => chunk[i] === byte)) {
-        this.#reject('tls');
-        return;
-      }
+    if (this.#maybeTls && this.#startsTlsRecord(chunk)) {
+      this.#reject('tls');
+      return;
     }
     let start = 0;
     while (start < chunk.length && !this.#rejected) {
@@ -80,6 +79,14 @@ export class TextToSocketParser {
     this.#pending = [];
     this.#pendingBytes = 0;
     this.#discarding = false;
+  }
+
+  /** Whether `chunk` completes {@link TLS_RECORD} at the start of the connection. */
+  #startsTlsRecord(chunk: Uint8Array): boolean {
+    const expected = TLS_RECORD.slice(this.#tlsBytes, this.#tlsBytes + chunk.length);
+    this.#maybeTls = expected.every((byte, i) => chunk[i] === byte);
+    this.#tlsBytes += expected.length;
+    return this.#maybeTls && this.#tlsBytes === TLS_RECORD.length;
   }
 
   #reject(reason: 'http' | 'tls'): void {
