@@ -43,9 +43,9 @@ As of December 2026, the web UI **does not fully meet** WCAG 2.2 AA. What we kno
 - The captured speech on **Monitor** and **Setup** is not marked with its language. The page is in English, so a
   screen reader may read German speech, for example, with English pronunciation. This probably does not meet
   3.1.2 Language of Parts (AA). The [known limitations](#known-limitations) say why.
-- In the list of sessions on **Monitor**, the dot of a running session pulses for as long as the session runs,
-  and the page has no control to stop it. This probably does not meet 2.2.2 Pause, Stop, Hide (A). **Instead:**
-  turn on reduced motion in your operating system, and the dot stays still.
+- In the list of sessions on **Monitor**, the dot of a running session pulses for as long as the session runs.
+  It stays still if your operating system is set to reduce motion, and collapsing the list hides it. We think
+  this meets 2.2.2 Pause, Stop, Hide (A), but a stricter reading is possible, because the page doesn't say so.
 
 There may be barriers we don't know of. The documentation is only checked for what a test can find
 ([below](#what-we-do)). The CLIs have not been checked systematically with a screen reader
