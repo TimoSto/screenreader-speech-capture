@@ -49,7 +49,7 @@ As of December 2026, the web UI **does not fully meet** WCAG 2.2 AA. What we kno
 
 There may be barriers we don't know of. The documentation is only checked for what a test can find
 ([below](#what-we-do)). The CLIs have not been checked systematically with a screen reader
-([#1027](https://github.com/TimoSto/screenreader-speech-capture/issues/1027)).
+([#1085](https://github.com/TimoSto/screenreader-speech-capture/issues/1085)).
 
 ## What we do
 
