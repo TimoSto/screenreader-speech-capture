@@ -188,7 +188,9 @@ Checklists for the common changes. Each step links to where its rule lives.
 1. `packages/shared`: the DTO as a valibot schema (`XSchema`, list it in `schemas.ts`; a request
    body is a `v.strictObject`; a field added to an existing answer is `v.optional`, an existing one keeps
    its type, enum and limits, and new fields get a line in `freeze.test.ts`
-   ([frozen](decisions.md#the-answers-of-the-api-are-frozen))), limits in `rules/limits.ts`, the path and its prose in `openapi/spec.ts`;
+   ([frozen](decisions.md#the-answers-of-the-api-are-frozen)); a new parameter or request field is
+   optional on an existing endpoint and gets one in `freeze-requests.test.ts`
+   ([why](decisions.md#the-requests-of-the-api-only-get-wider))), limits in `rules/limits.ts`, the path and its prose in `openapi/spec.ts`;
    bump the minor `API_VERSION` (`api-version.ts`). Run `pnpm openapi`
    ([contract](decisions.md#the-api-contract-is-valibot-schemas)).
 2. Bridge, inside out: the rule in `domain/` (often `SpeechLog`), the method on an in-port in
@@ -276,9 +278,11 @@ release. Both compare against files in `packages/client/api/`, which they write 
 If one fails, the change is visible to users. Decide whether it is allowed (a removed or retyped
 field is a breaking change: `!` in the PR title), then update the files with
 `pnpm test packages/client/test/public-api.test.ts packages/client/test/cli-json-freeze.test.ts -u`.
-The diff of `api/` is part of the review. The HTTP answers have their own guard
-(`packages/shared/src/openapi/freeze.test.ts`,
-[decision](decisions.md#the-answers-of-the-api-are-frozen)).
+The diff of `api/` is part of the review. The HTTP API has its own
+guards, tables written by hand: `packages/shared/src/openapi/freeze.test.ts` for the answers
+([decision](decisions.md#the-answers-of-the-api-are-frozen)), and `freeze-requests.test.ts` next to it
+for the requests, with `packages/bridge/test/request-limits.test.ts` for what the bridge enforces
+([decision](decisions.md#the-requests-of-the-api-only-get-wider)).
 
 ## Conventions
 

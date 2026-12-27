@@ -16,9 +16,10 @@ import { describe, expect, it } from 'vitest';
 import * as contract from '../index.js';
 import { API_SCHEMAS } from '../schemas.js';
 import { componentSchemas } from './generate.js';
+import { schemaLines } from './schema-lines.js';
 import { PATHS, RESPONSES } from './spec.js';
 
-/** What clients send. Every other schema counts as an answer. */
+/** What clients send (`freeze-requests.test.ts`). Every other schema counts as an answer. */
 const REQUESTS = new Set([
   'MarkerRequest',
   'ClickRequest',
@@ -38,22 +39,6 @@ const OPEN_ENUMS = new Set(['ErrorCode']);
  * the UI ships with the bridge. Their types and enums are frozen like any other.
  */
 const SETTINGS = new Set(['Config', 'ServiceConfig', 'AllowedHosts']);
-
-const LIMITS = new Set([
-  'minimum',
-  'maximum',
-  'minLength',
-  'maxLength',
-  'minItems',
-  'maxItems',
-  'pattern',
-]);
-
-/** Keywords that check nothing. */
-const PROSE = new Set(['$schema', 'description', 'examples', 'title', 'default']);
-
-/** Keywords with schemas of their own, which get their own lines. */
-const NESTED = new Set(['properties', 'required', 'items', 'anyOf', 'oneOf']);
 
 /** valibot's pattern of `isoTimestamp` (`schema-helpers.ts`). */
 const TIMESTAMP =
@@ -229,35 +214,6 @@ const FROZEN: Record<string, string> = {
   'AnyErrorBody.error.details.*': 'anything',
 };
 
-/** The parts of a JSON Schema the walk looks at. */
-interface Node {
-  [keyword: string]: unknown;
-  $ref?: string;
-  type?: string;
-  required?: string[];
-  properties?: Record<string, Node>;
-  items?: Node;
-  additionalProperties?: Node | boolean;
-  anyOf?: Node[];
-  oneOf?: Node[];
-}
-
-/** A schema's checks as one line. An unknown keyword shows up rather than being left out. */
-function line(node: Node, limits: boolean): string {
-  if (node.$ref !== undefined) return `-> ${node.$ref.replace('#/components/schemas/', '')}`;
-  if (node.anyOf) return node.anyOf.map((inner) => line(inner, limits)).join(' | ');
-  const rest = Object.entries(node)
-    .filter(([key]) => key !== 'type' && !PROSE.has(key) && !NESTED.has(key))
-    .filter(([key]) => limits || !LIMITS.has(key))
-    // A schema for the other keys gets its own line.
-    .filter(
-      ([key]) => key !== 'additionalProperties' || typeof node.additionalProperties !== 'object',
-    )
-    .map(([key, value]) => `${key}=${JSON.stringify(value)}`);
-  const words = [...(node.type ? [node.type] : []), ...(node.oneOf ? ['oneOf'] : []), ...rest];
-  return words.join(' ') || 'anything';
-}
-
 /** A line per field of the answer schemas. */
 function answers(): Record<string, string> {
   const lines: Record<string, string> = {};
@@ -268,29 +224,7 @@ function answers(): Record<string, string> {
   };
   for (const [name, schema] of Object.entries(schemas)) {
     if (REQUESTS.has(name) || OPEN_ENUMS.has(name)) continue;
-    const limits = !SETTINGS.has(name);
-    const walk = (node: Node, path: string): void => {
-      for (const [field, inner] of Object.entries(node.properties ?? {})) {
-        const optional = node.required?.includes(field) ? '' : ', optional';
-        lines[`${path}.${field}`] = line(inner, limits) + optional;
-        walk(inner, `${path}.${field}`);
-      }
-      if (node.items) {
-        lines[`${path}[]`] = line(node.items, limits);
-        walk(node.items, `${path}[]`);
-      }
-      if (typeof node.additionalProperties === 'object') {
-        lines[`${path}.*`] = line(node.additionalProperties, limits);
-        walk(node.additionalProperties, `${path}.*`);
-      }
-      for (const inner of node.anyOf ?? []) walk(inner, path);
-      node.oneOf?.forEach((inner, i) => {
-        lines[`${path}(${i})`] = line(inner, limits);
-        walk(inner, `${path}(${i})`);
-      });
-    };
-    lines[name] = line(schema as Node, limits);
-    walk(schema as Node, name);
+    Object.assign(lines, schemaLines(name, schema, !SETTINGS.has(name)));
   }
   return lines;
 }

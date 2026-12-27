@@ -29,6 +29,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [The client checks only the major API version](#the-client-checks-only-the-major-api-version) ([#103](https://github.com/TimoSto/screenreader-speech-capture/pull/103))
 - [The client checks the API version on every answer](#the-client-checks-the-api-version-on-every-answer) ([#224](https://github.com/TimoSto/screenreader-speech-capture/pull/224))
 - [The answers of the API are frozen](#the-answers-of-the-api-are-frozen) ([#328](https://github.com/TimoSto/screenreader-speech-capture/pull/328))
+- [The requests of the API only get wider](#the-requests-of-the-api-only-get-wider) ([#1012](https://github.com/TimoSto/screenreader-speech-capture/issues/1012))
 - [Requests longer than fetch waits use `node:http`](#requests-longer-than-fetch-waits-use-nodehttp) ([#920](https://github.com/TimoSto/screenreader-speech-capture/pull/920))
 - [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
 - [Speech matchers check a finished recording](#speech-matchers-check-a-finished-recording) ([#729](https://github.com/TimoSto/screenreader-speech-capture/issues/729))
@@ -2246,3 +2247,17 @@ line, no meaning by color alone, no redrawn lines.
 would be a major version (#1112). A wait that misses because of case fails visibly, with a timeout;
 one that ignored case could end early on other speech and let the test go on too soon. A wait that
 should ignore case sets `normalize: true` (`--normalize`).
+
+## The requests of the API only get wider
+
+A newer bridge gets the requests of every released client, so within a major API version it goes on
+accepting what it accepted: no parameter, field, enum value or key name goes away, no range shrinks,
+nothing optional becomes required, and a default stays. Unlike for the
+[answers](#the-answers-of-the-api-are-frozen), wider is fine: an old client doesn't use it.
+
+`packages/shared/src/openapi/freeze-requests.test.ts` pins the parameters and bodies, one line per
+field (#1012). It fails on a wider request too, and whoever changes the line decides that it is wider;
+a test that compares only one way would need rules for every keyword and pattern. The bridge
+enforces ranges in its application and domain, not with the schemas, so
+`packages/bridge/test/request-limits.test.ts` also sends the widest requests to a real bridge, with
+the numbers written out. What a value means (its unit, what `since` counts) no table can pin.
