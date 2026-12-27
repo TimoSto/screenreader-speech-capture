@@ -1,0 +1,261 @@
+<!doctype html>
+<!--
+  A demo page with DELIBERATE accessibility bugs. Don't copy from it.
+  axe-core finds nothing wrong here, but the checkout can't be used with a screen reader.
+  Open it with ?fixed for the version without the bugs. See README.md.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Without it, Chrome offers to translate the page, and the screen reader reads the offer. -->
+    <meta name="google" content="notranslate" />
+    <title>Checkout demo</title>
+    <style>
+      :root {
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+        color: #1f2933;
+        background: #f2f4f7;
+      }
+      body {
+        margin: 0;
+      }
+      .demo-note {
+        margin: 0;
+        padding: 0.75rem 1rem;
+        background: #fff3c4;
+        text-align: center;
+      }
+      main {
+        max-width: 30rem;
+        margin: 2rem auto;
+        padding: 1.5rem 2rem 2rem;
+        background: #fff;
+        border-radius: 0.75rem;
+      }
+      h1 {
+        margin-top: 0;
+      }
+      label,
+      .label {
+        display: block;
+        margin-top: 1.25rem;
+        font-weight: 600;
+      }
+      input,
+      textarea,
+      .select {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 0.6rem 0.75rem;
+        font: inherit;
+        color: inherit;
+        background: #fff;
+        border: 1px solid #616e7c;
+        border-radius: 0.4rem;
+      }
+      button,
+      .button {
+        display: inline-block;
+        padding: 0.6rem 1.25rem;
+        font: inherit;
+        font-weight: 600;
+        color: #0b4f9e;
+        background: #fff;
+        border: 1px solid #0b4f9e;
+        border-radius: 0.4rem;
+        cursor: pointer;
+      }
+      button.primary {
+        color: #fff;
+        background: #0b4f9e;
+      }
+      :focus-visible {
+        outline: 3px solid #0b4f9e;
+        outline-offset: 2px;
+      }
+      .select {
+        cursor: pointer;
+      }
+      .options {
+        margin: 0.25rem 0 0;
+        padding: 0;
+        list-style: none;
+        background: #fff;
+        border: 1px solid #616e7c;
+        border-radius: 0.4rem;
+      }
+      .options li {
+        padding: 0.6rem 0.75rem;
+        cursor: pointer;
+      }
+      .options .active {
+        color: #fff;
+        background: #0b4f9e;
+      }
+      .cart {
+        padding: 0;
+        list-style: none;
+      }
+      .cart li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 0.5rem;
+      }
+      .cart .remove {
+        display: flex;
+        padding: 0.6rem;
+      }
+      .gift,
+      .voucher,
+      .order {
+        margin-top: 1.5rem;
+      }
+      .success {
+        margin: 0.5rem 0 0;
+        color: #0b6b3a;
+      }
+      .error {
+        margin: 0.25rem 0 0;
+        color: #b3261e;
+      }
+      .invalid {
+        border: 2px solid #b3261e;
+      }
+      dialog {
+        width: min(22rem, 80vw);
+        padding: 1.5rem;
+        color: inherit;
+        border: 0;
+        border-radius: 0.75rem;
+      }
+      dialog h2 {
+        margin: 0;
+      }
+      dialog::backdrop {
+        background: rgb(31 41 51 / 35%);
+      }
+      dialog .buttons {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 1.25rem;
+      }
+      .toast {
+        position: fixed;
+        inset: auto 0 2rem;
+        width: fit-content;
+        margin: 0 auto;
+        padding: 0.75rem 1.5rem;
+        color: #fff;
+        background: #1f2933;
+        border-radius: 0.4rem;
+      }
+      .toast:empty {
+        padding: 0;
+      }
+    </style>
+    <script src="checkout.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <p class="demo-note" id="demo-note"></p>
+      <h1>Checkout</h1>
+      <h2 id="cart" tabindex="-1">Your cart</h2>
+      <ul class="cart">
+        <li>
+          Coffee grinder, 40 euros
+          <button type="button" class="remove" aria-label="Remove coffee grinder">
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M3 5h14M8 5V3h4v2M5 5l1 12h8l1-12" />
+            </svg>
+          </button>
+        </li>
+        <li>
+          Paper filters, 5 euros
+          <button type="button" class="remove" aria-label="Remove coffee grinder">
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M3 5h14M8 5V3h4v2M5 5l1 12h8l1-12" />
+            </svg>
+          </button>
+        </li>
+      </ul>
+
+      <form id="form" novalidate>
+        <span class="label" id="delivery-label">Delivery</span>
+        <div>
+          <div
+            class="select"
+            id="delivery"
+            role="combobox"
+            tabindex="0"
+            aria-labelledby="delivery-label"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="delivery-options"
+          >
+            Standard, free
+          </div>
+          <ul
+            class="options"
+            id="delivery-options"
+            role="listbox"
+            aria-labelledby="delivery-label"
+            hidden
+          >
+            <li role="option" id="standard" aria-selected="true">Standard, free</li>
+            <li role="option" id="express" aria-selected="false">Express, 15 euros</li>
+            <li role="option" id="courier" aria-selected="false">Same-day courier, 30 euros</li>
+          </ul>
+        </div>
+
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" aria-required="true" />
+        <p class="error" id="email-error"></p>
+
+        <div class="gift" id="gift"></div>
+
+        <div class="voucher" id="voucher">
+          <button type="button" id="add-voucher">Add voucher</button>
+        </div>
+
+        <div class="order">
+          <button class="primary">Place order</button>
+        </div>
+      </form>
+
+      <dialog id="voucher-dialog" aria-labelledby="voucher-title">
+        <form id="voucher-form" novalidate>
+          <h2 id="voucher-title">Voucher</h2>
+          <label for="code">Code</label>
+          <input id="code" autocomplete="off" />
+          <div class="buttons">
+            <button class="primary">Apply</button>
+            <button type="button" id="cancel-voucher">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- The app's one place for messages. Correct by itself: it is there from the start. -->
+      <div class="toast" id="toast" role="status"></div>
+    </main>
+  </body>
+</html>

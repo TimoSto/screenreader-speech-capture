@@ -57,7 +57,9 @@ An example capture looks like this:
 | **Needs** | A browser | A browser | A Windows machine with the screen reader; slower, one test at a time per machine |
 
 A page can pass every rule and still leave a screen reader user without the information they need: a
-live region can have valid markup and stay silent. The reverse is true too: speech tells you nothing
+live region can have valid markup and stay silent. The
+[example checkout](examples/inaccessible-checkout) shows it: axe finds nothing on it, but NVDA doesn't
+say why the order isn't placed. Its tests check both. The reverse is true too: speech tells you nothing
 about contrast, target sizes, zoom or visible focus. Keep your checker and your visual checks, and
 add speech tests for the workflows that matter.
 

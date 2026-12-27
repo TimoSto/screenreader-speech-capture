@@ -822,5 +822,14 @@ export default tseslint.config(
       '@typescript-eslint/no-floating-promises': 'off',
     },
   },
+  {
+    // The demo page's script: plain JavaScript in the browser, in no TypeScript project.
+    ...tseslint.configs.disableTypeChecked,
+    files: ['examples/inaccessible-checkout/*.js'],
+    languageOptions: {
+      globals: globals.browser,
+      parserOptions: { projectService: false },
+    },
+  },
   prettier,
 );

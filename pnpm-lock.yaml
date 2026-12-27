@@ -254,6 +254,9 @@ importers:
       '@screenreader-speech-capture/client':
         specifier: workspace:*
         version: link:../../packages/client
+      axe-core:
+        specifier: 4.14.1
+        version: 4.14.1
 
   packages/bridge:
     devDependencies:
