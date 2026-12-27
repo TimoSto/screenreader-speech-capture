@@ -77,7 +77,7 @@ export function createTestSessions(
   speech: TestSessionServiceDeps['speech'],
   warn: (message: string) => void,
 ): TestSessions {
-  return new TestSessionService({ speech, warn });
+  return new TestSessionService({ speech, clock: new SystemClock(), warn });
 }
 
 export interface SpeechCaptureClientOptions {

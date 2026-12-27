@@ -1,8 +1,12 @@
 import { httpError } from '../../out/http/http-error.js';
 import { describe, expect, it, vi } from 'vitest';
-import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
+import { FakeBridgeApi, FakeClock, ManualClock } from '../../../../test/fakes.js';
 import { SpeechCaptureService } from '../../../application/services/speech-capture-service.js';
-import { TestSessionService } from '../../../application/services/test-session-service.js';
+import {
+  TEARDOWN_BUDGET_MS,
+  TestSessionService,
+} from '../../../application/services/test-session-service.js';
+import type { CallOptions } from '../../../domain/call-options.js';
 import {
   BridgeUnreachableError,
   TRUNCATED_HINT,
@@ -35,14 +39,15 @@ function setup(status = 'passed', markFailures = true) {
   const messages: string[] = [];
   const warn = (message: string) => void messages.push(message);
   const warnings = () => messages;
-  const sessions = new TestSessionService({ speech, warn });
+  const clock = new ManualClock();
+  const sessions = new TestSessionService({ speech, clock, warn });
   /** Runs one test through the fixture's session handling. */
   const run = (use: () => void | Promise<void> = () => api.speak('Submit, button')) =>
     withTestSession(sessions, testInfo, { run: 'r', attach: 'always', markFailures }, async () => {
       await use();
     });
   const current = async () => (await api.listSessions()).currentId;
-  return { api, testInfo, attachments, warnings, run, current };
+  return { api, clock, testInfo, attachments, warnings, run, current };
 }
 
 describe('sessionName', () => {
@@ -264,6 +269,57 @@ describe('withTestSession teardown', () => {
         throw new Error('the assertion');
       }),
     ).rejects.toThrow('the assertion');
+  });
+
+  /** Like a request to a frozen VM: only its signal ends it. */
+  const hang = (call?: CallOptions) =>
+    new Promise<never>((_resolve, reject) => {
+      const giveUp = () => reject(call!.signal!.reason as Error);
+      if (call?.signal?.aborted) giveUp();
+      else call?.signal?.addEventListener('abort', giveUp, { once: true });
+    });
+
+  const NO_TRANSCRIPT =
+    '(speech transcript not available: the bridge took longer than the 10 s for the cleanup)';
+  const MARKED = '[error marker] Test failed: Error: the assertion\n(no speech)';
+
+  // From the named call on, the bridge no longer answers.
+  it.each([
+    ['passed', 'sessions', 3, NO_TRANSCRIPT],
+    ['failed', 'sessions', 4, NO_TRANSCRIPT],
+    ['failed', 'mark', 3, NO_TRANSCRIPT],
+    ['failed', 'read', 2, NO_TRANSCRIPT],
+    ['failed', 'end', 1, MARKED],
+  ])(
+    'ends a %s test within one budget when the bridge stops answering at: %s',
+    async (status, from, warned, attachment) => {
+      const { api, clock, attachments, warnings, run } = setup(status);
+      const steps = ['sessions', 'mark', 'read', 'end'];
+      const hangs = (step: string) => steps.indexOf(step) >= steps.indexOf(from);
+      let ended = false;
+      const test = run(() => {
+        if (hangs('sessions')) api.listSessions = hang;
+        if (hangs('mark')) api.mark = (_label, _level, call) => hang(call);
+        if (hangs('read')) {
+          api.readSpeech = async function* (_query, call) {
+            yield await hang(call);
+          };
+        }
+        if (hangs('end')) api.endSession = (_session, call) => hang(call);
+      }).then(() => (ended = true));
+      await clock.advance(TEARDOWN_BUDGET_MS - 1);
+      expect(ended).toBe(false);
+      await clock.advance(1);
+      await test;
+      expect(attachments).toEqual([attachment]);
+      expect(warnings()).toHaveLength(warned);
+    },
+  );
+
+  it('leaves no timer behind', async () => {
+    const { clock, run } = setup();
+    await run();
+    expect(clock.pending).toBe(0);
   });
 
   it('still fails a test whose session cannot be started', async () => {

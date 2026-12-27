@@ -16,12 +16,21 @@ import type {
   TestSessionOptions,
   TestSessions,
 } from '../ports/in/test-sessions.js';
+import type { Clock } from '../ports/out/clock.js';
+import { Timer } from './follow-speech.js';
+
+/**
+ * How long all bridge calls after a test may take together. Well below Playwright's default timeout
+ * of 30 s, so a bridge that stopped answering doesn't fail a passed test.
+ */
+export const TEARDOWN_BUDGET_MS = 10_000;
 
 export interface TestSessionServiceDeps {
   speech: Pick<
     SpeechCapture,
     'startSession' | 'getSpeech' | 'endSession' | 'sessions' | 'mark' | 'record' | 'setCursor'
   >;
+  clock: Clock;
   warn: (message: string) => void;
 }
 
@@ -38,7 +47,7 @@ export class TestSessionService implements TestSessions {
     hooks: TestSessionHooks,
     use: () => Promise<void>,
   ): Promise<void> {
-    const { speech, warn } = this.#deps;
+    const { speech } = this.#deps;
     const session = await speech.startSession(name, { run: options.run });
     if (session.replaced) {
       this.#note(
@@ -51,35 +60,7 @@ export class TestSessionService implements TestSessions {
     try {
       await use();
     } finally {
-      const failed = hooks.failed();
-      const wantsTranscript =
-        options.attach === 'always' || (options.attach === 'on-failure' && failed);
-      const ownership = await ownershipOf(speech, session, warn);
-      // Only into its own session, and before the read, so the transcript shows it too.
-      if (failed && options.markFailures && ownership.state === 'own') {
-        await attempt(warn, 'mark the failure in the speech log', () =>
-          speech.mark(hooks.failureLabel(), { level: 'error' }),
-        );
-      }
-      // Read before ending: speech after the end belongs to no session.
-      let transcript: string | undefined;
-      if (wantsTranscript) {
-        transcript =
-          ownership.state === 'restarted' ? RESTARTED : await transcriptOf(speech, session, warn);
-      }
-      let lost = whyLost(session, ownership);
-      if (ownership.state === 'own') {
-        const { end } = ownership;
-        await attempt(warn, 'end the speech session', async () => {
-          if (!(await speech.endSession({ session: end }))) {
-            lost ??= `Session ${end} stopped being current while the test ended.`;
-          }
-        });
-      }
-      if (lost !== undefined) this.#note(hooks, 'speech-session-lost', lost);
-      if (transcript !== undefined) {
-        await attempt(warn, 'attach the speech transcript', () => hooks.attach(transcript));
-      }
+      await this.#finish(session, options, hooks);
     }
   }
 
@@ -98,6 +79,58 @@ export class TestSessionService implements TestSessions {
     }
   }
 
+  /** Marks a failure, reads the transcript and ends the session, within {@link TEARDOWN_BUDGET_MS}. */
+  async #finish(
+    session: Session,
+    options: TestSessionOptions,
+    hooks: TestSessionHooks,
+  ): Promise<void> {
+    const { speech, clock, warn } = this.#deps;
+    const budget = new AbortController();
+    const { signal } = budget;
+    const timer = new Timer(clock, () =>
+      budget.abort(
+        new Error(`the bridge took longer than the ${TEARDOWN_BUDGET_MS / 1000} s for the cleanup`),
+      ),
+    );
+    timer.set(TEARDOWN_BUDGET_MS);
+    try {
+      const failed = hooks.failed();
+      const wantsTranscript =
+        options.attach === 'always' || (options.attach === 'on-failure' && failed);
+      const ownership = await ownershipOf(speech, session, warn, signal);
+      // Only into its own session, and before the read, so the transcript shows it too.
+      if (failed && options.markFailures && ownership.state === 'own') {
+        await attempt(warn, 'mark the failure in the speech log', () =>
+          speech.mark(hooks.failureLabel(), { level: 'error', signal }),
+        );
+      }
+      // Read before ending: speech after the end belongs to no session.
+      let transcript: string | undefined;
+      if (wantsTranscript) {
+        transcript =
+          ownership.state === 'restarted'
+            ? RESTARTED
+            : await transcriptOf(speech, session, warn, signal);
+      }
+      let lost = whyLost(session, ownership);
+      if (ownership.state === 'own') {
+        const { end } = ownership;
+        await attempt(warn, 'end the speech session', async () => {
+          if (!(await speech.endSession({ session: end, signal }))) {
+            lost ??= `Session ${end} stopped being current while the test ended.`;
+          }
+        });
+      }
+      if (lost !== undefined) this.#note(hooks, 'speech-session-lost', lost);
+      if (transcript !== undefined) {
+        await attempt(warn, 'attach the speech transcript', () => hooks.attach(transcript));
+      }
+    } finally {
+      timer.stop();
+    }
+  }
+
   /** Shows a problem with the session in the test's report and output. */
   #note(hooks: TestSessionHooks, type: SessionNote, description: string): void {
     hooks.note(type, description);
@@ -112,10 +145,11 @@ async function ownershipOf(
   speech: Pick<SpeechCapture, 'sessions'>,
   session: Session,
   warn: (message: string) => void,
+  signal: AbortSignal,
 ): Promise<SessionOwnership> {
   let list: SessionList;
   try {
-    list = await speech.sessions();
+    list = await speech.sessions({ signal });
   } catch (error) {
     couldNot(warn, 'check whose session is current', error);
     // Ending by id is safe either way.
@@ -156,6 +190,7 @@ async function transcriptOf(
   speech: Pick<SpeechCapture, 'getSpeech'>,
   session: Session,
   warn: (message: string) => void,
+  signal: AbortSignal,
 ): Promise<string> {
   try {
     let entries: SpeechEntry[];
@@ -166,6 +201,7 @@ async function transcriptOf(
         session: session.id,
         since: session.startSeq,
         includeMarkers: true,
+        signal,
       });
     } catch (error) {
       if (!(error instanceof SpeechTruncatedError)) throw error;

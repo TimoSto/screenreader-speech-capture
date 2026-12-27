@@ -16,7 +16,7 @@ describe('TestSessionService.drainFocus', () => {
       warn: () => undefined,
     });
     const warn = vi.fn<(message: string) => void>();
-    const sessions = new TestSessionService({ speech, warn });
+    const sessions = new TestSessionService({ speech, clock, warn });
     return { api, clock, speech, warn, sessions };
   }
 

@@ -900,6 +900,8 @@ It comes after the test, not at the failing line: with soft assertions, it follo
 The fixture never fails a test over the transcript or the cleanup: only a session that can't be
 **started** fails it. If the transcript can't be read, the attachment says why. That, a session
 that can't be ended, and an attachment the report refuses are warnings in the test output.
+All bridge calls after a test share a limit of 10 s, so a bridge that stopped answering doesn't use
+up the test's timeout. A session left open that way is replaced by the next test's.
 
 The screen reader has one session at a time. The fixture reports trouble with it as an annotation
 and a warning:
