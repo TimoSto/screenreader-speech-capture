@@ -57,11 +57,20 @@ An example capture looks like this:
 | **Needs** | A browser | A browser | A Windows machine with the screen reader; slower, one test at a time per machine |
 
 A page can pass every rule and still leave a screen reader user without the information they need: a
-live region can have valid markup and stay silent. The
-[example checkout](examples/inaccessible-checkout) shows it: axe finds nothing on it, but NVDA doesn't
-say why the order isn't placed. Its tests check both. The reverse is true too: speech tells you nothing
-about contrast, target sizes, zoom or visible focus. Keep your checker and your visual checks, and
-add speech tests for the workflows that matter.
+live region can have valid markup and stay silent. Two examples, both with tests you can run:
+
+- **A page made for this:** on the [example checkout](examples/inaccessible-checkout), a voucher is
+  refused. axe finds nothing, and Playwright's accessibility snapshot shows the message "This code has
+  expired", but NVDA never says it.
+- **A real page:** on the W3C's
+  [WCAG 2 Overview](https://www.w3.org/WAI/standards-guidelines/wcag/), NVDA reads a button's decorative
+  icon as part of its name: "Hide Options – button expanded". It is a small flaw, and the snapshot shows
+  it too, but axe doesn't report it. An audit with this project's tools found it, and a
+  [test](examples/playwright/tests/wcag/wcag-overview.spec.ts) keeps track of it (last checked in
+  December 2026).
+
+The reverse is true too: speech tells you nothing about contrast, target sizes, zoom or visible focus.
+Keep your checker and your visual checks, and add speech tests for the workflows that matter.
 
 Silence needs a second look: the capture can lose a phrase, and screen readers don't always announce
 the same thing twice. Repeat the step before you report a bug
