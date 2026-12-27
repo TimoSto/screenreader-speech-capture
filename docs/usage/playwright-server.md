@@ -94,8 +94,9 @@ Playwright's server only accepts a client with the same **major and minor** vers
 
 The client package accepts `@playwright/test` **1.62.0 or later** (below 2) as its peer dependency,
 so use a version from there on at both ends. Pre-releases (`alpha`, `beta`, `next`) are outside
-that range: npm refuses them, pnpm warns. The bridge itself takes any exact version; older ones are
-not checked.
+that range: npm refuses them, pnpm warns. The bridge itself takes any exact version, but
+versions below 1.62.0 are not supported: the bridge doesn't check for them today, and any later
+release may refuse them ([Compatibility promise](compatibility.md#not-covered)).
 
 The [Playwright fixture](client.md#playwright-fixture) compares both versions before it connects.
 If they don't match, it fails with `PlaywrightVersionError`, which names both versions and both

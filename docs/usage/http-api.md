@@ -223,7 +223,8 @@ status.
 - **The answers are frozen** within a major version: a field keeps its type and limits, and a
   client refuses an answer that doesn't match them. The limits of the settings (`GET` and
   `PUT /config`, the ranges and patterns of `Config`) are the exception: they may be widened, never
-  narrowed. How many entries an answer holds is not frozen either: the numbers in these docs are
+  narrowed, except that [Playwright versions below 1.62.0](playwright-server.md#version) may be
+  refused. How many entries an answer holds is not frozen either: the numbers in these docs are
   what the bridge does now.
 - **The enums of the answers** are part of that: a client can rely on the listed values, and
   refuses others. A new state or kind needs a new major version.

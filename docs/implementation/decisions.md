@@ -33,6 +33,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [Playwright is a peer dependency with a range](#playwright-is-a-peer-dependency-with-a-range) ([#324](https://github.com/TimoSto/screenreader-speech-capture/pull/324))
 - [Speech matchers check a finished recording](#speech-matchers-check-a-finished-recording) ([#729](https://github.com/TimoSto/screenreader-speech-capture/issues/729))
 - [A walk's `until` follows the rules of `say`](#a-walks-until-follows-the-rules-of-say) ([#730](https://github.com/TimoSto/screenreader-speech-capture/issues/730))
+- [Waits respect case, matchers don't](#waits-respect-case-matchers-dont) ([#1112](https://github.com/TimoSto/screenreader-speech-capture/issues/1112))
 - [The fixture's steps point at the test's line](#the-fixtures-steps-point-at-the-tests-line) ([#731](https://github.com/TimoSto/screenreader-speech-capture/issues/731))
 - [The fixture hides its internals by type only](#the-fixture-hides-its-internals-by-type-only) ([#733](https://github.com/TimoSto/screenreader-speech-capture/issues/733))
 - [Page loads have functions and times of their own](#page-loads-have-functions-and-times-of-their-own) ([#733](https://github.com/TimoSto/screenreader-speech-capture/issues/733))
@@ -2237,3 +2238,11 @@ example dossiers are left out: agents and tests read them.
 terminal much of the rest (contrast, text size, focus) is up to the terminal. A claim of a level would say little about
 whether the output can be followed by ear. The rules name what does: text that makes sense line by
 line, no meaning by color alone, no redrawn lines.
+
+## Waits respect case, matchers don't
+
+`waitForOutput`, `waitForSequence` and the CLI's `wait` respect case unless `normalize` is set, while
+`say`, `until` and the speech matchers ignore it. This stays so from 1.0.0 on, where a new default
+would be a major version (#1112). A wait that misses because of case fails visibly, with a timeout;
+one that ignored case could end early on other speech and let the test go on too soon. A wait that
+should ignore case sets `normalize: true` (`--normalize`).

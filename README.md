@@ -262,6 +262,10 @@ nothing else; tests and agents usually run on a second machine (any OS).
 
 2. **Run the setup script:** Use the [automated setup script](docs/usage/vm-setup.md#setup-script) to register the `sscEnglish` and `sscGerman` socket voices and install the bridge. It asks for the address or subnet of the machine that runs your tests or agents, and adds a firewall rule that opens port `5151` to that address or subnet only. If you leave it empty, it adds no rule; you can run the script again later to add one. Existing firewall rules stay as they are.
 
+   Then **start the bridge** with the desktop shortcut **Screenreader speech capture** that the script
+   created, or run `screenreader-speech-capture-bridge` in a normal PowerShell, and leave its window
+   open. The first start downloads Playwright and Chromium, which takes a few minutes.
+
 3. Install NVDA or JAWS. **The screen reader goes silent** once you select the socket voice: this voice
    produces no audio. If you rely on speech on this machine,
    [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice), and read how to
@@ -275,7 +279,7 @@ nothing else; tests and agents usually run on a second machine (any OS).
 4. Press `Insert+T` (the screen reader reads the window title) and watch the text arrive in the web
    UI at <http://localhost:5151/ui/> (also reachable under the VM's IP address). 
 
-The [VM setup checklist](docs/usage/vm-setup.md#checklist) numbers these steps the same way and goes
+The [VM setup checklist](docs/usage/vm-setup.md#checklist) has the same steps in more detail and goes
 on with preparing the VM.
 
 Something different? The [VM setup](docs/usage/vm-setup.md) has the details and

@@ -50,6 +50,8 @@ These may change in any release:
   on this project.
 - **The bundled Playwright version** (the default of `playwright.version`): a new minor version
   of Playwright is a fix, not a breaking change. A version you set yourself stays as you set it.
+- **Playwright versions below 1.62.0** as `playwright.version`: they are
+  [not supported](playwright-server.md#version), and any release may refuse them.
 - **Planned features** marked as such in the docs.
 - **Internals:** anything not exported, the layout of `dist/`, the hosted UI's `/ui` paths, and the
   bridge's log format.
