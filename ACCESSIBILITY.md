@@ -114,7 +114,7 @@ There may be barriers we don't know of. The documentation is only checked for wh
 - **Captured speech may be read with the wrong pronunciation.** The bridge receives only text, without its
   language, and one phrase can mix the language of the page under test with that of the screen reader. A
   guessed language could make correct speech sound wrong, so the web UI sets none.
-- The socket voice produces no audio, so the screen reader goes silent while it is selected. If you
+- The socket voice produces no audio, so the screen reader's speech goes silent while it is selected. If you
   rely on speech, [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice), and
   know how to [get an audible voice back](docs/usage/vm-setup.md#getting-an-audible-voice-back).
 

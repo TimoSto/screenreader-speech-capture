@@ -11,8 +11,11 @@ What this project can't do, so you can decide early whether it fits your tests.
 - **No timing from the screen reader.** `receivedAt` is when the bridge received the line, which is
   close to, but not exactly, when the screen reader decided to speak.
 - **No braille.** Braille display output doesn't go through SAPI and is not captured.
-- **No prosody or markup.** SSML, pitch changes, sounds and earcons (for example NVDA's browse mode
-  beeps) are not forwarded.
+- **No prosody or markup.** SSML and pitch changes are not forwarded.
+- **No sounds.** Beeps and other sounds of the screen reader (for example NVDA's signal for switching
+  between browse and focus mode) don't go through the voice, so they are not captured. They should
+  still play on the machine's audio device, because the socket voice only replaces the speech
+  *(inferred)*.
 
 ## What can be lost or differ
 

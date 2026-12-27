@@ -267,7 +267,7 @@ nothing else; tests and agents usually run on a second machine (any OS).
    created, or run `screenreader-speech-capture-bridge` in a normal PowerShell, and leave its window
    open. The first start downloads Playwright and Chromium, which takes a few minutes.
 
-3. Install NVDA or JAWS. **The screen reader goes silent** once you select the socket voice: this voice
+3. Install NVDA or JAWS. **The screen reader's speech goes silent** once you select the socket voice: this voice
    produces no audio. If you rely on speech on this machine,
    [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice), and read how to
    [get an audible voice back](docs/usage/vm-setup.md#getting-an-audible-voice-back).

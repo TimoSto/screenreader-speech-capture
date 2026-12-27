@@ -425,9 +425,10 @@ both views ([bitness](../implementation/text-to-socket-engine/quirks.md#bitness)
 
 ### Before you select the socket voice
 
-The socket voice produces no audio: the screen reader goes silent as soon as you select it. A test
-VM can stay that way. On a machine where you rely on speech, **first** create a separate profile
-and select the voice only there (NVDA step 1, JAWS step 2), and know the way back.
+The socket voice produces no audio: the screen reader's speech goes silent as soon as you select it
+(its [sounds are a separate matter](limitations.md#what-is-captured)). A test VM can stay that way.
+On a machine where you rely on speech, **first** create a separate profile and select the voice only
+there (NVDA step 1, JAWS step 2), and know the way back.
 
 ### Getting an audible voice back
 
