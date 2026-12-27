@@ -46,7 +46,7 @@ describe('ConfigBootstrapService', () => {
     const { service, store } = setup({ http: { host: 'typo' } }, ['typo']);
     const loaded = await service.load({});
     const { config, warnings } = await service.useUsableHosts(loaded);
-    expect(config.http.host).not.toBe('typo');
+    expect(config.http.host).toBe('127.0.0.1');
     expect(warnings).toEqual([expect.stringContaining('typo')]);
     expect(await store.load()).toEqual({ http: { host: 'typo' } });
   });

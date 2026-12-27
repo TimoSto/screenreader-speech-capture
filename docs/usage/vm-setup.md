@@ -655,6 +655,10 @@ the desktop unlocked while the tests run. You repeat this after every restart.
   Without the script, press `Windows+R`, open `shell:startup`, and create a shortcut there
   (right-click → **New** → **Shortcut**) to `cmd /k screenreader-speech-capture-bridge`. Task
   Scheduler works too ([Run in the user session](#run-in-the-user-session-not-as-a-service)).
+
+  Leave `http.host` at its default then, and limit access with the [firewall rule](#firewall): a
+  specific address may not exist yet at sign-in, and the bridge would
+  [listen on `127.0.0.1` only](configuration.md#a-saved-host-that-cant-be-bound).
 - **Start the screen reader at sign-in:** the last step for [NVDA](#nvda) and [JAWS](#jaws).
 
 #### Check the preparation
@@ -756,7 +760,7 @@ curl http://<vm-ip>:5151/api/v1/status
 |---|---|
 | JSON | Works. Store the URL with `config set url` ([Bridge URL](client.md#bridge-url)). |
 | Times out | The firewall drops the request: the rule is missing, or a Block rule wins. |
-| Connection refused | Nothing listens there: the bridge isn't running, or it listens on `127.0.0.1` only (`--http-host`). |
+| Connection refused | Nothing listens there: the bridge isn't running, or it listens on `127.0.0.1` only (`--http-host`, or [a saved host that can't be bound](configuration.md#a-saved-host-that-cant-be-bound)). |
 
 With libvirt / KVM, the VM's address is something like `192.168.122.177`. `192.168.122.1` is the
 **host's** address on that network (the VM's gateway), not the VM's. Run `ipconfig` on the VM or

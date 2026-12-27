@@ -112,9 +112,11 @@ curl -X PUT $VM/api/v1/config -H 'content-type: application/json' -d '{"buffer":
 ### A saved host that can't be bound
 
 At start, a `tcp.host` or `http.host` from the config file that this machine can't listen on is
-replaced by its default (`127.0.0.1`, `0.0.0.0`) for that run, and the bridge logs a warning under
-`[config]` naming the field and the cause. The file is not changed: correct the host there, with
-`PUT /api/v1/config` or with `--save-config`. `GET /api/v1/config` shows the host in use,
+replaced by `127.0.0.1` for that run, and the bridge logs a warning under `[config]` naming the
+field and the cause. With `http.host`, other machines then can't reach the bridge. If the address
+was only missing at the start (the network wasn't up yet), restart the bridge. Otherwise correct
+the host on the VM: in the file, which is not changed, with `PUT /api/v1/config` or with
+`--save-config`. `GET /api/v1/config` shows the host in use,
 `GET /api/v1/config?view=saved` the saved one. A host set
 by a flag or an environment variable is not replaced: the start fails, as for any explicit setting.
 

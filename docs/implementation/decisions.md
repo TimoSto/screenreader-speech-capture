@@ -376,21 +376,27 @@ A host is checked on save by listening on it (port 0) and closing at once: synta
 address of this machine from another one, and a bad `http.host` stops the next start with no API
 left to fix it. Only a host the patch changes is checked, so a save that leaves it alone never
 fails on it. Not done: restricting `log.file` and `allowedHosts` to the file and flags (an option
-in the issue). The start-time fallback is [below](#a-saved-host-that-cannot-be-bound-falls-back-to-its-default).
+in the issue). The start-time fallback is [below](#a-saved-host-that-cannot-be-bound-falls-back-to-loopback).
 
-## A saved host that cannot be bound falls back to its default
+## A saved host that cannot be bound falls back to loopback
 
 A host that was valid when saved can stop working later (the VM got another address). The bridge
 then exited at start, with no API left to fix it. Now `fallBackFromUnusableHosts` checks the hosts
-the config file sets with `HostCheck` before anything listens, replaces an unusable one by its
-default for this run and warns ([Configuration](../usage/configuration.md#a-saved-host-that-cant-be-bound)).
+the config file sets with `HostCheck` before anything listens, replaces an unusable one by
+`127.0.0.1` for this run and warns ([Configuration](../usage/configuration.md#a-saved-host-that-cant-be-bound)).
 
 - **Only hosts from the file.** A flag or variable (`pinned`) is an explicit request; it keeps
   failing the start, like a busy port from a flag.
 - **The file stays.** Rewriting it would hide the problem and could leave the socket voice and the
   bridge disagreeing. `GET /config` shows the host in use; `GET ?view=saved` the saved one.
-- **Default, not loopback.** The default is what the bridge uses without any setting, so the
-  fallback never opens or closes more than an unconfigured bridge does.
+- **Loopback, not the default.** The default of `http.host` is every interface, and the API has no
+  authentication. A specific address may be saved to restrict who reaches it, so the default could
+  open more than was saved; loopback never reaches other machines. The API and the web UI still
+  work on the VM, which is enough to correct the host.
+- **No retry, and no later move to the saved host.** An address can also just be late, for example
+  when the bridge starts at sign-in before the network is up. The bridge then stays on loopback
+  until it is restarted. Waiting would delay every start after a permanent change, and with it the
+  speech capture; moving a running listener is [ruled out](#settings-apply-on-the-next-start).
 - **A probe, then the real bind.** Like on save, there is a small gap; if the real bind still fails,
   the start fails as before.
 

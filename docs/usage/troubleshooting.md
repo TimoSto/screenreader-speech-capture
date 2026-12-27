@@ -19,7 +19,7 @@ Common problems, what causes them and how to fix them. Start with
 | `403 FORBIDDEN`: `Host "…" is not allowed` | The client reaches the bridge through a DNS name that isn't the VM's own name. The bridge refuses unknown names against DNS rebinding. | Add the name with `--allowed-hosts` or `http.allowedHosts`, or use the VM's IP address ([Host and origin](security.md#host-and-origin)). |
 | Requests hang (timeout), even on the VM, and `netstat` shows `ESTABLISHED` and `CLOSE_WAIT` connections on the bridge's port | Older bridges stopped completely while text was selected in their console window (QuickEdit): console writes block on Windows. | Press `Enter` or `Esc` in the console window to continue. Update the bridge: it now writes to the console from a separate thread ([Logging](operations.md#logging)). |
 | The web UI doesn't load in a new tab, without an error, while other tabs show the Monitor | Every open Monitor keeps a connection for its live log, and a browser allows only six to the same address. | Close some of the Monitor tabs. |
-| `connection refused` | The bridge isn't running, or listens on `127.0.0.1` only. | Start it, check `--http-host`, and read the [bridge log](operations.md#logging). |
+| `connection refused` | The bridge isn't running, or listens on `127.0.0.1` only. | Start it, check `--http-host` and `http.host` ([a saved host that can't be bound](configuration.md#a-saved-host-that-cant-be-bound)), and read the [bridge log](operations.md#logging). |
 | The bridge doesn't start at all | Node.js is older than 24.13.1. | Install a current Node.js LTS ([Requirements](vm-setup.md#requirements)). |
 
 ## Speech

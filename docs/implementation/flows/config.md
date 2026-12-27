@@ -18,7 +18,7 @@ log is set up from it, so the warnings are returned and written afterwards.
 ```mermaid
 sequenceDiagram
     accTitle: Loading the config at startup
-    accDescr: The bootstrap service reads the config file, checks it together with the flags and variables, and returns the merged config with its warnings, or an error. Once the log is open, saved hosts that can't be listened on are replaced by the default.
+    accDescr: The bootstrap service reads the config file, checks it together with the flags and variables, and returns the merged config with its warnings, or an error. Once the log is open, saved hosts that can't be listened on are replaced by loopback.
     participant S as startup-config.ts<br/>(composition)
     participant B as ConfigBootstrapService
     participant F as FsConfigStore<br/>(config.json)
@@ -32,15 +32,15 @@ sequenceDiagram
     S->>B: useUsableHosts(loaded)
     B->>H: can a saved host be listened on?
     H-->>B: the problem, if there is one
-    B-->>S: config, with the default for an unusable saved host
+    B-->>S: config, with 127.0.0.1 for an unusable saved host
 ```
 
 `--save-config` uses the same service (`save`) without starting the bridge.
 
 ## PUT /config through the layers
 
-(At start, a saved host that can't be bound is replaced by its default for that run, with a
-warning: [Decisions](../decisions.md#a-saved-host-that-cannot-be-bound-falls-back-to-its-default).)
+(At start, a saved host that can't be bound is replaced by `127.0.0.1` for that run, with a
+warning: [Decisions](../decisions.md#a-saved-host-that-cannot-be-bound-falls-back-to-loopback).)
 
 Updates, and reads of the saved view, run one at a time (a queue in `ConfigService`); such a read
 refreshes `saved` from the file. Each update reads the config file again and

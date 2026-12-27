@@ -18,7 +18,7 @@ function configWith(tcpHost: string, httpHost: string): Config {
 }
 
 describe('fallBackFromUnusableHosts', () => {
-  it('replaces a saved host that cannot be bound by its default and warns', async () => {
+  it('replaces a saved host that cannot be bound by loopback and warns', async () => {
     const config = configWith('10.9.9.9', '10.8.8.8');
     const file = { tcp: { host: '10.9.9.9' }, http: { host: '10.8.8.8' } };
     const result = await fallBackFromUnusableHosts(
@@ -28,13 +28,30 @@ describe('fallBackFromUnusableHosts', () => {
       bad('10.9.9.9', '10.8.8.8'),
       howToFix,
     );
-    expect(result.config.tcp.host).toBe(DEFAULT_CONFIG.tcp.host);
-    expect(result.config.http.host).toBe(DEFAULT_CONFIG.http.host);
+    expect(result.config.tcp.host).toBe('127.0.0.1');
+    expect(result.config.http.host).toBe('127.0.0.1');
     expect(result.warnings).toHaveLength(2);
     expect(result.warnings[0]).toMatch(/^The saved tcp\.host "10\.9\.9\.9" cannot be used \(no/);
     expect(result.warnings[0]).toMatch(/unchanged: correct tcp\.host by hand\.$/);
     expect(result.warnings[1]).toContain('http.host');
+    expect(result.warnings[1]).toContain(
+      'Listening on "127.0.0.1" for this run, so only this machine can reach it.',
+    );
   });
+
+  it.each(['192.168.1.5', '0.0.0.0', '::', '::1', 'vm.lab.example'])(
+    'never opens the HTTP port to other machines in place of %s',
+    async (host) => {
+      const { config } = await fallBackFromUnusableHosts(
+        configWith('127.0.0.1', host),
+        { http: { host } },
+        new Map(),
+        bad(host),
+        howToFix,
+      );
+      expect(config).toEqual(configWith('127.0.0.1', '127.0.0.1'));
+    },
+  );
 
   it('keeps a saved host that can be bound', async () => {
     const config = configWith('127.0.0.1', '10.8.8.8');

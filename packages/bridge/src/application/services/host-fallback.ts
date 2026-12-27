@@ -5,6 +5,7 @@ import {
   mergeConfig,
   settingsOf,
   showSetting,
+  validatePatch,
   type Config,
   type ConfigField,
   type ConfigPatch,
@@ -19,11 +20,22 @@ import type { HostCheck } from '../ports/out/host-check.js';
 export type HostFix = (field: ConfigField) => string;
 
 /**
+ * Never a field's default: that of `http.host` is every interface, which can be more than the saved
+ * host allowed, and the API has no authentication.
+ */
+const FALLBACK_HOST = '127.0.0.1';
+const FALLBACK = mergeConfig(
+  DEFAULT_CONFIG,
+  validatePatch({ tcp: { host: FALLBACK_HOST }, http: { host: FALLBACK_HOST } }),
+);
+
+/**
  * Replaces a listen host the config file saved and this machine can't bind (a typo, a changed VM
- * address) with its default, for this run only, with a warning (returned, for the caller to log): the bridge then starts, and its
- * API can fix the file. The file isn't changed. A host a flag or an environment variable sets is
- * left as it is, and fails the start like any other explicit setting.
- * See docs/implementation/decisions.md#a-saved-host-that-cannot-be-bound-falls-back-to-its-default.
+ * address) with loopback, for this run only, with a warning (returned, for the caller to log): the
+ * bridge then starts, and its API can fix the file from this machine. The file isn't changed. A host
+ * a flag or an environment variable sets is left as it is, and fails the start like any other
+ * explicit setting.
+ * See docs/implementation/decisions.md#a-saved-host-that-cannot-be-bound-falls-back-to-loopback.
  */
 export async function fallBackFromUnusableHosts(
   config: Config,
@@ -34,7 +46,6 @@ export async function fallBackFromUnusableHosts(
 ): Promise<UsableConfig> {
   const saved = configFields(file);
   const used = configFields(config);
-  const defaults = configFields(DEFAULT_CONFIG);
   const warnings: string[] = [];
   let result = config;
   for (const field of LISTEN_HOST_FIELDS) {
@@ -44,10 +55,12 @@ export async function fallBackFromUnusableHosts(
     const problem = await hostCheck.cannotListen(host);
     if (problem === undefined) continue;
     warnings.push(
-      `The saved ${field} ${showSetting(host)} cannot be used (${problem}). Using the default ` +
-        `${showSetting(defaults.get(field))} for this run. The config file is unchanged: ${howToFix(field)}.`,
+      `The saved ${field} ${showSetting(host)} cannot be used (${problem}). Listening on ` +
+        `${showSetting(FALLBACK_HOST)} for this run, so only this machine can reach it. If the ` +
+        `address was only missing at the start, restart the bridge. The config file is ` +
+        `unchanged: ${howToFix(field)}.`,
     );
-    result = mergeConfig(result, settingsOf(DEFAULT_CONFIG, [field]));
+    result = mergeConfig(result, settingsOf(FALLBACK, [field]));
   }
   return { config: result, warnings };
 }

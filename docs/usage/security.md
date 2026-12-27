@@ -26,6 +26,8 @@ Use it only on isolated test VMs or networks, such as a host-only virtual networ
 [firewall rule](vm-setup.md#firewall) to the machines that need the port. The connection is plain
 HTTP, and there will be
 [no access token](../implementation/decisions.md#no-authentication).
+If a saved `http.host` can't be used, the bridge listens on `127.0.0.1` only, never on more
+interfaces ([Configuration](configuration.md#a-saved-host-that-cant-be-bound)).
 
 **The recorded speech can contain secrets:** whatever the screen reader reads from a page, and typed
 text where typing echo is on. It stays in the bridge's buffer, and the Playwright fixture

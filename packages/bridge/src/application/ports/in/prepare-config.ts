@@ -53,8 +53,8 @@ export interface PrepareConfig {
    */
   load(overrides: unknown, sources?: ReadonlyMap<ConfigField, string>): Promise<LoadedConfig>;
   /**
-   * The loaded configuration with each saved listen host this machine can't bind replaced by its
-   * default for this run, with a warning for each. The config file isn't changed.
+   * The loaded configuration with each saved listen host this machine can't bind replaced by
+   * `127.0.0.1` for this run, with a warning for each. The config file isn't changed.
    */
   useUsableHosts(loaded: LoadedConfig): Promise<UsableConfig>;
   /**

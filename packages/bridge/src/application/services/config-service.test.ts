@@ -298,9 +298,9 @@ describe('ConfigService', () => {
   it('shows the saved host, not the one that replaces it for this run', async () => {
     const { config } = setup({
       file: { http: { host: '203.0.113.9' } },
-      replaced: { http: { host: '0.0.0.0' } },
+      replaced: { http: { host: '127.0.0.1' } },
     });
-    expect(config.get().http.host).toBe('0.0.0.0');
+    expect(config.get().http.host).toBe('127.0.0.1');
     expect((await config.getSaved()).http.host).toBe('203.0.113.9');
 
     await config.update({ log: { level: 'debug' } });

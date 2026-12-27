@@ -32,7 +32,7 @@ describe('a failed start', () => {
 });
 
 describe('a saved host that cannot be bound', () => {
-  it('falls back to the default for this run, warns, and leaves the file as it is', async () => {
+  it('falls back to loopback for this run, warns, and leaves the file as it is', async () => {
     const { lines, sinks } = captureLog();
     const store = new MemoryConfigStore({ tcp: { host: '203.0.113.9' } });
     const bridge = await start({}, { store, sinks });
