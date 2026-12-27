@@ -40,6 +40,12 @@ As of December 2026, the web UI **does not fully meet** WCAG 2.2 AA. What we kno
   details below it differently ("Session 6" for "#6") or leaves some out. Automated checkers report this
   under 2.5.3 Label in Name (A). We consider the title to be the label, so we think the criterion is met, but
   a stricter reading is possible ([why](docs/implementation/decisions.md#the-ui-builds-its-own-lists-instead-of-using-md-list)).
+- The captured speech on **Monitor** and **Setup** is not marked with its language. The page is in English, so a
+  screen reader may read German speech, for example, with English pronunciation. This probably does not meet
+  3.1.2 Language of Parts (AA). The [known limitations](#known-limitations) say why.
+- In the list of sessions on **Monitor**, the dot of a running session pulses for as long as the session runs,
+  and the page has no control to stop it. This probably does not meet 2.2.2 Pause, Stop, Hide (A). **Instead:**
+  turn on reduced motion in your operating system, and the dot stays still.
 
 There may be barriers we don't know of. The documentation is only checked for what a test can find
 ([below](#what-we-do)). The CLIs have not been checked systematically with a screen reader
@@ -105,6 +111,9 @@ There may be barriers we don't know of. The documentation is only checked for wh
 - **In a small window or with high zoom, some text is not shown:** the log's `seq` numbers, and the text of the
   status chips in the header, which are then only a colored dot with a tooltip. A screen reader still reads both,
   and the **Setup** page shows the status as text.
+- **Captured speech may be read with the wrong pronunciation.** The bridge receives only text, without its
+  language, and one phrase can mix the language of the page under test with that of the screen reader. A
+  guessed language could make correct speech sound wrong, so the web UI sets none.
 - The socket voice produces no audio, so the screen reader goes silent while it is selected. If you
   rely on speech, [create a separate profile first](docs/usage/vm-setup.md#before-you-select-the-socket-voice), and
   know how to [get an audible voice back](docs/usage/vm-setup.md#getting-an-audible-voice-back).
