@@ -101,7 +101,7 @@
       href={statementUrl}
       target="_blank"
       rel="noreferrer"
-      aria-label="Accessibility statement"
+      aria-label="Accessibility statement (opens in new tab)"
     >
       <!-- eslint-enable svelte/no-navigation-without-resolve -->
       <span class="indicator">

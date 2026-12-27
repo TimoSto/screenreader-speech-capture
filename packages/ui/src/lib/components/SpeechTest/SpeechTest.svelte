@@ -125,9 +125,8 @@
     speech can pass the check. With the socket voice selected you hear nothing: read the result in
     braille, or <ExternalLink
       href={docsUrl(version, 'usage/vm-setup.md#getting-an-audible-voice-back')}
-    >
-      get an audible voice back
-    </ExternalLink>. The result stays until you leave this page or start another test.
+      text="get an audible voice back"
+    />. The result stays until you leave this page or start another test.
   </p>
 {/if}
 
@@ -183,15 +182,17 @@
     </li>
     <li>
       The voice must send to {port === null ? "the bridge's port" : `port ${port}`}
-      (<ExternalLink href={docsUrl(version, 'usage/troubleshooting.md#speech')}>
-        troubleshooting
-      </ExternalLink>).
+      (<ExternalLink
+        href={docsUrl(version, 'usage/troubleshooting.md#speech')}
+        text="troubleshooting"
+      />).
     </li>
     <li>
       JAWS: turn off
-      <ExternalLink href={docsUrl(version, 'usage/vm-setup.md#jaws-language-detection')}>
-        Detect Language Changes
-      </ExternalLink>.
+      <ExternalLink
+        href={docsUrl(version, 'usage/vm-setup.md#jaws-language-detection')}
+        text="Detect Language Changes"
+      />.
     </li>
   </ul>
 {:else if phase === 'silent'}
@@ -199,9 +200,8 @@
     {CHECK_CHORD} was sent. Use Listen and make the screen reader speak by hand: if that works, the keys
     don't reach the screen reader (<ExternalLink
       href={docsUrl(version, 'usage/troubleshooting.md#browser-and-input')}
-    >
-      troubleshooting
-    </ExternalLink>).
+      text="troubleshooting"
+    />).
   </p>
 {/if}
 

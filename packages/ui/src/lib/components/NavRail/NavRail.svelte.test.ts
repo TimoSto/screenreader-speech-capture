@@ -68,7 +68,7 @@ describe('NavRail', () => {
   it('links to the accessibility statement in a new tab, after the pages', async () => {
     const statementUrl = 'https://example.test/ACCESSIBILITY.md';
     await render(NavRail, { items, currentPath: '/ui', statementUrl });
-    const statement = link('Accessibility statement');
+    const statement = link('Accessibility statement (opens in new tab)');
     await expect.element(statement).toHaveAttribute('href', statementUrl);
     await expect.element(statement).toHaveAttribute('target', '_blank');
     // Starts with what is shown, for voice control.
@@ -77,7 +77,7 @@ describe('NavRail', () => {
     await expect.element(statement).toHaveFocus();
   });
 
-  it.each(['Monitor', 'Settings', 'Setup', 'Accessibility statement'])(
+  it.each(['Monitor', 'Settings', 'Setup', 'Accessibility statement (opens in new tab)'])(
     'shows the pointer over the label of %s in its indicator',
     async (name) => {
       await render(NavRail, {

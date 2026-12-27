@@ -380,6 +380,8 @@ What this means for you, including the known limitations, is in the
 - Choosing a page in the navigation rail, or a tab of Setup, keeps the focus on its link; the
   screen reader says the new page's title. The link to the page already shown says that it is the current page
   (`Settings, current page`) instead of loading the page again.
+- A link to another site opens in a new tab, so a running check stays. It shows an icon for that (except
+  the one in the navigation rail), and its name ends with "(opens in new tab)" for screen readers.
 - A dialog that only asks (Clear speech, Delete session, End session, Clear all, sending keys) is
   an alert dialog, so the screen reader reads the question when it opens
   ([JAWS not always](nvda-and-jaws.md#dialogs)).

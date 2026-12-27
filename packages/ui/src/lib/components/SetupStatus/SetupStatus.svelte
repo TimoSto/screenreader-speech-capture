@@ -66,21 +66,21 @@
           {#if row.library !== null}
             {@const { name, href } = row.library}
             <span>
-              ({#if href === null}{name}{:else}<ExternalLink {href}>
-                  <span aria-hidden="true">{name}</span><span class="visually-hidden">
-                    {name} on GitHub
-                  </span>
-                </ExternalLink>{/if})
+              ({#if href === null}{name}{:else}<ExternalLink
+                  {href}
+                  text={name}
+                  hint="on GitHub"
+                />{/if})
             </span>
           {/if}
           {#if row.help !== null}
             <span class="help">
               {#if 'href' in row.help}
-                <ExternalLink href={row.help.href}>
-                  <span aria-hidden="true">{row.help.label}</span><span class="visually-hidden">
-                    {row.help.label} (help for {row.label})
-                  </span>
-                </ExternalLink>
+                <ExternalLink
+                  href={row.help.href}
+                  text={row.help.label}
+                  hint={`(help for ${row.label})`}
+                />
               {:else}
                 <ScreenReaderLink>
                   <span aria-hidden="true">{row.help.label}</span><span class="visually-hidden">

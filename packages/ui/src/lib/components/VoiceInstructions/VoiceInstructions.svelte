@@ -29,19 +29,19 @@
   <CommandBlock label="the voice commands" text={voice.commands} {onCopy} />
   <ul class="more">
     <li>
-      <ExternalLink href={docs('usage/vm-setup.md#check-the-installation')}>
-        Check that the voice is installed
-      </ExternalLink>
+      <ExternalLink
+        href={docs('usage/vm-setup.md#check-the-installation')}
+        text="Check that the voice is installed"
+      />
     </li>
     <li>
-      <ExternalLink href={docs('usage/troubleshooting.md#speech')}>
-        The voice is not listed
-      </ExternalLink>
+      <ExternalLink href={docs('usage/troubleshooting.md#speech')} text="The voice is not listed" />
     </li>
     <li>
-      <ExternalLink href={docs('usage/vm-setup.md#more-voices--other-ports')}>
-        More voices, and removing them
-      </ExternalLink>
+      <ExternalLink
+        href={docs('usage/vm-setup.md#more-voices--other-ports')}
+        text="More voices, and removing them"
+      />
     </li>
   </ul>
 </div>

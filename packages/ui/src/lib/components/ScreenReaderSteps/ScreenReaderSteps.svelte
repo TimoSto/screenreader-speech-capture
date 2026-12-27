@@ -57,24 +57,25 @@
 
   <ul class="more">
     <li>
-      <ExternalLink href={docs('usage/vm-setup.md#before-you-select-the-socket-voice')}>
-        Create the profile, and get an audible voice back
-      </ExternalLink>
+      <ExternalLink
+        href={docs('usage/vm-setup.md#before-you-select-the-socket-voice')}
+        text="Create the profile, and get an audible voice back"
+      />
     </li>
     <li>
-      <ExternalLink href={docs('usage/vm-setup.md#a-voice-for-each-language')}>
-        JAWS in German or another language doesn't list the voice
-      </ExternalLink>
+      <ExternalLink
+        href={docs('usage/vm-setup.md#a-voice-for-each-language')}
+        text="JAWS in German or another language doesn't list the voice"
+      />
     </li>
     <li>
-      <ExternalLink href={docs('usage/vm-setup.md#prepare-the-vm')}>
-        Prepare the VM for CI
-      </ExternalLink>
+      <ExternalLink href={docs('usage/vm-setup.md#prepare-the-vm')} text="Prepare the VM for CI" />
     </li>
     <li>
-      <ExternalLink href={docs('usage/vm-setup.md#screen-reader-licensing')}>
-        Screen reader licensing
-      </ExternalLink>
+      <ExternalLink
+        href={docs('usage/vm-setup.md#screen-reader-licensing')}
+        text="Screen reader licensing"
+      />
     </li>
   </ul>
 </div>

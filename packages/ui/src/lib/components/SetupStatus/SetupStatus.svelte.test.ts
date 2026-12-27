@@ -38,10 +38,10 @@ describe('SetupStatus', () => {
   it('links the libraries to their repositories', async () => {
     await render(SetupStatus, props({ rows: deriveCheckRows(statusWith()) }));
     await expect
-      .element(page.getByRole('link', { name: 'robotjs on GitHub' }))
+      .element(page.getByRole('link', { name: 'robotjs on GitHub (opens in new tab)' }))
       .toHaveAttribute('href', 'https://github.com/jitsi/robotjs');
     await expect
-      .element(page.getByRole('link', { name: 'koffi on GitHub' }))
+      .element(page.getByRole('link', { name: 'koffi on GitHub (opens in new tab)' }))
       .toHaveAttribute('href', 'https://github.com/Koromix/koffi');
     expect(page.getByRole('listitem').elements()[2].textContent).toMatch(/Available\s+\(robotjs/);
   });

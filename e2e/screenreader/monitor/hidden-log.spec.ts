@@ -52,6 +52,7 @@ const READING = [
   'Pause log',
   'to read what has arrived so far',
   'Accessibility statement: what you can do instead',
+  'opens in new tab',
   'Records outside sessions',
   'Log actions',
   'Add marker',
@@ -84,7 +85,7 @@ const hiddenMonitor: PageStructure = {
       name: /^Records outside sessions/,
       say: ['Session to show', 'Records outside sessions'],
     },
-    { role: 'link', name: 'Accessibility statement: what you can do instead' },
+    { role: 'link', name: 'Accessibility statement: what you can do instead (opens in new tab)' },
     // The toolbar's name is said on entering it, so only one way: not listed.
     { role: 'button', name: 'Add marker' },
     { role: 'button', name: 'Clear speech' },
@@ -93,7 +94,10 @@ const hiddenMonitor: PageStructure = {
     { role: 'application', name: 'Speech log' },
   ],
   elements: {
-    links: [...railLinks('Monitor'), { name: 'Accessibility statement: what you can do instead' }],
+    links: [
+      ...railLinks('Monitor'),
+      { name: 'Accessibility statement: what you can do instead (opens in new tab)' },
+    ],
     buttons: [
       { name: 'Collapse sessions', states: ['expanded'] },
       { name: 'Clear all speech' },

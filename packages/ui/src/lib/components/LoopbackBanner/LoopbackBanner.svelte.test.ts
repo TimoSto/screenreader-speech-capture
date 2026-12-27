@@ -34,7 +34,11 @@ describe('LoopbackBanner', () => {
   it('links to the known limitations of the accessibility statement', async () => {
     await render(LoopbackBanner, { version: null, log: 'hidden' });
     await expect
-      .element(page.getByRole('link', { name: 'Accessibility statement: what you can do instead' }))
+      .element(
+        page.getByRole('link', {
+          name: 'Accessibility statement: what you can do instead (opens in new tab)',
+        }),
+      )
       .toHaveAttribute(
         'href',
         'https://github.com/TimoSto/screenreader-speech-capture/blob/main/ACCESSIBILITY.md#known-limitations',

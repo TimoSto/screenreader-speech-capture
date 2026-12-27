@@ -4,7 +4,7 @@ import { test as playwrightTest, type Locator, type Page } from '@playwright/tes
 import type { SayPattern, ScreenReader } from '@screenreader-speech-capture/client/playwright';
 import { expect, openAndListen, PAGE_LOAD, type test } from './fixtures.js';
 import type { HeadingLevel } from '@screenreader-speech-capture/client/playwright';
-import { spokenSource } from './patterns.js';
+import { spoken, spokenSource } from './patterns.js';
 import { reviewReading } from './reading.js';
 import { pageKeys } from './page-keys.js';
 
@@ -245,7 +245,7 @@ export function walksHeadings({ path, heading, sections }: PageStructure): TestB
 }
 
 /** The rail's link below the pages. */
-const STATEMENT = 'Accessibility statement';
+const STATEMENT = 'Accessibility statement (opens in new tab)';
 
 /**
  * The rail's links in the elements list. NVDA says `same page` for a link to the address shown,
@@ -433,7 +433,15 @@ async function listsInJaws(
 }
 
 /** What the banner and the navigation rail say on every page, before the main area. */
-const SHELL = ['Screenreader Speech Capture', 'Pages', 'Monitor', 'Settings', 'Setup', STATEMENT];
+const SHELL = [
+  'Screenreader Speech Capture',
+  'Pages',
+  'Monitor',
+  'Settings',
+  'Setup',
+  'Accessibility statement',
+  'opens in new tab',
+];
 
 /** The fixtures a test body needs that works in front of the bridge under test and the stub. */
 type Reader = Pick<Parameters<TestBody>[0], 'page' | 'screenReader'>;
@@ -533,7 +541,7 @@ export function readsSameWhenNarrow(
 
 /** What the press to `stop` has to say: a text as words of its own, not part of a longer word. */
 const sayOf = (stop: TabStop): SayPattern[] => [
-  ...(typeof stop.name === 'string' ? [{ words: stop.name }] : []),
+  ...(typeof stop.name === 'string' ? [spoken(stop.name)] : []),
   ...(stop.say ?? []).map((part) => (typeof part === 'string' ? { words: part } : part)),
 ];
 

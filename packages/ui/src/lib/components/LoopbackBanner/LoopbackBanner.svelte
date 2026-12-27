@@ -33,9 +33,10 @@
       This page is opened on the bridge's own machine: with the socket voice selected, what the screen
       reader reads here is still recorded, but not added to these rows.
     {/if}
-    <ExternalLink href={repoFileUrl(version, 'ACCESSIBILITY.md#known-limitations')}>
-      Accessibility statement: what you can do instead
-    </ExternalLink>
+    <ExternalLink
+      href={repoFileUrl(version, 'ACCESSIBILITY.md#known-limitations')}
+      text="Accessibility statement: what you can do instead"
+    />
   </p>
 </div>
 

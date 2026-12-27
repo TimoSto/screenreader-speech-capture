@@ -45,9 +45,8 @@
       Windows can block the port without asking. On the bridge's machine, in an
       <strong>administrator</strong> PowerShell (<ExternalLink
         href={docs('usage/vm-setup.md#firewall')}
-      >
-        firewall
-      </ExternalLink>):
+        text="firewall"
+      />):
     </p>
     <CommandBlock label="the firewall command" text={firewallCommand(httpPort)} {onCopy} />
     <p>
@@ -81,9 +80,7 @@
     />
   {/if}
   <p>
-    <ExternalLink href={docs('usage/client.md')}>
-      Set up the tests with the test client
-    </ExternalLink>
+    <ExternalLink href={docs('usage/client.md')} text="Set up the tests with the test client" />
   </p>
 
   <h3>AI agents</h3>
@@ -106,10 +103,10 @@
   </p>
   <CommandBlock label="the skills commands" text={SKILL_COMMANDS} {onCopy} />
   <p>
-    <ExternalLink href={docs('usage/agents.md#agent-skills')}>What the skills do</ExternalLink>
+    <ExternalLink href={docs('usage/agents.md#agent-skills')} text="What the skills do" />
   </p>
   <p>
-    <ExternalLink href={docs('usage/agents.md')}>How agents use the bridge</ExternalLink>
+    <ExternalLink href={docs('usage/agents.md')} text="How agents use the bridge" />
   </p>
 </div>
 

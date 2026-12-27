@@ -23,8 +23,9 @@
     it again in the test projects and on the agents' machines.
   </p>
   <p>
-    <ExternalLink href={docsUrl(version, 'usage/vm-setup.md#updating-the-bridge')}>
-      Updating the bridge
-    </ExternalLink>
+    <ExternalLink
+      href={docsUrl(version, 'usage/vm-setup.md#updating-the-bridge')}
+      text="Updating the bridge"
+    />
   </p>
 </div>

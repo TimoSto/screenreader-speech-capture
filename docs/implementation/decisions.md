@@ -1700,7 +1700,8 @@ whose list could be empty (#733). So a stop has three more parts:
 ## Text only a screen reader hears is whole in its hidden span
 
 Some of the UI's names have a part that is only for the screen reader: "Marker:" before a marker's
-label, "Warning:" before a state, "on GitHub" after a library and "(help for …)" after a help link,
+label, "Warning:" before a state, "on GitHub" after a library, "(help for …)" after a help link and
+"(opens in new tab)" after a link to another site,
 in a `visually-hidden` span. Chrome drops a space at the edge of such a span from the text it gives
 the screen reader, so the words ran together: NVDA said "Marker:step 2", "robotjson Git Hub" and
 "Select the voice(help for Voice connected)" (#711, #716). Playwright's and the component tests'
