@@ -65,7 +65,8 @@ live region can have valid markup and stay silent. Two examples, both with tests
 - **A real page:** on the W3C's
   [WCAG 2 Overview](https://www.w3.org/WAI/standards-guidelines/wcag/), NVDA reads a button's decorative
   icon as part of its name: "Hide Options – button expanded". It is a small flaw, and the snapshot shows
-  it too, but axe doesn't report it. An audit with this project's tools found it, and a
+  it too, but axe doesn't report it. An audit with this project's tools found it. It is
+  [reported to the W3C](https://github.com/w3c/wai-website/issues/2632), and a
   [test](examples/playwright/tests/wcag/wcag-overview.spec.ts) keeps track of it (last checked in
   December 2026).
 

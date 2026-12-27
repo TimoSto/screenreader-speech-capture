@@ -127,6 +127,7 @@ test("the options button's icon is not read with its name", async ({
 
   // Known bug, accepted in the audit: the icon's generated text has no empty alternative, so NVDA
   // reads "–" after "Hide Options" and "plus" after the other label (NVDA, English speech).
+  // Reported: https://github.com/w3c/wai-website/issues/2632
   test.fail(true, 'the decorative icon is read with the button name');
   expect(hide).not.toSay(/hide options\s*[–-]/);
   expect(show).not.toSay(/translations\s*plus\b/);
