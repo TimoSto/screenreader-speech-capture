@@ -88,7 +88,6 @@ export async function startBridge(
       config,
       startupConfig: configService,
       configLocation: store.location,
-      pinned: loaded.pinned,
       speech,
       clock,
       logs: { capture: log.for('speech-capture'), config: configLogger },

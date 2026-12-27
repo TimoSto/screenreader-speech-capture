@@ -81,6 +81,10 @@ export class ConfigService implements ManageConfig, StartupConfig {
     return Object.fromEntries(this.#deps.loaded.pinned);
   }
 
+  pinnedBy(field: ConfigField): string | undefined {
+    return this.#deps.loaded.pinned.get(field);
+  }
+
   update(patch: unknown): Promise<Config> {
     return this.#enqueue(async () => {
       const changes = await this.#save(patch);

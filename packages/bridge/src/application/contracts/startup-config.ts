@@ -1,4 +1,4 @@
-import type { Config, ConfigPatch } from '../../domain/config/index.js';
+import type { Config, ConfigField, ConfigPatch } from '../../domain/config/index.js';
 
 /**
  * What startup may do to the configuration, before the HTTP API answers. Services only: adapters
@@ -7,6 +7,11 @@ import type { Config, ConfigPatch } from '../../domain/config/index.js';
 export interface StartupConfig {
   /** The configuration in use. */
   get(): Config;
+  /**
+   * What sets `field` if a flag or an environment variable does, for example `--tcp-port`. It wins
+   * over the config file on every start, so saving `field` couldn't change it.
+   */
+  pinnedBy(field: ConfigField): string | undefined;
   /**
    * Throws an `invalid` `AppError` naming the field if `patch` is not valid on top of the
    * saved configuration (field rules, distinct ports). Saves nothing.

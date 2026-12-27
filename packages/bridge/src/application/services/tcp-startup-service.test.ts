@@ -10,6 +10,7 @@ import {
   DEFAULT_CONFIG,
   mergeConfig,
   validatePatch,
+  type ConfigField,
   type ConfigPatch,
 } from '../../domain/config/index.js';
 import { tcpStartupHints } from '../../composition/startup-hints.js';
@@ -31,10 +32,13 @@ function setup(
   const store = new MemoryConfigStore(file);
   const logger = new MemoryLogger();
   const active = mergeConfig(DEFAULT_CONFIG, validatePatch(file));
+  const pinned = new Map<ConfigField, string>(
+    options.pinnedBy === undefined ? [] : [['tcp.port', options.pinnedBy]],
+  );
   const config = new ConfigService({
     store,
     logger,
-    loaded: { config: active, overrides: validatePatch({}), pinned: new Map() },
+    loaded: { config: active, overrides: validatePatch({}), pinned },
     active,
     hostCheck: new FakeHostCheck(),
   });
@@ -44,7 +48,7 @@ function setup(
     listener,
     config,
     ...(options.noPrompt === true ? {} : { prompt }),
-    hints: tcpStartupHints(store.location, options.pinnedBy),
+    hints: tcpStartupHints(store.location),
     configLocation: store.location,
     logger,
   });

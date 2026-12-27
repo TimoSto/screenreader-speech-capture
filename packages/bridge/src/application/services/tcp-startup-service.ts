@@ -11,11 +11,8 @@ import type { StartupConfig } from '../contracts/startup-config.js';
  * knows the flags and files.
  */
 export interface TcpStartupHints {
-  /**
-   * Set if a flag or an environment variable sets `tcp.port`: says where to change it. Nobody is
-   * asked then, because saving to the config file couldn't change the port.
-   */
-  readonly pinned?: string;
+  /** Where to change the port when `by`, a flag or an environment variable, sets it. */
+  pinned(by: string): string;
   /** How to choose a port when nobody was asked, or the person quit. */
   readonly choosePort: string;
   /** What else has to learn a newly chosen port. */
@@ -67,8 +64,10 @@ export class TcpStartupService implements TcpStartup {
   }
 
   async #choosePort(failure: PortUnavailableError): Promise<number> {
-    const { hints, prompt, logger } = this.#deps;
-    if (hints.pinned !== undefined) throw hinted(failure, hints.pinned);
+    const { config, hints, prompt, logger } = this.#deps;
+    // Nobody is asked then: saving to the config file couldn't change the port.
+    const pinnedBy = config.pinnedBy('tcp.port');
+    if (pinnedBy !== undefined) throw hinted(failure, hints.pinned(pinnedBy));
     const giveUp = hinted(failure, hints.choosePort);
     if (prompt === undefined) throw giveUp;
 
@@ -79,7 +78,7 @@ export class TcpStartupService implements TcpStartup {
       const port = await this.#tryPort(answer);
       if (port === undefined) continue;
       // In use from here on, also if it can't be saved: the listener is bound to it.
-      this.#deps.config.useTcpPort(port);
+      config.useTcpPort(port);
       await this.#save(port, failure.port);
       logger.warn(
         `speech capture listens on port ${port} instead of ${failure.port}: ${hints.pointVoice}`,

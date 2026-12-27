@@ -7,7 +7,7 @@ import type { Clock } from '../application/ports/out/clock.js';
 import type { Logger } from '../application/ports/out/logger.js';
 import { TcpStartupService } from '../application/services/tcp-startup-service.js';
 import { ConnectionState } from '../domain/connection-state.js';
-import type { Config, ConfigField } from '../domain/config/index.js';
+import type { Config } from '../domain/config/index.js';
 import { tcpStartupHints } from './startup-hints.js';
 import type { Replacements, RuntimeOptions } from './options.js';
 
@@ -17,8 +17,6 @@ interface TcpCaptureOptions {
   startupConfig: StartupConfig;
   /** The config file, named in the hints. */
   configLocation: string;
-  /** Settings a flag or an environment variable sets, with what sets each. */
-  pinned: ReadonlyMap<ConfigField, string>;
   speech: RecordSpeech;
   clock: Clock;
   logs: {
@@ -58,7 +56,7 @@ export function buildTcpCapture(options: TcpCaptureOptions): {
   const tcpStartup = new TcpStartupService({
     listener: tcp,
     config: options.startupConfig,
-    hints: tcpStartupHints(options.configLocation, options.pinned.get('tcp.port')),
+    hints: tcpStartupHints(options.configLocation),
     ...(prompt === undefined ? {} : { prompt }),
     configLocation: options.configLocation,
     logger: logs.config,
