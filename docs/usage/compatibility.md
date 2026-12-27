@@ -42,9 +42,6 @@ the new member. Type a fake or a helper's parameter with only what it needs:
 
 These may change in any release:
 
-- **JAWS**, while it is experimental (the `'jaws'` value of `speechCaptureScreenReader`, JAWS keys
-  and what JAWS speaks, [#752](https://github.com/TimoSto/screenreader-speech-capture/issues/752)).
-  NVDA is covered.
 - **The bridge's exit codes** (the client CLI's are covered): a change is a patch or minor version.
 - **The bridge log** and every human-readable output: the text of CLI answers without `--json`,
   error messages (the error `code` is covered, its `message` is not), the wording of the
