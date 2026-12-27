@@ -48,8 +48,7 @@ As of December 2026, the web UI **does not fully meet** WCAG 2.2 AA. What we kno
   this meets 2.2.2 Pause, Stop, Hide (A), but a stricter reading is possible, because the page doesn't say so.
 
 There may be barriers we don't know of. The documentation is only checked for what a test can find
-([below](#what-we-do)). The CLIs have not been checked systematically with a screen reader
-([#1027](https://github.com/TimoSto/screenreader-speech-capture/issues/1027)).
+([below](#what-we-do)). The CLIs have not been checked systematically with a screen reader.
 
 ## What we do
 
