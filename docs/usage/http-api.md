@@ -197,7 +197,7 @@ Every error response has the same body:
 | `409` | `CONFIG_FILE_UNUSABLE` | `PUT /config` can't use the [config file](configuration.md#changing-settings): it can't be read, is not valid JSON, has an invalid setting or can't be written. `message` says why, `details.file` is the file on the bridge's machine, and `details.field` names the setting or section if one in the file is invalid. The same request fails until the cause is fixed. Since API 1.41 (before: `503 SERVICE_UNAVAILABLE`). |
 | `413` | `PAYLOAD_TOO_LARGE` | The JSON body is larger than 1 MiB. `details.field` is `body`. Since API 1.36 (before: `400 INVALID_REQUEST`). |
 | `415` | `UNSUPPORTED_MEDIA_TYPE` | An endpoint that takes a body was called without `content-type: application/json`. `details.field` is `content-type`. Since API 1.36 (before: `400 INVALID_REQUEST`). |
-| `503` | `SERVICE_UNAVAILABLE` | The bridge is shutting down (for example a pending `wait`, or input, of which part [may have been sent](native-input.md#when-the-client-gives-up)). |
+| `503` | `SERVICE_UNAVAILABLE` | The bridge is shutting down (for example a pending `wait`, a new stream, or input, of which part [may have been sent](native-input.md#when-the-client-gives-up)). |
 | `500` | `INTERNAL` | Anything else. The bridge log has the details. |
 
 New codes may be added in minor versions. Clients must handle unknown codes as errors of their HTTP

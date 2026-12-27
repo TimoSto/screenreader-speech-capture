@@ -431,6 +431,9 @@ data: {"id":7,"name":"checkout test","run":null,...}
         '404': {
           $ref: '#/components/responses/SessionNotFound',
         },
+        '503': {
+          $ref: '#/components/responses/ServiceUnavailable',
+        },
       },
     },
   },

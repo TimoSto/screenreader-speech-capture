@@ -338,6 +338,8 @@ paths:
           $ref: '#/components/responses/InvalidRequest'
         '404':
           $ref: '#/components/responses/SessionNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /markers:
     post:
       tags:

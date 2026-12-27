@@ -29,13 +29,15 @@ interface SpeechRoutesDeps {
   waits: WaitForSpeech;
   /** The open SSE streams. */
   sse: SseHub;
+  /** Throws once the server is stopping: it has already ended the open streams. */
+  refuseWhileStopping: () => void;
   logger: Logger;
 }
 
 const WAIT_QUERY = ['contains', 'regex', 'normalize', 'since', 'timeoutMs', 'session'];
 
 export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
-  const { speech, waits, sse, logger } = deps;
+  const { speech, waits, sse, refuseWhileStopping, logger } = deps;
 
   router
     .add('GET', '/speech', { query: ['since', 'limit', 'session'] }, ({ res, url }) => {
@@ -79,6 +81,7 @@ export function speechRoutes(router: Router, deps: SpeechRoutesDeps): void {
       );
     })
     .add('GET', '/speech/stream', { query: ['session'] }, ({ req, res, url }) => {
+      refuseWhileStopping();
       const since = lastEventId(req);
       // The stream opens on the first event at the latest: `watch` rejects an unknown session
       // before it calls the listener, so that is still answered as a JSON error.

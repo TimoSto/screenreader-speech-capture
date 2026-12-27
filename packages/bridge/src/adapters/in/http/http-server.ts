@@ -101,7 +101,11 @@ export class HttpServer {
       pingMs: deps.pingMs ?? 15_000,
       maxBufferedBytes: SSE_MAX_BUFFERED_BYTES,
     });
-    speechRoutes(this.#router, { ...deps, sse: this.#sse });
+    speechRoutes(this.#router, {
+      ...deps,
+      sse: this.#sse,
+      refuseWhileStopping: () => this.#refuseWhileStopping(),
+    });
     statusRoutes(this.#router, deps);
     configRoutes(this.#router, deps);
     sessionRoutes(this.#router, deps);
@@ -217,7 +221,10 @@ export class HttpServer {
     route.forward(req, res, url, (error) => sendError(res, error, this.#deps.logger));
   }
 
-  /** A request on a connection that was still busy when `stop()` began: too late to pass it on. */
+  /**
+   * A request on a connection that was still busy when `stop()` began: too late to pass it on or to
+   * open an SSE stream, which nothing would end.
+   */
   #refuseWhileStopping(): void {
     if (this.#server === null) throw shuttingDown();
   }
