@@ -1028,9 +1028,11 @@ pixels, a 1280px wide window at 400% (1.4.10 Reflow).
   than the window, so there is always page beside it to scroll.
 - **The sessions don't collapse by themselves.** That would change what a screen reader reads and what
   the browser remembers. They get a limited height instead. The DOM order is the same in every window.
-- **The status chips are only a dot**, so that they stay on the title's line: with its label, a chip took a line of
-  its own from the page. The tooltip and the screen reader still have the text, and in a Windows contrast theme, which
-  drops the dot's color, the label stays.
+- **The status chips are only an icon**, so that they stay on the title's line: with its label, a chip took a line of
+  its own from the page. Each state has an icon of another shape, because color alone must not tell them apart
+  (1.4.1 Use of Color, [#1071](https://github.com/TimoSto/screenreader-speech-capture/issues/1071)); `crashed` and
+  `failed` share one, both mean "go and look". The tooltip and the screen reader still have the text, and in a
+  Windows contrast theme, which drops the chip's colors, the label stays.
 - **The log's heading wraps** instead of being cut off. The `seq` column still goes out of sight ([why](#the-speech-table-is-a-real-table)).
 
 CSS has no variables in media queries, so every component that changes repeats the query.

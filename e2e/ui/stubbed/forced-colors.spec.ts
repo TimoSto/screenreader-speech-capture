@@ -116,17 +116,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test('the status chip shows its state, also in a narrow window', async ({ page, stub }) => {
       await page.setViewportSize({ width: 600, height: 700 });
       const chip = page.getByRole('list', { name: 'Bridge status' }).getByRole('listitem');
-      const dot = chip.locator('.dot');
+      const icon = chip.locator('md-icon');
 
       stub.setPlaywright('starting');
       await open(page);
       await expect(chip).toContainText('starting');
-      const starting = await background(dot);
+      const starting = await icon.textContent();
 
       stub.setPlaywright('running');
       await open(page);
       await expect(chip).toContainText('running');
-      expect(await background(dot)).not.toBe(starting);
+      await expect(icon).toBeVisible();
+      expect(await icon.textContent()).not.toBe(starting);
 
       stub.setPlaywright('crashed');
       await open(page);

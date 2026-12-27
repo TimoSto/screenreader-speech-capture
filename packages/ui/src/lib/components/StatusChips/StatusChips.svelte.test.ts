@@ -11,14 +11,14 @@ const chips: Chip[] = [
     id: 'playwright',
     text: 'Playwright 1.65.0',
     tone: 'ok',
-    dot: 'filled',
+    icon: 'check_circle',
     description: 'Playwright 1.65.0, running',
   },
   {
     id: 'bridge',
     text: 'Bridge 0.9.0',
     tone: 'neutral',
-    dot: 'hollow',
+    icon: 'radio_button_unchecked',
     description: 'Bridge 0.9.0, stopped',
     down: true,
   },
@@ -47,8 +47,17 @@ describe('StatusChips', () => {
   it('shows the short text, hidden from screen readers and as the tooltip', async () => {
     await render(StatusChips, { chips, announcement: '' });
     const face = page.getByTitle('Playwright 1.65.0');
-    await expect.element(face).toHaveTextContent('Playwright 1.65.0');
+    await expect.element(face.getByText('Playwright 1.65.0', { exact: true })).toBeInTheDocument();
     await expect.element(face).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('shows the icon of the state, hidden from screen readers', async () => {
+    await render(StatusChips, { chips, announcement: '' });
+    const icons = items().map((item) => item.querySelector('[aria-hidden="true"] md-icon'));
+    expect(icons.map((icon) => icon?.textContent)).toEqual([
+      'check_circle',
+      'radio_button_unchecked',
+    ]);
   });
 
   it('marks only down chips', async () => {

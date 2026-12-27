@@ -24,12 +24,30 @@ describe('deriveChips', () => {
     expect(byId(s).playwright?.text).toBe('Playwright 1.65.0 · failed');
   });
 
-  it('keeps a starting service neutral, with a red (down) dot', () => {
+  it('keeps a starting service neutral, with a red (down) icon', () => {
     const s = status();
     s.playwright.state = 'starting';
-    expect(byId(s).playwright).toMatchObject({ tone: 'neutral', dot: 'hollow', down: true });
+    expect(byId(s).playwright).toMatchObject({ tone: 'neutral', down: true });
     s.playwright.state = 'running';
     expect(byId(s).playwright?.down).toBeUndefined();
+  });
+
+  // In a small window the icon is all that shows, and its color alone must not tell the states apart.
+  it('gives running, starting, a problem and an unreachable bridge different icons', () => {
+    const s = status();
+    const iconOf = (state: StatusDto['playwright']['state']) => {
+      s.playwright.state = state;
+      return byId(s).playwright?.icon;
+    };
+    expect(iconOf('failed')).toBe(iconOf('crashed'));
+    const icons = [
+      iconOf('running'),
+      iconOf('starting'),
+      iconOf('crashed'),
+      byId(s, false).bridge?.icon,
+    ];
+    expect(icons).not.toContain(undefined);
+    expect(new Set(icons).size).toBe(icons.length);
   });
 
   it('has no chip for a stopped service, and none for the session', () => {

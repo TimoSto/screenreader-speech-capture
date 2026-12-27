@@ -529,7 +529,7 @@ and the test closes it with `Escape`, also after a failure.
 **Narrow or zoomed window.** The test reads the whole page with say all three times: as opened, in a
 360px wide viewport, and zoomed to 200% with the browser's own keys (`Control+numpadplus`, reset
 with `Control+0` also after a failure). It first checks that the page is laid out narrow: below
-800px, the status chips keep only their dot. Then it checks that the same words are read in the
+800px, the status chips keep only their icon. Then it checks that the same words are read in the
 same order. Not the same lines: NVDA breaks lines where they are on screen. The chips need running
 services, so Monitor has a second test in front of the stub.
 

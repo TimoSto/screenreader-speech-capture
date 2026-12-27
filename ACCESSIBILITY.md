@@ -109,8 +109,9 @@ There may be barriers we don't know of. The documentation is only checked for wh
   and the number of records outside sessions while no session is running. They change all the time, and a
   screen reader would read the focused row again each time ([details](docs/usage/web-ui.md#context-pane)).
 - **In a small window or with high zoom, some text is not shown:** the log's `seq` numbers, and the text of the
-  status chips in the header, which are then only a colored dot with a tooltip. A screen reader still reads both,
-  and the **Setup** page shows the status as text.
+  status chips in the header, which are then only an icon, with the text as its tooltip. The icons differ in
+  shape, not only in color, but one icon stands for both `crashed` and `failed`. A screen reader still reads both
+  texts, and the **Setup** page shows the status as text.
 - **Captured speech may be read with the wrong pronunciation.** The bridge receives only text, without its
   language, and one phrase can mix the language of the page under test with that of the screen reader. A
   guessed language could make correct speech sound wrong, so the web UI sets none.

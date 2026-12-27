@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '@material/web/icon/icon.js';
   import type { Chip } from '#lib/core/status.js';
 
   type Props = { chips: Chip[]; announcement: string };
@@ -12,7 +13,7 @@
       <li class={chip.tone} class:down={chip.down}>
         <!-- The tooltip sits on the hidden part, so it is never read next to the description. -->
         <span class="face" title={chip.text} aria-hidden="true">
-          <span class="dot {chip.dot}"></span>
+          <md-icon>{chip.icon}</md-icon>
           <span class="chip-label">{chip.text}</span>
         </span>
         <!-- As text: screen readers can skip an `aria-label` on a list item. -->
@@ -48,27 +49,27 @@
   }
 
   li.ok {
-    --dot: var(--app-success);
+    --chip-icon: var(--app-success);
   }
   li.warning {
-    --dot: var(--app-warning);
+    --chip-icon: var(--app-warning);
     background: var(--app-warning-container);
     color: var(--app-on-warning-container);
     border-color: var(--app-warning);
   }
   li.error {
-    --dot: var(--md-sys-color-error);
+    --chip-icon: var(--md-sys-color-error);
     background: var(--md-sys-color-error-container);
     color: var(--md-sys-color-on-error-container);
     border-color: var(--md-sys-color-error);
   }
   li.neutral {
-    --dot: var(--md-sys-color-outline);
+    --chip-icon: var(--md-sys-color-outline);
     color: var(--md-sys-color-on-surface-variant);
   }
 
   li.down {
-    --dot: var(--md-sys-color-error);
+    --chip-icon: var(--md-sys-color-error);
   }
 
   /* Fills the chip, so the tooltip shows wherever the pointer is on it. */
@@ -79,36 +80,36 @@
     padding: 0 12px;
   }
 
-  .dot {
-    box-sizing: border-box;
+  /* The size also for the placeholder (`global.css`), so the chip doesn't change its width. */
+  .face md-icon {
+    --md-icon-size: 20px;
     flex: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--dot);
-    border: 2px solid var(--dot);
-  }
-  .dot.hollow {
-    background: transparent;
+    inline-size: 20px;
+    block-size: 20px;
   }
 
-  /* The compact layout (`+layout.svelte`): only the dot stays, so the chip fits beside the title. The
-     hidden description still says what it is. */
+  /* Not on the placeholder, which hides the icon's name with a transparent color. */
+  :global(html[data-icons-ready]) .face md-icon:defined {
+    color: var(--chip-icon);
+  }
+
+  /* The compact layout (`+layout.svelte`): only the icon stays, so the chip fits beside the title. Its
+     shape says the state without color, and the hidden description says it in words. */
   @media (width < 800px), (height < 500px) {
+    .face {
+      padding: 0 6px;
+    }
+
     .chip-label {
       display: none;
     }
   }
 
-  /* Windows contrast themes drop the background and the tones: the dot is filled or hollow, and the
-     label, which names a problem, stays in a small window too. */
+  /* Windows contrast themes drop the background and the tones, so the label, which names a problem,
+     stays in a small window too. */
   @media (forced-colors: active) {
-    .dot {
-      background: CanvasText;
-    }
-
-    .dot.hollow {
-      background: Canvas;
+    .face {
+      padding: 0 12px;
     }
 
     .chip-label {

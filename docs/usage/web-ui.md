@@ -41,9 +41,10 @@ narrow screens, are *(planned, [Later](../ROADMAP.md#later))*.
 ## Status
 
 **Status chips** in the header of every page show the Playwright server with
-their versions. A chip turns amber when its service is `crashed` or `failed`; a service that is
-disabled has no chip. In a [small window](#layout) a chip is only its colored dot, with the text as its
-tooltip. When the bridge doesn't answer, a red **Bridge unreachable** chip and a
+their versions. An icon shows the state: a check mark in a circle for `running`, an empty circle for
+`starting`, a warning triangle for `crashed` or `failed`, which also turn the chip amber. A service that is
+disabled has no chip. In a [small window](#layout) a chip is only its icon, with the text as its
+tooltip. When the bridge doesn't answer, a red **Bridge unreachable** chip with a crossed-out cloud and a
 refresh button take their place. A screen reader reads the state with the chips; after a refresh
 it hears the result ("Bridge still unreachable." or "Bridge connected."), and the focus stays in the
 status when the button goes away. The TCP state, native input and the current session in the header

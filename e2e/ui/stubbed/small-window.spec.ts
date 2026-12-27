@@ -87,6 +87,36 @@ async function expectNoSidewaysScroll(page: Page): Promise<void> {
 /** Pages opened on the bridge's machine have the banner above the log; the bridge says so. */
 const asLocal = (page: Page) => page.setExtraHTTPHeaders({ 'x-sr-bridge-local': '1' });
 
+test('the status chip shows each state with an icon of its own', async ({ page, stub }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  const chip = page.getByRole('list', { name: 'Bridge status' }).getByRole('listitem');
+  const icon = chip.locator('md-icon');
+  const icons = new Set<string | null>();
+  const widths = new Set<number>();
+  /** Opens the page and notes what its chip looks like. */
+  const look = async (description: string) => {
+    await open(page);
+    await expect(chip).toContainText(description);
+    await expect(chip.locator('.chip-label')).toBeHidden();
+    // The icon itself, not the placeholder until its font is loaded.
+    await expect(page.locator('html[data-icons-ready]')).toBeAttached();
+    await expect(icon).toBeVisible();
+    await expect(icon).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+    icons.add(await icon.textContent());
+    widths.add((await chip.boundingBox())!.width);
+  };
+
+  for (const state of ['running', 'starting', 'crashed'] as const) {
+    stub.setPlaywright(state);
+    await look(`, ${state}`);
+  }
+  stub.down();
+  await look('Bridge unreachable');
+
+  expect(icons.size).toBe(4);
+  expect(widths.size).toBe(1);
+});
+
 for (const viewport of WINDOWS) {
   test.describe(`a window of ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });

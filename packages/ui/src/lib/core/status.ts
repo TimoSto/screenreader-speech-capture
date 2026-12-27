@@ -8,16 +8,18 @@ export interface StatusApi {
 export type ChipId = 'playwright' | 'bridge';
 export type ChipTone = 'ok' | 'error' | 'warning' | 'neutral';
 
+/** Material Symbols names. Each has its own shape: in a small window only the icon shows the state. */
+export type ChipIcon = 'check_circle' | 'warning' | 'radio_button_unchecked' | 'cloud_off';
+
 export type Chip = {
   id: ChipId;
   /** What the chip shows. */
   text: string;
   tone: ChipTone;
-  /** A hollow dot means "nothing there yet"; a filled one means "there is state". */
-  dot: 'filled' | 'hollow';
+  icon: ChipIcon;
   /** Spoken name of the state, so it is never colour alone. */
   description: string;
-  /** Not connected or not ready: the dot is red while the chip itself stays neutral. */
+  /** Not connected or not ready: the icon is red while the chip itself stays neutral. */
   down?: boolean;
 };
 
@@ -32,7 +34,7 @@ export function deriveChips(status: StatusDto | null, reachable: boolean): Chip[
         id: 'bridge',
         text: 'Bridge unreachable',
         tone: 'error',
-        dot: 'filled',
+        icon: 'cloud_off',
         description: 'Bridge unreachable',
       },
     ];
@@ -47,14 +49,14 @@ function serviceChip(id: ChipId, name: string, service: ServiceStatusDto): Chip 
   const base = `${name} ${service.version}`;
   switch (service.state) {
     case 'running':
-      return { id, text: base, tone: 'ok', dot: 'filled', description: `${base}, running` };
+      return { id, text: base, tone: 'ok', icon: 'check_circle', description: `${base}, running` };
     case 'crashed':
     case 'failed':
       return {
         id,
         text: `${base} · ${service.state}`,
         tone: 'warning',
-        dot: 'filled',
+        icon: 'warning',
         description: `${base}, ${service.state}`,
       };
     case 'starting':
@@ -62,7 +64,7 @@ function serviceChip(id: ChipId, name: string, service: ServiceStatusDto): Chip 
         id,
         text: base,
         tone: 'neutral',
-        dot: 'hollow',
+        icon: 'radio_button_unchecked',
         description: `${base}, starting`,
         down: true,
       };
