@@ -68,6 +68,9 @@ The library, the fixture and the CLI use the first of these that is set:
 3. `url` in the client config file
 4. `http://localhost:5151`
 
+A user name or password in the URL is not supported: `http://user:password@my-test-vm:5151` is a
+`ClientConfigError`.
+
 The client config file is separate from the [bridge's config file](configuration.md), so a bridge
 and a client on the same machine never share settings:
 

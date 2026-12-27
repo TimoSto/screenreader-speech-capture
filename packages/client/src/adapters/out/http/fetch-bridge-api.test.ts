@@ -852,6 +852,13 @@ describe('FetchBridgeApi input requests', () => {
     expect(error.message).toContain('is not reachable');
   });
 
+  it('sends nothing for a body that is not JSON, and does not blame the bridge', async () => {
+    const { fetch, calls } = fakeFetch(() => json({}));
+    const x = 1n as unknown as number;
+    await expect(api(fetch).click({ x, y: 2 })).rejects.toThrow(TypeError);
+    expect(calls).toEqual([]);
+  });
+
   it('may have sent the input when the answer is cut off', async () => {
     const body = new ReadableStream({
       start: (controller) => controller.error(new TypeError('terminated')),

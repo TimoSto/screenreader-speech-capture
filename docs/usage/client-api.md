@@ -47,8 +47,10 @@ their names differ:
 | [Playwright fixture](client.md#playwright-fixture) | `SR_SPEECH_CLIENT_NAME` followed by `pid <process id>`, `<host> pid <process id>` |
 
 So give each agent on a shared machine its own `SR_SPEECH_CLIENT_NAME`, and the same one to all of
-its calls. It takes printable ASCII (at most 980 characters); anything else is a
-`ClientConfigError` (exit `3`).
+its calls. It takes printable Latin-1 characters, at most 980; the `clientName` option takes the same,
+at most 1000. Anything else is a `ClientConfigError` (exit `3`), which the option throws in the
+constructor. A blank name counts as not set. In `<host>`, characters outside Latin-1 are escaped:
+`Łukasz-PC` becomes `\u{141}ukasz-PC`.
 
 The client reads the config file once, on its first request, and only if no explicit URL or
 `SR_SPEECH_URL` is set.

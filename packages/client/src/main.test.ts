@@ -16,6 +16,7 @@ import type {
   SpeechWaits,
 } from './application/ports/in/speech-capture.js';
 import { SpeechCaptureService } from './application/services/speech-capture-service.js';
+import { ClientConfigError } from './domain/errors.js';
 import { createClientConfig, SpeechCaptureClient } from './main.js';
 
 describe('createClientConfig (default wiring)', () => {
@@ -81,6 +82,22 @@ describe('SpeechCaptureClient', () => {
     expect(await sentName({ env, clientName: 'given' })).toBe('given');
     expect(await sentName({ env })).toBe('checkout agent');
     expect(await sentName({ env: {} })).toBe(`${os.hostname()} pid ${process.pid}`);
+  });
+
+  it('refuses a clientName that cannot be sent', () => {
+    expect(() => new SpeechCaptureClient({ env: {}, clientName: 'Łukasz-PC' })).toThrow(
+      ClientConfigError,
+    );
+  });
+
+  it('refuses a URL with credentials before anything is sent, and does not retry it', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    onTestFinished(() => fetch.mockRestore());
+    const sr = new SpeechCaptureClient({ baseUrl: 'http://user:secret@127.0.0.1:1', env: {} });
+    const refused = 'URL must not contain a user name or password';
+    await expect(sr.pressKeys('a')).rejects.toThrow(new ClientConfigError(refused));
+    await expect(sr.waitForReady({ timeout: Infinity })).rejects.toThrow(refused);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('wraps the service instead of exposing its internals', () => {

@@ -94,7 +94,8 @@ export interface SpeechCaptureClientOptions {
   /**
    * Names this client to the bridge, which warns when one client ends or replaces another one's
    * session (two clients sharing one screen reader). Default: `SR_SPEECH_CLIENT_NAME`, then
-   * `<host> pid <process id>`.
+   * `<host> pid <process id>`. At most 1000 printable Latin-1 characters: the constructor throws a
+   * `ClientConfigError` for anything else.
    */
   clientName?: string | undefined;
 }

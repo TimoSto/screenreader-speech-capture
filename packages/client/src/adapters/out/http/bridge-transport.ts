@@ -121,6 +121,8 @@ export class BridgeTransport {
       ...(clientName === undefined ? {} : { [CLIENT_HEADER]: clientName }),
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     };
+    // Before the `try`: a body that isn't JSON is the caller's mistake, and nothing is sent.
+    const payload = body === undefined ? {} : { body: JSON.stringify(body) };
     const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
     const timeout = options.signal ?? AbortSignal.timeout(timeoutMs);
     const send =
@@ -133,7 +135,7 @@ export class BridgeTransport {
         method,
         signal: cancel === undefined ? timeout : AbortSignal.any([timeout, cancel]),
         headers,
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...payload,
       });
     } catch (error) {
       cancel?.throwIfAborted();
