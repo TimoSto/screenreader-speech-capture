@@ -2,9 +2,9 @@ import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import fs from 'node:fs/promises';
 import { parseJson, replaceFile } from '@screenreader-speech-capture/shared/config-file';
 import {
-  parseClientConfig,
+  parseStoredSettings,
   unknownClientConfigKeys,
-  type ClientConfig,
+  type StoredSettings,
 } from '../../../domain/client-config.js';
 import { ClientConfigError } from '../../../domain/errors.js';
 import type {
@@ -19,24 +19,17 @@ import type {
 export class FsClientConfigStore implements ClientConfigStore {
   constructor(readonly location: string) {}
 
-  async load(onWarning?: (message: string) => void): Promise<ClientConfig> {
-    const raw = await this.#readRaw();
-    const config = parseClientConfig(raw, this.location);
-    for (const key of unknownClientConfigKeys(raw)) {
+  async load(onWarning?: (message: string) => void): Promise<StoredSettings> {
+    const settings = await this.#read();
+    for (const key of unknownClientConfigKeys(settings)) {
       onWarning?.(`Unknown setting ${JSON.stringify(key)} in ${this.location}, ignored`);
     }
-    return config;
+    return settings;
   }
 
   /** Values already in the file aren't checked, so `config set` can repair an invalid one. */
   async save(patch: ClientConfigPatch): Promise<void> {
-    const raw = await this.#readRaw();
-    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-      throw new ClientConfigError(
-        `The client config file ${this.location} must contain a JSON object`,
-      );
-    }
-    const next = { ...(raw as Record<string, unknown>) };
+    const next: Record<string, unknown> = { ...(await this.#read()) };
     for (const [key, value] of Object.entries(patch)) {
       if (value === undefined) delete next[key];
       else next[key] = value;
@@ -51,8 +44,8 @@ export class FsClientConfigStore implements ClientConfigStore {
     }
   }
 
-  /** The parsed file, `{}` if it doesn't exist. */
-  async #readRaw(): Promise<unknown> {
+  /** The file's settings, `{}` if it doesn't exist. */
+  async #read(): Promise<StoredSettings> {
     let text: string;
     try {
       text = await fs.readFile(this.location, 'utf8');
@@ -63,13 +56,15 @@ export class FsClientConfigStore implements ClientConfigStore {
         { cause: error },
       );
     }
+    let raw: unknown;
     try {
-      return parseJson(text);
+      raw = parseJson(text);
     } catch (error) {
       throw new ClientConfigError(
         `The client config file ${this.location} is not valid JSON: ${errorMessage(error)}`,
         { cause: error },
       );
     }
+    return parseStoredSettings(raw, this.location);
   }
 }

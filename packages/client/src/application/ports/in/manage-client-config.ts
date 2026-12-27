@@ -26,10 +26,10 @@ export interface ManageClientConfig {
   /**
    * The effective value and where it comes from. The store is only read when nothing with a
    * higher precedence is set. Rejects with `ClientConfigError` for an unknown key, an invalid
-   * value or a broken store.
+   * value of this key or a broken store; an invalid value of another key doesn't matter.
    */
   get(key: string, explicit?: ExplicitValues): Promise<ConfigValue>;
-  /** {@link get} for every key. */
+  /** {@link get} for every key. The `ClientConfigError` names every invalid value, one per line. */
   list(explicit?: ExplicitValues): Promise<ConfigValue[]>;
   /**
    * Checks, normalises and saves a value. Rejects with `ClientConfigError` for an unknown key, an

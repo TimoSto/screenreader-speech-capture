@@ -1,7 +1,7 @@
-import { URL_SETTING, normalizeBridgeUrl } from './bridge-url.js';
+import { URL_SETTING } from './bridge-url.js';
 import type { Setting } from './config-value.js';
 import { ClientConfigError } from './errors.js';
-import { OUTPUT_SETTING, parseOutputFormat, type OutputFormat } from './output-format.js';
+import { OUTPUT_SETTING, type OutputFormat } from './output-format.js';
 
 /** Environment variable that points the client at a different config file. */
 export const CONFIG_PATH_ENV = 'SR_SPEECH_CLIENT_CONFIG';
@@ -13,32 +13,37 @@ export interface ClientConfig {
   output?: OutputFormat;
 }
 
-/** Checks the parsed content of a config file. `origin` names the file in errors. */
-export function parseClientConfig(raw: unknown, origin: string): ClientConfig {
+/**
+ * What a config file holds, unchecked: {@link storedValue} checks a setting when it is used, so an
+ * invalid one only fails the calls that use it.
+ */
+export type StoredSettings = Readonly<Record<string, unknown>>;
+
+/** Checks that the parsed content of a config file is an object. `origin` names the file in errors. */
+export function parseStoredSettings(raw: unknown, origin: string): StoredSettings {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new ClientConfigError(`The client config file ${origin} must contain a JSON object`);
   }
-  const { url, output } = raw as Record<string, unknown>;
-  const config: ClientConfig = {};
-  if (url !== undefined) {
-    if (typeof url !== 'string') {
-      throw new ClientConfigError(`"url" in the client config file ${origin} must be a string`);
-    }
-    config.url = normalizeBridgeUrl(url, `"url" in ${origin}`);
-  }
-  if (output !== undefined) {
-    if (typeof output !== 'string') {
-      throw new ClientConfigError(`"output" in the client config file ${origin} must be a string`);
-    }
-    config.output = parseOutputFormat(output, `"output" in ${origin}`);
-  }
-  return config;
+  return raw as StoredSettings;
 }
 
-/** The keys of a config file's parsed content that this version doesn't know. */
-export function unknownClientConfigKeys(raw: unknown): string[] {
-  if (typeof raw !== 'object' || raw === null) return [];
-  return Object.keys(raw).filter((key) => !Object.hasOwn(CONFIG_KEYS, key));
+/** One stored setting, checked and normalised; `undefined` if it isn't stored. */
+export function storedValue(
+  settings: StoredSettings,
+  key: ConfigKey,
+  origin: string,
+): string | undefined {
+  const value = settings[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') {
+    throw new ClientConfigError(`"${key}" in the client config file ${origin} must be a string`);
+  }
+  return CONFIG_KEYS[key].normalize(value, `"${key}" in ${origin}`);
+}
+
+/** The stored keys that this version doesn't know. */
+export function unknownClientConfigKeys(settings: StoredSettings): string[] {
+  return Object.keys(settings).filter((key) => !Object.hasOwn(CONFIG_KEYS, key));
 }
 
 /** Keys the client config stores: each one's env variable, default and check. */

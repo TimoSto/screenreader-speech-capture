@@ -63,6 +63,25 @@ describe('createClientConfig (default wiring)', () => {
 });
 
 describe('SpeechCaptureClient', () => {
+  it('ignores an invalid output format in the config file, which only the CLI uses', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sr-client-main-'));
+    const requested: string[] = [];
+    const server = http.createServer((req, res) => {
+      requested.push(req.url ?? '');
+      res.writeHead(204).end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    onTestFinished(async () => {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await fs.rm(dir, { recursive: true, force: true });
+    });
+    const file = path.join(dir, 'client.json');
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    await fs.writeFile(file, JSON.stringify({ url, output: 'yaml' }));
+    await new SpeechCaptureClient({ env: { SR_SPEECH_CLIENT_CONFIG: file } }).endSession();
+    expect(requested).toHaveLength(1);
+  });
+
   /** The client name the bridge sees from a client with these options. */
   async function sentName(options: ConstructorParameters<typeof SpeechCaptureClient>[0]) {
     let sent: string | undefined;

@@ -817,6 +817,13 @@ file. The same holds the other way: a release doesn't narrow what a file may hol
 check moved into the domain ([#589](https://github.com/TimoSto/screenreader-speech-capture/issues/589)),
 an empty array as a section, which the schema had taken for an empty one, stayed allowed in the file.
 
+The client treats unknown settings in `client.json` the same way, but checks each value only when a
+call uses it (`storedValue`, [#1100](https://github.com/TimoSto/screenreader-speech-capture/issues/1100)):
+the library doesn't use `output`, so a wrong one must not stop a test run. The bridge uses all of its
+settings, so it checks them all at the start. This limits the damage of a widened key and doesn't
+make widening safe: an older CLI without `--json` still refuses an `output` it doesn't know, since
+falling back to text would quietly change the shape.
+
 ## The socket voice stays the only capture source
 
 The application's status has a `tcp` section (listener address, `encoding`, connections), and

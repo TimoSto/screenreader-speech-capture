@@ -80,7 +80,9 @@ and a client on the same machine never share settings:
 | Linux, macOS | `$XDG_CONFIG_HOME` (or `~/.config`), then `screenreader-speech-capture/client.json` |
 
 Env `SR_SPEECH_CLIENT_CONFIG` points the client at a different file. A setting the client doesn't
-know is ignored with a warning on stderr, and `config set` keeps it.
+know is ignored with a warning on stderr, and `config set` keeps it. An invalid value only fails the
+calls that use it: a wrong `url` doesn't matter with `--url`, and a wrong `output` never matters to
+the library and the fixture.
 
 | Command | Description |
 |---|---|
@@ -88,10 +90,10 @@ know is ignored with a warning on stderr, and `config set` keeps it.
 | `config get url` | Print the URL in use and where it comes from (`--url`, `SR_SPEECH_URL`, config file or default). With `--json`: `{ key, value, source }`. |
 | `config unset url` | Remove the stored URL. |
 | `config set output json` | Store the [output format](client-cli.md#output-format); `config get output` / `config unset output` as for the URL. |
-| `config list` | All settings with their source. |
+| `config list` | All settings with their source. If any value in use is invalid, it fails with an error that names each of them. |
 | `config path` | The path of the config file. |
 
-An invalid URL, a broken config file or one that can't be written gives exit code `3`
+An invalid value in use, a broken config file or one that can't be written gives exit code `3`
 (`ClientConfigError`) and an error that says what was wrong.
 
 ## The cursor

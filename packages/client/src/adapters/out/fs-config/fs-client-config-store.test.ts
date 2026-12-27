@@ -33,7 +33,7 @@ describe('FsClientConfigStore', () => {
   it('round-trips, creates the directory and keeps unknown keys', async () => {
     await writeFile(JSON.stringify({ future: 1 }));
     await store.save({ url: 'http://vm:5151' });
-    expect(await store.load()).toEqual({ url: 'http://vm:5151' });
+    expect(await store.load()).toEqual({ future: 1, url: 'http://vm:5151' });
     expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual({
       future: 1,
       url: 'http://vm:5151',
@@ -44,9 +44,9 @@ describe('FsClientConfigStore', () => {
     expect(await fs.readdir(path.dirname(file))).toEqual(['client.json']);
   });
 
-  it('can overwrite an invalid stored url', async () => {
+  it('loads an invalid value unchecked and can overwrite it', async () => {
     await writeFile('{"url": "vm:5151"}');
-    await expect(store.load()).rejects.toThrow(ClientConfigError);
+    expect(await store.load()).toEqual({ url: 'vm:5151' });
     await store.save({ url: 'http://vm:5151' });
     expect(await store.load()).toEqual({ url: 'http://vm:5151' });
   });
@@ -54,7 +54,6 @@ describe('FsClientConfigStore', () => {
   it.each([
     ['invalid JSON', '{'],
     ['a non-object', '[]'],
-    ['an invalid url', '{"url": "vm:5151"}'],
   ])('rejects %s on load and names the file', async (_name, content) => {
     await writeFile(content);
     await expect(store.load()).rejects.toThrow(ClientConfigError);

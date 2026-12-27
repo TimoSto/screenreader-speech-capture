@@ -2,7 +2,7 @@ import { httpError } from '../../out/http/http-error.js';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { expectCliOutput } from '../../../../test/cli-output.js';
 import { FakeBridgeApi, FakeClock } from '../../../../test/fakes.js';
 import { createKeyWalks } from '../../../main.js';
@@ -917,6 +917,58 @@ it('works end to end with the real config file', async () => {
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
+});
+
+describe('an invalid setting in the real config file', () => {
+  /** Runs the CLI with `stored` as the file; the bridge URL is resolved as the library does it. */
+  async function runWith(stored: object, args: string[]) {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sr-client-cli-'));
+    onTestFinished(() => fs.rm(dir, { recursive: true, force: true }));
+    const file = path.join(dir, 'client.json');
+    await fs.writeFile(file, JSON.stringify(stored));
+    const config = createClientConfig({ SR_SPEECH_CLIENT_CONFIG: file });
+    const fake = fakeSpeech();
+    const { speech } = fake;
+    fake.speech = (url) => {
+      const status = fake.api.status.bind(fake.api);
+      fake.api.status = async (...rest) => {
+        await config.get('url', { url });
+        return status(...rest);
+      };
+      return speech(url);
+    };
+    return run(args, config, fake);
+  }
+
+  it.each([
+    [{ url: 'nope' }, ['status', '--url', 'http://x:1'], EXIT.ok],
+    [{ url: 'nope' }, ['status'], EXIT.usage],
+    [{ url: 'nope' }, ['status', '--json'], EXIT.usage],
+    [{ output: 'yaml' }, ['status'], EXIT.usage],
+    [{ output: 'yaml' }, ['status', '--url', 'http://x:1'], EXIT.usage],
+    [{ output: 'yaml' }, ['status', '--json'], EXIT.ok],
+    [{ output: 'yaml' }, ['config', 'get', 'url'], EXIT.ok],
+  ])('%j: %j exits %i', async (stored, args, code) => {
+    expect((await runWith(stored, args)).code).toBe(code);
+  });
+
+  it('config list names every invalid one', async () => {
+    const { code, stdout, stderr } = await runWith({ url: 'nope', output: 'yaml' }, [
+      'config',
+      'list',
+    ]);
+    expect({ code, stdout }).toEqual({ code: EXIT.usage, stdout: '' });
+    expect(stderr).toMatch(/"url" in .* is not a valid URL.*\n"output" in .* must be text or json/);
+  });
+
+  it('an invalid url leaves the stored output format in use', async () => {
+    const stored = { url: 'nope', output: 'json' };
+    const get = await runWith(stored, ['config', 'get', 'url']);
+    expect(get.code).toBe(EXIT.usage);
+    expect(JSON.parse(get.stdout)).toMatchObject({ error: { type: 'ClientConfigError' } });
+    const where = await runWith(stored, ['config', 'path']);
+    expect(JSON.parse(where.stdout)).toHaveProperty('file');
+  });
 });
 
 describe('native input commands', () => {

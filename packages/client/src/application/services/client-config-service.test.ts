@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ClientConfig } from '../../domain/client-config.js';
+import type { StoredSettings } from '../../domain/client-config.js';
 import { ClientConfigError } from '../../domain/errors.js';
 import type { ClientConfigPatch, ClientConfigStore } from '../ports/out/client-config-store.js';
 import { ClientConfigService } from './client-config-service.js';
@@ -7,8 +7,8 @@ import { ClientConfigService } from './client-config-service.js';
 class MemoryStore implements ClientConfigStore {
   readonly location = 'memory';
   reads = 0;
-  constructor(public data: ClientConfig = {}) {}
-  load(): Promise<ClientConfig> {
+  constructor(public data: StoredSettings = {}) {}
+  load(): Promise<StoredSettings> {
     this.reads += 1;
     return Promise.resolve({ ...this.data });
   }
@@ -57,6 +57,48 @@ describe('ClientConfigService', () => {
       const store = new MemoryStore();
       store.load = () => Promise.reject(new ClientConfigError('broken'));
       await expect(new ClientConfigService({ store }).get('url')).rejects.toThrow('broken');
+    });
+  });
+
+  describe('an invalid stored value', () => {
+    it('only fails the setting it belongs to', async () => {
+      const badOutput = new ClientConfigService({
+        store: new MemoryStore({ url: 'http://vm:1', output: 'yaml' }),
+      });
+      expect((await badOutput.get('url')).value).toBe('http://vm:1');
+      await expect(badOutput.get('output')).rejects.toThrow(
+        new ClientConfigError('"output" in memory "yaml" must be text or json'),
+      );
+      const badUrl = new ClientConfigService({
+        store: new MemoryStore({ url: 'nope', output: 'json' }),
+      });
+      expect((await badUrl.get('output')).value).toBe('json');
+      await expect(badUrl.get('url')).rejects.toThrow(ClientConfigError);
+      expect((await badUrl.get('url', { url: 'http://x:1' })).value).toBe('http://x:1');
+    });
+
+    it('is an error when empty, not the default', async () => {
+      const service = new ClientConfigService({ store: new MemoryStore({ url: '' }) });
+      await expect(service.get('url')).rejects.toThrow(ClientConfigError);
+    });
+
+    it('is named by list, together with every other one in use', async () => {
+      const store = new MemoryStore({ url: 'nope', output: 'yaml' });
+      const service = new ClientConfigService({ store });
+      const url = '"url" in memory "nope" is not a valid URL (e.g. http://my-vm:5151)';
+      const output = '"output" in memory "yaml" must be text or json';
+      await expect(service.list()).rejects.toThrow(new ClientConfigError(`${url}\n${output}`));
+      expect(store.reads).toBe(1);
+      await expect(service.list({ url: 'http://x:1' })).rejects.toThrow(
+        new ClientConfigError(output),
+      );
+    });
+
+    it('is not read by list when every setting is overridden', async () => {
+      const store = new MemoryStore({ url: 'nope', output: 'yaml' });
+      const service = new ClientConfigService({ store, env: { output: 'json' } });
+      expect(await service.list({ url: 'http://x:1' })).toHaveLength(2);
+      expect(store.reads).toBe(0);
     });
   });
 

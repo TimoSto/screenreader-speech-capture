@@ -18,7 +18,8 @@ npx @screenreader-speech-capture/client config set output json
 The CLI uses the first of these that is set: `--json`, env `SR_SPEECH_OUTPUT` (`json` or `text`),
 `output` in the client config file, `text`. `SR_SPEECH_OUTPUT=text` gets text back for one shell
 when the file says `json`. `--help` stays text unless `--json` is passed. An invalid value gives
-exit code `3` for every command except `config`, which still works so the file can be repaired.
+exit code `3` for every command that uses it, so not with `--json`. `config` still works, so the
+file can be repaired; only `config list` and `config get output` report the invalid value.
 The library and the fixture don't use it.
 
 Text output has escape sequences and control characters other than tab and line feed removed:
@@ -154,7 +155,7 @@ its output (and `tail` ends with it as its last line). The message also goes to 
 | `type` | Exit code | Meaning |
 |---|---|---|
 | `UsageError` | `3` | Wrong command, arguments or options (also an unknown [key name](native-input.md#key-names) for `press`); the message names the problem or prints the usage. |
-| `ClientConfigError` | `3` | Invalid bridge URL or client config file, or a config file that can't be read or written. |
+| `ClientConfigError` | `3` | Invalid setting in use (such as the bridge URL) or client config file, or a config file that can't be read or written. |
 | `BridgeUnreachableError` | `2` | No connection or no answer: wrong URL, bridge not running, network. Retrying (or `status --wait-ready`) may help, but not blindly for `press` and `click` with `"inputMayHaveBeenSent": true`: check what happened first ([Input requests](client-api.md#input-requests)). From `wait` or `wait-silence` it says nothing about what was said, so it is neither a timeout nor silence ([Before a wait says no](client-api.md#before-a-wait-says-no)). |
 | `BridgeHttpError` | `2` | The bridge refused the request. Also has `status`, `code` (for example `INPUT_DISABLED`, `NOT_FOUND`, `INVALID_REQUEST`) and, if sent, `details` (for example `field`) from the [error](http-api.md#errors). Retrying the same call won't help (an `INVALID_REQUEST` for an option the docs list may need a [newer bridge](http-api.md#versioning)); for a `5xx` on `press` or `click`, part of the input may have been sent. |
 | `IncompatibleBridgeError` | `2` | Another major API version: update the older of bridge and client. |
