@@ -14,8 +14,7 @@ What this project can't do, so you can decide early whether it fits your tests.
 - **No prosody or markup.** SSML and pitch changes are not forwarded.
 - **No sounds.** Beeps and other sounds of the screen reader (for example NVDA's signal for switching
   between browse and focus mode) don't go through the voice, so they are not captured. They should
-  still play on the machine's audio device, because the socket voice only replaces the speech
-  *(inferred)*.
+  still play on the machine's audio device, because the socket voice only replaces the speech.
 
 ## What can be lost or differ
 
