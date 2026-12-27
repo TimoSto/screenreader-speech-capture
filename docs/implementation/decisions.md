@@ -1365,6 +1365,17 @@ service's process tree.
   therefore be sent in part; the error says how far.
 - **Refused when it can't be checked.** A guard that sends anyway where windows can't be read would
   promise what it doesn't keep.
+- **A child is no older than its parent.** Windows keeps the parent id of a process whose parent has
+  exited, and gives ids out again. By parent ids alone, Explorer and all it started could count as
+  part of the tree ([#1096](https://github.com/TimoSto/screenreader-speech-capture/issues/1096)). So
+  `Win32ProcessTree` compares creation times at every step and leaves out a process whose time it
+  can't read, with everything below it; if that is the server itself, the check fails. The times
+  follow the wall clock: if it is set back between the start of the server and of a browser, that
+  browser is refused until it or the server is restarted. If it is set back before an id is reused,
+  a foreign process can still pass. A tolerance would reopen the hole. A clock-proof
+  number exists only in undocumented calls or recent Windows 11 builds. A Job Object would not need
+  times or ids, but is a bigger change
+  ([process trees](#child-process-trees-are-killed-by-the-bridge-not-the-os)).
 - **Keys only.** A click goes to the window at its point, so the foreground window says nothing
   about it. A check of that point needs `WindowFromPoint` and agreement on display scaling.
 - **Off by default in the API, the library and the CLI**, since screen reader dialogs are other

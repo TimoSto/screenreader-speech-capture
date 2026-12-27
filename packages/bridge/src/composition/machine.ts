@@ -28,7 +28,7 @@ async function createMachine(logger: Logger): Promise<Machine> {
   }
   return {
     windows: new Win32WindowSystem(win32.value),
-    processTree: new Win32ProcessTree(win32.value),
+    processTree: new Win32ProcessTree(win32.value, logger),
   };
 }
 

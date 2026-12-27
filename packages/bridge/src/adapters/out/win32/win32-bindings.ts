@@ -8,6 +8,7 @@ export type KoffiApi = Pick<
 >;
 
 const TH32CS_SNAPPROCESS = 0x2;
+const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 const INVALID_HANDLE_VALUE = -1;
 const GW_OWNER = 4;
 const SW_RESTORE = 9;
@@ -50,6 +51,13 @@ export function bindWin32(koffi: KoffiApi): Win32 {
   );
   const Process32NextW = kernel32.func(
     'int __stdcall Process32NextW(intptr_t hSnapshot, _Inout_ void *lppe)',
+  );
+  const OpenProcess = kernel32.func(
+    'intptr_t __stdcall OpenProcess(uint32_t dwDesiredAccess, int bInheritHandle, uint32_t dwProcessId)',
+  );
+  // Each FILETIME is read from an 8-byte buffer: as a number it would lose precision.
+  const GetProcessTimes = kernel32.func(
+    'int __stdcall GetProcessTimes(intptr_t hProcess, _Out_ void *lpCreationTime, _Out_ void *lpExitTime, _Out_ void *lpKernelTime, _Out_ void *lpUserTime)',
   );
   const CloseHandle = kernel32.func('int __stdcall CloseHandle(intptr_t hObject)');
   const GetCurrentThreadId = kernel32.func('uint32_t __stdcall GetCurrentThreadId()');
@@ -103,6 +111,18 @@ export function bindWin32(koffi: KoffiApi): Win32 {
         return list;
       } finally {
         CloseHandle(snapshot);
+      }
+    },
+    createdAt(pid) {
+      const handle = Number(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid));
+      if (handle === 0) return undefined;
+      try {
+        const created = Buffer.alloc(8);
+        const [exited, kernel, user] = [Buffer.alloc(8), Buffer.alloc(8), Buffer.alloc(8)];
+        const read = GetProcessTimes(handle, created, exited, kernel, user) !== 0;
+        return read ? created.readBigUInt64LE(0) : undefined;
+      } finally {
+        CloseHandle(handle);
       }
     },
     topLevelWindows() {

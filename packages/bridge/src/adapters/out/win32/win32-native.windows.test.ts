@@ -41,10 +41,21 @@ describe.runIf(process.platform === 'win32')('Win32 through koffi (Windows only)
     expect(win32.foreground()).toBeTypeOf('number');
   });
 
+  it('reads when a process was created, and nothing for one it cannot open', async () => {
+    const win32 = await real();
+
+    const created = win32.createdAt(process.pid);
+    // 100 ns steps since 1601. The clock may have been adjusted a little since the start.
+    const createdMs = Number(created! / 10_000n) - 11_644_473_600_000;
+    expect(Math.abs(createdMs - (Date.now() - process.uptime() * 1000))).toBeLessThan(60_000);
+    // The System Idle Process can't be opened.
+    expect(win32.createdAt(0)).toBeUndefined();
+  });
+
   it('finds a grandchild in the process tree of this process', async () => {
     const win32 = await real();
     const windowSystem = new Win32WindowSystem(win32);
-    const processTree = new Win32ProcessTree(win32);
+    const processTree = new Win32ProcessTree(win32, new MemoryLogger());
     // node -> node: a tree of depth two below this process, without a shell (cmd's quoting).
     const idle = 'setInterval(() => {}, 1000)';
     const spawnIdle = `require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(idle)}], { stdio: 'ignore' })`;
@@ -57,6 +68,7 @@ describe.runIf(process.platform === 'win32')('Win32 through koffi (Windows only)
         .poll(async () => (await processTree.treeOf(process.pid)).size, { timeout: 10_000 })
         .toBeGreaterThanOrEqual(3);
       expect((await processTree.treeOf(process.pid)).has(child.pid!)).toBe(true);
+      expect(win32.createdAt(child.pid!)! >= win32.createdAt(process.pid)!).toBe(true);
       expect(await windowSystem.topLevelWindows()).toBeInstanceOf(Array);
     } finally {
       spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });

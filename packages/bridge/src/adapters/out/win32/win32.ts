@@ -8,6 +8,11 @@ export type Hwnd = number;
 export interface Win32 {
   /** Every process with its parent (`CreateToolhelp32Snapshot`). */
   processes(): { pid: number; parentPid: number }[];
+  /**
+   * When the process was created (`GetProcessTimes`), in 100 ns steps of the wall clock.
+   * `undefined` if it is gone or can't be opened.
+   */
+  createdAt(pid: number): bigint | undefined;
   /** The top-level windows, front to back (`EnumWindows`). */
   topLevelWindows(): Hwnd[];
   /** The process and the thread that own the window (`GetWindowThreadProcessId`). */

@@ -507,9 +507,13 @@ describe.each<[string, (parents: [child: number, parent: number][]) => ProcessTr
   [
     'Win32ProcessTree',
     (parents) =>
-      new Win32ProcessTree({
-        processes: () => parents.map(([pid, parentPid]) => ({ pid, parentPid })),
-      }),
+      new Win32ProcessTree(
+        {
+          processes: () => parents.map(([pid, parentPid]) => ({ pid, parentPid })),
+          createdAt: () => 1n,
+        },
+        new MemoryLogger(),
+      ),
   ],
   ['FakeProcessTree', (parents) => new FakeProcessTree(parents)],
 ])('ProcessTree contract: %s', (_name, setup) => {

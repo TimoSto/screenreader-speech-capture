@@ -20,6 +20,7 @@ export function fakeWin32(windows: FakeWindow[], processes: { pid: number; paren
   const byHwnd = (hwnd: Hwnd) => windows.find((w) => w.hwnd === hwnd)!;
   const win32: Win32 = {
     processes: () => processes,
+    createdAt: () => 1n,
     topLevelWindows: () => windows.map((w) => w.hwnd),
     owner: (hwnd) => ({ pid: byHwnd(hwnd).pid, thread: byHwnd(hwnd).thread }),
     isVisible: (hwnd) => byHwnd(hwnd).visible ?? true,
