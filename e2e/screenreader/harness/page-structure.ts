@@ -282,9 +282,9 @@ function listItem(step: { utterances: readonly string[] }) {
 }
 
 /**
- * JAWS's lists, not yet verified on a VM (#752): the links list (`Insert+F7`) and the form fields
+ * JAWS's lists: the links list (`Insert+F7`) and the form fields
  * list (`Insert+F5`), which holds the buttons among the page's other fields. Not in the client's
- * keys until they are: the table is a contract.
+ * keys, whose `elementsList` is NVDA's one dialog for every kind.
  */
 const JAWS_LISTS = { links: 'Insert+F7', buttons: 'Insert+F5' } as const;
 
@@ -374,8 +374,7 @@ export function namesElements({ path, elements }: PageStructure): TestBody {
 /**
  * JAWS's lists of links and form fields name every link and button as well: the links list in the
  * page's order with none more than written, and the buttons among the form fields. Item wording
- * (states such as "same page") isn't asserted: the names are, as words of their own. Written
- * without a JAWS recording of the dialogs, so the first run may show what to adjust (#752).
+ * (states such as "same page") isn't asserted: the names are, as words of their own.
  */
 async function listsInJaws(
   { page, screenReader: { speech, recordKeys, keys } }: Reader,
@@ -388,7 +387,7 @@ async function listsInJaws(
   await recordKeys(keys.top);
   playwrightTest.info().annotations.push({
     type: 'not asserted',
-    description: "jaws: the items' states and the number of form fields (#752)",
+    description: "jaws: the items' states and the number of form fields",
   });
 
   for (const [kind, key, listed, exact] of [

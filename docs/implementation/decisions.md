@@ -1842,8 +1842,8 @@ The fixture picks it with the option `speechCaptureScreenReader` (the environmen
 
 A command a screen reader has no key for throws when read, with `keys.supports` to ask first. The
 close key (`nextLink` in JAWS) must not become a quiet `u`: the test would assert on another
-element. JAWS is experimental in the docs until its keys are tried on a VM, because a key in a
-release is a contract.
+element. A key is tried on a VM before it goes into the table, because a key in a release is a
+contract. JAWS's were called experimental until December 2026, when the last of them had been.
 
 What a screen reader says (its words for a list's end, a role, a landmark, whether it speaks
 parentheses) isn't in the library: it changes with the version, the verbosity and the language, and

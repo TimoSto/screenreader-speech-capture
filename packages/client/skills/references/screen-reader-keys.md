@@ -5,9 +5,7 @@ reader key. A laptop layout or changed key settings differ: ask the user. Taken 
 [NVDA user guide](https://download.nvaccess.org/documentation/userGuide.html) and the
 [JAWS keystroke list](https://support.freedomscientific.com/Content/Documents/Manuals/JAWS/Keystrokes.txt).
 `CapsLock` also works as the screen reader key if it is set as one in NVDA (not tried
-with JAWS). Tried with JAWS in English and German in December 2026: `Insert+T`, `Insert+Tab`, `h`, `r`, `f`, `b`, `u`, `l`, `t`, `g`, `Control+Home` and
-the mode keys below; the other JAWS keys are from the keystroke list. What each screen
-reader says is in [screen reader phrasing](screen-reader-phrasing.md).
+with JAWS). What each screen reader says is in [screen reader phrasing](screen-reader-phrasing.md).
 
 | Command | NVDA | JAWS |
 |---|---|---|
@@ -39,10 +37,15 @@ reader says is in [screen reader phrasing](screen-reader-phrasing.md).
 
 Tried with NVDA in December 2026: `Insert+Control+F`, `l`, `i`, `k` and `2` (German program), `t`, the
 table keys and the next-match keys (English program). NVDA's `,` (past the end of a list or table) can't be sent: `press`
-has no comma key. With JAWS, the keys not listed as tried above come from the keystroke list.
+has no comma key.
+
+Tried with JAWS in December 2026: all keys of the table in English, except the levels `4` to `6`, and in German
+`Insert+T`, `Insert+Tab`, `h`, `r`, `f`, `b`, `u`, `l`, `t`, `g` and `Control+Home`. `v` only answered
+"There are no visited links on this page", also after following one in the test browser.
 
 The table keys work only from inside a cell. In a table with a caption, NVDA's `t` stops on the caption,
-where they say "Not in a table cell": press `Down` first.
+where they say "Not in a table cell": press `Down` first. JAWS's `t` goes
+straight to the first cell.
 
 `Insert+Tab` reports the focused element in both: name, role, state and description.
 
@@ -50,7 +53,8 @@ Say all can talk for a long time: raise `--timeout`, or expect `"status": "timeo
 elements is a dialog of its own; close it with `Escape` before the next step.
 
 After the last match, NVDA says "no next heading" and stays; JAWS says "wrapping to top" and moves
-to the first one. A walk with a letter key ends at a known name or a count, not at the end
+to the first one, but says "No more headings at level 1" after a level key and stays if there is only
+one heading of that level. A walk with a letter key ends at a known name or a count, not at the end
 message.
 
 ## Moves
@@ -104,7 +108,7 @@ field or changes a selection instead of moving.
 
 | To | NVDA | JAWS |
 |---|---|---|
-| Enter it | `Tab` to a field (switches by itself), `Enter` on a field, or `Insert+Space` (toggles) | `Tab` to a field (switches by itself); `Enter` on a field (not tried) |
+| Enter it | `Tab` to a field (switches by itself), `Enter` on a field, or `Insert+Space` (toggles) | `Tab` to a field (switches by itself); `Enter` on a field |
 | Leave it | `Escape`, or `Insert+Space` (toggles) | `Escape` (says "virtual PC Cursor", German "Virtueller PC Cursor") |
 | Leave it by moving | `Tab` to a control that isn't a field (a checkbox, a button) | The same |
 

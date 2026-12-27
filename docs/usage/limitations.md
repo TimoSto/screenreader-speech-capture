@@ -33,7 +33,8 @@ Speech can be missing:
   ([`Speak`](../implementation/text-to-socket-engine/speak-and-tcp.md#speak)). NVDA marks
   **single characters** that way, so they are lost when it spells a word, moves by character or
   echoes typed characters: spelling "Alpha pear" recorded only "space". Characters it says as words
-  ("space", "dash") and its phonetic spelling ("Alfa", "Lima") arrive. JAWS has not been checked.
+  ("space", "dash") and its phonetic spelling ("Alfa", "Lima") arrive. JAWS's
+  single characters all arrive.
 - **A full buffer drops the oldest entries.** Reads say so with `truncated: true`
   ([Buffer](speech-capture.md#buffer)).
 

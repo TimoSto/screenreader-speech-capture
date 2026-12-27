@@ -103,7 +103,7 @@ screenreader-speech-capture-client session start "audit checkout page"      # on
 screenreader-speech-capture-client focus --target playwright
 # … then select the current tab: `focus` alone doesn't put keyboard focus into the page.
 npx --no-install playwright cli tab-select 0 -s=sr
-# Check it (NVDA; not verified with JAWS): the speech must name the page or an element of it, not
+# Check it: the speech must name the page or an element of it, not
 # the browser's menu, toolbar, tabs or address bar.
 screenreader-speech-capture-client press Insert+Tab --capture --settle 500 --json
 

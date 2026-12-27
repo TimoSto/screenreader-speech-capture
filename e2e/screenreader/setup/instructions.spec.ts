@@ -106,7 +106,7 @@ test('the warnings are read where they apply, with their link', async ({
   page,
   screenReader: { speech, recordKeys, walkKeys, walkTo, keys },
 }) => {
-  test.skip(!keys.supports('nextLink'), 'JAWS has no key for any link (#752)');
+  test.skip(!keys.supports('nextLink'), 'JAWS has no key for any link');
   await openAndListen(page, speech, PATH);
 
   // Loopback only: the first thing under "Test machine".

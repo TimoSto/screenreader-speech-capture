@@ -229,8 +229,8 @@ can control the machine's desktop ([Security](docs/usage/security.md)).
   hundred MB each). The voice is a third-party package with prebuilt DLLs that this project doesn't
   build or review ([Security](docs/usage/security.md#the-socket-voice)).
   All of it: [VM setup](docs/usage/vm-setup.md#requirements).
-- **NVDA or JAWS:** speech capture works with both. In the Playwright fixture, the key commands for
-  JAWS are [experimental](docs/usage/client.md#screen-reader-keys).
+- **NVDA or JAWS:** speech capture works with both, and the Playwright fixture has the
+  [key commands](docs/usage/client.md#screen-reader-keys) of both.
 - **No Windows at hand?** [Try it with a fake voice](docs/implementation/development.md#try-it-without-windows).
 - **Where tests or agents run:** any OS with Node.js ≥ 24.13.1 that can reach the VM's port 5151.
 - **CI Setup:** If you intend to run the tests in CI, you must ensure the screen reader's machine has a visual login session. 

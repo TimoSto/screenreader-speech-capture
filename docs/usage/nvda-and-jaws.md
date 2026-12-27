@@ -138,7 +138,7 @@ client's `{ words }` needs them as written.
 |---|---|---|
 | Open | `Insert+F7`, one dialog for every kind (`Alt+K`, `Alt+B`) | `Insert+F7` links, `Insert+F5` form fields (the buttons among them) |
 | An item | "Stop; unavailable  4 of 4  level 0" | "Current Page Monitor", then "1 of 3"; the form fields list says "Collapse sessions Button", "1 of 6" |
-| States | After the name | The current page's link says "Current Page" first; other states are *not verified* |
+| States | After the name | The current page's link says "Current Page" first. In the form fields list they come after the name: "News check box checked", "Bold Button Pressed", "Stop Button Unavailable". Neither list says "collapsed" |
 | After the last item | | Silent |
 
 The project's tests name the links in order, none more, and the buttons among the form fields, and

@@ -122,7 +122,7 @@ export interface SpeechCaptureOptions {
   /**
    * The screen reader on the VM, which decides the keys of `keys` (docs/usage/client.md#screen-reader-keys)
    * and how long the pause is that ends a page load (docs/usage/client.md#recording-a-page-load):
-   * `'nvda'` or `'jaws'` (experimental). Default: `SR_SPEECH_SCREEN_READER`, then `'nvda'`. Set it per
+   * `'nvda'` or `'jaws'`. Default: `SR_SPEECH_SCREEN_READER`, then `'nvda'`. Set it per
    * Playwright project to run one suite with both.
    */
   speechCaptureScreenReader: ScreenReaderName;

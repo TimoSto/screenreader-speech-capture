@@ -286,7 +286,7 @@ Set them in `use` of `playwright.config.ts`, or per file with `test.use({ … })
 | `speechCaptureGuard` | `true` | Send the keys of `pressKeys` / `recordKeys` only while the bridge's browser is in front ([Keys and the target window](#keys-and-the-target-window)). |
 | `speechCaptureRecordDefaults` | `{}`: the bridge's times | The times (`firstWithin`, `quietFor`, `timeout`, `settle`) of `recordKeys`, `recordClick` and the walks where a call gives none of its own, such as `{ firstWithin: 5000, quietFor: 1500 }` ([Default timings](#default-timings)). |
 | `speechCaptureSteps` | `true` | Show `recordKeys`, `recordClick`, `gotoAndListen`, `recordNavigation`, the walks and `setFocus` as steps in the report, with what they said ([Steps in the report](#steps-in-the-report)). |
-| `speechCaptureScreenReader` | `SR_SPEECH_SCREEN_READER`, then `'nvda'` | The screen reader on the VM: `'nvda'` or `'jaws'` (experimental). It decides the keys of `keys` ([Screen reader keys](#screen-reader-keys)) and the pause that ends a [page load](#recording-a-page-load). |
+| `speechCaptureScreenReader` | `SR_SPEECH_SCREEN_READER`, then `'nvda'` | The screen reader on the VM: `'nvda'` or `'jaws'`. It decides the keys of `keys` ([Screen reader keys](#screen-reader-keys)) and the pause that ends a [page load](#recording-a-page-load). |
 | `speechCaptureAttach` | `'always'` | When to attach the transcript: `'always'`, `'on-failure'` or `'off'`. |
 | `speechCaptureMarkFailures` | `true` | Put a marker into the session of a test that failed ([Sessions and the transcript](#sessions-and-the-transcript)). |
 
@@ -332,9 +332,8 @@ projects: [
 ],
 ```
 
-**JAWS is experimental:** its keys come from its documentation and haven't all been tried on a VM
-(a wrong one is fixed in a release). What the screen reader *says* (its words for the end of a list,
-a role or a landmark) isn't part of this: it depends on the version, the verbosity and the language
+The keys of both were tried on a VM, JAWS's with JAWS 2027 in December 2026. What the screen reader
+*says* (its words for the end of a list, a role or a landmark) isn't part of `keys`: it depends on the version, the verbosity and the language
 ([Assert on what the page controls](writing-tests.md#assert-on-what-the-page-controls)). The recorded
 words of NVDA and JAWS in English and German are in [NVDA and JAWS](nvda-and-jaws.md#what-they-say).
 

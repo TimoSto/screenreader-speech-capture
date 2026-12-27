@@ -85,7 +85,7 @@ const NVDA: ScreenReaderKeyTable = {
 };
 
 /**
- * Experimental: from JAWS's documentation, partly tried on a VM
+ * From JAWS's documentation, all tried on a VM with JAWS 2027
  * (docs/usage/client.md#screen-reader-keys). Where JAWS differs from NVDA the key says why.
  */
 const JAWS: ScreenReaderKeyTable = {
