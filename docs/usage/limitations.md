@@ -30,8 +30,10 @@ Speech can be missing:
   next one that its old connection is gone *(inferred)*.
 - **Some parts of a phrase are never sent.** The engine forwards only the text SAPI marks to be
   spoken normally. It skips text marked to be spelled out or to be pronounced from phonemes
-  ([`Speak`](../implementation/text-to-socket-engine/speak-and-tcp.md#speak)). Whether NVDA or JAWS
-  mark text that way, for example when spelling a word, has not been checked.
+  ([`Speak`](../implementation/text-to-socket-engine/speak-and-tcp.md#speak)). NVDA marks
+  **single characters** that way, so they are lost when it spells a word, moves by character or
+  echoes typed characters: spelling "Alpha pear" recorded only "space". Characters it says as words
+  ("space", "dash") and its phonetic spelling ("Alfa", "Lima") arrive. JAWS has not been checked.
 - **A full buffer drops the oldest entries.** Reads say so with `truncated: true`
   ([Buffer](speech-capture.md#buffer)).
 

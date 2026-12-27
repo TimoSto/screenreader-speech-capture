@@ -392,8 +392,7 @@ Steps:
     - [x] Browse mode, table keys, `Tab`, the elements list and a click give no row of the log
     - [x] No feedback loop: with the Monitor open and idle the screen reader falls silent and the
           log stops growing
-    - [ ] A paused log is read to its end, though the reading is recorded (written, not yet run on
-          the VM)
+    - [x] A paused log is read to its end, though the reading is recorded
     - [x] The toolbar and the sessions list still work
   - `settings/fields.spec.ts`: the Settings page
     - [x] Every field says its label, value and help, in browse and focus mode: text fields, lists
