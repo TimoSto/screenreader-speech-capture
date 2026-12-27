@@ -378,7 +378,7 @@ export class BridgeUnreachableError extends Error {
 export const INVALID_RESPONSE = 'INVALID_RESPONSE';
 
 /**
- * What a {@link BridgeHttpError} means to the caller:
+ * What a {@link BridgeHttpError} means to the caller. New kinds may appear, so handle the others too:
  * - `rejected`: the bridge refused the request; the same one fails again.
  * - `not-found`: what the request names doesn't exist (also an endpoint an older bridge lacks).
  * - `input-disabled`: the bridge can't do native input.

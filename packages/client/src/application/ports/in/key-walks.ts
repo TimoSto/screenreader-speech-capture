@@ -1,5 +1,5 @@
 // Walking with a key (docs/usage/client.md#walking-with-a-key): one `recordKeys` per press. Not
-// part of the library's API: main.ts hands it to the Playwright fixture.
+// part of the library's API: main.ts hands it to the Playwright fixture and the CLI's `walk`.
 import type { FocusedElement, WalkStep } from '../../../domain/key-walk.js';
 import type { SayPattern } from '../../../domain/say-pattern.js';
 import type { InputRecording, InputRecordOptions, PressKeysOptions } from './native-input.js';

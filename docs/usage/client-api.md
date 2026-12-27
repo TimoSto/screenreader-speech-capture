@@ -6,15 +6,16 @@ times and errors. How to set up a test project, the cursor and which call to use
 
 Flows: [HTTP](flows/http.md), [live feed and waits](flows/sse.md), [truncation](flows/truncation.md).
 
-The library only uses `fetch` (Node ≥ 22) and depends only on `packages/shared`.
+The library only uses `fetch` (Node ≥ 24.13.1) and depends only on `packages/shared`.
 `@playwright/test` is an optional peer dependency, needed only for the fixture; `setFocus(page)`
 takes any page with `evaluate()`.
 
 On every answer, the client checks the bridge's API version (a response header) and throws
 `IncompatibleBridgeError` if the major version differs ([Versioning](http-api.md#versioning)).
 The client's package version doesn't have to match the bridge's. With an older minor version,
-calls work as far as the bridge has what they need; one that fails for that reason says to update
-the bridge. Notes like "API 1.32" below name the bridge's API version a call needs.
+calls work as far as the bridge has what they need; one that needs more rejects with the bridge's
+own `BridgeHttpError` (`INVALID_REQUEST` for an option it doesn't know, `NOT_FOUND` for an endpoint it
+lacks). Notes like "API 1.32" below name the bridge's API version a call needs.
 
 ## Library
 

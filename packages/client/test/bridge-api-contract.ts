@@ -1,7 +1,11 @@
 // What the `BridgeApi` port promises, run against its adapter on a real bridge and against the fake
 // the other tests use, so the fake can't drift from the bridge.
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import type { BridgeApi, SpeechFeedEvent } from '../src/application/ports/out/bridge-api.js';
+import type {
+  BridgeApi,
+  KeyPress,
+  SpeechFeedEvent,
+} from '../src/application/ports/out/bridge-api.js';
 import { readAll } from './fakes.js';
 
 export interface Subject {
@@ -20,6 +24,11 @@ export interface Subject {
 export interface SubjectOptions {
   /** Entries the bridge's buffer holds. */
   maxEntries?: number;
+  /**
+   * The Playwright server runs and a window of its browser is in front, until this many chords were
+   * sent: then another window is. Without it, input has no such browser to go to.
+   */
+  browserForChords?: number;
 }
 
 const texts = (entries: { text: string }[]) => entries.map((e) => e.text);
@@ -586,6 +595,42 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       expect(capture).toMatchObject({ status: 'silent', omitted: 2, truncated: false });
       expect(capture.entries).toHaveLength(10_000);
       expect(capture.entries.at(-1)?.text).toBe('line 9999');
+    });
+
+    it.each<[string, (api: BridgeApi, request: KeyPress) => Promise<unknown>]>([
+      ['pressKeys', (api, request) => api.pressKeys(request)],
+      [
+        'captureKeys',
+        (api, request) => api.captureKeys({ ...request, capture: { firstWithinMs: 0 } }),
+      ],
+    ])('%s stops before the first chord without the expected browser', async (_, press) => {
+      const request = {
+        keys: ['Tab', 'Tab', 'Enter'],
+        delayMs: 0,
+        expectedTarget: 'playwright',
+      } as const;
+      const markers = async (api: BridgeApi) =>
+        texts((await readAll(api.readSpeech({ since: 0 }))).entries);
+      const wrongWindow = (sentChords: number) => ({
+        name: 'BridgeHttpError',
+        status: 409,
+        code: 'WRONG_WINDOW',
+        kind: 'rejected',
+        details: { expectedTarget: 'playwright', sentChords, totalChords: 3 },
+      });
+
+      const never = (await setup({ browserForChords: 0 })).api();
+      await expect(press(never, request)).rejects.toMatchObject(wrongWindow(0));
+      expect(await markers(never)).toEqual([]);
+
+      // The chords before it stay sent, and marked.
+      const lost = (await setup({ browserForChords: 2 })).api();
+      await expect(press(lost, request)).rejects.toMatchObject(wrongWindow(2));
+      expect(await markers(lost)).toEqual(['keys: Tab Tab Enter']);
+
+      const kept = (await setup({ browserForChords: 3 })).api();
+      await press(kept, request);
+      expect(await markers(kept)).toEqual(['keys: Tab Tab Enter']);
     });
 
     it('finds no window of a browser that is not running', async () => {

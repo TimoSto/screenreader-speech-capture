@@ -61,8 +61,8 @@ export function createClientConfig(env: NodeJS.ProcessEnv = process.env): Manage
 }
 
 /**
- * Key walks on `input`'s presses (docs/usage/client.md#walking-with-a-key). Only the Playwright
- * fixture uses it; not part of the library's API.
+ * Key walks on `input`'s presses (docs/usage/client.md#walking-with-a-key). The Playwright
+ * fixture and the CLI's `walk` use it; not part of the library's API.
  */
 export function createKeyWalks(input: Pick<NativeInput, 'recordKeys'>): KeyWalks {
   return new KeyWalkService({ input, clock: new SystemClock() });

@@ -20,7 +20,7 @@ export interface ManageConfig {
    * Validates and saves a partial configuration, one update at a time. It takes effect on the
    * next start. Resolves with the configuration that will be in use then, unless a flag or an
    * environment variable overrides a setting. Rejects with `invalid` naming the field, or with
-   * `unavailable` if the config file can't be read, is invalid or can't be written (the message
+   * `config-file` if the config file can't be read, is invalid or can't be written (the message
    * says why); then nothing changed.
    */
   update(patch: unknown): Promise<Config>;

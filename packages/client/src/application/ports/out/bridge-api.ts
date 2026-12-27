@@ -51,8 +51,10 @@ export interface KeyPress {
   keys: string | readonly string[];
   delayMs?: number | undefined;
   /**
-   * A bridge that can't check `expectedTarget` must not get the keys: the call rejects with
-   * `BridgeHttpError` `WRONG_WINDOW` before anything is sent.
+   * Each chord is only sent while a window of this browser is in front, checked right before it.
+   * At the first one where it isn't, or where the bridge can't tell, the call rejects with
+   * `BridgeHttpError` `WRONG_WINDOW` and sends no more. The chords before it stay sent:
+   * `details.sentChords` of `details.totalChords`.
    */
   expectedTarget?: ExpectedTarget | undefined;
   /** `false`: the bridge puts no marker into the speech log for the input. */

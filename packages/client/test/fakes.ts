@@ -215,6 +215,11 @@ export class FakeBridgeApi implements BridgeApi {
   readonly #captureListeners = new Set<(entry: SpeechEntry) => void>();
   /** The window input goes to, as the bridge reports it; `undefined`: it can't tell. */
   inFront: ForegroundWindow | null | undefined;
+  /**
+   * How many chords of the next keys with an `expectedTarget` find its browser in front; the one
+   * after them is refused. Default: all.
+   */
+  browserForChords = Infinity;
   /** The client name this fake bridge sees on requests (`X-SR-Speech-Client`). */
   clientName: string | null = null;
   /** Every session started and not deleted, oldest first. */
@@ -474,7 +479,19 @@ export class FakeBridgeApi implements BridgeApi {
         (request.expectedTarget === undefined ? '' : ` expect=${request.expectedTarget}`) +
         (request.mark === false ? ' mark=false' : ''),
     );
-    return this.#fail(call) ?? Promise.resolve(this.#send(`keys: ${keys}`, request.mark));
+    const failure = this.#fail(call);
+    if (failure) return failure;
+    const totalChords = typeof request.keys === 'string' ? 1 : request.keys.length;
+    const { expectedTarget } = request;
+    if (expectedTarget !== undefined && this.browserForChords < totalChords) {
+      const sentChords = this.browserForChords;
+      // Like the bridge: the marker comes with the first chord sent.
+      if (sentChords > 0) this.#send(`keys: ${keys}`, request.mark);
+      const message = `${sentChords} of ${totalChords} chords sent: another window is in front`;
+      const details = { expectedTarget, sentChords, totalChords };
+      return Promise.reject(httpError(409, 'WRONG_WINDOW', message, { details }));
+    }
+    return Promise.resolve(this.#send(`keys: ${keys}`, request.mark));
   }
 
   /** Marks the input in the log as the bridge does, then says where it went. */
