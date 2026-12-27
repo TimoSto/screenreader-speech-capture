@@ -32,6 +32,8 @@ export interface ServerProcess<T> {
    * and everything it printed; a further call returns the same.
    */
   stop(): Promise<ProcessResult>;
+  /** Closes our end of the process's stdout and stderr, like a parent that stops reading. */
+  closeOutput(): void;
 }
 
 const CTRL_BREAK_HOST = fileURLToPath(new URL('./ctrl-break-host.mjs', import.meta.url));
@@ -106,7 +108,11 @@ export async function startProcess<T>({
       child.once('error', reject);
       void closed.then(() => fail('exited before it was ready'));
     });
-    return { ready: found, stop };
+    const closeOutput = () => {
+      child.stdout.destroy();
+      child.stderr.destroy();
+    };
+    return { ready: found, stop, closeOutput };
   } catch (error) {
     await stop();
     throw error;

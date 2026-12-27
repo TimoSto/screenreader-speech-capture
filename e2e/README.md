@@ -344,7 +344,7 @@ The shipped CLI, in journeys:
 | `config.test.ts`    | precedence, saving, restarts, invalid settings             |
 | `status.test.ts`    | `GET /status`                                              |
 | `http.test.ts`      | rules of every request: version header, errors, access     |
-| `lifecycle.test.ts` | the process: shutdown (`SIGTERM`; Ctrl+Break on Windows), restart, failed starts, flags, logs |
+| `lifecycle.test.ts` | the process: shutdown (`SIGTERM`; Ctrl+Break on Windows), restart, failed starts, flags, logs, a closed output pipe |
 | `stub-bridge.test.ts` | the [UI's stub](#ui-stubbed-bridge) behaves like the bridge |
 
 ### UI, real bridge
@@ -597,6 +597,7 @@ The fake voice speaks the socket voice's
 | run a start that exits by itself            | `runBridge` (`support/bridge-process.ts`)                                                                   |
 | restart on the same files                   | `restartTestBridge` (API), the `restartBridge` fixture (UI, same HTTP port)                                 |
 | end the process and read its output and log | `terminate()` and `logFile` of the bridge                                                                   |
+| close the reading end of its output         | `closeOutput()` of the bridge                                                                           |
 | speak                                       | `speak`, or `connectVoice` to stay connected                                                                |
 | see what the bridge typed or clicked        | `inputCalls()` of the bridge                                                                                |
 | get a bridge and a UI in a UI test          | the `bridge` fixture; `page` opens the UI that talks to it                                                  |

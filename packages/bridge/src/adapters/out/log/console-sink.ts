@@ -1,4 +1,5 @@
 import type { LogSink } from './bridge-log.js';
+import { guardStream } from './console-guard.js';
 
 /**
  * Decides whether a console stream gets colours: `NO_COLOR` turns them off, `FORCE_COLOR`
@@ -21,12 +22,16 @@ interface ConsoleSinkOptions {
   env?: NodeJS.ProcessEnv;
 }
 
+/** Writes to the console until the stream fails (`guardStream`), then drops the lines. */
 export function consoleSink(options: ConsoleSinkOptions = {}): LogSink {
   const { speech = false, stream = process.stdout, env = process.env } = options;
   const write = options.write ?? ((text: string) => void stream.write(text));
+  const guard = guardStream(stream);
   return {
     colour: wantsColour(stream.isTTY, env),
     speech,
-    write: (line) => write(`${line}\n`),
+    write: (line) => {
+      if (!guard.closed) write(`${line}\n`);
+    },
   };
 }

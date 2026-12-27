@@ -1,4 +1,5 @@
 import { Worker } from 'node:worker_threads';
+import { guardStream } from './console-guard.js';
 
 // Writing to a Windows console is synchronous, and it blocks while the person has selected text
 // in the console window (QuickEdit). On the main thread that stops the whole bridge: HTTP, the
@@ -131,6 +132,8 @@ export interface Terminal {
   writer(): ((text: string) => void) | undefined;
   /** Waits (briefly) until the writer has written everything. */
   flush(): Promise<void>;
+  /** Calls `listener` once, when stdout takes no more output (its reader is gone). */
+  onClosed(listener: (error: Error) => void): void;
 }
 
 /** A {@link Terminal} on `stream`. Its worker starts with the first `writer()`. */
@@ -151,6 +154,7 @@ export function createTerminal(stream: NodeJS.WriteStream = process.stdout): Ter
       return (text) => writer.write(text);
     },
     flush: () => console_?.flush() ?? Promise.resolve(),
+    onClosed: (listener) => guardStream(stream).onClosed(listener),
   };
 }
 

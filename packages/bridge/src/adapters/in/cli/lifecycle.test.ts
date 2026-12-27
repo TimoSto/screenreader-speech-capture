@@ -122,6 +122,20 @@ describe('runUntilStopped', () => {
     expect(proc.exits).toEqual([1]);
   });
 
+  it('logs only the first errors of a flood, and still stops', async () => {
+    await run();
+    for (let i = 1; i <= 100; i++) proc.emit('unhandledRejection', `failure ${i}`);
+    expect(bridge.log.lines).toEqual([
+      ...[1, 2, 3, 4, 5].map((i) => `error unhandled rejection: failure ${i}`),
+      'error further errors are not logged',
+    ]);
+    expect(bridge.reasons).toEqual(['crash']);
+
+    bridge.stopped();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(proc.exits).toEqual([1]);
+  });
+
   it('logs a crash during the start to the log it was handed, and exits with 1', async () => {
     proc = new FakeProcess();
     bridge = new FakeBridge();

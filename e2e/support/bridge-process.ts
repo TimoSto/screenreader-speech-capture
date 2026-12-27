@@ -63,6 +63,8 @@ export interface BridgeProcess {
    * `stop`.
    */
   terminate(): Promise<ProcessResult>;
+  /** Closes the reading end of its stdout and stderr: the bridge's next write there fails. */
+  closeOutput(): void;
   /** Stops the process and removes its temporary files. */
   stop(): Promise<void>;
 }
@@ -182,6 +184,7 @@ async function launch(files: Files, options: BridgeOptions): Promise<BridgeProce
       return launch(files, { ...options, args: [...(options.args ?? []), ...port] });
     },
     terminate: () => server.stop(),
+    closeOutput: () => server.closeOutput(),
     stop: async () => {
       await server.stop();
       await files.remove();

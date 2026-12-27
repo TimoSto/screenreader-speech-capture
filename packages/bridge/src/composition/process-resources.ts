@@ -1,4 +1,5 @@
 import { createTerminal, flushConsole, type Terminal } from '../adapters/out/log/async-console.js';
+import { guardConsole } from '../adapters/out/log/console-guard.js';
 import { ProcessTrees } from '../adapters/out/process/process-tree.js';
 
 /**
@@ -19,6 +20,8 @@ export interface ProcessResources {
 }
 
 export function createProcessResources(): ProcessResources {
+  // First of all: from here on a closed stdout or stderr doesn't end the process.
+  guardConsole();
   const trees = new ProcessTrees();
   const terminal = createTerminal();
   return {

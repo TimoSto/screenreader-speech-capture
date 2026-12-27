@@ -52,6 +52,28 @@ it(`${SHUTDOWN_SIGNAL} answers a pending wait with 503, ends streams, closes bot
   expect(log).toContain('stopped');
 });
 
+it('goes on without its console when the reader of its output is gone', async () => {
+  const bridge = await startTestBridge({ args: ['--log-level', 'debug'] });
+  await speak(bridge.tcpPort, ['before']);
+  await waitForSpeech(bridge, 'before');
+
+  bridge.closeOutput();
+  await speak(bridge.tcpPort, ['after']);
+  const { entries } = await waitForSpeech(bridge, 'after');
+  await waitForLog(bridge, 'console output closed');
+  const { code } = await bridge.terminate();
+
+  expect(entries.map((entry) => entry.text)).toEqual(['before', 'after']);
+  const log = await fs.readFile(bridge.logFile, 'utf8');
+  expect(log.match(/console output closed/g)).toHaveLength(1);
+  expect(log).not.toContain('uncaught exception');
+  // Without `graceful`, which would close the output of its host instead, Windows kills the bridge.
+  if (process.platform !== 'win32') {
+    expect(code).toBe(0);
+    expect(log).toContain('stopped');
+  }
+});
+
 it('after a restart, seq and session ids go on rising and old ones are recognised', async () => {
   const bridge = await startTestBridge();
   const oldSession = await startSession(bridge, 'before');

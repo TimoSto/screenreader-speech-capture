@@ -71,7 +71,8 @@ included, first kills the child services' process trees that are still there, so
 server's browsers don't stay behind.
 
 If the bridge crashes (an uncaught exception or unhandled promise rejection), the error and its
-stack go into the bridge log, and the bridge stops as above and exits with code `1`. A crash while
+stack go into the bridge log, and the bridge stops as above and exits with code `1`. If more errors
+follow, only the first five are logged. A crash while
 it is still starting exits at once with code `1`, without those steps; if it comes before the log
 is set up, the error goes to stderr.
 
@@ -141,6 +142,8 @@ Bridge log details:
 - console output is written by a separate thread, so a console that blocks (on Windows, while text is
   selected in its window) can't stop the bridge. While it is blocked, up to 1 MiB of lines wait,
   then more are dropped (the file keeps all of them) and one line tells how many.
+- when stdout is a pipe and the program reading it goes away, the bridge keeps running without
+  console output and says so once in the file (`console output closed (…), logging to the file only`).
 
 ### Speech text stays off the console
 

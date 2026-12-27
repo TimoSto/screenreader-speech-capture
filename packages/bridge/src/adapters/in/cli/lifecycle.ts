@@ -31,6 +31,9 @@ interface LifecycleOptions {
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
+/** More errors than this are not logged: one that logging itself causes would fill the log. */
+const MAX_LOGGED_CRASHES = 5;
+
 /** Ctrl+C, `kill`, closing the console window, and Ctrl+Break on Windows. */
 export function shutdownSignals(platform: NodeJS.Platform): NodeJS.Signals[] {
   const signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM', 'SIGHUP'];
@@ -44,6 +47,7 @@ export function shutdownSignals(platform: NodeJS.Platform): NodeJS.Signals[] {
  *
  * - on a shutdown signal. A second signal exits at once.
  * - on an uncaught exception or unhandled rejection, which is logged with its stack. Exit code 1.
+ *   Of the errors that follow while it stops, only the first few are logged.
  *   While the bridge still starts, there is nothing to stop yet: it exits at once.
  * - if the shutdown takes longer than `timeoutMs`, it exits anyway with code 1.
  *
@@ -68,6 +72,7 @@ export async function runUntilStopped(
   let stopping = false;
   let exiting = false;
   let exitCode = 0;
+  let crashes = 0;
   let watchdog: NodeJS.Timeout | undefined;
   const cancelStart = new AbortController();
 
@@ -133,11 +138,15 @@ export async function runUntilStopped(
     });
   }
 
-  const crash = (what: string) => (error: unknown) => {
-    const message = `${what}: ${errorDetail(error)}`;
+  const logCrash = (message: string) => {
     const target = bridge?.log ?? log;
     if (target === undefined) report(message);
     else target.error(message);
+  };
+  const crash = (what: string) => (error: unknown) => {
+    crashes++;
+    if (crashes <= MAX_LOGGED_CRASHES) logCrash(`${what}: ${errorDetail(error)}`);
+    else if (crashes === MAX_LOGGED_CRASHES + 1) logCrash('further errors are not logged');
     exitCode = 1;
     if (bridge === undefined) {
       // Still starting: there is nothing to stop, and the start may never finish.

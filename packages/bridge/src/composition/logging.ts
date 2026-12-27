@@ -1,3 +1,4 @@
+import { errorMessage } from '@screenreader-speech-capture/shared/rules';
 import { BridgeLog, type LogSink } from '../adapters/out/log/bridge-log.js';
 import { createTerminal, type Terminal } from '../adapters/out/log/async-console.js';
 import { consoleSink } from '../adapters/out/log/console-sink.js';
@@ -31,10 +32,11 @@ export function createLogging(
     terminal?: Terminal | undefined;
   },
 ): BridgeLog {
+  const terminal = options.sinks === undefined ? (options.terminal ?? createTerminal()) : undefined;
   const { sinks, file } =
-    options.sinks === undefined
-      ? defaultSinks(config, options.terminal ?? createTerminal())
-      : { sinks: options.sinks, file: null };
+    terminal === undefined
+      ? { sinks: options.sinks ?? [], file: null }
+      : defaultSinks(config, terminal);
   const log = new BridgeLog(config.log.level, sinks);
   // Always written, so the console shows which version, config, log level and log file are in use.
   log.always(
@@ -45,6 +47,12 @@ export function createLogging(
       configFile: options.configLocation,
       logFile: file,
     }),
+  );
+  // The console takes nothing more by then, so this reaches the file only.
+  terminal?.onClosed((error) =>
+    log
+      .for('bridge')
+      .warn(`console output closed (${errorMessage(error)}), logging to the file only`),
   );
   return log;
 }
