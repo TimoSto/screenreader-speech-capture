@@ -231,8 +231,9 @@ On the remote machine or in CI, everything connects to the bridge:
 
 ## Requirements
 
-**Use an isolated test machine:** there is no authentication, and anyone who can reach the bridge's port
-can control the machine's desktop ([Security](docs/usage/security.md)).
+**Use an isolated test machine:** by default the bridge listens on all network interfaces, there is no
+authentication, and anyone who can reach the bridge's port can control the machine's desktop
+([Security](docs/usage/security.md)).
 
 - **The screen reader's machine:** Windows 10 or 11 (usually a VM) with
   [NVDA](https://www.nvaccess.org/download/) (free) or JAWS, Node.js ≥ 24.13.1 and an interactive,

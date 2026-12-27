@@ -3,6 +3,10 @@
 **Only trusted users and machines may reach the HTTP port (`5151`):** whoever can reach it has full
 control of the VM, through the Playwright server and the input API.
 
+By default the bridge listens for HTTP on **all network interfaces** (`0.0.0.0`), so that tests and
+agents on other machines can reach it. If everything that uses the bridge runs on the same machine,
+start it with [`--http-host 127.0.0.1`](configuration.md): then no other machine can reach the port.
+
 There is **no authentication**. The bridge's HTTP port (`5151`) is the only one
 reached from other machines: the API and the [Playwright server](playwright-server.md),
 which the bridge passes through on `/playwright`. Anyone who can reach it
