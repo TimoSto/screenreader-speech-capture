@@ -6,6 +6,9 @@ Exit `1` is a result, exit `2` and `3` come with an
 `client` is short for `screenreader-speech-capture-client`; the checks are in
 [preflight](preflight.md).
 
+"Stop and report" means now: send no more input, tell the user what you saw, and wait for the answer. It
+doesn't mean to finish the run and write it in the report.
+
 | What the CLI says | Likely cause | Next step |
 |---|---|---|
 | `press` / `click`, exit `2`, with `"inputMayHaveBeenSent": true`, or an HTTP `5xx` | No successful answer: some or all of the input may have arrived. | Don't send it again blindly. Read `speech --since` the step's marker, check where focus is (`press Insert+Tab --capture`), and repeat only what didn't happen, if that is harmless. |
@@ -33,3 +36,4 @@ Exit `1` is a result, exit `2` and `3` come with an
 | `Enter` on a link reached with the arrow keys: `no-speech`, and the URL and focus are unchanged | In browse mode the cursor can sit on the list bullet before the link, not on the link (seen with NVDA). | Check that nothing happened, then reach the link with `Tab` or `k` and press `Enter`. If that works, it is no finding; say so in the report. |
 | A letter key is spoken as typed, appears in a field or changes a selection | Focus mode (JAWS: forms mode). | Leave it ([screen reader keys](screen-reader-keys.md#browse-mode-and-focus-mode)) and restore what the letter changed. |
 | `BridgeUnreachableError`, exit `2` | The bridge isn't running, a wrong URL, or the connection was lost during the call. From `wait` or `wait-silence` it says nothing about the page: it is neither a timeout nor silence. | `status --wait-ready`, then `config get url`. Once the bridge is back, check the session (previous rows), and repeat the step only if that is harmless. |
+| Any other problem with the tools or the setup, or the row's next step didn't help (a control of the page that doesn't react is not meant: judge or note it as the skill says) | Unknown. Not a finding, and no reason to try things out. | Stop and report: the step, what you did and what came back, quoted. |

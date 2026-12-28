@@ -99,7 +99,8 @@ answer:
 
 - Only the verdict needs it, and the step is allowed: run it, record the speech, mark it `OPEN`.
 - The input needs it, or the step isn't allowed: mark it `NOT RUN`.
-- Every other step runs as planned. Don't stop the run to ask.
+- Every other step runs as planned. Don't stop the run to ask about a gap.
+  ([Being stuck](../SKILL.md#when-you-are-stuck-ask) is something else: then do ask.)
 
 Add each new, unanswered gap to the app's `questions.md`, as
 the format says, and ask again after the report.

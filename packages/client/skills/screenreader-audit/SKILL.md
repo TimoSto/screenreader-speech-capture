@@ -80,6 +80,28 @@ before you rely on it.
 - Don't change the bridge config, install packages, or touch the user's CLI settings without
   asking. `config set url` is fine once the user gave you the address.
 
+## When you are stuck, ask
+
+This holds from the preflight to the report. Stop sending input and ask the user as soon as one of
+these is true:
+
+- The same step or command failed twice, also if you tried it in different ways.
+- The symptom has no row in [when a step fails](../references/when-a-step-fails.md), or the row's next
+  step didn't help.
+- You can't say which window is in front, where focus is or whether the last key worked, and one check
+  that changes nothing (`status`, `speech --since`, `snapshot`) didn't settle it.
+- You are about to try a command, a flag or a workaround that neither this skill, its references nor
+  `--help` names.
+
+Send one message: the step you are on, what you did, what came back (quoted), what you ruled out, and
+the one thing you need from the user. Keep the session open and wait. If the user can't help either, mark
+the step `UNCLEAR` (`NOT RUN` if its key was never sent), say why in the report, and don't guess a cause.
+
+**Not stuck:** the setup works, but the page's speech is missing or wrong, or a control doesn't react to
+its key. That is what you are here to find: judge it by
+[the judging criteria](../references/judging.md), record it and go on without asking. The repeats those
+criteria ask for don't count as failures.
+
 ## Pick the path
 
 You test **workflows**, not whole pages. A broad request ("check this page for screen reader
@@ -209,7 +231,8 @@ speech decides, not the DOM: [when expected speech is missing](../references/jud
 
 On a failed or silent call, or keys that behave oddly (`Tab` going the wrong way), look it up in
 [when a step fails](../references/when-a-step-fails.md) before you react. Never press `Enter` or
-`Space` again blindly: the first press may have worked.
+`Space` again blindly: the first press may have worked. If the table doesn't help,
+[ask](#when-you-are-stuck-ask).
 
 If screen reader key commands do nothing while plain keys work, say so in the report instead of
 concluding the page is broken.

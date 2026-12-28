@@ -52,6 +52,15 @@ Cross-check: after a Tab, compare the announcement with the focused element's ac
 role from a `snapshot` (`document.activeElement` shows *where* focus is). A mismatch
 deserves the most attention, but the speech decides: a correct DOM never turns missing speech into a pass.
 
+**Before you write `FAIL`**, check that you have all of these. If one is missing, the step is `UNCLEAR`:
+
+1. The speech of this step, quoted with its `seq`, or a silence you can trust
+   ([below](#when-expected-speech-is-missing)).
+2. The key went to the page: the answer's `window` was the browser with the page
+   ([the check](focus.md#check-the-window)).
+3. You checked on the page whether the outcome happened.
+4. The expectation comes from the agreed plan, not from the DOM or from what you heard.
+
 Interrupted speech is recorded too, so treat very short, quickly replaced announcements with care.
 `"truncated": true` means the transcript has a gap, so don't trust it: the bridge restarted
 (`status` shows a new `startedAt`; start a new session), or its full buffer dropped entries (ask the
