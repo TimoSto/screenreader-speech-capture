@@ -78,7 +78,10 @@ Then it:
   ([`--save-config`](configuration.md#saving-flags-to-the-config-file); a port other than `4449`
   needs a bridge version that has this flag),
 - creates the desktop shortcut **Screenreader speech capture**, which starts the bridge, with the
-  project's icon (written to `%LOCALAPPDATA%\screenreader-speech-capture\shortcut.ico`).
+  project's icon (written to `%LOCALAPPDATA%\screenreader-speech-capture\shortcut.ico`),
+- creates the desktop shortcut **Update screenreader speech capture** (the same icon with a green
+  arrow up), which [updates the bridge](#updating-the-bridge). It runs a copy of the script, kept in
+  the same folder as the icon.
 
 It asks for administrator rights (UAC) only when the voice, the rule or the Chrome policy is
 missing, so running it again with the same answers changes nothing. If you enter another account's password there, the
@@ -89,8 +92,8 @@ reader, and it doesn't start the bridge at sign-in.
 **Running it again** is safe: it proposes what it finds (the saved port, the voice's name, the
 installed bridge version), so pressing Enter at every question changes nothing, and it writes the
 port to the config file only when it differs. Run it again to add the firewall rule later or to
-repair a missing voice, language or shortcut. To update the bridge, [install the new version](#updating-the-bridge)
-yourself; the script isn't needed.
+repair a missing voice, language or shortcut. To update the bridge, use the shortcut
+[**Update screenreader speech capture**](#updating-the-bridge) instead.
 
 ## Checklist
 
@@ -257,7 +260,23 @@ Coming from `screenreader-speech-capture`? See
 
 ### Updating the bridge
 
-Stop the bridge (close its window), install the new version the same way, and start it again:
+With the desktop shortcut **Update screenreader speech capture**, which the [setup
+script](#setup-script) creates: it installs the newest version. It doesn't start the bridge: use the
+shortcut **Screenreader speech capture** for that afterwards.
+
+- If the bridge is running, it asks you to stop it first (close its window) and waits. That
+  [deletes the recorded speech and sessions](operations.md#restarting-the-bridge), so make sure nobody
+  is testing. It doesn't stop the bridge itself.
+- It stops before installing if the new version needs a newer Node.js.
+- Afterwards it warns if native input can't be loaded or the Playwright version changed.
+- If the update fails, the window shows the error. If the install had already begun, it also shows
+  the command that brings the old version back.
+- With nothing newer to install, it says so and changes nothing. A running bridge keeps running.
+
+If the setup script ran before it created this shortcut, download the script and run it once more.
+
+Without the shortcut, or for a certain version: stop the bridge (close its window), install the new
+version the same way as the first one, and start it again:
 
 ```powershell
 npm i -g @screenreader-speech-capture/bridge@<version>
@@ -269,7 +288,7 @@ For the newest version, without looking it up:
 npm i -g @screenreader-speech-capture/bridge@latest
 ```
 
-The config file, the socket voice, the firewall rule and the desktop shortcut stay as they are, so
+The config file, the socket voice, the firewall rule and the desktop shortcuts stay as they are, so
 the [setup script](#setup-script) isn't needed for an update. A new version can bring a new
 [Playwright version](playwright-server.md#version): install that one in the test projects and on the
 agents' machines too.

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Sets up a Windows VM for screenreader-speech-capture: the socket voice, the bridge, a firewall
-  rule and a desktop shortcut that starts the bridge.
+  rule and two desktop shortcuts, one that starts the bridge and one that updates it.
 
 .DESCRIPTION
   Run it as the normal user. Registering the voice, adding the firewall rule and turning off Chrome's
@@ -36,6 +36,10 @@
 .PARAMETER ChromeTranslate
   "off" stops Chrome from offering to translate pages, for every user of this machine: the screen
   reader reads the offer. "keep" leaves Chrome as it is. Empty: off.
+
+.PARAMETER UpdateBridge
+  Only updates the installed bridge to the newest version and asks nothing else. It doesn't start the
+  bridge. The desktop shortcut "Update screenreader speech capture" runs this.
 #>
 [CmdletBinding()]
 param(
@@ -45,6 +49,7 @@ param(
   [string]$VoiceLanguages,
   [string]$RemoteAddress,
   [string]$ChromeTranslate,
+  [switch]$UpdateBridge,
   # Internal: the elevated second run.
   [switch]$AdminStep,
   [string]$LogFile
@@ -79,6 +84,7 @@ $ChromePolicyKeys = @(
   'HKLM:\SOFTWARE\Policies\Google\Chrome for Testing'
 )
 $ShortcutName = 'Screenreader speech capture.lnk'
+$UpdateShortcutName = 'Update screenreader speech capture.lnk'
 $TokenRoots = @(
   'HKLM:\SOFTWARE\Microsoft\Speech\Voices\Tokens',
   'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Speech\Voices\Tokens'
@@ -208,6 +214,204 @@ aMLUHMA6Q/2SnGlBnKHahqeqhzupf64M9ZGREb0X+h76+yxQO5JV6kuN6pxTw3BS3RruVRN+r/rt/lx9
 aRPoCP8HAAD//8N336EAAAAGSURBVAMA715hii/XCWIAAAAASUVORK5CYII=
 '@
 
+# The update shortcut's icon: the same, with a green badge with a white arrow up at the bottom right
+# (Windows puts its own shortcut arrow at the bottom left). The badge is bigger at 16 and 32 px, so
+# that the arrow stays readable.
+$UpdateIconBase64 = @'
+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
+'@
+
 function Add-Report([string]$Kind, [string]$Message) {
   $line = "${Kind}: $Message"
   if ($LogFile) { Add-Content -LiteralPath $LogFile -Value $line -Encoding UTF8 }
@@ -240,13 +444,13 @@ function Get-NpmPrefix {
   (Invoke-Npm @('prefix', '-g') | Out-String).Trim()
 }
 
-function Assert-Node {
-  $help = "Install Node.js $MinimumNode or newer (the LTS installer from nodejs.org), open a new PowerShell and run this script again."
+function Assert-Node([version]$Minimum = $MinimumNode) {
+  $help = "Install Node.js $Minimum or newer (the LTS installer from nodejs.org), open a new PowerShell and run this script again."
   $node = Get-Command node.exe -ErrorAction SilentlyContinue
   if (-not $node) { throw "Node.js is not installed. $help" }
   $text = (& $node.Source --version | Out-String).Trim()
   if ($text -notmatch '^v(\d+\.\d+\.\d+)') { throw "Cannot read the Node.js version '$text'. $help" }
-  if ([version]$Matches[1] -lt $MinimumNode) { throw "Node.js $text is too old. $help" }
+  if ([version]$Matches[1] -lt $Minimum) { throw "Node.js $text is too old. $help" }
 }
 
 # --- Answers ---------------------------------------------------------------------------------------
@@ -700,13 +904,22 @@ function Get-InstalledBridgeVersion {
   if ($list.dependencies) { $list.dependencies.$BridgePackage.version }
 }
 
+# Whether a globally installed bridge runs, on whatever port, or something else holds its port.
+function Test-BridgeRunning {
+  $folder = "*\node_modules\$($BridgePackage.Replace('/', '\'))\*"
+  $bridges = @(Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" -ErrorAction SilentlyContinue |
+      Where-Object { "$($_.CommandLine)".Replace('/', '\') -like $folder })
+  if ($bridges.Count -gt 0) { return $true }
+  [bool](Get-NetTCPConnection -State Listen -LocalPort $HttpPort -ErrorAction SilentlyContinue)
+}
+
 function Install-Bridge([string]$Version) {
   if ((Get-InstalledBridgeVersion) -eq $Version) {
     Add-Report 'unchanged' "bridge $Version is already installed"
     return
   }
-  if (Get-NetTCPConnection -State Listen -LocalPort $HttpPort -ErrorAction SilentlyContinue) {
-    throw "Something listens on port $HttpPort. Stop the running bridge, then run this script again."
+  if (Test-BridgeRunning) {
+    throw "The bridge is running, or something else listens on port $HttpPort. Stop it, then run this script again."
   }
   Invoke-Npm @('install', '-g', "$BridgePackage@$Version") | Out-Host
   Add-Report 'done' "installed bridge $Version"
@@ -722,10 +935,10 @@ function Save-TcpPort([string]$Bridge, [int]$Port, $Saved) {
   Add-Report 'done' "the bridge listens for the voice on port $Port (config file)"
 }
 
-# Writes the icon file, only if it is missing or differs. Returns its path.
-function Save-Icon {
-  $path = Join-Path $env:LOCALAPPDATA 'screenreader-speech-capture\shortcut.ico'
-  $bytes = [Convert]::FromBase64String($IconBase64)
+# Writes an icon file, only if it is missing or differs. Returns its path.
+function Save-Icon([string]$File, [string]$Base64) {
+  $path = Join-Path $env:LOCALAPPDATA "screenreader-speech-capture\$File"
+  $bytes = [Convert]::FromBase64String($Base64)
   if ((Test-Path -LiteralPath $path) -and
     [Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) -ceq [Convert]::ToBase64String($bytes)) {
     return $path
@@ -736,25 +949,143 @@ function Save-Icon {
   $path
 }
 
-function Set-Shortcut([string]$Bridge) {
-  $path = Join-Path ([Environment]::GetFolderPath('Desktop')) $ShortcutName
+# $CommandLine is what cmd.exe runs. /k keeps the window open, so an error stays readable.
+function Set-Shortcut([string]$Name, [string]$CommandLine, [string]$IconPath, [string]$Description) {
+  $path = Join-Path ([Environment]::GetFolderPath('Desktop')) $Name
   $target = Join-Path $env:SystemRoot 'System32\cmd.exe'
-  # /k keeps the window open, so an error stays readable.
-  $arguments = "/s /k `"`"$Bridge`"`""
-  $icon = "$(Save-Icon),0"
+  $arguments = "/s /k `"$CommandLine`""
+  $icon = "$IconPath,0"
   $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
   if ((Test-Path -LiteralPath $path) -and $shortcut.TargetPath -eq $target -and
     $shortcut.Arguments -eq $arguments -and $shortcut.IconLocation -eq $icon) {
-    Add-Report 'unchanged' "the desktop shortcut exists"
+    Add-Report 'unchanged' "the desktop shortcut '$Name' exists"
     return
   }
   $shortcut.TargetPath = $target
   $shortcut.Arguments = $arguments
   $shortcut.IconLocation = $icon
   $shortcut.WorkingDirectory = $env:USERPROFILE
-  $shortcut.Description = 'Starts the screen reader speech capture bridge'
+  $shortcut.Description = $Description
   $shortcut.Save()
-  Add-Report 'done' "wrote the desktop shortcut '$ShortcutName'"
+  Add-Report 'done' "wrote the desktop shortcut '$Name'"
+}
+
+# --- Updating the bridge ---------------------------------------------------------------------------
+
+# Keeps a copy of this script for the update shortcut, as the downloaded file may be deleted. Returns
+# its path. Written as bytes: Copy-Item would also copy the mark of a file from the internet.
+function Save-Updater {
+  $path = Join-Path $env:LOCALAPPDATA 'screenreader-speech-capture\setup-vm.ps1'
+  $bytes = [IO.File]::ReadAllBytes($PSCommandPath)
+  if ((Test-Path -LiteralPath $path) -and
+    [Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) -ceq [Convert]::ToBase64String($bytes)) {
+    return $path
+  }
+  New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+  [IO.File]::WriteAllBytes($path, $bytes)
+  Add-Report 'done' "wrote the script for the update shortcut to $path"
+  $path
+}
+
+function Set-UpdateShortcut {
+  if (-not $PSCommandPath) {
+    Add-Report 'warning' "no shortcut '$UpdateShortcutName': save this script to a file and run the file."
+    return
+  }
+  $update = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$(Save-Updater)`" -UpdateBridge"
+  Set-Shortcut $UpdateShortcutName $update (Save-Icon 'update.ico' $UpdateIconBase64) `
+    'Updates the screen reader speech capture bridge to the newest version'
+}
+
+# Whether $Installed is at least as new as the stable version $Newest. A preview (1.2.0-x) is older
+# than its own stable version, and newer than the ones before it.
+function Test-UpToDate([string]$Installed, [string]$Newest) {
+  $core, $preview = $Installed -split '-', 2
+  if ([version]$core -ne [version]$Newest) { return [version]$core -gt [version]$Newest }
+  -not $preview
+}
+
+# The Playwright version the bridge in this folder runs: the one in the config file, else the bundled
+# one (packages/bridge/src/adapters/out/playwright/playwright-server.ts). Empty if it can't be read:
+# it is only used for a reminder.
+function Get-PlaywrightVersion([string]$Folder) {
+  try {
+    $path = Join-Path $env:APPDATA 'screenreader-speech-capture\config.json'
+    if (Test-Path -LiteralPath $path) {
+      $config = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+      if ($config.playwright.version) { return "$($config.playwright.version)" }
+    }
+  } catch {
+    # Falls through to the bundled version.
+  }
+  try {
+    $code = [IO.File]::ReadAllText((Join-Path $Folder 'dist/cli.mjs'))
+    if ($code -match 'DEFAULT_PLAYWRIGHT_VERSION = ["'']([^"'']+)["'']') { return $Matches[1] }
+  } catch {
+    # Unknown.
+  }
+  ''
+}
+
+# npm reports success when an optional package could not be installed, so load them once.
+function Test-NativePackage([string]$Folder, [string]$Name) {
+  # Only single quotes: Windows PowerShell drops double quotes in arguments of programs.
+  $code = "try { require('node:module').createRequire(process.argv[1])(process.argv[2]) } catch { process.exitCode = 1 }"
+  & node.exe -e $code (Join-Path $Folder 'package.json') $Name | Out-Null
+  $LASTEXITCODE -eq 0
+}
+
+# Leaves starting the bridge to its own shortcut. Throws if the update failed.
+function Update-Bridge {
+  Assert-Node
+  $installed = Get-InstalledBridgeVersion
+  if (-not $installed) {
+    throw 'The bridge is not installed for the npm on the PATH. Run the setup script again.'
+  }
+  Write-Host "Installed bridge version: $installed"
+  $newest = ConvertTo-Version 'newest' ''
+  if (Test-UpToDate $installed $newest) {
+    Write-Host 'The bridge is up to date.' -ForegroundColor Green
+    return
+  }
+
+  # npm only warns about a Node.js that is too old, and would install a bridge that can't start.
+  $engines = (Invoke-Npm @('view', "$BridgePackage@$newest", 'engines.node') | Out-String).Trim()
+  if ($engines -match '^>=\s*(\d+\.\d+\.\d+)$') { Assert-Node ([version]$Matches[1]) }
+
+  while (Test-BridgeRunning) {
+    # The request to press Enter is part of the warning, so that it has the same color.
+    Write-Warning ("The bridge is running, or something else listens on port $HttpPort. Make sure nobody " +
+      'is testing, then stop it (close its window). Stopping it deletes the recorded speech and ' +
+      "sessions.`nPress Enter when it is stopped (Ctrl+C cancels the update).")
+    Read-Host | Out-Null
+  }
+
+  $prefix = Get-NpmPrefix
+  $folder = Join-Path $prefix "node_modules/$BridgePackage"
+  $playwrightBefore = Get-PlaywrightVersion $folder
+  try {
+    Write-Host "Installing bridge $newest. Don't close this window."
+    Invoke-Npm @('install', '-g', "$BridgePackage@$newest") | Out-Host
+    $started = (& (Join-Path $prefix "$BridgeCommand.cmd") --version | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or $started -ne $newest) { throw "Bridge $newest was installed but doesn't start." }
+  } catch {
+    throw "$($_.Exception.Message) To go back to the version from before: npm.cmd i -g $BridgePackage@$installed"
+  }
+
+  Write-Host "Updated the bridge: $installed -> $newest" -ForegroundColor Green
+  foreach ($package in @('@jitsi/robotjs', 'koffi')) {
+    if (-not (Test-NativePackage $folder $package)) {
+      Write-Warning "$package can't be loaded, so native input is missing or limited. Try again: npm.cmd i -g $BridgePackage@$newest"
+    }
+  }
+  $playwright = Get-PlaywrightVersion $folder
+  if (-not $playwright -or -not $playwrightBefore) {
+    Write-Warning 'The Playwright version may have changed. Compare it with your test projects and agents'' machines.'
+  } elseif ($playwright -ne $playwrightBefore) {
+    Write-Warning "The Playwright version changed: $playwrightBefore -> $playwright. Install $playwright in the test projects and on the agents' machines too."
+  }
+  Write-Host "Start the bridge with the shortcut '$($ShortcutName -replace '\.lnk$')'."
 }
 
 # --- Elevated run ----------------------------------------------------------------------------------
@@ -796,6 +1127,16 @@ if ($AdminStep) {
   } catch {
     Add-Report 'error' $_.Exception.Message
     Read-Host 'Press Enter to close this window'
+    exit 1
+  }
+}
+
+if ($UpdateBridge) {
+  try {
+    Update-Bridge
+    exit 0
+  } catch {
+    Write-Host "Update failed: $($_.Exception.Message)" -ForegroundColor Red
     exit 1
   }
 }
@@ -872,7 +1213,9 @@ try {
   } else {
     Add-Report 'warning' "Bridge $version can't store the TCP port: if its config file sets another one than $port, change it there."
   }
-  Set-Shortcut $bridge
+  Set-Shortcut $ShortcutName "`"$bridge`"" (Save-Icon 'shortcut.ico' $IconBase64) `
+    'Starts the screen reader speech capture bridge'
+  Set-UpdateShortcut
 } catch {
   Write-Host ''
   Write-Host "Setup failed: $($_.Exception.Message)" -ForegroundColor Red
