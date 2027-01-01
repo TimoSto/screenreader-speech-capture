@@ -141,7 +141,7 @@ const FOCUS_BROWSER: HelpLine = {
 };
 
 const FOCUS: HelpLine = {
-  usage: `focus (--script | --geometry <json>) ${CAPTURE_USAGE}`,
+  usage: `focus (--script | --geometry <json> ${CAPTURE_USAGE})`,
   description: [
     'The fallback for a browser the bridge did not start: run the --script',
     "function in its page (the Playwright CLI's eval) and pass its result as",
@@ -166,16 +166,18 @@ export const focus: Command = {
     if (values.script && values.geometry !== undefined) {
       throw new UsageError(`Usage: ${NAME} ${FOCUS.usage}`);
     }
+    if (
+      values.geometry === undefined &&
+      CAPTURE_OPTIONS.some((option) => values[option] !== undefined)
+    ) {
+      throw new UsageError('--capture and its options go with --geometry.');
+    }
     if (!values.script && values.geometry === undefined) {
-      if (CAPTURE_OPTIONS.some((option) => values[option] !== undefined)) {
-        throw new UsageError('--capture and its options go with --geometry.');
-      }
       const window = await input().focusBrowser(target ?? 'playwright');
       out('focus', { focused: true, window }, `Focused "${window.title}"`);
       return EXIT.ok;
     }
     if (values.script) {
-      if (values.capture) throw new UsageError('--capture goes with --geometry, not --script.');
       out('focus', { script: FOCUS_SCRIPT }, FOCUS_SCRIPT);
       return EXIT.ok;
     }

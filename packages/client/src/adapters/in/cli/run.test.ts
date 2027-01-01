@@ -1335,6 +1335,10 @@ describe('native input commands', () => {
     [['focus', '--quiet-for', '100']],
     [['focus', '--script', '--geometry', '{}']],
     [['focus', '--script', '--capture']],
+    [['focus', '--script', '--first-within', '500']],
+    [['focus', '--script', '--quiet-for', '100']],
+    [['focus', '--script', '--timeout', '1000']],
+    [['focus', '--script', '--settle', '0']],
     [['focus', '--geometry', 'not json']],
     [['focus', '--geometry', '{"screenX":0}']],
   ])('focus %j is a usage error and clicks nothing', async (args) => {

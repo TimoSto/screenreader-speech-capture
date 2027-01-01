@@ -204,7 +204,9 @@ there is the click fallback: `focus --script` prints the function `setFocus`
 evaluates (`{ "script": "() => ({…})" }` with `--json`). Run it in the page (the Playwright CLI's `eval`) and
 pass its result to `focus --geometry '<json>'`, which clicks the middle of the window's title bar,
 like `setFocus(page)`, and prints `{ "focused": true, "point": { "x": …, "y": … } }`. A value that
-isn't that object is a usage error (exit `3`).
+isn't that object is a usage error (exit `3`). Of the `focus` forms, only `--geometry` takes
+`--capture` and its timing options. Passing them to plain `focus` or `focus --script`
+is a usage error (exit `3`).
 
 The bridge [marks the input of `press` and `click`](native-input.md#markers-in-the-speech-log) in
 the speech log; `--no-mark` turns that off for the call.
