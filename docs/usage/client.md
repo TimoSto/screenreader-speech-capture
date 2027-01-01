@@ -840,8 +840,9 @@ The first stop not met ends the walk with a `KeyWalkError` whose `failure` is `m
 holds the patterns the press didn't match, `unwanted` those of `sayNot` it said, `checkError` (also
 `cause`) what `check` threw, and `label` the stop's label. All three are checked, so one error
 names every way the stop failed. `truncated` says that some of the press's speech is missing; a
-`sayNot` that fails only because of that is in neither list. A press that says nothing, times out or fails ends it as it ends
-`walkKeys`, with the stop's label and note in the message:
+`sayNot` that fails only because of that is in neither list, but the message names it. A press that
+says nothing, times out or fails ends it as it ends `walkKeys`, with the stop's label and note in the
+message:
 
 ```text
 Walk with Tab stopped at press 2 of at most 3 ("Remember me"): the speech did not match /not checked/.

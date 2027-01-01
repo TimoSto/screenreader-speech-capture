@@ -1750,8 +1750,8 @@ very announcement bug the test is there to find.
 What made a recording (the keys, `firstWithin`) isn't part of the recording. The fixture remembers it
 in a `WeakMap` for the recordings it returns, so the message can say ``pressed `Tab` said nothing
 within 2000 ms`` without a field in the API. The subject is typed by its shape (`{ text }` with
-optional `entries`, `status`, `focused`), so a suite's own narrower types and mixed lists of
-recordings and steps work.
+optional `entries`, `status`, `truncated`, `focused`), so a suite's own narrower types and mixed
+lists of recordings and steps work.
 
 `.not.toSay([a, b])` means none of them is said, not "not all": the patterns a test lists after
 `.not` are each things that must not be heard. Whole words are a pattern kind of their own

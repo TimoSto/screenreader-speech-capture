@@ -106,7 +106,7 @@ export interface KeyWalkDetails {
   unwanted?: readonly SayPattern[] | undefined;
   /** For `mismatch`: the patterns of `sayNot` the missing speech may have said. Default none. */
   unsettled?: readonly SayPattern[] | undefined;
-  /** Some of the speech the walk ended on is missing. Default `false`. */
+  /** Some speech of the last press is missing (`end-not-reached`: of any press). Default `false`. */
   truncated?: boolean | undefined;
   /**
    * In an `expectWalk` whose stops press other keys than `key`: the key of each press, the one that
