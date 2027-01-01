@@ -60,7 +60,8 @@ steps that count.
 
 ## Screen readers and platforms
 
-- **NVDA and JAWS on Windows only.** Both can use SAPI 5 voices, and capture and keys were tested with both.
+- **NVDA and JAWS on Windows only.** Both can use SAPI 5 voices, and capture was tested with both.
+  Not every key was ([which ones were](../../packages/client/skills/references/screen-reader-keys.md)).
 - **One test rarely passes with both.** They word their speech, move and wait differently, so plan
   expectations, and sometimes steps, for each
   ([why, and what to share](nvda-and-jaws.md#why-one-test-rarely-passes-with-both)).

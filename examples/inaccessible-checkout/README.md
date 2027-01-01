@@ -14,7 +14,7 @@ refused, that it was applied, or why the order isn't placed.
 | Opens **Delivery** and presses `Down` | "Express, 15 euros" is highlighted | Nothing | The highlight is only a CSS class: `aria-activedescendant` is missing | 4.1.2 Name, Role, Value |
 | Presses `Tab` after **Email** | A button **Add gift message** | "Add voucher": the gift message is skipped. It is only found in browse mode, by reading on or jumping between buttons | A `<div role="button">` without `tabindex` | 2.1.1 Keyboard |
 | Applies the voucher code `SUMMER` | "This code has expired" at the bottom of the window | Nothing | The message is outside the open modal dialog, where the browser hides everything from screen readers | 4.1.3 Status Messages |
-| Applies the voucher code `WELCOME` | "Voucher applied, you save 5 euros" | Only the button that gets the focus back | The `role="status"` element is added together with its text; screen readers announce changes of one that is already there | None clearly: the message has `role="status"`, as 4.1.3 asks, but isn't spoken |
+| Applies the voucher code `WELCOME` | "Voucher applied, you save 5 euros" | Only the button that gets the focus back | The `role="status"` element is added together with its text; screen readers announce changes of one that is already there | 4.1.3 Status Messages: the role is there, but [ARIA22](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22) expects the element on the page before the message |
 | Selects **Place order** without an email | A red error under **Email** | Nothing | The error isn't connected to the field and has no status role, and the focus stays on the button | 4.1.3 Status Messages |
 
 The last column names the [WCAG](https://www.w3.org/TR/WCAG22/) success criterion to look at first. The

@@ -4,18 +4,15 @@ An open source accessibility evaluation tool for testers and developers. It reco
 readers NVDA and JAWS say while a web page is used, so you can find missing, wrong or confusing
 announcements: by hand in a web UI, in automated Playwright tests, or in audits by AI agents.
 
-It is not a screen reader and doesn't change your pages. It needs a Windows machine with NVDA or JAWS.
+It is not a screen reader and doesn't change your pages. It needs a Windows machine with NVDA or JAWS; your
+tests can run on any OS with Node.js.
 
-**At a glance**
+Use it for a component, a single page or a whole workflow, also behind a sign-in. What it records is
+evidence for some [success criteria of WCAG 2.1 and 2.2](docs/usage/wcag.md); a person decides whether
+they are met.
 
-- **Purpose:** manual and automated accessibility testing of websites with NVDA and JAWS
-- **Scope:** a component or a single page, also behind a sign-in
-- **Standards:** evidence for [success criteria of WCAG 2.1 and 2.2](docs/usage/wcag.md); a person decides
-  whether they are met
-- **Runs on:** Windows; the test client on any OS with Node.js
-- **License:** free and open source ([MIT](LICENSE))
-- **More:** [Releases](https://github.com/TimoSto/screenreader-speech-capture/releases),
-  [Accessibility statement](ACCESSIBILITY.md), [Limitations](docs/usage/limitations.md)
+Free and open source ([MIT](LICENSE)). See also the [limitations](docs/usage/limitations.md) and the
+[accessibility statement](ACCESSIBILITY.md).
 
 ![The web UI's Monitor page: a session named checkout form with four captured phrases and their times, such as “heading, level 1, Checkout” and “Name, edit, blank”](docs/usage/images/web-ui-monitor.png)
 
