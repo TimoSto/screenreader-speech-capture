@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReleasePackage } from './config.js';
+import { installSteps } from './install-steps.js';
 import { renderNotes } from './notes.js';
 import { planOnMerge, planPreview, planRelease } from './plan.js';
 
@@ -122,6 +123,8 @@ describe('renderNotes', () => {
         '### Fixes',
         '',
         '- keep the TCP socket open (9999999)',
+        '',
+        installSteps(plan.pkg, '1.0.0'),
         '',
         'Previous release: `@screenreader-speech-capture/bridge@0.1.0`',
         '',
