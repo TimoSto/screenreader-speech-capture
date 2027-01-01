@@ -2,7 +2,7 @@ import nodeHttp from 'node:http';
 import net from 'node:net';
 import type { Duplex } from 'node:stream';
 import { API_VERSION_HEADER } from '@screenreader-speech-capture/shared';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MemoryLogger } from '../../../../test/fakes.js';
 import { accepts } from '../../../../test/helpers.js';
 import { PortUnavailableError } from '../../../application/ports/out/listener.js';
@@ -396,6 +396,25 @@ describe('HttpServer', () => {
       expect(await handshake(wsPort, '/svc')).toMatch(/^HTTP\/1\.1 101/);
       expect(await handshake(wsPort, '/other')).toMatch(/^HTTP\/1\.1 404/);
       expect(ws.calls).toEqual(['upgrade']);
+    });
+
+    it('turns on TCP keep-alive for a WebSocket, to notice a client that vanished', async () => {
+      const keepAlive = vi.spyOn(net.Socket.prototype, 'setKeepAlive');
+      onTestFinished(() => keepAlive.mockRestore());
+      const { proxy, calls } = fakeProxy();
+      const { http } = server(ui, proxy);
+      const port = await http.start(settings);
+      await fetch(`http://127.0.0.1:${port}/svc`);
+      expect(keepAlive).not.toHaveBeenCalledWith(true, 30_000, 10_000, 6);
+
+      const client = net.connect(port, '127.0.0.1');
+      onTestFinished(() => void client.destroy());
+      client.write(
+        'GET /svc HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n',
+      );
+      await vi.waitFor(() => expect(calls).toContain('upgrade'));
+
+      expect(keepAlive).toHaveBeenCalledWith(true, 30_000, 10_000, 6);
     });
 
     it('destroys the socket of an open tunnel when it stops', async () => {
