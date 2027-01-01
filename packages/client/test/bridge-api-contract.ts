@@ -573,17 +573,17 @@ export function bridgeApiContract(setup: (options?: SubjectOptions) => Promise<S
       expect(texts(capture.entries)).toEqual(['Heading']);
     });
 
-    it('says truncated when speech the input caused was dropped before it was read', async () => {
+    it('keeps the speech of a capture that the full buffer dropped meanwhile', async () => {
       const subject = await setup({ maxEntries: 2 });
-      // Said between the two keys, so all of it is in the buffer only when the capture starts.
+      // Said between the two keys: the first is gone from the buffer when they are all sent.
       subject.afterInput(() => void subject.speak('one', 'two', 'three'));
       const capture = await subject.api().captureKeys({
         keys: ['h', 'h'],
         delayMs: 1000,
         capture: { quietForMs: 100 },
       });
-      expect(capture).toMatchObject({ status: 'silent', truncated: true, omitted: 0 });
-      expect(texts(capture.entries)).toEqual(['two', 'three']);
+      expect(capture).toMatchObject({ status: 'silent', truncated: false, omitted: 0 });
+      expect(texts(capture.entries)).toEqual(['one', 'two', 'three']);
     });
 
     it('holds the first entries of a capture, and counts the rest', async () => {

@@ -71,6 +71,8 @@ the start in \`GET /speech\` and \`GET /speech/wait\`, as the stream does (an ex
 1.43 added \`buffer.headSeq\` to \`GET /status\` so a client can start after cleared speech.
 1.44 compares \`contains\` in Unicode NFC in \`GET /speech/wait\` and applies NFC to the input
 of a regular expression with \`normalize=1\`.
+1.45 keeps the speech of a \`capture\` when the log is cleared or its buffer is full meanwhile, so
+its \`truncated\` is always \`false\`.
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
 another value (error codes may: handle an unknown one by its HTTP status), and a field added to an

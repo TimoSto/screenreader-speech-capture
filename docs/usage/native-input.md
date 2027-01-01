@@ -283,8 +283,10 @@ The answer's `status` is one of:
 All three are results: the input was sent. `startSeq` is the newest `seq` right before the input,
 since API 1.34 that of the input's [marker](#markers-in-the-speech-log) (unless `mark` is
 `false`). `entries` are the speech entries after `startSeq`,
-without markers, at most 10000; `omitted` counts the rest. `truncated` says that some were dropped
-from the full buffer.
+without markers, at most 10000; `omitted` counts the rest. The bridge
+collects them as they arrive, so clearing the speech or a full buffer takes nothing out of a capture.
+`truncated` is therefore always `false` since API 1.45. Before, `true` said that a full buffer had
+dropped some, and a clear while the keys were being sent lost speech without notice.
 
 Why on the bridge, not in the client:
 

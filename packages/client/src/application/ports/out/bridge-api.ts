@@ -78,7 +78,7 @@ export interface InputCapture extends InputResult {
   entries: SpeechEntry[];
   /** Later speech entries the bridge left out. */
   omitted: number;
-  /** Entries after `startSeq` were dropped because the bridge's buffer was full. */
+  /** Entries after `startSeq` were dropped from the full buffer. Only bridges before API 1.45. */
   truncated: boolean;
 }
 

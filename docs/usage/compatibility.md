@@ -9,7 +9,7 @@ with the 1.0.0 release, not before.
 The bridge and the client are [versioned independently](http-api.md#versioning). Whether a client
 works with a bridge depends only on the API version.
 
-The **API version** (`1.44`, the `/api/v1` prefix) and the **package versions** (`1.0.0`) are
+The **API version** (`1.45`, the `/api/v1` prefix) and the **package versions** (`1.0.0`) are
 different numbers: the API major version changes only with a breaking change to the HTTP API, a
 package's major version with a breaking change to anything it covers below.
 

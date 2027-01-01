@@ -22,7 +22,7 @@ interface InputCaptureServiceDeps {
   log: Pick<SpeechLog, 'page' | 'headSeq' | 'isAhead' | 'lastSpeechTick'>;
   events: Pick<SpeechEvents, 'subscribe'>;
   clock: Clock;
-  /** Gets a turn now and then while a lot of speech is read from the log (`followLog`). */
+  /** Only because `followUntil` asks for it: it takes turns in a replay, and a capture has none. */
   eventLoop: EventLoop;
   /** Aborts when the bridge shuts down, with the error pending and later captures get. */
   shutdown: AbortSignal;
@@ -49,13 +49,17 @@ function parseOptions(options: CaptureOptions): Options {
   };
 }
 
+const isSpeech = (event: WatchEvent): event is Extract<WatchEvent, { type: 'entry' }> =>
+  event.type === 'entry' && event.entry.kind === 'speech';
+
 /**
  * Native input that records the speech it causes
  * (docs/usage/native-input.md#capturing-the-speech-an-input-causes). The start `seq` is read in the
  * input queue right before the input is sent, after the input's marker, so no speech that arrived
  * before the input gets into the capture. Input requested later is not held back, and its speech
- * does. Silence is timed from the entries' `receivedTick` (the bridge's monotonic clock), not from
- * when a client got them.
+ * does. The speech is collected as it arrives, from before the input on: a clear or a full buffer
+ * takes nothing out of a capture. Silence is timed from the entries' `receivedTick` (the bridge's
+ * monotonic clock), not from when a client got them.
  */
 export class InputCaptureService implements CaptureInput {
   readonly #deps: InputCaptureServiceDeps;
@@ -84,19 +88,27 @@ export class InputCaptureService implements CaptureInput {
     this.#deps.shutdown.throwIfAborted();
     const options = parseOptions(capture);
     if (signal?.aborted) throw abortReason(signal);
+    const window = new CaptureWindow(options, API_LIMITS.capture.entries);
+    let startSeq = 0;
+    let stopCollecting = () => {};
     const stop = linkSignals(this.#deps.shutdown, signal);
     try {
-      let startSeq = 0;
       const sent = await send(stop.signal, {
         ...this.#settleHooks(options, stop.signal),
-        // Runs after the input's marker, so the marker is not part of what is read after
-        // `startSeq`.
+        // Runs after the input's marker, so the marker isn't after `startSeq`.
         onSend: () => {
           startSeq = this.#deps.log.headSeq;
+          stopCollecting = this.#deps.events.subscribe((event) => {
+            if (isSpeech(event)) window.onSpeech(event.entry);
+          });
         },
       });
-      return { ...sent, ...(await this.#record(startSeq, options, stop.signal)) };
+      // No `await` up to where `#record` follows the log: speech in between would be lost.
+      stopCollecting();
+      await this.#record(window, stop.signal);
+      return { ...sent, startSeq, ...window.result(), truncated: false };
     } finally {
+      stopCollecting();
       stop.dispose();
     }
   }
@@ -136,48 +148,34 @@ export class InputCaptureService implements CaptureInput {
     );
     if (window.settled) return;
     await this.#follow(
-      null,
       signal,
       () => window.deadline(),
       (event) => {
-        if (event.type !== 'entry' || event.entry.kind !== 'speech') return undefined;
+        if (!isSpeech(event)) return undefined;
         window.onSpeech(event.entry.receivedTick);
         return 'rearm';
       },
     );
   }
 
-  /** Follows the speech after `startSeq` until its {@link CaptureWindow} has passed. */
-  async #record(
-    startSeq: number,
-    options: Options,
-    signal: AbortSignal,
-  ): Promise<InputCaptureResult> {
-    const window = new CaptureWindow(this.#now(), options, API_LIMITS.capture.entries);
-    let truncated = false;
-    // Speech received while the input was sent is in the log already: the replay hands it over,
-    // and it counts as the first speech.
+  /** The input was sent: adds the speech that follows, until the {@link CaptureWindow} has passed. */
+  async #record(window: CaptureWindow, signal: AbortSignal): Promise<void> {
+    window.sent(this.#now());
     await this.#follow(
-      startSeq,
       signal,
       () => window.deadline(),
       (event) => {
-        if (event.type === 'truncated') truncated = true;
-        if (event.type !== 'entry' || event.entry.kind !== 'speech') return undefined;
+        if (!isSpeech(event)) return undefined;
         return window.onSpeech(event.entry) ? 'rearm' : 'done';
       },
     );
-    const { status, entries, omitted } = window.result();
-    return { status, startSeq, entries, omitted, truncated };
   }
 
   /**
-   * Hands `onEvent` the log's events after `since` (`null`: only new ones) until `deadline()`
-   * (ms, read again at each `rearm`) has passed and everything in the log has been handed over.
-   * Rejects when `signal` aborts.
+   * Hands `onEvent` the log's new events until `deadline()` (ms, read again at each `rearm`) has
+   * passed. Rejects when `signal` aborts.
    */
   async #follow(
-    since: number | null,
     signal: AbortSignal,
     deadline: () => number,
     onEvent: (event: WatchEvent) => UntilStep,
@@ -185,7 +183,7 @@ export class InputCaptureService implements CaptureInput {
     await followUntil(
       this.#deps,
       {
-        since,
+        since: null,
         sessionId: undefined,
         signal,
         timeLeft: () => deadline() - this.#now(),

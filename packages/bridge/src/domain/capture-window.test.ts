@@ -20,13 +20,15 @@ const timing = { quietForMs: 300, firstWithinMs: 500, timeoutMs: 1000 };
 
 describe('CaptureWindow', () => {
   it('waits firstWithinMs for the first speech, then says no-speech', () => {
-    const window = new CaptureWindow(100, timing, 10);
+    const window = new CaptureWindow(timing, 10);
+    window.sent(100);
     expect(window.deadline()).toBe(600);
     expect(window.result()).toEqual({ status: 'no-speech', entries: [], omitted: 0 });
   });
 
   it('is silent quietForMs after the last speech', () => {
-    const window = new CaptureWindow(0, timing, 10);
+    const window = new CaptureWindow(timing, 10);
+    window.sent(0);
     window.onSpeech(spoken(200));
     expect(window.deadline()).toBe(500);
     window.onSpeech(spoken(450));
@@ -41,7 +43,8 @@ describe('CaptureWindow', () => {
   ])(
     'takes speech up to the deadline, and none after it: %s',
     (_name, before, deadline, status) => {
-      const window = new CaptureWindow(0, timing, 10);
+      const window = new CaptureWindow(timing, 10);
+      window.sent(0);
       for (const at of before) expect(window.onSpeech(spoken(at))).toBe(true);
       expect(window.deadline()).toBe(deadline);
       expect(window.onSpeech(spoken(deadline + 1))).toBe(false);
@@ -53,7 +56,8 @@ describe('CaptureWindow', () => {
   );
 
   it('keeps the first entries and counts the rest', () => {
-    const window = new CaptureWindow(0, timing, 2);
+    const window = new CaptureWindow(timing, 2);
+    window.sent(0);
     for (const at of [1, 2, 3, 4]) window.onSpeech(spoken(at));
     const { entries, omitted } = window.result();
     expect(entries.map((e) => e.seq)).toEqual([1, 2]);

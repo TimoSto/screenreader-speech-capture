@@ -39,7 +39,7 @@ export interface InputCaptureResult extends SentInput {
   entries: SpeechEntry[];
   /** How many later speech entries were left out. */
   omitted: number;
-  /** Entries after `startSeq` were dropped from the full buffer. */
+  /** Always `false`: a capture keeps its entries whatever happens to the buffer. */
   truncated: boolean;
 }
 

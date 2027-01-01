@@ -19,15 +19,16 @@ speech that came meanwhile, for `settleHoldMs` at most
 ([usage](../../usage/native-input.md#capturing-the-speech-an-input-causes)). Right before the first chord,
 `NativeInputService` appends the request's
 [marker](../../usage/native-input.md#markers-in-the-speech-log) and calls `onSend`, which reads the
-start `seq` (`SpeechLog.headSeq`); then come the keys. Nothing can get between the start and the input
-([decision](../decisions.md#captures-of-native-input-run-on-the-bridge)). The recording itself runs
-after the queue task, so the next input can already be sent; its speech then lands in this capture
+start `seq` (`SpeechLog.headSeq`) and starts to collect the speech; then come the keys. Nothing can get
+between the start and the input
+([decision](../decisions.md#captures-of-native-input-run-on-the-bridge)). The silence is timed after
+the queue task, so the next input can already be sent; its speech then lands in this capture
 too, if it comes before the silence.
 
 ```mermaid
 sequenceDiagram
     accTitle: A key press with capture
-    accDescr: The capture service lets earlier speech settle, before and inside the input queue. The input service adds a marker, notes the start position and sends the key through robotjs. The capture then follows the speech log until a quiet period or the timeout, and answers with a status and the entries.
+    accDescr: The capture service lets earlier speech settle, before and inside the input queue. The input service adds a marker, notes the start position, from which the capture collects new speech, and sends the key through robotjs. The capture then follows new speech until a quiet period or the timeout, and answers with a status and the entries.
     participant R as input route<br/>(adapters/in/http)
     participant C as InputCaptureService
     participant N as NativeInputService<br/>(in the input queue)
@@ -50,14 +51,14 @@ sequenceDiagram
         C->>Clk: sleep at most settleHoldMs, not past timeoutMs
     end
     N->>Log: append marker "keys: h"
-    N->>C: onSend: startSeq = Log.headSeq (4711)
+    N->>C: onSend: startSeq = Log.headSeq (4711),<br/>collect new speech from here on
     N->>I: keyDown modifiers, keyTap h, keyUp (modifiers twice)
     N-->>C: sent (queue free for the next input)
-    C->>F: follow(after 4711)
-    F-->>C: entries (replay, then live)
+    C->>F: follow (new entries only)
+    F-->>C: entries (live)
     Note over C: CaptureWindow: deadline = first entry? max(last receivedTick, sentAt) + quietForMs<br/>: sentAt + firstWithinMs (capped at timeoutMs)
     C->>Clk: sleep until the deadline (re-armed on each entry)
-    Note over F: time is up during a paused replay: finish the replay first.<br/>Speech received after the deadline ends the capture and is left out
+    Note over F: speech received after the deadline ends the capture and is left out
     C->>C: status from the entries' receivedTick:<br/>no-speech / silent / timeout
     C-->>R: {status, startSeq, entries (first 10 000), omitted, truncated}
 ```

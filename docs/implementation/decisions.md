@@ -211,6 +211,12 @@ the bridge doesn't send (Playwright input). `settleMs` presses after `timeoutMs`
 didn't pause, so a chatty page can't block the input forever; the trailing speech then shows in the
 answer.
 
+The speech is collected from the live events, from right before the input on. It used to be read from
+the buffer once the input was sent, so a clear while the keys were being sent took it out without a
+trace (#1104), and a full buffer dropped it. Only reporting the gap would still have lost speech the
+bridge had heard. The entry limit of a capture bounds its memory. `truncated` is now always `false`;
+it stays because the answers are frozen and older clients refuse one without it.
+
 The settle step waits **before** the request joins the input queue, and in the queue only again for
 speech that came while it waited there, for `API_LIMITS.capture.settleHoldMs` (1 s) at most (#956).
 Before, the whole wait ran in the queue, so on a page that keeps talking one capture held every
@@ -592,12 +598,11 @@ rises strictly) holds the position across both: the replay reads on from it afte
 entries at or below a `since` ahead of the log are dropped. So nothing is missed or sent twice, and
 the memory a replay holds is one page.
 
-`SpeechEvents` delivers before `publish` returns: once a wait or capture follows the live events, it
-has had every entry recorded by the time its time runs out. When the time runs out while the replay
-is paused, they finish the replay before they answer (`followUntil`). A capture then goes by the
-entries' `receivedTick`: speech from before its deadline counts and moves the deadline on, the first
-speech from after it ends the capture and is left out. Reading the rest in one block instead would
-hold up speech capture, which is what the pauses are for.
+`SpeechEvents` delivers before `publish` returns: once a wait follows the live events, it has had
+every entry recorded by the time its time runs out. When the time runs out while the replay is
+paused, it finishes the replay before it answers (`followUntil`). Reading the rest in one block
+instead would hold up speech capture, which is what the pauses are for. A capture has no replay: it
+[collects the speech as it arrives](#captures-of-native-input-run-on-the-bridge).
 
 A listener that throws ends its follow, during the replay and on a live event, and the owner gets the
 error (`onError`). Going on would skip an entry for good: the next one moves the stream's
