@@ -12,6 +12,10 @@ Use it for a component, a single page or a whole workflow. The recorded speech h
 recording itself doesn't rate the page. The [AI agent skills](#ai-agents) can report problems and how
 serious they are, but you judge whether the screen reader output is sufficient to understand and use the page.
 
+**See an example without installing anything:**
+[an error message that NVDA never reads](examples/inaccessible-checkout/README.md#one-bug-step-by-step), with the
+recorded speech before and after the fix.
+
 Free and open source ([MIT](LICENSE)). See also the [limitations](docs/usage/limitations.md) and the
 [accessibility statement](ACCESSIBILITY.md).
 
