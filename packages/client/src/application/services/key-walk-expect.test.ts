@@ -4,7 +4,7 @@ import type {
   InputRecordOptions,
   PressKeysOptions,
 } from '../ports/in/native-input.js';
-import { KeyWalkError, SpeechTimeoutError } from '../../domain/errors.js';
+import { KeyWalkError, SpeechTimeoutError, TRUNCATED_HINT } from '../../domain/errors.js';
 import type { FocusedElement, WalkStep } from '../../domain/key-walk.js';
 import { spokenIn, type SpeechEntry } from '../../domain/speech-entry.js';
 import type { ExpectWalkOptions, WalkStop } from '../ports/in/key-walks.js';
@@ -188,6 +188,41 @@ describe('expectWalk', () => {
     expect(error.reason).toBe(
       'Walk with d stopped at press 2 of at most 2 ("after the last landmark"): the speech said words "Footer", which it must not',
     );
+  });
+
+  it('ends at a truncated step whose sayNot the missing speech may have said', async () => {
+    const gap = { ...said('Main, landmark'), truncated: true };
+    const error = await walkError(
+      expectWalk(fake([gap]).deps, 'd', [{ say: 'Main', sayNot: ['Error', 'Footer'] }]),
+    );
+    expect(error).toMatchObject({
+      failure: 'mismatch',
+      missing: [],
+      unwanted: [],
+      truncated: true,
+    });
+    expect(error.reason).toBe(
+      `Walk with d stopped at press 1 of at most 1: can't tell whether the speech said "Error", "Footer", which it must not; ${TRUNCATED_HINT}`,
+    );
+  });
+
+  it('passes a truncated step whose say matched, and names the gap when it did not', async () => {
+    const gap = () => ({ ...said('Main, landmark'), truncated: true });
+    await expect(expectWalk(fake([gap()]).deps, 'd', [{ say: 'Main' }])).resolves.toHaveLength(1);
+    const error = await walkError(expectWalk(fake([gap()]).deps, 'd', [{ say: 'Nav' }]));
+    expect(error.reason).toContain(`the speech did not match "Nav"; ${TRUNCATED_HINT}`);
+  });
+
+  it('leaves the gap out of the reason where it changes nothing', async () => {
+    const gap = { ...said('Error'), truncated: true };
+    const heard = await walkError(expectWalk(fake([gap]).deps, 'd', [{ sayNot: 'Error' }]));
+    expect(heard).toMatchObject({ unwanted: ['Error'], truncated: true });
+    expect(heard.reason).not.toContain(TRUNCATED_HINT);
+    const check = () => {
+      throw new Error(`can't tell; ${TRUNCATED_HINT}`);
+    };
+    const checked = await walkError(expectWalk(fake([gap]).deps, 'd', [{ check }]));
+    expect(checked.reason.split(TRUNCATED_HINT)).toHaveLength(2);
   });
 
   it('reports a missing pattern, an unwanted one and a failed check together', async () => {

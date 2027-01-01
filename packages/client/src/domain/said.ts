@@ -1,5 +1,6 @@
 // The checks behind the speech matchers `toSay` and `toSayInOrder`
 // (docs/usage/client.md#asserting-what-was-said): synchronous, on speech already recorded.
+import { TRUNCATED_HINT } from './errors.js';
 import { taggedText } from './speech-entry.js';
 import { describeFocused, type FocusedElement } from './key-walk.js';
 import {
@@ -25,6 +26,8 @@ export interface SaidText {
   }[];
   /** A recording of an input: `no-speech` when nothing was said within `firstWithin`. */
   readonly status?: string;
+  /** Some of its speech is missing: a check that needs all of it then fails. */
+  readonly truncated?: boolean | undefined;
   /** A walk step: the focused element after its press. */
   readonly focused?: FocusedElement | undefined;
 }
@@ -53,13 +56,52 @@ export interface SayCheck {
   readonly message: string;
 }
 
+/**
+ * Whether the speech is as described without `.not`. `unknown`: speech is missing, and what is left
+ * doesn't settle it.
+ */
+type Verdict = 'yes' | 'no' | 'unknown';
+
+/**
+ * What the whole speech would say: a text that was heard stays heard, one that wasn't may be in the
+ * missing part. A regular expression about absence or a boundary (`^`, `$`, `(?!…)`) can't be told
+ * from one about a text, so its match counts too.
+ */
+function verdictOf(holds: boolean, subject: readonly SaidText[]): Verdict {
+  if (holds) return 'yes';
+  return isIncomplete(subject) ? 'unknown' : 'no';
+}
+
+const isIncomplete = (subject: readonly SaidText[]): boolean =>
+  subject.some(({ truncated }) => truncated === true);
+
+/**
+ * The check's answer. `expect` fails on `pass === isNot`, so an unknown verdict answers `isNot`:
+ * it fails with and without `.not`, and its first line names the gap.
+ */
+function sayCheck(
+  verdict: Verdict,
+  name: string,
+  subject: readonly SaidText[],
+  options: SayCheckOptions,
+  head: string,
+  detail?: readonly string[],
+): SayCheck {
+  const unknown = verdict === 'unknown';
+  const gist = unknown ? `${head}; ${TRUNCATED_HINT}` : head;
+  return {
+    pass: unknown ? options.isNot : verdict === 'yes',
+    message: message(name, subject, options, gist, detail),
+  };
+}
+
 /** The most utterances a message lists. */
 export const UTTERANCES_IN_MESSAGE = 40;
 
 /**
  * `toSay`: every pattern is said somewhere in the text (all texts joined, so a pattern may span
  * steps); with `.not`, none is. `times`: one pattern, said exactly that often (`.not`: any other
- * count).
+ * count). On truncated speech, a check fails where the missing part could change the answer.
  */
 export function checkSay(
   said: unknown,
@@ -79,20 +121,30 @@ export function checkSay(
     if (tests.length !== 1) throw new TypeError(`${name}: times needs exactly one pattern`);
     const test = tests[0]!;
     const count = test.count(text);
-    const pass = count === times;
-    const head = options.isNot
-      ? `${describePattern(test.pattern)} was said ${timesText(count)}, expected another count`
-      : `${describePattern(test.pattern)} was said ${timesText(count)}, expected ${timesText(times)}`;
-    return { pass, message: message(name, subject, options, head) };
+    // A missing part can only add to what was said: a count above `times` is settled.
+    const verdict =
+      count <= times && isIncomplete(subject) ? 'unknown' : count === times ? 'yes' : 'no';
+    const expected = options.isNot ? 'another count' : timesText(times);
+    const pattern = describePattern(test.pattern);
+    const atLeast = verdict === 'unknown' ? 'at least ' : '';
+    const head =
+      verdict === 'unknown' && count === 0
+        ? `can't tell how often it said ${pattern}, expected ${expected}`
+        : `${pattern} was said ${atLeast}${timesText(count)}, expected ${expected}`;
+    return sayCheck(verdict, name, subject, options, head);
   }
 
   const heard = tests.filter((test) => test.test(text)).map(({ pattern }) => pattern);
   const missing = tests.filter((test) => !test.test(text)).map(({ pattern }) => pattern);
   if (options.isNot) {
-    const head = `said ${describeList(heard)}`;
+    const verdict = verdictOf(heard.length > 0, subject);
+    const head =
+      verdict === 'unknown'
+        ? `can't tell whether it said ${describeList(missing)}`
+        : `said ${describeList(heard)}`;
     const detail =
       tests.length > 1 ? [`Expected none of: ${describeList(tests.map(patternOf))}`] : [];
-    return { pass: heard.length > 0, message: message(name, subject, options, head, detail) };
+    return sayCheck(verdict, name, subject, options, head, detail);
   }
   const head =
     text.trim() === '' ? silence(subject, options) : `did not say ${describeList(missing)}`;
@@ -100,12 +152,12 @@ export function checkSay(
     tests.length > 1 || text.trim() === ''
       ? [`Expected: ${describeList(tests.map(patternOf))}`]
       : [];
-  return { pass: missing.length === 0, message: message(name, subject, options, head, detail) };
+  return sayCheck(verdictOf(missing.length === 0, subject), name, subject, options, head, detail);
 }
 
 /**
  * `toSayInOrder`: the patterns are said one after another (each match starts after the end of the
- * one before); with `.not`, they aren't.
+ * one before); with `.not`, they aren't. Truncated speech as for {@link checkSay}.
  */
 export function checkSayInOrder(
   said: unknown,
@@ -119,16 +171,17 @@ export function checkSayInOrder(
   const text = joinedText(subject);
   const expected = `Expected in order: ${describeList(tests.map(patternOf))}`;
 
-  if (options.isNot) {
-    const pass = firstOutOfOrder(tests, text) === undefined;
-    const head = `said ${describeList(tests.map(patternOf))} in this order`;
-    return { pass, message: message(name, subject, options, head) };
-  }
   const failed = firstOutOfOrder(tests, text);
-  if (failed === undefined)
-    return { pass: true, message: message(name, subject, options, 'passed') };
+  const verdict = verdictOf(failed === undefined, subject);
+
+  if (options.isNot) {
+    const said = verdict === 'unknown' ? "can't tell whether it said" : 'said';
+    const head = `${said} ${describeList(tests.map(patternOf))} in this order`;
+    return sayCheck(verdict, name, subject, options, head);
+  }
+  if (failed === undefined) return sayCheck(verdict, name, subject, options, 'passed');
   const head = text.trim() === '' ? silence(subject, options) : orderFailure(tests, failed, text);
-  return { pass: false, message: message(name, subject, options, head, [expected]) };
+  return sayCheck(verdict, name, subject, options, head, [expected]);
 }
 
 /** The index of the first pattern not found after the one before it; `undefined`: all were. */
@@ -252,10 +305,11 @@ function describeOne(said: SaidText, options: SayCheckOptions): string[] {
   return [`Said${action === undefined ? '' : ` after ${action}`}${aboutStep(said)}:`, ...shown];
 }
 
-/** ` (status: silent, focus: button "Save")`, or nothing. */
-function aboutStep({ status, focused }: SaidText): string {
+/** ` (status: silent, incomplete, focus: button "Save")`, or nothing. */
+function aboutStep({ status, truncated, focused }: SaidText): string {
   const about = [
     ...(status === undefined ? [] : [`status: ${status}`]),
+    ...(truncated === true ? ['incomplete'] : []),
     ...(focused === undefined ? [] : [`focus: ${describeFocused(focused)}`]),
   ];
   return about.length === 0 ? '' : ` (${about.join(', ')})`;

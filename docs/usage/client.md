@@ -670,6 +670,12 @@ expect(read).toSayInOrder(['Marker: step 1', 'the first step speaks', 'Marker: s
   `times` counts one pattern: it is said exactly that often (with `.not`, any other count).
 - **`toSayInOrder(patterns)`:** each pattern is said after the end of the one before it; the same
   text twice needs two matches.
+- **Missing speech fails what it could change.** When a recording or step is `truncated` (the bridge
+  restarted, or its [buffer](speech-capture.md#buffer) was full), these checks fail and the message
+  names the gap: a pattern that wasn't heard, with and without `.not`, and `times` unless the pattern
+  was already said more often. What was heard still counts, so a `toSay` that matched passes. That
+  includes a regular expression about absence or a boundary (`(?!…)`, `^`, `$`), which can match only
+  because of the gap: use `.not.toSay` for what must not be said.
 - **No retries.** The matchers check the speech the call already recorded, at once. They never
   press a key again or wait for more: speech is an event, not a state
   ([why](../implementation/decisions.md#speech-matchers-check-a-finished-recording)).
@@ -711,6 +717,8 @@ expect(opened.utterances, 'the title after Enter').toContainEqual(
   recording waited, as `toSay` does.
 - **A silent step passes a negative check.** `not.toContainEqual(…)` holds for an empty list, so
   first check what the step did say.
+- **They don't see a gap.** Playwright's matchers ignore `truncated`. Before a negative check, also
+  assert `expect(opened.truncated).toBe(false)`.
 - The unchanged text, `seq` and time of each are in `entries`, at the same index.
 
 #### Walking with a key
@@ -816,7 +824,8 @@ await expectWalk('Tab', [
   whitespace ignored, like `normalize: true` of the waits. `null` or no `say` doesn't assert the
   speech, but a press that says nothing still ends the walk.
 - **`sayNot`** takes the same patterns, none of which may match the press's text, like
-  `not.toSay`: a state the control must not have, or no further heading after the last one. A
+  `not.toSay`: a state the control must not have, or no further heading after the last one. It also
+  fails on a `truncated` step, [like `not.toSay`](#asserting-what-was-said). A
   pattern that is also in `say` is rejected before the first press. For a soft check, use
   `expect.soft(step).not.toSay(…)` in `check`.
 - **`check`** runs after the press, with its step, and fails the stop when it throws or rejects. The
@@ -830,7 +839,8 @@ await expectWalk('Tab', [
 The first stop not met ends the walk with a `KeyWalkError` whose `failure` is `mismatch`: `missing`
 holds the patterns the press didn't match, `unwanted` those of `sayNot` it said, `checkError` (also
 `cause`) what `check` threw, and `label` the stop's label. All three are checked, so one error
-names every way the stop failed. A press that says nothing, times out or fails ends it as it ends
+names every way the stop failed. `truncated` says that some of the press's speech is missing; a
+`sayNot` that fails only because of that is in neither list. A press that says nothing, times out or fails ends it as it ends
 `walkKeys`, with the stop's label and note in the message:
 
 ```text

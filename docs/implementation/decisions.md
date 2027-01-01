@@ -1759,6 +1759,10 @@ recordings and steps work.
 `say` and `until` already written, and their message reads like the text, unlike a generated
 regular expression. They stay in the client: the bridge's `GET /speech/wait` has no use for them.
 
+On `truncated` speech a check has a third answer, "can't tell", which fails with and without `.not`
+(#1150). Only what the missing part could change fails: failing every check would also reject a text
+that was heard.
+
 ## A recording's utterances are its entries' texts without extra whitespace
 
 Recordings and walk steps have `utterances: string[]` (#733), for "said on its own", which `text`
