@@ -22,6 +22,7 @@ refined it (`git log -S '<heading>' -- docs/implementation/decisions.md`).
 - [One shutdown signal](#one-shutdown-signal) ([#350](https://github.com/TimoSto/screenreader-speech-capture/pull/350))
 - [The bridge has no web framework](#the-bridge-has-no-web-framework) ([#498](https://github.com/TimoSto/screenreader-speech-capture/pull/498))
 - [The log file is written synchronously](#the-log-file-is-written-synchronously) ([#525](https://github.com/TimoSto/screenreader-speech-capture/pull/525))
+- [The bridge is updated by a shortcut, not from the web UI](#the-bridge-is-updated-by-a-shortcut-not-from-the-web-ui)
 
 **API and contract**
 
@@ -1169,6 +1170,26 @@ change the port. Hence [`--save-config`](../usage/configuration.md#saving-flags-
 
 The script is not shipped in a package or release, because it runs before the bridge is installed.
 It only ever adds firewall rules: changing or removing one could cut off access somebody set up.
+
+## The bridge is updated by a shortcut, not from the web UI
+
+A button in the web UI that updates the global install was considered and not built:
+
+- The bridge would have to exit first, as Windows can lock its loaded native modules. So a launcher
+  would have to run on every start, and its protocol with the bridge would have to stay compatible.
+- If the update fails, the UI is gone too, and somebody has to go to the VM anyway.
+- One click in a browser could interrupt another person's test run, and a new Playwright version
+  breaks test projects until they install it too.
+- The endpoint would be part of the [frozen API](#the-answers-of-the-api-are-frozen).
+
+Instead, [`setup-vm.ps1`](../usage/vm-setup.md#updating-the-bridge) creates the shortcut **Update
+screenreader speech capture**, which runs a copy of the script with `-UpdateBridge`. It checks what
+npm doesn't: npm reports success with a Node.js that is too old and without the optional native
+packages. It doesn't go back to the old version by itself, because that is a second install that can
+fail like the first.
+
+Worth another look if people update several VMs they can't easily reach. Then install the new version
+next to the old one, check it, and only then switch.
 
 ## The agent skill is a Claude Code plugin from this repo
 
