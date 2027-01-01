@@ -483,7 +483,8 @@ failed halfway. It keeps the versions the run has already determined: after a ch
 them, start a new run.
 
 The **GitHub releases are the changelog**: one per package and stable version, with the commit
-titles grouped into breaking changes, features and fixes. There is no `CHANGELOG.md`. Run
+titles grouped into breaking changes, features and fixes, followed by the commands to install or update to
+that version (`tools/release/src/install-steps.ts`). There is no `CHANGELOG.md`. Run
 `pnpm release:determine-version` for a local dry run (it needs the tags),
 `PR_TITLE='feat(bridge): …' pnpm release:determine-version` for the versions on merging a PR with
 that title, and `PR_TITLE='feat(bridge): …' pnpm release:check-title` to check a title.
