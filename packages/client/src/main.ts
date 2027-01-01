@@ -119,7 +119,7 @@ function connect(options: SpeechCaptureClientOptions): SpeechCaptureFacadeDeps {
     api,
     clock,
     cursor,
-    // Not `warnOnce`: every subscription that dies says so.
+    // Not `warnOnce`: every subscription that dies or has a failing callback says so.
     warn,
   });
   const input = new NativeInputService({

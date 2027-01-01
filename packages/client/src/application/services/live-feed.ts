@@ -1,11 +1,11 @@
-import { toError } from '@screenreader-speech-capture/shared/rules';
+import { errorDetail, toError } from '@screenreader-speech-capture/shared/rules';
 import { isSpeech, type SpeechEntry } from '../../domain/speech-entry.js';
 import type { OnSpeechOptions } from '../ports/in/speech-capture.js';
 import type { BridgeApi, SpeechFeedEvent } from '../ports/out/bridge-api.js';
 
 export interface LiveFeedDeps {
   api: Pick<BridgeApi, 'speechFeed'>;
-  /** Where a feed that stops for good is reported if nobody else listens. */
+  /** Where a feed that stops for good, or a failing callback, is reported if `onError` can't be. */
   warn: (message: string) => void;
 }
 
@@ -32,6 +32,8 @@ class LiveFeed {
   readonly #listener: Listener;
   readonly #options: OnSpeechOptions;
   readonly #signal: AbortSignal;
+  /** A callback can fail on every entry: one warning must do. */
+  #warnedOfCallback = false;
 
   constructor(
     deps: LiveFeedDeps,
@@ -84,7 +86,22 @@ class LiveFeed {
 
   /** Runs a user callback; its failure is reported and the feed goes on. */
   #notify(callback: () => unknown): void {
-    guard(callback, (error) => this.#report(error, true));
+    guard(callback, (error) => this.#callbackFailed(error));
+  }
+
+  /** To `onError` while subscribed; otherwise one warning, so that no first failure disappears. */
+  #callbackFailed(error: unknown): void {
+    if (this.#options.onError !== undefined && !this.#signal.aborted) {
+      this.#report(error, true);
+      return;
+    }
+    if (this.#warnedOfCallback) return;
+    this.#warnedOfCallback = true;
+    this.#deps.warn(
+      'an onSpeech callback failed (further failures of this subscription are not shown; ' +
+        'onError receives them while subscribed): ' +
+        errorDetail(error),
+    );
   }
 
   #report(error: unknown, retrying: boolean): void {
