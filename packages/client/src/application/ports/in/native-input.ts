@@ -68,8 +68,8 @@ export interface InputRecording extends InputResult {
   /** The texts of `entries` joined with a space, for assertions. Empty: nothing was said. */
   text: string;
   /**
-   * Some of that speech is missing: dropped from the bridge's full buffer, or more than the
-   * bridge sends in one answer (10000 entries).
+   * Some of that speech is missing: more than the bridge sends in one answer (10000 entries) or,
+   * before API 1.45, dropped from its full buffer.
    */
   truncated: boolean;
   /**

@@ -50,8 +50,8 @@ sequenceDiagram
 ## Pacing and backpressure
 
 Every 256 entries (`REPLAY_BATCH`), `followLog` waits for a turn of the event loop
-(`EventLoop.turn()`), so TCP capture and other requests run in between: for watches, waits and
-captures alike. After each entry it also calls the reader's `pace`, if there is one. For SSE,
+(`EventLoop.turn()`), so TCP capture and other requests run in between: for watches and waits
+alike. After each entry it also calls the reader's `pace`, if there is one. For SSE,
 `SseHub.pace` waits for `drain` while the socket has unread data. When both pause on the same entry,
 the replay waits for both: `drain` can come before any other work has run. After a pause it reads
 again from the cursor, because the log may have changed meanwhile. Only one page (500 entries) is

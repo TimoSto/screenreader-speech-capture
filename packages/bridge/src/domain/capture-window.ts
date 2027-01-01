@@ -68,7 +68,7 @@ export class CaptureWindow {
     return quietDeadline(this.#sentAt, this.#timing, this.#lastSpeechAt);
   }
 
-  /** What the capture holds once its deadline has passed. */
+  /** What the capture holds once its deadline has passed, so only after {@link sent}. */
   result(): { status: CaptureEnd; entries: SpeechEntry[]; omitted: number } {
     const status = quietEnd(this.#sentAt, this.#timing, this.#lastSpeechAt);
     return { status, entries: this.#entries, omitted: this.#omitted };

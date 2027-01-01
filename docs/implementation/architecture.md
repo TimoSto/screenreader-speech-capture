@@ -18,7 +18,8 @@ in `packages/bridge/src/` unless they name a package.
    (`composition/speech.ts` connects the two).
 5. A follower is a live stream (`GET /speech/stream`, `adapters/in/http/routes/speech-routes.ts` →
    `ManageSpeech.watch`), a wait (`WaitForSpeech`) or the capture of a key press. All three use
-   `application/support/follow-log.ts`, which replays the buffer and then goes on live.
+   `application/support/follow-log.ts`. It replays the buffer and then goes on live; a capture takes
+   only the live events ([Native input in the bridge](#native-input-in-the-bridge)).
 6. The route turns the entry into the API's shape (`adapters/in/http/dto/speech.ts`, schema in
    `packages/shared`).
 7. In `packages/client`, `adapters/out/http/` reads and checks it, and
