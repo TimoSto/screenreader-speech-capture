@@ -2271,6 +2271,17 @@ everywhere. Only it goes through the matchers' `compileSay`; strings and regular
 `createTextTest`, the copy shared with the bridge. `compileSay` repeats that rule because it also has to
 say where and how often a pattern matched; a test in `say-pattern.test.ts` keeps the two in step.
 
+Strings compare in Unicode NFC even when case matters (#1131). Whether `ö` arrived as one character
+or as `o` and a combining mark shouldn't decide a wait. The rule lives in `shared` so the client and
+the bridge's `GET /speech/wait` agree. When ignoring case, `normalizeText` lowercases both sides
+before NFC because lowercasing can introduce combining marks. Whole words use that same rule, so
+the dot of a lowercased `İ` is part of the word. Only the comparison changes the text.
+
+A regular expression keeps its source. Lowercasing could turn `\S` into `\s`, and NFC could turn
+a choice between `o` and a combining mark in a character class into a single `ö`. With `normalize`
+the expression gets the `i` flag and runs on the same prepared text as a string. A wait without
+`normalize` runs it on the original speech, so it can still test the exact spelling.
+
 ## The requests of the API only get wider
 
 A newer bridge gets the requests of every released client, so within a major API version it goes on

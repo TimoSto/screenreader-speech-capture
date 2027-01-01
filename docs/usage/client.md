@@ -653,11 +653,18 @@ expect(read).toSayInOrder(['Marker: step 1', 'the first step speaks', 'Marker: s
   a list of them, such as the steps of a walk or `[recording, ...steps]`. The texts of a list are
   joined with a space, so a pattern can span steps. Case and extra whitespace are ignored, like
   `normalize: true` of the waits.
-- **Whole words** (`{ words }`) match only where no letter, digit, `_` or `-` comes right before or
-  after, so `{ words: 'Listen' }` doesn't match "Listening", and any whitespace may be between the
-  words. A substring matches anywhere. `say` of `expectWalk` and `until` of `walkKeys` / `walkTo`
-  take the same patterns, by the same rules. The [waits](client-api.md#functions) take `{ words }` too, but
-  look for it in each entry, not in the joined text.
+- **Whole words** (`{ words }`) match only where no letter, combining mark, digit, `_` or `-`
+  comes right before or after. So `{ words: 'Listen' }` doesn't match "Listening". Variation
+  selectors and the enclosing keycap mark are allowed, so `{ words: 'Warning' }` matches
+  "1️⃣Warning". Any whitespace may be between the words.
+  A substring matches anywhere. `say` of `expectWalk` and `until` of `walkKeys` / `walkTo` take
+  the same patterns, by the same rules. The [waits](client-api.md#functions) take `{ words }`
+  too, but look for it in each entry, not in the joined text.
+- **Strings and whole words** are compared in Unicode NFC, even in case-sensitive waits. So
+  `'Größe'` matches `'Gro\u0308ße'`. The recording keeps the original text.
+- **Regular expressions** keep their source. With normalization they run against lowercase text
+  in NFC with whitespace collapsed and trimmed. Write `/i\u0307stanbul/` for "İstanbul", or use
+  `{ words: 'İstanbul' }`. A wait without normalization tests the original text.
 - **`toSay(patterns, { times? })`:** every pattern is said. With `.not`, **none** of them is.
   `times` counts one pattern: it is said exactly that often (with `.not`, any other count).
 - **`toSayInOrder(patterns)`:** each pattern is said after the end of the one before it; the same

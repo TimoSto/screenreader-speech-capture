@@ -3,8 +3,9 @@
 import { normalizeText } from '@screenreader-speech-capture/shared/rules';
 
 /**
- * Whole words: matches only where no letter, digit, `_` or `-` comes right before or after, case
- * ignored, any whitespace between the words. `{ words: 'Listen' }` doesn't match "Listening".
+ * Whole words: no letter, combining mark, digit, `_` or `-` may touch them. Variation selectors
+ * and the enclosing keycap mark are allowed. Case is ignored, with any whitespace between the
+ * words. `{ words: 'Listen' }` doesn't match "Listening".
  */
 export interface WordsPattern {
   readonly words: string;
@@ -39,28 +40,44 @@ export interface SayTest {
   /** How often `text` says it, the matches not overlapping. */
   count(text: string): number;
   /**
-   * The first match at or after `from`. Positions are in `text` as prepared (normalized, with
-   * `normalize`), so pass the same `text` to every call that chains them.
+   * The first match at or after `from`. Positions refer to the text prepared by {@link compileSay}.
+   * Chain matches on the same text with the same preparation.
    */
   find(text: string, from: number): SaidAt | undefined;
 }
 
-/** A letter, digit, `_` or `-`: what may not touch whole words. */
-const WORD_CHAR = '[\\p{L}\\p{N}_-]';
+// Keep the dot in a lowercased İ inside the word, but allow an emoji's selector or keycap mark.
+const WORD_CHAR = '(?![\\p{Variation_Selector}\\u20E3])[\\p{L}\\p{M}\\p{N}_-]';
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Compiles `pattern`. With `normalize`, the text goes through `normalizeText` (as does a
- * substring) and a regular expression gets the `i` flag, the rule of `createTextTest` (a test
- * compares the two). Whole words always ignore case and extra whitespace. `undefined`: an empty
- * substring or no words; callers report that in their own way.
+ * Compiles `pattern`. Substrings compare in NFC and regular expressions test the original text.
+ * With `normalize`, both use `normalizeText` on the text, a substring goes through it too and a
+ * regular expression gets the `i` flag, as in `createTextTest`. Whole words always use
+ * `normalizeText` on both sides. Returns `undefined` for an empty substring or no words.
  */
 export function compileSay(pattern: SayPattern, normalize: boolean): SayTest | undefined {
-  const regExp = sayRegExp(pattern, normalize);
-  if (regExp === undefined) return undefined;
-  const prepare = normalize ? normalizeText : (text: string) => text;
+  if (pattern instanceof RegExp) {
+    let flags = pattern.flags.replace(/[gy]/g, '') + 'g';
+    if (normalize && !flags.includes('i')) flags += 'i';
+    const regExp = new RegExp(pattern.source, flags);
+    return sayTest(pattern, regExp, normalize ? normalizeText : (text) => text);
+  }
+  if (typeof pattern === 'string') {
+    const prepare = normalize ? normalizeText : (text: string) => text.normalize('NFC');
+    const needle = prepare(pattern);
+    if (needle === '') return undefined;
+    return sayTest(pattern, new RegExp(escapeRegExp(needle), 'g'), prepare);
+  }
+  const words = normalizeText(pattern.words);
+  if (words === '') return undefined;
+  const regExp = new RegExp(`(?<!${WORD_CHAR})${escapeRegExp(words)}(?!${WORD_CHAR})`, 'giu');
+  return sayTest(pattern, regExp, normalizeText);
+}
 
+/** Run a global regular expression on the text prepared for its kind of pattern. */
+function sayTest(pattern: SayPattern, regExp: RegExp, prepare: (text: string) => string): SayTest {
   const find = (text: string, from: number): SaidAt | undefined => {
     regExp.lastIndex = from;
     const match = regExp.exec(prepare(text));
@@ -76,23 +93,6 @@ export function compileSay(pattern: SayPattern, normalize: boolean): SayTest | u
     },
     find,
   };
-}
-
-/** `pattern` as one global regular expression; `undefined` when it is empty. */
-function sayRegExp(pattern: SayPattern, normalize: boolean): RegExp | undefined {
-  if (pattern instanceof RegExp) {
-    let flags = pattern.flags.replace(/[gy]/g, '') + 'g';
-    if (normalize && !flags.includes('i')) flags += 'i';
-    return new RegExp(pattern.source, flags);
-  }
-  if (typeof pattern === 'string') {
-    const needle = normalize ? normalizeText(pattern) : pattern;
-    return needle === '' ? undefined : new RegExp(escapeRegExp(needle), 'g');
-  }
-  const words = pattern.words.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return undefined;
-  const body = words.map(escapeRegExp).join('\\s+');
-  return new RegExp(`(?<!${WORD_CHAR})${body}(?!${WORD_CHAR})`, 'giu');
 }
 
 /** A stop's or matcher's patterns as tests, case and extra whitespace ignored. */

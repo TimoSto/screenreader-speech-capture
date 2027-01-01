@@ -43,6 +43,11 @@ describe('toMatcher', () => {
     },
   );
 
+  it('waits for canonically equivalent strings and whole words by default', () => {
+    expect(toMatcher('Größe')(entry('Gro\u0308ße'))).toBe(true);
+    expect(toMatcher({ words: 'İstanbul' })(entry('İstanbul, button'))).toBe(true);
+  });
+
   it('rejects no words, and an object that is no pattern', () => {
     expect(() => toMatcher({ words: ' ' })).toThrow('must not be empty');
     for (const bad of [{ word: 'Save' }, { words: 1 }, ['Save'], null]) {

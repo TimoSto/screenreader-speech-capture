@@ -69,6 +69,8 @@ removed Playwright MCP: \`mcp\` is gone from the status, the config and the targ
 config file can't be used or written (an exception). 1.42 reads a \`since\` above every \`seq\` from
 the start in \`GET /speech\` and \`GET /speech/wait\`, as the stream does (an exception).
 1.43 added \`buffer.headSeq\` to \`GET /status\` so a client can start after cleared speech.
+1.44 compares \`contains\` in Unicode NFC in \`GET /speech/wait\` and applies NFC to the input
+of a regular expression with \`normalize=1\`.
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
 another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -244,7 +246,8 @@ request).
         {
           name: 'contains',
           in: 'query',
-          description: 'Substring to look for.',
+          description:
+            'Substring to look for. Both texts are compared in Unicode NFC (since API 1.44).',
           schema: {
             type: 'string',
             minLength: 1,
@@ -265,7 +268,8 @@ request).
         {
           name: 'normalize',
           in: 'query',
-          description: 'Ignore case and extra whitespace.',
+          description:
+            'Ignore case and extra whitespace. Regular expressions then run on lowercased text in Unicode NFC (since API 1.44) with whitespace collapsed and trimmed. The pattern and the returned entry are unchanged.',
           schema: {
             type: 'string',
             enum: ['1', 'true', '0', 'false'],

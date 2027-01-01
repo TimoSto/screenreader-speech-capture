@@ -15,6 +15,23 @@ describe('createTextTest', () => {
     expect(createTextTest('SUBMIT,   Button ', true)?.('Form submit,\tbutton')).toBe(true);
   });
 
+  it.each([false, true])(
+    'matches both Unicode spellings of a substring (normalize: %s)',
+    (normalize) => {
+      expect(createTextTest('Größe', normalize)?.('Gro\u0308ße')).toBe(true);
+      expect(createTextTest('Gro\u0308ße', normalize)?.('Größe')).toBe(true);
+      expect(createTextTest('Große', normalize)?.('Größe')).toBe(false);
+      expect(createTextTest('Gro', normalize)?.('Gro\u0308ße')).toBe(false);
+      expect(createTextTest('größe  ändern', normalize)?.('Gro\u0308ße ändern')).toBe(normalize);
+    },
+  );
+
+  it('only prepares the input of a regular expression when asked', () => {
+    expect(createTextTest(/o\u0308/, false)?.('o\u0308')).toBe(true);
+    expect(createTextTest(/ö/, true)?.('O\u0308')).toBe(true);
+    expect(createTextTest(/o\u0308/, true)?.('ö')).toBe(false);
+  });
+
   it('a regex keeps its flags, drops g/y state, and gets i with normalize', () => {
     const global = createTextTest(/button/gy, false);
     expect(global?.('button')).toBe(true);

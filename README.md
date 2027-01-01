@@ -305,7 +305,7 @@ On the machine that runs the tests:
    It prints the bridge's state once its first start is done:
 
    ```text
-   bridge     1.0.0 (API 1.43), ready
+   bridge     1.0.0 (API 1.44), ready
    tcp        127.0.0.1:4449 listening, 1 voice connection, windows-1252, last speech 2026-12-02T09:14:03.120Z
    buffer     4 of 10000 entries (seq 1796235127159-1796235127162)
    session    none current, 0 in the buffer

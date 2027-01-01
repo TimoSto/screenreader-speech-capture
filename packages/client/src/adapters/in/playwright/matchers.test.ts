@@ -48,6 +48,21 @@ describe('speech matchers in expect', () => {
     );
   });
 
+  it('counts equivalent spellings and finds the next word after a change in length', () => {
+    const recording = said('Gro\u0308ße İstanbul Größe');
+    speechExpect(recording).toSay('Gro\u0308ße', { times: 2 });
+    speechExpect(recording).toSayInOrder([{ words: 'Größe' }, { words: 'İstanbul' }, 'Größe']);
+  });
+
+  it('fails .not even when the spellings differ or a letter lowercases to two characters', () => {
+    const recording = said('İstanbul Größe');
+    for (const pattern of [{ words: 'İstanbul' }, 'Gro\u0308ße', { words: 'Gro\u0308ße' }]) {
+      expect(failure(() => speechExpect(recording).not.toSay(pattern))).toContain(
+        'expect(said).not.toSay',
+      );
+    }
+  });
+
   it('name the keys and how long the recording waited', () => {
     const recording = said();
     rememberSaid(recording, `pressed ${describeKeys('Tab')}`, undefined);
