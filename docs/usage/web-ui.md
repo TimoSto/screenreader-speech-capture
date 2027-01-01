@@ -1,13 +1,18 @@
 # Web UI
 
-The web UI served by the bridge, for people watching, driving and configuring it.
+The web UI served by the bridge, for people watching what the screen reader says and configuring the bridge.
 
-> **Partly implemented.** Working today: the status chips, the [context pane](#context-pane) (sessions), the [live log](#live-log) with
-> markers, clear and delete, the wipe of all speech, on the [Settings](#settings) page the color theme, the TCP port, the
-> text encoding, the speech buffer size, the Playwright server and its version and the
-> log level, and the [Setup](#setup) page.
-> The rest of this page is design for [later](../ROADMAP.md#later) and marked *(planned)*: the status panel, the actions panel and the
-> service state on the Settings page.
+What you can do with it today:
+
+- **[Monitor](#live-log):** read the speech live, with markers for keys and clicks, in
+  [sessions](#context-pane) you start, end and look at again; clear or delete what was recorded
+- **[Settings](#settings):** the color theme, the TCP port, the text encoding, the speech buffer size, the
+  Playwright server and its version, and the log level
+- **[Setup](#setup):** the status of the setup, a speech test and the setup instructions
+
+> **Partly implemented.** What is marked *(planned)* on this page is design for
+> [later](../ROADMAP.md#later): the status panel, the [actions panel](#actions) and the service state on the
+> Settings page, among others.
 
 The bridge serves the web UI at `http://<vm>:5151/ui/` (`/` leads there), with three pages:
 **Monitor** (`/ui/`), **Settings** (`/ui/settings`) and **Setup** (`/ui/setup`). It is for
@@ -178,31 +183,6 @@ A log shows a dashed **gap row** ("Entries missing here") where the bridge repor
 `truncated`: entries dropped from a full buffer, or lost to a bridge restart while the
 connection was down. It stands above the first row when the log's first entries are gone. The rows
 above it stay; the ones the bridge no longer has are not shown.
-
-## Actions
-
-*(planned, [Later](../ROADMAP.md#later))*
-
-The actions panel sends [native input](native-input.md) through the bridge, the same as
-`press` and `click` in the CLI. It shows the reason when the bridge answers `INPUT_DISABLED`.
-
-- **Keys:** a field for one chord (`Insert+T`) or a sequence separated by spaces (`h h Insert+Down`),
-  with the delay between keys (`delayMs`). Sent with `POST /api/v1/input/keys`. Invalid key names
-  are shown next to the field (`INVALID_REQUEST`, `details.field`).
-- **Presets:** buttons for common screen reader commands: read title (`Insert+T`), next heading
-  (`h`), next link (`k`), elements list (`Insert+F7`), say all (`Insert+Down`). The labels name the NVDA / JAWS command, not only the keys.
-- **Click:** x / y in physical screen pixels and the button, sent with `POST /api/v1/input/click`.
-  This makes a window the foreground window. The UI can't find the browser window under test by
-  itself; tests use the client's `setFocus(page)` for that.
-- **Send after n seconds** (0–10 s, default 0): sends the input later, with a countdown.
-- The bridge [marks every input](native-input.md#markers-in-the-speech-log), so the log shows where
-  its speech starts.
-- The last few actions are listed and can be sent again.
-
-> Native input goes to the **foreground window** of the VM. If the UI is open in a browser *on the
-> VM*, clicking a button makes the UI that window, and the keys go to the UI. So use the actions
-> panel from your own machine. On the VM, use **send after n seconds** and switch to the window
-> under test in the meantime.
 
 ## Settings
 
@@ -390,3 +370,28 @@ What this means for you, including the known limitations, is in the
   says its label and help, but not its character counter (`0 / 1000`), which is only for the eye.
 - Best practice: open the UI from your own machine, not in the VM's desktop session, so it doesn't
   steal focus from the browser under test (see the note under [Actions](#actions)).
+
+## Actions
+
+*(planned, [Later](../ROADMAP.md#later))*
+
+The actions panel sends [native input](native-input.md) through the bridge, the same as
+`press` and `click` in the CLI. It shows the reason when the bridge answers `INPUT_DISABLED`.
+
+- **Keys:** a field for one chord (`Insert+T`) or a sequence separated by spaces (`h h Insert+Down`),
+  with the delay between keys (`delayMs`). Sent with `POST /api/v1/input/keys`. Invalid key names
+  are shown next to the field (`INVALID_REQUEST`, `details.field`).
+- **Presets:** buttons for common screen reader commands: read title (`Insert+T`), next heading
+  (`h`), next link (`k`), elements list (`Insert+F7`), say all (`Insert+Down`). The labels name the NVDA / JAWS command, not only the keys.
+- **Click:** x / y in physical screen pixels and the button, sent with `POST /api/v1/input/click`.
+  This makes a window the foreground window. The UI can't find the browser window under test by
+  itself; tests use the client's `setFocus(page)` for that.
+- **Send after n seconds** (0–10 s, default 0): sends the input later, with a countdown.
+- The bridge [marks every input](native-input.md#markers-in-the-speech-log), so the log shows where
+  its speech starts.
+- The last few actions are listed and can be sent again.
+
+> Native input goes to the **foreground window** of the VM. If the UI is open in a browser *on the
+> VM*, clicking a button makes the UI that window, and the keys go to the UI. So use the actions
+> panel from your own machine. On the VM, use **send after n seconds** and switch to the window
+> under test in the meantime.

@@ -6,6 +6,17 @@ announcements: by hand in a web UI, in automated Playwright tests, or in audits 
 
 It is not a screen reader and doesn't change your pages. It needs a Windows machine with NVDA or JAWS.
 
+**At a glance**
+
+- **Purpose:** manual and automated accessibility testing of websites with NVDA and JAWS
+- **Scope:** a component or a single page, also behind a sign-in
+- **Standards:** evidence for [success criteria of WCAG 2.1 and 2.2](docs/usage/wcag.md); a person decides
+  whether they are met
+- **Runs on:** Windows; the test client on any OS with Node.js
+- **License:** free and open source ([MIT](LICENSE))
+- **More:** [Releases](https://github.com/TimoSto/screenreader-speech-capture/releases),
+  [Accessibility statement](ACCESSIBILITY.md), [Limitations](docs/usage/limitations.md)
+
 ![The web UI's Monitor page: a session named checkout form with four captured phrases and their times, such as “heading, level 1, Checkout” and “Name, edit, blank”](docs/usage/images/web-ui-monitor.png)
 
 ## Why
@@ -13,39 +24,6 @@ It is not a screen reader and doesn't change your pages. It needs a Windows mach
 Rule checkers such as axe find accessibility violations in the rendered page, and Playwright's
 accessibility snapshots show the roles, names and states it computes from the DOM. Neither runs a
 screen reader. This project records the text NVDA or JAWS sends to its voice while a page is used.
-
-An example capture looks like this:
-
-```json
-{
-  "entries": [
-    ...
-    {
-      "seq": 1797613622194,
-      "kind": "speech",
-      "text": "heading  level 2  Sessions  ",
-      "receivedAt": "2026-12-18T17:11:48.798Z",
-      "source": "tcp",
-      "voice": "sscEnglish",
-      "connectionId": 2,
-      "sessionId": 1797613621689,
-      "level": "info"
-    },
-    {
-      "seq": 1797613622195,
-      "kind": "speech",
-      "text": "clickable  button  Clear all speech  ",
-      "receivedAt": "2026-12-18T17:11:48.830Z",
-      "source": "tcp",
-      "voice": "sscEnglish",
-      "connectionId": 2,
-      "sessionId": 1797613621689,
-      "level": "info"
-    },
-    ...
-  ]
-}
-```
 
 ### What it adds to axe and other checkers
 
@@ -124,8 +102,8 @@ criteria such as contrast. The full list, with what the speech shows for each:
 
 | | For | What you do |
 |---|---|---|
-| **[Playwright tests](#playwright-tests)** | Regression tests, CI | Check the speech with a fixture: `screenReader.speech.record(() => button.focus())` |
 | **[Web UI](#web-ui)** | Trying a page by hand, watching a run | Use a page on the Windows machine and read what the screen reader says, live |
+| **[Playwright tests](#playwright-tests)** | Regression tests, CI | Check the speech with a fixture: `screenReader.speech.record(() => button.focus())` |
 | **[AI agents](#ai-agents)** | Audits, exploring a page, writing tests | Ask Claude Code: its skills operate the page with NVDA or JAWS and report what was announced |
 
 All three need the [Windows VM set up](#set-up-the-windows-vm) first. They use the same bridge, so you
@@ -286,8 +264,31 @@ on with preparing the VM.
 Something different? The [VM setup](docs/usage/vm-setup.md) has the details and
 [Troubleshooting](docs/usage/troubleshooting.md) the common problems.
 
-Once the VM is all setup, go on with [Playwright tests](#playwright-tests), the [web UI](#web-ui) or
+Once the VM is all setup, go on with the [web UI](#web-ui), [Playwright tests](#playwright-tests) or
 [AI agents](#ai-agents).
+
+### Web UI
+
+Nothing to install: the bridge serves it at `http://<vm-ip>:5151/ui/`. Best open it on your own machine:
+on the VM (<http://localhost:5151/ui/>) it works too, but there the screen reader also reads the UI, and
+that is recorded.
+
+**To try a page by hand:**
+
+1. In the **Sessions** pane, select the play button (**Start a session**), enter a name and select
+   **Start**, so this try has a log of its own.
+2. On the VM, open your page in a browser and use it with the keyboard. Each phrase the screen reader
+   speaks appears in the log, with its time.
+3. End the session with the same button.
+
+**To watch a test or an agent**, just open the page. Tests with the fixture and audits by the agent
+skills start a session of their own, and the page follows it. Don't start a session meanwhile: that
+[ends theirs](docs/usage/speech-capture.md#sessions).
+
+![The web UI's Monitor page following a Playwright test: the log shows each key press as a marker, followed by what the screen reader said. After “keys: Enter” on the “Place order” button come “alert Enter your email address” and the email field with that error. The pane beside it lists this session and two earlier tests.](docs/usage/images/web-ui-test-monitor.png)
+
+Search, export and sending keys from the UI are planned ([Later](docs/ROADMAP.md#later)).
+More: [Web UI](docs/usage/web-ui.md).
 
 ### Playwright tests
 
@@ -305,7 +306,7 @@ On the machine that runs the tests:
    It prints the bridge's state once its first start is done:
 
    ```text
-   bridge     1.0.0 (API 1.44), ready
+   bridge     <version> (API 1.44), ready
    tcp        127.0.0.1:4449 listening, 1 voice connection, windows-1252, last speech 2026-12-02T09:14:03.120Z
    buffer     4 of 10000 entries (seq 1796235127159-1796235127162)
    session    none current, 0 in the buffer
@@ -378,29 +379,6 @@ Next: [Setting up a test project](docs/usage/client.md#setting-up-a-test-project
 [example tests](examples/playwright). To watch the speech live in a terminal:
 `npx @screenreader-speech-capture/client tail --since 0`.
 
-### Web UI
-
-Nothing to install: the bridge serves it at `http://<vm-ip>:5151/ui/`. Best open it on your own machine:
-on the VM (<http://localhost:5151/ui/>) it works too, but there the screen reader also reads the UI, and
-that is recorded.
-
-**To watch a test or an agent**, just open the page. Tests with the fixture and audits by the agent
-skills start a session of their own, and the page follows it. Don't start a session meanwhile: that
-[ends theirs](docs/usage/speech-capture.md#sessions).
-
-![The web UI's Monitor page following a Playwright test: the log shows each key press as a marker, followed by what the screen reader said. After “keys: Enter” on the “Place order” button come “alert Enter your email address” and the email field with that error. The pane beside it lists this session and two earlier tests.](docs/usage/images/web-ui-test-monitor.png)
-
-**To try a page by hand:**
-
-1. In the **Sessions** pane, select the play button (**Start a session**), enter a name and select
-   **Start**, so this try has a log of its own.
-2. On the VM, open your page in a browser and use it with the keyboard. Each phrase the screen reader
-   speaks appears in the log, with its time.
-3. End the session with the same button.
-
-Search, export and sending keys from the UI are planned ([Later](docs/ROADMAP.md#later)).
-More: [Web UI](docs/usage/web-ui.md).
-
 ### AI agents
 
 With [Claude Code](https://claude.com/claude-code), on the machine it runs on. Everything installs
@@ -470,9 +448,9 @@ with sequence diagrams of the main flows.
 Start with the [VM setup](docs/usage/vm-setup.md) (socket voice, NVDA / JAWS, running the bridge), then
 read on for your way:
 
+- **Web UI:** [Web UI](docs/usage/web-ui.md) (sessions, live log, settings)
 - **Playwright tests:** [Test client](docs/usage/client.md) (test project, cursor, fixture), then
   [Writing robust tests](docs/usage/writing-tests.md) (page load, browse and focus mode, assertions)
-- **Web UI:** [Web UI](docs/usage/web-ui.md) (sessions, live log, settings)
 - **AI agents:** [Agents](docs/usage/agents.md) (setup, agent loop, skills), then
   [App dossiers](docs/usage/dossiers.md) (what the skills know about your app)
 
