@@ -245,7 +245,7 @@ reports `no-speech` if none came
 ([Waiting for speech that comes late](../client-api.md#waiting-for-speech-that-comes-late)).
 `record(fn)` notes the newest `seq`, runs `fn` and follows the stream from the noted `seq`
 (up to `firstWithin` ms for the first speech, then `quietFor` ms of silence), keeping every entry it
-receives. Before the last read it asks for the highest `seq` handed out: a `seq` that never came was
+receives. Before each read that confirms the silence it asks for the highest `seq` handed out: a `seq` that never came was
 cleared or dropped, and the recording is `truncated`. Both end with a read of the buffer that confirms the silence: if it finds speech, they go
 on following; if it fails, they reject. Details: [Functions](../client-api.md#functions),
 [Before a wait says no](../client-api.md#before-a-wait-says-no).

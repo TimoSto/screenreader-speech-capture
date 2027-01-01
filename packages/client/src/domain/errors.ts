@@ -9,8 +9,8 @@ export const SEEN_IN_MESSAGE = 20;
 
 /**
  * A wait ended without a match. `entries` holds the speech seen while waiting, oldest first.
- * `truncated`: some of the speech it should have looked at is gone (a full buffer, a restart), so
- * the match may have been among it. `reason` is the message without the
+ * `truncated`: some of the speech it should have looked at is gone (a full buffer, a restart, for
+ * `record` also a clear), so the match may have been among it. `reason` is the message without the
  * speech; `message` lists the last {@link SEEN_IN_MESSAGE} entries too, so a test report shows
  * what was said instead.
  */

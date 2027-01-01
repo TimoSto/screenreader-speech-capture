@@ -169,8 +169,8 @@ export interface Recording<T> {
   /** The texts of `entries` joined with a space, for assertions. Empty: nothing was said. */
   text: string;
   /**
-   * Some of that speech was lost before it could be read, because the bridge restarted or its
-   * buffer was full (raise `buffer.maxEntries`): `entries` is incomplete.
+   * Some of that speech was lost before the client received it, because the bridge restarted, the
+   * speech was cleared or the buffer was full (raise `buffer.maxEntries`): `entries` is incomplete.
    */
   truncated: boolean;
 }

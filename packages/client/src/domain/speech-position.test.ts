@@ -64,9 +64,9 @@ describe('SeqTrail', () => {
 
   it('has a gap when the newest entries never came', () => {
     const t = trail(6);
-    t.reaches(6);
+    t.expectUpTo(6);
     expect(t.gap).toBe(false);
-    t.reaches(7);
+    t.expectUpTo(7);
     expect(t.gap).toBe(true);
   });
 });

@@ -63,7 +63,7 @@ export class SeqTrail {
   }
 
   /** Everything up to `headSeq` was handed out before the latest read, so it should have come. */
-  reaches(headSeq: number): void {
+  expectUpTo(headSeq: number): void {
     if (headSeq > this.#last) this.#gap = true;
   }
 }

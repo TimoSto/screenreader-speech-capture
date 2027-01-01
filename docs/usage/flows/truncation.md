@@ -115,7 +115,8 @@ sequenceDiagram
 ## record() with a gap
 
 `record(fn)` doesn't throw: it returns what is left with `truncated: true`, so the test decides.
-The fixture's matchers [fail where the gap matters](../client.md#asserting-what-was-said).
+The fixture's matchers [fail where the gap matters](../client.md#asserting-what-was-said). Speech
+cleared while `fn` runs has the same result.
 
 Details: [Functions](../client-api.md#functions).
 

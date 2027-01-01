@@ -903,6 +903,36 @@ describe('record while the speech is cleared', () => {
     expect(recording.truncated).toBe(false);
   });
 
+  it('is complete when speech comes between the status and the read that confirm the silence', async () => {
+    const { api, sr } = setup();
+    api.speak('before');
+    const status = api.status.bind(api);
+    let asked = 0;
+    api.status = async (call) => {
+      const answer = await status(call);
+      // The first call reads where the recording starts.
+      if (++asked === 2) {
+        api.speak('late');
+        await api.mark('m');
+      }
+      return answer;
+    };
+    const recording = await sr.record(() => undefined);
+    expect(texts(recording.entries)).toEqual(['late']);
+    expect(recording.truncated).toBe(false);
+  });
+
+  it('claims no gap on a bridge that does not tell the highest seq', async () => {
+    const { api, clock, sr } = setup();
+    omitHeadSeq(api);
+    api.speak('a', 'b');
+    await api.clear();
+    clock.at(50, () => api.speak('c'));
+    const recording = await sr.record(() => undefined);
+    expect(texts(recording.entries)).toEqual(['c']);
+    expect(recording.truncated).toBe(false);
+  });
+
   it('holds more than the error history of a wait', async () => {
     const { api, clock, sr } = setup();
     clock.at(1, () => api.speak(...Array.from({ length: 1500 }, (_, i) => `line ${i}`)));

@@ -220,7 +220,7 @@ export class SpeechWaitService implements SpeechWaits {
       if (whole) ({ headSeq } = (await this.#deps.api.status({ signal })).buffer);
       const page = await this.#deps.reader.fetchSince(trail.last, { signal });
       for (const { seq } of page.entries) trail.add(seq);
-      if (headSeq !== undefined) trail.reaches(headSeq);
+      if (headSeq !== undefined) trail.expectUpTo(headSeq);
       truncated ||= page.truncated;
       wentBack ||= answersFromAnotherRun(since, page.entries);
       const missed = page.entries.filter(isSpeech);
