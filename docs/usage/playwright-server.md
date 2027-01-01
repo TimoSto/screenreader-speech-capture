@@ -78,6 +78,25 @@ the test machine:
 
 An app on the public internet or in a network the VM reaches needs neither.
 
+### When a client vanishes
+
+The browser closes when its client disconnects. A client that sleeps, loses power or drops off the
+network doesn't say so, so the bridge checks idle connections (TCP keep-alive). If the client doesn't
+answer for about 90 seconds, the bridge ends the connection, and Playwright closes the browser. With
+Node.js older than 24.19 on the VM it takes about 40 seconds.
+
+- **A client that only waits is safe**, for example at a breakpoint or while an agent thinks: its
+  operating system answers.
+- **A laptop that sleeps longer loses its browser**, with the pages and sign-ins in it. Connect again
+  to get a new one.
+- **It can take longer** if the connection broke while the bridge was sending data: then the VM's
+  operating system decides when to give up, on Linux after about 15 minutes.
+- **Behind an SSH tunnel or a proxy** it may go unnoticed: the bridge only sees whether that one
+  answers.
+
+Until then the old window stays open, and a [focus](native-input.md#bringing-the-browser-to-the-front)
+without a title can pick it.
+
 ### Version
 
 Playwright's server only accepts a client with the same **major and minor** version

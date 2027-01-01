@@ -72,6 +72,14 @@ const CLOSE_GRACE_MS = 1000;
 const SSE_MAX_BUFFERED_BYTES = 1024 * 1024;
 
 /**
+ * When a WebSocket client counts as gone although it never closed its connection (asleep, no power,
+ * no network): about 90 s after its last packet
+ * (docs/usage/playwright-server.md#when-a-client-vanishes). Patient, because a client given up by
+ * mistake loses its browser. One that only waits is safe: its operating system answers the probes.
+ */
+const TUNNEL_KEEP_ALIVE = { idleMs: 30_000, intervalMs: 10_000, probes: 6 };
+
+/**
  * Only a WebSocket handshake is an upgrade for the bridge. A client may ask for any other protocol
  * (`h2c`) and gets the normal answer (RFC 9110 §7.8: a server may ignore the header).
  */
@@ -129,6 +137,10 @@ export class HttpServer {
       // A socket that went through this listener is no longer one of the server's HTTP
       // connections (`closeAllConnections` skips it). Track it so `stop()` can destroy it.
       this.#upgradeSockets.add(socket);
+      // Separate arguments: Node before 24.19 doesn't know the options object, and ignores the last
+      // two (10 probes, one a second). The `net.Server` option `keepAlive` has no interval either.
+      const { idleMs, intervalMs, probes } = TUNNEL_KEEP_ALIVE;
+      req.socket.setKeepAlive(true, idleMs, intervalMs, probes);
       socket.once('close', () => this.#upgradeSockets.delete(socket));
       this.#upgrade(req, socket, head);
     });

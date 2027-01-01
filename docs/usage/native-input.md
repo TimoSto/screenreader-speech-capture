@@ -244,8 +244,8 @@ What was sent stays sent. The bridge logs what it left out:
 the same way and answers `503`.
 
 The bridge only knows what the connection tells it. It doesn't notice a client that loses the
-network without closing the connection, or a proxy that keeps it open. Older bridges send
-everything.
+network without closing the connection, or a proxy that keeps it open. (For Playwright connections
+it [does after a while](playwright-server.md#when-a-client-vanishes).) Older bridges send everything.
 
 So after a request without a successful answer, part of the input may have arrived: check what
 happened before sending it again. How long the client waits, and what it reports, is in

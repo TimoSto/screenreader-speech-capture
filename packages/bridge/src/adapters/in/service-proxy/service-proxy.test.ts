@@ -144,7 +144,11 @@ describe('ServiceProxy.upgrade', () => {
     route.upgrade(req, client, Buffer.alloc(0), new URL('http://x/pw'), fail);
   }
 
-  it('closes the upstream connection when the client leaves', async () => {
+  it.each([
+    ['leaves', undefined],
+    // How TCP keep-alive ends the connection of a client that lost its network.
+    ['vanishes', new Error('read ETIMEDOUT')],
+  ])('closes the upstream connection when the client %s', async (_how, error) => {
     const accepted: net.Socket[] = [];
     let handshake = '';
     const port = await listening(
@@ -160,7 +164,7 @@ describe('ServiceProxy.upgrade', () => {
     // The tunnel is up once the service has the proxy's upgrade request.
     await vi.waitFor(() => expect(handshake).toContain('\r\n\r\n'));
 
-    client.destroy();
+    client.destroy(error);
 
     await vi.waitFor(() => expect(accepted[0]?.destroyed).toBe(true));
   });
