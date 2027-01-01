@@ -10,7 +10,7 @@ browser, the screen reader or the setup ([Limitations](limitations.md)).
 
 | Success criterion | What the speech can show | What to check besides |
 |---|---|---|
-| 1.1.1 Non-text Content (A) | An image or icon control has no text alternative, or a file name is read instead | Whether the text fits the image; whether a silent image is really decorative |
+| 1.1.1 Non-text Content (A) | An image or icon control has no text alternative or the wrong one, or a file name is read instead | Whether the text fits the image; whether a silent image is really decorative |
 | 1.3.1 Info and Relationships (A) | Headings, lists, tables, landmarks or required fields aren't announced as such | Which relationships the page shows visually |
 | 1.3.2 Meaningful Sequence (A) | The order in which the page is read | Whether the order changes the meaning |
 | 2.1.1 Keyboard (A) | Which controls the keys reached and what was said on activating them | Every other function of the page; use without a screen reader |
