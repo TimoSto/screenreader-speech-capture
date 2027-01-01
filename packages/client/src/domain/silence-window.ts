@@ -98,7 +98,7 @@ export interface SettledSilence {
   spoken: boolean;
   /** Some speech after `from` is gone (a full buffer, a scoped clear, a restart). */
   truncated: boolean;
-  /** The last speech seen, oldest first. */
+  /** The last speech seen, oldest first; for a recording, all of it. */
   seen: SpeechEntry[];
 }
 

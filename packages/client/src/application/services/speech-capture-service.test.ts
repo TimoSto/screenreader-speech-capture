@@ -766,16 +766,15 @@ describe('record', () => {
     expect(sr.cursor()).toBe(0);
   });
 
-  /** Says `text` once, when the buffer is read from `since`: after the silence was confirmed. */
-  const speakOnReadFrom = (api: FakeBridgeApi, since: number, text: string) => {
+  /** Says `text` once, right after the first read of the buffer: after the silence was confirmed. */
+  const speakAfterFirstRead = (api: FakeBridgeApi, text: string) => {
     const list = api.listPage.bind(api);
     let said = false;
-    api.listPage = (query) => {
-      if (query.since === since && !said) {
-        said = true;
-        api.speak(text);
-      }
-      return list(query);
+    api.listPage = async (query) => {
+      const page = await list(query);
+      if (!said) api.speak(text);
+      said = true;
+      return page;
     };
   };
 
@@ -783,9 +782,9 @@ describe('record', () => {
     const { api, clock, sr } = setup();
     api.speak('before');
     // A tick at 1 ms lets the feed hand over 'during' first (see 'counts speech while fn ran'), so
-    // the silence is confirmed by a read from seq 2, and only the recording reads from its start.
+    // the first read of the buffer confirms the silence.
     clock.at(1, () => undefined);
-    speakOnReadFrom(api, 1, 'late');
+    speakAfterFirstRead(api, 'late');
     const recording = await sr.record(() => api.speak('during'));
     expect(texts(recording.entries)).toEqual(['during']);
     expect(recording.text).toBe('during');
@@ -797,7 +796,7 @@ describe('record', () => {
     const { api, clock, sr } = setup();
     api.speak('before');
     for (let t = 100; t <= 1000; t += 100) clock.at(t, () => api.speak(`tick ${t}`));
-    speakOnReadFrom(api, 1, 'late');
+    speakAfterFirstRead(api, 'late');
     const error = await sr
       .record(() => api.speak('during'), { quietFor: 300, timeout: 1000 })
       .catch((e: unknown) => e);
@@ -805,6 +804,140 @@ describe('record', () => {
     const recorded = texts((error as SpeechTimeoutError).entries);
     expect(recorded.at(-1)).toBe('tick 1000');
     expect(recorded).not.toContain('late');
+  });
+});
+
+describe('record while the speech is cleared', () => {
+  it.each([[undefined], ['none' as const]])(
+    'keeps what it received (session: %s)',
+    async (session) => {
+      const { api, clock, sr } = setup();
+      api.speak('before');
+      clock.at(100, () => api.speak('one'));
+      clock.at(200, () => void api.clear(session));
+      clock.at(300, () => api.speak('two'));
+      clock.at(400, () => void api.clear(session));
+      const recording = await sr.record(() => undefined);
+      expect(texts(recording.entries)).toEqual(['one', 'two']);
+      expect(recording.truncated).toBe(false);
+      expect(clock.now()).toBe(800);
+      expect(sr.cursor()).toBe(3);
+    },
+  );
+
+  it('keeps what it received in the error when the speech does not pause', async () => {
+    const { api, clock, sr } = setup();
+    for (let t = 100; t <= 1000; t += 100) clock.at(t, () => api.speak(`tick ${t}`));
+    clock.at(550, () => void api.clear());
+    const error = await sr
+      .record(() => undefined, { quietFor: 300, timeout: 1000 })
+      .catch((e: unknown) => e);
+    expect(error).toMatchObject({ truncated: false });
+    expect(texts((error as SpeechTimeoutError).entries)[0]).toBe('tick 100');
+  });
+
+  it('is complete when the buffer drops speech it has received', async () => {
+    const { api, clock, sr } = setup();
+    clock.at(100, () => api.speak('one', 'two'));
+    clock.at(200, () => api.dropOldest(2));
+    const recording = await sr.record(() => undefined);
+    expect(texts(recording.entries)).toEqual(['one', 'two']);
+    expect(recording.truncated).toBe(false);
+  });
+
+  it('keeps what it received before a restart, and says that some may be missing', async () => {
+    const { api, clock, sr } = setup();
+    clock.at(100, () => api.speak('old run'));
+    clock.at(200, () => {
+      api.restart();
+      api.speak('new run');
+    });
+    const recording = await sr.record(() => undefined);
+    expect(texts(recording.entries)).toEqual(['old run', 'new run']);
+    expect(recording.truncated).toBe(true);
+  });
+
+  it('repeats nothing after the live feed reconnected', async () => {
+    const { api, clock, sr } = setup();
+    clock.at(100, () => api.speak('one'));
+    clock.at(200, () => {
+      api.dropStreams(new Error('network'));
+      api.speak('two');
+    });
+    const recording = await sr.record(() => undefined, { quietFor: 1000 });
+    expect(texts(recording.entries)).toEqual(['one', 'two']);
+    expect(recording.truncated).toBe(false);
+  });
+
+  it.each<[string, (api: FakeBridgeApi, clock: FakeClock) => unknown, string[]]>([
+    ['nothing follows', (api) => (api.speak('lost'), api.clear()), []],
+    ['a scoped clear', (api) => (api.speak('lost'), api.clear('none')), []],
+    [
+      'speech follows',
+      async (api, clock) => {
+        api.speak('lost');
+        await api.clear();
+        clock.at(50, () => api.speak('kept'));
+      },
+      ['kept'],
+    ],
+  ])('says that speech cleared while fn ran is missing: %s', async (_name, fn, kept) => {
+    const { api, clock, sr } = setup();
+    api.speak('before');
+    const recording = await sr.record(async () => void (await fn(api, clock)));
+    expect(texts(recording.entries)).toEqual(kept);
+    expect(recording.truncated).toBe(true);
+  });
+
+  it.each<[string, (api: FakeBridgeApi) => unknown]>([
+    ['a clear before anything was said', (api) => api.clear()],
+    ['markers', (api) => api.mark('one').then(() => api.mark('two'))],
+  ])('is complete after %s', async (_name, fn) => {
+    const { api, clock, sr } = setup();
+    api.speak('before');
+    const recording = await sr.record(async () => {
+      await fn(api);
+      clock.at(50, () => api.speak('said'));
+    });
+    expect(texts(recording.entries)).toEqual(['said']);
+    expect(recording.truncated).toBe(false);
+  });
+
+  it('is complete when speech comes between the status and the read that confirm the silence', async () => {
+    const { api, sr } = setup();
+    api.speak('before');
+    const status = api.status.bind(api);
+    let asked = 0;
+    api.status = async (call) => {
+      const answer = await status(call);
+      // The first call reads where the recording starts.
+      if (++asked === 2) {
+        api.speak('late');
+        await api.mark('m');
+      }
+      return answer;
+    };
+    const recording = await sr.record(() => undefined);
+    expect(texts(recording.entries)).toEqual(['late']);
+    expect(recording.truncated).toBe(false);
+  });
+
+  it('claims no gap on a bridge that does not tell the highest seq', async () => {
+    const { api, clock, sr } = setup();
+    omitHeadSeq(api);
+    api.speak('a', 'b');
+    await api.clear();
+    clock.at(50, () => api.speak('c'));
+    const recording = await sr.record(() => undefined);
+    expect(texts(recording.entries)).toEqual(['c']);
+    expect(recording.truncated).toBe(false);
+  });
+
+  it('holds more than the error history of a wait', async () => {
+    const { api, clock, sr } = setup();
+    clock.at(1, () => api.speak(...Array.from({ length: 1500 }, (_, i) => `line ${i}`)));
+    const recording = await sr.record(() => undefined);
+    expect(recording.entries).toHaveLength(1500);
   });
 });
 

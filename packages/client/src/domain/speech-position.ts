@@ -34,3 +34,36 @@ export function isOtherRun({ seq, run }: SpeechPosition, startedAt: string): boo
  */
 export const answersFromAnotherRun = (since: number, entries: readonly { seq: number }[]) =>
   entries.some((entry) => entry.seq <= since);
+
+/**
+ * Follows the `seq`s received after a position. A bridge hands them out without holes, so a missing
+ * one was cleared or dropped before it was received. That may have been a marker: nothing tells.
+ */
+export class SeqTrail {
+  #last: number;
+  #gap = false;
+
+  constructor(since: number) {
+    this.#last = since;
+  }
+
+  /** The `seq` received last, or the position it started at. */
+  get last(): number {
+    return this.#last;
+  }
+
+  /** Whether an entry was handed out that never came. */
+  get gap(): boolean {
+    return this.#gap;
+  }
+
+  add(seq: number): void {
+    if (seq !== this.#last + 1) this.#gap = true;
+    this.#last = seq;
+  }
+
+  /** Everything up to `headSeq` was handed out before the latest read, so it should have come. */
+  expectUpTo(headSeq: number): void {
+    if (headSeq > this.#last) this.#gap = true;
+  }
+}

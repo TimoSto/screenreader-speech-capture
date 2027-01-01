@@ -115,22 +115,24 @@ sequenceDiagram
 ## record() with a gap
 
 `record(fn)` doesn't throw: it returns what is left with `truncated: true`, so the test decides.
-The fixture's matchers [fail where the gap matters](../client.md#asserting-what-was-said).
+The fixture's matchers [fail where the gap matters](../client.md#asserting-what-was-said). Speech
+cleared while `fn` runs has the same result.
 
 Details: [Functions](../client-api.md#functions).
 
 ```mermaid
 sequenceDiagram
     accTitle: record() with a gap
-    accDescr: During a recording the screen reader says so much that the buffer drops some of its entries. The recording still returns the rest, with truncated set to true.
+    accDescr: During a recording the screen reader says so much that the buffer drops some entries before the client has received them. The recording still returns the rest, with truncated set to true.
     participant T as Test
     participant C as Client library
     participant B as Bridge :5151
 
     T->>C: record(fn)
     Note over C: fn runs, the screen reader says a lot,<br/>the buffer drops entries of this recording
-    C->>B: GET /api/v1/speech?since=start
-    B-->>C: entries (incomplete), truncated: true
+    C->>B: GET /api/v1/speech/stream<br/>Last-Event-ID: start
+    B-->>C: event: truncated, then the entries that are left
+    Note over C: nothing said for quietFor ms, confirmed from the buffer
     C-->>T: { result, entries, truncated: true }
 ```
 

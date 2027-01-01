@@ -9,8 +9,8 @@ export const SEEN_IN_MESSAGE = 20;
 
 /**
  * A wait ended without a match. `entries` holds the speech seen while waiting, oldest first.
- * `truncated`: some of the speech it should have looked at is gone (a full buffer, a restart), so
- * the match may have been among it. `reason` is the message without the
+ * `truncated`: some of the speech it should have looked at is gone (a full buffer, a restart, for
+ * `record` also a clear), so the match may have been among it. `reason` is the message without the
  * speech; `message` lists the last {@link SEEN_IN_MESSAGE} entries too, so a test report shows
  * what was said instead.
  */
@@ -323,7 +323,8 @@ export function silenceFailure(quietFor: number, timeout: number): string {
 
 /** Why a wait or recording may have missed speech, and what to do about it. */
 export const TRUNCATED_HINT =
-  'some speech was dropped (the bridge restarted, or its buffer was full: raise buffer.maxEntries)';
+  'some speech was dropped (the bridge restarted, the speech was cleared, or the buffer was full: ' +
+  'raise buffer.maxEntries)';
 
 /** The page's window geometry could not be read, or the target element isn't on screen. */
 export class FocusError extends Error {

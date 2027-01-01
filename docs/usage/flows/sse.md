@@ -243,16 +243,17 @@ sequenceDiagram
 the call; with `since` or `firstWithin` it first waits up to `firstWithin` ms for speech, and
 reports `no-speech` if none came
 ([Waiting for speech that comes late](../client-api.md#waiting-for-speech-that-comes-late)).
-`record(fn)` notes the newest `seq`, runs `fn`, follows the stream from the noted `seq`
-(up to `firstWithin` ms for the first speech, then `quietFor` ms of silence) and reads everything
-after it. Both end with a read of the buffer that confirms the silence: if it finds speech, they go
+`record(fn)` notes the newest `seq`, runs `fn` and follows the stream from the noted `seq`
+(up to `firstWithin` ms for the first speech, then `quietFor` ms of silence), keeping every entry it
+receives. Before each read that confirms the silence it asks for the highest `seq` handed out: a `seq` that never came was
+cleared or dropped, and the recording is `truncated`. Both end with a read of the buffer that confirms the silence: if it finds speech, they go
 on following; if it fails, they reject. Details: [Functions](../client-api.md#functions),
 [Before a wait says no](../client-api.md#before-a-wait-says-no).
 
 ```mermaid
 sequenceDiagram
     accTitle: Wait for silence and record
-    accDescr: The client notes the highest sequence number issued, runs the action and follows the stream. Each phrase starts the 500 ms of silence again, and without any speech it ends after 2 seconds. It then reads the buffer to confirm the silence, returns the entries of the recording and moves the cursor to the last one.
+    accDescr: The client notes the highest sequence number issued, runs the action and follows the stream. Each phrase starts the 500 ms of silence again, and without any speech it ends after 2 seconds. It then reads the highest sequence number and the buffer to confirm the silence and that nothing is missing, returns the entries it received and moves the cursor to the last one.
     participant T as Test
     participant C as Client library
     participant B as Bridge :5151
@@ -270,10 +271,10 @@ sequenceDiagram
     B-->>C: event: entry seq 52 (silence counted again)
     Note over C: 500 ms (quietFor) without speech
     C->>B: close the stream
+    C->>B: GET /api/v1/status
+    B-->>C: buffer.headSeq 52 (every seq came: nothing is missing)
     C->>B: GET /api/v1/speech?since=52 (anything the stream missed?)
     B-->>C: nothing: silent (a failed read rejects the call)
-    C->>B: GET /api/v1/speech?since=50
-    B-->>C: entries seq 51..52, truncated: false
     Note over C: cursor = 52
     C-->>T: result, entries, truncated
 ```

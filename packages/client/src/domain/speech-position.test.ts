@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BridgeStatus } from './bridge-status.js';
-import { endOfSpeech, isOtherRun } from './speech-position.js';
+import { endOfSpeech, isOtherRun, SeqTrail } from './speech-position.js';
 
 const at = (ms: number) => new Date(ms).toISOString();
 const status = (startedAt: string, lastSeq: number | null, headSeq?: number) =>
@@ -39,5 +39,34 @@ describe('isOtherRun', () => {
     [0, false],
   ])('goes by the seq %s without it', (seq, other) => {
     expect(isOtherRun({ seq }, at(1000))).toBe(other);
+  });
+});
+
+describe('SeqTrail', () => {
+  const trail = (...seqs: number[]) => {
+    const t = new SeqTrail(5);
+    for (const seq of seqs) t.add(seq);
+    return t;
+  };
+
+  it('has no gap while every seq comes, and knows the last one', () => {
+    expect(trail()).toMatchObject({ last: 5, gap: false });
+    expect(trail(6, 7)).toMatchObject({ last: 7, gap: false });
+  });
+
+  it.each([
+    ['after the start', [7]],
+    ['in between', [6, 8]],
+    ['a seq of another run', [6, 3]],
+  ])('has a gap: %s', (_name, seqs) => {
+    expect(trail(...seqs).gap).toBe(true);
+  });
+
+  it('has a gap when the newest entries never came', () => {
+    const t = trail(6);
+    t.expectUpTo(6);
+    expect(t.gap).toBe(false);
+    t.expectUpTo(7);
+    expect(t.gap).toBe(true);
   });
 });

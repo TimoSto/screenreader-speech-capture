@@ -671,8 +671,8 @@ expect(read).toSayInOrder(['Marker: step 1', 'the first step speaks', 'Marker: s
 - **`toSayInOrder(patterns)`:** each pattern is said after the end of the one before it; the same
   text twice needs two matches.
 - **Missing speech fails what it could change.** When a recording or step is `truncated` (the bridge
-  restarted, or its [buffer](speech-capture.md#buffer) was full), these checks fail and the message
-  names the gap: a pattern that wasn't heard, with and without `.not`, and `times` unless the pattern
+  restarted, its [buffer](speech-capture.md#buffer) was full, or the speech was cleared during a
+  `record`), these checks fail and the message names the gap: a pattern that wasn't heard, with and without `.not`, and `times` unless the pattern
   was already said more often. What was heard still counts, so a `toSay` that matched passes. That
   includes a regular expression about absence or a boundary (`(?!…)`, `^`, `$`), which can match only
   because of the gap: use `.not.toSay` for what must not be said.
