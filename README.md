@@ -7,7 +7,7 @@ announcements: by hand in a web UI, in automated Playwright tests, or in audits 
 It is not a screen reader and doesn't change your pages. It needs a Windows machine with NVDA or JAWS; your
 tests can run on any OS with Node.js.
 
-Use it for a component, a single page or a whole workflow, also behind a sign-in. What it records is
+Use it for a component, a single page or a whole workflow. What it records is
 evidence for some [success criteria of WCAG 2.1 and 2.2](docs/usage/wcag.md); a person decides whether
 they are met.
 
