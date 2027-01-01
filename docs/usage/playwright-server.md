@@ -94,8 +94,18 @@ Node.js older than 24.19 on the VM it takes about 40 seconds.
 - **Behind an SSH tunnel or a proxy** it may go unnoticed: the bridge only sees whether that one
   answers.
 
-Until then the old window stays open, and a [focus](native-input.md#bringing-the-browser-to-the-front)
-without a title can pick it.
+Until the bridge notices, the old window stays open, and a
+[focus](native-input.md#bringing-the-browser-to-the-front) without a title can pick it.
+
+**Keep the test machine awake during a long run.** Locking its screen is fine, sleep is not: it also
+freezes the tests. A running test may not keep a laptop awake, so turn off automatic sleep (many
+laptops use it only on battery), or block it while the tests run:
+
+- **Linux with GNOME:** `gnome-session-inhibit --inhibit suspend pnpm exec playwright test`
+- **macOS:** `caffeinate -i pnpm exec playwright test`
+- **Windows:** the power settings, or PowerToys Awake
+
+The VM is different: [its screen must not lock either](vm-setup.md#prepare-the-vm).
 
 ### Version
 
