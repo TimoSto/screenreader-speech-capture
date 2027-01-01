@@ -276,7 +276,8 @@ release. Both compare against files in `packages/client/api/`, which they write 
   types, required fields and enum values (`cli-output.json`). Descriptions and limits are left out.
 
 If one fails, the change is visible to users. Decide whether it is allowed (a removed or retyped
-field is a breaking change: `!` in the PR title), then update the files with
+field is a breaking change: `!` in the PR title; so is a new enum value, except in
+[the sets that may grow](../usage/compatibility.md#what-a-minor-version-may-add)), then update the files with
 `pnpm test packages/client/test/public-api.test.ts packages/client/test/cli-json-freeze.test.ts -u`.
 The diff of `api/` is part of the review. The HTTP API has its own
 guards, tables written by hand: `packages/shared/src/openapi/freeze.test.ts` for the answers

@@ -32,7 +32,8 @@ U+2028 and U+2029 come as `\u` escapes.
 Every command takes `--url` (overrides the [stored bridge URL](client.md#bridge-url)) and `--json` for
 machine-readable output (the shape of every command is the valibot schema in
 `packages/client/src/adapters/in/cli/output.ts`; `config set output json` makes it the
-[default](#output-format)). `<command> --help` shows that command's usage and options.
+[default](#output-format)). A minor version may
+[add fields](compatibility.md#what-a-minor-version-may-add), so ignore those you don't know. `<command> --help` shows that command's usage and options.
 `--help --json` describes every command for a program: its usage, options and the JSON Schema of
 its `--json` output, plus the error object, exit codes and environment variables;
 `<command> --help --json` only that command. A CLI call has no memory between invocations, so there is no

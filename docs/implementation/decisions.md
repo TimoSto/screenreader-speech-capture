@@ -1929,7 +1929,9 @@ from it too, and neither writing nor checking one needs the bridge or the client
 - **The folder's path and the addresses are in `app-dossier`'s settings**, so that nobody is asked for them twice.
 - **This repo's marketplace lists it too**, from npm. A dependency is looked up in the marketplace of the plugin
   that needs it. Depending on the `dev-skills` marketplace instead would stop all skills for everyone who
-  hasn't added that one.
+  hasn't added that one. It names the exact version, the one the client is tested with (a test compares the two),
+  so a release tag gives one fixed set of skills. The price: a new `app-dossier` reaches users of the skills only
+  when both are raised here.
 
 ## A dossier restricts a run, only the user loosens it
 
