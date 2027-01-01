@@ -253,7 +253,8 @@ claude plugin update screenreader-speech-capture@screenreader-testing
 claude plugin update app-dossier@screenreader-testing
 ```
 
-Don't skip the last one: updating the skills doesn't update `app-dossier`, and if they need a newer version of it,
+Don't skip the last one: updating the skills doesn't update `app-dossier` (the marketplace names the version that
+belongs to them), and if they need a newer version of it,
 none of them load (`claude plugin list` says `Requires "app-dossier@screenreader-testing" …`).
 
 ### Notifications

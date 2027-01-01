@@ -233,6 +233,9 @@ that was partly sent.
 
 ## Errors
 
+`kind` of a `BridgeHttpError` and `failure` of a `KeyWalkError` may get new values in a
+[minor version](compatibility.md#what-a-minor-version-may-add).
+
 | Error | When |
 |---|---|
 | `SpeechTruncatedError` | `getSpeech` / `getText` without `allowTruncated`: some of the speech asked for is missing (the bridge's buffer was full, or it restarted). `entries` holds what is left; the message suggests raising `buffer.maxEntries`. |
