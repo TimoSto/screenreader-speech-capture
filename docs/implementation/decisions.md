@@ -864,6 +864,12 @@ A kill that fails is reported, not hidden: `RunningProcess.kill()` resolves with
 can't be ended after the readiness timeout counts as a crash instead of leaving the service in
 `starting`.
 
+`taskkill /T` doesn't go by parent IDs alone, so a reused process ID doesn't make it end foreign
+processes ([#1133](https://github.com/TimoSto/screenreader-speech-capture/issues/1133)). Microsoft
+doesn't document this, so it was checked on Windows Server 2022 (build 20348): a process that got
+the ID of an orphan's exited parent was ended with its real child, and the older orphan survived.
+Checked in one run, with the orphan directly below the killed process; the script is in the issue.
+
 Not covered, on purpose for now: the orphans of a child that already died on its own. `taskkill
 /T` can't reach them through the dead parent. A lookup in the process table (PowerShell
 `Get-CimInstance Win32_Process`, descendants by parent pid and creation time) would find them, but
