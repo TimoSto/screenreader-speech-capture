@@ -10,14 +10,14 @@ How to prepare the Windows machine or VM: requirements, the socket voice, the sc
 
 ## Setup script
 
-[`scripts/setup-vm.ps1`](https://github.com/TimoSto/screenreader-speech-capture/blob/@screenreader-speech-capture/bridge@0.15.0/scripts/setup-vm.ps1) does steps 2 and 3 of the
+[`scripts/setup-vm.ps1`](https://github.com/TimoSto/screenreader-speech-capture/blob/@screenreader-speech-capture/bridge@0.15.7/scripts/setup-vm.ps1) does steps 2 and 3 of the
 [checklist](#checklist) (except starting the bridge). Install
 [Node.js](#requirements) first, then run this in a new **normal** (non-elevated) PowerShell. The
 first command downloads the script, the second opens it: read it before you run it, because it asks
 for administrator rights.
 
 ```powershell
-irm 'https://raw.githubusercontent.com/TimoSto/screenreader-speech-capture/refs/tags/@screenreader-speech-capture/bridge@0.15.0/scripts/setup-vm.ps1' -OutFile setup-vm.ps1
+irm 'https://raw.githubusercontent.com/TimoSto/screenreader-speech-capture/refs/tags/@screenreader-speech-capture/bridge@0.15.7/scripts/setup-vm.ps1' -OutFile setup-vm.ps1
 notepad .\setup-vm.ps1
 ```
 
@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File .\setup-vm.ps1
 
 The link names a release, so changes to the script don't reach you unnoticed. That doesn't pin the
 bridge: on a new VM the script installs the newest one, unless you choose a version
-(`-BridgeVersion 0.15.0`).
+(`-BridgeVersion 0.15.7`).
 
 The script runs under any execution policy and leaves it as it is. For commands you type yourself
 afterwards, see [Node.js in PowerShell](#nodejs-in-powershell).
