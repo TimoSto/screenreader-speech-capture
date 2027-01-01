@@ -437,8 +437,8 @@ has are in the [reference](#screen-reader-tests-reference).
   and starts say all from the top (`keys.sayAll`); `openAndListen` is for opening a page to
   go on from there. The keys differ per screen reader: `SR_SPEECH_SCREEN_READER=nvda|jaws` (default nvda)
   picks the client's `keys` fixture ([Screen reader keys](../docs/usage/client.md#screen-reader-keys));
-  JAWS's keys are only partly tried on a VM
-  ([which ones](../packages/client/skills/references/screen-reader-keys.md)). A test that needs a key
+  both sets were tried on a VM, JAWS's except for the heading levels 4 to 6
+  ([details](../packages/client/skills/references/screen-reader-keys.md)). A test that needs a key
   the screen reader has none for skips itself with `keys.supports`. What else differs:
   [NVDA and JAWS](../docs/usage/nvda-and-jaws.md).
 - **A bridge under test or stub per test.** Everything that changes something happens there. On the

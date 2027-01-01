@@ -60,7 +60,10 @@ steps that count.
 
 ## Screen readers and platforms
 
-- **NVDA and JAWS on Windows only.** Both can use SAPI 5 voices.
+- **NVDA and JAWS on Windows only.** Both can use SAPI 5 voices, and capture and keys were tested with both.
+- **One test rarely passes with both.** They word their speech, move and wait differently, so plan
+  expectations, and sometimes steps, for each
+  ([why, and what to share](nvda-and-jaws.md#why-one-test-rarely-passes-with-both)).
 - **Not Narrator.** Narrator doesn't use third-party SAPI 5 voices.
 - **Not VoiceOver, TalkBack, Orca or mobile.** They don't use SAPI. A different capture would be a
   new driving adapter (see [Architecture](../implementation/architecture.md#bridge-hexagonal-ports--adapters)).

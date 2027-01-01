@@ -3,8 +3,10 @@
 How to prepare the Windows machine or VM: requirements, the socket voice, the screen reader, and how to run the bridge there.
 
 > Tested with NVDA and JAWS: the [setup steps](#checklist) and the [setup script](#setup-script) were
-> followed on a fresh VM, and the [example tests](../../examples/playwright) run with both. The
-> [screen reader tests](../../e2e/README.md) are written for NVDA.
+> followed on a fresh VM, and the [example tests](../../examples/playwright) run with both,
+> except those for the W3C page, which are NVDA only. The project's own
+> [screen reader tests](../../e2e/README.md) are written for NVDA, because
+> [one test rarely passes with both](nvda-and-jaws.md#why-one-test-rarely-passes-with-both).
 
 ## Setup script
 
