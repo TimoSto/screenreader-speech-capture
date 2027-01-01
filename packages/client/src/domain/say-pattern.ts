@@ -131,6 +131,17 @@ export function missingSay(tests: readonly SayTest[], text: string): SayPattern[
   return tests.filter((test) => !test.test(text)).map(({ pattern }) => pattern);
 }
 
+/**
+ * The patterns of `tests` that can't be ruled out: `said` doesn't match them, but some of its speech
+ * is missing. None when it is complete.
+ */
+export function unsettledSay(
+  tests: readonly SayTest[],
+  said: { readonly text: string; readonly truncated: boolean },
+): SayPattern[] {
+  return said.truncated ? missingSay(tests, said.text) : [];
+}
+
 /** `"Sign in"`, `/Sign in/i` or `words "Sign in"`, for an error message. */
 export function describePattern(pattern: SayPattern): string {
   if (typeof pattern === 'string') return JSON.stringify(pattern);

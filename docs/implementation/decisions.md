@@ -1750,14 +1750,18 @@ very announcement bug the test is there to find.
 What made a recording (the keys, `firstWithin`) isn't part of the recording. The fixture remembers it
 in a `WeakMap` for the recordings it returns, so the message can say ``pressed `Tab` said nothing
 within 2000 ms`` without a field in the API. The subject is typed by its shape (`{ text }` with
-optional `entries`, `status`, `focused`), so a suite's own narrower types and mixed lists of
-recordings and steps work.
+optional `entries`, `status`, `truncated`, `focused`), so a suite's own narrower types and mixed
+lists of recordings and steps work.
 
 `.not.toSay([a, b])` means none of them is said, not "not all": the patterns a test lists after
 `.not` are each things that must not be heard. Whole words are a pattern kind of their own
 (`{ words }`) rather than the meaning of a plain string, which would have broken every substring
 `say` and `until` already written, and their message reads like the text, unlike a generated
 regular expression. They stay in the client: the bridge's `GET /speech/wait` has no use for them.
+
+On `truncated` speech a check has a third answer, "can't tell", which fails with and without `.not`
+(#1150). Only what the missing part could change fails: failing every check would also reject a text
+that was heard.
 
 ## A recording's utterances are its entries' texts without extra whitespace
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TRUNCATED_HINT } from './errors.js';
 import {
   checkSay,
   checkSayInOrder,
@@ -217,5 +218,72 @@ describe('checkSayInOrder', () => {
 
   it('takes only a list', () => {
     expect(() => checkSayInOrder(said, 'a' as never, pos)).toThrow(TypeError);
+  });
+});
+
+describe('on truncated speech', () => {
+  const gap = (...texts: string[]): SaidText => ({ ...recording(...texts), truncated: true });
+  const order = (said: SaidText | SaidText[], say: string[], options: { isNot: boolean }) =>
+    checkSayInOrder(said, say, options);
+
+  // `expect` fails when `pass === isNot`.
+  it.each([
+    ['toSay, said', checkSay(gap('Save', 'button'), 'Save', pos), true],
+    ['toSay, one of two missing', checkSay(gap('Save'), ['Save', 'button'], pos), false],
+    ['not.toSay, not heard', checkSay(gap('Save'), 'Error', neg), true],
+    ['not.toSay, nothing heard', checkSay(gap(), 'Error', neg), true],
+    ['not.toSay, heard', checkSay(gap('Error'), 'Error', neg), true],
+    ['not.toSay, the gap in another step', checkSay([recording('a'), gap('b')], 'c', neg), true],
+    ['times met', checkSay(gap('a'), 'a', { ...pos, times: 1 }), false],
+    ['times 0 met', checkSay(gap('a'), 'b', { ...pos, times: 0 }), false],
+    ['times not reached', checkSay(gap('a'), 'a', { ...pos, times: 2 }), false],
+    ['times exceeded', checkSay(gap('a a'), 'a', { ...pos, times: 1 }), false],
+    ['not times, not reached', checkSay(gap('a'), 'a', { ...neg, times: 2 }), true],
+    ['not times, met', checkSay(gap('a'), 'a', { ...neg, times: 1 }), true],
+    ['not times, exceeded: settled', checkSay(gap('a a'), 'a', { ...neg, times: 1 }), false],
+    ['toSayInOrder, said', order(gap('a', 'b'), ['a', 'b'], pos), true],
+    ['toSayInOrder, missing', order(gap('a'), ['a', 'b'], pos), false],
+    ['not.toSayInOrder, not heard', order(gap('b', 'a'), ['a', 'b'], neg), true],
+    ['not.toSayInOrder, heard', order(gap('a', 'b'), ['a', 'b'], neg), true],
+  ])('%s', (_case, check, pass) => {
+    expect(check.pass).toBe(pass);
+  });
+
+  it.each([
+    [checkSay(gap('a'), ['b', 'c'], neg), `.not.toSay: can't tell whether it said "b", "c"`],
+    [checkSay(gap('a'), 'b', pos), '.toSay: did not say "b"'],
+    [checkSay(gap(), 'b', pos), '.toSay: the recording said nothing'],
+    [
+      checkSay(gap('a'), 'a', { ...pos, times: 1 }),
+      '.toSay: "a" was said at least once, expected once',
+    ],
+    [
+      checkSay(gap('a'), 'a', { ...neg, times: 2 }),
+      '.not.toSay: "a" was said at least once, expected another count',
+    ],
+    [
+      checkSay(gap('a'), 'b', { ...pos, times: 0 }),
+      `.toSay: can't tell how often it said "b", expected 0 times`,
+    ],
+    [order(gap('a'), ['a', 'b'], pos), '.toSayInOrder: did not say "b" after "a"'],
+    [
+      order(gap('a'), ['a', 'b'], neg),
+      `.not.toSayInOrder: can't tell whether it said "a", "b" in this order`,
+    ],
+  ])('names the gap on the first line: %#', (check, head) => {
+    expect(check.message.split('\n')[0]).toBe(`expect(said)${head}; ${TRUNCATED_HINT}`);
+    expect(check.message).toContain(', incomplete)');
+  });
+
+  it('marks the incomplete step, also where the gap changes nothing', () => {
+    const { message } = checkSay([{ text: 'Error' }, { text: 'a', truncated: true }], 'Error', neg);
+    expect(message.split('\n')).toEqual([
+      'expect(said).not.toSay: said "Error"',
+      'Said in 2 steps:',
+      '  1',
+      '    "Error"',
+      '  2 (incomplete)',
+      '    "a"',
+    ]);
   });
 });

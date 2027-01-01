@@ -9,6 +9,7 @@ import {
   KeyWalkError,
   SayAtFocusError,
   SpeechTimeoutError,
+  TRUNCATED_HINT,
 } from '../../domain/errors.js';
 import type { FocusedElement } from '../../domain/key-walk.js';
 import { spokenIn, type SpeechEntry } from '../../domain/speech-entry.js';
@@ -217,6 +218,18 @@ describe('walkKeys', () => {
     expect(error.cause).toBe(timeout);
     expect(error.entries).toBe(timeout.entries);
     expect(error.steps.map((s) => s.text)).toEqual(['Email']);
+  });
+
+  it.each<[string, Press[]]>([
+    ['silent', [{ ...said(), truncated: true }]],
+    ['end-not-reached', [{ ...said('a'), truncated: true }, said('b')]],
+    ['timeout', [new SpeechTimeoutError('Speech did not pause', [], { truncated: true })]],
+  ])('names missing speech once: %s', async (failure, presses) => {
+    const error = await walkError(
+      walkKeys(fake(presses).deps, 'Tab', { until: 'Save', max: presses.length }),
+    );
+    expect(error).toMatchObject({ failure, truncated: true });
+    expect(error.reason.split(TRUNCATED_HINT)).toHaveLength(2);
   });
 
   it('wraps a press that fails otherwise, without reading the focus', async () => {

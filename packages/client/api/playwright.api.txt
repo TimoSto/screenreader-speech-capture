@@ -29,6 +29,7 @@ export class KeyWalkError
   readonly press: number
   readonly reason: string
   readonly steps: WalkStep[]
+  readonly truncated: boolean
   readonly unwanted: readonly SayPattern[]
 
 export type KeyWalkFailure
@@ -56,6 +57,7 @@ export interface SaidText
   readonly focused?: FocusedElement | undefined
   readonly status?: string
   readonly text: string
+  readonly truncated?: boolean | undefined
 
 export class SayAtFocusError
   new (key: string, say: readonly SayPattern[], asks: readonly FocusAsk[], options?: ErrorOptions) => SayAtFocusError

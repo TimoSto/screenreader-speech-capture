@@ -64,7 +64,8 @@ export interface WalkStop {
   say?: SayPattern | readonly SayPattern[] | null | undefined;
   /**
    * What the press must not say: no pattern may match its whole text, by the rules of `say`. A
-   * pattern that is also in `say` is rejected before the first press.
+   * pattern that is also in `say` is rejected before the first press. Fails on a `truncated` step,
+   * as the missing speech may say it.
    */
   sayNot?: SayPattern | readonly SayPattern[] | undefined;
   /**

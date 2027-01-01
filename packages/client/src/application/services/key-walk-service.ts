@@ -27,6 +27,7 @@ import {
   saidOf,
   samePattern,
   sayTests,
+  unsettledSay,
   walkEndTest,
   type SayPattern,
   type SayTest,
@@ -84,7 +85,8 @@ export class KeyWalkService implements KeyWalks {
       steps.push(step);
       if (reachedEnd?.(step.text) === true) return steps;
     }
-    if (reachedEnd !== undefined) throw fail({ failure: 'end-not-reached' });
+    if (reachedEnd !== undefined)
+      throw fail({ failure: 'end-not-reached', truncated: steps.some((step) => step.truncated) });
     return steps;
   }
 
@@ -130,15 +132,23 @@ export class KeyWalkService implements KeyWalks {
       const { say, sayNot } = tests[i]!;
       const missing = missingSay(say, step.text);
       const unwanted = saidOf(sayNot, step.text);
+      const unsettled = unsettledSay(sayNot, step);
       // Run even after a mismatch, so the error tells a wrong announcement from a wrong focus.
       const checkError = await runCheck(stop, step);
-      if (missing.length > 0 || unwanted.length > 0 || checkError !== undefined) {
+      if (
+        missing.length > 0 ||
+        unwanted.length > 0 ||
+        unsettled.length > 0 ||
+        checkError !== undefined
+      ) {
         throw fail({
           failure: 'mismatch',
           entries: step.entries,
           focused: step.focused,
           missing,
           unwanted,
+          unsettled,
+          truncated: step.truncated,
           checkError,
           cause: checkError,
         });
@@ -196,7 +206,13 @@ export class KeyWalkService implements KeyWalks {
       if (pressOptions.signal?.aborted === true) throw error;
       if (error instanceof SpeechTimeoutError) {
         const focused = await readFocused();
-        throw fail({ failure: 'timeout', entries: error.entries, focused, cause: error });
+        throw fail({
+          failure: 'timeout',
+          entries: error.entries,
+          focused,
+          truncated: error.truncated,
+          cause: error,
+        });
       }
       // Whether the keys were sent is unknown, so the focus says nothing about this press.
       throw fail({ failure: 'failed', cause: error });
@@ -204,7 +220,7 @@ export class KeyWalkService implements KeyWalks {
     const { status, ...said } = recording;
     const focused = await readFocused();
     if (status === 'no-speech' || said.text === '') {
-      throw fail({ failure: 'silent', entries: said.entries, focused });
+      throw fail({ failure: 'silent', entries: said.entries, focused, truncated: said.truncated });
     }
     return focused === undefined ? said : { ...said, focused };
   }

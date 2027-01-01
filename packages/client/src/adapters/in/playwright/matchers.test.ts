@@ -1,6 +1,7 @@
 import { expect as playwrightExpect } from '@playwright/test';
 import { describe, expect, it } from 'vitest';
 import type { InputRecording } from '../../../application/ports/in/native-input.js';
+import { TRUNCATED_HINT } from '../../../domain/errors.js';
 import { spokenIn, type SpeechEntry } from '../../../domain/speech-entry.js';
 import { describeKeys, rememberSaid, speechMatchers } from './matchers.js';
 
@@ -61,6 +62,30 @@ describe('speech matchers in expect', () => {
         'expect(said).not.toSay',
       );
     }
+  });
+
+  it('fail on truncated speech with and without .not, unless it already said it', () => {
+    const recording = { ...said('Save, button'), truncated: true };
+    const checks: [() => void, boolean][] = [
+      [() => speechExpect(recording).not.toSay('Error'), false],
+      [() => speechExpect(recording).not.toSayInOrder(['button', 'Save']), false],
+      [() => speechExpect(recording).toSay('button', { times: 1 }), false],
+      [() => speechExpect(recording).not.toSay('button', { times: 2 }), false],
+      [
+        () =>
+          playwrightExpect({ r: recording }).toEqual({
+            r: (speechExpect.not as unknown as { toSay(p: string): unknown }).toSay('Error'),
+          }),
+        false,
+      ],
+      [() => speechExpect(recording).toSay('button'), true],
+      [() => speechExpect(recording).toSayInOrder(['Save', 'button']), true],
+    ];
+    for (const [check, passes] of checks) {
+      if (passes) check();
+      else expect(failure(check)).not.toBe('');
+    }
+    expect(failure(() => speechExpect(recording).not.toSay('Error'))).toContain(TRUNCATED_HINT);
   });
 
   it('name the keys and how long the recording waited', () => {
