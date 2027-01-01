@@ -7,9 +7,10 @@ announcements: by hand in a web UI, in automated Playwright tests, or in audits 
 It is not a screen reader and doesn't change your pages. It needs a Windows machine with NVDA or JAWS; your
 tests can run on any OS with Node.js.
 
-Use it for a component, a single page or a whole workflow. What it records is
-evidence for some [success criteria of WCAG 2.1 and 2.2](docs/usage/wcag.md); a person decides whether
-they are met.
+Use it for a component, a single page or a whole workflow. The recorded speech helps you check some
+[success criteria of WCAG 2.1 and 2.2](docs/usage/wcag.md), the web accessibility guidelines. The
+recording itself doesn't rate the page. The [AI agent skills](#ai-agents) can report problems and how
+serious they are, but you judge whether the screen reader output is sufficient to understand and use the page.
 
 Free and open source ([MIT](LICENSE)). See also the [limitations](docs/usage/limitations.md) and the
 [accessibility statement](ACCESSIBILITY.md).
