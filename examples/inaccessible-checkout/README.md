@@ -8,6 +8,45 @@ nor with a bug on screen. With a screen reader, a customer hears a wrong name on
 another button with `Tab`, and doesn't hear which delivery they are choosing, why their voucher is
 refused, that it was applied, or why the order isn't placed.
 
+## One bug, step by step
+
+**What the customer does:** they leave **Email** empty, move to **Place order** and press `Enter`.
+
+**What they see:** a red error under **Email**, "Enter a valid address, such as name@example.com".
+
+**What NVDA should say:** that error. Otherwise the customer doesn't know that the order wasn't placed, or why.
+
+**What NVDA says on the page with the bug:** the button when they reach it, and nothing after `Enter`:
+
+```text
+Place order  button
+```
+
+**The cause:** the error is only text that appears on the page. It has no status role and isn't connected to
+the field, and the focus stays on the button. axe reports nothing.
+
+**What NVDA says on the fixed page:** the same button, and after `Enter` the field with its error:
+
+```text
+Place order  button
+Email  edit  required  invalid entry  Enter a valid address, such as name at example dot com  blank
+```
+
+The fix marks the field as invalid, connects the error to it (`aria-describedby`) and moves the focus there.
+
+**The criterion to check:** [4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+The error appears without getting the focus, so it needs a role or property through which a screen reader
+can announce it. The silence alone doesn't prove a failure. Here the markup shows the same: there is no such role.
+
+**Recorded** on January 1, 2027 with NVDA 2026.3.3 in English, Chrome 159.0.8154.113 on Windows and bridge
+0.15.4. Three runs of each version said the same. To repeat it, [set up the tests](#the-tests) and run:
+
+```bash
+pnpm --filter @screenreader-speech-capture/example-playwright test:checkout checkout.spec -g "missing email"
+```
+
+## All six bugs
+
 | What the customer does | What they see | What NVDA says about it | The cause | Criterion to check |
 |---|---|---|---|---|
 | Moves with `Tab` to the bin next to "Paper filters" | A bin icon in the row of the paper filters | "Remove coffee grinder": they would remove the wrong item, or think they are still in the first row | The `aria-label` was copied with the button | 1.1.1 Non-text Content |
