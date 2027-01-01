@@ -17,7 +17,6 @@ import type { Clock } from '../ports/out/clock.js';
 import type { InputCaptureResult } from '../ports/in/capture-input.js';
 import { shuttingDown } from '../../domain/errors.js';
 import { InputCaptureService } from './input-capture-service.js';
-import { REPLAY_BATCH } from '../support/follow-log.js';
 import { InputQueue } from '../support/input-queue.js';
 import { NativeInputService } from './native-input-service.js';
 import { SpeechService } from './speech-service.js';
@@ -44,7 +43,7 @@ class SpeakingInjector extends RecordingInputInjector {
 
 let clock: FakeClock;
 
-function setup(maxEntries = 100, eventLoop = new FakeEventLoop()) {
+function setup(maxEntries = 100) {
   const events = new SpeechEvents();
   const log = speechLog(events, maxEntries, 1, () => clock.monotonic());
   const speech = new SpeechService({ log, events, clock, eventLoop: new FakeEventLoop() });
@@ -68,12 +67,12 @@ function setup(maxEntries = 100, eventLoop = new FakeEventLoop()) {
     log,
     events,
     clock,
-    eventLoop,
+    eventLoop: new FakeEventLoop(),
     shutdown: shutdown.signal,
   });
   const say = (text: string) =>
     speech.record({ text, voice: null, connectionId: 1, source: 'tcp' });
-  return { captures, input, injector, windows, say, speech, shutdown, logger };
+  return { captures, events, input, injector, windows, say, speech, shutdown, logger };
 }
 
 const texts = (result: InputCaptureResult | undefined) => result?.entries.map((e) => e.text);
@@ -81,68 +80,6 @@ const texts = (result: InputCaptureResult | undefined) => result?.entries.map((e
 beforeEach(() => (clock = new FakeClock()));
 
 describe('InputCaptureService', () => {
-  describe('when time runs out while its replay is paused', () => {
-    /**
-     * A capture (`quietForMs: 300`) of just as much speech as its replay reads before it pauses,
-     * until `resume()`. `later`: the texts of its result after those.
-     */
-    async function paused() {
-      const eventLoop = new FakeEventLoop();
-      eventLoop.hold();
-      const { captures, injector, say, shutdown } = setup(1000, eventLoop);
-      injector.onTap = () => {
-        for (let i = 0; i < REPLAY_BATCH; i++) say('at once');
-      };
-      const result = settle(captures.pressKeys({ keys: ['a'], capture: { quietForMs: 300 } }));
-      await clock.advance(200);
-      const later = () => texts(result.value)?.slice(REPLAY_BATCH);
-      return { result, later, say, shutdown, resume: () => eventLoop.resume() };
-    }
-
-    it('reads the speech from before the deadline, then waits for its silence', async () => {
-      const { result, later, say, resume } = await paused();
-      say('second');
-      await clock.advance(150);
-      expect(result.done).toBe(false);
-      resume();
-      await clock.advance(0);
-      say('third');
-      await clock.advance(299);
-      expect(result.done).toBe(false);
-      await clock.advance(1);
-      expect(result.value).toMatchObject({ status: 'silent' });
-      expect(later()).toEqual(['second', 'third']);
-    });
-
-    it('leaves out speech from after the silence', async () => {
-      const { result, later, say, resume } = await paused();
-      await clock.advance(150);
-      say('too late');
-      resume();
-      await clock.advance(0);
-      expect(result.value).toMatchObject({ status: 'silent' });
-      expect(later()).toEqual([]);
-    });
-
-    it('answers as soon as the replay is over when nothing else came', async () => {
-      const { result, later, resume } = await paused();
-      await clock.advance(150);
-      expect(result.done).toBe(false);
-      resume();
-      await clock.advance(0);
-      expect(result.value).toMatchObject({ status: 'silent' });
-      expect(later()).toEqual([]);
-    });
-
-    it('still ends at once when the bridge shuts down', async () => {
-      const { result, shutdown } = await paused();
-      await clock.advance(150);
-      shutdown.abort(shuttingDown());
-      await clock.advance(0);
-      expect((result.error as AppError).kind).toBe('unavailable');
-    });
-  });
-
   it.each([
     [
       'the client leaves',
@@ -535,15 +472,48 @@ describe('InputCaptureService', () => {
     expect(result.value?.omitted).toBe(2);
   });
 
-  it('reports entries dropped from the full buffer', async () => {
-    const { captures, injector, say } = setup(2);
-    injector.onTap = () => {
-      for (let i = 0; i < 3; i++) say(`line ${i}`);
-    };
-    const result = settle(captures.pressKeys({ keys: 'h', capture: { quietForMs: 10 } }));
-    await clock.advance(10);
-    expect(result.value).toMatchObject({ truncated: true });
-    expect(texts(result.value)).toEqual(['line 1', 'line 2']);
+  describe('when the log changes while the keys are still sent', () => {
+    /** Captures `a` and `b`, 1000 ms apart, `between` them, with speech after each. */
+    async function twoKeys(between: (speech: SpeechService) => void, maxEntries = 100) {
+      const { captures, injector, say, speech } = setup(maxEntries);
+      injector.onTap = (key) => say(`from ${key}`);
+      const result = settle(
+        captures.pressKeys({ keys: ['a', 'b'], delayMs: 1000, capture: { quietForMs: 300 } }),
+      );
+      await clock.advance(500);
+      between(speech);
+      await clock.advance(799);
+      expect(result.done).toBe(false);
+      await clock.advance(1);
+      return result.value;
+    }
+
+    it.each<[string, (speech: SpeechService) => void]>([
+      ['the speech is cleared', (speech) => speech.clear()],
+      ['its scope is cleared', (speech) => speech.clear('none')],
+      ['the speech is cleared twice', (speech) => (speech.clear(), speech.clear())],
+      ['a full buffer drops it', (speech) => [1, 2, 3].forEach((n) => speech.addMarker(`${n}`))],
+    ])('keeps what was spoken when %s', async (_name, between) => {
+      const capture = await twoKeys(between, 3);
+      expect(capture).toMatchObject({ status: 'silent', truncated: false, omitted: 0 });
+      expect(texts(capture)).toEqual(['from a', 'from b']);
+    });
+
+    it('says no-speech, not truncated, after a clear when nothing was said', async () => {
+      const { captures, say, speech } = setup();
+      say('before');
+      const result = settle(
+        captures.pressKeys({
+          keys: ['a', 'b'],
+          delayMs: 1000,
+          capture: { firstWithinMs: 300 },
+        }),
+      );
+      await clock.advance(500);
+      speech.clear();
+      await clock.advance(800);
+      expect(result.value).toMatchObject({ status: 'no-speech', entries: [], truncated: false });
+    });
   });
 
   it('rejects bad options before sending anything', async () => {
@@ -600,6 +570,38 @@ describe('InputCaptureService', () => {
     await expect(captures.click({ x: 1, y: 1, capture: {} })).rejects.toMatchObject({
       kind: 'unavailable',
     });
+  });
+
+  it.each<[string, (client: AbortController) => void]>([
+    ['the client leaves', (client) => client.abort(new Error('client gone'))],
+    ['a key fails', () => undefined],
+  ])('stops following the speech when %s while the keys are sent', async (_name, interrupt) => {
+    const { captures, events, injector } = setup();
+    const stopped: ReturnType<typeof vi.fn>[] = [];
+    const subscribe = events.subscribe.bind(events);
+    vi.spyOn(events, 'subscribe').mockImplementation((listener) => {
+      const stop = vi.fn(subscribe(listener));
+      stopped.push(stop);
+      return stop;
+    });
+    injector.onTap = (key) => {
+      if (key === 'b') throw new Error('key failed');
+    };
+    const client = new AbortController();
+    const result = settle(
+      captures.pressKeys({
+        keys: ['a', 'b'],
+        delayMs: 1000,
+        capture: {},
+        signal: client.signal,
+      }),
+    );
+    await clock.advance(500);
+    interrupt(client);
+    await clock.advance(1000);
+    expect(result.error).toBeDefined();
+    expect(stopped).toHaveLength(1);
+    expect(stopped[0]).toHaveBeenCalled();
   });
 
   it('takes its listeners off the shutdown signal once a capture ends', async () => {

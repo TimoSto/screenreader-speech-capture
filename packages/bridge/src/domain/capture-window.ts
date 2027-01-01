@@ -23,20 +23,20 @@ export interface CaptureTiming {
 }
 
 /**
- * Collects the speech an input causes, from when it was sent until the speech pauses, none comes at
- * all, or time runs out.
+ * Collects the speech an input causes: all of it while the input is being sent, then until the
+ * speech pauses, none comes at all, or time runs out.
  */
 export class CaptureWindow {
   readonly #entries: SpeechEntry[] = [];
   #omitted = 0;
   #lastSpeechAt: number | undefined;
-  readonly #sentAt: number;
+  /** When the whole input was sent. Until then, nothing ends the capture. */
+  #sentAt = Infinity;
   readonly #timing: QuietTiming;
   readonly #maxEntries: number;
 
   /** @param maxEntries The first entries kept; later ones are only counted. */
-  constructor(sentAt: number, timing: CaptureTiming, maxEntries: number) {
-    this.#sentAt = sentAt;
+  constructor(timing: CaptureTiming, maxEntries: number) {
     this.#timing = {
       quietFor: timing.quietForMs,
       firstWithin: timing.firstWithinMs,
@@ -45,10 +45,14 @@ export class CaptureWindow {
     this.#maxEntries = maxEntries;
   }
 
+  /** The whole input was sent: the capture's times count from here. */
+  sent(at: number): void {
+    this.#sentAt = at;
+  }
+
   /**
    * Adds speech, in the order it was received. `false`: it was received after the deadline, so the
-   * capture was over by then and leaves it out. A capture can be handed speech that late when it
-   * reads it from the log.
+   * capture was over by then and leaves it out. That happens when the timer fires late.
    */
   onSpeech(entry: SpeechEntry): boolean {
     const at = entry.receivedTick;
@@ -64,7 +68,7 @@ export class CaptureWindow {
     return quietDeadline(this.#sentAt, this.#timing, this.#lastSpeechAt);
   }
 
-  /** What the capture holds once its deadline has passed. */
+  /** What the capture holds once its deadline has passed, so only after {@link sent}. */
   result(): { status: CaptureEnd; entries: SpeechEntry[]; omitted: number } {
     const status = quietEnd(this.#sentAt, this.#timing, this.#lastSpeechAt);
     return { status, entries: this.#entries, omitted: this.#omitted };

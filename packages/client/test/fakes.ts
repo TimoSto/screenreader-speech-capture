@@ -542,8 +542,8 @@ export class FakeBridgeApi implements BridgeApi {
   /**
    * Like the bridge: the start before the input, then the speech after it until it paused for
    * `quietForMs`, none came within `firstWithinMs`, or `timeoutMs` ran out, timed by when each
-   * entry was recorded. `truncated` when the buffer dropped speech before the input was all sent;
-   * `delayMs` passes between the chords of a sequence. `settleMs` is only recorded.
+   * entry was recorded. `delayMs` passes between the chords of a sequence. `settleMs` is only
+   * recorded.
    */
   async #capture(
     capture: CaptureRequest,
@@ -562,10 +562,19 @@ export class FakeBridgeApi implements BridgeApi {
     };
     const head = this.#seq;
     this.#markedSeq = undefined;
-    const sent = await send();
+    // The bridge collects from the input on, whatever a clear or a full buffer removes meanwhile.
+    const whileSending: SpeechEntry[] = [];
+    const collect = (entry: SpeechEntry) => void whileSending.push(entry);
+    this.#captureListeners.add(collect);
+    let sent: InputResult;
+    try {
+      sent = await send();
+      if (pause > 0) await clock.sleep(pause, call?.signal);
+    } finally {
+      this.#captureListeners.delete(collect);
+    }
     // The bridge reads the start after the input's marker.
     const startSeq = this.#markedSeq ?? head;
-    if (pause > 0) await clock.sleep(pause, call?.signal);
     const start = clock.now();
 
     const entries: SpeechEntry[] = [];
@@ -581,8 +590,7 @@ export class FakeBridgeApi implements BridgeApi {
       else omitted++;
       woken?.abort();
     };
-    const truncated = startSeq < this.#droppedUpToSeq;
-    this.entries.forEach(hear);
+    whileSending.forEach(hear);
     this.#captureListeners.add(hear);
     try {
       for (;;) {
@@ -601,7 +609,7 @@ export class FakeBridgeApi implements BridgeApi {
       this.#captureListeners.delete(hear);
     }
     const status = quietEnd(start, timing, last);
-    return { ...sent, status, startSeq, entries, omitted, truncated };
+    return { ...sent, status, startSeq, entries, omitted, truncated: false };
   }
 
   /** The adapter's own reconnect loop over this fake's connections, so the two can't drift. */

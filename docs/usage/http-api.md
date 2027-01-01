@@ -111,7 +111,7 @@ endpoint stays `404`. This doesn't apply to the paths outside `/api/v1`
 {
   "bridge": {
     "version": "0.3.0",
-    "apiVersion": "1.44",
+    "apiVersion": "1.45",
     "state": "ready",
     "startedAt": "2026-11-07T14:00:58.000Z"
   },
@@ -223,6 +223,8 @@ status.
 - Since API 1.44, `GET /speech/wait` compares `contains` in Unicode NFC, even without `normalize`.
   With `normalize=1` it also uses NFC for the text a regular expression runs on.
   The pattern and the returned speech keep their original spelling.
+- Since API 1.45, clearing the speech or a full buffer takes nothing out of a
+  [capture](native-input.md#capturing-the-speech-an-input-causes), so its `truncated` is always `false`.
 - **The answers are frozen** within a major version: a field keeps its type and limits, and a
   client refuses an answer that doesn't match them. The limits of the settings (`GET` and
   `PUT /config`, the ranges and patterns of `Config`) are the exception: they may be widened, never

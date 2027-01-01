@@ -18,7 +18,8 @@ in `packages/bridge/src/` unless they name a package.
    (`composition/speech.ts` connects the two).
 5. A follower is a live stream (`GET /speech/stream`, `adapters/in/http/routes/speech-routes.ts` →
    `ManageSpeech.watch`), a wait (`WaitForSpeech`) or the capture of a key press. All three use
-   `application/support/follow-log.ts`, which replays the buffer and then goes on live.
+   `application/support/follow-log.ts`. It replays the buffer and then goes on live; a capture takes
+   only the live events ([Native input in the bridge](#native-input-in-the-bridge)).
 6. The route turns the entry into the API's shape (`adapters/in/http/dto/speech.ts`, schema in
    `packages/shared`).
 7. In `packages/client`, `adapters/out/http/` reads and checks it, and
@@ -276,9 +277,11 @@ be required to build or start it:
   (after the request was checked, before it joins the queue) waits for `settleMs` of silence if
   asked; inside the queue, `beforeInject` waits again for speech that came meanwhile, for
   `settleHoldMs` at most, and `onSend` reads the start `seq` right before the input goes
-  out ([decision](decisions.md#captures-of-native-input-run-on-the-bridge)). After the input it follows
-  the log with `followUntil`, and the domain's `CaptureWindow` times the silence from the entries'
-  `receivedTick` (the `Clock`'s monotonic time), at the earliest from when the last key was sent.
+  out and starts to collect the speech from `SpeechEvents`
+  ([decision](decisions.md#captures-of-native-input-run-on-the-bridge)). Once the input is sent,
+  `followUntil` takes over on the live events, without a replay. The domain's `CaptureWindow` holds
+  the speech and times the silence from the entries' `receivedTick` (the `Clock`'s monotonic time),
+  at the earliest from when the last key was sent.
 - `NativeInputService` reads the foreground window from the `WindowSystem` out-port in that queue,
   after `beforeInject` and before the first chord, and answers with it. A failed read is logged and
   left out: it never fails the input
@@ -659,7 +662,7 @@ something else, so long work is cut into steps and a few things are serialised o
 
 **Cut into steps** (so capture runs in between):
 
-- A replay (`followLog`: the watch, the bridge's wait and the capture) reads the log in pages of
+- A replay (`followLog`: the watch and the bridge's wait) reads the log in pages of
   `REPLAY_PAGE` (500). Every `REPLAY_BATCH` (256) entries it waits for `EventLoop.turn()`
   (`setImmediate`). A reader can pause it as well with its own `pace`, called after each entry: for
   SSE, `SseHub.pace` waits for `drain` while the client hasn't read what was written

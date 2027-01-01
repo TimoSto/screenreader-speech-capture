@@ -155,7 +155,9 @@ export const InputCaptureSchema = v.pipe(
     truncated: v.pipe(
       v.boolean(),
       v.description(
-        '`true` when entries after `startSeq` were dropped because the buffer was full.',
+        'Always `false` since API 1.45: a clear or a full buffer no longer takes speech out of a ' +
+          'capture. Before, `true` when entries after `startSeq` were dropped from the full buffer. ' +
+          '`omitted` tells whether later entries were left out.',
       ),
     ),
     window: inputWindow,
