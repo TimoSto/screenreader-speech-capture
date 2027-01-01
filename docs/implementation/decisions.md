@@ -243,6 +243,13 @@ differ). Two differences are intended:
   it is left out and stays behind the cursor, as the bridge leaves out speech after the deadline
   ([#969](https://github.com/TimoSto/screenreader-speech-capture/issues/969)).
 
+`record(fn)` keeps the speech as it receives it. It used to read everything again at the end, and a
+clear in between left an empty recording with `truncated: false` (#1151). It starts to receive only
+after `fn`, so a clear while `fn` runs still takes speech out. The client notices that by the
+missing `seq`s, which the bridge hands out without holes, and reports `truncated`. Following the
+feed during `fn` would save that speech too, but then a failing feed or `fn` would have to end the
+other.
+
 ## Recordings consume their speech
 
 `record`, `recordKeys` and `recordClick` move the client's cursor to the end of what they recorded,

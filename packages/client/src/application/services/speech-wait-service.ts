@@ -14,7 +14,11 @@ import {
   type SettledSilence,
   type SilenceTiming,
 } from '../../domain/silence-window.js';
-import { answersFromAnotherRun, type SpeechPosition } from '../../domain/speech-position.js';
+import {
+  answersFromAnotherRun,
+  SeqTrail,
+  type SpeechPosition,
+} from '../../domain/speech-position.js';
 import { advanceSequence, toMatcher, type SpeechMatch } from '../../domain/text-match.js';
 import type {
   Recording,
@@ -36,12 +40,14 @@ interface SpeechWaitServiceDeps {
   reader: SpeechReader;
 }
 
-/** Most entries a timeout error holds (the last ones seen), the same limit as the bridge's. */
+/** Most entries a wait's timeout error holds (the last ones seen), the same limit as the bridge's. */
 const MAX_SEEN = API_LIMITS.wait.seen;
 
-function remember(seen: SpeechEntry[], entries: SpeechEntry[]): void {
-  seen.push(...entries.slice(-MAX_SEEN));
-  if (seen.length > MAX_SEEN) seen.splice(0, seen.length - MAX_SEEN);
+/** Adds `entries` to `seen`, which keeps the last `max`. */
+function remember(seen: SpeechEntry[], entries: SpeechEntry[], max: number = MAX_SEEN): void {
+  // One by one: a read can hold more entries than a call takes arguments.
+  for (const entry of entries.slice(-max)) seen.push(entry);
+  if (seen.length > max) seen.splice(0, seen.length - max);
 }
 
 /** The waits and recordings: they read the buffer, follow the live feed and move the cursor. */
@@ -147,24 +153,20 @@ export class SpeechWaitService implements SpeechWaits {
     signal?.throwIfAborted();
     const result = await fn();
     // Followed from `start`, so speech spoken while `fn` ran counts as the first speech too.
-    const { silent, end } = await this.#settle(start, timing, signal);
-    // Only up to `end`: later speech came after the verdict and is left for the next wait.
-    const read = await this.#deps.reader.fetchSince(start, {
-      signal,
-      enough: (entries) => (entries.at(-1)?.seq ?? start) >= end,
+    // All of it is kept as it is received, not read again at the end: a clear or a full buffer can
+    // have removed it from the bridge by then.
+    const { silent, end, truncated, seen } = await this.#settle(start, timing, signal, {
+      whole: true,
     });
-    const { truncated } = read;
-    const entries = read.entries.filter((entry) => entry.seq <= end);
-    const speech = entries.filter(isSpeech);
     // The error carries the whole recording, not only the last entries seen: the caller judges it.
     if (!silent) {
-      throw new SpeechTimeoutError(silenceFailure(timing.quietFor, timing.timeout), speech, {
+      throw new SpeechTimeoutError(silenceFailure(timing.quietFor, timing.timeout), seen, {
         truncated,
       });
     }
     // Also when nothing was said, the cursor moves past what was there before the recording.
     await this.#consume(cursor, end, signal);
-    return { result, ...spokenIn(speech), truncated };
+    return { result, ...spokenIn(seen), truncated };
   }
 
   /**
@@ -173,17 +175,24 @@ export class SpeechWaitService implements SpeechWaits {
    *
    * A quiet live feed proves nothing: it is also quiet when the bridge is gone. So the buffer is
    * read before the verdict, and rejects the call if it can't be. Speech found only there counts
-   * from that read. `end`: the last `seq` the verdict is based on.
+   * from that read. `end`: the last `seq` the verdict is based on. `seen` holds the last
+   * {@link MAX_SEEN} speech entries up to there.
+   *
+   * `whole`, for a recording: `seen` holds all of them, and `truncated` also tells of entries that
+   * were cleared before they were received. Bridges before API 1.43 don't tell.
    */
   async #settle(
     since: number,
     timing: SilenceTiming,
     signal: AbortSignal | undefined,
+    { whole = false }: { whole?: boolean } = {},
   ): Promise<SettledSilence & { wentBack: boolean; end: number }> {
     const { clock } = this.#deps;
     const window = new SilenceWindow(clock.now(), timing);
     const seen: SpeechEntry[] = [];
-    let last = since;
+    const keep = whole ? Infinity : MAX_SEEN;
+    const trail = new SeqTrail(since);
+    let headSeq: number | undefined;
     let truncated = false;
     // An entry that isn't after `since`: the bridge never handed `since` out, it is another run.
     let wentBack = false;
@@ -193,13 +202,13 @@ export class SpeechWaitService implements SpeechWaits {
       if (ms > 0) {
         await followSpeech(
           this.#deps,
-          { since: last, signal },
+          { since: trail.last, signal },
           ms,
           (entry, timer) => {
-            last = entry.seq;
+            trail.add(entry.seq);
             wentBack ||= answersFromAnotherRun(since, [entry]);
             if (!isSpeech(entry)) return undefined;
-            remember(seen, [entry]);
+            remember(seen, [entry], keep);
             window.onSpeech(clock.now());
             timer.set(left());
             return undefined;
@@ -207,20 +216,25 @@ export class SpeechWaitService implements SpeechWaits {
           () => (truncated = true),
         );
       }
-      const page = await this.#deps.reader.fetchSince(last, { signal });
+      // Before the read: what is said after it is not missing, only later.
+      if (whole) ({ headSeq } = (await this.#deps.api.status({ signal })).buffer);
+      const page = await this.#deps.reader.fetchSince(trail.last, { signal });
+      for (const { seq } of page.entries) trail.add(seq);
+      if (headSeq !== undefined) trail.reaches(headSeq);
       truncated ||= page.truncated;
       wentBack ||= answersFromAnotherRun(since, page.entries);
-      last = page.entries.at(-1)?.seq ?? last;
       const missed = page.entries.filter(isSpeech);
       // Dropped entries count as speech, but only with newer ones left to read past: after a
       // scoped clear the bridge can keep saying `truncated` about an empty read.
       if (missed.length === 0 && !(page.truncated && page.entries.length > 0)) break;
-      remember(seen, missed);
+      remember(seen, missed, keep);
       const now = clock.now();
       window.onSpeech(now);
       if (window.ended(now)) break;
     }
-    return { ...window.result(), truncated, seen, wentBack, end: last };
+    // Without `headSeq`, `since` may lie before entries that were cleared long ago.
+    if (headSeq !== undefined) truncated ||= trail.gap;
+    return { ...window.result(), truncated, seen, wentBack, end: trail.last };
   }
 
   /**

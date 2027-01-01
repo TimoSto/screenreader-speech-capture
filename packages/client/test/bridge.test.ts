@@ -180,6 +180,21 @@ describe('library', () => {
     expect(entries.map((e) => e.text)).toEqual(['Settings, heading level 2']);
   });
 
+  it('says that speech cleared while a recording ran is missing', async () => {
+    const { say, client } = await bridge();
+    const sr = client();
+    const other = client();
+    await say('before');
+    await sr.waitForOutput('before');
+    const recording = await sr.record(async () => {
+      await say('lost');
+      await other.waitForOutput('lost');
+      await other.clear();
+      await say('kept');
+    });
+    expect(recording).toMatchObject({ utterances: ['kept'], truncated: true });
+  });
+
   it('clear resets the cursor while seq goes on', async () => {
     const { say, client } = await bridge();
     const sr = client();
