@@ -25,6 +25,17 @@ Rule checkers such as axe find accessibility violations in the rendered page, an
 accessibility snapshots show the roles, names and states it computes from the DOM. Neither runs a
 screen reader. This project records the text NVDA or JAWS sends to its voice while a page is used.
 
+An example capture, shortened to the main fields ([all fields](docs/usage/http-api.md#data-model)):
+
+```json
+{
+  "entries": [
+    { "kind": "speech", "text": "heading  level 2  Sessions  ", "receivedAt": "2026-12-18T17:11:48.798Z" },
+    { "kind": "speech", "text": "clickable  button  Clear all speech  ", "receivedAt": "2026-12-18T17:11:48.830Z" }
+  ]
+}
+```
+
 ### What it adds to axe and other checkers
 
 | | Rule checkers (axe, Lighthouse) | Accessibility snapshots | This project |
