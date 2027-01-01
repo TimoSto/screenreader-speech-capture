@@ -10,10 +10,6 @@ What you can do with it today:
   Playwright server and its version, and the log level
 - **[Setup](#setup):** the status of the setup, a speech test and the setup instructions
 
-> **Partly implemented.** What is marked *(planned)* on this page is design for
-> [later](../ROADMAP.md#later): the status panel, the [actions panel](#actions) and the service state on the
-> Settings page, among others.
-
 The bridge serves the web UI at `http://<vm>:5151/ui/` (`/` leads there), with three pages:
 **Monitor** (`/ui/`), **Settings** (`/ui/settings`) and **Setup** (`/ui/setup`). It is for
 **people**: watching what the screen reader says while a test or an agent runs, exploring a page by
