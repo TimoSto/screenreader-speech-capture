@@ -220,3 +220,91 @@ describe('a feed that stops for good', () => {
     expect(deps.warn).not.toHaveBeenCalled();
   });
 });
+
+describe('a callback that fails', () => {
+  const bug = new Error('callback bug');
+  const rejects = () => Promise.reject(bug);
+  const throws = () => {
+    throw bug;
+  };
+  /* eslint-disable @typescript-eslint/no-misused-promises -- async callbacks on purpose */
+  it.each<[string, () => void, OnSpeechOptions]>([
+    ['listener throws', throws, {}],
+    ['listener rejects', rejects, {}],
+    ['onSession throws', () => undefined, { onSession: throws }],
+    ['onSession rejects', () => undefined, { onSession: rejects }],
+    ['onClear throws', () => undefined, { onClear: throws }],
+    ['onClear rejects', () => undefined, { onClear: rejects }],
+    ['onTruncated throws', () => undefined, { onTruncated: throws }],
+    ['onTruncated rejects', () => undefined, { onTruncated: rejects }],
+  ])('warns once per subscription without onError: %s', async (_name, listener, options) => {
+    const { api, deps } = setup();
+    const seen: string[] = [];
+    startLiveFeed(
+      deps,
+      (entry) => {
+        seen.push(entry.text);
+        return listener();
+      },
+      options,
+    );
+    await vi.waitFor(() => expect(api.openStreams).toBe(1));
+    for (const text of ['a', 'b']) {
+      api.speak(text);
+      await api.startSession({ name: text });
+      await api.clear();
+      api.emit({ type: 'truncated' });
+    }
+    api.speak('last');
+    await vi.waitFor(() => expect(seen).toEqual(['a', 'b', 'last']));
+    await vi.waitFor(() =>
+      expect(deps.warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringMatching(/^an onSpeech callback failed[^]*Error: callback bug/),
+      ),
+    );
+  });
+
+  it.each([
+    ['throws', throws, undefined],
+    ['rejects', rejects, undefined],
+    ['throws, with onError', throws, vi.fn()],
+    ['rejects, with onError', rejects, vi.fn()],
+  ])('warns when the callback unsubscribes and then %s', async (_name, fail, onError) => {
+    const { api, deps } = setup();
+    const stop = startLiveFeed(
+      deps,
+      () => {
+        stop();
+        return fail();
+      },
+      { onError },
+    );
+    await vi.waitFor(() => expect(api.openStreams).toBe(1));
+    api.speak('a');
+    await vi.waitFor(() => expect(deps.warn).toHaveBeenCalledOnce());
+    if (onError !== undefined) expect(onError).not.toHaveBeenCalled();
+  });
+  /* eslint-enable @typescript-eslint/no-misused-promises */
+
+  it('leaves it to onError otherwise', async () => {
+    const { api, deps } = setup();
+    const { errors } = subscribe(deps, { onClear: throws });
+    await vi.waitFor(() => expect(api.openStreams).toBe(1));
+    await api.clear();
+    await vi.waitFor(() => expect(errors).toEqual([{ error: bug, retrying: true }]));
+    expect(deps.warn).not.toHaveBeenCalled();
+  });
+});
+
+it('reconnects without a warning when nobody listens for errors', async () => {
+  const { api, deps } = setup();
+  const seen: string[] = [];
+  startLiveFeed(deps, (entry) => seen.push(entry.text));
+  await vi.waitFor(() => expect(api.openStreams).toBe(1));
+  api.speak('a');
+  await vi.waitFor(() => expect(seen).toEqual(['a']));
+  api.dropStreams(new BridgeUnreachableError('http://vm:5151'));
+  api.speak('b');
+  await vi.waitFor(() => expect(seen).toEqual(['a', 'b']));
+  expect(deps.warn).not.toHaveBeenCalled();
+});
