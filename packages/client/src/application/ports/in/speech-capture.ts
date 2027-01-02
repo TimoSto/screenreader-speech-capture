@@ -150,9 +150,10 @@ export interface OnSpeechOptions {
    * (a lost connection) or the error came from one of the callbacks, thrown or, for an `async`
    * one, rejected with. With `retrying: false` it
    * has stopped for good (`IncompatibleBridgeError`, an HTTP `4xx` except `408` and `429`, an
-   * invalid bridge URL). Without `onError`, a feed that stopped and the first failure of a callback
-   * are warned about on the console, reconnects are not. A callback's failure after unsubscribing
-   * never reaches `onError`; the first one is warned about in the same way.
+   * invalid bridge URL or a `BridgeHttpError` with code `INVALID_RESPONSE`). Without `onError`,
+   * the console warns when the feed stops and the first time a callback fails. Reconnects stay
+   * quiet. A callback's failure after unsubscribing never reaches `onError`. The first one is
+   * warned about in the same way.
    */
   onError?: ((error: Error, info: { retrying: boolean }) => void) | undefined;
 }

@@ -158,9 +158,11 @@ stop();
 - `onError(error, { retrying })`: `retrying: true` for a lost connection or an
   exception thrown by a callback (the feed goes on; an `async` callback's rejection counts too,
   but the feed doesn't wait for its promise); `retrying: false` when the feed has stopped for good
-  (`IncompatibleBridgeError`, an HTTP `4xx` except `408` and `429`, an invalid bridge URL). Without
-  `onError`, the console gets a warning when the feed stops for good and when a callback of the
-  subscription fails for the first time; lost connections stay quiet. A callback that fails after
+  (`IncompatibleBridgeError`, an HTTP `4xx` except `408` and `429`, an invalid bridge URL or a
+  `BridgeHttpError` with code `INVALID_RESPONSE`). A login page or an empty HTTP 204 response
+  in place of the event stream causes this last error, even on a reconnect.
+  Without `onError`, the console warns when the feed stops for good and when a callback of the
+  subscription fails for the first time. Lost connections stay quiet. A callback that fails after
   unsubscribing doesn't reach `onError`, so it is warned about in the same way.
 - A failed assertion in a callback does not fail the test. Collect the entries and assert on them in
   the test itself, or use `waitForOutput`.

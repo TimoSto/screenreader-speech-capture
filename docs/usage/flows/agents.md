@@ -209,10 +209,10 @@ sequenceDiagram
         Note over CLI,B: connection lost
         CLI-->>U: stderr: reconnecting
         CLI->>B: GET /api/v1/speech/stream, Last-Event-ID: 41
-        B-->>CLI: missed entries, then live
-        alt error a reconnect can't fix (HTTP 4xx except 408 and 429)
+        alt HTTP 4xx except 408 and 429, or INVALID_RESPONSE
             CLI-->>U: last line {"error":{"type":"BridgeHttpError",…}}, exit code 2
         else
+            B-->>CLI: missed entries, then live
             U->>CLI: Ctrl+C
             CLI-->>U: exit code 0
         end

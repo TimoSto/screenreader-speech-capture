@@ -208,7 +208,7 @@ function isConnectFailure(cause: unknown): boolean {
 }
 
 /** Frees the connection of an answer whose body nobody reads. */
-async function discard(response: Response): Promise<void> {
+export async function discard(response: Response): Promise<void> {
   await response.body?.cancel().catch(() => undefined);
 }
 

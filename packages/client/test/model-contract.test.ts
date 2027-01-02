@@ -197,7 +197,11 @@ describe('the live feed', () => {
     };
     const events = Object.values(every);
     const fetch = (() =>
-      Promise.resolve(new Response(events.map(sseFrame).join('')))) as typeof globalThis.fetch;
+      Promise.resolve(
+        new Response(events.map(sseFrame).join(''), {
+          headers: { 'content-type': 'text/event-stream' },
+        }),
+      )) as typeof globalThis.fetch;
     const transport = new BridgeTransport({
       baseUrl: () => Promise.resolve('http://vm:5151'),
       fetch,
