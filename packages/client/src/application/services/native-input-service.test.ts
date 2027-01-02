@@ -129,8 +129,73 @@ describe('NativeInputService', () => {
     expect(api.calls).toEqual(['focus playwright "sr-focus-abc"']);
     // The marker was in the title while the bridge looked, then the title came back.
     expect(page.titles).toEqual(['sr-focus-abc', 'Checkout']);
-    // Then the keyboard focus moves from the browser's toolbar into the page.
-    expect(page.focused).toBe(1);
+    // First the page's tab, then the keyboard focus from the browser's toolbar into the page.
+    expect(page.focused).toBe(2);
+  });
+
+  it('setFocus makes the page the active tab before the bridge looks for its title', async () => {
+    const { api, service } = setup();
+    const page = new FakePage(geometry);
+    // A window shows the title of its active tab.
+    api.windows = [
+      { target: 'playwright', pid: 7, titleOf: () => (page.focused > 0 ? page.title : 'Other') },
+    ];
+    await service.setFocus(page);
+    expect(api.calls).toEqual(['focus playwright "sr-focus-abc"']);
+  });
+
+  it('setFocus keeps a title the page set in the meantime', async () => {
+    const { api, service } = setup();
+    const page = new FakePage(geometry);
+    const titleOf = () => {
+      const shown = page.title;
+      page.title = 'Orders (3)';
+      return shown;
+    };
+    api.windows = [{ target: 'playwright', pid: 7, titleOf }];
+    await service.setFocus(page);
+    expect(page.title).toBe('Orders (3)');
+  });
+
+  it('setFocus leaves no title of its own in a page whose head is still loading', async () => {
+    const { api, service } = setup();
+    const page = new FakePage(geometry, { title: null });
+    let parsed = false;
+    const titleOf = () => {
+      if (!parsed) page.parseTitle('Terms of use');
+      parsed = true;
+      return page.title;
+    };
+    api.windows = [{ target: 'playwright', pid: 7, titleOf }];
+    await service.setFocus(page);
+    expect(page.title).toBe('Terms of use');
+  });
+
+  it('setFocus marks the title once more when the page replaced the marker too early', async () => {
+    const { api, service } = setup();
+    const page = new FakePage(geometry);
+    let looks = 0;
+    const titleOf = () => {
+      if (++looks === 1) page.title = 'Orders (3)';
+      return page.title;
+    };
+    api.windows = [{ target: 'playwright', pid: 7, titleOf }];
+    await service.setFocus(page);
+    expect(api.calls).toEqual([
+      'focus playwright "sr-focus-abc"',
+      'focus playwright "sr-focus-abc"',
+    ]);
+    expect(page.title).toBe('Orders (3)');
+  });
+
+  it('setFocus clicks after the second try for a page that always replaces the marker', async () => {
+    const { api, service } = setup();
+    const page = new FakePage(geometry);
+    const titleOf = () => (page.title = 'Ticker');
+    api.windows = [{ target: 'playwright', pid: 7, titleOf }];
+    await service.setFocus(page);
+    expect(api.calls.filter((call) => call.startsWith('focus'))).toHaveLength(2);
+    expect(api.calls.at(-1)).toBe('click left 600,62');
   });
 
   it('setFocus works with a page without bringToFront', async () => {
@@ -157,10 +222,9 @@ describe('NativeInputService', () => {
     // A page that closed meanwhile: it takes the marker, then nothing else.
     const page = {
       evaluate: (expression: string) => {
-        if (expression === 'document.title') return Promise.resolve('Shop');
-        if (title !== '') return Promise.reject(new Error('page closed'));
+        if (title !== '') return Promise.reject(new Error(`page closed: ${expression}`));
         title = 'marked';
-        return Promise.resolve(undefined);
+        return Promise.resolve({ title: 'Shop', created: false });
       },
     };
     api.windows = [{ target: 'playwright', pid: 7, titleOf: () => 'sr-focus-abc - Chromium' }];
@@ -193,13 +257,19 @@ describe('NativeInputService', () => {
     await service.setFocus(page);
     // The bridge has no window for it (a browser it didn't start): the click is the fallback.
     expect(api.calls).toEqual(['focus playwright "sr-focus-abc"', 'click left 600,62']);
-    expect(page.focused).toBe(0);
+    // Before, and after the click, which may have hit another tab.
+    expect(page.focused).toBe(2);
   });
 
   it('setFocus clicks the centre of the target', async () => {
     const { api, service } = setup();
-    const page = { evaluate: () => Promise.resolve(geometry) };
-    const target = { boundingBox: () => Promise.resolve({ x: 10, y: 20, width: 100, height: 40 }) };
+    const page = new FakePage(geometry);
+    const target = {
+      boundingBox: () => {
+        expect(page.focused).toBe(1); // the click would hit the active tab
+        return Promise.resolve({ x: 10, y: 20, width: 100, height: 40 });
+      },
+    };
     await service.setFocus(page, { target });
     expect(api.calls).toContain('click left 168,182');
   });
@@ -324,6 +394,7 @@ describe('cancelling setFocus', () => {
       reason,
     );
     expect(evaluate).not.toHaveBeenCalled();
+    expect(page.focused).toBe(0);
     expect(api.calls).toEqual([]);
   });
 
@@ -351,7 +422,7 @@ describe('setFocus with reload', () => {
     api.windows = [{ target: 'playwright', pid: 7, titleOf: () => page.title }];
     await service.setFocus(page, { reload: true });
     expect(api.calls.filter((call) => call.startsWith('click'))).toEqual([]);
-    expect(page.focused).toBe(1);
+    expect(page.focused).toBe(2);
     expect(page.reloads).toBe(0);
   });
 

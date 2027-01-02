@@ -51,7 +51,7 @@ clicks there. Details: [Bringing the browser to the front](../native-input.md#br
 ```mermaid
 sequenceDiagram
     accTitle: Bring the browser to the front
-    accDescr: The client gives the page a unique title and asks the bridge to focus the window with it, then restores the title and moves the keyboard focus into the page. If the bridge can't find the window, the client falls back to a native click at a point calculated from the window's geometry.
+    accDescr: The client makes the page the active tab, gives it a unique title and asks the bridge to focus the window with it, then restores the title and moves the keyboard focus into the page. If the bridge can't find the window, the client falls back to a native click at a point calculated from the window's geometry.
     participant T as Test
     participant C as Client library
     participant Br as Browser (page)
@@ -60,6 +60,7 @@ sequenceDiagram
     participant SR as NVDA / JAWS
 
     T->>C: setFocus(page)
+    C->>Br: page.bringToFront(): the page becomes its window's active tab
     C->>Br: document.title = "sr-focus-k3x9"
     C->>B: POST /api/v1/input/focus {"target": "playwright", "title": "sr-focus-k3x9"}
     B->>OS: processes below the Playwright server, their top-level windows
@@ -71,7 +72,7 @@ sequenceDiagram
     end
     Note over B: marker "focus: playwright" in the speech log
     B-->>C: 200 {"title": "sr-focus-k3x9 - Chromium", "pid": 4242}
-    C->>Br: document.title = original title
+    C->>Br: document.title = original title, unless the page set another
     C->>Br: page.bringToFront(): keyboard focus from the toolbar into the page
     SR->>SR: reads the focused page
     Note over C,B: fallback, on 404 or 409 INPUT_DISABLED<br/>(a browser the bridge didn't start, not Windows)
