@@ -3,6 +3,7 @@
 When another tool is enough or fits better, and when this project does:
 
 - [Speech Viewer and Speech History](#speech-viewer-and-speech-history): what NVDA and JAWS show by themselves
+- [Assistive-Webdriver](#assistive-webdriver): the project this one got its voice and the idea from
 - [Guidepup](#guidepup): another project that tests with real screen readers
 
 ## Speech Viewer and Speech History
@@ -32,6 +33,47 @@ NVDA 2026.3.3, not from running both side by side:
 | **Single characters**, such as when NVDA spells a word | Lost with NVDA ([What can be lost or differ](limitations.md#what-can-be-lost-or-differ)) | Shown |
 | **Reading back** | The log goes on while you read | While the mouse is over the window or the focus is in it, new speech isn't added, also not afterwards |
 | **Sound** | NVDA is silent, because the socket voice makes no sound | NVDA speaks, unless you choose "No speech" |
+
+## Assistive-Webdriver
+
+[Assistive-Webdriver](https://github.com/AmadeusITGroup/Assistive-Webdriver) by Amadeus IT Group runs
+end-to-end tests with a real screen reader in a virtual machine. This project uses its voice,
+[`text-to-socket-engine`](https://github.com/AmadeusITGroup/Assistive-Webdriver/tree/master/components/text-to-socket-engine),
+and got the idea there ([Credits](../../README.md#credits)). Everything around the voice is a separate
+implementation.
+
+The same repository has two tools: Assistive-Webdriver, a WebDriver server, and **Assistive-Playwright**
+for Playwright, which its README recommends. The table compares Assistive-Playwright.
+
+**As of January 2027**, from its documentation and source, not from running both side by side. The last
+commit on its main branch is from December 2022, and the last npm release (0.2.2) from June 2022.
+
+**Assistive-Webdriver fits better if you:**
+
+- test with WebDriver, for example Selenium
+- want each test run to clone, start and remove its virtual machine by itself
+- want to run tests in parallel: each Playwright worker gets its own clone
+
+**This project fits better if you:**
+
+- use a current Playwright version
+- have a Windows machine that isn't a VirtualBox or QEMU VM
+- want to check that something was **not** said, or wait until the speech pauses
+- want to try a page by hand and read the speech live, or have an AI agent audit it
+
+### How Assistive-Playwright differs
+
+| | This project | Assistive-Playwright |
+|---|---|---|
+| **Screen readers** | NVDA and JAWS | NVDA and JAWS |
+| **Machine** | Any Windows machine you set up and start ([VM setup](vm-setup.md)) | A VirtualBox or QEMU VM. You prepare it once, with a snapshot, and each worker runs on a clone |
+| **Playwright** | The version you configure ([Version](playwright-server.md#version)) | 1.20 in the npm release, 1.28 in the source |
+| **Keys and clicks** | Sent by the bridge inside Windows ([Native input](native-input.md)) | Sent by VirtualBox or QEMU, from outside Windows |
+| **Checking speech** | Waiting for a phrase, or recording a step until the speech pauses and checking what was and wasn't said | Waiting for a phrase. The messages are in an array for checks of your own |
+| **Besides tests** | [Web UI](web-ui.md), [HTTP API](http-api.md), [CLI](client-cli.md), [agent skills](agents.md) | The VM control can be used by itself (`vm-providers`) |
+
+Both get the text from the same voice, so
+[what can be lost or differ](limitations.md#what-can-be-lost-or-differ) in the voice applies to both.
 
 ## Guidepup
 
