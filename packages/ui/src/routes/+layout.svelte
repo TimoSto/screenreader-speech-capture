@@ -44,7 +44,7 @@
 </svelte:head>
 
 <div class="app">
-  <AppHeader host={page.url.host}>
+  <AppHeader version={statusStore.status?.bridge.version ?? null}>
     <BridgeStatus
       status={statusStore.status}
       reachable={statusStore.reachable}

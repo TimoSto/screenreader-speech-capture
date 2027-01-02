@@ -6,16 +6,22 @@ import { expectNoAxeViolations } from '../../../test/axe.js';
 import AppHeader from './AppHeader.svelte';
 
 const props = () => ({
-  host: '127.0.0.1:5151',
+  version: '1.2.3',
   children: createRawSnippet(() => ({ render: () => '<span>Bridge ready</span>' })),
 });
 
 describe('AppHeader', () => {
-  it('shows the title, the host and what it is given', async () => {
+  it('shows the title, the bridge version and what it is given', async () => {
     await render(AppHeader, props());
     await expect.element(page.getByText('Screenreader Speech Capture')).toBeInTheDocument();
-    await expect.element(page.getByText('127.0.0.1:5151')).toBeInTheDocument();
+    await expect.element(page.getByText('Bridge 1.2.3')).toBeInTheDocument();
     await expect.element(page.getByText('Bridge ready')).toBeInTheDocument();
+  });
+
+  it('has no subtitle while the version is unknown', async () => {
+    const { container } = await render(AppHeader, { ...props(), version: null });
+    await expect.element(page.getByText('Screenreader Speech Capture')).toBeInTheDocument();
+    expect(container.querySelector('.meta')).toBeNull();
   });
 
   it('starts with the logo', async () => {

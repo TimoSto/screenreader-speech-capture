@@ -4,12 +4,13 @@
   import type { Snippet } from 'svelte';
 
   type Props = {
-    host: string;
+    /** The bridge's version; `null` while unknown. */
+    version: string | null;
     /** What sits at the end of the bar: the bridge's status. */
     children?: Snippet;
   };
 
-  let { host, children }: Props = $props();
+  let { version, children }: Props = $props();
 </script>
 
 <header>
@@ -32,7 +33,9 @@
   </div>
   <div class="title">
     <span class="name">Screenreader Speech Capture</span>
-    <span class="meta">{host}</span>
+    {#if version !== null}
+      <span class="meta">Bridge {version}</span>
+    {/if}
   </div>
   {@render children?.()}
 </header>

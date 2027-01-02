@@ -23,8 +23,8 @@ so it can do nothing a client can't.
 
 The **Monitor** page has four areas:
 
-- **Header**, across the top: the name "Screenreader Speech Capture" with the host at the left, the
-  [status chips](#status) at the right.
+- **Header**, across the top: the name "Screenreader Speech Capture" with the bridge's version at the
+  left (left out while the bridge hasn't answered yet), the [status chips](#status) at the right.
 - **Navigation rail**, down the left edge below the header: the links to the three pages and, at the
   bottom, to the accessibility statement.
 - **[Context pane](#context-pane)**, next to the rail: the sessions.
