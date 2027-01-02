@@ -89,7 +89,6 @@
   function select(id: SessionScope | null): Promise<void> {
     // Always spelled out, even for the current session: a clean URL only follows the current
     // session, so it would jump to the speech outside once that session ends.
-    // eslint-disable-next-line svelte/no-navigation-without-resolve
     return goto(id === null ? resolve('/') : `${resolve('/')}?session=${id}`, { reset: false });
   }
 
