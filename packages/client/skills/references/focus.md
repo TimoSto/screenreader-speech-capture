@@ -36,8 +36,7 @@ it out, and rely on the check below,
 - for keys meant for the screen reader's own window (its menu, a list of elements and the keys in
   it, including the `Escape` that closes it),
 - after the click fallback (the bridge may refuse a window it couldn't bring to the front),
-- if `press --help` doesn't list `--expect`, `client status --json` shows
-  `input.focus.available: false`, or `bridge.apiVersion` is below `1.32`.
+- if `client status --json` shows `input.focus.available: false`.
 
 It doesn't tell the page from the browser's toolbar, or your browser from another of the same server,
 such as a test run's.

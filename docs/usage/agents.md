@@ -239,7 +239,7 @@ The skills are then `/screenreader-speech-capture:screenreader-audit`,
 `/screenreader-speech-capture:write-playwright-tests`,
 `/screenreader-speech-capture:explorative-screenreader-test` and
 `/screenreader-speech-capture:review-speech-transcript`. The plugin installs
-neither the client's CLI nor [Playwright](#setup). Claude Code installs a second plugin with it,
+neither the client's CLI (the skills need 1.0.0 or newer) nor [Playwright](#setup). Claude Code installs a second plugin with it,
 `app-dossier` (from npm, so `npm` must be on the `PATH`), which [writes and checks dossiers](dossiers.md).
 Without it, or with a version that is too old, none of the skills load; `claude plugin list` then says what is missing.
 
