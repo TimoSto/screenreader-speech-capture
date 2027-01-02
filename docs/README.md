@@ -32,7 +32,7 @@ that order; the [Glossary](usage/glossary.md) explains the terms.
 | [Operations](usage/operations.md) | Startup, shutdown, crash recovery, logging |
 | [Troubleshooting](usage/troubleshooting.md) | Common problems and fixes |
 | [Limitations](usage/limitations.md) | What this project can't do |
-| [Comparison with Guidepup](usage/guidepup.md) | Which of the two fits your tests, and how they differ |
+| [Comparison with other tools](usage/comparison.md) | When NVDA's Speech Viewer or Guidepup fits better, and how they differ |
 | [Security](usage/security.md) | Risks of the open ports |
 | [Glossary](usage/glossary.md) | The terms these docs use: seq, cursor, session, marker, … |
 
