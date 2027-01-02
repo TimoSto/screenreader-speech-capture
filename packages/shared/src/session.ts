@@ -86,6 +86,13 @@ export const StartSessionRequestSchema = v.strictObject({
     ),
     v.examples(['nightly-42']),
   ),
+  replace: v.pipe(
+    v.optional(v.boolean()),
+    v.description(
+      'What to do if a session is current. Missing or `true`: end it. `false`: leave it alone and ' +
+        'answer `409 SESSION_RUNNING`. Added in API 1.46.',
+    ),
+  ),
 });
 
 /** `POST /api/v1/sessions` */

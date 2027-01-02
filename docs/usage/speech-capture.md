@@ -64,7 +64,8 @@ and readers can tell them apart.
   ([data model](http-api.md#data-model)).
 - Two clients (for example two Playwright workers) can't share the screen reader: each new
   session ends the other one's. The bridge doesn't lock sessions, but it warns when a client
-  ends or replaces another client's session ([Clients](http-api.md#clients)). A client that ends
+  ends or replaces another client's session ([Clients](http-api.md#clients)). Since API 1.46,
+  a client can also ask to start [only if none is current](http-api.md#clients). A client that ends
   its session by id (since API 1.27) leaves anyone else's running.
 - **Sessions replace clearing between tests.** The [fixture](client.md#playwright-fixture) starts one session per test, and agents start one per task. Reads are scoped to the current session, so
   earlier sessions stay in the buffer and stay visible in the UI.

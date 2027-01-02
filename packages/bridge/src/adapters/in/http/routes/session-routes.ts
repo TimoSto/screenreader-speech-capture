@@ -18,9 +18,9 @@ interface SessionRoutesDeps {
 export function sessionRoutes(router: Router, { sessions }: SessionRoutesDeps): void {
   router
     .add('POST', '/sessions', { body: typed(StartSessionRequestSchema) }, ({ req, res, body }) => {
-      const { name, run } = body;
+      const { name, run, replace } = body;
       const client = clientHeader(req);
-      sendJson(res, 201, toStartSessionResponseDto(sessions.start({ name, run, client })));
+      sendJson(res, 201, toStartSessionResponseDto(sessions.start({ name, run, client, replace })));
     })
     .add('POST', '/sessions/end', { query: ['session'] }, ({ req, res, url }) => {
       const session = sessionParam(url);

@@ -89,6 +89,10 @@ and agent tasks apart.
 - **Start a session** (the play button) starts a session with a name you enter
   (`POST /api/v1/sessions`), for exploring a page by hand. **End session** asks about the current one and ends only that session: if another
   one becomes current meanwhile, or it ends elsewhere, the dialog closes.
+  Starting here never ends a session: if another client starts one while the start dialog is open,
+  the dialog says so and keeps what you typed, and **Start** works again once the list shows that the session has ended.
+  The bridge refuses a start that comes before the list shows the other session
+  (`"replace": false`).
 - **Clear all speech** (the sweep icon) asks first, then wipes all speech and all ended sessions
   (`DELETE /api/v1/speech`); the current session keeps running, empty. It is disabled while the
   buffer holds no speech, in a session or outside any. Tests and agents don't need it: they start

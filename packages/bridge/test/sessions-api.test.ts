@@ -175,6 +175,20 @@ describe('Sessions API', () => {
     expect(noJson.status).toBe(415);
   });
 
+  it('leaves the current session alone with replace: false, whoever started it', async () => {
+    const bridge = await start();
+    const first = await startSession(bridge, { name: 'a', replace: false });
+    const refused = await post(bridge, '/sessions', { name: 'b', replace: false });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({
+      error: { code: 'SESSION_RUNNING', details: { session: first.id } },
+    });
+    const list = await json<SessionListDto>(await fetch(api(bridge, '/sessions')));
+    expect(list.currentId).toBe(first.id);
+    const second = await startSession(bridge, { name: 'b', replace: true });
+    expect(second.id).toBe(first.id + 1);
+  });
+
   it('waits for speech of the current session only', async () => {
     const bridge = await start();
     await startSession(bridge, { name: 'a' });

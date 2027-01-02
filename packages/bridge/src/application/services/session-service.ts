@@ -40,14 +40,17 @@ export class SessionService implements ManageSessions {
     this.#deps = deps;
   }
 
-  start({ name, run, client }: StartSessionOptions): StartedSession {
+  start({ name, run, client, replace }: StartSessionOptions): StartedSession {
     // The speech log checks and trims the labels.
-    const { ended, started } = this.#deps.log.startSession({
-      name,
-      run: run ?? null,
-      client: client ?? null,
-      startedAt: this.#deps.clock.now(),
-    });
+    const { ended, started } = this.#deps.log.startSession(
+      {
+        name,
+        run: run ?? null,
+        client: client ?? null,
+        startedAt: this.#deps.clock.now(),
+      },
+      { replace },
+    );
     const replaced = ended && isOfAnotherClient(ended, started.client) ? ended : null;
     if (replaced) {
       this.#deps.logger.warn(`${describe(started)} replaced ${describe(replaced)}`);

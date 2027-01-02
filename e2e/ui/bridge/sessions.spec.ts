@@ -52,6 +52,47 @@ test('a session started and ended in the pane gets its own speech', async ({
   await expect(speechLog.rows).toHaveText([/Spoken text/, /during the session/]);
 });
 
+test('a start in the pane never ends a session another client started meanwhile', async ({
+  page,
+  bridge,
+}) => {
+  await open(page);
+  // The list stays as it was first read: the start comes before the pane knows of the session.
+  let listHeld = true;
+  let starts = 0;
+  await page.route('**/api/sessions', (route) => {
+    const read = route.request().method() === 'GET';
+    if (!read) starts++;
+    return read && listHeld ? route.abort() : route.continue();
+  });
+  await page.getByRole('button', { name: 'Start a session' }).click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('by hand');
+  const other = await startSession(bridge, 'test run');
+
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('alert').filter({ hasText: `Session ${other.id}` })).toBeVisible();
+  expect((await listSessions(bridge)).currentId).toBe(other.id);
+
+  listHeld = false;
+  await expect(page.getByText('A session is running')).toBeVisible({
+    timeout: LIST_TIMEOUT_MS,
+  });
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert').filter({ hasText: 'A session is running' })).toBeVisible();
+  expect(starts).toBe(1);
+  expect((await listSessions(bridge)).currentId).toBe(other.id);
+
+  await endSession(bridge);
+  await expect(page.getByText('A session is running')).toBeHidden({
+    timeout: LIST_TIMEOUT_MS,
+  });
+  await expect(page.getByRole('dialog').getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('by hand');
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'by hand')).toHaveAttribute('aria-selected', 'true');
+});
+
 test('a session of another client appears in the pane and is followed', async ({
   page,
   bridge,

@@ -21,6 +21,7 @@ export const KIND_CODE: Record<ErrorKind, ApiErrorCode> = {
   'focus-failed': 'FOCUS_FAILED',
   'wrong-window': 'WRONG_WINDOW',
   'config-file': 'CONFIG_FILE_UNUSABLE',
+  'session-running': 'SESSION_RUNNING',
 };
 
 /**

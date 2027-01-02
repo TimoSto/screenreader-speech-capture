@@ -104,9 +104,16 @@ export function createSessionsStore(api: SessionsApi) {
     refresh(): Promise<void> {
       return refreshAfterChange();
     },
-    /** Starts a session, which ends the previous one. Rejects with the bridge's message. */
+    /** Starts a session if none is current. Rejects with the bridge's message. */
     async start(name: string, run: string | null): Promise<SessionDto> {
-      const started = await api.start(name, run);
+      let started: SessionDto;
+      try {
+        started = await api.start(name, run);
+      } catch (cause) {
+        // Perhaps a session runs that the list doesn't show yet. Not awaited: the reason comes first.
+        void refreshAfterChange();
+        throw cause;
+      }
       await refreshAfterChange();
       return started;
     },

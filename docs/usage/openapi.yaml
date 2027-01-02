@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: screenreader-speech-capture bridge API
-  version: '1.45'
+  version: '1.46'
   summary: Capture what a screen reader says and read it over HTTP.
   description: |
     REST + Server-Sent Events API of the bridge. `info.version` is the API version that
@@ -67,6 +67,7 @@ info:
     of a regular expression with `normalize=1`.
     1.45 keeps the speech of a `capture` when the log is cleared or its buffer is full meanwhile, so
     its `truncated` is always `false`.
+    1.46 added `replace` to `POST /sessions` and the `SESSION_RUNNING` error code for it.
 
     Bridge and clients are released separately. Within a major version, an enum in an answer never gets
     another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -549,7 +550,8 @@ paths:
         is current, markers included, gets its `sessionId`. The body must be sent as
         `application/json`. Starting while another client's session is current (by
         `X-SR-Speech-Client`) is not refused: the bridge logs a warning and answers with that
-        session in `replaced`.
+        session in `replaced`. With `replace: false` (since API 1.46) a session that is current, whoever
+        started it, is left alone, and the answer is `409 SESSION_RUNNING`.
       parameters:
         - $ref: '#/components/parameters/Client'
       requestBody:
@@ -567,6 +569,12 @@ paths:
                 $ref: '#/components/schemas/StartSessionResponse'
         '400':
           $ref: '#/components/responses/InvalidRequest'
+        '409':
+          description: '`SESSION_RUNNING`: the request has `replace: false` and a session is current (`details.session`, its `id`). Nothing was started or ended. Since API 1.46.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
   /sessions/end:
     post:
       tags:
@@ -1378,6 +1386,9 @@ components:
             - type: 'null'
           examples:
             - nightly-42
+        replace:
+          type: boolean
+          description: 'What to do if a session is current. Missing or `true`: end it. `false`: leave it alone and answer `409 SESSION_RUNNING`. Added in API 1.46.'
       required:
         - name
       additionalProperties: false
@@ -1396,7 +1407,7 @@ components:
               type: string
               description: '`<major>.<minor>` of this API.'
               examples:
-                - '1.45'
+                - '1.46'
             state:
               enum:
                 - starting
@@ -1858,6 +1869,7 @@ components:
         - FOCUS_FAILED
         - WRONG_WINDOW
         - CONFIG_FILE_UNUSABLE
+        - SESSION_RUNNING
         - SERVICE_UNAVAILABLE
         - PAYLOAD_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -1884,7 +1896,7 @@ components:
             - message
       required:
         - error
-      description: 'Body of every error response. HTTP status per code: `INVALID_REQUEST` 400, `FORBIDDEN` 403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `WRONG_WINDOW` 409 (since 1.32), `CONFIG_FILE_UNUSABLE` 409 (since 1.41; `details.file`, and `details.field` for an invalid setting in it), `NOT_FOUND` 404 (`details` names what was not found: `endpoint` for an unknown one (since 1.28; WebSocket since 1.35), `session` (an `id`, or `current` since 1.35) or `target` of a window (since 1.35)), `PAYLOAD_TOO_LARGE` 413 and `UNSUPPORTED_MEDIA_TYPE` 415 (both since 1.36, `details.field` `body` / `content-type`), `SERVICE_UNAVAILABLE` 503, `INTERNAL` 500.'
+      description: 'Body of every error response. HTTP status per code: `INVALID_REQUEST` 400, `FORBIDDEN` 403, `INPUT_DISABLED` 409, `FOCUS_FAILED` 409 (since 1.21), `WRONG_WINDOW` 409 (since 1.32), `CONFIG_FILE_UNUSABLE` 409 (since 1.41; `details.file`, and `details.field` for an invalid setting in it), `SESSION_RUNNING` 409 (since 1.46; `details.session`), `NOT_FOUND` 404 (`details` names what was not found: `endpoint` for an unknown one (since 1.28; WebSocket since 1.35), `session` (an `id`, or `current` since 1.35) or `target` of a window (since 1.35)), `PAYLOAD_TOO_LARGE` 413 and `UNSUPPORTED_MEDIA_TYPE` 415 (both since 1.36, `details.field` `body` / `content-type`), `SERVICE_UNAVAILABLE` 503, `INTERNAL` 500.'
     WaitResult:
       oneOf:
         - type: object

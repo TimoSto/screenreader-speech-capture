@@ -259,6 +259,7 @@ Steps:
           the log
   - `sessions.spec.ts`: the sessions pane
     - [x] Start and end a session in the UI; the speech of each lands in its log
+    - [x] A start never ends a session another client started while the dialog was open
     - [x] A session of another client appears and is followed; a selected session stays, also after
           a reload
   - `settings.spec.ts`: the Settings page

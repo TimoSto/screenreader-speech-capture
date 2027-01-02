@@ -15,7 +15,7 @@ describe('GET /api/sessions', () => {
 });
 
 describe('POST /api/sessions', () => {
-  it('starts the session and answers 201 with it', async () => {
+  it('starts the session, without replacing one, and answers 201 with it', async () => {
     const started = { ...sessionWith({ id: 3, name: 'checkout' }), replaced: null };
     const requests: StartSessionRequestDto[] = [];
     const bridge = bridgeWith({
@@ -30,7 +30,7 @@ describe('POST /api/sessions', () => {
     });
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual(started);
-    expect(requests).toEqual([{ name: 'checkout', run: 'nightly-42' }]);
+    expect(requests).toEqual([{ name: 'checkout', run: 'nightly-42', replace: false }]);
   });
 
   it('answers 400 for a missing name or a body that is not JSON', async () => {

@@ -436,6 +436,109 @@ describe('SessionsPane', () => {
     await expect.element(page.getByRole('alert')).toHaveTextContent('The bridge is not reachable');
   });
 
+  describe('when another session starts while the start dialog is open', () => {
+    const reason = /A session is running/;
+    const startButton = () => page.getByRole('button', { name: 'Start', exact: true });
+    const openStart = async (onStart: () => Promise<void>) => {
+      const screen = await render(SessionsPane, props({ onStart, currentId: null }));
+      await page.getByTitle('Start a session').click();
+      await page.getByLabelText('Name').fill('checkout');
+      return screen;
+    };
+
+    it('says so and keeps the dialog, the name and the focus', async () => {
+      const screen = await openStart(() => Promise.resolve());
+      const focused = document.activeElement;
+      expect(focused?.localName).toBe('md-outlined-text-field');
+      await screen.rerender({ currentId: 7 });
+      await expect.element(page.getByRole('status').filter({ hasText: reason })).toBeVisible();
+      await expect.element(page.getByLabelText('Name')).toHaveValue('checkout');
+      expect(document.activeElement).toBe(focused);
+      await expectNoAxeViolations(screen.container);
+    });
+
+    it('starts nothing, says why each time, and starts once that session has ended', async () => {
+      const onStart = vi.fn(() => Promise.resolve());
+      const screen = await openStart(onStart);
+      await screen.rerender({ currentId: 7 });
+      await expect.element(page.getByText(reason)).toBeVisible();
+      await userEvent.keyboard('{Enter}');
+      const alert = page.getByRole('alert').filter({ hasText: reason });
+      await expect.element(alert).toBeVisible();
+      const first = alert.element();
+      await startButton().click();
+      // A new element, or the screen reader wouldn't say it again.
+      await expect.poll(() => alert.element() === first).toBe(false);
+      expect(page.getByText(reason).elements()).toHaveLength(1);
+      expect(onStart).not.toHaveBeenCalled();
+
+      await screen.rerender({ currentId: null });
+      await expect.poll(() => page.getByText(reason).elements()).toHaveLength(0);
+      await startButton().click();
+      await vi.waitFor(() => expect(onStart).toHaveBeenCalledWith('checkout', null));
+    });
+
+    it('shows the refusal of the bridge only until the list shows the session', async () => {
+      const refusal = 'Session 7 was already running';
+      const screen = await openStart(() => Promise.reject(new Error(refusal)));
+      await startButton().click();
+      await expect.element(page.getByText(refusal)).toBeVisible();
+      await screen.rerender({ currentId: 7 });
+      await expect.element(page.getByText(reason)).toBeVisible();
+      expect(page.getByText(refusal).elements()).toHaveLength(0);
+      await screen.rerender({ currentId: null });
+      await expect.poll(() => page.getByText(reason).elements()).toHaveLength(0);
+      expect(page.getByText(refusal).elements()).toHaveLength(0);
+    });
+
+    it('announces the next session as a status again after a refused start', async () => {
+      const screen = await openStart(() => Promise.resolve());
+      await screen.rerender({ currentId: 7 });
+      await startButton().click();
+      await expect.element(page.getByRole('alert').filter({ hasText: reason })).toBeVisible();
+      await screen.rerender({ currentId: null });
+      await expect.poll(() => page.getByText(reason).elements()).toHaveLength(0);
+      await screen.rerender({ currentId: 8 });
+      await expect.element(page.getByRole('status').filter({ hasText: reason })).toBeVisible();
+      expect(page.getByRole('alert').elements()).toHaveLength(0);
+    });
+
+    it('says nothing again when the dialog is cancelled after a refused start', async () => {
+      const screen = await openStart(() => Promise.resolve());
+      await screen.rerender({ currentId: 7 });
+      await startButton().click();
+      const alert = page.getByRole('alert').filter({ hasText: reason });
+      await expect.element(alert).toBeVisible();
+      const statuses = [...document.querySelectorAll('[role="status"]')];
+      let said = '';
+      const observer = new MutationObserver(() => {
+        said += statuses.map((status) => status.textContent.trim()).join('');
+      });
+      for (const status of statuses) observer.observe(status, { childList: true, subtree: true });
+      const dialog = alert.element().closest('md-dialog')!;
+      const closed = new Promise((resolve) => dialog.addEventListener('closed', resolve));
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await closed;
+      observer.disconnect();
+      expect(said).toBe('');
+    });
+
+    it("doesn't take the user's own start for another session", async () => {
+      let finish = () => {};
+      const onStart = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+      const screen = await openStart(onStart);
+      await startButton().click();
+      await vi.waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
+      await screen.rerender({ currentId: 8 });
+      expect(page.getByText(reason).elements()).toHaveLength(0);
+      finish();
+      await expect
+        .poll(() => [...document.querySelectorAll('md-dialog')].some((dialog) => dialog.open))
+        .toBe(false);
+      expect(page.getByText(reason).elements()).toHaveLength(0);
+    });
+  });
+
   it('asks before ending the live session', async () => {
     const onEnd = vi.fn(() => Promise.resolve());
     await render(SessionsPane, props({ onEnd }));

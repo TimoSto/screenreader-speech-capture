@@ -196,7 +196,12 @@
   {/if}
 </section>
 
-<StartSessionDialog open={startOpen} {onStart} onClose={() => (startOpen = false)} />
+<StartSessionDialog
+  open={startOpen}
+  running={currentId !== null}
+  {onStart}
+  onClose={() => (startOpen = false)}
+/>
 <EndSessionDialog
   open={endOpen}
   sessionId={currentId}

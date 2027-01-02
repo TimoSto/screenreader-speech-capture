@@ -588,6 +588,19 @@ describe('SpeechLog', () => {
       ).toThrow('run: must not be empty');
       expect(log.currentSession()?.id).toBe(first.id);
     });
+
+    it('starts without replacing only while no session is current', () => {
+      const log = silentSpeechLog(10);
+      const next = { name: 'next', run: null, client: null, startedAt: at(1) };
+      const first = log.startSession(next, { replace: false }).started;
+      expect(() => log.startSession(next, { replace: false })).toThrow(
+        expect.objectContaining({ kind: 'session-running', details: { session: first.id } }),
+      );
+      expect(log.currentSession()).toMatchObject({ id: first.id, endedAt: null });
+      log.endSession(at(2));
+      // The refused start used up no id.
+      expect(log.startSession(next, { replace: false }).started.id).toBe(first.id + 1);
+    });
   });
 
   describe('latestMarker', () => {

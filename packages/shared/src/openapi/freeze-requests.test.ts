@@ -103,6 +103,7 @@ const FROZEN_BODIES: Record<string, string> = {
   StartSessionRequest: 'object additionalProperties=false',
   'StartSessionRequest.name': 'string',
   'StartSessionRequest.run': 'string | null, optional',
+  'StartSessionRequest.replace': 'boolean, optional',
   ConfigPatch: 'object additionalProperties=false',
   'ConfigPatch.tcp': 'object additionalProperties=false, optional',
   'ConfigPatch.tcp.host': 'string pattern="\\\\S", optional',

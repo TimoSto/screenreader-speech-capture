@@ -36,6 +36,8 @@
      * when the user confirmed, so the text doesn't change while the dialog closes.
      */
     about?: About;
+    /** A failure is no longer shown once this changes: what it was about has changed. */
+    failureAbout?: string | number | boolean | null;
     /** The text or the fields. */
     children: Snippet<[About]>;
   };
@@ -52,6 +54,7 @@
     onClosed,
     doneMessage,
     about,
+    failureAbout,
     children,
   }: Props = $props();
 
@@ -100,6 +103,12 @@
   });
   $effect(() => () => clearTimeout(slowTimer));
 
+  const failedAbout = $derived(failureAbout);
+  $effect.pre(() => {
+    void failedAbout;
+    failure = '';
+  });
+
   $effect(() => {
     if (!done || !gone) return;
     const say = setTimeout(() => (said = doneMessage ?? ''), SAY_AFTER_MS);
@@ -125,8 +134,9 @@
     event.preventDefault();
     // While it closes, the dialog still takes keys: a second Enter would run the action again, on
     // what the page shows by then.
-    if (!open || busy || validate?.() === false) return;
+    if (!open || busy) return;
     failure = '';
+    if (validate?.() === false) return;
     busy = true;
     slowTimer = setTimeout(() => (slow = true), SLOW_MS);
     const asked = opening;

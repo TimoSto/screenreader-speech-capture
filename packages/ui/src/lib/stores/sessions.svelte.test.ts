@@ -147,6 +147,14 @@ describe('createSessionsStore', () => {
     expect(store.sessions).toEqual([]);
   });
 
+  it('reads the list again after a refused start, so the running session shows', async () => {
+    const api = fakeApi({ sessions: [session(1)], currentId: 1 });
+    vi.mocked(api.start).mockRejectedValue(new Error('already running'));
+    const store = createSessionsStore(api);
+    await expect(store.start('x', null)).rejects.toThrow('already running');
+    await vi.waitFor(() => expect(store.currentId).toBe(1));
+  });
+
   it('ticks now only while a session is live and stops on dispose', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     const api = fakeApi({ sessions: [session(1)], currentId: 1 });

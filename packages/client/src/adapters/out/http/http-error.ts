@@ -16,6 +16,7 @@ const ERROR_KIND: Record<ErrorCode, BridgeErrorKind> = {
   FOCUS_FAILED: 'rejected',
   WRONG_WINDOW: 'rejected',
   CONFIG_FILE_UNUSABLE: 'rejected',
+  SESSION_RUNNING: 'rejected',
   SERVICE_UNAVAILABLE: 'unavailable',
   PAYLOAD_TOO_LARGE: 'rejected',
   UNSUPPORTED_MEDIA_TYPE: 'rejected',

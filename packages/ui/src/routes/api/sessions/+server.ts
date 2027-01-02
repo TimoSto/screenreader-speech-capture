@@ -10,11 +10,11 @@ export const GET: RequestHandler = async ({ locals }) => {
   return json(state satisfies RouteAnswers['GET /api/sessions']);
 };
 
-/** Starts a session (`{ name, run? }`); the bridge ends the previous one. */
+/** Starts a session (`{ name, run? }`) if none is current: the UI never ends one by starting another. */
 export const POST: RequestHandler = async ({ request, locals }) => {
   const body: unknown = await request.json().catch(() => undefined);
   const checked = checkDto(StartSessionRequestSchema, body);
   if (!checked.ok) error(400, `Invalid session at ${checked.field}: ${checked.message}`);
-  const started = await locals.bridge.startSession(checked.value);
+  const started = await locals.bridge.startSession({ ...checked.value, replace: false });
   return json(started satisfies RouteAnswers['POST /api/sessions'], { status: 201 });
 };
