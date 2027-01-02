@@ -125,12 +125,15 @@ The main area. It shows the entries of the selected session, oldest first, newes
 - **While the log loads**, an empty one says "Loading the speech…".
 - **An ended session** can't get new entries, so it is read once with `GET /api/v1/speech?session=<id>`
   (in pages of 1000) and no stream is opened. If its entries all left the buffer, the log says so.
+  A session that ends while it is shown keeps its rows: its last entries are read the same way, and
+  the stream is closed.
 - **Follow** scrolls to new entries automatically. Scrolling up pauses it, and a "Jump to latest"
   button resumes it; the button then goes away, and the focus goes to the log.
 - **Pause log** (the pause button in the log's header, while speech can still arrive) keeps the rows as they
   are, to read them in peace. The button becomes **Resume log**, with a play icon, and the footer counts the
   entries that arrive meanwhile; resuming shows them. A session that starts doesn't replace a paused log.
-  Choosing another session, clearing the speech or loading the page again ends the pause.
+  Choosing another session, clearing the speech or loading the page again ends the pause. When the button
+  goes away while it has the focus, because the session has ended, the focus goes to the log's heading.
 - The log keeps the newest 5000 rows of the selected scope, and says above them when older ones are
   left out.
 - **Add marker** (the bookmark button in the log's header) asks for a label and inserts a marker row

@@ -71,13 +71,20 @@
 
   // The log follows the selected scope; it only runs in the browser (effects never run on the
   // server). Whether the scope is live is read once, when it opens: a session that ends while it
-  // is shown keeps what it has, and is read as an ended one the next time it is selected.
+  // is shown keeps its rows, and the effect below finishes its log.
   $effect(() =>
     speechStore.open(
       selectedId,
       untrack(() => isLiveScope(selectedId, list.currentId)),
     ),
   );
+
+  // After the effect above, so a newly selected scope is already open: `finish` only acts on one
+  // that was opened live.
+  const live = $derived(isLiveScope(selectedId, list.currentId));
+  $effect(() => {
+    if (!live) untrack(() => speechStore.finish());
+  });
 
   function select(id: SessionScope | null): Promise<void> {
     // Always spelled out, even for the current session: a clean URL only follows the current

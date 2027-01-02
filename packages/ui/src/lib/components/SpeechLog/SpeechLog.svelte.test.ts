@@ -183,6 +183,27 @@ describe('SpeechLog', () => {
     await expect.element(page.getByRole('button', { name: 'Resume log' })).toBeVisible();
   });
 
+  it.each([
+    ['the session ends', 'Pause log', { canPause: true }],
+    ['the log of an ended session resumes', 'Resume log', { paused: true }],
+  ])('moves the focus to the heading when %s', async (_, name, patch) => {
+    const screen = await render(SpeechLog, props({ canDelete: true, ...patch }));
+    const button = page.getByRole('button', { name, exact: true });
+    await button.click();
+    await screen.rerender({ canPause: false, paused: false, connection: 'ended' });
+    await expect.element(button).not.toBeInTheDocument();
+    await expect.element(page.getByRole('heading', { level: 2 })).toHaveFocus();
+  });
+
+  it('leaves the focus alone when the pause button goes away without it', async () => {
+    const screen = await render(SpeechLog, props({ canDelete: true, canPause: true }));
+    const other = document.querySelector<HTMLElement>('md-icon-button[title="Delete session"]')!;
+    other.focus();
+    await screen.rerender({ canPause: false, connection: 'ended' });
+    await expect.element(page.getByRole('button', { name: 'Pause log' })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(other);
+  });
+
   /** A log low enough to scroll, with a button after it for `Tab` to go on to. */
   async function renderScrolling(patch: Record<string, unknown>) {
     const target = document.body.appendChild(document.createElement('div'));

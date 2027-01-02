@@ -108,6 +108,16 @@
   });
 
   let headingElement: HTMLElement | undefined = $state();
+  let pauseButton: HTMLElement | undefined = $state();
+
+  // The pause button goes away when the shown session has ended, or when its paused log resumes:
+  // the heading takes the focus from it, before the DOM update drops it to the page.
+  const pausable = $derived(canPause || paused);
+  $effect.pre(() => {
+    if (pausable || !pauseButton) return;
+    if (pauseButton.ownerDocument.activeElement === pauseButton) headingElement?.focus();
+  });
+
   /** The toolbar button whose dialog was opened last: its action may disable it or take it away. */
   let opener: HTMLElement | null = null;
 
@@ -214,7 +224,7 @@
   <header>
     <!-- Takes the focus when the button of a log action is taken away (`keepFocus`). -->
     <h2 class="trunc" tabindex="-1" bind:this={headingElement} title={heading}>{heading}</h2>
-    {#if canMark || canClear || canDelete || canPause || paused}
+    {#if canMark || canClear || canDelete || pausable}
       <div role="toolbar" aria-label="Log actions">
         {#if canMark}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -247,11 +257,12 @@
             <md-icon aria-hidden="true">delete</md-icon>
           </md-icon-button>
         {/if}
-        {#if canPause || paused}
+        {#if pausable}
           <!-- Icon and name say what a press does. No pressed state: "Resume log, pressed" would
                sound as if it ran. Last, so the log is the next tab stop. -->
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
           <md-icon-button
+            bind:this={pauseButton}
             title={pauseLabel}
             aria-label={pauseLabel}
             onclick={() => (paused ? onResume?.() : onPause?.())}

@@ -1,4 +1,10 @@
-import { MAX_ROWS, type FeedState, type SpeechApi, type SpeechFeed } from '#lib/core/speech.js';
+import {
+  MAX_ROWS,
+  type FeedState,
+  type SpeechApi,
+  type SpeechFeed,
+  type SpeechFeedHandlers,
+} from '#lib/core/speech.js';
 import type { SessionScope } from '#lib/core/sessions.js';
 import type { SpeechEntryDto } from '@screenreader-speech-capture/shared';
 
@@ -26,6 +32,8 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
   let newer = $state(0);
   let close: (() => void) | null = null;
   let shown: SessionScope | null = null;
+  /** The shown scope was opened as a live one, and has not been finished. */
+  let following = false;
 
   function stop(): void {
     close?.();
@@ -66,23 +74,45 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
     olderHidden = false;
   }
 
+  const handlers: SpeechFeedHandlers = {
+    onEntries: append,
+    onClear: empty,
+    // Also before the first row: the scope's first entries left the buffer.
+    onTruncated() {
+      gapPending = true;
+    },
+    onState(state) {
+      connection = state;
+    },
+  };
+
   function open(scope: SessionScope, live: boolean): () => void {
     stop();
     shown = scope;
+    following = live;
     empty();
     connection = 'connecting';
-    close = feed.open(scope, live, {
-      onEntries: append,
-      onClear: empty,
-      // Also before the first row: the scope's first entries left the buffer.
-      onTruncated() {
-        gapPending = true;
-      },
-      onState(state) {
-        connection = state;
-      },
-    });
+    close = feed.open(scope, live, handlers);
     return stop;
+  }
+
+  function finish(): void {
+    if (shown === null || !following) return;
+    following = false;
+    stop();
+    // From the last row: entries the stream had not passed on yet are read again.
+    close = feed.open(
+      shown,
+      false,
+      {
+        ...handlers,
+        onState(state) {
+          // The rows stay, so the log doesn't go back to loading.
+          if (state !== 'connecting') connection = state;
+        },
+      },
+      entries.at(-1)?.seq ?? 0,
+    );
   }
 
   return {
@@ -121,6 +151,12 @@ export function createSpeechStore(feed: SpeechFeed, api: SpeechApi) {
      * off, and an entry seen twice is dropped. Returns the function that stops the stream.
      */
     open,
+
+    /**
+     * The shown scope's session has ended: reads what it got after the last row, then the log is
+     * `ended`. The rows and a pause stay. Does nothing for a scope that was opened as an ended one.
+     */
+    finish,
 
     /**
      * Opens the shown scope again, after it could not be loaded. `live` is asked anew: its session

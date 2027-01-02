@@ -25,12 +25,13 @@ function fakes() {
     scope: SessionScope;
     live: boolean;
     handlers: SpeechFeedHandlers;
+    since: number | undefined;
     close: () => void;
   }[] = [];
   const feed: SpeechFeed = {
-    open(scope, live, handlers) {
+    open(scope, live, handlers, since) {
       const close = vi.fn();
-      opened.push({ scope, live, handlers, close });
+      opened.push({ scope, live, handlers, since, close });
       return close;
     },
   };
@@ -211,6 +212,68 @@ describe('createSpeechStore', () => {
     const { feed, api } = fakes();
     const store = createSpeechStore(feed, api);
     await expect(store.addMarker('bad')).rejects.toThrow('refused');
+  });
+});
+
+describe('a speech store whose session ends while it is shown', () => {
+  function ended() {
+    const { feed, api, opened } = fakes();
+    const store = createSpeechStore(feed, api);
+    store.open(3, true);
+    opened[0].handlers.onState('live');
+    opened[0].handlers.onEntries([entry(1), entry(2)]);
+    return { store, opened };
+  }
+  const seqs = (store: ReturnType<typeof createSpeechStore>) => store.entries.map((e) => e.seq);
+
+  it('reads what came after the last row, and is ended once that has arrived', () => {
+    const { store, opened } = ended();
+    store.finish();
+    expect(opened[0].close).toHaveBeenCalledOnce();
+    expect(opened[1]).toMatchObject({ scope: 3, live: false, since: 2 });
+    opened[1].handlers.onState('connecting');
+    expect(store.connection).toBe('live');
+    expect(seqs(store)).toEqual([1, 2]);
+    opened[1].handlers.onEntries([entry(3)]);
+    expect(store.connection).toBe('live');
+    opened[1].handlers.onState('ended');
+    expect(store.connection).toBe('ended');
+    expect(seqs(store)).toEqual([1, 2, 3]);
+  });
+
+  it('stays paused, and shows the last entries when it resumes', () => {
+    const { store, opened } = ended();
+    store.pause();
+    store.finish();
+    opened[1].handlers.onEntries([entry(3)]);
+    opened[1].handlers.onState('ended');
+    expect(store.paused).toBe(true);
+    expect(seqs(store)).toEqual([1, 2]);
+    expect(store.newer).toBe(1);
+    store.resume();
+    expect(seqs(store)).toEqual([1, 2, 3]);
+  });
+
+  it('reports a failed read, and stops it with the function open returned', () => {
+    const { feed, api, opened } = fakes();
+    const store = createSpeechStore(feed, api);
+    const stop = store.open(3, true);
+    store.finish();
+    expect(opened[1].since).toBe(0);
+    opened[1].handlers.onState('failed');
+    expect(store.connection).toBe('failed');
+    stop();
+    expect(opened[1].close).toHaveBeenCalledOnce();
+  });
+
+  it('finishes once, and not a scope that was opened as an ended one', () => {
+    const { store, opened } = ended();
+    store.finish();
+    store.finish();
+    expect(opened).toHaveLength(2);
+    store.open(2, false);
+    store.finish();
+    expect(opened).toHaveLength(3);
   });
 });
 

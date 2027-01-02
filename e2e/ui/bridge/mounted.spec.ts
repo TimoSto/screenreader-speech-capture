@@ -96,6 +96,32 @@ test("on the bridge's machine, the log of an ended session can be read", async (
   await expect(page.getByRole('button', { name: 'Pause log' })).toHaveCount(0);
 });
 
+test("on the bridge's machine, the log of a session that ends while it is shown can be read", async ({
+  page,
+  bridge,
+}) => {
+  const { id } = await startSession(bridge, 'a shown test');
+  await speak(bridge.tcpPort, ['a line of the shown test']);
+  await open(page, `./?session=${id}`);
+  await expect(page.getByText('a line of the shown test')).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('hidden from the screen reader');
+
+  await speak(bridge.tcpPort, ['its last line']);
+  await waitForSpeech(bridge, 'its last line');
+  await page.getByRole('button', { name: `End session #${id}` }).click();
+  await page.getByRole('button', { name: 'End session', exact: true }).click();
+
+  await expect(page.getByRole('note')).toContainText('This session has ended');
+  await expect(page.getByRole('cell', { name: 'a line of the shown test' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'its last line' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause log' })).toHaveCount(0);
+
+  // What is said now is not added to it.
+  await speak(bridge.tcpPort, ['after the end']);
+  await waitForSpeech(bridge, 'after the end');
+  await expect(page.getByText('after the end')).toHaveCount(0);
+});
+
 // docs/usage/security.md#host-and-origin: a page from another site can make the browser send a
 // read to the UI's data routes. The browser sends `Sec-Fetch-Site` to a loopback address.
 test("another site's page can't reach the UI's data routes, but a link to a page works", async ({

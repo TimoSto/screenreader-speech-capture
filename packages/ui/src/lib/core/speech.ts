@@ -31,9 +31,14 @@ export interface SpeechFeed {
   /**
    * Starts the feed; the returned function stops it. A `live` scope (the current session, or the
    * speech outside any session) replays what is in the buffer and then follows; an ended session
-   * only has what is in the buffer.
+   * only has what is in the buffer. Either starts after the entry `since` (0: from the start).
    */
-  open(scope: SessionScope, live: boolean, handlers: SpeechFeedHandlers): () => void;
+  open(
+    scope: SessionScope,
+    live: boolean,
+    handlers: SpeechFeedHandlers,
+    since?: number,
+  ): () => void;
 }
 
 /** The changes the log makes through the BFF. */
@@ -80,7 +85,7 @@ export function isLiveScope(scope: SessionScope, currentId: number | null): bool
 
 /**
  * Whether the log offers to be paused: while rows can still arrive. Also in a session that ended
- * while it was shown, whose stream is still open.
+ * while it was shown, until its last entries have been read.
  */
 export function canPauseLog(
   scope: SessionScope,

@@ -489,7 +489,9 @@ the speech store, which the monitor page re-opens whenever the selected scope ch
 - **Ended session**: `GET /ui/api/speech?session=<id>&since=<seq>&limit=1000` (`BridgeApi.speech`),
   repeated while `hasMore`. No stream, because nothing new can arrive.
 - The store drops an entry whose `seq` is not above the last one shown (replays after a reconnect),
-  and keeps the newest `MAX_ROWS` rows. Whether a scope is live is decided when it opens.
+  and keeps the newest `MAX_ROWS` rows. Whether a scope is live is decided when it opens. When a
+  session ends while it is shown, the page calls the store's `finish`: it closes the stream and reads
+  what came after the last row as for an ended session, so the log becomes an ended one and keeps its rows.
 - **Add marker**: `HttpSpeechApi` (the `SpeechApi` port) posts `{ label }` to `/ui/api/markers`, which
   calls `BridgeApi.addMarker` (`POST /api/v1/markers`). Nothing is added to the table locally: the
   entry comes back through the feed.

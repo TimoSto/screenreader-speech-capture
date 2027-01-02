@@ -198,6 +198,19 @@ describe('SseSpeechFeed, ended session', () => {
     expect(calls).toEqual(['state connecting', 'entries 1,2', 'entries 3', 'state ended']);
   });
 
+  it('reads only what came after `since`', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', (url: string) => {
+      urls.push(url);
+      return Promise.resolve(page([entry(6)], false));
+    });
+    const { h, calls } = handlers();
+    feed.open(7, false, h, 5);
+    await settle();
+    expect(urls).toEqual(['/ui/api/speech?session=7&since=5&limit=1000']);
+    expect(calls).toEqual(['state connecting', 'entries 6', 'state ended']);
+  });
+
   it('reports entries the session lost before the page that follows them', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(page([entry(4)], false, true)));
     const { h, calls } = handlers();

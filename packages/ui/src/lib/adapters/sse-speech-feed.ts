@@ -25,7 +25,7 @@ const on = (source: EventSource, name: StreamEventName, listener: (event: Event)
 
 /**
  * Reads the speech of a scope through the UI's own routes (`urls` include the base path):
- * - A live scope is followed on the stream relay with `?since=0`, so the bridge replays the
+ * - A live scope is followed on the stream relay from `since` (0), so the bridge replays the
  *   buffer first. `EventSource` reconnects by itself and sends `Last-Event-ID`, so a drop only
  *   shows as `reconnecting` and the missed entries are replayed. A refused stream shows as
  *   `failed`. Its entries are passed on in batches (`BATCH_MS`).
@@ -40,9 +40,9 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
     this.#speechUrl = speechUrl;
   }
 
-  open(scope: SessionScope, live: boolean, handlers: SpeechFeedHandlers): () => void {
+  open(scope: SessionScope, live: boolean, handlers: SpeechFeedHandlers, since = 0): () => void {
     handlers.onState('connecting');
-    return live ? this.#follow(scope, handlers) : this.#read(scope, handlers);
+    return live ? this.#follow(scope, since, handlers) : this.#read(scope, since, handlers);
   }
 
   listen(since: number, handlers: SpeechProbeHandlers): () => void {
@@ -52,7 +52,7 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
     return () => source.close();
   }
 
-  #follow(scope: SessionScope, handlers: SpeechFeedHandlers): () => void {
+  #follow(scope: SessionScope, since: number, handlers: SpeechFeedHandlers): () => void {
     let batch: SpeechEntryDto[] = [];
     // Not an animation frame: those stop in a background tab, and the entries would pile up.
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -68,7 +68,8 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
       if (entries.length > 0) handlers.onEntries(entries);
     };
 
-    const source = this.#stream(`session=${encodeURIComponent(String(scope))}&since=0`, (entry) => {
+    const query = `session=${encodeURIComponent(String(scope))}&since=${since}`;
+    const source = this.#stream(query, (entry) => {
       batch.push(entry);
       timer ??= setTimeout(flush, BATCH_MS);
     });
@@ -110,10 +111,10 @@ export class SseSpeechFeed implements SpeechFeed, SpeechProbe {
     return source;
   }
 
-  #read(scope: SessionScope, handlers: SpeechFeedHandlers): () => void {
+  #read(scope: SessionScope, from: number, handlers: SpeechFeedHandlers): () => void {
     const abort = new AbortController();
     const load = async (): Promise<void> => {
-      let since = 0;
+      let since = from;
       for (;;) {
         const query = new URLSearchParams({
           session: String(scope),
