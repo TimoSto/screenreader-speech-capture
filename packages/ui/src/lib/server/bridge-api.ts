@@ -83,7 +83,7 @@ export interface BridgeApi {
   ): Promise<Response>;
 }
 
-/** Named in the bridge's logs when this UI ends or replaces another client's session. */
+/** Named in the bridge's logs when this UI ends another client's session. */
 const UI_CLIENT = 'web-ui';
 
 /** The endpoint for the log: without the query, so a failure reads the same each time. */

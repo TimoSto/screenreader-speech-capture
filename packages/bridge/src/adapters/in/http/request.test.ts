@@ -233,7 +233,7 @@ describe('typedBody', () => {
       KeysRequestSchema,
       { keys: ['a'], delayMs: 0, expectedTarget: 'playwright', mark: false, capture },
     ],
-    ['session', StartSessionRequestSchema, { name: 'n', run: 'r' }],
+    ['session', StartSessionRequestSchema, { name: 'n', run: 'r', replace: false }],
     ['marker', MarkerRequestSchema, { label: 'l', level: 'error' }],
   ])('accepts a full %s request', (_name, schema, body) => {
     expect(Object.keys(body)).toEqual(Object.keys(schema.entries));

@@ -294,7 +294,7 @@ sessions started from the UI are attributed.
 | Status bar, status sheet | `GET /api/v1/status` once on load, then on the refresh button |
 | Sessions list | `GET /api/v1/sessions` on load, then every 3 s and after a start, end or delete |
 | Records outside sessions row | `outsideEntries` of the same `GET /api/v1/sessions` (since API 1.15) |
-| Play / Start | `POST /api/v1/sessions` `{ name, run? }`. If the answer has `replaced`, snackbar "Replaced session #n (`client`)" |
+| Play / Start | `POST /api/v1/sessions` `{ name, run?, replace: false }`. A session that runs meanwhile is never ended: the dialog stays open and says why |
 | Stop / End session | `POST /api/v1/sessions/end?session=<id>` |
 | Log of a session | `GET /api/v1/speech?session=<id>&since=<startSeq - 1>` (page with `hasMore`), then `GET /api/v1/speech/stream?session=<id>`, relayed to the browser by a BFF streaming route |
 | Log outside sessions | The same with `session=none` and `since=0` (no `startSeq`) |

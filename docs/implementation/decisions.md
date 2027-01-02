@@ -561,6 +561,14 @@ instead of an error, because "already gone" is a normal outcome of cleaning up. 
 state, so a bare
 `session end` still ends whatever is current.
 
+Starting with `replace: false` (API 1.46) is no lock either: the client that asks for it gives way,
+and every other start still replaces. The web UI always asks for it. Its start button only shows
+while no session runs, so a start that ends one is never what the user chose, and a session a crashed
+run left behind can be ended there. The bridge has to decide, as the UI's list is up to 3 s old. It
+answers `409 SESSION_RUNNING`: a new code, but only a client that sends `replace` can get it. The
+start dialog stays open, unlike the one that asks to end a session: it holds typed text, and closing
+it under a screen reader user would send the next keys to the page.
+
 ## Deleting a session is a 400 for the current one, and sends no event
 
 `DELETE /sessions?session=<id>` refuses the current session and `none` with `INVALID_REQUEST`

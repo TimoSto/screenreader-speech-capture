@@ -5,6 +5,8 @@ export interface StartSessionOptions {
   run?: string | null | undefined;
   /** Who starts it, for telling clients apart. `null` or missing: unknown. */
   client?: string | null | undefined;
+  /** `false`: only start if no session is current. Missing: end the current one. */
+  replace?: boolean | undefined;
 }
 
 export interface EndSessionOptions {
@@ -37,6 +39,7 @@ export interface ManageSessions {
    * Ends the current session, if any, and starts a new current one. Throws
    * `invalid` for an empty or too long `name`, `run` or `client`. Never refuses because
    * another client's session is current: that is logged as a warning and returned as `replaced`.
+   * With `replace: false` it throws `session-running` instead while any session is current.
    */
   start(options: StartSessionOptions): StartedSession;
   /**

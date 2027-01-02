@@ -16,6 +16,7 @@ export interface SessionsState extends SessionListDto {
 /** Where the sessions come from and go to (the HTTP adapter asks the BFF, which asks the bridge). */
 export interface SessionsApi {
   list(): Promise<SessionsState>;
+  /** Starts a session. Rejects while another one is current, which goes on. */
   start(name: string, run: string | null): Promise<StartSessionResponseDto>;
   /** Ends the session `id`; does nothing if it is not the current one. */
   end(id: number): Promise<void>;

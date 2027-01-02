@@ -289,12 +289,20 @@ export class SpeechLog {
 
   /**
    * Ends the current session, if any, and starts a new current one. Its `name`, `run` and `client`
-   * are labels (`sessionLabel`): trimmed, `invalid` if empty or too long.
+   * are labels (`sessionLabel`): trimmed, `invalid` if empty or too long. With `replace: false`, a
+   * current session is left alone: throws `session-running`, and nothing is started.
    */
-  startSession(session: NewSession): SessionStart {
+  startSession(session: NewSession, { replace = true } = {}): SessionStart {
     const name = sessionLabel('name', session.name);
     const run = session.run === null ? null : sessionLabel('run', session.run);
     const client = session.client === null ? null : sessionLabel('client', session.client);
+    if (!replace && this.#currentId !== null) {
+      throw new AppError(
+        'session-running',
+        `Session ${this.#currentId} was already running, so no session was started`,
+        { session: this.#currentId },
+      );
+    }
     const ended = this.#endSilently(session.startedAt);
     const started: Session = {
       ...session,

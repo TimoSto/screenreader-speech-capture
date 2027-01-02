@@ -73,6 +73,7 @@ the start in \`GET /speech\` and \`GET /speech/wait\`, as the stream does (an ex
 of a regular expression with \`normalize=1\`.
 1.45 keeps the speech of a \`capture\` when the log is cleared or its buffer is full meanwhile, so
 its \`truncated\` is always \`false\`.
+1.46 added \`replace\` to \`POST /sessions\` and the \`SESSION_RUNNING\` error code for it.
 
 Bridge and clients are released separately. Within a major version, an enum in an answer never gets
 another value (error codes may: handle an unknown one by its HTTP status), and a field added to an
@@ -753,7 +754,8 @@ dropped from the full buffer or cleared.
 is current, markers included, gets its \`sessionId\`. The body must be sent as
 \`application/json\`. Starting while another client's session is current (by
 \`X-SR-Speech-Client\`) is not refused: the bridge logs a warning and answers with that
-session in \`replaced\`.
+session in \`replaced\`. With \`replace: false\` (since API 1.46) a session that is current, whoever
+started it, is left alone, and the answer is \`409 SESSION_RUNNING\`.
 `,
       parameters: [
         {
@@ -783,6 +785,17 @@ session in \`replaced\`.
         },
         '400': {
           $ref: '#/components/responses/InvalidRequest',
+        },
+        '409': {
+          description:
+            '`SESSION_RUNNING`: the request has `replace: false` and a session is current (`details.session`, its `id`). Nothing was started or ended. Since API 1.46.',
+          content: {
+            'application/json': {
+              schema: {
+                $ref: '#/components/schemas/ErrorBody',
+              },
+            },
+          },
         },
       },
     },

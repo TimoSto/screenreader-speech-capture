@@ -9,6 +9,7 @@ export type ErrorKind =
   | 'focus-failed'
   | 'wrong-window'
   | 'config-file'
+  | 'session-running'
   | 'unavailable';
 
 /**
