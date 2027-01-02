@@ -12,8 +12,11 @@ export const ANNOUNCEMENT = { firstWithin: 3000, quietFor: 1500 } satisfies Reco
 export const STATE = {
   expanded: { words: 'expanded' },
   collapsed: { words: 'collapsed' },
-  /** Said where the page marks a part as French. */
-  french: { words: 'French' },
+  /**
+   * Said where the page marks a part as French. NVDA takes a language's name from Windows, so it
+   * can be German while NVDA speaks English.
+   */
+  french: /\b(French|Französisch)\b/,
 } as const;
 
 type Opening = Pick<ScreenReader, 'recordKeys' | 'keys'> & {
