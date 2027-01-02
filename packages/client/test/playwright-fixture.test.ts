@@ -198,7 +198,7 @@ describe('the setFocus fixture (setFocus with reload)', () => {
       },
     };
     await client.setFocus(page, { reload: true });
-    expect(inputInjector.calls).toEqual(['click left 109,143', 'reload']);
+    expect(inputInjector.calls).toEqual(['page.bringToFront', 'click left 109,143', 'reload']);
   });
 });
 

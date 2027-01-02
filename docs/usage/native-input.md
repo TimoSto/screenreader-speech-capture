@@ -118,8 +118,9 @@ scaling or where the title bar is.
 
 The browser restores the focus its window had, which can be its toolbar. A new blank tab focuses
 the address bar, and `page.goto` doesn't move it. Tab and native keys would then land in the
-toolbar. So `setFocus(page)` and the [fixture](client.md#playwright-fixture) also call Playwright's
-`page.bringToFront()`, which moves the keyboard focus into the page.
+toolbar. So `setFocus(page)` and the [fixture](client.md#playwright-fixture) then call Playwright's
+`page.bringToFront()`, which moves the keyboard focus into the page. They also call it before
+anything else: it makes the page its window's active tab, the only one whose title the window shows.
 
 The CLI's `focus` (for agents) can't do that: it has no page. Afterwards, an agent selects the
 current tab with the Playwright CLI (`tab-select`), which calls `page.bringToFront()`.
@@ -128,7 +129,8 @@ current tab with the Playwright CLI (`tab-select`), which calls `page.bringToFro
 `setFocus(page)` and the fixture put a unique marker into `document.title` for a moment
 (`sr-focus-<random>`). The browser shows it in the window title, and the client sends it as
 `title`. The bridge waits up to 2 seconds for it to show up. Then the client puts the page title
-back.
+back, unless the page has set another one meanwhile: that one stays. If the page replaced the marker
+before the bridge saw it, the client tries once more before it falls back to the click.
 
 The screen reader announces a window that comes to the front while the marker is its title. So a
 fixture test's transcript may start with a line like `sr-focus-kgx42azq - Google Chrome`, with the

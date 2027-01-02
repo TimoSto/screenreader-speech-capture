@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import type { CallOptions } from '../src/domain/call-options.js';
 import {
   API_LIMITS,
@@ -843,22 +844,56 @@ export class FakeBridgeApi implements BridgeApi {
   }
 }
 
+/** A `<title>` of a {@link FakePage}; the scripts tell it from an SVG's by its class. */
+class FakeTitleElement {
+  text: string;
+  readonly #siblings: FakeTitleElement[];
+
+  constructor(text: string, siblings: FakeTitleElement[]) {
+    this.text = text;
+    this.#siblings = siblings;
+  }
+
+  remove(): void {
+    this.#siblings.splice(this.#siblings.indexOf(this), 1);
+  }
+}
+
 /**
- * A browser page as `setFocus` and the fixture use it: `document.title` can be read and set, the
- * geometry script answers `geometry`, `reload` is counted.
+ * A browser page as `setFocus` and the fixture use it: scripts that use `document` run on a
+ * document that has only titles, the geometry script answers `geometry`, `reload` is counted.
  */
 export class FakePage {
-  title = 'Checkout';
-  /** Every title it had, oldest first. */
+  /** Every title it was given, oldest first. */
   readonly titles: string[] = [];
   reloads = 0;
-  /** How often `bringToFront()` (Playwright's, the keyboard focus into the page) was called. */
+  /** How often `bringToFront()` (Playwright's: the active tab, with the keyboard focus) ran. */
   focused = 0;
 
   readonly #geometry: unknown;
+  readonly #titleElements: FakeTitleElement[] = [];
 
-  constructor(geometry: unknown = {}) {
+  /** `title: null` is a page whose head is still loading: {@link parseTitle} adds its title. */
+  constructor(geometry: unknown = {}, { title = 'Checkout' }: { title?: string | null } = {}) {
     this.#geometry = geometry;
+    if (title !== null) this.parseTitle(title);
+  }
+
+  /** As `document.title`: the first `<title>`, created when one is set and there is none. */
+  get title(): string {
+    return this.#titleElements[0]?.text ?? '';
+  }
+
+  set title(text: string) {
+    this.titles.push(text);
+    const [first] = this.#titleElements;
+    if (first) first.text = text;
+    else this.parseTitle(text);
+  }
+
+  /** The parser reaches a `<title>` in the page's head. */
+  parseTitle(text: string): void {
+    this.#titleElements.push(new FakeTitleElement(text, this.#titleElements));
   }
 
   bringToFront(): Promise<void> {
@@ -867,14 +902,22 @@ export class FakePage {
   }
 
   evaluate(expression: string): Promise<unknown> {
-    if (expression === 'document.title') return Promise.resolve(this.title);
-    const set = /^document\.title = (".*")$/.exec(expression);
-    if (set) {
-      this.title = JSON.parse(set[1]!) as string;
-      this.titles.push(this.title);
-      return Promise.resolve(this.title);
-    }
-    return Promise.resolve(this.#geometry);
+    if (!expression.includes('document.')) return Promise.resolve(this.#geometry);
+    const elements = this.#titleElements;
+    const setTitle = (text: string) => (this.title = text);
+    const getTitle = () => this.title;
+    const document = {
+      get title() {
+        return getTitle();
+      },
+      set title(text: string) {
+        setTitle(text);
+      },
+      getElementsByTagName: () => elements,
+    };
+    return Promise.resolve(
+      runInNewContext(expression, { document, HTMLTitleElement: FakeTitleElement }) as unknown,
+    );
   }
 
   reload(): Promise<void> {

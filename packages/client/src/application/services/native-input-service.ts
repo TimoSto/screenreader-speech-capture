@@ -6,8 +6,11 @@ import {
   focusMarker,
   type FocusedWindow,
   type InputResult,
+  markTitleScript,
+  parseReplacedTitle,
   parseWindowGeometry,
   READ_GEOMETRY_SCRIPT,
+  restoreTitleScript,
   type ScreenPoint,
 } from '../../domain/native-input.js';
 import type { CallOptions } from '../../domain/call-options.js';
@@ -124,6 +127,9 @@ export class NativeInputService implements NativeInput {
     if (reload && page.reload === undefined) {
       throw new TypeError('setFocus with `reload` needs a page with reload()');
     }
+    signal?.throwIfAborted();
+    // A window shows the title of its active tab only, and a click would hit that tab.
+    await page.bringToFront?.();
     if (target === undefined && (await this.#bringToFront(page, { signal }))) {
       // The browser restores its window's focus, maybe the address bar: move it into the page.
       await page.bringToFront?.();
@@ -139,6 +145,8 @@ export class NativeInputService implements NativeInput {
     signal?.throwIfAborted();
     await this.click(point, { signal });
     if (reload) await page.reload?.();
+    // In a browser whose tabs are in the title bar, the click may have switched to another one.
+    else if (target === undefined) await page.bringToFront?.();
   }
 
   /**
@@ -146,22 +154,37 @@ export class NativeInputService implements NativeInput {
    * `document.title` for a moment. `null` when the bridge can't, so the caller clicks instead.
    */
   async #bringToFront(page: FocusablePage, options?: CallOptions): Promise<FocusedWindow | null> {
+    const marker = focusMarker(this.#deps.random());
+    const first = await this.#focusMarked(page, marker, options);
+    // The page set its own title before the bridge saw the marker: once more, instead of a click.
+    const { window } =
+      first.window === null && first.markerLost
+        ? await this.#focusMarked(page, marker, options)
+        : first;
+    return window;
+  }
+
+  /** One try of {@link #bringToFront}. `markerLost`: the page no longer had the marker after it. */
+  async #focusMarked(
+    page: FocusablePage,
+    marker: string,
+    options?: CallOptions,
+  ): Promise<{ window: FocusedWindow | null; markerLost: boolean }> {
     // Checked before the page's title is changed.
     options?.signal?.throwIfAborted();
-    const marker = focusMarker(this.#deps.random());
-    const original: unknown = await page.evaluate('document.title');
-    await page.evaluate(`document.title = ${JSON.stringify(marker)}`);
+    const replaced = parseReplacedTitle(await page.evaluate(markTitleScript(marker)));
+    let window: FocusedWindow | null = null;
+    let restored: unknown;
     try {
-      return await this.#deps.api.focusWindow({ target: 'playwright', title: marker }, options);
+      window = await this.#deps.api.focusWindow({ target: 'playwright', title: marker }, options);
     } catch (error) {
-      if (error instanceof BridgeHttpError && CANNOT_FOCUS.has(error.kind)) return null;
-      throw error;
+      if (!(error instanceof BridgeHttpError && CANNOT_FOCUS.has(error.kind))) throw error;
     } finally {
-      const title = JSON.stringify(typeof original === 'string' ? original : '');
       // Best effort: a page that navigated or closed has lost the marker title anyway, and this
       // failure must not replace the answer or the error.
-      await page.evaluate(`document.title = ${title}`).catch(() => undefined);
+      restored = await page.evaluate(restoreTitleScript(marker, replaced)).catch(() => false);
     }
+    return { window, markerLost: restored === false };
   }
 }
 

@@ -48,6 +48,47 @@ export function focusMarker(random: string): string {
   return `sr-focus-${random}`;
 }
 
+/** What {@link markTitleScript} found in the page. */
+export interface ReplacedTitle {
+  title: string;
+  /** The page had no `<title>` yet (its head is still loading): the marker created one. */
+  created: boolean;
+}
+
+/** The `<title>` that `document.title` reads and sets; an SVG can hold others. */
+const TITLE_ELEMENT = `[...document.getElementsByTagName('title')].find((e) => e instanceof HTMLTitleElement)`;
+
+/** Script a page evaluates to take `marker` as its title. Answers a {@link ReplacedTitle}. */
+export function markTitleScript(marker: string): string {
+  return `(() => {
+    const replaced = { title: document.title, created: ${TITLE_ELEMENT} === undefined };
+    document.title = ${JSON.stringify(marker)};
+    return replaced;
+  })()`;
+}
+
+/**
+ * Script a page evaluates to get back the title that `marker` replaced. It leaves a title alone
+ * that the page, or the next page, set in the meantime, and answers `false` then. A `<title>` the
+ * marker created is removed: an empty one would win over the page's own, which comes after it.
+ */
+export function restoreTitleScript(marker: string, replaced: ReplacedTitle): string {
+  const restore = replaced.created
+    ? `${TITLE_ELEMENT}?.remove()`
+    : `document.title = ${JSON.stringify(replaced.title)}`;
+  return `(() => {
+    if (document.title !== ${JSON.stringify(marker)}) return false;
+    ${restore};
+    return true;
+  })()`;
+}
+
+/** Reads the answer of {@link markTitleScript}; an odd one counts as a page without a title. */
+export function parseReplacedTitle(answer: unknown): ReplacedTitle {
+  const { title, created } = (answer ?? {}) as Partial<Record<keyof ReplacedTitle, unknown>>;
+  return { title: typeof title === 'string' ? title : '', created: created === true };
+}
+
 /**
  * What a browser page reports about its window (`window.screenX`, …), in CSS pixels, plus the
  * ratio that turns them into physical pixels.
