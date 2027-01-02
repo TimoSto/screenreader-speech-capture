@@ -36,6 +36,13 @@ There is **no authentication**. Anyone who can reach port 5151 can read the spee
 clicks to the desktop and drive a browser on the machine. Run it only on isolated test VMs or networks
 ([Security](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/security.md)).
 
+## Compatibility
+
+From 1.0.0 on, the package follows semver: a change that breaks the HTTP API, the command line flags,
+the environment variables or the config file is a major version. What exactly is covered:
+[Compatibility promise](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/compatibility.md).
+The client is versioned independently: whether it works with a bridge depends only on the API version.
+
 ## Links
 
 - [Repository](https://github.com/TimoSto/screenreader-speech-capture)

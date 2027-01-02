@@ -13,7 +13,7 @@ Read that page if the suite's fixtures do more than sign in.
    change the bridge yourself.
 2. **The package**, as an exact version and with the suite's package manager:
    `@screenreader-speech-capture/client`, plus `@types/node` in a TypeScript project that lacks it.
-   It needs 0.20.0 or newer, which has `recordNavigation`. Take the
+   It needs 1.0.0 or newer. Take the
    version of the installed CLI if it is that new, otherwise the newest
    (`npm view @screenreader-speech-capture/client version`). No `playwright install`: the browser runs
    on the VM.

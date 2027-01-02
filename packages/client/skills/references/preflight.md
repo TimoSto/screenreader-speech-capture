@@ -3,7 +3,7 @@
 Run them in order, and stop and help the user if one fails. `client` is short for
 `screenreader-speech-capture-client`.
 
-1. **CLI:** `screenreader-speech-capture-client --version`. Missing:
+1. **CLI:** `screenreader-speech-capture-client --version` must print 1.0.0 or newer. Missing or older:
    [the CLI](#the-cli-check-1).
 2. **Bridge URL:** `client config get url --json`. `source: "default"` means nobody set it:
    [the bridge URL](#the-bridge-url-check-2).
@@ -42,8 +42,9 @@ Run them in order, and stop and help the user if one fails. `client` is short fo
 ## The CLI (check 1)
 
 The skills need the **global install**: their allowed commands name
-`screenreader-speech-capture-client`, so `npx` would ask for every call. If it is installed, use that one. If not, choose
-a version: the one the user or their project already pins, otherwise the newest release
+`screenreader-speech-capture-client`, so `npx` would ask for every call. If 1.0.0 or newer
+is installed, use that one (`0.0.0-dev` is a build of the repo: use it too). If not, choose
+a version: the one the user or their project already pins if it is 1.0.0 or newer, otherwise the newest release
 (`npm view @screenreader-speech-capture/client version`). Tell the user the number and offer
 `npm i -g @screenreader-speech-capture/client@<version>`; don't install without a yes. If you can't
 find a version, ask.
@@ -52,12 +53,8 @@ An install or update that fails with `EEXIST` means the old package is still ins
 longer released, so offer to remove it first (`npm rm -g screenreader-speech-capture-client`). The
 command and the stored settings stay the same.
 
-This skill can be newer than the CLI. On `Unknown option` or a usage error for
-`focus --target` (exit 3), offer to update it: the skill needs version 0.16.0 or later. On
-`"wait-silence" does not take --since` (exit 3), offer to update the CLI; until then, `wait` for the expected text, or `wait-silence --quiet-for 3000`. If
-`session end <id>` is a usage error (exit 3), check that `session.current.id` is yours before a bare
-`session end`. On `Unknown command "walk"` (exit 3), offer to update it too; until then, one `press`
-per key.
+The skills can be newer than the CLI. If it refuses a command or option that they name (exit 3),
+offer to update it.
 
 The client's version doesn't have to match the bridge's, but the API major does: on
 `IncompatibleBridgeError` (exit 2) show the user the message and agree on a matching version. An

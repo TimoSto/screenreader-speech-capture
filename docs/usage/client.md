@@ -1004,8 +1004,8 @@ The package `@screenreader-speech-capture/client` installs the CLI command `scre
 | One-off, nothing installed | none | `npx -y @screenreader-speech-capture/client@<version> …` |
 
 Always pin an exact version. An unpinned `npx` looks the package up on every call and runs whatever
-is newest: while the package is at `0.x`, a minor release may change the CLI (`@0` doesn't prevent
-that), and a new major API version fails with `IncompatibleBridgeError` against an older bridge
+is newest: a new major version may change the CLI
+([Compatibility promise](compatibility.md)), and a new major API version fails with `IncompatibleBridgeError` against an older bridge
 ([Versioning](http-api.md#versioning)). Update a global install by installing again. Its API major
 version must be the bridge's: `--version` prints the client's version, `status` the bridge's API
 version.
@@ -1036,7 +1036,8 @@ test('…', async ({ page, screenReader: { speech, recordKeys, keys } }) => { �
 
 ### The package's old name
 
-Up to version 1.0.1 the package was called `screenreader-speech-capture-client`, which gets no more
-releases. To move over, replace the dependency and the import paths. For a global install, run
+The package was first called `screenreader-speech-capture-client`. That package ended with its own
+version 1.0.1, which is older than every version of `@screenreader-speech-capture/client`, and gets no
+more releases. To move over, replace the dependency and the import paths. For a global install, run
 `npm rm -g screenreader-speech-capture-client` first: npm refuses to overwrite the old package's
 command. The command, its options and the stored settings are the same.

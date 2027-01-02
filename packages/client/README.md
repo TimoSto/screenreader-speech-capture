@@ -88,6 +88,10 @@ loop, exit codes and recovery are in [Agents](https://github.com/TimoSto/screenr
 
 ## Compatibility
 
+From 1.0.0 on, the package follows semver: a change that breaks the library, the Playwright fixture or
+the CLI with its `--json` output is a major version. What exactly is covered:
+[Compatibility promise](https://github.com/TimoSto/screenreader-speech-capture/blob/main/docs/usage/compatibility.md).
+
 The client checks the bridge's API major version on every answer (`IncompatibleBridgeError` when it
 differs); the package versions don't have to match. Against a bridge with an older minor version, a
 call that needs more says to update the bridge
