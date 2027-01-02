@@ -68,8 +68,8 @@ Silence needs a second look: the capture can lose a phrase, and screen readers d
 the same thing twice. Repeat the step before you report a bug
 ([Limitations](docs/usage/limitations.md#what-can-be-lost-or-differ)).
 
-Guidepup also tests with real screen readers, among them VoiceOver:
-[how the two compare](docs/usage/guidepup.md).
+NVDA's own Speech Viewer is enough to read along by hand, and Guidepup also tests with real screen
+readers, among them VoiceOver: [how they compare](docs/usage/comparison.md).
 
 ### What it takes over from manual screen reader testing, and what it doesn't
 

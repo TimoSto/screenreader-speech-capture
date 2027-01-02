@@ -1,12 +1,47 @@
-# Comparison with Guidepup
+# Comparison with other tools
+
+When another tool is enough or fits better, and when this project does:
+
+- [Speech Viewer and Speech History](#speech-viewer-and-speech-history): what NVDA and JAWS show by themselves
+- [Guidepup](#guidepup): another project that tests with real screen readers
+
+## Speech Viewer and Speech History
+
+NVDA can already show its speech as text: **Speech Viewer** (NVDA menu, **Tools**, **Speech Viewer**) is
+a window that follows what NVDA says. To read along without the sound, choose the synthesizer
+"No speech". JAWS has **Speech History** (`Insert+Space`, then `H`), a list of its recent messages.
+
+**They are enough if you** test by hand, on the machine of the screen reader, and want to read or copy
+what was just said. They need no setup.
+
+**Use this project if you:**
+
+- want to check the speech in a test, or give it to an AI agent
+- want to read it on another machine
+- want to keep the speech of each test apart, with timestamps
+
+### How Speech Viewer differs
+
+**As of January 2027**, from the
+[user guide](https://download.nvaccess.org/documentation/userGuide.html#SpeechViewer) and the source of
+NVDA 2026.3.3, not from running both side by side:
+
+| | This project | Speech Viewer |
+|---|---|---|
+| **Symbols** | As NVDA words them for the voice: "plus" | As they are in the text: "+". NVDA replaces them only later, so the window doesn't show which symbols are spoken |
+| **Single characters**, such as when NVDA spells a word | Lost with NVDA ([What can be lost or differ](limitations.md#what-can-be-lost-or-differ)) | Shown |
+| **Reading back** | The log goes on while you read | While the mouse is over the window or the focus is in it, new speech isn't added, also not afterwards |
+| **Sound** | NVDA is silent, because the socket voice makes no sound | NVDA speaks, unless you choose "No speech" |
+
+## Guidepup
 
 [Guidepup](https://github.com/guidepup/guidepup) is another open source project that tests with real
-screen readers from JavaScript. This page helps you choose between the two.
+screen readers from JavaScript.
 
 **As of January 2027**, from Guidepup's documentation, source (0.41.1) and issues, not from running both
 side by side. Guidepup changes quickly, so check its documentation before you decide.
 
-## Which one fits
+### Which one fits
 
 **Guidepup fits better if you:**
 
@@ -27,7 +62,7 @@ side by side. Guidepup changes quickly, so check its documentation before you de
 You can use both, for example Guidepup for VoiceOver and this project for JAWS. Don't run both on one
 Windows machine at the same time: Guidepup quits the running NVDA and starts its own.
 
-## Differences
+### Differences
 
 | | This project | Guidepup |
 |---|---|---|
@@ -42,7 +77,7 @@ Windows machine at the same time: Guidepup quits the running NVDA and starts its
 | **Besides tests** | [Web UI](web-ui.md), [HTTP API](http-api.md), [CLI](client-cli.md), [agent skills](agents.md) | Virtual Screen Reader, Jest matchers, a Docker image |
 | **Network** | The bridge's port is open to the network, without authentication ([Security](security.md)) | NVDA's speech and keys stay on the machine |
 
-## Where NVDA's speech is taken
+### Where NVDA's speech is taken
 
 Both get the text after NVDA has worded it, so a phrase that reaches both has the same words with the
 same NVDA version and settings. They take it at different places (read in the source of NVDA 2026.3.3):
